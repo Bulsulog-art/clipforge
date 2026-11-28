@@ -15,6 +15,7 @@ Starter $49/month and Practice $79/month (€49 / €79, 1.490 TL / 2.490 TL), a
 | [05-listings-copy.md](05-listings-copy.md) | Product Hunt, G2, Capterra, AlternativeTo, SaaSHub, OMR Reviews, LinkedIn, Crunchbase copy |
 | [06-referral-program.md](06-referral-program.md) | A cheap, lawful referral and partner programme (description only) |
 | [07-targets-turkiye.md](07-targets-turkiye.md) | 50 organisations to approach in Türkiye, with URLs |
+| [09-tiktok-ads-playbook.md](09-tiktok-ads-playbook.md) | Sourced TikTok Ads playbook: winner settings, tracking gaps, 14-day US test plan |
 
 This kit builds on, and does not repeat, `docs/POSITIONING.md` (pricing logic, objections, claims we must not make),
 `docs/MARKETS.md` (per-country advertising rules), `docs/OFFSITE_PLAN.md` (listings and trade-press tiers) and
