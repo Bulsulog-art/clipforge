@@ -142,7 +142,9 @@ async function handle(body: string): Promise<NextResponse> {
     const { data: byEmail } = await svc
       .from("profiles")
       .select("id")
-      .ilike("email", d.customer.email)
+      // Case-insensitive equality, not a pattern: `_` and `%` are legal in an
+      // address and would otherwise be wildcards matching someone else's account.
+      .ilike("email", d.customer.email.replace(/[\\%_]/g, "\\$&"))
       .maybeSingle();
     userId = (byEmail?.id as string | undefined) ?? null;
   }
