@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import crypto from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { appUrl } from "@/lib/app-url";
+import { isSafeReturnTo } from "@/lib/safe-redirect";
 
 /**
  * Kick off the TikTok OAuth flow with PKCE.
@@ -64,9 +65,4 @@ export async function GET(req: NextRequest) {
  *   • `clipforge://...`         — iOS deep link
  *   • `/path` (relative)        — same-origin web page
  */
-function isSafeReturnTo(value: string): boolean {
-  if (!value) return false;
-  if (value.startsWith("clipforge://")) return true;
-  if (value.startsWith("/") && !value.startsWith("//")) return true;
-  return false;
-}
+// isSafeReturnTo lives in lib/safe-redirect (also rejects /\host and control characters).

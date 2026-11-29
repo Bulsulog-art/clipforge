@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { absoluteUrl } from "@/lib/site";
+import { absoluteUrl, PRICING } from "@/lib/site";
 import Link from "next/link";
+import { Scissors } from "lucide-react";
 import { ShowcaseStrip } from "@/components/generate/showcase-strip";
 import { ClipForgeJsonLd } from "@/components/clipforge-jsonld";
 
 export const metadata: Metadata = {
-  title: "Pricing — ClipForge",
+  title: "Pricing",
   description:
-    "One free clip set to start. Plus from $6.99/week, or $49.99 a year: no watermark, 1,200 credits, cancel anytime.",
+    `One free clip set to start. Plus from ${PRICING.weekly.price}/week, or ${PRICING.yearly.price} a year: no watermark, ${PRICING.yearly.credits.toLocaleString("en-US")} credits, cancel anytime.`,
   alternates: { canonical: absoluteUrl("/pricing") },
 };
 
@@ -33,15 +34,21 @@ type Plan = {
   note?: string;
   features: string[];
   highlight?: boolean;
+  cta: { label: string; href: string };
 };
+
+// Buying needs an account, so the paid plans go through sign-up and land on
+// Billing (the checkout lives there). The page used to have no button at all.
+const BILLING_SIGNUP = `/signup?redirect=${encodeURIComponent("/dashboard/billing")}`;
 
 const FREE: Plan = {
   name: "Free",
   price: "$0",
   period: "forever",
   credits: "1 clip set, once",
+  cta: { label: "Start free", href: "/signup" },
   features: [
-    "Upload a video up to 5 minutes",
+    `Upload a video up to ${PRICING.free.sourceMinutes} minutes`,
     "Word-by-word captions",
     "Auto-generated hook + thumbnail",
     "Watermark and a short outro on free renders",
@@ -52,14 +59,15 @@ const FREE: Plan = {
 const PLANS: Plan[] = [
   {
     name: "Plus weekly",
-    price: "$6.99",
+    price: PRICING.weekly.price,
     period: "per week",
-    credits: "30 credits every week",
+    credits: `${PRICING.weekly.credits} credits every week`,
+    cta: { label: "Get Plus weekly", href: BILLING_SIGNUP },
     features: [
       "Describe a video, get an mp4 — 1 credit each",
       "Add your own clips and we cut them in",
       "No watermark",
-      "Sources up to 90 minutes",
+      `Sources up to ${PRICING.plus.sourceMinutes} minutes`,
       "5 caption styles, niche color presets",
       "Clip by prompt — “only the parts where I talk about pricing”",
       "Translate a clip into 15+ languages (2 credits)",
@@ -68,13 +76,15 @@ const PLANS: Plan[] = [
   },
   {
     name: "Plus yearly",
-    price: "$49.99",
+    price: PRICING.yearly.price,
     period: "per year",
-    credits: "1,200 credits a year",
+    credits: `${PRICING.yearly.credits.toLocaleString("en-US")} credits a year`,
     note: "Best value",
+    highlight: true,
+    cta: { label: "Get Plus yearly", href: BILLING_SIGNUP },
     features: [
       "Everything in weekly",
-      "Works out to about $5 a month",
+      `Works out to ${PRICING.yearly.perMonth} a month`,
       "Credits never expire while you are subscribed",
       "Cancel anytime",
     ],
@@ -95,10 +105,11 @@ function PlanCard({ plan }: { plan: Plan }) {
   return (
     <div
       style={{
-        border: plan.highlight ? "2px solid #6C5CE7" : "1px solid rgba(255,255,255,0.12)",
+        // Theme tokens: the old white-alpha borders vanished on the light theme that ships.
+        border: plan.highlight ? "2px solid #FF3366" : "1px solid hsl(var(--border))",
         borderRadius: 18,
         padding: "26px 22px",
-        background: plan.highlight ? "rgba(108,92,231,0.08)" : "rgba(255,255,255,0.03)",
+        background: plan.highlight ? "rgba(255, 51, 102, 0.05)" : "hsl(var(--card))",
         display: "flex",
         flexDirection: "column",
         gap: 14,
@@ -109,7 +120,7 @@ function PlanCard({ plan }: { plan: Plan }) {
         {plan.note && (
           <span style={{
             fontSize: 11, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase",
-            padding: "3px 8px", borderRadius: 999, background: "rgba(108,92,231,0.25)",
+            padding: "3px 8px", borderRadius: 999, background: "rgba(255, 51, 102, 0.12)", color: "#FF3366",
           }}>
             {plan.note}
           </span>
@@ -131,14 +142,37 @@ function PlanCard({ plan }: { plan: Plan }) {
           </li>
         ))}
       </ul>
+
+      <Link
+        href={plan.cta.href}
+        className={`mt-auto block rounded-full px-4 py-2.5 text-center text-sm font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-brand/40 ${
+          plan.highlight ? "bg-brand text-white hover:bg-brand-glow" : "border border-border bg-card text-foreground hover:bg-accent"
+        }`}
+      >
+        {plan.cta.label}
+      </Link>
     </div>
   );
 }
 
 export default function PricingPage() {
   return (
-    <main style={{ maxWidth: 1040, margin: "0 auto", padding: "64px 20px 96px" }}>
+    <main style={{ maxWidth: 1040, margin: "0 auto", padding: "0 20px 96px" }}>
       <ClipForgeJsonLd />
+      <nav className="flex items-center justify-between py-6" style={{ marginBottom: 40 }}>
+        <Link href="/" className="flex items-center gap-2 rounded-lg text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
+          <Scissors className="h-5 w-5 text-brand" aria-hidden="true" />
+          ClipForge
+        </Link>
+        <div className="flex items-center gap-4 text-sm">
+          <Link href="/login" className="rounded-lg text-muted-foreground outline-none transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand/40">
+            Log in
+          </Link>
+          <Link href="/signup" className="rounded-full bg-brand px-4 py-2 font-medium text-white outline-none transition hover:bg-brand-glow focus-visible:ring-2 focus-visible:ring-brand/40">
+            Start free
+          </Link>
+        </div>
+      </nav>
       <header style={{ textAlign: "center", marginBottom: 44 }}>
         <h1 style={{ fontSize: 40, lineHeight: 1.1, margin: "0 0 14px", fontWeight: 800 }}>
           Start free. Upgrade when it pays for itself.
@@ -169,28 +203,30 @@ export default function PricingPage() {
       {/* Top-ups are a members-only refill, not a way in. Saying so here saves
           someone buying credits that would leave them watermarked and capped. */}
       <section style={{
-        border: "1px solid rgba(255,255,255,0.10)", borderRadius: 14,
+        border: "1px solid hsl(var(--border))", borderRadius: 14,
         padding: "18px 20px", marginBottom: 22, fontSize: 14, lineHeight: 1.6,
       }}>
         <h2 style={{ fontSize: 15, margin: "0 0 6px" }}>Run out mid-month?</h2>
         <p style={{ margin: 0, opacity: 0.8 }}>
-          Add 40 more credits for $4.99. They never expire while you are subscribed. Top-ups are
+          Add {PRICING.topup.credits} more credits for {PRICING.topup.price}. They never expire while you are subscribed. Top-ups are
           for members only — credits on their own don&apos;t lift the watermark or the source-length
           cap, so a pack without a plan would be a dead end.
         </p>
       </section>
 
       <section style={{
-        border: "1px solid rgba(255,255,255,0.10)", borderRadius: 14,
+        border: "1px solid hsl(var(--border))", borderRadius: 14,
         padding: "18px 20px", fontSize: 13.5, lineHeight: 1.6, opacity: 0.8,
       }}>
         <h2 style={{ fontSize: 15, margin: "0 0 8px" }}>Subscription terms</h2>
         <p style={{ margin: "0 0 8px" }}>
-          Plus is an auto-renewing subscription. Payment is charged to your Apple ID at
-          confirmation of purchase. It renews for the same period and price unless you
-          turn off auto-renew at least 24 hours before the current period ends. Manage or
+          Plus is an auto-renewing subscription. In the iOS app, payment is charged to your
+          Apple ID at confirmation of purchase. It renews for the same period and price unless
+          you turn off auto-renew at least 24 hours before the current period ends. Manage or
           cancel it any time in Settings → Apple ID → Subscriptions. Prices are shown in
-          USD; Apple bills in your local currency at its own price tiers.
+          USD; Apple bills in your local currency at its own price tiers. On the web, Plus is
+          bought from Billing in your account and you can cancel it there; you keep Plus until
+          the end of the period you paid for.
         </p>
         <p style={{ margin: 0 }}>
           <Link href="/legal/terms" style={{ textDecoration: "underline" }}>Terms of Use</Link>

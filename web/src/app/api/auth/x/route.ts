@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import crypto from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { appUrl } from "@/lib/app-url";
+import { isSafeReturnTo } from "@/lib/safe-redirect";
 
 /**
  * Kick off the X (Twitter) OAuth 2.0 flow with PKCE. Mirrors the TikTok flow.
@@ -55,9 +56,4 @@ export async function GET(req: NextRequest) {
 }
 
 /** Open-redirect guard: only clipforge:// deep links or same-origin paths. */
-function isSafeReturnTo(value: string): boolean {
-  if (!value) return false;
-  if (value.startsWith("clipforge://")) return true;
-  if (value.startsWith("/") && !value.startsWith("//")) return true;
-  return false;
-}
+// isSafeReturnTo lives in lib/safe-redirect (also rejects /\host and control characters).
