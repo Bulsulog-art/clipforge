@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
   // prerendered OG image took over 60 s (the default) and failed the whole deploy
   // (2026-11-28). 180 s keeps a slow build alive without hiding a real hang.
   staticPageGenerationTimeout: 180,
+  // Types are checked by `npx tsc --noEmit` before every merge (CLAUDE.md release
+  // flow). Repeating it inside `next build` cost about 11 minutes on the VPS and,
+  // with the rest of the build, pushed deploys past Coolify's 60-minute limit.
+  typescript: { ignoreBuildErrors: true },
+  eslint: { ignoreDuringBuilds: true },
   // No "X-Powered-By: Next.js" banner.
   poweredByHeader: false,
   // Required for the Docker runner stage which copies /app/.next/standalone

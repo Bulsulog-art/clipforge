@@ -2,10 +2,13 @@ FROM node:22-alpine AS base
 RUN corepack enable
 
 FROM base AS deps
+# Coolify passes NODE_ENV=production as a build arg, which made pnpm skip
+# devDependencies; `next build` then reinstalled TypeScript on every deploy
+# (about 5 minutes on the VPS). Only the standalone output reaches the runner.
 WORKDIR /app
 COPY package.json pnpm-lock.yaml* package-lock.json* yarn.lock* ./
 RUN \
-  if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; \
+  if [ -f pnpm-lock.yaml ]; then NODE_ENV=development pnpm install --frozen-lockfile; \
   elif [ -f package-lock.json ]; then npm ci; \
   elif [ -f yarn.lock ]; then yarn install --frozen-lockfile; \
   else npm install; fi
