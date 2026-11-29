@@ -93,10 +93,12 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     // "لذلك ننصح بتأجيل الألوان القوية لفترة قصيرة." (AR whitening sample
     // `ar/qahwa-baad-altabyid`, contact sheet 29.11.2026): KM-13, in Arabic.
     // "Strong colours" do not stain teeth; the drinks do, and the patient
-    // can act only on the drinks' names.
+    // can act only on the drinks' names. German also says it as "kräftige
+    // Farben" and "stark gefärbte Getränke" (`de/bleaching-zahnschmelz`, spoken:
+    // "Kräftige Farben sind kurz danach oft ungünstig.", 29.11.2026).
     all: [
       re(
-        "starke\\p{L}* farbe\\p{L}*|stark färbend\\p{L}*|couleurs? fortes?|fortement colorés?|colores fuertes|colores intensos|güçlü renk\\p{L}*|mocn\\p{L}* kolor\\p{L}*|colori forti|cores fortes",
+        "starke\\p{L}* farbe\\p{L}*|kräftige\\p{L}* farbe\\p{L}*|stark färbend\\p{L}*|stark gefärbt\\p{L}*|couleurs? fortes?|fortement colorés?|colores fuertes|colores intensos|güçlü renk\\p{L}*|mocn\\p{L}* kolor\\p{L}*|colori forti|cores fortes",
         "الألوان القوية|الالوان القوية|ألوان قوية|الألوان الداكنة",
       ),
     ],
