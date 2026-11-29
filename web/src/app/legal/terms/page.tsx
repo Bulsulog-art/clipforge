@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
+import { absoluteUrl } from "@/lib/site";
 import { LegalShell } from "../legal-page";
 
-export const metadata = { title: "Terms of Service" };
+export const metadata: Metadata = {
+  title: "Terms of Service",
+  description: "The terms for using ClipForge: what you may upload, subscriptions, credits and refunds, availability and liability.",
+  alternates: { canonical: absoluteUrl("/legal/terms") },
+};
 
 export default function TermsPage() {
   return (

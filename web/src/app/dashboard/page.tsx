@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Film, Sparkles, BarChart3, Wand2, Scissors } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { formatDuration } from "@/lib/utils";
+import { formatDuration, startOfMonthUtc } from "@/lib/utils";
+import { PRICING } from "@/lib/site";
 import { DashboardNav } from "@/components/dashboard-nav";
 import { ShowcaseStrip } from "@/components/generate/showcase-strip";
 
@@ -11,14 +12,26 @@ export default async function DashboardPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: profile }, { data: jobs }, { data: clips }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).single(),
-    supabase.from("video_jobs").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
-    supabase.from("clips").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(12),
-  ]);
-
-  const totalClips = clips?.length ?? 0;
-  const readyClips = clips?.filter((c) => c.status === "ready" || c.status === "published").length ?? 0;
+  // The stats used to be the length of the lists below (the last 20 projects,
+  // the last 12 clips), labelled "this month" and "generated": wrong for anyone
+  // past those numbers. They are counted now.
+  const monthStart = startOfMonthUtc(new Date()).toISOString();
+  const [{ data: profile }, { data: jobs }, { count: videosThisMonth }, { count: totalClips }, { count: readyClips }] =
+    await Promise.all([
+      supabase.from("profiles").select("*").eq("id", user.id).single(),
+      supabase.from("video_jobs").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
+      supabase
+        .from("video_jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .gte("created_at", monthStart),
+      supabase.from("clips").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+      supabase
+        .from("clips")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .in("status", ["ready", "published"]),
+    ]);
   const tier = profile?.tier ?? "free";
 
   return (
@@ -31,7 +44,7 @@ export default async function DashboardPage() {
             <h1 className="text-3xl font-bold text-foreground">Studio</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {tier === "free"
-                ? "Free plan · upgrade to Plus for unlimited clips and no watermark"
+                ? `Free plan · upgrade to Plus for no watermark and sources up to ${PRICING.plus.sourceMinutes} minutes`
                 : `${tier.charAt(0).toUpperCase() + tier.slice(1)} plan`}
             </p>
           </div>
@@ -56,9 +69,9 @@ export default async function DashboardPage() {
         </div>
 
         <div className="mt-8 grid gap-4 md:grid-cols-3">
-          <Stat label="Videos this month" value={`${jobs?.length ?? 0}`} icon={<Film />} />
-          <Stat label="Clips generated" value={totalClips.toString()} icon={<Sparkles />} />
-          <Stat label="Ready / published" value={readyClips.toString()} icon={<BarChart3 />} />
+          <Stat label="Videos this month" value={String(videosThisMonth ?? 0)} icon={<Film />} />
+          <Stat label="Clips generated" value={String(totalClips ?? 0)} icon={<Sparkles />} />
+          <Stat label="Ready / published" value={String(readyClips ?? 0)} icon={<BarChart3 />} />
         </div>
 
         <h2 className="mt-12 text-lg font-semibold text-foreground">Recent projects</h2>

@@ -30,11 +30,11 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swa
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "ClipForge — Turn one long video into ten captioned vertical clips",
+    default: "ClipForge — Turn one long video into up to 12 captioned vertical clips",
     template: "%s · ClipForge",
   },
   description:
-    "ClipForge turns one long video or podcast into up to ten vertical short clips: it picks the strongest moments, burns in word-by-word captions, writes a hook for each and generates a thumbnail. Download and post in a minute. Mobile-first.",
+    "ClipForge turns one long video or podcast into up to 12 vertical short clips: it picks the strongest moments, burns in word-by-word captions, writes a hook for each and generates a thumbnail. Download and post in a minute. Mobile-first.",
   keywords: [
     "AI video clipping", "viral clips", "podcast to clips", "long video to shorts",
     "AI captions", "vertical clips for TikTok Reels Shorts", "clip maker", "OpusClip alternative",
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "ClipForge — Turn long videos into viral clips",
     description:
-      "One long video → up to ten captioned, ranked vertical clips, ready to download and post. Mobile-first AI clip studio.",
+      "One long video → up to 12 captioned, ranked vertical clips, ready to download and post. Mobile-first AI clip studio.",
     url: SITE_URL,
     siteName: "ClipForge",
     type: "website",
