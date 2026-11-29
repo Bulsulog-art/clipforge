@@ -344,8 +344,9 @@ export function DvFooter({ guideLocales, text, commercial }: Props & { commercia
   if (isFunnel(path) && !ready) return <footer aria-hidden="true" className="invisible min-h-40 border-t border-dv-line bg-dv-sand/60" />;
   if (appTab(path) || isFunnel(path)) return <AppFooter t={t} locale={locale} ready={ready} />;
   const home = LANDING_PATH[locale];
-  // Touch (below lg): 44px rows.
-  const tap = "inline-flex min-h-11 min-w-11 items-center lg:min-h-0 lg:min-w-0";
+  // Touch (below lg): 44px rows. The vertical padding keeps a link that wraps to two lines (a long
+  // comparison title) as far from its neighbours as the one-line rows are.
+  const tap = "inline-flex min-h-11 min-w-11 items-center py-2.5 leading-snug lg:min-h-0 lg:min-w-0 lg:py-0";
   const link = `${tap} rounded-md text-[#c9d9d5] transition-colors hover:text-white`;
   return (
     <footer lang={locale} dir={dirOf(locale)} className="dv-on-dark dv-grain relative overflow-hidden bg-dv-teal-950 text-[#c9d9d5]">

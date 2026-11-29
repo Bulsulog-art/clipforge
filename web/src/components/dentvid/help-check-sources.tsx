@@ -52,11 +52,12 @@ export function HelpCheckSources({ locale }: { locale: Locale }) {
       <Fold title={t.clinical} testId="help-sources-clinical">
         <ul className="space-y-2">
           {CLINICAL_SOURCE_LIST.map((s) => (
-            <li key={s.url} className="flex gap-2.5">
+            // Touch: rows far enough apart for each link's 44px tap area (dv-hit) not to reach the next one.
+            <li key={s.url} className="flex gap-2.5 py-2 lg:py-0">
               <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0 text-dv-muted" aria-hidden="true" />
               <span className="min-w-0 flex-1 rtl:text-right" dir="ltr">
                 <span className="text-dv-muted">{s.body}: </span>
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className={linkClass} data-help-source="clinical">
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className={`dv-hit ${linkClass}`} data-help-source="clinical">
                   {s.title}
                 </a>
               </span>
@@ -73,8 +74,9 @@ export function HelpCheckSources({ locale }: { locale: Locale }) {
               <ul className="mt-1 space-y-1">
                 {m.sources.map((s) => (
                   <li key={s.url} className="flex gap-2.5">
-                    <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0 text-dv-muted" aria-hidden="true" />
-                    <a href={s.url} target="_blank" rel="noopener noreferrer" dir="auto" className={`min-w-0 flex-1 break-words rtl:text-right ${linkClass}`} data-help-source="advertising">
+                    <ExternalLink className="mt-[0.875rem] h-3.5 w-3.5 shrink-0 text-dv-muted lg:mt-1" aria-hidden="true" />
+                    {/* Touch: the link itself is the 44px row. */}
+                    <a href={s.url} target="_blank" rel="noopener noreferrer" dir="auto" className={`min-w-0 flex-1 break-words py-2.5 rtl:text-right lg:py-0 ${linkClass}`} data-help-source="advertising">
                       {s.label}
                     </a>
                   </li>

@@ -73,7 +73,9 @@ export function TopicRequests({ locale, initial, compact = false }: { locale: Lo
         <label htmlFor={`${id}-text`} className="block text-sm font-medium text-dv-ink">
           {t.label}
         </label>
-        <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+        {/* Phones: field, its counter, then the button. From sm: the button beside the field at the same
+            height (the field's own top margin would push it below the button's top), the counter under the field. */}
+        <div className="mt-2.5 grid gap-x-2 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto]">
           <input
             id={`${id}-text`}
             type="text"
@@ -83,16 +85,16 @@ export function TopicRequests({ locale, initial, compact = false }: { locale: Lo
             onChange={(e) => setText(e.target.value)}
             placeholder={t.placeholder}
             aria-describedby={`${id}-count`}
-            className="dv-field min-w-0 flex-1 text-sm"
+            className="dv-field !mt-0 min-w-0 text-sm"
           />
-          <button type="submit" disabled={busy || length < 3} className="dv-btn dv-btn-primary shrink-0 px-5 py-2.5 text-sm">
+          <p id={`${id}-count`} className="text-xs tabular-nums text-dv-muted sm:col-start-1 sm:row-start-2">
+            {length}/{TOPIC_MAX}
+          </p>
+          <button type="submit" disabled={busy || length < 3} className="dv-btn dv-btn-primary mt-2 px-5 py-2.5 text-sm sm:col-start-2 sm:row-start-1 sm:mt-0" data-topic-submit>
             {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {busy ? t.sending : t.submit}
           </button>
         </div>
-        <p id={`${id}-count`} className="mt-1 text-xs tabular-nums text-dv-muted">
-          {length}/{TOPIC_MAX}
-        </p>
       </form>
       {note && (
         <p role={note.kind === "error" ? "alert" : "status"} className={`mt-2 ${note.kind === "error" ? ERROR : OK}`}>

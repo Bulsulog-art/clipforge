@@ -14,7 +14,7 @@ import { LogoPreview } from "./logo-preview";
 import { HelpLink } from "./help-link";
 import { FieldError, ValidatingForm, useClearFieldError } from "./validating-form";
 import type { PreviewProfile } from "./live-preview";
-import { SERVICE_HINTS, exampleServices, hasService, splitServices, suggestedServices, toggleService } from "@/lib/dentvid/service-hints";
+import { SERVICE_HINTS, exampleServices, hasService, joinServices, splitServices, suggestedServices, toggleService } from "@/lib/dentvid/service-hints";
 import { uploadLogo } from "@/lib/dentvid/upload-client";
 import { readAttribution } from "@/lib/dentvid/attribution";
 import { CLOSING_LINE_MAX } from "@/lib/dentvid/closing-line";
@@ -79,7 +79,7 @@ export function useClinicDraft({
     city: initial?.city ?? "",
     country: initial?.country ?? DEFAULT_COUNTRY[locale],
     language: initial?.language ?? locale,
-    services: (initial?.services ?? []).join(", "),
+    services: joinServices(initial?.services ?? [], initial?.language ?? locale),
     tone: initial?.tone ?? "warm",
     address: initial?.address ?? "formal",
     handle: initial?.handle ?? "",
@@ -320,7 +320,7 @@ export function ClinicDetailsFields({ draft, locale, moreLabel }: { draft: Clini
                 // A tap fills the field without an input event: clear its "please fill this in".
                 clearError("services");
               }}
-              className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition ${
+              className={`dv-hit inline-flex min-h-9 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition ${
                 on ? "bg-dv-teal text-white ring-dv-teal" : "bg-white text-dv-ink ring-dv-line hover:ring-dv-teal"
               }`}
             >

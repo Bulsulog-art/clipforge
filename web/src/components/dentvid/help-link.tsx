@@ -15,10 +15,11 @@ export function HelpLink({ locale, id, label, className = "" }: { locale: Locale
       href={dvHref(helpHref(locale, id))}
       target="_blank"
       rel="noopener"
-      className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-dv-teal underline-offset-4 hover:underline lg:min-h-0 ${className}`}
+      className={`inline-flex min-h-11 items-start gap-1.5 py-3 text-sm font-medium text-dv-teal underline-offset-4 hover:underline lg:min-h-0 lg:py-0 ${className}`}
       data-help-link={id}
     >
-      <CircleHelp className="h-4 w-4 shrink-0" aria-hidden="true" />
+      {/* On the first line's centre, also when a long question wraps to two lines. */}
+      <CircleHelp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       {label ?? HELP_LINK_TEXT[locale].more}
     </a>
   );

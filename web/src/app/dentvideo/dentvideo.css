@@ -119,6 +119,21 @@
   hyphens: auto;
 }
 
+/* A compact control (a caption tab, a service chip, a source link) that looks small but takes a full
+   44px tap: an invisible box, centred on it, at least 44px each way. Neighbours stay 8px or more apart. */
+:where(.dv) .dv-hit {
+  position: relative;
+}
+:where(.dv) .dv-hit::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 2.75rem);
+  height: max(100%, 2.75rem);
+  transform: translate(-50%, -50%);
+}
+
 /* Buttons */
 :where(.dv) .dv-btn {
   display: inline-flex;

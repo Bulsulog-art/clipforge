@@ -127,7 +127,7 @@ export const de: LandingContent = {
       { label: "Werberecht", values: ["Jedes Skript zweimal softwaregestützt geprüft; Sie geben frei", "Je nach Agentur: fragen Sie, wer prüft", "Liegt bei Ihnen"] },
       { label: "Bindung", values: ["Monatlich kündbar", "Oft mit Mindestlaufzeit", "Keine"] },
     ],
-    cost: { label: "Kosten", ours: "{starter} oder {practice} im Monat", agency: "Typisch 300–800 € im Monat, Komplettpakete bis 2.000 € und mehr", diy: "Günstige Tools, bezahlt mit Ihren Abenden" },
+    cost: { label: "Kosten", ours: "{starter} oder {practice} im Monat", agency: "Typisch 300–800\u00a0€ im Monat, Komplettpakete bis 2.000\u00a0€ und mehr", diy: "Günstige Tools, bezahlt mit Ihren Abenden" },
     source: "Agenturpreise laut veröffentlichten Preisangaben; Ihre Angebote können abweichen.",
   },
   pricing: {
