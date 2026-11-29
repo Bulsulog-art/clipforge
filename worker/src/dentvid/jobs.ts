@@ -130,7 +130,9 @@ async function reserveOrPark(op: Extract<SpendOp, "week" | "recording">, data: {
 
 /** A storage key the worker may touch for this owner: inside their folder, no traversal. */
 export function ownedKey(key: string | null | undefined, ownerId: string): key is string {
-  return !!key && key.startsWith(`${ownerId}/`) && !key.split("/").some((seg) => seg === ".." || seg === "." || seg === "");
+  // `%`, `?`, `#` and `\` too: storage-js puts the key into the URL unencoded, and the URL
+  // parser turns `%2e%2e` into `..` (and `?`/`#` cut the path) before the request leaves.
+  return !!key && key.startsWith(`${ownerId}/`) && !/[%?#\\]/.test(key) && !key.split("/").some((seg) => seg === ".." || seg === "." || seg === "");
 }
 
 /** Clinics with plan = 'active' on Liman — scales the global spend ceilings (spend-guard.ts). Throws on error. */

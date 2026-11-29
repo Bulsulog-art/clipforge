@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { isOwnedPath } from "@/lib/security";
+import { SIGNABLE_BUCKETS, isOwnedStoragePath } from "@/lib/security";
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
@@ -13,16 +13,17 @@ export async function GET(req: NextRequest) {
   const download = url.searchParams.get("download") === "1";
   if (!path) return NextResponse.json({ error: "path missing" }, { status: 400 });
 
-  // Constrain bucket to this project's namespace — `bucket` is fully
-  // attacker-controllable, so without this an authenticated user could mint
-  // signed URLs for any bucket on the Supabase project (other apps' data).
-  if (!bucket.startsWith("clipforge-")) {
+  // `bucket` is fully attacker-controllable and goes into the storage URL
+  // unencoded: a prefix check let "clipforge-x/../<other bucket>/<file>?"
+  // sign any object on the project (other users' and other apps' files).
+  // Exact names only.
+  if (!SIGNABLE_BUCKETS.has(bucket)) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
-  // Ownership + path-traversal guard (the shared helper rejects `..`); paths
-  // must live under the caller's own `${userId}/` prefix.
-  if (!isOwnedPath(path, user.id)) {
+  // Ownership + path-traversal guard: plain segments under the caller's own
+  // `${userId}/` (no `..`, and no `%2e%2e` the URL parser would turn into one).
+  if (!isOwnedStoragePath(path, user.id)) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 

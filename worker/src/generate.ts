@@ -111,9 +111,26 @@ async function getProfile(userId: string) {
 }
 
 /** Downloads the clips the user attached so the renderer can stage them. */
-async function fetchUserAssets(paths: string[], workDir: string): Promise<string[]> {
+/**
+ * An attachment path the job may download with the service role: inside the
+ * job owner's folder, plain segments only. The URL parser turns `..`,
+ * `%2e%2e` or `.%2e` into a parent directory before the storage request
+ * leaves, so "<me>/../<victim>/clip.mp4" would fetch another account's upload.
+ * The web route checks the same; this covers retries of rows stored before.
+ */
+export function isOwnAssetPath(storagePath: unknown, userId: string): boolean {
+  if (typeof storagePath !== "string" || storagePath.length > 512 || !userId) return false;
+  const parts = storagePath.split("/");
+  return parts.length >= 2 && parts[0] === userId && parts.every((s) => /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,199}$/.test(s));
+}
+
+async function fetchUserAssets(paths: string[], workDir: string, userId: string): Promise<string[]> {
   const local: string[] = [];
   for (const [i, storagePath] of paths.entries()) {
+    if (!isOwnAssetPath(storagePath, userId)) {
+      logger.warn({ storagePath, userId }, "user asset outside the owner's folder refused");
+      continue;
+    }
     const { data, error } = await supabase.storage.from(RAW_BUCKET).download(storagePath);
     if (error || !data) {
       // A missing attachment is not fatal: the plan validator saw the count,
@@ -143,7 +160,7 @@ export async function runGenerate(p: GeneratePayload) {
     // Attachments come down first: the plan is written knowing how many clips
     // are actually available, not how many were promised.
     await setProgress(p.jobId, "gathering", 0.1);
-    const userAssets = p.assetPaths?.length ? await fetchUserAssets(p.assetPaths, workDir) : [];
+    const userAssets = p.assetPaths?.length ? await fetchUserAssets(p.assetPaths, workDir, p.userId) : [];
 
     await setProgress(p.jobId, "planning");
     const { plan, repaired } = await planFromPrompt({
