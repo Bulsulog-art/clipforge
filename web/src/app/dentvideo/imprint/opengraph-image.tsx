@@ -1,7 +1,7 @@
 import { OG_SIZE } from "@/lib/dentvid/og";
 import { pageOgImage, legalCard } from "@/lib/dentvid/og-page";
 
-// The share card of this legal page, rendered at build time.
+// The share card of this legal page.
 export const alt = "DentVideo";
 export const size = OG_SIZE;
 export const contentType = "image/png";

@@ -1,7 +1,7 @@
 import { OG_SIZE } from "@/lib/dentvid/og";
 import { examplesCard, pageOgImage } from "@/lib/dentvid/og-page";
 
-// The share card of the Arabic examples hub, rendered at build time.
+// The share card of the Arabic examples hub.
 export const alt = "DentVideo";
 export const size = OG_SIZE;
 export const contentType = "image/png";

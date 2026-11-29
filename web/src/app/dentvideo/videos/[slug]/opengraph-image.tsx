@@ -1,12 +1,19 @@
+import { notFound } from "next/navigation";
+import { isKnownOgParams, prerenderOgCards } from "@/lib/dentvid/og-build";
 import { SOLUTIONS, findSolution } from "@/content/solutions";
 import { OG_SIZE } from "@/lib/dentvid/og";
 import { pageOgImage, solutionCard } from "@/lib/dentvid/og-page";
 
-// One share card per commercial page, in its language, rendered at build time.
-export const dynamicParams = false;
+// One share card per commercial page, in its language.
+export const dynamicParams = true;
 
-export function generateStaticParams() {
+function ogParams(): Array<Record<string, string>> {
   return SOLUTIONS.map((p) => ({ slug: p.slug }));
+}
+
+// Rendered on the first request, then cached (see lib/dentvid/og-build).
+export function generateStaticParams() {
+  return prerenderOgCards() ? ogParams() : [];
 }
 
 export const alt = "DentVideo";
@@ -16,6 +23,7 @@ export const contentType = "image/png";
 type Params = { slug: string };
 
 export default async function Image({ params }: { params: Params | Promise<Params> }) {
+  if (!isKnownOgParams(ogParams(), await params)) notFound();
   const p = findSolution((await params).slug) ?? SOLUTIONS[0];
   return pageOgImage(solutionCard(p));
 }
