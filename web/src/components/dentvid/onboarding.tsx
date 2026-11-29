@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowLeft, ArrowRight, Pencil } from "lucide-react";
 import { dirOf, type Locale } from "@/content/dentvideo-locales";
-import { appText } from "@/content/dentvideo-app";
+import { appText, fmt } from "@/content/dentvideo-app";
+import { PLAN_AFTER_CODE, funnelNote } from "@/content/dentvideo-funnel-notes";
 import type { ClinicProfile } from "@/lib/dentvid/profile";
+import { keepChoice, resumeAfterVerified, type CheckoutChoice, type CheckoutResume } from "@/lib/dentvid/checkout-resume";
 import { STEP_COOKIE, TEASER_KEY, type OnboardingStep } from "@/lib/dentvid/onboarding";
 import { BrandFields, ClinicDetailsFields, HandleField, LanguageField, useClinicDraft, type ClinicDraft } from "./clinic-form";
-import { PlanPanel, type PlanOption } from "./plan-panel";
+import { PlanPanel, tierName, type PlanOption } from "./plan-panel";
 import { HelpLine } from "./help-line";
 import { VerifiedNote, VerifyCard, type VerifyCardHandle } from "./verify-email";
 import type { PreviewProfile } from "./live-preview";
@@ -349,6 +351,9 @@ function PlanStep({
   const [verified, setVerified] = useState(account?.verified ?? true);
   const [justVerified, setJustVerified] = useState(false);
   const card = useRef<VerifyCardHandle>(null);
+  // The plan chosen before the address was confirmed: checkout opens for it once the code is in (lib/dentvid/checkout-resume).
+  const [pending, setPending] = useState<CheckoutChoice | null>(null);
+  const [resume, setResume] = useState<CheckoutResume | null>(null);
   return (
     <>
       <StepHeader title={t.planTitle} lead={t.planLead} />
@@ -375,6 +380,11 @@ function PlanStep({
       </div>
       {account && !verified && (
         <div className="mt-6">
+          {pending && (
+            <p role="status" className="mx-auto mb-3 max-w-[60rem] rounded-xl bg-[#e6f2ef] px-4 py-3 text-sm font-medium text-[#0f5c5c]" data-testid="dv-plan-after-code">
+              {fmt(funnelNote(PLAN_AFTER_CODE, locale), { plan: tierName(locale, pending.tier) })}
+            </p>
+          )}
           <VerifyCard
             ref={card}
             locale={locale}
@@ -383,6 +393,8 @@ function PlanStep({
             onVerified={() => {
               setVerified(true);
               setJustVerified(true);
+              setResume(resumeAfterVerified(pending, Date.now()));
+              setPending(null);
             }}
           />
         </div>
@@ -399,9 +411,11 @@ function PlanStep({
           options={plans}
           country={country}
           bare
+          resume={resume}
           onNeedsVerification={
             account
-              ? () => {
+              ? (choice: CheckoutChoice) => {
+                  setPending(keepChoice(choice));
                   setVerified(false);
                   setJustVerified(false);
                   setTimeout(() => card.current?.focus(), 0);
