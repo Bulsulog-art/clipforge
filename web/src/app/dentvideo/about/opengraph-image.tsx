@@ -1,7 +1,7 @@
 import { OG_SIZE } from "@/lib/dentvid/og";
 import { pageOgImage, aboutCard } from "@/lib/dentvid/og-page";
 
-// The share card of this About page.
+// The share card of this About page, rendered at build time.
 export const alt = "DentVideo";
 export const size = OG_SIZE;
 export const contentType = "image/png";
