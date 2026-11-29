@@ -398,13 +398,14 @@ export function AccountPanel({
 
   return (
     <>
-      {/* Rarely used, so one quiet card with two rows: export, then delete (still one tap away, never hidden). */}
+      {/* Rarely used, so one quiet card with two rows: export, then delete (still one tap away, never hidden).
+          The rows keep the billing cards' padding above them (p-5, sm:p-6), so the text and buttons line up. */}
       <section aria-labelledby="data-title" className="mt-14 border-t border-dv-line pt-10">
         <h2 id="data-title" className="text-xl font-semibold text-dv-ink">
           {t.dataTitle}
         </h2>
         <div className="dv-card mt-4 divide-y divide-dv-line">
-          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
             <div className="max-w-xl">
               <h3 className="font-semibold text-dv-ink">{t.exportTitle}</h3>
               <p className="mt-1 text-sm leading-relaxed text-dv-body">{t.exportLead}</p>
@@ -420,7 +421,7 @@ export function AccountPanel({
               {exportBusy ? t.exporting : t.exportButton}
             </button>
           </div>
-          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
             <div className="max-w-xl">
               <h3 className="font-semibold text-dv-ink">{t.deleteTitle}</h3>
               <p className="mt-1 text-sm leading-relaxed text-dv-body">{t.deleteLead}</p>

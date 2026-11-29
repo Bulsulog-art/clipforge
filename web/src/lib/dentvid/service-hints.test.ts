@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SERVICE_HINTS, hasService, splitServices, suggestedServices, toggleService } from "./service-hints";
+import { SERVICE_HINTS, hasService, joinServices, splitServices, suggestedServices, toggleService } from "./service-hints";
 
 describe("service suggestions", () => {
   it("offers every example service of the language, falling back to English", () => {
@@ -32,5 +32,11 @@ describe("service suggestions", () => {
     expect(toggleService("تبييض الأسنان", "زراعة الأسنان", "ar")).toBe("تبييض الأسنان، زراعة الأسنان");
     expect(splitServices(toggleService("ホワイトニング", "インプラント", "ja"))).toEqual(["ホワイトニング", "インプラント"]);
     expect(splitServices(toggleService("تبييض الأسنان", "زراعة الأسنان", "ar"))).toEqual(["تبييض الأسنان", "زراعة الأسنان"]);
+  });
+
+  it("shows a saved list in Settings with the same comma (no Latin comma between Arabic or Japanese services)", () => {
+    expect(joinServices(["تنظيف الأسنان", "تبييض الأسنان"], "ar")).toBe("تنظيف الأسنان، تبييض الأسنان");
+    expect(joinServices(["ホワイトニング", "インプラント"], "ja")).toBe("ホワイトニング、インプラント");
+    expect(joinServices(["Cleanings", "Implants"], "de")).toBe("Cleanings, Implants");
   });
 });

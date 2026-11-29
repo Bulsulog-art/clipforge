@@ -38,5 +38,10 @@ export const hasService = (typed: string, service: string) => splitServices(type
 export function toggleService(typed: string, service: string, language: string): string {
   const list = splitServices(typed);
   const next = list.some((s) => sameService(s, service)) ? list.filter((s) => !sameService(s, service)) : [...list, service.trim()];
-  return next.join(JOINER[language] ?? ", ");
+  return joinServices(next, language);
+}
+
+/** A saved list as the field shows it, with the language's own comma (Arabic "، ", Japanese "、"). */
+export function joinServices(list: readonly string[], language: string): string {
+  return list.join(JOINER[language] ?? ", ");
 }

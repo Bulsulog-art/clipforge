@@ -63,7 +63,7 @@ export function SolutionView({ p }: { p: SolutionPage }) {
             <span className="font-semibold text-dv-ink"><FromPrice locale={L} template={LANDING[L].pricing.from} /></span> · {LANDING[L].teaser.note}
           </p>
           <p className="mt-2 text-sm">
-            <Link href={dvHref(`${LANDING_PATH[L]}#try`)} className="font-medium text-dv-teal underline underline-offset-4 hover:decoration-2" data-solution-try>
+            <Link href={dvHref(`${LANDING_PATH[L]}#try`)} className="inline-flex min-h-11 items-center font-medium text-dv-teal underline underline-offset-4 hover:decoration-2 lg:min-h-0" data-solution-try>
               {ui.tryPreview}
             </Link>
           </p>
@@ -279,7 +279,8 @@ export function CommercialLinks({ locale, pages }: { locale: Locale; pages: Solu
       <ul className="mt-3 space-y-4">
         {pages.map((p) => (
           <li key={p.slug}>
-            <Link href={dvHref(solutionPath(p))} className="group inline-flex items-start gap-2 text-[1.0625rem] font-semibold leading-snug text-dv-teal underline decoration-dv-teal/30 underline-offset-[3px] hover:decoration-dv-teal">
+            {/* The padding, cancelled by the negative margin, makes a one-line link a 44 px tap target without moving the text. */}
+            <Link href={dvHref(solutionPath(p))} className="group -my-[0.6875rem] inline-flex items-start gap-2 py-[0.6875rem] text-[1.0625rem] font-semibold leading-snug text-dv-teal underline decoration-dv-teal/30 underline-offset-[3px] hover:decoration-dv-teal">
               {capitalizeFirst(p.anchor, locale)}
               <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 no-underline rtl:-scale-x-100" aria-hidden="true" />
             </Link>

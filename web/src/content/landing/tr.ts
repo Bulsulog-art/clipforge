@@ -127,7 +127,7 @@ export const tr: LandingContent = {
       { label: "Tanıtım kuralları", values: ["Her senaryo yazılımla iki kez kontrol edilir; onay sizde", "Ajansa bağlı; kimin denetlediğini sorun", "Size kalmış"] },
       { label: "Taahhüt", values: ["Aylık, istediğiniz zaman iptal", "Çoğu zaman asgari süre", "Yok"] },
     ],
-    cost: { label: "Maliyet", ours: "Aylık {starter} ya da {practice}", agency: "Doktorlar için tipik olarak aylık 12.000–65.000 TL", diy: "Ucuz araçlar; bedelini akşamlarınız öder" },
+    cost: { label: "Maliyet", ours: "Aylık {starter} ya da {practice}", agency: "Doktorlar için tipik olarak aylık 12.000–65.000\u00a0TL", diy: "Ucuz araçlar; bedelini akşamlarınız öder" },
     source: "Ajans aralığı yayımlanmış fiyat sayfalarından alınmıştır. Size verilecek teklifler farklı olabilir.",
   },
   pricing: {

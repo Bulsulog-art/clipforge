@@ -73,7 +73,7 @@ export function AboutPage({ locale }: { locale: Locale }) {
         </div>
         {hasGuides(locale) && (
           <p className="mt-8 text-sm">
-            <Link href={dvHref(GUIDES_INDEX_PATH[locale])} className="font-semibold text-dv-teal underline-offset-4 hover:underline">
+            <Link href={dvHref(GUIDES_INDEX_PATH[locale])} className="inline-flex min-h-11 items-center font-semibold text-dv-teal underline-offset-4 hover:underline">
               {ui.allGuides}
             </Link>
           </p>

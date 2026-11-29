@@ -708,14 +708,15 @@ function Pricing({ locale }: { locale: Locale }) {
 function GroupCard({ locale }: { locale: Locale }) {
   const g = GROUP_CONTACT[locale];
   return (
-    <li className="dv-card relative flex flex-col gap-5 p-7 sm:p-8 md:col-span-2 md:flex-row md:items-center md:gap-10" data-tier="group">
-      <div className="md:w-56 md:shrink-0">
+    // One row from lg; on a tablet the three parts side by side left the text a column of five short lines.
+    <li className="dv-card relative flex flex-col gap-5 p-7 sm:p-8 md:col-span-2 lg:flex-row lg:items-center lg:gap-10" data-tier="group">
+      <div className="lg:w-56 lg:shrink-0">
         <h3 className="text-lg font-semibold text-dv-ink">{g.name}</h3>
         <p className="mt-1 text-[0.9375rem] font-semibold leading-snug text-dv-teal">{g.price}</p>
       </div>
-      <p className="border-t border-dv-line pt-5 text-[0.9375rem] leading-relaxed text-dv-body md:flex-1 md:border-s md:border-t-0 md:ps-10 md:pt-0">{g.text}</p>
-      <div className="md:shrink-0">
-        <a href={groupMailto(locale)} className="dv-btn dv-btn-secondary w-full px-6 py-3.5 text-[0.9375rem] !text-dv-teal md:w-auto">
+      <p className="border-t border-dv-line pt-5 text-[0.9375rem] leading-relaxed text-dv-body lg:flex-1 lg:border-s lg:border-t-0 lg:ps-10 lg:pt-0">{g.text}</p>
+      <div className="lg:shrink-0">
+        <a href={groupMailto(locale)} className="dv-btn dv-btn-secondary w-full px-6 py-3.5 text-[0.9375rem] !text-dv-teal lg:w-auto">
           <Mail className="h-4 w-4" aria-hidden="true" />
           {g.cta}
         </a>
@@ -729,7 +730,8 @@ function Scope({ locale }: { locale: Locale }) {
   const s = LANDING[locale].scope;
   return (
     <div className="dv-card mt-12 p-6 sm:p-8 lg:mt-16" data-scope>
-      <h3 className="text-xl font-semibold tracking-tight text-dv-ink">{s.heading}</h3>
+      {/* Balanced, and Japanese broken at phrase boundaries: no lone "もの" on a second line. */}
+      <h3 className="text-balance text-xl font-semibold tracking-tight text-dv-ink [word-break:auto-phrase]">{s.heading}</h3>
       <div className="mt-6 grid gap-8 md:grid-cols-2 md:gap-12">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.08em] text-dv-teal">{s.includedHeading}</p>
