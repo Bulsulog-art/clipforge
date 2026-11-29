@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAllowedSourceUrl, isOwnedPath, bearerEquals } from "./security";
+import { isAllowedSourceUrl, isOwnedPath, isOwnedStoragePath, bearerEquals } from "./security";
 import { isYouTubeSourceUrl } from "./source-url";
 
 describe("isAllowedSourceUrl — SSRF allowlist", () => {
@@ -57,6 +57,17 @@ describe("isOwnedPath — avatar customImagePath ownership", () => {
   it("accepts empty/undefined as no-op (optional field)", () => {
     expect(isOwnedPath(undefined, me)).toBe(true);
     expect(isOwnedPath(null, me)).toBe(true);
+  });
+  it("security: rejects percent-encoded dot segments the URL parser turns into .. (night round 2026-11-29)", () => {
+    for (const p of [`${me}/%2e%2e/${them}/a.mp4`, `${me}/%2E%2e/${them}/a.mp4`, `${me}/.%2e/${them}/a.mp4`, `${me}/%2e./${them}/a.mp4`, `${me}/./a.mp4`, `${me}//a.mp4`, `${me}/a\\..\\b.mp4`, `${me}/a.mp4?x`, `${me}/a#b`, `${me}/a b.mp4`]) {
+      expect(isOwnedPath(p, me), p).toBe(false);
+      expect(isOwnedStoragePath(p, me), p).toBe(false);
+    }
+  });
+  it("accepts the shapes the worker writes", () => {
+    for (const p of [`${me}/job-1/clip-0.mp4`, `${me}/job-1/thumb-0.jpg`, `${me}/derivatives/d_1.mp4`, `${me}/generate-assets/0b8a3c6e-1d2f-4a5b-9c8d-7e6f5a4b3c2d.mov`]) {
+      expect(isOwnedStoragePath(p, me), p).toBe(true);
+    }
   });
 });
 

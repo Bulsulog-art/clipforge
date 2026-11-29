@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { generateQueue } from "@/lib/queue";
+import { isOwnedStoragePath } from "@/lib/security";
 
 /**
  * POST /api/generate — describe a video, get a video.
@@ -73,7 +74,10 @@ export async function POST(req: Request) {
   // owner's id, so anything else is someone reaching into another account's
   // uploads.
   const assetPaths = body.assetPaths ?? [];
-  const foreign = assetPaths.find((p) => !p.startsWith(`${user.id}/`));
+  // Plain segments only (lib/security isOwnedStoragePath): "<me>/../<victim>/x.mp4"
+  // or "<me>/%2e%2e/…" passed a prefix check, and the worker's service-role
+  // download then put the victim's upload into this person's video.
+  const foreign = assetPaths.find((p) => !isOwnedStoragePath(p, user.id));
   if (foreign) {
     return NextResponse.json({ error: "Attachment does not belong to you" }, { status: 403 });
   }

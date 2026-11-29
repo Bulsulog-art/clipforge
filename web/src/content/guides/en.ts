@@ -243,7 +243,7 @@ export const GUIDES_EN: Guide[] = [
         paragraphs: [
           "Patients trust the person who will treat them, so videos of the dentist explaining things are the most effective. Filming every week is rarely realistic, though. A good balance: explain the most common topics yourself and cover the rest with narrated education videos. For filming tips, see [Instagram videos for dentists](guide:instagram-videos-for-dentists).",
           "[DentVideo](landing:) plans a week of topics from the services you offer, writes and narrates the videos in your language, checks each one for clinical accuracy and advertising rules, and leaves the final approval to you. You download approved videos with their caption for social media, the waiting room or your website.",
-          "Not sure who should make them? [Four ways to get patient education videos](guide:best-way-to-get-patient-education-videos) compares filming yourself, a stock library, an agency and a weekly tool, and [dental video marketing for small practices](guide:dental-video-marketing-for-small-practices) sets out a simple weekly routine.",
+          "Not sure who should make them? [Four ways to get patient education videos](guide:best-way-to-get-patient-education-videos) compares filming yourself, a stock library, an agency and a weekly tool, and [dental video marketing for small practices](guide:dental-video-marketing-for-small-practices) sets out a simple weekly routine. If you are looking for free videos to share, [free dental patient education videos](guide:free-dental-patient-education-videos) explains which public sources you may link, embed or reuse.",
         ],
       },
     ],
@@ -695,7 +695,7 @@ export const GUIDES_EN: Guide[] = [
       {
         heading: "Paid ads: the platforms have rules too",
         paragraphs: [
-          "Separately from the law, Meta and TikTok apply their own advertising policies to paid posts. Both restrict health and cosmetic ads that promise unlikely results, and Meta's standards restrict before-and-after imagery and content that plays on insecurities about appearance. An ad can be rejected or an account restricted even where the law would allow it, so check the current policy before you boost a post.",
+          "Separately from the law, Meta and TikTok apply their own advertising policies to paid posts. Both restrict health and cosmetic ads that promise unlikely results, and Meta's standards restrict before-and-after imagery and content that plays on insecurities about appearance. An ad can be rejected or an account restricted even where the law would allow it, so check the current policy before you boost a post. Organic posts made with AI have labeling rules of their own; see [do AI-made dental videos need a label?](guide:do-ai-dental-videos-need-a-label)",
         ],
       },
       {
