@@ -43,6 +43,7 @@ import { mixedAddress, screenLines, type RubricScene } from "./rubric.js";
 import { firstSentence, weekVoiceBrief, type PastTopic, type WeekVoice } from "./memory.js";
 import { droppedHedges, hedgeRatio, notQuite, offRegister, overHedged, practiceClaims, stackedHedges, wrongLanguage } from "./claims.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
+import { scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
 
 /**
  * The orchestrator: one clinic profile in, a week of ready-to-post videos out.
@@ -505,9 +506,14 @@ export function scriptProblems(
   const screen = lines.join("\n");
   const narration = plan.voiceover?.text ?? "";
   for (const r of repeatedScreen(lines, [hook, cta])) out.push(`say each point once: ${r} — cut the repeat and keep the scene that says it best`);
-  if (!isUnspaced(profile.language)) {
-    const dense = lines.find((l) => l.length > SCREEN_LINE_MAX);
-    if (dense) out.push(`on-screen line too long to read in a Reel (${dense.length} characters, max ${SCREEN_LINE_MAX}): "${dense.slice(0, 60)}…" — one short sentence per scene`);
+  {
+    // Japanese had no limit at all: the brief asks for at most 50 characters,
+    // and the published JA samples carry 43–55-character cards that read as a
+    // block of text (contact sheet 29.11.2026, docs/KNOWN_MISTAKES.md KM-58).
+    // Same slack over the brief as the Latin limit (90 asked, 110 enforced).
+    const max = isUnspaced(profile.language) ? SCREEN_LINE_MAX_UNSPACED : SCREEN_LINE_MAX;
+    const dense = lines.find((l) => [...l].length > max);
+    if (dense) out.push(`on-screen line too long to read in a Reel (${[...dense].length} characters, max ${max}): "${[...dense].slice(0, 60).join("")}…" — one short sentence per scene`);
   }
   if (scenes.length > MAX_SCENES) out.push(`${scenes.length} scenes — at most ${MAX_SCENES} (hook, 2-4 answer scenes, cta): drop the weakest`);
   for (const t of spokenTics(`${screen}\n${narration}`)) out.push(t);
@@ -555,6 +561,8 @@ export function scriptProblems(
   // hook is already sent back above (hookProblems), so it is not listed twice.
   const known = scanKnownMistakes({ hook, screen: lines.filter((l) => l !== hook), narration }, profile.language);
   for (const k of known) if (!(k.code === "clickbait" && k.where === "hook")) out.push(knownMistakeFix(k));
+  // The register's rules that are not mirrored to the web yet (known-mistakes-worker.ts).
+  for (const k of scanWorkerKnownMistakes({ hook, screen: lines.filter((l) => l !== hook), narration }, profile.language)) out.push(knownMistakeFix(k));
   return out;
 }
 
@@ -723,6 +731,8 @@ export function practiceFactsRule(p: Pick<ClinicProfile, "services">): string {
 
 /** Longest on-screen line a viewer reads in a 3-4 second scene (Latin scripts; ~14 words). */
 export const SCREEN_LINE_MAX = 110;
+/** The same for Japanese (and Chinese): the brief asks for at most 50 characters a line. */
+export const SCREEN_LINE_MAX_UNSPACED = 60;
 /** Hook, 2-4 answer scenes, footage, cta. */
 export const MAX_SCENES = 7;
 
@@ -745,6 +755,8 @@ export function captionProblems(
     for (const w of wrongLanguage([caption], profile.language)) out.push(`"${w}" is not in ${profile.language} — the whole caption is in the video's language`);
     for (const o of offRegister(caption, profile.language)) out.push(`"${o}" is too casual for a practice's feed — say it plainly`);
     for (const k of scanKnownMistakes({ caption }, profile.language)) out.push(knownMistakeFix(k));
+    // The approved script's reasons count: a caption that says "only water" after a script that gave the decay reason is fine.
+    for (const k of scanWorkerKnownMistakes({ caption }, profile.language, narration)) out.push(knownMistakeFix(k));
   }
   if ((country ?? "").toUpperCase() === "TR") {
     const s = trSteering(caption);
