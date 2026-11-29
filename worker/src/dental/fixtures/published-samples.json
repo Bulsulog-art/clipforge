@@ -429,7 +429,9 @@
    }
   ],
   "narration": "Kennen Sie das? Kaffee macht Aligner oft schneller gelb, als man denkt. Meist stecken Farbe und Beläge dahinter. Beides setzt sich leicht fest. Mit Schiene können Getränke den Kunststoff verfärben und belasten. Ohne Schiene bleibt es meist leichter sauber. Darum mit Schiene nur Wasser, vor dem Einsetzen ausspülen, nach dem Essen putzen. Halten Sie sich an unsere Hinweise und fragen Sie bei der Kontrolle nach Flecken.",
-  "known": []
+  "known": [
+   "KM-47"
+  ]
  },
  {
   "id": "de/bleaching-zahnschmelz",
