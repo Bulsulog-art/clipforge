@@ -40,6 +40,7 @@ import { IMPRESSUM_DE } from "./impressum-de";
 import { REVIEW_REPLIES_EN } from "./review-replies-en";
 import { CHANNELS_EN } from "./channels-en";
 import { BUYERS_EN } from "./buyers-en";
+import { SOCIAL_VIDEO_EN } from "./social-video-en";
 
 // Only type imports from ../dentvideo here and in the per-language files, so
 // content/dentvideo.ts can import this module without a runtime cycle.
@@ -71,6 +72,7 @@ export const GUIDE_LIBRARY: Guide[] = [
   POSTING_RHYTHM_EN,
   TIKTOK_EN,
   ...CHANNELS_EN,
+  ...SOCIAL_VIDEO_EN,
   ...BUYERS_EN,
   ...TREATMENTS_EN,
   ...GUIDES_JA,
