@@ -6,6 +6,17 @@ import { Link2, Upload, Loader2, ArrowLeft, ChevronDown, Sparkles } from "lucide
 import { toast } from "sonner";
 import Link from "next/link";
 import { isYouTubeSourceUrl, YOUTUBE_BLOCKED_MESSAGE } from "@/lib/source-url";
+import { jobErrorMessage, NETWORK_ERROR, uploadSizeError } from "@/lib/new-job";
+
+/** The new job's id, or null after showing why there is none. */
+async function jobIdFrom(res: Response, fallback: string): Promise<string | null> {
+  const body = (await res.json().catch(() => ({}))) as { jobId?: unknown; error?: unknown };
+  if (!res.ok || typeof body.jobId !== "string") {
+    toast.error(jobErrorMessage(res.status, body.error, fallback));
+    return null;
+  }
+  return body.jobId;
+}
 
 const NICHES = [
   "motivation", "business", "finance", "health", "tech", "education",
@@ -33,23 +44,28 @@ export default function NewProjectPage() {
       return toast.error("Paste a TikTok link, or upload a video file.");
     }
     setLoading(true);
-    const res = await fetch("/api/jobs", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ sourceType: "tiktok_url", sourceUrl: url.trim(), niche, language, prompt: clipPrompt || undefined, captionStyle: captionStyle || undefined, aspect }),
-    });
-    setLoading(false);
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      return toast.error(err.error ?? "Failed to create job");
+    try {
+      const res = await fetch("/api/jobs", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ sourceType: "tiktok_url", sourceUrl: url.trim(), niche, language, prompt: clipPrompt || undefined, captionStyle: captionStyle || undefined, aspect }),
+      });
+      const jobId = await jobIdFrom(res, "Failed to create job");
+      if (!jobId) return;
+      toast.success("Project created. Transcribing…");
+      router.push(`/studio/${jobId}`);
+    } catch {
+      // A dropped connection used to leave the button spinning on "Processing…" forever.
+      toast.error(NETWORK_ERROR);
+    } finally {
+      setLoading(false);
     }
-    const { jobId } = await res.json();
-    toast.success("Project created. Transcribing…");
-    router.push(`/studio/${jobId}`);
   }
 
   async function submitUpload() {
     if (!file) return toast.error("Pick a video file.");
+    const tooBig = uploadSizeError(file.size);
+    if (tooBig) return toast.error(tooBig);
     setLoading(true);
     const form = new FormData();
     form.append("file", file);
@@ -58,15 +74,17 @@ export default function NewProjectPage() {
     if (captionStyle) form.append("captionStyle", captionStyle);
     form.append("aspect", aspect);
     if (clipPrompt.trim()) form.append("prompt", clipPrompt.trim());
-    const res = await fetch("/api/jobs/upload", { method: "POST", body: form });
-    setLoading(false);
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      return toast.error(err.error ?? "Upload failed");
+    try {
+      const res = await fetch("/api/jobs/upload", { method: "POST", body: form });
+      const jobId = await jobIdFrom(res, "Upload failed");
+      if (!jobId) return;
+      toast.success("Uploaded. Processing…");
+      router.push(`/studio/${jobId}`);
+    } catch {
+      toast.error(NETWORK_ERROR);
+    } finally {
+      setLoading(false);
     }
-    const { jobId } = await res.json();
-    toast.success("Uploaded. Processing…");
-    router.push(`/studio/${jobId}`);
   }
 
   return (
@@ -80,24 +98,31 @@ export default function NewProjectPage() {
 
       <div className="mt-8 flex gap-2 rounded-lg border border-border bg-muted p-1">
         <button
+          type="button"
+          aria-pressed={tab === "url"}
           onClick={() => setTab("url")}
           className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${tab === "url" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
         >
-          <Link2 className="mr-2 inline h-4 w-4" /> URL
+          <Link2 className="mr-2 inline h-4 w-4" aria-hidden="true" /> URL
         </button>
         <button
+          type="button"
+          aria-pressed={tab === "upload"}
           onClick={() => setTab("upload")}
           className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${tab === "upload" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
         >
-          <Upload className="mr-2 inline h-4 w-4" /> Upload
+          <Upload className="mr-2 inline h-4 w-4" aria-hidden="true" /> Upload
         </button>
       </div>
 
       <div className="mt-6 space-y-4">
         {tab === "url" ? (
           <div>
-            <label className="text-sm font-medium">TikTok URL</label>
+            <label htmlFor="source-url" className="text-sm font-medium">TikTok URL</label>
             <input
+              id="source-url"
+              type="url"
+              inputMode="url"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://www.tiktok.com/@you/video/…"
@@ -106,8 +131,9 @@ export default function NewProjectPage() {
           </div>
         ) : (
           <div>
-            <label className="text-sm font-medium">Video file (mp4 / mov, ≤ 4GB)</label>
+            <label htmlFor="source-file" className="text-sm font-medium">Video file (mp4 / mov, ≤ 4GB)</label>
             <input
+              id="source-file"
               type="file"
               accept="video/*"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -119,8 +145,9 @@ export default function NewProjectPage() {
         {/* The one choice that matters — the niche template auto-tunes captions,
             thumbnail, music and hook tone to fit. Everything else is optional. */}
         <div>
-          <label className="text-sm font-medium">What&apos;s it about?</label>
+          <label htmlFor="niche" className="text-sm font-medium">What&apos;s it about?</label>
           <select
+            id="niche"
             value={niche}
             onChange={(e) => setNiche(e.target.value)}
             className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm capitalize outline-none transition focus-visible:ring-2 focus-visible:ring-brand/40"
@@ -150,8 +177,8 @@ export default function NewProjectPage() {
           {showAdvanced && (
             <div className="space-y-5 border-t border-border p-4">
               <div>
-                <label className="text-sm font-medium">Aspect ratio</label>
-                <div className="mt-1.5 flex flex-wrap gap-2">
+                <p id="aspect-label" className="text-sm font-medium">Aspect ratio</p>
+                <div role="group" aria-labelledby="aspect-label" className="mt-1.5 flex flex-wrap gap-2">
                   {[
                     { id: "9:16", label: "9:16 · Reels/TikTok" },
                     { id: "1:1", label: "1:1 · Feed" },
@@ -175,8 +202,8 @@ export default function NewProjectPage() {
               </div>
 
               <div>
-                <label className="text-sm font-medium">Caption style</label>
-                <div className="mt-1.5 flex flex-wrap gap-2">
+                <p id="caption-style-label" className="text-sm font-medium">Caption style</p>
+                <div role="group" aria-labelledby="caption-style-label" className="mt-1.5 flex flex-wrap gap-2">
                   {[
                     { id: "", label: "Auto" },
                     { id: "bold-pop", label: "Bold Pop" },
@@ -203,10 +230,11 @@ export default function NewProjectPage() {
               </div>
 
               <div>
-                <label className="text-sm font-medium">
+                <label htmlFor="clip-prompt" className="text-sm font-medium">
                   What to clip <span className="font-normal text-muted-foreground">· optional</span>
                 </label>
                 <input
+                  id="clip-prompt"
                   value={clipPrompt}
                   onChange={(e) => setClipPrompt(e.target.value)}
                   maxLength={280}
@@ -219,8 +247,9 @@ export default function NewProjectPage() {
               </div>
 
               <div>
-                <label className="text-sm font-medium">Caption language</label>
+                <label htmlFor="caption-language" className="text-sm font-medium">Caption language</label>
                 <select
+                  id="caption-language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
                   className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand/40"

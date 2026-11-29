@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { LegalShell } from "../legal-page";
+import { absoluteUrl } from "@/lib/site";
 
-export const metadata = { title: "Privacy Policy — ClipForge" };
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: "How ClipForge handles your videos, account data and payments: what is stored, where, for how long, and who processes it.",
+  alternates: { canonical: absoluteUrl("/legal/privacy") },
+};
 
 export default function PrivacyPage() {
   return (

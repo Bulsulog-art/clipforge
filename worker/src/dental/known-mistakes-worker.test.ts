@@ -52,6 +52,8 @@ describe("KM-53: \"strong colours\" in other languages", () => {
   });
   it.each([
     ["de", "Meiden Sie starke Farben für ein, zwei Tage."],
+    ["de", "Kräftige Farben sind kurz danach oft ungünstig."], // de/bleaching-zahnschmelz narration
+    ["de", "Nach dem Bleaching sind stark gefärbte Getränke kurz eher ungünstig."], // its card until 29.11.2026
     ["fr", "Évitez les couleurs fortes pendant 48 heures."],
     ["es", "Evita los colores fuertes un par de días."],
     ["tr", "Güçlü renkli içeceklerden kaçının."],
@@ -63,6 +65,7 @@ describe("KM-53: \"strong colours\" in other languages", () => {
     ["ar", "قهوة، شاي، ومشروبات ملونة"],
     ["fr", "Évitez le café, le thé et le vin rouge pendant 48 heures."],
     ["de", "Meiden Sie stark färbende Getränke wie Kaffee, Tee und Rotwein."],
+    ["de", "Verzichten Sie nach dem Bleaching ein, zwei Tage auf Kaffee, Tee und Rotwein."], // its card now
     ["en", "Avoid strong colours briefly."], // English is KM-13 (known-mistakes.ts), not this rule
   ])("passes %s: %s", (lang, line) => {
     expect(ids({ screen: [line] }, lang)).toEqual([]);
@@ -170,9 +173,15 @@ describe("no false positives on what is known to be good", () => {
       expect(scanWorkerKnownMistakes({ hook, screen: lines.filter((l) => l !== hook), narration: e.narration }, e.language), e.language).toEqual([]);
     }
     const base = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/baseline-scripts.json"), "utf8")) as { language: string; scenes: RubricScene[]; narration?: string; caption?: string }[];
+    // The baseline records what the November 2026 pipeline wrote (docs/PREVIEW_RERENDER.md
+    // "Not changed on purpose"). One German script says the vague line KM-53 is for
+    // ("Vermeiden Sie stark gefärbte Lebensmittel."), caught since the German pattern
+    // learnt "stark gefärbt" (29.11.2026). Pinned here so nothing else slips in.
+    const BASELINE_HITS: Record<string, string[]> = { "Bleaching schwächt den Zahnschmelz? Der Mythos.": ["KM-53"] };
     for (const b of base) {
       const hook = b.scenes.find((s) => s.kind === "hook")?.text ?? "";
-      expect(scanWorkerKnownMistakes({ hook, screen: screenLines(b.scenes).filter((l) => l !== hook), narration: b.narration, caption: b.caption }, b.language), hook).toEqual([]);
+      const hits = scanWorkerKnownMistakes({ hook, screen: screenLines(b.scenes).filter((l) => l !== hook), narration: b.narration, caption: b.caption }, b.language);
+      expect([...new Set(hits.map((h) => h.id))], hook).toEqual(BASELINE_HITS[hook] ?? []);
     }
   });
 

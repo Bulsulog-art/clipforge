@@ -15,6 +15,7 @@ import { resolveAspect } from "./aspect.js";
 import { resolveNicheTemplate } from "./niche-templates.js";
 import { getWinningHooks } from "./jobs/winning-patterns.js";
 import { sendPush } from "./push.js";
+import { outOfCreditsMessage } from "./credits-copy.js";
 import { sniffLogo } from "./dental/logo.js";
 
 type Payload = {
@@ -102,7 +103,9 @@ export async function runVideoPipeline(p: Payload) {
       await consumeCredits(p.userId, 1, "video processing", p.jobId);
     } catch (e) {
       if ((e as Error).message === "insufficient_credits") {
-        throw new Error("You've used your free clip. Upgrade to Plus for 10 credits/week.");
+        // Shown to the user as the job's error. It used to promise "10 credits/week"
+        // (Plus gives 30) and told paying members they had used their *free* clip.
+        throw new Error(outOfCreditsMessage(profile.tier));
       }
       throw e;
     }
@@ -360,8 +363,8 @@ export async function runVideoPipeline(p: Payload) {
           title: "Only " + balance + " credit" + (balance === 1 ? "" : "s") + " left",
           body:
             post?.tier === "free"
-              ? "Get Plus for 10 credits/week to keep clipping."
-              : "Top up with a +10 or +20 pack any time.",
+              ? "Get Plus to keep clipping without a watermark."
+              : "Add a credit pack from Billing or the app any time.",
           data: { kind: "low_credits" },
         });
       }

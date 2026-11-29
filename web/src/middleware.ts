@@ -7,6 +7,7 @@ import { publicCacheControl } from "@/lib/dentvid/cache-policy";
 import { TOO_MANY, requestLocale } from "@/lib/dentvid/request-locale";
 import { shouldRefreshDvSession, withFreshDvSession } from "@/lib/dentvid/session-refresh";
 import { API_GLOBAL_PER_IP, MemoryStore, clientIp, slidingWindow } from "@/lib/rate-limit";
+import { safeLocalPath } from "@/lib/safe-redirect";
 
 // A cheap first line against floods of /api requests: a per-IP sliding
 // window kept in this process's memory (one app instance on one VPS, so it
@@ -115,9 +116,10 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
   if (user && isAuth) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+    // Already signed in: go where the link meant to go (e.g. Billing from the
+    // pricing page), if that is a plain same-site path, else the dashboard.
+    const target = safeLocalPath(req.nextUrl.searchParams.get("redirect"), "/dashboard");
+    return NextResponse.redirect(new URL(target, req.nextUrl.origin));
   }
 
   return res;

@@ -114,7 +114,9 @@ NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 SUPABASE_SERVICE_ROLE_KEY=unused OPE
 (`cli.ts` imports the recording path, which builds a Supabase client at import
 time; the two variables only satisfy that, nothing is called.) Compress to the
 samples' size: `ffmpeg -i video.mp4 -c:v libx264 -b:v 240k -maxrate 300k -bufsize 600k -c:a aac -b:a 96k -movflags +faststart`,
-poster `-ss 0.9 -frames:v 1 -vf scale=540:960`.
+poster `-ss 0.9 -frames:v 1 -vf scale=540:960`. **Since 29.11.2026 use the script instead**, which
+does the same with a true-peak limiter and refuses a file that peaks over -1 dBTP (KM-57):
+`cd worker && npx tsx ../scripts/compress-dentvideo-sample.mts video.mp4 ../web/public/dentvideo/samples/<lang>/<slug>.mp4 --poster ../web/public/dentvideo/samples/<lang>/<slug>.jpg`.
 
 ## Fourth pass (15.11.2026): the known flaws, the EN hero, the Turkish preview, ES and FR
 
@@ -363,6 +365,40 @@ Latin name in an Arabic video loses its trailing full stop to the wrong side (th
 composition's `CtaScene` and `ClinicName`); the dev bench (`worker/src/bench/frames.ts`)
 and `scripts/render-social-kit.mts` still name removed preview ids; the KM-13 row in
 `docs/KNOWN_MISTAKES.md` still quotes only "strong colors".
+
+## Ninth pass (29.11.2026): KM-54, the German whitening sample, and the peaks
+
+No API call: no LLM, no TTS, no stock footage. Found by the contact-sheet review the same night
+(`docs/QUALITY.md`, "Sample review, 29.11.2026").
+
+- **`es/limpieza-dental` (KM-54).** The 17.11 re-render brought back "Llega al borde de la encía.".
+  Its render folder (`render-plan.json` + `voiceover.master.wav`) no longer exists, but the
+  corrected 15.11 render is in git (commit f52dfcc). Compared frame by frame with the 17.11 file it
+  differs in two places only: the card scene (frames 385–444) and the sign-off (the removed handle);
+  same 714 frames, same audio (identical MD5). So frames 380–452 of the 15.11 file were spliced into
+  the 17.11 file, encoded at the sample settings, and the narration stream copied unchanged. Checked:
+  the result differs from the 17.11 file only in the card scene and matches the 15.11 card; no seam
+  at either cut; -14.3 LUFS / -3.9 dBTP as before. Poster unchanged (frame 0.9 s is the same). The
+  hero skip `[[4.3, 7.6]]` still holds.
+- **`de/bleaching-zahnschmelz` (KM-55, KM-56).** Re-rendered with `renderPlan` from its saved
+  `render-plan.json` (`/home/user/dv-preview-sources/de-rerender/`) and its own
+  `voiceover.master.wav`: clinic "Demo Zahnarztpraxis", brand colour 1E3A5F and the "DZ" logo as
+  on the other German samples, no handle, photos `whitening-01` (whitening tray, behind the hook),
+  `clinic-07` (chair), `cleaning-02` (mirror and probe) instead of the ice-cream bowl, the tray and
+  the frosted window. The card "Nach dem Bleaching sind stark gefärbte Getränke kurz eher
+  ungünstig." now reads "Verzichten Sie nach dem Bleaching ein, zwei Tage auf Kaffee, Tee und
+  Rotwein." (the DE live preview's card since 24.11). Same timing (27.6 s), so the hero skip
+  `[[7.2, 10.8]]` is still the footage scene. -14.1 LUFS / -2.6 dBTP after compression. Still
+  spoken: "Kräftige Farben sind kurz danach oft ungünstig." (KM-53, now caught in German; needs a
+  paid re-voice).
+- **KM-57, five files over -1 dBTP.** `scripts/compress-dentvideo-sample.mts --copy-video` redid
+  only their audio (video streams bit-identical): es/primer-diente 0.0 → -2.0, pl/pierwsza
+  -0.1 → -1.3, ja/tsumetai -0.3 → -1.9, en/whitening -0.6 → -1.9, pl/bol -0.6 → -1.3 dBTP,
+  loudness -14.3 to -14.6 LUFS.
+
+Contact sheets (frame 0, six evenly spaced, the last, poster 0.9 s and 1.5 s) of every changed
+file were looked at. Not touched: the spoken flaws of the PL, JA, AR and DE aligner samples (paid
+re-voice, the owner decides).
 
 ## Not changed on purpose
 

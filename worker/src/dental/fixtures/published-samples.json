@@ -438,7 +438,7 @@
   "status": "published",
   "language": "de",
   "country": "DE",
-  "source": "rerender/out-de/bleaching-und-zahnschmelz",
+  "source": "rerender/out-de/bleaching-und-zahnschmelz (re-rendered 2026-11-29 without LLM/TTS: logo and clinic name, dental photos, the drinks card of the DE preview)",
   "scenes": [
    {
     "kind": "hook",
@@ -474,7 +474,7 @@
    },
    {
     "kind": "statement",
-    "text": "Nach dem Bleaching sind stark gefärbte Getränke kurz eher ungünstig."
+    "text": "Verzichten Sie nach dem Bleaching ein, zwei Tage auf Kaffee, Tee und Rotwein."
    },
    {
     "kind": "cta",
@@ -482,7 +482,9 @@
    }
   ],
   "narration": "Macht Bleaching den Schmelz schwach? Meistens nicht, wenn es fachgerecht gemacht wird. Dabei wird nichts vom Zahn abgeschliffen oder abgetragen. Die Farbe wird gezielt aufgehellt. Danach können empfindliche Zähne kurz reagieren. Kälte zieht dann etwas stärker, oder die Zähne wirken empfindlicher. Das klingt meist wieder ab. Kräftige Farben sind kurz danach oft ungünstig. Wenn Sie dazu Fragen haben, sprechen Sie uns gern an.",
-  "known": []
+  "known": [
+   "KM-53"
+  ]
  },
  {
   "id": "de/kinder-zahnarztangst",
