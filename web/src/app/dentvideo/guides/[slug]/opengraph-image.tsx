@@ -1,12 +1,19 @@
+import { notFound } from "next/navigation";
+import { isKnownOgParams, prerenderOgCards } from "@/lib/dentvid/og-build";
 import { GUIDES, findGuide } from "@/content/dentvideo";
 import { OG_SIZE } from "@/lib/dentvid/og";
 import { guideOgImage } from "@/lib/dentvid/og-page";
 
-// One share card per guide, rendered at build time.
-export const dynamicParams = false;
+// One share card per guide.
+export const dynamicParams = true;
 
-export function generateStaticParams() {
+function ogParams(): Array<Record<string, string>> {
   return GUIDES.map((g) => ({ slug: g.slug }));
+}
+
+// Rendered on the first request, then cached (see lib/dentvid/og-build).
+export function generateStaticParams() {
+  return prerenderOgCards() ? ogParams() : [];
 }
 
 export const alt = "DentVideo";
@@ -16,6 +23,7 @@ export const contentType = "image/png";
 type Params = { slug: string };
 
 export default async function Image({ params }: { params: Params | Promise<Params> }) {
+  if (!isKnownOgParams(ogParams(), await params)) notFound();
   const g = findGuide((await params).slug) ?? GUIDES[0];
   return guideOgImage(g);
 }
