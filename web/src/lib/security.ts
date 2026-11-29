@@ -26,11 +26,30 @@ export function isAllowedSourceUrl(u: string): boolean {
   }
 }
 
+/**
+ * One storage path segment as our own code writes them (`<uid>/<job>/clip-0.mp4`,
+ * `<uid>/generate-assets/<uuid>.mp4`). No `%`, `?`, `#`, `\`, spaces or a
+ * leading dot: storage-js puts the path into the request URL unencoded, and
+ * the URL parser turns `%2e%2e` / `.%2e` into `..` (and `?` / `#` cut the
+ * path short) BEFORE the request leaves, so a literal-".." check alone let
+ * `<me>/%2e%2e/<victim>/clip.mp4` reach the victim's file.
+ */
+const PATH_SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,199}$/;
+
+/** A path inside `<userId>/`, made only of plain segments (see PATH_SEGMENT). */
+export function isOwnedStoragePath(path: string, userId: string): boolean {
+  if (typeof path !== "string" || path.length > 512 || !userId) return false;
+  const parts = path.split("/");
+  return parts.length >= 2 && parts[0] === userId && parts.every((p) => PATH_SEGMENT.test(p));
+}
+
 export function isOwnedPath(path: string | null | undefined, userId: string): boolean {
   if (!path) return true; // optional field — empty is OK
-  if (path.includes("..")) return false;
-  return path.startsWith(`${userId}/`);
+  return isOwnedStoragePath(path, userId);
 }
+
+/** Buckets /api/storage/sign may sign from (exact names: the bucket goes into the URL too). */
+export const SIGNABLE_BUCKETS = new Set(["clipforge-videos-rendered", "clipforge-thumbnails"]);
 
 export function bearerEquals(headerValue: string | null, secret: string | undefined): boolean {
   if (!secret || !headerValue) return false;
