@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { dateLocale } from "@/lib/dentvid/app-ui";
 import { ArrowRight, Check, Loader2, Lock, Mail } from "lucide-react";
 import type { Locale } from "@/content/dentvideo";
@@ -12,6 +12,7 @@ import { VerifyCard } from "./verify-email";
 import { CheckoutConsent } from "./consent-line";
 import { HelpLine } from "./help-line";
 import { trackDv } from "@/lib/dentvid/events-client";
+import { shouldOpenResume, type CheckoutChoice, type CheckoutResume } from "@/lib/dentvid/checkout-resume";
 
 /** A plan on sale, with its list price in every currency (billing.ts dvAvailablePlans). */
 export type PlanOption = DvPlanOption;
@@ -54,6 +55,7 @@ export function PlanPanel({
   bare = false,
   keepVideos = false,
   onNeedsVerification,
+  resume = null,
 }: {
   locale: Locale;
   state: DvPlanState;
@@ -66,7 +68,9 @@ export function PlanPanel({
   /** Paused or cancelled with videos in the library: say they stay, and can still be shared. */
   keepVideos?: boolean;
   /** Checkout refused an unconfirmed address and the page shows its own code card (the onboarding plan step). */
-  onNeedsVerification?: () => void;
+  onNeedsVerification?: (choice: CheckoutChoice) => void;
+  /** The page's own code card confirmed the address: open checkout for the plan that was waiting (lib/dentvid/checkout-resume). */
+  resume?: CheckoutResume | null;
 }) {
   const text = appText(locale);
   const t = text.billing;
@@ -112,7 +116,7 @@ export function PlanPanel({
         setBusy(null);
         if (onNeedsVerification) {
           setError(null);
-          onNeedsVerification();
+          onNeedsVerification({ tier, interval: chosen });
         } else {
           // The code card says what to do; the server's sentence would only repeat it.
           setError(null);
@@ -129,6 +133,16 @@ export function PlanPanel({
     }
     setBusy(null);
   }
+
+  // The onboarding page's code card confirmed the address: straight on to the checkout that was asked for, once.
+  const opened = useRef<number | null>(null);
+  useEffect(() => {
+    if (!shouldOpenResume(resume, opened.current, busy !== null)) return;
+    opened.current = resume.id;
+    void choose(resume.tier, resume.interval);
+    // choose is recreated every render; the request's id is what counts
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resume]);
 
   return (
     // In the app the plans sit on a soft panel of their own; in the wizard the step is the panel.

@@ -309,7 +309,8 @@ export function StartForm({ locale, remember, legal = true, initialMode = "signu
             </div>
             {/* Under the field, outside the box the eye button is anchored to. */}
             <FieldError name="password" />
-            {mode === "signup" && <span className="mt-2 block text-xs text-dv-muted">{t.passwordHint}</span>}
+            {/* Hidden while the field's own error says the same thing ("Use at least 8 characters."). */}
+            {mode === "signup" && <span data-password-hint className="mt-2 block text-xs text-dv-muted [[data-field-error]+&]:hidden">{t.passwordHint}</span>}
           </div>
           )}
           {mode === "signup" && (
