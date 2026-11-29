@@ -194,3 +194,29 @@ describe("a render that lies about succeeding", () => {
     expect(called("grant_credits")).toHaveLength(1);
   });
 });
+
+describe("security: attachments outside the owner's folder (night round 2026-11-29)", () => {
+  const me = "11111111-1111-4111-8111-111111111111";
+  const victim = "22222222-2222-4222-8222-222222222222";
+
+  it("security: never downloads another account's upload through .. or %2e%2e", async () => {
+    storageDownload.mockResolvedValue({ data: null, error: { message: "not found" } });
+    await runGenerate({
+      ...payload,
+      userId: me,
+      assetPaths: [
+        `${me}/../${victim}/generate-assets/a.mp4`,
+        `${me}/%2e%2e/${victim}/generate-assets/b.mp4`,
+        `${me}/.%2E/${victim}/c.mp4`,
+        `${victim}/generate-assets/d.mp4`,
+        `${me}/generate-assets/ok.mp4`,
+      ],
+    });
+    expect(storageDownload.mock.calls.map((c) => c[0])).toEqual([`${me}/generate-assets/ok.mp4`]);
+  });
+
+  it("security: why — the URL parser turns %2e%2e into a parent directory before the request leaves", () => {
+    const u = new URL(`https://liman.example/storage/v1/object/clipforge-videos-raw/${me}/%2e%2e/${victim}/b.mp4`);
+    expect(u.pathname).toBe(`/storage/v1/object/clipforge-videos-raw/${victim}/b.mp4`);
+  });
+});

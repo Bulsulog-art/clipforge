@@ -82,14 +82,14 @@ export const TIKTOK_EN: Guide = {
     {
       heading: "Can a dental clinic use trending sounds?",
       paragraphs: [
-        "Be careful. Music on TikTok is licensed for personal use; business accounts are generally limited to sounds cleared for commercial use, which TikTok offers in its commercial sound library. Using a popular song on a clinic's business account can get the sound muted or the video removed. A voice explaining something clearly needs no music at all, or only quiet background audio from the commercial library.",
+        "Be careful. Music on TikTok is licensed for personal use; business accounts are generally limited to sounds cleared for commercial use, which TikTok offers in its commercial sound library. Using a popular song on a clinic's business account can get the sound muted or the video removed. A voice explaining something clearly needs no music at all, or only quiet background audio from the commercial library. Which libraries each platform offers businesses is in [music for dental videos](guide:music-for-dental-videos).",
         "Trends that make fun of patients, show anyone in the chair without written consent, or turn treatment into a joke are risky for a health professional even when they are popular. The GDC and the ADA both remind dentists that professional standards apply on social media as everywhere else.",
       ],
     },
     {
       heading: "Do AI-made videos need a label on TikTok?",
       paragraphs: [
-        "TikTok's Community Guidelines require creators to label AI-generated or significantly edited content that shows realistic-looking scenes or people, and say unlabeled content may be removed, restricted or labeled by TikTok. If a video uses a synthetic voice or realistic generated visuals, turn on the AI-generated content setting when you post. It costs nothing and keeps the account in good standing.",
+        "TikTok's Community Guidelines require creators to label AI-generated or significantly edited content that shows realistic-looking scenes or people, and say unlabeled content may be removed, restricted or labeled by TikTok. If a video uses a synthetic voice or realistic generated visuals, turn on the AI-generated content setting when you post. It costs nothing and keeps the account in good standing. How Instagram, Facebook and YouTube handle the same question is in [do AI-made dental videos need a label?](guide:do-ai-dental-videos-need-a-label)",
         "The same guidelines say content that only reuses other people's material without adding anything new is not eligible for the For You feed. Post your own videos natively: upload the original file rather than a download from another app with its watermark.",
       ],
     },

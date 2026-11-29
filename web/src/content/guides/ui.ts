@@ -32,7 +32,8 @@ export const GUIDE_UI: Record<Locale, GuideUi> = {
     guides: "Guides",
     about: "About",
     index: {
-      title: "Dental clinic guides: social media, videos, ad rules · DentVideo",
+      // At most 60 characters with the brand, like every guide title (it was 64).
+      title: "Dentist guides: social media, video and ad rules · DentVideo",
       description:
         "Practical guides for dentists: what to post on Instagram and TikTok, how to film patient-education videos and what health-advertising rules allow.",
       h1: "Guides for dental clinics",

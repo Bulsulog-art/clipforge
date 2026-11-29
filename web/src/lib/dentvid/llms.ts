@@ -63,6 +63,24 @@ const CHANNEL_SLUGS = [
   "dental-videos-without-being-on-camera",
 ] as const;
 
+/**
+ * The English social-video questions (2026-11-29): AI labels, music and free
+ * videos, each answered from its guide's own takeaways so the answer cannot
+ * drift from the page.
+ */
+const SOCIAL_VIDEO_QUESTIONS: { q: string; slug: string }[] = [
+  { q: "Do AI-made dental videos need a label on Instagram, Facebook, TikTok or YouTube?", slug: "do-ai-dental-videos-need-a-label" },
+  { q: "What music can a dental practice use in its social media videos?", slug: "music-for-dental-videos" },
+  { q: "Where can a dental practice find free patient education videos, and may it repost them?", slug: "free-dental-patient-education-videos" },
+];
+
+function socialVideoAnswers(): string[] {
+  return SOCIAL_VIDEO_QUESTIONS.map(({ q, slug }) => {
+    const g = GUIDES.find((x) => x.slug === slug)!;
+    return `- ${q} ${g.takeaways!.join(" ")} Details with official sources (reviewed ${reviewedDate(g)}): ${abs(guidePath(g))}`;
+  });
+}
+
 /** The English buyer-intent guides (2026-11-23), each answering one question people ask before choosing. */
 const BUYER_SLUGS = {
   bestWay: "best-way-to-get-patient-education-videos",
@@ -135,6 +153,7 @@ function quickAnswers(): string[] {
     "- Are there customer reviews? Not yet: DentVideo is new and publishes no testimonials; none are invented.",
     ...decisionAnswers(),
     ...buyerAnswers(plans),
+    ...socialVideoAnswers(),
     `- Where can a dental practice use short patient-education videos, and how? ${CHANNEL_SLUGS.map((slug) => GUIDES.find((g) => g.slug === slug)!)
       .map((g) => `${g.h1} (${abs(guidePath(g))})`)
       .join("; ")}.`,
