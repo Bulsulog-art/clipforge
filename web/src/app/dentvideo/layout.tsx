@@ -5,6 +5,7 @@ import { SOLUTIONS, solutionPath, solutionsFor } from "@/content/solutions";
 import { DvFooter, DvHeader, type CommercialNav } from "@/components/dentvid/chrome";
 import { chromeText } from "@/lib/dentvid/chrome-text";
 import { AdCapture } from "@/components/dentvid/ad-consent";
+import { DV_OPEN_GRAPH, DV_TWITTER } from "@/lib/dentvid/site-share";
 import "./dentvideo.css";
 
 // `subsets` decides what is preloaded; every unicode-range slice is declared either way. Only Latin is
@@ -17,23 +18,14 @@ export const metadata: Metadata = {
   // Share images and other relative URLs resolve on dentvideo.com, not the ClipForge host.
   ...(process.env.NEXT_PUBLIC_DENTVIDEO_URL ? { metadataBase: new URL(process.env.NEXT_PUBLIC_DENTVIDEO_URL) } : {}),
   // Without this, DentVideo pages inherited ClipForge's Twitter/X card text.
-  twitter: {
-    card: "summary_large_image",
-    title: "DentVideo: patient-education videos for dental clinics",
-    description: "Your dentist's own voice, cut into captioned short videos. Software-checked before you see them. Approved by you.",
-  },
+  twitter: { ...DV_TWITTER },
   // The root layout's ClipForge canonical and share card must not leak onto
   // DentVideo pages that set none of their own (sign-up, app, 404): pages
   // with a canonical set it themselves.
   alternates: {},
   // ClipForge's keywords ("AI video clipping", "OpusClip alternative" …) are not DentVideo's.
   keywords: null,
-  openGraph: {
-    siteName: "DentVideo",
-    type: "website",
-    title: "DentVideo: patient-education videos for dental clinics",
-    description: "Five patient videos every Monday, software-checked before you see them. You approve.",
-  },
+  openGraph: { ...DV_OPEN_GRAPH },
   title: { absolute: "DentVideo: patient-education videos for dental clinics", template: "%s · DentVideo" },
   description:
     "DentVideo turns a dentist's five-minute phone recording into a week of captioned short videos, software-checked against advertising rules. It also writes and narrates educational videos when there is no time to film.",

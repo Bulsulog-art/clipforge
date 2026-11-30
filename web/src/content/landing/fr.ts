@@ -3,7 +3,7 @@ import type { LandingContent } from "./types";
 /** Français, vouvoiement. Information du patient, pas publicité (code de déontologie, art. R.4127-215-1 CSP). */
 export const fr: LandingContent = {
   meta: {
-    title: "DentVideo : vidéos d'information patient pour cabinets dentaires",
+    title: "DentVideo : vidéos d'information patient pour dentistes",
     description:
       "Chaque lundi, cinq vidéos d'information patient prêtes, à votre logo et vos couleurs, vérifiées par logiciel (déontologie et exactitude). Vous validez.",
     ogDescription: "Cinq vidéos patient prêtes chaque lundi. Vous validez.",
