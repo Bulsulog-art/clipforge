@@ -41,6 +41,10 @@ RUN apk add --no-cache tini
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+# Fonts the share cards (opengraph-image routes) read at runtime from
+# process.cwd()/assets: since the cards render on the first request instead of at
+# build time, the runner needs them (lib/dentvid/og-text.tsx, og-build.ts).
+COPY --from=builder --chown=nextjs:nodejs /app/assets ./assets
 # Empty when the download failed; geo-ip.ts then answers "unknown".
 COPY --from=builder --chown=nextjs:nodejs /app/geoip ./geoip
 
