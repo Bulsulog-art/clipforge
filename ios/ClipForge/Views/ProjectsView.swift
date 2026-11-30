@@ -382,10 +382,10 @@ struct ProjectsView: View {
                         .shadow(color: Color.brand.opacity(0.35), radius: 14, y: 6)
                 }
 
-                // Set the wait expectation up front. A render takes 60-120s;
-                // an unexplained wait is where people close the app and never
-                // come back.
-                Text("Takes about 90 seconds · no editing skills needed")
+                // No render-time promise here: render time depends on the
+                // source length and the queue, and has not been measured.
+                // Progress shows live on the job and a push says when it's done.
+                Text("No editing skills needed · we'll notify you when it's ready")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 

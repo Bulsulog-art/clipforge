@@ -44,7 +44,7 @@ struct ClipActionsSheet: View {
 
                     Section_h("🌍 Translate captions (2 credits)")
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Reach global audiences. Pro: clone your voice in 40+ languages.")
+                        Text("Translate the captions into one of the languages below. Plus: narrate it in your own cloned voice.")
                             .font(.callout)
                             .foregroundStyle(Color.textSecondary)
 

@@ -194,18 +194,18 @@
         }
       }
     },
-    "Cancel anytime · refund-safe": {
+    "Cancel anytime": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İstediğin zaman iptal · iade güvenli"
+            "value": "İstediğin zaman iptal et"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cancela cuando quieras · reembolso seguro"
+            "value": "Cancela cuando quieras"
           }
         }
       }
@@ -1782,19 +1782,19 @@
         }
       }
     },
-    "Translate a clip into 15+ languages (2 cr)": {
+    "Translate a clip's captions into another language (2 cr)": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bir klibi 15+ dile çevir (2 kredi)"
+            "value": "Bir klibin altyazısını başka bir dile çevir (2 kredi)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Traduce un clip a más de 15 idiomas (2 cr)"
+            "value": "Traduce los subtítulos de un clip a otro idioma (2 cr)"
           }
         }
       }

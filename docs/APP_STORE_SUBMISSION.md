@@ -1,47 +1,53 @@
 # App Store Submission Checklist
 
+> **Stale copy, do not paste into App Store Connect as is (checked 2026-11-30).**
+> Numbers that were not measured (clip counts, language counts, render times) and the
+> $12.99 retention offer were removed on 2026-11-30. Feature claims below still describe
+> features that are no longer in the app and must be deleted before any submission:
+> AI Face Swap and AI Avatar (removed in 1.0.2, see `docs/review-notes-1.0.2.md`), the iPad
+> layout (`TARGETED_DEVICE_FAMILY: "1"`, iPhone only), and the Apple Watch app (not embedded
+> in the iPhone app, see `ios/project.yml`). Prices: the app sells Plus weekly and yearly
+> (`ios/ClipForge/Views/PlansView.swift`); read live prices from App Store Connect.
+
 ## Metadata (ASC → App Information / App Privacy / Localizations)
 
 ### App Name (max 30 chars)
 `ClipForge: AI Viral Clips`
 
 ### Subtitle (max 30 chars)
-`Long video → 100+ shorts`
+`Long video → short clips`
 
 ### Promotional Text (max 170 chars, updateable without review)
-`Drop a podcast. Get 100 viral clips with TikTok-style captions, AI face swap, and 15+ language translation. Cancel anytime.`
+`Drop a podcast or long video. Get short vertical clips with word-by-word captions, ready to post. Cancel anytime.`
 
 ### Description (max 4000 chars)
 ```
 ClipForge is a one-tap AI clip studio for creators, podcasters, and coaches.
 
-One long video in. Up to 100 viral short clips out — animated word-by-word
+One long video in. Short vertical clips out — animated word-by-word
 captions, Mr.Beast-style thumbnails, multi-platform posting, and AI tools
 that used to cost five subscriptions and a video editor.
 
 ✨ AI Viral Moment Detection
 Whisper transcribes your video. GPT-4o-mini scores the most share-worthy
-moments and assigns each a viral score. You get the top 8–30, sorted.
+moments and assigns each a score. You get the strongest ones, sorted.
 
 🎬 Studio-Grade Render
 Auto-reframe to 9:16. Word-by-word karaoke captions with niche-specific
 styling. Hook overlays with a fade-in pop entrance. Loudnorm audio.
 
-🌍 AI Translation — 15+ languages
-Take any clip global in seconds. Pro members can clone their voice and
+🌍 AI Translation
+Translate a clip's captions into another language. Pro members can clone their voice and
 get mouth-synced foreign-language audio.
 
 🎭 AI Face Swap
-Upload a portrait, replace the face in your clip in 30 seconds. SwapTok
-quality, viral by design.
+Upload a portrait and replace the face in your clip.
 
 📈 Daily Trends
-Read the room every morning. We surface 10 fresh trending hook formats
-per niche so you always know what to make next.
+Trending hook formats per niche, so you have ideas for what to make next.
 
 📲 One-tap distribution
-Connect TikTok, Reels, YouTube Shorts, X. Schedule a week of content
-in 60 seconds.
+Connect TikTok, Reels, YouTube Shorts, X and schedule posts.
 
 — Pricing —
 
@@ -119,7 +125,7 @@ Required dimensions:
 
 Shot list — produce 6 screenshots:
 
-1. **Hero** — onboarding page 1 ("Long video. 100+ viral clips.")
+1. **Hero** — onboarding page 1 ("Long video. Short clips.")
 2. **Studio** — ProjectsView with 4-5 jobs, one in progress
 3. **Clips grid** — JobDetailView with 8 clip thumbnails (Mr.Beast style)
 4. **Player + share** — ClipPlayerView full-screen with hook overlay
@@ -127,7 +133,7 @@ Shot list — produce 6 screenshots:
 6. **Trends** — TrendsView "Use this hook" cards
 
 For each screenshot, overlay a single short marketing line at top:
-1. "Podcast → 100 viral shorts"
+1. "Podcast → short clips"
 2. "AI picks the moments people share"
 3. "Mr.Beast thumbnails, every time"
 4. "Tap to post anywhere"
@@ -167,9 +173,8 @@ Consumable IAPs (Plus members only):
 
 No introductory offer (free trial) configured on any subscription.
 
-Promotional Offer (for cancel flow testing):
-- plus_retention_1299 attached to clipforge_plus_monthly
-- Triggered when user opens 'Manage / cancel subscription' in Settings
+No promotional or win-back offer. 'Manage / cancel subscription' in
+Settings opens Apple's subscription management screen directly.
 
 We do not store or share user videos beyond the clip pipeline.
 All AI processing runs server-side; no on-device model that requires
@@ -186,10 +191,10 @@ Thank you for reviewing!
 
 - [ ] App icon (1024×1024 PNG, sRGB, no transparency)
 - [ ] Launch screen looks decent
-- [ ] All NS*UsageDescription strings filled (Camera, Photo Library, Microphone, Notification reasons)
+- [ ] All NS*UsageDescription strings filled (Photo Library, Microphone for voice clones). No Camera string: the app does not use the camera
 - [ ] Sign in with Apple works
 - [ ] Test account credentials ready
-- [ ] Promotional Offer 'plus_retention_1299' created in ASC
+- [ ] NO promotional / win-back offer in ASC (`plus_retention_1299` must not exist)
 - [ ] All 6 IAP products (3 subs: weekly/monthly/yearly + 3 consumables: Booster/Power/Pro) created and submitted with the same build
 - [ ] APNs key uploaded to RevenueCat
 - [ ] Push notification works in TestFlight build

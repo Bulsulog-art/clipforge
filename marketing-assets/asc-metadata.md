@@ -1,5 +1,14 @@
 # ClipForge — App Store Connect Metadata
 
+> **Stale copy, do not paste into App Store Connect as is (checked 2026-11-30).**
+> Numbers that were not measured (clip counts, language counts, render times) and the
+> $12.99 retention offer were removed on 2026-11-30. Feature claims below still describe
+> features that are no longer in the app and must be deleted before any submission:
+> AI Face Swap and AI Avatar (removed in 1.0.2, see `docs/review-notes-1.0.2.md`), the iPad
+> layout (`TARGETED_DEVICE_FAMILY: "1"`, iPhone only), and the Apple Watch app (not embedded
+> in the iPhone app, see `ios/project.yml`). Prices: the app sells Plus weekly and yearly
+> (`ios/ClipForge/Views/PlansView.swift`); read live prices from App Store Connect.
+
 ## App Information
 
 - **Name**: ClipForge — AI Viral Clips
@@ -21,7 +30,7 @@
 The big one. ClipForge 2.0 is a creator studio now — not just a clip generator.
 
 NEW
-• Voice clones (Plus) — record a 30-second sample once, then narrate every AI Avatar in your own voice
+• Voice clones (Plus) — record a voice sample once, then narrate every AI Avatar in your own voice
 • Apple Watch app — streak + render queue on your wrist, complications for every face
 • iPad layout — split-view sidebar designed for the bigger screen
 • AI Avatar studio — pick a portrait, write a script, get a 9:16 talking head
@@ -65,7 +74,7 @@ v2.0 is here: clone your voice, render AI avatars, ship from your Watch, schedul
 
 ### Description (4000 char max)
 ```
-Turn long videos into viral clips. ClipForge is the AI studio that finds the moments, cuts, captions, and brands them — in under 60 seconds.
+Turn long videos into short clips. ClipForge is the AI studio that finds the moments, cuts, captions, and brands them.
 
 Paste a YouTube link or upload from your camera roll. Our AI scans the entire video, picks the highest-engagement moments, and turns them into ready-to-post vertical clips with viral-style captions baked in.
 
@@ -74,7 +83,7 @@ WHAT YOU GET
 • Auto-cut from any YouTube, TikTok, or uploaded video
 • AI face swap — save a face once, apply to any clip
 • 7 caption styles built for the algorithm (Hormozi, MrBeast, Podcast, Iceberg, Minimal, and more)
-• Translation to 12 languages with one tap
+• Caption translation into other languages
 • Trending audio, hooks, and formats — refreshed daily at 6 AM
 • One-tap publishing to TikTok, Instagram Reels, YouTube Shorts, and X
 

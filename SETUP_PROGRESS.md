@@ -9,7 +9,7 @@ Updated: 2026-05-17
 ## ✅ Bende otomatik bitenler
 
 ### 1. Plan + Kod (78 dosya)
-- ClipForge: AI Viral Clips — uzun video → 100+ viral kısa klip → otomatik post
+- ClipForge: AI Viral Clips — uzun video → kısa dikey klipler → paylaşım
 - Pricing: Free / **$29** / **$79** / **$199** monthly
 - Hedef: $40K MRR / 12 ay
 - Repo: **https://github.com/Bulsulog-art/clipforge**
