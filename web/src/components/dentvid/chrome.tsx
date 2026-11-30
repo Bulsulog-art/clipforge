@@ -149,7 +149,7 @@ export function SiteHeader({ t, locale, ready, quiet, signedIn }: { t: ChromeWor
   const account = accountLink(signedIn, locale, t);
   const start = startLink(signedIn, locale, t);
   const navLink =
-    "hidden whitespace-nowrap rounded-full px-3.5 py-2 font-medium text-dv-body transition-colors hover:bg-dv-sand-200/70 hover:text-dv-ink md:inline-block";
+    "hidden whitespace-nowrap rounded-full px-3.5 py-2.5 leading-6 font-medium text-dv-body transition-colors hover:bg-dv-sand-200/70 hover:text-dv-ink md:inline-block";
   // In the bar from md; beside the start button "How it works" and guides from lg, the ad checker from xl.
   // All are in the phone menu and the footer.
   const lg = start ? "lg:inline-block" : undefined;
@@ -344,8 +344,9 @@ export function DvFooter({ guideLocales, text, commercial }: Props & { commercia
   if (isFunnel(path) && !ready) return <footer aria-hidden="true" className="invisible min-h-40 border-t border-dv-line bg-dv-sand/60" />;
   if (appTab(path) || isFunnel(path)) return <AppFooter t={t} locale={locale} ready={ready} />;
   const home = LANDING_PATH[locale];
-  // Touch (below lg): 44px rows.
-  const tap = "inline-flex min-h-11 min-w-11 items-center lg:min-h-0 lg:min-w-0";
+  // Touch (below lg): 44px rows. The vertical padding keeps a link that wraps to two lines (a long
+  // comparison title) as far from its neighbours as the one-line rows are.
+  const tap = "inline-flex min-h-11 min-w-11 items-center py-2.5 leading-snug lg:min-h-0 lg:min-w-0 lg:py-0";
   const link = `${tap} rounded-md text-[#c9d9d5] transition-colors hover:text-white`;
   return (
     <footer lang={locale} dir={dirOf(locale)} className="dv-on-dark dv-grain relative overflow-hidden bg-dv-teal-950 text-[#c9d9d5]">
@@ -511,7 +512,7 @@ function AppFooter({ t, locale, ready }: { t: ChromeWords; locale: Locale; ready
         <ul className="flex flex-wrap gap-x-4 text-[0.8125rem] text-dv-muted lg:gap-y-1.5 lg:text-xs" data-testid="dv-legal-links">
           {LEGAL_KINDS.map((k) => (
             <li key={k}>
-              <Link href={dvHref(legalPath(k, locale))} className="inline-flex min-h-11 items-center rounded-md underline-offset-4 hover:text-dv-ink hover:underline lg:min-h-0">{t.legalNav[k]}</Link>
+              <Link href={dvHref(legalPath(k, locale))} className="inline-flex min-h-11 min-w-11 items-center rounded-md underline-offset-4 hover:text-dv-ink hover:underline lg:min-h-0 lg:min-w-0">{t.legalNav[k]}</Link>
             </li>
           ))}
         </ul>

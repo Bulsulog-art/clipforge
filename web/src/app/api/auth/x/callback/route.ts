@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { oauthReturnUrl } from "@/lib/safe-redirect";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { encryptToken } from "@/lib/encryption";
-import { appUrl } from "@/lib/app-url";
+import { appOrigin, appUrl } from "@/lib/app-url";
 
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
@@ -79,7 +80,7 @@ export async function GET(req: NextRequest) {
 
   const returnTo = req.cookies.get("oauth_return_to")?.value ?? "";
   const finalUrl = returnTo
-    ? appendQuery(returnTo, { connected: "x" })
+    ? appendQuery(returnTo, { connected: "x" }, req)
     : new URL("/dashboard/social?connected=x", url.origin).toString();
 
   const res = NextResponse.redirect(finalUrl);
@@ -89,8 +90,7 @@ export async function GET(req: NextRequest) {
   return res;
 }
 
-/** Append query params to a returnTo URL (handles clipforge:// + web paths). */
-function appendQuery(target: string, params: Record<string, string>): string {
-  const qs = new URLSearchParams(params).toString();
-  return target.includes("?") ? `${target}&${qs}` : `${target}?${qs}`;
+/** The returnTo cookie plus `extra`, checked again (lib/safe-redirect oauthReturnUrl). */
+function appendQuery(target: string, extra: Record<string, string>, req: NextRequest): string {
+  return oauthReturnUrl(target, extra, appOrigin(req));
 }

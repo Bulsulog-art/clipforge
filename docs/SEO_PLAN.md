@@ -528,3 +528,99 @@ trade-press pages.
   constant still said 11-16; About FAQ changed on 11-16 but the constant said 11-10).
 - No new comparison page: EN/DE/TR "DentVideo vs agency" and "vs Canva" pages already exist (#167).
 - Tests: `web/src/content/geo-entity.test.ts`.
+
+## 14. US night pass: technical audit and three social-video guides (2026-11-29, branch `claude/night-seo`)
+
+### 14.1 Live audit (all 228 sitemap URLs fetched from dentvideo.com, 2026-11-29)
+
+- 228/228 return 200, one H1 each, self canonical, no accidental noindex, every JSON-LD block parses, hreflang
+  reciprocal with x-default on every page that has translations, no duplicate titles or descriptions.
+- The only hreflang "mismatch" is the root: the sitemap says `https://dentvideo.com/`, canonical and hreflang say
+  `https://dentvideo.com`. These are the same URL (an empty path is `/`), so nothing to fix.
+- Titles over 60 characters: the EN guides hub (64, fixed: "Dentist guides: social media, video and ad rules ·
+  DentVideo"), the DE/ES/FR hubs (62-63) and the DE/FR landings (61, 64). The landings belong to the landing copy
+  (another agent's area tonight); the non-English hubs were left for a native-speaker pass.
+- Core Web Vitals, from the live guide HTML: no images above the fold (LCP is text), two preloaded woff2 fonts,
+  about 135 KB of compressed JS and one 88 KB stylesheet; no render blocker beyond the CSS. Nothing to change.
+
+### 14.2 Research (Google Suggest en/us, 2026-11-29)
+
+| Query shape (verbatim suggestions) | Page |
+|---|---|
+| do you have to label ai content on instagram / tiktok / youtube / facebook; ai label tiktok; ai generated label tiktok | `/guides/do-ai-dental-videos-need-a-label` (rules) |
+| music for dental videos; background music for dental video; can businesses use music on instagram (reels) / tiktok; royalty free music for instagram | `/guides/music-for-dental-videos` |
+| free dental videos for patient education; dental patient education videos free download; free dental education videos | `/guides/free-dental-patient-education-videos` |
+
+Sources were read on the official pages the same day (Meta newsroom, TikTok Community Guidelines, TikTok
+newsroom and Business Help Center, YouTube Help, eCFR 16 CFR 465, ADA Code 2025 PDF, Medical Board of
+California AB 3030 notice, NIDCR policies, MedlinePlus reuse page, YouTube Terms, ADA terms of use, Spotify US
+terms, 17 U.S.C. §§ 105 and 110 via Cornell LII, U.S. Copyright Office fair use FAQ). help.instagram.com and the
+CDC materials page could not be read from the sandbox, so neither is cited.
+
+### 14.3 What changed
+
+- Three guides in `web/src/content/guides/social-video-en.ts`, linked from the TikTok, YouTube Shorts,
+  waiting room, no-camera, patient-education and US rules guides; three llms.txt quick answers built from
+  each guide's takeaways; tests in `social-video-en.test.ts`.
+
+## 15. Second night pass: rendered structured data, title lengths, near-duplicates (2026-11-30, branch `claude/night2-seo`)
+
+### 15.1 How it was measured
+
+A local production build (`next build`, standalone server, `x-forwarded-host: dentvideo.com`) was crawled from its
+own sitemap: 231 URLs. For each page the rendered HTML was read, not the builder functions: status, H1 count, title,
+meta description, canonical, every JSON-LD block, and the `<main>` text.
+
+### 15.2 Structured data (Google rich-result requirements)
+
+- 231/231 pages 200, one H1 each, every JSON-LD block parses.
+- VideoObject: 110 nodes on 62 pages before the fix below (86 on 54 after), all with name, description, thumbnailUrl, contentUrl, uploadDate (with time
+  zone) and an ISO duration. All 48 distinct thumbnail and video files return 200; all 330 distinct images named in
+  JSON-LD or `og:image` (share cards, logo, posters) return 200 with an image content type.
+- **Fixed:** the eight examples hubs (`/examples`, `/<l>/examples`) carried 24 VideoObjects for videos that do not
+  play there (the hub shows posters linking to each video's own page). Google reads video markup only where the
+  video is on the page, so Search Console would report "no video found" for them. The hubs now list the videos as
+  an ItemList of links; the VideoObject stays on each watch page. Every other VideoObject's file is on its page.
+- BreadcrumbList: on every page except the eight homepages (none needed), positions from 1, absolute URLs.
+- FAQPage: 159 pages; every question and answer is visible on the page (checked against the rendered text; the help
+  answers are ordered lists, so their numbers are markup, not text).
+- Known and left as is: SoftwareApplication (37 pages) has offers but no `aggregateRating` or `review`, so Google
+  shows no software rich result and the Search Console "Software apps" report may list the items as invalid. The
+  only fix is real user ratings; none may be invented. One Turkish guide keeps a HowTo node (Google no longer shows
+  HowTo results; harmless).
+
+### 15.3 Titles and descriptions
+
+- No duplicate title or description across the 231 pages (already enforced by `seo-tech.test.ts`).
+- **Fixed, titles over 60 characters:** DE/ES/FR guide hubs (61-63) and the DE/FR homepages (61, 64):
+  - `/de/guides`: "Zahnarzt-Ratgeber: Social Media, Videos, Werbung · DentVideo"
+  - `/es/guides`: "Guías para dentistas: redes, vídeos y publicidad · DentVideo"
+  - `/fr/guides`: "Guides pour dentistes : réseaux, vidéos, règles · DentVideo"
+  - `/de`: "DentVideo: jeden Montag Aufklärungsvideos für Zahnarztpraxen"
+  - `/fr`: "DentVideo : vidéos d'information patient pour dentistes"
+- **Fixed, descriptions over 155 characters:** `/de/help` (160) and `/es/help` (158).
+- New test: every title ≤ 60 and every description ≤ 155 characters (Japanese: a full-width character counts two,
+  description budget about 90 full-width characters). Mutation-checked with the old DE title.
+- Left: short but accurate legal-page titles and refund-page descriptions (51-60 characters).
+
+### 15.4 Near-duplicates
+
+Word 5-gram shingles of the `<main>` text (Japanese: character 5-grams), Jaccard similarity for every pair:
+
+| Comparison | Pairs | Highest | ≥ 0.5 | 0.3-0.5 | 0.2-0.3 |
+|---|---|---|---|---|---|
+| Same language | 3,618 | 0.415 (two JA example pages) | 0 | 4 | 21 |
+| Across languages | 22,947 | 0.097 (TR/AR examples hubs) | 0 | 0 | 0 |
+
+All 25 pairs at 0.2 or more are example pages in one language; the shared part is the fixed disclaimer, the
+"get videos like this" paragraph and the "more examples" list. The video, its summary and its on-screen text
+differ on every page. No guide pair in one language reaches 0.2, and no translation is left untranslated. Nothing
+is near-duplicate by the usual threshold (0.8 and above), so no consolidation or canonical change was needed.
+Pages under 300 words of main text: the seven imprints, two refund pages and 13 example pages (a video page is
+mostly the video).
+
+### 15.5 Not done
+
+The next content gap in section 6 (week 8, FR "répondre aux avis Google, chirurgien-dentiste") needs the
+official French texts (CSP R.4127-206 and R.4127-215-1, Code de la consommation on fake reviews, ONCD letters)
+read at source; the sandbox could not reach them tonight, so the guide was not written from search snippets.

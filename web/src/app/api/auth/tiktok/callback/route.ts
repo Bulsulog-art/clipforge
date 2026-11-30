@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { oauthReturnUrl } from "@/lib/safe-redirect";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { encryptToken } from "@/lib/encryption";
-import { appUrl } from "@/lib/app-url";
+import { appOrigin, appUrl } from "@/lib/app-url";
 
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
@@ -79,7 +80,7 @@ export async function GET(req: NextRequest) {
   // hand control back to ASWebAuthenticationSession via clipforge://.
   const returnTo = req.cookies.get("oauth_return_to")?.value ?? "";
   const finalUrl = returnTo
-    ? appendQuery(returnTo, { connected: "tiktok" })
+    ? appendQuery(returnTo, { connected: "tiktok" }, req)
     : new URL("/dashboard/social?connected=tiktok", url.origin).toString();
 
   const res = NextResponse.redirect(finalUrl);
@@ -89,7 +90,7 @@ export async function GET(req: NextRequest) {
   return res;
 }
 
-function appendQuery(target: string, extra: Record<string, string>): string {
-  const params = new URLSearchParams(extra);
-  return target + (target.includes("?") ? "&" : "?") + params.toString();
+/** The returnTo cookie plus `extra`, checked again (lib/safe-redirect oauthReturnUrl). */
+function appendQuery(target: string, extra: Record<string, string>, req: NextRequest): string {
+  return oauthReturnUrl(target, extra, appOrigin(req));
 }

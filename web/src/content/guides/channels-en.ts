@@ -99,7 +99,7 @@ const YOUTUBE_SHORTS: Guide = {
       heading: "Do AI-made or narrated Shorts need an AI label?",
       paragraphs: [
         "YouTube asks creators to disclose realistic content that is made or meaningfully altered with AI, such as making a real person appear to say something they did not say, or a realistic scene that did not happen. Its own examples of what does not need disclosure include using AI to help write a script, creating captions and clearly non-realistic animation. A narrated explainer that does not pretend to be a real dentist speaking is usually outside the rule, but read the current list and tick the “AI use” box in YouTube Studio when in doubt.",
-        "Never use an AI voice or face that imitates a real dentist, and never present synthetic footage as a real patient's result.",
+        "Never use an AI voice or face that imitates a real dentist, and never present synthetic footage as a real patient's result. The rules on Instagram, Facebook and TikTok, and what US law adds, are compared in [do AI-made dental videos need a label?](guide:do-ai-dental-videos-need-a-label)",
       ],
     },
     {
@@ -170,7 +170,7 @@ const WAITING_ROOM: Guide = {
       heading: "Do you need a license to play music or TV in a dental waiting room?",
       paragraphs: [
         "In the UK, GOV.UK says you usually need a license to play live or recorded music in public or at your business, including background music from a radio or music channel, and that the license is TheMusicLicence from PPL PRS. Royalty-free music does not need it. Playing broadcast TV on the screen also raises TV licensing questions. In the US, playing commercial music or streaming playlists in a business can require licenses from performing rights organizations.",
-        "The simplest route is to play your own videos with no music, or with music the video maker has the right to use for public display, and to check with the licensing bodies if you also play radio or TV.",
+        "The simplest route is to play your own videos with no music, or with music the video maker has the right to use for public display, and to check with the licensing bodies if you also play radio or TV. The US radio exemption and the music libraries for social posts are covered in [music for dental videos](guide:music-for-dental-videos), and which public videos you may show in [free dental patient education videos](guide:free-dental-patient-education-videos).",
       ],
     },
     {
@@ -460,7 +460,7 @@ const NO_CAMERA: Guide = {
       heading: "Can you use an AI voice or AI-made video?",
       paragraphs: [
         "You can, with care. A synthetic narrator reading an accurate, checked script is a practical way to post regularly without recording. Three rules keep it honest. First, never imitate a real person's voice or face, and never make it appear that a real dentist said something they did not. Second, never use synthetic footage to suggest a real patient or a real treatment result. Third, follow each platform's disclosure rules.",
-        "YouTube requires creators to disclose realistic content that is made or meaningfully altered with AI, such as a real person appearing to say something they did not, and lists AI help with scripts and captions as not needing disclosure. Instagram and TikTok have their own AI labels. When a video could be mistaken for something real, label it. Our guide to [TikTok for dentists](guide:tiktok-for-dentists) covers TikTok's AI labels.",
+        "YouTube requires creators to disclose realistic content that is made or meaningfully altered with AI, such as a real person appearing to say something they did not, and lists AI help with scripts and captions as not needing disclosure. Instagram and TikTok have their own AI labels. When a video could be mistaken for something real, label it. Our guide to [TikTok for dentists](guide:tiktok-for-dentists) covers TikTok's AI labels, and [do AI-made dental videos need a label?](guide:do-ai-dental-videos-need-a-label) sets the four platforms side by side.",
       ],
     },
     {

@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { LegalShell } from "../legal-page";
+import { absoluteUrl } from "@/lib/site";
 
-export const metadata = { title: "Privacy Policy — ClipForge" };
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: "How ClipForge handles your videos, account data and payments: what is stored, where, for how long, and who processes it.",
+  alternates: { canonical: absoluteUrl("/legal/privacy") },
+};
 
 export default function PrivacyPage() {
   return (
@@ -78,7 +84,6 @@ export default function PrivacyPage() {
         <li><strong>OpenAI</strong> — Whisper for speech-to-text and GPT-4o-mini for moment scoring. OpenAI&apos;s API policy excludes input/output from training by default.</li>
         <li><strong>RevenueCat</strong> — subscription state, entitlement, and webhook handling.</li>
         <li><strong>Apple</strong> — App Store sign-in (if used), App Store In-App Purchase, and APNs.</li>
-        <li><strong>Sentry</strong> — crash and error reporting (no PII, IPs are anonymized).</li>
         <li><strong>Coolify-managed VPS in Europe</strong> — application hosting and render workers.</li>
       </ul>
 

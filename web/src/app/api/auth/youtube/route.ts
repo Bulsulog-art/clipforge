@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import crypto from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
-import { appUrl } from "@/lib/app-url";
+import { appOrigin, appUrl } from "@/lib/app-url";
+import { isSafeReturnTo, oauthReturnUrl } from "@/lib/safe-redirect";
 
 /**
  * Start the YouTube OAuth flow (Google OAuth 2.0).
@@ -27,11 +28,8 @@ export async function GET(req: NextRequest) {
     // YouTube OAuth isn't configured on this deployment. Fail gracefully back
     // into the app/site with a clear error code instead of a raw 500 JSON that
     // breaks the in-app browser.
-    const rt = req.nextUrl.searchParams.get("returnTo") ?? "";
-    const safe = isSafeReturnTo(rt) ? rt : "";
-    const dest = safe
-      ? safe + (safe.includes("?") ? "&" : "?") + "error=youtube_not_configured"
-      : appUrl("/dashboard/social?error=youtube_not_configured", req);
+    // A plain path is made absolute and checked (lib/safe-redirect oauthReturnUrl).
+    const dest = oauthReturnUrl(req.nextUrl.searchParams.get("returnTo") ?? "", { error: "youtube_not_configured" }, appOrigin(req));
     return NextResponse.redirect(dest);
   }
 
@@ -70,9 +68,4 @@ export async function GET(req: NextRequest) {
   return res;
 }
 
-function isSafeReturnTo(value: string): boolean {
-  if (!value) return false;
-  if (value.startsWith("clipforge://")) return true;
-  if (value.startsWith("/") && !value.startsWith("//")) return true;
-  return false;
-}
+// isSafeReturnTo lives in lib/safe-redirect (also rejects /\host and control characters).

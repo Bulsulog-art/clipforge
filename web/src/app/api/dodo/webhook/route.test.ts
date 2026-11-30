@@ -12,6 +12,7 @@ type Call = { table?: string; op: string; args: unknown[] };
 /** A tiny stand-in for supabase-js: records calls, answers selects from `rows`. */
 function fakeDb(rows: Record<string, Record<string, unknown>[]> = {}) {
   const calls: Call[] = [];
+  const same = (a: unknown, x: unknown) => (x instanceof RegExp ? typeof a === "string" && x.test(a) : a === x);
   const from = (table: string) => {
     const filters: [string, unknown][] = [];
     let op = "select";
@@ -27,14 +28,24 @@ function fakeDb(rows: Record<string, Record<string, unknown>[]> = {}) {
         calls.push({ table, op: "update", args: [p] });
         return q;
       },
+      // PostgreSQL ILIKE: % and _ are wildcards unless escaped with a backslash.
       ilike: (col: string, v: unknown) => {
-        filters.push([col, v]);
+        const src = String(v);
+        let re = "";
+        for (let i = 0; i < src.length; i++) {
+          const ch = src[i];
+          if (ch === "\\" && i + 1 < src.length) re += src[++i].replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+          else if (ch === "%") re += ".*";
+          else if (ch === "_") re += ".";
+          else re += ch.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+        }
+        filters.push([col, new RegExp(`^${re}$`, "i")]);
         return q;
       },
       eq: (col: string, v: unknown) => {
         filters.push([col, v]);
         if (op === "update") {
-          for (const r of rows[table] ?? []) if (filters.every(([c, x]) => r[c] === x)) Object.assign(r, payload);
+          for (const r of rows[table] ?? []) if (filters.every(([c, x]) => same(r[c], x))) Object.assign(r, payload);
           return Promise.resolve({ data: null, error: null });
         }
         return q;
@@ -44,9 +55,11 @@ function fakeDb(rows: Record<string, Record<string, unknown>[]> = {}) {
         calls.push({ table, op: "count", args: [...filters, [col, v]] });
         return Promise.resolve({ count: 0, data: null, error: null });
       },
+      // Like PostgREST: more than one match is an error, not the first row.
       maybeSingle: () => {
-        const hit = (rows[table] ?? []).find((r) => filters.every(([c, x]) => r[c] === x)) ?? null;
-        return Promise.resolve({ data: hit ? { ...hit } : null, error: null });
+        const hits = (rows[table] ?? []).filter((r) => filters.every(([c, x]) => same(r[c], x)));
+        if (hits.length > 1) return Promise.resolve({ data: null, error: { code: "PGRST116", message: "multiple rows" } });
+        return Promise.resolve({ data: hits[0] ? { ...hits[0] } : null, error: null });
       },
     };
     return q;
@@ -200,5 +213,29 @@ describe("POST /api/dodo/webhook", () => {
     expect(cloud.calls.find((c) => c.op === "rpc:grant_credits")?.args[0]).toMatchObject({ p_user_id: CF_USER, p_amount: 30, p_reference: "dodo:sub:sub_cf_1:2026-11-08T10:00:00Z" });
     expect(cloud.rows.profiles[0].tier).toBe("starter");
     expect(liman.calls).toHaveLength(0);
+  });
+
+  // Night round 2026-11-29: the email fallback (no user_id in metadata, e.g. a plain
+  // Dodo product link) used ILIKE with the buyer's address as the pattern, so `_`
+  // and `%` in a checkout address were wildcards: "j_hn@x.example" is a valid
+  // address that matched the account "john@x.example", and a cancellation of that
+  // buyer's own subscription switched john's plan to free.
+  it("security: a wildcard in the checkout email never matches someone else's account", async () => {
+    cloud = fakeDb({ profiles: [{ id: CF_USER, email: "john@x.example", tier: "starter" }] });
+    const res = await post(
+      signed({ type: "subscription.cancelled", data: { subscription_id: "sub_cf_evil", product_id: "pdt_cf_week", customer: { email: "j_hn@x.example" } } }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ ignored: "no user" });
+    expect(cloud.rows.profiles[0].tier).toBe("starter");
+  });
+
+  it("the email fallback still finds the account by its address, case-insensitively", async () => {
+    cloud = fakeDb({ profiles: [{ id: CF_USER, email: "John@X.example", tier: "free" }] });
+    const res = await post(
+      signed({ type: "subscription.active", data: { subscription_id: "sub_cf_2", product_id: "pdt_cf_week", previous_billing_date: "2026-11-08T10:00:00Z", customer: { email: "john@x.example" } } }),
+    );
+    expect(res.status).toBe(200);
+    expect(cloud.calls.find((c) => c.op === "rpc:grant_credits")?.args[0]).toMatchObject({ p_user_id: CF_USER });
   });
 });

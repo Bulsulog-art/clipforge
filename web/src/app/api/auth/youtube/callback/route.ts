@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { oauthReturnUrl } from "@/lib/safe-redirect";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { encryptToken } from "@/lib/encryption";
-import { appUrl } from "@/lib/app-url";
+import { appOrigin, appUrl } from "@/lib/app-url";
 
 /**
  * YouTube OAuth callback (Google OAuth 2.0).
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
   const returnTo = req.cookies.get("oauth_return_to")?.value ?? "";
   const failUrl = (reason: string) =>
     returnTo
-      ? appendQuery(returnTo, { error: reason })
+      ? appendQuery(returnTo, { error: reason }, req)
       : new URL(`/dashboard/social?error=${reason}`, url.origin).toString();
 
   if (!code || !state || state !== expectedState) {
@@ -99,7 +100,7 @@ export async function GET(req: NextRequest) {
   );
 
   const successUrl = returnTo
-    ? appendQuery(returnTo, { connected: "youtube" })
+    ? appendQuery(returnTo, { connected: "youtube" }, req)
     : new URL("/dashboard/social?connected=youtube", url.origin).toString();
   return clearAndRedirect(successUrl);
 }
@@ -111,7 +112,7 @@ function clearAndRedirect(target: string) {
   return res;
 }
 
-function appendQuery(target: string, extra: Record<string, string>): string {
-  const params = new URLSearchParams(extra);
-  return target + (target.includes("?") ? "&" : "?") + params.toString();
+/** The returnTo cookie plus `extra`, checked again (lib/safe-redirect oauthReturnUrl). */
+function appendQuery(target: string, extra: Record<string, string>, req: NextRequest): string {
+  return oauthReturnUrl(target, extra, appOrigin(req));
 }

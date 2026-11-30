@@ -75,6 +75,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpango-1.0-0 \
     libcairo2 \
     libasound2 \
+    tini \
   && rm -rf /var/lib/apt/lists/* \
   && fc-cache -f
 
@@ -132,7 +133,15 @@ RUN fc-match "Inter Bold" \
   && chown -R node:node /app/node_modules/.remotion 2>/dev/null || true
 
 USER node
+# Liveness without starting a second node process: on the 2-core VPS under CPU
+# steal, `node -e` alone took over 10 s to boot and the worker showed
+# "unhealthy" while it was fine (2026-11-30). This reads /proc for the worker's
+# own command line. The [i] keeps the check's own shell from matching itself.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
-  CMD node -e "process.exit(0)"
+  CMD ["sh", "-c", "grep -qs 'dist/[i]ndex.js' /proc/[0-9]*/cmdline"]
 
+# tini as PID 1: reaps zombies left by healthchecks and orphaned children
+# (ffmpeg, yt-dlp, Chromium) and forwards SIGTERM to node, so the BullMQ
+# graceful shutdown in dist/index.js still runs on `docker stop`.
+ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "dist/index.js"]

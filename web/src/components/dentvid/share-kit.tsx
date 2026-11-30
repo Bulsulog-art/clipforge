@@ -203,7 +203,7 @@ export function CaptionTabs({ texts, locale, onCopy }: { texts: PostTexts; local
                 setTab(next);
                 refs.current[tabs.indexOf(next)]?.focus();
               }}
-              className={`min-h-9 rounded-full px-3 text-xs font-semibold sm:text-sm ${tab === k ? "bg-dv-teal text-white" : "text-dv-body hover:text-dv-ink"}`}
+              className={`dv-hit min-h-9 rounded-full px-3 text-xs font-semibold sm:text-sm ${tab === k ? "bg-dv-teal text-white" : "text-dv-body hover:text-dv-ink"}`}
             >
               {k === "instagram" ? p.instagram : p.short}
             </button>

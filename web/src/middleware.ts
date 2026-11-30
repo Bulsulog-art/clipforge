@@ -3,10 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { allowedOrigins, isBadOrigin } from "@/lib/origin-guard";
 import { isDentvideoHost, routeForHost } from "@/lib/dentvid/host";
 import { aliasFor } from "@/lib/dentvid/host-alias";
+import { movedAsset } from "@/lib/dentvid/moved-assets";
+import { isUnknownOgPath } from "@/lib/dentvid/og-guard";
 import { publicCacheControl } from "@/lib/dentvid/cache-policy";
 import { TOO_MANY, requestLocale } from "@/lib/dentvid/request-locale";
 import { shouldRefreshDvSession, withFreshDvSession } from "@/lib/dentvid/session-refresh";
 import { API_GLOBAL_PER_IP, MemoryStore, clientIp, slidingWindow } from "@/lib/rate-limit";
+import { safeLocalPath } from "@/lib/safe-redirect";
 
 // A cheap first line against floods of /api requests: a per-IP sliding
 // window kept in this process's memory (one app instance on one VPS, so it
@@ -35,6 +38,10 @@ export async function middleware(req: NextRequest) {
   if (isDentvideoHost(host) && !host?.toLowerCase().startsWith("www.")) {
     const alias = aliasFor(req.nextUrl.pathname, req.nextUrl.search);
     if (alias) return NextResponse.redirect(`https://dentvideo.com${alias}`, 308);
+    // Sample files Google saw at an older address (lib/dentvid/moved-assets).
+    const moved = movedAsset(req.nextUrl.pathname);
+    if (moved?.kind === "moved") return NextResponse.redirect(`https://dentvideo.com${moved.location}`, 308);
+    if (moved?.kind === "gone") return new NextResponse(null, { status: 410 });
   }
 
   // dentvideo.com is served from the /dentvideo section (lib/dentvid/host).
@@ -45,6 +52,10 @@ export async function middleware(req: NextRequest) {
     process.env.NEXT_PUBLIC_DENTVIDEO_URL || undefined,
   );
   if (route.kind === "redirect") return NextResponse.redirect(route.url, route.status);
+  // A share-card address that is not a real card: 404 here, before Next's route cache stores it (lib/dentvid/og-guard).
+  if (isUnknownOgPath(route.kind === "rewrite" ? route.path : req.nextUrl.pathname)) {
+    return new NextResponse(null, { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
+  }
   if (route.kind === "rewrite") {
     const url = req.nextUrl.clone();
     url.pathname = route.path;
@@ -115,9 +126,10 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
   if (user && isAuth) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+    // Already signed in: go where the link meant to go (e.g. Billing from the
+    // pricing page), if that is a plain same-site path, else the dashboard.
+    const target = safeLocalPath(req.nextUrl.searchParams.get("redirect"), "/dashboard");
+    return NextResponse.redirect(new URL(target, req.nextUrl.origin));
   }
 
   return res;

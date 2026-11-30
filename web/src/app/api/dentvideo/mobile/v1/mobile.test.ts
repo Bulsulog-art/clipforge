@@ -33,6 +33,9 @@ let revoked: string[];
 let queued: unknown[];
 let deleteCalls: { id: string }[];
 let limitedKeys: string[];
+/** The auth admin API behind password-reset: working, failing (500), unreachable, or answering without a token. */
+let resetProvider: "ok" | "down" | "throw" | "no-token";
+let resetLinks: string[];
 
 const dvUser = (id: string, email: string) => ({ id, email, app_metadata: { product: "dentvideo" } });
 const USERS: Record<string, { id: string; email: string; app_metadata: Record<string, unknown> }> = {
@@ -147,7 +150,18 @@ function client(owner: string | null, token?: string) {
         return { data: { user: entry[1], session: { access_token: entry[0], refresh_token: `${refresh_token}-2`, expires_at: 2_000_000_100 } }, error: null };
       },
       signOut: async () => ({ error: null }),
-      admin: { signOut: async (jwt: string) => (revoked.push(jwt), { error: null }) },
+      admin: {
+        signOut: async (jwt: string) => (revoked.push(jwt), { error: null }),
+        // GoTrue's admin generate_link (recovery): 404 user_not_found for an address without a login.
+        generateLink: async ({ email }: { type: string; email: string }) => {
+          resetLinks.push(email);
+          if (resetProvider === "throw") throw new Error("fetch failed");
+          if (resetProvider === "down") return { data: { user: null, properties: null }, error: { status: 500, code: "unexpected_failure", message: "Database error" } };
+          const user = Object.values(USERS).find((u) => u.email === email);
+          if (!user) return { data: { user: null, properties: null }, error: { status: 404, code: "user_not_found", message: "User with this email not found" } };
+          return { data: { user, properties: { hashed_token: resetProvider === "no-token" ? "" : `hashed-${user.id}` } }, error: null };
+        },
+      },
     },
   };
 }
@@ -202,6 +216,8 @@ beforeEach(() => {
   queued = [];
   deleteCalls = [];
   limitedKeys = [];
+  resetProvider = "ok";
+  resetLinks = [];
   devicesTableExists = true;
   const item = (id: string, owner: string, clinic: string, extra: Row = {}) => ({
     id,
@@ -771,5 +787,75 @@ describe("GET preview (library samples, no generation)", () => {
     db.dentvid_clinics = db.dentvid_clinics.filter((c) => c.owner_id !== A);
     const { GET } = await import("./preview/route");
     expect((await GET(req("preview", { token: TOKEN_A }))).status).toBe(409);
+  });
+});
+
+describe("POST password-reset (forgot password, no session)", () => {
+  const reset = async (email: string, locale = "de") => {
+    const { POST } = await import("./password-reset/route");
+    const res = await POST(req("password-reset", { method: "POST", body: { email, locale } }));
+    return { status: res.status, text: await res.text(), type: res.headers.get("content-type") };
+  };
+  const mailer = async () => vi.mocked((await import("@/lib/dentvid/email")).sendEmail);
+  const failed = async (lang: string) => JSON.stringify({ error: (await import("@/content/dentvideo-auth")).verifyText(lang).failed });
+
+  beforeEach(async () => {
+    (await mailer()).mockClear();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("mails a reset link to an existing account, in the app's language, and answers ok", async () => {
+    const r = await reset("  A@Clinic-A.example ");
+    expect(r.status).toBe(200);
+    expect(r.text).toBe(JSON.stringify({ ok: true }));
+    expect(resetLinks).toEqual(["a@clinic-a.example"]);
+    const send = await mailer();
+    expect(send).toHaveBeenCalledTimes(1);
+    const [to, msg] = send.mock.calls[0] as unknown as [string, { text: string; html: string }];
+    expect(to).toBe("a@clinic-a.example");
+    expect(msg.text).toContain(`/dentvideo/reset?token_hash=hashed-${A}&lang=de`);
+  });
+
+  it("no account enumeration: an unknown address gets the identical answer, and no email", async () => {
+    const known = await reset("a@clinic-a.example");
+    const unknown = await reset("nobody@nowhere.example");
+    expect(unknown).toEqual(known);
+    expect((await mailer()).mock.calls.map((c) => c[0])).toEqual(["a@clinic-a.example"]);
+  });
+
+  it("no enumeration while the auth provider is down either: both addresses get the same 503", async () => {
+    resetProvider = "down";
+    const known = await reset("a@clinic-a.example");
+    const unknown = await reset("nobody@nowhere.example");
+    expect(known.status).toBe(503);
+    expect(unknown).toEqual(known);
+  });
+
+  it.each([
+    ["the auth admin API answers an error", "down"],
+    ["the auth admin API is unreachable", "throw"],
+    ["the recovery link comes back without a token", "no-token"],
+  ] as const)("a provider failure is never reported as success: %s → 503, no email", async (_label, mode) => {
+    resetProvider = mode;
+    const r = await reset("a@clinic-a.example", "tr");
+    expect(r.status).toBe(503);
+    expect(r.text).toBe(await failed("tr"));
+    expect(r.text).not.toContain('"ok"');
+    expect(await mailer()).not.toHaveBeenCalled();
+  });
+
+  it("a provider failure is never reported as success: the email provider refuses the mail → 503", async () => {
+    (await mailer()).mockResolvedValueOnce(false);
+    const r = await reset("a@clinic-a.example");
+    expect(r.status).toBe(503);
+    expect(r.text).toBe(await failed("de"));
+  });
+
+  it("refuses a bad address (400) and too many attempts (429) before asking the provider", async () => {
+    expect((await reset("not-an-address")).status).toBe(400);
+    limitedKeys = ["rl:reset:email:"];
+    expect((await reset("a@clinic-a.example")).status).toBe(429);
+    expect(resetLinks).toEqual([]);
+    expect(await mailer()).not.toHaveBeenCalled();
   });
 });

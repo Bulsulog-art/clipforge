@@ -8,6 +8,7 @@ import { accountText } from "@/content/dentvideo-account";
 import { dvHref } from "@/lib/dentvid/host";
 import { dvBrowser } from "@/lib/dentvid/supabase";
 import { deleteConfirmOk, deletePhrase, mailtoHref } from "@/lib/dentvid/app-ui";
+import { fieldDir } from "@/lib/dentvid/field-dir";
 import type { ClinicPlan } from "@/lib/dentvid/plan";
 import type { DvTier } from "@/lib/dentvid/billing";
 import { planPrice, planTax, tierName as planTierName, type PlanOption } from "./plan-panel";
@@ -335,9 +336,9 @@ export function AccountPanel({
                             setChangeError(null);
                             setTarget(o);
                           }}
-                          className="dv-btn dv-btn-secondary w-full px-4 py-2 text-sm !text-dv-teal"
+                          className="dv-btn dv-btn-secondary w-full text-balance px-4 py-2 text-sm !text-dv-teal sm:px-3"
                         >
-                          <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+                          <ArrowLeftRight className="h-4 w-4 shrink-0 sm:hidden" aria-hidden="true" />
                           {fmt(t.changeTo, { tier: tierName(o.tier) })}
                         </button>
                       )}
@@ -353,8 +354,8 @@ export function AccountPanel({
                   {plan.tier === "group" ? (
                     <span className="inline-flex min-h-11 items-center text-xs font-semibold text-dv-teal">{t.current}</span>
                   ) : (
-                    <a href={groupMailto(locale)} className="dv-btn dv-btn-secondary w-full px-4 py-2 text-sm !text-dv-teal">
-                      <Mail className="h-4 w-4" aria-hidden="true" />
+                    <a href={groupMailto(locale)} className="dv-btn dv-btn-secondary w-full text-balance px-4 py-2 text-sm !text-dv-teal sm:px-3">
+                      <Mail className="h-4 w-4 shrink-0 sm:hidden" aria-hidden="true" />
                       {GROUP_CONTACT[locale].cta}
                     </a>
                   )}
@@ -398,13 +399,14 @@ export function AccountPanel({
 
   return (
     <>
-      {/* Rarely used, so one quiet card with two rows: export, then delete (still one tap away, never hidden). */}
+      {/* Rarely used, so one quiet card with two rows: export, then delete (still one tap away, never hidden).
+          The rows keep the billing cards' padding above them (p-5, sm:p-6), so the text and buttons line up. */}
       <section aria-labelledby="data-title" className="mt-14 border-t border-dv-line pt-10">
         <h2 id="data-title" className="text-xl font-semibold text-dv-ink">
           {t.dataTitle}
         </h2>
         <div className="dv-card mt-4 divide-y divide-dv-line">
-          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
             <div className="max-w-xl">
               <h3 className="font-semibold text-dv-ink">{t.exportTitle}</h3>
               <p className="mt-1 text-sm leading-relaxed text-dv-body">{t.exportLead}</p>
@@ -420,7 +422,7 @@ export function AccountPanel({
               {exportBusy ? t.exporting : t.exportButton}
             </button>
           </div>
-          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
             <div className="max-w-xl">
               <h3 className="font-semibold text-dv-ink">{t.deleteTitle}</h3>
               <p className="mt-1 text-sm leading-relaxed text-dv-body">{t.deleteLead}</p>
@@ -485,7 +487,7 @@ export function AccountPanel({
                 autoCapitalize="off"
                 spellCheck={false}
                 autoFocus
-                dir="auto"
+                dir={fieldDir(typed)}
                 maxLength={200}
                 className="dv-field mt-2"
               />

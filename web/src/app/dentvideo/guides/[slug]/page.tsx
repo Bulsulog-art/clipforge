@@ -255,7 +255,7 @@ export default async function GuidePage({ params }: Props) {
           {translations.length > 0 && (
             <p className="mt-10 flex flex-wrap gap-x-4 text-sm text-dv-muted lg:gap-y-2">
               {translations.map((o) => (
-                <Link key={o.slug} href={dvHref(guidePath(o))} hrefLang={o.locale} lang={o.locale} className="inline-flex min-h-11 items-center rounded-md font-medium lg:min-h-0 lg:py-0.5 text-dv-teal underline-offset-4 hover:underline">
+                <Link key={o.slug} href={dvHref(guidePath(o))} hrefLang={o.locale} lang={o.locale} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md font-medium lg:min-h-0 lg:min-w-0 lg:py-0.5 text-dv-teal underline-offset-4 hover:underline">
                   {LANGUAGE_NAME[o.locale]}
                 </Link>
               ))}

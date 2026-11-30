@@ -138,15 +138,29 @@ export async function countDemoView(token: string, now = new Date(), db?: Supaba
   return row;
 }
 
+const LOGO_TYPES = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" } as const;
+
+/**
+ * The demo's own logo file: exactly demos/<its token>.(png|jpg|webp), the only
+ * shape createDemo writes (and migration 0009's CHECK allows). Anything else
+ * (another demo's file, a clinic's folder, "..", an SVG or HTML) is null, so
+ * a bad row can never make the public route serve or copy another object.
+ */
+function ownDemoLogo(row: Pick<DemoRow, "token" | "logo_path">): { path: string; ext: keyof typeof LOGO_TYPES } | null {
+  const m = row.logo_path?.match(/^demos\/([A-Za-z0-9]{10,12})\.(png|jpg|webp)$/);
+  return m && m[1] === row.token ? { path: m[0], ext: m[2] as keyof typeof LOGO_TYPES } : null;
+}
+
 /** The demo's logo bytes (live demos only), or null. */
 export async function demoLogo(token: string, now = new Date(), db?: SupabaseClient): Promise<{ bytes: ArrayBuffer; contentType: string } | null> {
   const row = await loadDemoRow(token, db);
-  if (!row || !isDemoActive(row, now) || !row.logo_path) return null;
+  if (!row || !isDemoActive(row, now)) return null;
+  const logo = ownDemoLogo(row);
+  if (!logo) return null;
   const c = admin(db)!;
-  const { data, error } = await c.storage.from(BUCKET).download(row.logo_path);
+  const { data, error } = await c.storage.from(BUCKET).download(logo.path);
   if (error || !data) return null;
-  const ext = row.logo_path.split(".").pop();
-  return { bytes: await data.arrayBuffer(), contentType: ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg" };
+  return { bytes: await data.arrayBuffer(), contentType: LOGO_TYPES[logo.ext] };
 }
 
 /**
@@ -155,11 +169,12 @@ export async function demoLogo(token: string, now = new Date(), db?: SupabaseCli
  */
 export async function copyDemoLogoTo(token: string, userId: string, now = new Date(), db?: SupabaseClient): Promise<string | null> {
   const row = await loadDemoRow(token, db);
-  if (!row || !isDemoActive(row, now) || !row.logo_path) return null;
+  if (!row || !isDemoActive(row, now)) return null;
+  const logo = ownDemoLogo(row);
+  if (!logo) return null;
   const c = admin(db)!;
-  const ext = row.logo_path.split(".").pop() ?? "png";
-  const dest = logoPathFor(userId, ext, now.getTime());
-  const { error } = await c.storage.from(BUCKET).copy(row.logo_path, dest);
+  const dest = logoPathFor(userId, logo.ext, now.getTime());
+  const { error } = await c.storage.from(BUCKET).copy(logo.path, dest);
   return error ? null : dest;
 }
 

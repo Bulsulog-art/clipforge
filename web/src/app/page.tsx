@@ -60,22 +60,22 @@ export default function LandingPage() {
           adds animated word-by-word captions and scroll-stopping hooks, and hands you clips
           ready to post on TikTok, Reels and Shorts.
         </p>
-        <div className="mt-10 flex animate-slide-up items-center justify-center gap-4 [animation-delay:240ms] [animation-fill-mode:backwards]">
+        <div className="mt-10 flex animate-slide-up flex-wrap items-center justify-center gap-4 [animation-delay:240ms] [animation-fill-mode:backwards]">
           <Link
             href="/signup"
             className="group flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-base font-medium text-white shadow-lg shadow-brand/30 outline-none transition hover:bg-brand-glow focus-visible:ring-2 focus-visible:ring-brand/40"
           >
-            Try free · 2 videos
+            Try one video free
             <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
           </Link>
           <Link
-            href="#demo"
+            href="/pricing"
             className="rounded-full border border-border bg-card/50 px-6 py-3 text-base font-medium backdrop-blur outline-none transition hover:bg-accent focus-visible:ring-2 focus-visible:ring-brand/40"
           >
-            Watch demo
+            See examples
           </Link>
         </div>
-        <p className="mt-6 text-sm text-muted-foreground">No credit card · 5-min setup · cancel anytime</p>
+        <p className="mt-6 text-sm text-muted-foreground">No credit card · first clip set free · cancel anytime</p>
       </section>
 
       <section className="container py-20">
@@ -94,7 +94,7 @@ export default function LandingPage() {
           <Feature
             icon={<BarChart3 />}
             title="Viral score, not guesswork"
-            body="Whisper transcribes, GPT-4o-mini scores every moment for hook strength, retention and shareability. The winners rise to the top."
+            body="Your video is transcribed, then AI scores every moment for hook strength, retention and shareability. The strongest moments rise to the top."
           />
           <Feature
             icon={<Zap />}
@@ -133,25 +133,9 @@ export default function LandingPage() {
           <div className="flex flex-col items-center gap-1 text-center">
             <h3 className="text-lg font-semibold">Plus-only credit packs</h3>
             <p className="max-w-xl text-sm text-muted-foreground">
-              Run out of credits before the next refill? Plus members can add {PRICING.topup.credits} credits for {PRICING.topup.price} from Billing or the app. One-time purchase, no renewal.
+              Run out of credits before the next refill? Plus members can add {PRICING.topup.credits} credits for {PRICING.topup.price} from Billing or the iOS app. One-time purchase, no renewal.
             </p>
           </div>
-          <div className="mx-auto mt-6 grid max-w-md gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-border/50 bg-card/40 p-4 text-center">
-              <div className="text-2xl font-semibold">+10</div>
-              <div className="text-xs text-muted-foreground">Top-up</div>
-              <div className="mt-2 text-sm font-medium text-muted-foreground">In-app price</div>
-            </div>
-            <div className="rounded-xl border border-brand bg-brand/5 p-4 text-center">
-              <div className="text-2xl font-semibold">+20</div>
-              <div className="text-xs text-muted-foreground">Value</div>
-              <div className="mt-2 text-sm font-medium text-muted-foreground">In-app price</div>
-              <div className="mt-1 text-xs text-brand">best value</div>
-            </div>
-          </div>
-          <p className="mt-4 text-center text-xs text-muted-foreground">
-            Available only inside the iOS app — Apple consumable IAP, refund-safe.
-          </p>
         </div>
       </section>
 
@@ -264,7 +248,7 @@ function Feature({ icon, title, body, badge }: { icon: React.ReactNode; title: s
 type BillingPeriod = "weekly" | "yearly";
 
 function PricingTabs() {
-  // Monthly is the anchor — the best-value plan that's actually purchasable.
+  // Yearly is the default view: the best-value plan that's actually purchasable.
   const [period, setPeriod] = useState<BillingPeriod>("yearly");
 
   const free = {
@@ -352,13 +336,8 @@ function PricingTabs() {
       </div>
 
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        About to cancel Plus? Stay for{" "}
-        <span className="font-semibold text-foreground">$12.99/mo</span> instead — win-back offer.
-      </p>
-      <p className="mt-2 text-center text-xs text-muted-foreground">
-        Need more credits in a hurry? Plus members can grab a{" "}
-        <span className="text-foreground">+10</span> or{" "}
-        <span className="text-foreground">+20</span> top-up inside the app any time — credits never expire.
+        Prices in USD. In the iOS app Apple bills in your local currency.{" "}
+        <Link href="/pricing" className="underline underline-offset-2 hover:text-foreground">Full plan details</Link>
       </p>
     </>
   );
@@ -384,7 +363,7 @@ function PlanCard({
     >
       {highlight && (
         <span className="absolute -top-3 left-6 rounded-full bg-brand px-3 py-1 text-xs font-medium text-white">
-          Most popular
+          Recommended
         </span>
       )}
       <h3 className="text-xl font-semibold">{name}</h3>
@@ -405,7 +384,7 @@ function PlanCard({
         ))}
       </ul>
       <Link
-        href="/signup"
+        href={name === "Free" ? "/signup" : `/signup?redirect=${encodeURIComponent("/dashboard/billing")}`}
         className={`mt-6 block rounded-full px-4 py-2.5 text-center text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand/40 ${
           highlight ? "bg-brand text-white hover:bg-brand-glow" : "border border-border bg-card hover:bg-accent"
         }`}

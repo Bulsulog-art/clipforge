@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { LegalShell } from "../legal/legal-page";
+import { absoluteUrl } from "@/lib/site";
 
-export const metadata = {
-  title: "Support — ClipForge",
+// The layout adds " · ClipForge" to every title, and its canonical points at the
+// homepage: each page sets its own or search engines read it as a copy of "/".
+export const metadata: Metadata = {
+  title: "Support",
+  alternates: { canonical: absoluteUrl("/support") },
   description:
     "Get help with ClipForge — render issues, refunds, account deletion, billing, and contact.",
 };

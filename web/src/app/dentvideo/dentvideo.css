@@ -68,9 +68,10 @@
 }
 
 /* One focus treatment for every interactive element; the outline follows
-   each element's own corner radius. */
+   each element's own corner radius. A visually hidden input (the logo
+   upload, radio tiles) rings the box that draws it: its direct parent. */
 .dv :is(a, button, summary, video, [tabindex]):focus-visible,
-.dv label:has(> input.sr-only:focus-visible) {
+.dv :has(> input.sr-only:focus-visible) {
   outline: 2px solid rgba(15, 92, 92, 0.75);
   outline-offset: 3px;
 }
@@ -117,6 +118,21 @@
 .dv :lang(de) :is(p, li, dd, td),
 .dv :lang(pl) :is(p, li, dd, td) {
   hyphens: auto;
+}
+
+/* A compact control (a caption tab, a service chip, a source link) that looks small but takes a full
+   44px tap: an invisible box, centred on it, at least 44px each way. Neighbours stay 8px or more apart. */
+:where(.dv) .dv-hit {
+  position: relative;
+}
+:where(.dv) .dv-hit::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 2.75rem);
+  height: max(100%, 2.75rem);
+  transform: translate(-50%, -50%);
 }
 
 /* Buttons */

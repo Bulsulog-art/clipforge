@@ -2,10 +2,13 @@ FROM node:22-alpine AS base
 RUN corepack enable
 
 FROM base AS deps
+# Coolify passes NODE_ENV=production as a build arg, which made pnpm skip
+# devDependencies; `next build` then reinstalled TypeScript on every deploy
+# (about 5 minutes on the VPS). Only the standalone output reaches the runner.
 WORKDIR /app
 COPY package.json pnpm-lock.yaml* package-lock.json* yarn.lock* ./
 RUN \
-  if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; \
+  if [ -f pnpm-lock.yaml ]; then NODE_ENV=development pnpm install --frozen-lockfile; \
   elif [ -f package-lock.json ]; then npm ci; \
   elif [ -f yarn.lock ]; then yarn install --frozen-lockfile; \
   else npm install; fi
@@ -31,16 +34,26 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000
 # (GET localhost:3000/api/health) was refused, rolling back every deploy.
 ENV HOSTNAME=0.0.0.0
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
+# tini as PID 1: reaps orphaned/zombie children (the 10s healthcheck spawns a
+# node process each time; node as PID 1 never reaps) and forwards SIGTERM.
+RUN apk add --no-cache tini
 
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+# Fonts the share cards (opengraph-image routes) read at runtime from
+# process.cwd()/assets: since the cards render on the first request instead of at
+# build time, the runner needs them (lib/dentvid/og-text.tsx, og-build.ts).
+COPY --from=builder --chown=nextjs:nodejs /app/assets ./assets
 # Empty when the download failed; geo-ip.ts then answers "unknown".
 COPY --from=builder --chown=nextjs:nodejs /app/geoip ./geoip
 
 USER nextjs
 EXPOSE 3000
-# curl is not in node:alpine; check health with node itself.
+# curl is not in node:alpine; check health with node itself. Coolify's own
+# health check is enabled for the web app and replaces this one in production
+# (settings: /api/health, set in the Coolify UI); this one serves plain docker runs.
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["node", "server.js"]

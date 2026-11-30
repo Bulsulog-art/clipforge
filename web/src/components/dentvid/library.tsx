@@ -344,12 +344,7 @@ export function Library({
         </p>
       )}
 
-      {!locked && topics !== undefined && topics !== null && (
-        <div className="mt-10">
-          <TopicRequests locale={locale} initial={topics} />
-        </div>
-      )}
-
+      {/* The week's skipped topics continue the list of weeks (a ruled line each), before the suggestion card. */}
       {notMade.length > 0 && (
         <details className={`group/notmade border-y border-dv-line ${groups.length > 1 ? "-mt-px" : "mt-10"}`}>
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 py-3 text-sm text-dv-muted hover:text-dv-ink [&::-webkit-details-marker]:hidden">
@@ -375,6 +370,12 @@ export function Library({
             </ul>
           </div>
         </details>
+      )}
+
+      {!locked && topics !== undefined && topics !== null && (
+        <div className="mt-10">
+          <TopicRequests locale={locale} initial={topics} />
+        </div>
       )}
 
       <ReviewPlayer
@@ -503,21 +504,23 @@ export function NextStep({
       <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 max-w-2xl">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-dv-muted">
-            {action === "making" && (
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-dv-teal opacity-50 motion-reduce:animate-none" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-dv-teal" />
-              </span>
-            )}
-            {clinicName && (
+            {/* Phones: the clinic on its own line, the week under it, so no line ends on a stray separator. */}
+            {clinicName ? (
               <>
-                <span dir="auto" className="font-medium text-dv-ink">{clinicName}</span>
-                <span aria-hidden="true">·</span>
+                <span className="flex min-w-0 items-center gap-2 max-sm:basis-full">
+                  {action === "making" && <MakingDot />}
+                  <span dir="auto" className="font-medium text-dv-ink">{clinicName}</span>
+                </span>
+                <span aria-hidden="true" className="max-sm:hidden">·</span>
               </>
+            ) : (
+              action === "making" && <MakingDot />
             )}
-            <span>{h.thisWeek}</span>
-            <span aria-hidden="true">·</span>
-            <span>{weekLabelDate(currentWeek, locale, country)}</span>
+            <span className="whitespace-nowrap">
+              {h.thisWeek}
+              <span aria-hidden="true" className="mx-2">·</span>
+              {weekLabelDate(currentWeek, locale, country)}
+            </span>
           </p>
           <Title className="dv-display dv-h-page mt-2 text-dv-ink">{title}</Title>
           <p className="mt-2 max-w-xl text-[0.9375rem] leading-relaxed text-dv-body">{delay ? (delay === "delayed" ? h.delayDelayed : h.delayRetrying) : lead}</p>
@@ -939,5 +942,15 @@ function CaptionText({ post, t }: { post: string; t: AppText["library"] }) {
         <span aria-live="polite">{copied ? t.copied : t.copyCaption}</span>
       </button>
     </div>
+  );
+}
+
+/** The pulsing dot beside the week line while the week is being made (still under reduced motion). */
+function MakingDot() {
+  return (
+    <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-dv-teal opacity-50 motion-reduce:animate-none" />
+      <span className="relative inline-flex h-2 w-2 rounded-full bg-dv-teal" />
+    </span>
   );
 }

@@ -32,7 +32,8 @@ export const GUIDE_UI: Record<Locale, GuideUi> = {
     guides: "Guides",
     about: "About",
     index: {
-      title: "Dental clinic guides: social media, videos, ad rules · DentVideo",
+      // At most 60 characters with the brand, like every guide title (it was 64).
+      title: "Dentist guides: social media, video and ad rules · DentVideo",
       description:
         "Practical guides for dentists: what to post on Instagram and TikTok, how to film patient-education videos and what health-advertising rules allow.",
       h1: "Guides for dental clinics",
@@ -62,7 +63,7 @@ export const GUIDE_UI: Record<Locale, GuideUi> = {
     guides: "Ratgeber",
     about: "Über DentVideo",
     index: {
-      title: "Zahnarzt-Ratgeber: Social Media, Videos, Werberecht · DentVideo",
+      title: "Zahnarzt-Ratgeber: Social Media, Videos, Werbung · DentVideo",
       description:
         "Ratgeber für Zahnarztpraxen: was Sie auf Instagram posten, wie Sie Aufklärungsvideos drehen und was HWG und Berufsordnung in DACH erlauben.",
       h1: "Ratgeber für Zahnarztpraxen",
@@ -92,7 +93,7 @@ export const GUIDE_UI: Record<Locale, GuideUi> = {
     guides: "Guías",
     about: "Sobre DentVideo",
     index: {
-      title: "Guías dentales: redes sociales, vídeos y publicidad · DentVideo",
+      title: "Guías para dentistas: redes, vídeos y publicidad · DentVideo",
       description:
         "Guías para dentistas: qué publicar en Instagram y TikTok, cómo grabar vídeos para pacientes y qué permite la normativa de publicidad sanitaria en España.",
       h1: "Guías para clínicas dentales",
@@ -152,7 +153,7 @@ export const GUIDE_UI: Record<Locale, GuideUi> = {
     guides: "Guides",
     about: "À propos de DentVideo",
     index: {
-      title: "Guides dentaires : réseaux sociaux, vidéos, règles · DentVideo",
+      title: "Guides pour dentistes : réseaux, vidéos, règles · DentVideo",
       description:
         "Guides pour chirurgiens-dentistes : quoi publier sur Instagram et TikTok, comment tourner des vidéos patient et ce que permet le code de déontologie.",
       h1: "Guides pour cabinets dentaires",

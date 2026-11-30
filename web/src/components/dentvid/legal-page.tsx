@@ -110,7 +110,7 @@ export function SubprocessorTable({ locale }: { locale: Locale }) {
         {SUBPROCESSOR_IDS.map((id) => (
           <li key={id} className="rounded-[1.25rem] bg-white p-5 ring-1 ring-dv-line">
             <p className="font-semibold text-dv-ink">
-              <a href={SUBPROCESSORS[id].url} target="_blank" rel="noopener noreferrer" className={linkCls}>{SUBPROCESSORS[id].name}</a>
+              <a href={SUBPROCESSORS[id].url} target="_blank" rel="noopener noreferrer" className={`dv-hit ${linkCls}`}>{SUBPROCESSORS[id].name}</a>
             </p>
             <dl className="mt-2 space-y-2 text-[0.9375rem] leading-relaxed text-dv-body">
               <div><dt className="inline font-semibold text-dv-ink">{h.purpose}: </dt><dd className="inline">{t.subprocessors[id].purpose}</dd></div>
@@ -134,7 +134,7 @@ export function SubprocessorTable({ locale }: { locale: Locale }) {
             {SUBPROCESSOR_IDS.map((id) => (
               <tr key={id}>
                 <th scope="row" className="px-4 py-3 text-start font-semibold text-dv-ink">
-                  <a href={SUBPROCESSORS[id].url} target="_blank" rel="noopener noreferrer" className={linkCls}>{SUBPROCESSORS[id].name}</a>
+                  <a href={SUBPROCESSORS[id].url} target="_blank" rel="noopener noreferrer" className={`dv-hit ${linkCls}`}>{SUBPROCESSORS[id].name}</a>
                 </th>
                 <td className="px-4 py-3">{t.subprocessors[id].purpose}</td>
                 <td className="px-4 py-3">{t.subprocessors[id].data}</td>

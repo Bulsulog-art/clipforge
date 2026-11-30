@@ -484,14 +484,14 @@ export const EXAMPLES: ExampleVideo[] = [
     seoDescription: "Beispiel-Patientenvideo: Macht Bleaching den Zahnschmelz schwach? Was dabei passiert, vorübergehende Empfindlichkeit und ein Hinweis danach. Von DentVideo.",
     h1: "Macht Bleaching den Zahnschmelz schwach? Ein kurzes Patientenvideo",
     summary:
-      "Ein Mythos-und-Wahrheit-Video für Patienten, die über ein Bleaching nachdenken. Es erklärt, dass fachgerechtes Bleaching den Zahnschmelz meist nicht angreift und dabei nichts abgetragen wird, dass die Zähne danach kurzzeitig empfindlicher reagieren können, etwa auf Kälte, und dass stark gefärbte Getränke kurz danach eher ungünstig sind.",
+      "Ein Mythos-und-Wahrheit-Video für Patienten, die über ein Bleaching nachdenken. Es erklärt, dass fachgerechtes Bleaching den Zahnschmelz meist nicht angreift und dabei nichts abgetragen wird, dass die Zähne danach kurzzeitig empfindlicher reagieren können, etwa auf Kälte, und dass man danach ein, zwei Tage auf Kaffee, Tee und Rotwein verzichten sollte.",
     onScreen: [
       "Bleaching heißt nicht gleich schwacher Zahnschmelz.",
       "Fachgerecht gemacht greift Bleaching den Schmelz meist nicht an.",
       "Der Schmelz wird dabei nicht abgetragen.",
       "Schmelz: Bleaching trägt ihn nicht ab. Empfindlichkeit: Kurzzeitig kann sie zunehmen.",
       "Was Sie merken können: Kälte zieht kurz stärker; Zähne reagieren empfindlicher; das klingt meist wieder ab.",
-      "Nach dem Bleaching sind stark gefärbte Getränke kurz eher ungünstig.",
+      "Verzichten Sie nach dem Bleaching ein, zwei Tage auf Kaffee, Tee und Rotwein.",
       "Fragen Sie bei der Kontrolle nach Bleaching und Empfindlichkeit.",
     ],
   },

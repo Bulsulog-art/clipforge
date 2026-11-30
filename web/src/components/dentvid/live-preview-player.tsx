@@ -14,6 +14,7 @@ import { trackDv } from "@/lib/dentvid/events-client";
 import { prefetchMedia } from "@/lib/dentvid/media-prefetch";
 import type { PreviewProfile } from "./live-preview";
 import { LOGO_TEXT } from "@/content/dentvideo-logo";
+import { NO_SAMPLE, funnelNote } from "@/content/dentvideo-funnel-notes";
 
 /**
  * The player half of LivePreview, loaded on its own (next/dynamic) so the
@@ -587,7 +588,7 @@ export default function LivePreviewPlayer({
       ) : null}
       {missing.length ? (
         <p className="mx-auto mt-1 max-w-[18rem] text-center text-xs leading-relaxed text-dv-muted" data-testid="dv-preview-no-sample">
-          {fmt(text.noSample, { services: missing.map((m) => quote(lang, m)).join(", ") })}
+          {fmt(funnelNote(NO_SAMPLE, profile.language), { services: missing.map((m) => quote(lang, m)).join(", ") })}
         </p>
       ) : null}
       <style>{`@keyframes dvPreviewGlow{0%{opacity:0}25%{opacity:.9}100%{opacity:0}}.dv-preview-glow{animation:dvPreviewGlow 1.1s ease-out forwards}@media (prefers-reduced-motion: reduce){.dv-preview-glow{animation:none;opacity:0}}`}</style>

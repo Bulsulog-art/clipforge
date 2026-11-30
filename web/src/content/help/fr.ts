@@ -61,7 +61,7 @@ export const fr: HelpContent = {
       q: "Comment valider une vidéo ?",
       a: "Rien n'est publié sans votre validation, et valider marque seulement la vidéo comme prête à publier. Nous ne publions jamais à votre place.",
       steps: [
-        "Ouvrez Vidéos et touchez « Regarder et approuver ».",
+        "Ouvrez Vidéos et touchez « Regarder et valider ».",
         "Regardez chaque vidéo, puis touchez « Valider », ou « Refuser » si elle ne convient pas.",
         "Quand plusieurs vidéos sont prêtes, le bouton « Valider les … vidéos » les valide en une fois. Les vidéos « À revoir » n'y sont jamais incluses.",
       ],
