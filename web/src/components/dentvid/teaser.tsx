@@ -250,7 +250,7 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
                           touch();
                           setColor(c);
                         }}
-                        className={`h-8 w-8 rounded-full border border-black/10 shadow-sm transition hover:scale-110 ${on ? "ring-2 ring-dv-teal ring-offset-2 ring-offset-white" : ""}`}
+                        className={`dv-hit h-8 w-8 rounded-full border border-black/10 shadow-sm transition hover:scale-110 ${on ? "ring-2 ring-dv-teal ring-offset-2 ring-offset-white" : ""}`}
                         style={{ background: c }}
                       />
                     );
