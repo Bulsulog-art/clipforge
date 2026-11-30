@@ -116,23 +116,28 @@ export class MemoryStore implements CounterStore {
  * - `cf-connecting-ip` only when TRUST_CF_CONNECTING_IP=1, i.e. once the
  *   origin accepts traffic from Cloudflare only (otherwise anyone can send
  *   the header and pick their own bucket).
- * - `x-real-ip`: set by Coolify's Traefik to the connecting address — a
- *   client cannot forge it through Traefik.
- * - else the LAST x-forwarded-for hop (the one our proxy appended; the first
- *   entries are whatever the client sent).
+ * - the LAST x-forwarded-for hop: the one our proxy appended; the first
+ *   entries are whatever the client sent.
+ * - else `x-real-ip` (no proxy that appends, e.g. a local run).
+ *
+ * The same rule as geo-ip.ts clientIpForGeo. `x-real-ip` used to come first:
+ * Traefik sets it to the peer only for an untrusted peer; with
+ * forwardedHeaders.insecure (or a broad trustedIPs) it keeps the value the
+ * client sent, and every per-IP limit (sign-in, sign-up, codes, resets)
+ * became a fresh bucket per request (security round night 3, S2).
  */
 export function clientIp(h: { get(name: string): string | null }, env: Record<string, string | undefined> = process.env): string {
   if (env.TRUST_CF_CONNECTING_IP === "1") {
     const cf = h.get("cf-connecting-ip")?.trim();
     if (cf) return cf;
   }
-  const real = h.get("x-real-ip")?.trim();
-  if (real) return real;
   const xff = h.get("x-forwarded-for");
   if (xff) {
     const hops = xff.split(",").map((s) => s.trim()).filter(Boolean);
     if (hops.length) return hops[hops.length - 1];
   }
+  const real = h.get("x-real-ip")?.trim();
+  if (real) return real;
   return "unknown";
 }
 

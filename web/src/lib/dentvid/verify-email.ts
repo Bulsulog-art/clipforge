@@ -31,6 +31,8 @@ export interface VerifyKv {
   get(key: string): Promise<string | null>;
   set(key: string, value: string, ttlSec: number): Promise<void>;
   del(key: string): Promise<void>;
+  /** Atomically add one to a counter (created at 1 with this expiry) and return the new value. */
+  incr(key: string, ttlSec: number): Promise<number>;
 }
 
 export type CodeRecord = {
@@ -46,6 +48,8 @@ export type CodeRecord = {
 };
 
 export const verifyKey = (userId: string) => `dv:verify:${userId}`;
+/** The try counter of one code (its send time tells codes apart), counted with an atomic INCR. */
+export const triesKey = (userId: string, sentAt: number) => `dv:verify:${userId}:tries:${sentAt}`;
 
 /** Six digits, uniformly from a CSPRNG, leading zeros kept. */
 export function generateCode(rand: (max: number) => number = randomInt): string {
@@ -146,20 +150,28 @@ export async function checkCode(kv: VerifyKv, args: { userId: string; email: str
     await kv.del(key);
     return { ok: false, reason: "locked" };
   }
+  // Count this try BEFORE comparing, atomically. The record's own `attempts` used to be read,
+  // compared and written back, so guesses sent in parallel all read the same count and the
+  // five-try limit did not hold (security round night 3, S1).
+  const ttl = Math.max(1, Math.ceil((rec.exp - now) / 1000));
+  const counter = triesKey(args.userId, rec.sentAt);
+  const tries = Math.max(await kv.incr(counter, ttl), rec.attempts + 1);
+  if (tries > VERIFY_RULES.maxAttempts) {
+    await kv.del(key);
+    return { ok: false, reason: "locked" };
+  }
   const want = Buffer.from(rec.h, "hex");
   const got = Buffer.from(hashCode({ userId: args.userId, email: args.email, code, secret: args.secret }), "hex");
   if (rec.email === normalizeEmail(args.email) && want.length === got.length && timingSafeEqual(want, got)) {
     await kv.del(key);
+    await kv.del(counter);
     return { ok: true };
   }
-  const attempts = rec.attempts + 1;
-  if (attempts >= VERIFY_RULES.maxAttempts) {
+  if (tries >= VERIFY_RULES.maxAttempts) {
     await kv.del(key);
     return { ok: false, reason: "locked" };
   }
-  const ttl = Math.max(1, Math.ceil((rec.exp - now) / 1000));
-  await kv.set(key, JSON.stringify({ ...rec, attempts }), ttl);
-  return { ok: false, reason: "wrong", attemptsLeft: VERIFY_RULES.maxAttempts - attempts };
+  return { ok: false, reason: "wrong", attemptsLeft: VERIFY_RULES.maxAttempts - tries };
 }
 
 // ---------------------------------------------------------------------------
@@ -227,5 +239,13 @@ export class MemoryKv implements VerifyKv {
   }
   async del(key: string) {
     this.map.delete(key);
+  }
+  async incr(key: string, ttlSec: number) {
+    // No await between the read and the write: like Redis INCR, two calls cannot interleave.
+    const e = this.map.get(key);
+    const live = !!e && e.exp > this.now();
+    const n = (live ? Number(e!.v) || 0 : 0) + 1;
+    this.map.set(key, { v: String(n), exp: live ? e!.exp : this.now() + ttlSec * 1000 });
+    return n;
   }
 }

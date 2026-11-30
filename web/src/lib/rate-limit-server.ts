@@ -144,5 +144,10 @@ export function kvStore(): VerifyKv {
       await readyRedis();
       await r.del(key);
     },
+    incr: async (key, ttlSec) => {
+      await readyRedis();
+      // INCR is atomic (the email code's try counter); the expiry is the code's remaining life.
+      return new RedisStore(r).incr(key, Math.max(1, Math.ceil(ttlSec)));
+    },
   };
 }
