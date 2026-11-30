@@ -49,7 +49,8 @@ describe("help, privacy and DPA say the same about the 90 days and the subtitles
       const h = HELP[lang].articles;
       expect(h["after-cancel"].a, `${lang} after-cancel`).toMatch(/90/);
       expect(h["after-cancel"].a).toMatch(/14/);
-      expect(h.captions.a, `${lang} captions`).toMatch(/\.srt/);
+      // Arabic names the format "SRT": a leading dot before Latin letters is drawn as "srt." in right-to-left text.
+      expect(h.captions.a, `${lang} captions`).toMatch(lang === "ar" ? /\bSRT\b/ : /\.srt/);
       // The suggestion form and the change button exist now: the help names them, and no longer says there is no form.
       expect(h.topics.a).toContain(REQUESTS_TEXT[lang].topics.title);
       expect(h["wrong-video"].a).toContain(REQUESTS_TEXT[lang].change.button);

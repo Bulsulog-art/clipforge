@@ -63,7 +63,7 @@ const S: Record<Locale, Sample> = {
     caption: "ホワイトニング歯みがき粉は表面の着色を落とすもので、歯そのものの色を変えるものではありません。\n\nホワイトニング後のしみる感じは、多くの場合数日でおさまります。",
     cta: "気になることがあれば、メッセージでお気軽にご相談ください。",
     tags: ["横浜市", "横浜市歯医者", "ホワイトニング", "歯医者", "歯の健康"],
-    video: "en/whitening-myths-debunked",
+    video: "ja/tsumetai-mono-de-shimiru",
   },
   ar: {
     clinic: "عيادة أسنان تجريبية",
@@ -72,7 +72,7 @@ const S: Record<Locale, Sample> = {
     caption: "معجون التبييض يلمّع البقع السطحية، لكنه لا يغيّر اللون الطبيعي للأسنان.\n\nالحساسية بعد التبييض تخف عادةً خلال أيام قليلة.",
     cta: "لأي سؤال عن هذا الموضوع، يسعدنا أن تراسلونا.",
     tags: ["دبي", "طبيب_أسنان_دبي", "تبييض_الأسنان", "صحة_الفم", "طبيب_أسنان"],
-    video: "en/whitening-myths-debunked",
+    video: "ar/qahwa-baad-altabyid",
   },
   pl: {
     clinic: "Przykładowy Gabinet Stomatologiczny",
@@ -81,7 +81,7 @@ const S: Record<Locale, Sample> = {
     caption: "Wybielająca pasta poleruje przebarwienia na powierzchni, ale nie zmienia naturalnego koloru zębów.\n\nNadwrażliwość po wybielaniu zwykle mija w ciągu kilku dni.",
     cta: "Mają Państwo pytania? Chętnie odpowiemy w wiadomości.",
     tags: ["krakow", "stomatologkrakow", "wybielaniezebow", "dentysta", "zdrowiezebow"],
-    video: "en/whitening-myths-debunked",
+    video: "pl/wybielanie-przed-slubem",
   },
 };
 

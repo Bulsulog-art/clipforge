@@ -125,6 +125,8 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
     <AppHomeView
       locale={locale}
       clinicName={demoProfile(locale).name}
+      // The real page passes profile.country: without it every plan card here showed USD.
+      country={demoProfile(locale).country}
       plan={shown}
       topics={shown.canMake ? demoTopics(locale) : undefined}
       billingIssue={billingIssue}
