@@ -93,10 +93,13 @@ describe("MemoryStore", () => {
 });
 
 describe("clientIp", () => {
-  it("prefers Traefik's x-real-ip, then the last x-forwarded-for hop", () => {
+  it("takes the last x-forwarded-for hop (our proxy's), x-real-ip only without one", () => {
     expect(clientIp(h({ "x-real-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9, 1.2.3.4" }), {})).toBe("1.2.3.4");
     // The first XFF entries are client-supplied and spoofable; the last is our proxy's.
     expect(clientIp(h({ "x-forwarded-for": "6.6.6.6, 5.5.5.5" }), {})).toBe("5.5.5.5");
+    // A client-sent x-real-ip that a trusting proxy kept does not pick the bucket.
+    expect(clientIp(h({ "x-real-ip": "6.6.6.6", "x-forwarded-for": "6.6.6.6, 5.5.5.5" }), {})).toBe("5.5.5.5");
+    expect(clientIp(h({ "x-real-ip": "1.2.3.4" }), {})).toBe("1.2.3.4");
     expect(clientIp(h({}), {})).toBe("unknown");
   });
 
