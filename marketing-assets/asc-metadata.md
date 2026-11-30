@@ -142,7 +142,7 @@ For each:
 - **Sign-in required**: YES
 - **Demo Account**:
   - Username: `appreviewer@bulsulabs.com`
-  - Password: `ClipForge2026!Reviewer`
+  - Password: (stored in the owner's password manager, never in the repo)
 - **Contact**:
   - First name: Berke
   - Last name: Bulsu
