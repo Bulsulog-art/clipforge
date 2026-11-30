@@ -48,7 +48,7 @@ const topics: TopicView[] = [{ id: "00000000-0000-4000-8000-0000000000a1", text:
 describe("UI sweep 2026-11-29", () => {
   it.each(LOCALES)("%s: the topic form puts the counter under the field, and the button beside the field at its height", (l) => {
     const form = html(createElement(TopicRequests, { locale: l, initial: topics }));
-    const input = form.indexOf("<input");
+    const input = form.indexOf("<textarea");
     const count = form.indexOf("-count\"");
     const button = form.indexOf("data-topic-submit");
     // Phones read field, counter, button (the counter used to sit under the button).
@@ -56,7 +56,7 @@ describe("UI sweep 2026-11-29", () => {
     expect(count).toBeGreaterThan(input);
     expect(button).toBeGreaterThan(count);
     // The field's own top margin pushed it 6px below the button's top on desktop.
-    expect(form).toMatch(/<input[^>]*class="[^"]*!mt-0/);
+    expect(form).toMatch(/<textarea[^>]*class="[^"]*!mt-0/);
     expect(form).toMatch(/<button[^>]*sm:row-start-1[^>]*data-topic-submit/);
   });
 

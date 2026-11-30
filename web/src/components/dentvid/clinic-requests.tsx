@@ -6,6 +6,7 @@ import { Captions, Lightbulb, Loader2, PencilLine, X } from "lucide-react";
 import type { Locale } from "@/content/dentvideo";
 import { CHANGE_NOTE_MAX, CHANGES_PER_WEEK, TOPIC_MAX, fillRequests, requestsText, type ChangeReason, type ChangeStatus, type TopicRefusal } from "@/content/dentvideo-requests";
 import { dateLocale, videoFileName, weekLabelDate } from "@/lib/dentvid/app-ui";
+import { fieldDir } from "@/lib/dentvid/field-dir";
 import { HelpLink } from "./help-link";
 
 /**
@@ -21,6 +22,14 @@ export type ChangeView = { status: ChangeStatus; reason: ChangeReason | null; at
 
 /** How long a finished change's outcome stays on the card. */
 export const CHANGE_NOTE_DAYS = 7;
+
+/**
+ * A topic is one sentence: Enter sends it, as it did in the one-line field. Shift+Enter breaks the
+ * line (the server folds it into a space), and the Enter that confirms a Japanese (IME) conversion must not send.
+ */
+export function enterSends(e: { key: string; shiftKey: boolean; isComposing: boolean }): boolean {
+  return e.key === "Enter" && !e.shiftKey && !e.isComposing;
+}
 
 const ERROR = "rounded-xl bg-[#fbeaea] px-3 py-2 text-sm text-[#8a1f1f]";
 const OK = "rounded-xl bg-dv-teal-50 px-3 py-2 text-sm text-dv-teal";
@@ -76,21 +85,28 @@ export function TopicRequests({ locale, initial, compact = false }: { locale: Lo
         {/* Phones: field, its counter, then the button. From sm: the button beside the field at the same
             height (the field's own top margin would push it below the button's top), the counter under the field. */}
         <div className="mt-2.5 grid gap-x-2 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <input
+          {/* Two lines, not a one-line input: the example and a 140-character sentence were cut off at the
+              field's edge in every language on a phone (and a long one on a laptop). Enter still sends. */}
+          <textarea
             id={`${id}-text`}
-            type="text"
-            dir="auto"
+            dir={fieldDir(text)}
+            rows={2}
             value={text}
             maxLength={TOPIC_MAX}
             onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (!enterSends({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) return;
+              e.preventDefault();
+              if (!busy && [...text].length >= 3) e.currentTarget.form?.requestSubmit();
+            }}
             placeholder={t.placeholder}
             aria-describedby={`${id}-count`}
-            className="dv-field !mt-0 min-w-0 text-sm"
+            className="dv-field !mt-0 min-w-0 resize-none text-sm"
           />
           <p id={`${id}-count`} className="text-xs tabular-nums text-dv-muted sm:col-start-1 sm:row-start-2">
             {length}/{TOPIC_MAX}
           </p>
-          <button type="submit" disabled={busy || length < 3} className="dv-btn dv-btn-primary mt-2 px-5 py-2.5 text-sm sm:col-start-2 sm:row-start-1 sm:mt-0" data-topic-submit>
+          <button type="submit" disabled={busy || length < 3} className="dv-btn dv-btn-primary mt-2 px-5 py-2.5 text-sm sm:col-start-2 sm:row-start-1 sm:mt-0 sm:self-start" data-topic-submit>
             {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {busy ? t.sending : t.submit}
           </button>
@@ -246,7 +262,7 @@ export function ChangeRequest({
           <label htmlFor={`${id}-note`} className="mt-3 block text-sm font-medium text-dv-ink">
             {t.label}
           </label>
-          <textarea ref={area} id={`${id}-note`} dir="auto" rows={3} maxLength={CHANGE_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t.placeholder} className="dv-field resize-none text-sm" />
+          <textarea ref={area} id={`${id}-note`} dir={fieldDir(note)} rows={3} maxLength={CHANGE_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t.placeholder} className="dv-field resize-none text-sm" />
           <p className="mt-1 text-xs tabular-nums text-dv-muted">
             {[...note].length}/{CHANGE_NOTE_MAX}
           </p>
