@@ -27,3 +27,17 @@ describe("og-build", () => {
     expect(isKnownOgParams([], { slug: "a" })).toBe(false);
   });
 });
+
+describe("runner image", () => {
+  it("ships the fonts the on-demand share cards read from process.cwd()/assets", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const dockerfile = fs.readFileSync(path.resolve(__dirname, "../../../Dockerfile"), "utf8");
+    const runner = dockerfile.slice(dockerfile.indexOf("AS runner"));
+    expect(runner).toMatch(/COPY --from=builder [^\n]*\/app\/assets \.\/assets/);
+    const ogText = fs.readFileSync(path.resolve(__dirname, "og-text.tsx"), "utf8");
+    for (const font of ogText.matchAll(/"(assets\/fonts\/[^"]+)"/g)) {
+      expect(fs.existsSync(path.resolve(__dirname, "../../..", font[1])), font[1]).toBe(true);
+    }
+  });
+});
