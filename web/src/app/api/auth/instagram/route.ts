@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import crypto from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
-import { appUrl } from "@/lib/app-url";
-import { isSafeReturnTo } from "@/lib/safe-redirect";
+import { appOrigin, appUrl } from "@/lib/app-url";
+import { isSafeReturnTo, oauthReturnUrl } from "@/lib/safe-redirect";
 
 /**
  * Start the Instagram OAuth flow via Facebook Login.
@@ -29,11 +29,8 @@ export async function GET(req: NextRequest) {
 
   const clientId = process.env.META_APP_ID;
   if (!clientId) {
-    const rt = req.nextUrl.searchParams.get("returnTo") ?? "";
-    const safe = isSafeReturnTo(rt) ? rt : "";
-    const dest = safe
-      ? safe + (safe.includes("?") ? "&" : "?") + "error=instagram_not_configured"
-      : appUrl("/dashboard/social?error=instagram_not_configured", req);
+    // A plain path is made absolute and checked (lib/safe-redirect oauthReturnUrl).
+    const dest = oauthReturnUrl(req.nextUrl.searchParams.get("returnTo") ?? "", { error: "instagram_not_configured" }, appOrigin(req));
     return NextResponse.redirect(dest);
   }
 

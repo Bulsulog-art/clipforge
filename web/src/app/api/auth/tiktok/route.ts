@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import crypto from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
-import { appUrl } from "@/lib/app-url";
-import { isSafeReturnTo } from "@/lib/safe-redirect";
+import { appOrigin, appUrl } from "@/lib/app-url";
+import { isSafeReturnTo, oauthReturnUrl } from "@/lib/safe-redirect";
 
 /**
  * Kick off the TikTok OAuth flow with PKCE.
@@ -17,11 +17,8 @@ export async function GET(req: NextRequest) {
   if (!clientKey) {
     // TikTok OAuth isn't configured on this deployment. Fail gracefully back
     // into the app/site with a clear error code instead of a raw 500 JSON.
-    const rt = req.nextUrl.searchParams.get("returnTo") ?? "";
-    const safe = isSafeReturnTo(rt) ? rt : "";
-    const dest = safe
-      ? safe + (safe.includes("?") ? "&" : "?") + "error=tiktok_not_configured"
-      : appUrl("/dashboard/social?error=tiktok_not_configured", req);
+    // A plain path is made absolute and checked (lib/safe-redirect oauthReturnUrl).
+    const dest = oauthReturnUrl(req.nextUrl.searchParams.get("returnTo") ?? "", { error: "tiktok_not_configured" }, appOrigin(req));
     return NextResponse.redirect(dest);
   }
 

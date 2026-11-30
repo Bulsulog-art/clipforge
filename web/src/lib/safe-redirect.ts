@@ -34,6 +34,20 @@ export function safeLocalPath(value: unknown, fallback = "/dashboard"): string {
 }
 
 /**
+ * Where a social OAuth callback sends the browser: the `oauth_return_to` cookie
+ * plus `extra` in its query. The cookie is checked again here, not only when the
+ * start route set it: a sibling *.bulsulabs.com host can plant a cookie for this
+ * one, and a plain path has to be made absolute (NextResponse.redirect throws on
+ * "/dashboard", which answered 500). Anything unsafe goes to /dashboard/social.
+ */
+export function oauthReturnUrl(target: string, extra: Record<string, string>, origin: string): string {
+  const qs = new URLSearchParams(extra).toString();
+  if (!isSafeReturnTo(target)) return new URL(`/dashboard/social?${qs}`, origin + "/").toString();
+  const withQs = target + (target.includes("?") ? "&" : "?") + qs;
+  return target.startsWith("clipforge://") ? withQs : new URL(withQs, origin + "/").toString();
+}
+
+/**
  * Return target for the social OAuth start routes: a same-site path, or the
  * iOS app's own `clipforge://` scheme (the app passes clipforge://oauth/...).
  */
