@@ -85,7 +85,7 @@ Paste these **only into ASC App Review tab** (not in git repo):
 
 ```
 email:    appreview@bulsulabs.com
-password: LQXguRkZfrLzO1T8dTFh1088
+password: (stored in the owner's password manager, never in the repo)
 ```
 
 Notes for the reviewer (paste in "Notes" field):
