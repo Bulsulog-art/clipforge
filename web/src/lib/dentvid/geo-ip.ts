@@ -93,9 +93,8 @@ export function normaliseIp(raw: string | null | undefined): string | null {
  * X-Real-Ip is used only when there is no X-Forwarded-For at all (no proxy
  * that appends, e.g. a local run).
  *
- * The rate limiter's clientIp (lib/rate-limit.ts) prefers X-Real-Ip; for a
- * rate-limit bucket a spoof only moves the attacker to another bucket, here
- * it would change what the visitor is asked, so this takes the stricter rule.
+ * The rate limiter's clientIp (lib/rate-limit.ts) uses the same rule since
+ * security round night 3: a spoofed bucket per request voided every per-IP limit.
  */
 export function clientIpForGeo(headers: Headers): string | null {
   const xff = headers.get("x-forwarded-for");
