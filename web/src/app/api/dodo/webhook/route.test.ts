@@ -28,6 +28,12 @@ function fakeDb(rows: Record<string, Record<string, unknown>[]> = {}) {
         calls.push({ table, op: "update", args: [p] });
         return q;
       },
+      // ClipForge's subscription ledger (clipforge.dodo_subscriptions); clipforge-ledger.test.ts covers it in depth.
+      insert: (p: Record<string, unknown>) => {
+        calls.push({ table, op: "insert", args: [p] });
+        (rows[table] ??= []).push({ ...p });
+        return Promise.resolve({ data: null, error: null });
+      },
       // PostgreSQL ILIKE: % and _ are wildcards unless escaped with a backslash.
       ilike: (col: string, v: unknown) => {
         const src = String(v);

@@ -13,13 +13,16 @@ import { dvAdmin } from "@/lib/dentvid/supabase";
 import { claimWebhook, settleWebhook } from "@/lib/webhook-replay";
 import { LIMITS, clientIp } from "@/lib/rate-limit";
 import { rateLimited, replayStore } from "@/lib/rate-limit-server";
+import { decideDeactivation, readLedger, recordActivation } from "@/lib/dodo-ledger";
 
 /**
  * POST /api/dodo/webhook — Dodo Payments events (Standard Webhooks).
  *
  *   subscription.active   → Plus on, first period's credits granted
  *   subscription.renewed  → next period's credits granted
- *   subscription.on_hold / cancelled / expired / failed → back to free
+ *   subscription.on_hold / cancelled / expired / failed → back to free, but
+ *     only for the subscription's owner in the ledger, only if it was their
+ *     active subscription and they have no other one (lib/dodo-ledger, N5)
  *   payment.succeeded (no subscription) → top-up credits
  *
  * Credits are granted through grant_credits with a reference per billing
@@ -58,6 +61,13 @@ function dvAdminOrNull() {
   } catch {
     return null;
   }
+}
+
+/** The ledger's owner of a subscription, if it has one (missing table = none yet). */
+async function recordOwner(svc: ReturnType<typeof createServiceClient>, subscriptionId: string): Promise<{ userId: string | null; error?: string }> {
+  const r = await readLedger(svc, subscriptionId);
+  if (r.ok) return { userId: r.value?.user_id ?? null };
+  return r.missing ? { userId: null } : { userId: null, error: r.error };
 }
 
 export async function POST(req: Request) {
@@ -160,11 +170,18 @@ async function handle(body: string): Promise<NextResponse> {
       const plan = planForDodoProduct(d.product_id);
       const credits = plan ? subscriptionCredits(plan) : null;
       if (!plan || !credits || !d.subscription_id) break;
+      // A subscription already in the ledger stays with the user it was first paid for.
+      const ledger = await recordOwner(svc, d.subscription_id);
+      if (ledger.error) {
+        console.error("[dodo] subscription ledger read failed", ledger.error);
+        return NextResponse.json({ error: "ledger failed" }, { status: 500 });
+      }
+      const owner = ledger.userId ?? userId;
       // One grant per billing period: previous_billing_date is the start of
       // the period this event pays for.
       const reference = `dodo:sub:${d.subscription_id}:${d.previous_billing_date ?? "initial"}`;
       const { error } = await svc.rpc("grant_credits", {
-        p_user_id: userId,
+        p_user_id: owner,
         p_amount: credits,
         p_kind: "subscription_grant",
         p_reason: `${plan} (dodo)`,
@@ -175,7 +192,15 @@ async function handle(body: string): Promise<NextResponse> {
         console.error("[dodo] grant_credits failed", error.message);
         return NextResponse.json({ error: "grant failed" }, { status: 500 });
       }
-      await svc.from("profiles").update({ tier: "starter" }).eq("id", userId);
+      await svc.from("profiles").update({ tier: "starter" }).eq("id", owner);
+      // Record after the grant: the customer has what they paid for even if this
+      // write fails, and the 500 makes Dodo retry (grant_credits deduplicates).
+      const rec = await recordActivation(svc, { subscriptionId: d.subscription_id, userId: owner, productId: d.product_id, eventType: evt.type });
+      if (rec.kind === "error") {
+        console.error("[dodo] subscription ledger write failed", rec.error);
+        return NextResponse.json({ error: "ledger failed" }, { status: 500 });
+      }
+      if (rec.kind === "ledger-missing") console.warn("[dodo] subscription ledger missing (apply supabase/liman/0028); activation not recorded", d.subscription_id);
       break;
     }
 
@@ -184,7 +209,27 @@ async function handle(body: string): Promise<NextResponse> {
     case "subscription.expired":
     case "subscription.failed": {
       if (!planForDodoProduct(d.product_id)) break;
-      await svc.from("profiles").update({ tier: "free" }).eq("id", userId);
+      // N5: the event's account (metadata or an unverified checkout email) is not proof of ownership.
+      const decision = await decideDeactivation(svc, { subscriptionId: d.subscription_id, eventUserId: userId, eventType: evt.type });
+      if (decision.kind === "error") {
+        console.error("[dodo] subscription ledger failed", decision.error);
+        return NextResponse.json({ error: "ledger failed" }, { status: 500 });
+      }
+      if (decision.kind === "downgrade" || decision.kind === "legacy") {
+        const { error } = await svc.from("profiles").update({ tier: "free" }).eq("id", decision.userId);
+        if (error) {
+          console.error("[dodo] downgrade failed", error.message);
+          return NextResponse.json({ error: "downgrade failed" }, { status: 500 });
+        }
+      }
+      if (decision.kind !== "legacy" && "record" in decision && decision.record) {
+        const rec = await decision.record();
+        if (!rec.ok && !rec.missing) {
+          console.error("[dodo] subscription ledger write failed", rec.error);
+          return NextResponse.json({ error: "ledger failed" }, { status: 500 });
+        }
+      }
+      if (decision.kind === "keep") return NextResponse.json({ ok: true, unchanged: decision.reason });
       break;
     }
 
