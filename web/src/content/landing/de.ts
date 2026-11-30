@@ -3,7 +3,7 @@ import type { LandingContent } from "./types";
 /** Deutsch, durchgehend „Sie“. Die Seite dient Deutschland, Österreich und der Schweiz. */
 export const de: LandingContent = {
   meta: {
-    title: "DentVideo: Aufklärungsvideos für Zahnarztpraxen, jeden Montag",
+    title: "DentVideo: jeden Montag Aufklärungsvideos für Zahnarztpraxen",
     description:
       "Jeden Montag fünf fertige Aufklärungsvideos mit Ihrem Logo, mit Blick auf das Werberecht geschrieben und softwaregestützt geprüft. Sie geben frei.",
     ogDescription: "Aufklärung statt Werbung. Jeden Montag fertig.",

@@ -148,7 +148,7 @@ describe("examples showcase: search and answer engines", () => {
     }
   });
 
-  it("each video page carries a complete VideoObject; each hub a CollectionPage, its videos and its FAQ", () => {
+  it("each video page carries a complete VideoObject; each hub a CollectionPage linking to them, and its FAQ", () => {
     for (const e of EXAMPLES) {
       const graph = exampleJsonLd(e)["@graph"] as Record<string, unknown>[];
       const v = graph.find((n) => n["@type"] === "VideoObject")!;
@@ -163,8 +163,11 @@ describe("examples showcase: search and answer engines", () => {
     for (const l of LOCALES) {
       const graph = examplesHubJsonLd(l)["@graph"] as Record<string, unknown>[];
       const types = graph.map((n) => n["@type"]);
-      expect(types.filter((t) => t === "VideoObject"), l).toHaveLength(3);
+      // The hub shows posters, not players: video markup belongs on the watch pages only.
+      expect(types.filter((t) => t === "VideoObject"), l).toHaveLength(0);
       expect(types, l).toEqual(expect.arrayContaining(["CollectionPage", "FAQPage", "BreadcrumbList"]));
+      const list = (graph.find((n) => n["@type"] === "CollectionPage")!.mainEntity as { itemListElement: { url: string }[] }).itemListElement;
+      expect(list.map((i) => i.url), l).toEqual(examplesFor(l).map((e) => (exampleJsonLd(e)["@graph"][0] as { url: string }).url));
     }
   });
 

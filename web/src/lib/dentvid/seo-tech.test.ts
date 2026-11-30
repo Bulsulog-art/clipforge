@@ -12,6 +12,8 @@ import { dvUrl } from "./host";
 import { landingJsonLd, landingMetadata } from "./seo";
 import {
   SAMPLE_UPLOAD_DATE,
+  SEO_DESCRIPTION_MAX,
+  SEO_TITLE_MAX,
   aboutJsonLd,
   aboutMetadata,
   checkerJsonLd,
@@ -121,6 +123,21 @@ describe("canonical and hreflang on every public page", () => {
     };
     expect(dupes(titleOf)).toEqual([]);
     expect(dupes((m) => String(m.description ?? ""))).toEqual([]);
+  });
+
+  it("keeps every title within SEO_TITLE_MAX and every meta description within SEO_DESCRIPTION_MAX", () => {
+    // Google cuts by pixel width, and a Japanese character is about as wide as two Latin ones.
+    const width = (s: string) => [...s].reduce((n, c) => n + (/[\u3000-\u9fff\uff00-\uffef]/.test(c) ? 2 : 1), 0);
+    const titleOf = (m: Metadata) => {
+      const t = m.title as string | { absolute?: string; default?: string } | undefined;
+      return typeof t === "string" ? t : (t?.absolute ?? t?.default ?? "");
+    };
+    const over = (key: (m: Metadata) => string, max: (s: string) => boolean) =>
+      PAGES.map((p) => [p.path, key(p.meta)] as const).filter(([, v]) => max(v)).map(([p, v]) => `${p} (${[...v].length}): ${v}`);
+    expect(over(titleOf, (v) => width(v) > SEO_TITLE_MAX)).toEqual([]);
+    // Japanese snippets show about 90 full-width characters (a Latin letter counts half) before Google cuts them.
+    const JA_DESCRIPTION_MAX = 90;
+    expect(over((m) => String(m.description ?? ""), (v) => (width(v) > [...v].length ? width(v) > 2 * JA_DESCRIPTION_MAX : v.length > SEO_DESCRIPTION_MAX))).toEqual([]);
   });
 });
 

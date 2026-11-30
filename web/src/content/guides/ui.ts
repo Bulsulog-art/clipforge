@@ -63,7 +63,7 @@ export const GUIDE_UI: Record<Locale, GuideUi> = {
     guides: "Ratgeber",
     about: "Über DentVideo",
     index: {
-      title: "Zahnarzt-Ratgeber: Social Media, Videos, Werberecht · DentVideo",
+      title: "Zahnarzt-Ratgeber: Social Media, Videos, Werbung · DentVideo",
       description:
         "Ratgeber für Zahnarztpraxen: was Sie auf Instagram posten, wie Sie Aufklärungsvideos drehen und was HWG und Berufsordnung in DACH erlauben.",
       h1: "Ratgeber für Zahnarztpraxen",
@@ -93,7 +93,7 @@ export const GUIDE_UI: Record<Locale, GuideUi> = {
     guides: "Guías",
     about: "Sobre DentVideo",
     index: {
-      title: "Guías dentales: redes sociales, vídeos y publicidad · DentVideo",
+      title: "Guías para dentistas: redes, vídeos y publicidad · DentVideo",
       description:
         "Guías para dentistas: qué publicar en Instagram y TikTok, cómo grabar vídeos para pacientes y qué permite la normativa de publicidad sanitaria en España.",
       h1: "Guías para clínicas dentales",
@@ -153,7 +153,7 @@ export const GUIDE_UI: Record<Locale, GuideUi> = {
     guides: "Guides",
     about: "À propos de DentVideo",
     index: {
-      title: "Guides dentaires : réseaux sociaux, vidéos, règles · DentVideo",
+      title: "Guides pour dentistes : réseaux, vidéos, règles · DentVideo",
       description:
         "Guides pour chirurgiens-dentistes : quoi publier sur Instagram et TikTok, comment tourner des vidéos patient et ce que permet le code de déontologie.",
       h1: "Guides pour cabinets dentaires",

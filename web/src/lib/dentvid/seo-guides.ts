@@ -892,7 +892,8 @@ export function examplesHubJsonLd(locale: Locale) {
           itemListElement: items.map((e, i) => ({ "@type": "ListItem", position: i + 1, url: absoluteUrl(examplePath(e)), name: sampleOf(e).name })),
         },
       },
-      ...items.map(exampleVideoNode),
+      // No VideoObject here: the hub shows posters that link to each video's own page, and Google
+      // reads video markup only where the video plays. The watch pages carry the VideoObject.
       organizationNode(),
       faqNode(ui.faq, locale),
       breadcrumb([
