@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { allowedOrigins, isBadOrigin } from "@/lib/origin-guard";
 import { isDentvideoHost, routeForHost } from "@/lib/dentvid/host";
 import { aliasFor } from "@/lib/dentvid/host-alias";
+import { movedAsset } from "@/lib/dentvid/moved-assets";
 import { publicCacheControl } from "@/lib/dentvid/cache-policy";
 import { TOO_MANY, requestLocale } from "@/lib/dentvid/request-locale";
 import { shouldRefreshDvSession, withFreshDvSession } from "@/lib/dentvid/session-refresh";
@@ -36,6 +37,10 @@ export async function middleware(req: NextRequest) {
   if (isDentvideoHost(host) && !host?.toLowerCase().startsWith("www.")) {
     const alias = aliasFor(req.nextUrl.pathname, req.nextUrl.search);
     if (alias) return NextResponse.redirect(`https://dentvideo.com${alias}`, 308);
+    // Sample files Google saw at an older address (lib/dentvid/moved-assets).
+    const moved = movedAsset(req.nextUrl.pathname);
+    if (moved?.kind === "moved") return NextResponse.redirect(`https://dentvideo.com${moved.location}`, 308);
+    if (moved?.kind === "gone") return new NextResponse(null, { status: 410 });
   }
 
   // dentvideo.com is served from the /dentvideo section (lib/dentvid/host).
