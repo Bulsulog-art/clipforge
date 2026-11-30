@@ -83,7 +83,8 @@ export type AccountExport = {
    * What DentVideo keeps about the clinic in tables only the server reads
    * (service role): its Dodo subscriptions and payments, the emails sent to it,
    * and its funnel events. Empty lists when there is no clinic or a table is
-   * not there yet; null when it could not be read (the export says so).
+   * not there yet; null only when the caller did not ask for them. A read that
+   * fails fails the whole export (never a partial one served as complete).
    */
   records: AccountRecords | null;
   note: string;
@@ -160,17 +161,16 @@ export async function buildAccountExport(
   const urls = new Map<string, string>();
   const list = [...paths];
   for (let i = 0; i < list.length; i += 500) {
-    const { data: signed } = await db.storage.from(BUCKET).createSignedUrls(list.slice(i, i + 500), EXPORT_LINK_TTL_SEC);
+    // A failed signing call would ship an export without download links: fail the whole export instead.
+    const { data: signed, error: se } = await db.storage.from(BUCKET).createSignedUrls(list.slice(i, i + 500), EXPORT_LINK_TTL_SEC);
+    if (se) throw new Error(`download links: ${se.message}`);
     for (const s of signed ?? []) if (s.path && s.signedUrl && isOwnPath(s.path, owner)) urls.set(s.path, s.signedUrl);
   }
   const link = (p: unknown) => (typeof p === "string" ? urls.get(p) : undefined);
   const clinicId = clinicRow && typeof clinicRow.id === "string" ? clinicRow.id : null;
-  const extra = records
-    ? await records(clinicId).catch((e: Error) => {
-        console.error("[dentvideo account] export records unavailable", e.message);
-        return null;
-      })
-    : null;
+  // A records read that fails throws: the route answers 500 rather than a partial export
+  // that looks complete (GDPR art. 15 asks for all of it).
+  const extra = records ? await records(clinicId) : null;
 
   return {
     format: "dentvideo-export/1",
