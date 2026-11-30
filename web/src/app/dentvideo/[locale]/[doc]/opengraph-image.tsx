@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { isKnownOgParams, prerenderOgCards } from "@/lib/dentvid/og-build";
+import { OG_PARAMS } from "@/lib/dentvid/og-params";
 import { SHARED_ROUTE_LOCALES, type Locale } from "@/content/dentvideo";
-import { LEGAL_KINDS, isLegalKind } from "@/content/legal";
+import { isLegalKind } from "@/content/legal";
 import { OG_SIZE } from "@/lib/dentvid/og";
 import { legalCard, pageOgImage } from "@/lib/dentvid/og-page";
 
@@ -9,7 +10,7 @@ import { legalCard, pageOgImage } from "@/lib/dentvid/og-page";
 export const dynamicParams = true;
 
 function ogParams(): Array<Record<string, string>> {
-  return SHARED_ROUTE_LOCALES.flatMap((locale) => LEGAL_KINDS.map((doc) => ({ locale, doc })));
+  return OG_PARAMS["/dentvideo/[locale]/[doc]"]();
 }
 
 // Rendered on the first request, then cached (see lib/dentvid/og-build).

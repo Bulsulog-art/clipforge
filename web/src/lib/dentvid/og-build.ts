@@ -7,7 +7,9 @@ export function prerenderOgCards(): boolean {
 }
 
 // On-demand rendering caches every path it serves, so only the known parameter
-// sets may render; anything else is a 404 and never reaches the cache.
+// sets may render; anything else is a 404. Next stores that 404 in its route cache
+// too (a directory and two files per address), so the middleware turns unknown
+// card addresses away before the route is reached (lib/dentvid/og-guard.ts).
 export function isKnownOgParams(
   known: ReadonlyArray<Record<string, string>>,
   params: Record<string, string | undefined>,

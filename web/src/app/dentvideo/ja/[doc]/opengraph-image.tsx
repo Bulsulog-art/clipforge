@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { isKnownOgParams, prerenderOgCards } from "@/lib/dentvid/og-build";
-import { LEGAL_KINDS, isLegalKind } from "@/content/legal";
+import { OG_PARAMS } from "@/lib/dentvid/og-params";
+import { isLegalKind } from "@/content/legal";
 import { OG_SIZE } from "@/lib/dentvid/og";
 import { legalCard, pageOgImage } from "@/lib/dentvid/og-page";
 
@@ -8,7 +9,7 @@ import { legalCard, pageOgImage } from "@/lib/dentvid/og-page";
 export const dynamicParams = true;
 
 function ogParams(): Array<Record<string, string>> {
-  return LEGAL_KINDS.map((doc) => ({ doc }));
+  return OG_PARAMS["/dentvideo/ja/[doc]"]();
 }
 
 // Rendered on the first request, then cached (see lib/dentvid/og-build).

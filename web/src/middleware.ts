@@ -4,6 +4,7 @@ import { allowedOrigins, isBadOrigin } from "@/lib/origin-guard";
 import { isDentvideoHost, routeForHost } from "@/lib/dentvid/host";
 import { aliasFor } from "@/lib/dentvid/host-alias";
 import { movedAsset } from "@/lib/dentvid/moved-assets";
+import { isUnknownOgPath } from "@/lib/dentvid/og-guard";
 import { publicCacheControl } from "@/lib/dentvid/cache-policy";
 import { TOO_MANY, requestLocale } from "@/lib/dentvid/request-locale";
 import { shouldRefreshDvSession, withFreshDvSession } from "@/lib/dentvid/session-refresh";
@@ -51,6 +52,10 @@ export async function middleware(req: NextRequest) {
     process.env.NEXT_PUBLIC_DENTVIDEO_URL || undefined,
   );
   if (route.kind === "redirect") return NextResponse.redirect(route.url, route.status);
+  // A share-card address that is not a real card: 404 here, before Next's route cache stores it (lib/dentvid/og-guard).
+  if (isUnknownOgPath(route.kind === "rewrite" ? route.path : req.nextUrl.pathname)) {
+    return new NextResponse(null, { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
+  }
   if (route.kind === "rewrite") {
     const url = req.nextUrl.clone();
     url.pathname = route.path;

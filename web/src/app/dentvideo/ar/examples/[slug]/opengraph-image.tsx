@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { isKnownOgParams, prerenderOgCards } from "@/lib/dentvid/og-build";
+import { OG_PARAMS } from "@/lib/dentvid/og-params";
 import { examplesFor, findExample } from "@/content/dentvideo-examples";
 import { OG_SIZE } from "@/lib/dentvid/og";
 import { exampleCard, pageOgImage } from "@/lib/dentvid/og-page";
@@ -8,7 +9,7 @@ import { exampleCard, pageOgImage } from "@/lib/dentvid/og-page";
 export const dynamicParams = true;
 
 function ogParams(): Array<Record<string, string>> {
-  return examplesFor("ar").map((e) => ({ slug: e.slug }));
+  return OG_PARAMS["/dentvideo/ar/examples/[slug]"]();
 }
 
 // Rendered on the first request, then cached (see lib/dentvid/og-build).

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { isKnownOgParams, prerenderOgCards } from "@/lib/dentvid/og-build";
+import { OG_PARAMS } from "@/lib/dentvid/og-params";
 import { GUIDES, findGuide } from "@/content/dentvideo";
 import { OG_SIZE } from "@/lib/dentvid/og";
 import { guideOgImage } from "@/lib/dentvid/og-page";
@@ -8,7 +9,7 @@ import { guideOgImage } from "@/lib/dentvid/og-page";
 export const dynamicParams = true;
 
 function ogParams(): Array<Record<string, string>> {
-  return GUIDES.map((g) => ({ slug: g.slug }));
+  return OG_PARAMS["/dentvideo/guides/[slug]"]();
 }
 
 // Rendered on the first request, then cached (see lib/dentvid/og-build).

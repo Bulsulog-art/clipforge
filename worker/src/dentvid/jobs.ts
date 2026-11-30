@@ -132,7 +132,9 @@ async function reserveOrPark(op: Extract<SpendOp, "week" | "recording">, data: {
 export function ownedKey(key: string | null | undefined, ownerId: string): key is string {
   // `%`, `?`, `#` and `\` too: storage-js puts the key into the URL unencoded, and the URL
   // parser turns `%2e%2e` into `..` (and `?`/`#` cut the path) before the request leaves.
-  return !!key && key.startsWith(`${ownerId}/`) && !/[%?#\\]/.test(key) && !key.split("/").some((seg) => seg === ".." || seg === "." || seg === "");
+  // Control characters too: it drops tab, LF and CR, so `.\t.` becomes `..` there.
+  // eslint-disable-next-line no-control-regex
+  return !!key && key.startsWith(`${ownerId}/`) && !/[%?#\\\u0000-\u001f\u007f]/.test(key) &&!key.split("/").some((seg) => seg === ".." || seg === "." || seg === "");
 }
 
 /** Clinics with plan = 'active' on Liman — scales the global spend ceilings (spend-guard.ts). Throws on error. */

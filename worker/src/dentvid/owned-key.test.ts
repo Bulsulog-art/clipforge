@@ -43,4 +43,20 @@ describe("ownedKey", () => {
       `/storage/v1/object/dentvid/${OTHER}/recordings/1.mp4`,
     );
   });
+
+  // Security night 2026-11-30: the URL parser also DROPS tab, LF and CR anywhere in the
+  // input, so ".\t." is not ".." to the segment check but becomes ".." in the request.
+  it("security: refuses tab, newline and other control characters (the URL parser drops them)", () => {
+    for (const k of [
+      `${OWNER}/recordings/.\t./.\t./${OTHER}/recordings/1.mp4`,
+      `${OWNER}/recordings/.\n./.\r./${OTHER}/recordings/1.mp4`,
+      `${OWNER}/recordings/1.mp4\u0000`,
+      `${OWNER}/recordings/1\u007f.mp4`,
+    ]) {
+      expect(ownedKey(k, OWNER), JSON.stringify(k)).toBe(false);
+    }
+    expect(new URL(`https://liman.example/storage/v1/object/dentvid/${OWNER}/recordings/.\t./.\n./${OTHER}/recordings/1.mp4`).pathname).toBe(
+      `/storage/v1/object/dentvid/${OTHER}/recordings/1.mp4`,
+    );
+  });
 });
