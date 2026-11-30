@@ -15,7 +15,7 @@ struct OnboardingView: View {
     private let pages: [Page] = [
         Page(
             kind: .splitClips,
-            title: "Long video.\n100+ viral clips.",
+            title: "Long video.\nShort clips.",
             body: "Upload your podcast or long video — ClipForge finds the moments worth sharing and edits them with TikTok-style captions, automatically.",
             highlight: "AI does the editing",
             isPushAsk: false
@@ -23,21 +23,21 @@ struct OnboardingView: View {
         Page(
             kind: .translate,
             title: "One clip.\nEvery language.",
-            body: "Translate a finished clip's captions into 15+ languages — optionally in your own cloned voice — and reach an audience that doesn't speak yours.",
-            highlight: "Same clip, 15x the reach",
+            body: "Translate a finished clip's captions into another language — optionally in your own cloned voice — and reach an audience that doesn't speak yours.",
+            highlight: "Same clip, more languages",
             isPushAsk: false
         ),
         Page(
             kind: .pricingStack,
             title: "One free taste,\nthen Plus.",
             body: "1 free clip set on signup. After that: Plus weekly $6.99 (30 credits a week), or yearly $49.99 (1,200 credits — best value).",
-            highlight: "Cancel anytime · refund-safe",
+            highlight: "Cancel anytime",
             isPushAsk: false
         ),
         Page(
             kind: .pushBanner,
             title: "Get notified\nwhen clips drop.",
-            body: "Renders take 60–120 seconds. We'll ping you the moment your viral set is ready, plus a heads-up when credits run low.",
+            body: "We'll ping you the moment your clips are ready, plus a heads-up when credits run low.",
             highlight: "Only render alerts · no spam",
             isPushAsk: true
         ),
@@ -377,7 +377,7 @@ private struct TranslateIllustration: View {
                 langCard(
                     gradient: [.brand, .brandGlow],
                     icon: "globe",
-                    label: "15+ languages"
+                    label: "Other languages"
                 )
                 .offset(x: swap ? -80 : 0)
                 .zIndex(swap ? 0 : 1)

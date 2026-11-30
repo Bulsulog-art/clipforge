@@ -64,7 +64,7 @@ struct PlansView: View {
         "A hook written for each clip",
         "Thumbnail generated for every clip",
         "Silences cut automatically",
-        "Translate a clip into 15+ languages (2 cr)",
+        "Translate a clip's captions into another language (2 cr)",
         "Your own voice on a clip (5 cr)",
         "No watermark, no outro",
         "Extra credit packs whenever you need them",
@@ -79,11 +79,6 @@ struct PlansView: View {
                     if rc.hasPlus { currentPlanCard }
                     billingPicker
                     planContent
-                    infoCard(
-                        title: "Win-back offer",
-                        icon: "heart.fill",
-                        text: "If you ever start to cancel Plus, we'll automatically offer $12.99/month to keep you on."
-                    )
                     infoCard(
                         title: "Plus-only top-ups",
                         icon: "bolt.fill",

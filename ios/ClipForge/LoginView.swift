@@ -28,7 +28,7 @@ struct LoginView: View {
                     Text("ClipForge").font(.title.bold())
                 }
 
-                Text("One long video. 100+ viral clips.")
+                Text("One long video. Short clips, ready to post.")
                     .font(.title3)
                     .foregroundStyle(.textSecondary)
                     .multilineTextAlignment(.center)

@@ -12,7 +12,6 @@
 - **Plus weekly**  $5.99   → 10 kredi/hafta
 - **Plus monthly** $14.99  → 40 kredi/ay (kredi başına ~%38 ucuz)
 - **Plus yearly**  $59.99  → 500 kredi/yıl (**en iyi değer**, $0.12/credit)
-- **Plus retention** $12.99 → 40 kredi/ay (cancel akışında win-back)
 - **Plus-only kredi paketleri** (consumable, sub'ı asla undercut etmez):
   - **Booster** +10 → $9.99   ($0.999/credit — acil top-up)
   - **Power**   +30 → $19.99  ($0.666/credit — orta, en popüler)
@@ -52,7 +51,6 @@ Watermark + 2-saniye "Made with ClipForge" outro her free render'da → kullanı
 | `clipforge_plus_weekly`            | $5.99  | 10  | $5.09  | $0.12  | **%98** |
 | `clipforge_plus_monthly`           | $14.99 | 40  | $12.74 | $0.48  | **%96** |
 | `clipforge_plus_yearly`            | $59.99 | 500 | $50.99 | $6.00  | **%88** |
-| `clipforge_plus_monthly_retention` | $12.99 | 40  | $11.04 | $0.48  | **%96** |
 | `clipforge_credits_booster`        | $9.99  | 10  | $8.49  | $0.30  | **%96** |
 | `clipforge_credits_power`          | $19.99 | 30  | $16.99 | $0.90  | **%95** |
 | `clipforge_credits_pro`            | $49.99 | 80  | $42.49 | $2.40  | **%94** |
@@ -85,14 +83,10 @@ Yearly her zaman pack'ten daha ucuz → packlar bilerek "acil top-up" konumland�
 
 > **NO Introductory Offer (free trial).** Hiçbirinde free trial yok — user "iptal yolunu bulmuş milet" senaryosunu engellemek için.
 
-### 3. Promotional Offer (retention $12.99)
+### 3. Promotional Offer: YOK
 
-`clipforge_plus_monthly` → **Subscription Prices → Promotional Offers → +**:
-- Reference: `plus_retention_1299`
-- Eligibility: **Existing subscribers**
-- Offer Type: Pay as you go
-- Duration: 3 months at $12.99
-- Code redemption: Off (RC tetikler)
+**2026-11-30: kaldırıldı.** Kural: indirim, kupon, teklif yok (CLAUDE.md). Uygulamadaki iptal ekranı ve $12.99 retention teklifi silindi; 'Manage / cancel subscription' doğrudan Apple'ın abonelik ekranını açar. App Store Connect'te `plus_retention_1299` varsa owner kaldırmalı.
+Hiçbir aboneliğe promotional offer, win-back offer veya offer code eklenmez.
 
 ### 4. Consumable IAP
 
@@ -112,7 +106,6 @@ Yearly her zaman pack'ten daha ucuz → packlar bilerek "acil top-up" konumland�
 |---|---|
 | $5.99  | 199₺ |
 | $9.99  | 339₺ |
-| $12.99 | 449₺ |
 | $14.99 | 499₺ |
 | $19.99 | 679₺ |
 | $49.99 | 1.699₺ |
@@ -132,7 +125,7 @@ Yearly her zaman pack'ten daha ucuz → packlar bilerek "acil top-up" konumland�
 - `credits_power`   → `clipforge_credits_power`
 - `credits_pro`     → `clipforge_credits_pro`
 
-Retention `clipforge_plus_monthly_retention` ayrı package olmaz — Promotional Offer'la sunulur.
+Retention paketi / teklifi yok (2026-11-30).
 
 ### Webhook
 - URL: `https://clipforge.bulsulabs.com/api/revenuecat/webhook`
@@ -156,14 +149,13 @@ Retention `clipforge_plus_monthly_retention` ayrı package olmaz — Promotional
 3. PlansView (tek Plus tier)
    - Weekly / Monthly / Yearly segmented control (Yearly default)
    - Subscribe button → RevenueCat → Apple sandbox/production
-   - Info kartlar: Win-back + Plus-only packs
+   - Info kart: Plus-only packs
    ↓
 4. Webhook geliyor → DB grant_credits() → balance güncel
    ↓
 5. Kullanıcı video oluşturur, kredi düşer
    ↓
-6. Cancel akışında Apple Promotional Offer kartı:
-   "Stay for $12.99/mo instead?"
+6. Settings → "Manage / cancel subscription" → doğrudan Apple abonelik ekranı (teklif yok)
 ```
 
 ## Test sequence
@@ -177,7 +169,7 @@ Retention `clipforge_plus_monthly_retention` ayrı package olmaz — Promotional
 7. CreditsPaywallView tekrar aç → 3 pack (Booster/Power/Pro) görünür
 8. Booster pack → $9.99 → +10 kredi (toplam 509)
 9. Sandbox'ta refund simüle et → REFUND event log
-10. Cancel testi → Apple win-back kartı: $12.99/mo
+10. Cancel testi → Apple abonelik ekranı açılır, arada teklif ekranı yok
 
 ## Cron'lar
 
