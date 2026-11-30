@@ -45,10 +45,13 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown]
         UIRequiresFullScreen: true
-        NSCameraUsageDescription: "ClipForge needs camera access to record video for clips."
+        # No NSCameraUsageDescription: nothing in the app or its SDKs (RevenueCat,
+        # Supabase, Sentry) opens the camera. Videos come from PhotosPicker, which
+        # needs no permission. Re-add only together with code that uses the camera.
         NSPhotoLibraryUsageDescription: "ClipForge needs photo library access to import videos."
         NSPhotoLibraryAddUsageDescription: "ClipForge needs to save finished clips to your Photos library."
-        NSMicrophoneUsageDescription: "ClipForge needs microphone access to record audio."
+        # Used only by Settings → Voice clones (VoiceClonesSheet: AVAudioRecorder).
+        NSMicrophoneUsageDescription: "ClipForge uses the microphone only when you record a voice sample for a voice clone."
         # Only modes the app actually uses: push (remote-notification) + BGAppRefreshTask
         # (fetch). 'audio' (no background audio playback) + 'processing' (no BGProcessingTask)
         # were unjustified and triggered App Review Guideline 2.5.4.
