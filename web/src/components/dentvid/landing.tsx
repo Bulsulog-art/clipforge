@@ -839,7 +839,7 @@ function Trust({ locale }: { locale: Locale }) {
         <p className="flex flex-wrap items-center gap-x-4 text-sm lg:gap-y-2">
           <span className="font-medium text-dv-muted">{t.legal}:</span>
           {LEGAL_KINDS.map((k) => (
-            <Link key={k} href={dvHref(legalPath(k, locale))} className="inline-flex min-h-11 items-center rounded-md font-medium text-dv-teal underline-offset-4 hover:underline lg:min-h-0">
+            <Link key={k} href={dvHref(legalPath(k, locale))} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md font-medium text-dv-teal underline-offset-4 hover:underline lg:min-h-0 lg:min-w-0">
               {nav.nav[k]}
             </Link>
           ))}

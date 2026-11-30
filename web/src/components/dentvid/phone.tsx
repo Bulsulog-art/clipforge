@@ -158,7 +158,7 @@ export function HeroVideo({
         type="button"
         onClick={toggle}
         aria-label={playing ? labels.pause : labels.play}
-        className="dv-btn absolute bottom-2 left-2 z-10 h-9 w-9 lg:bottom-4 lg:left-4 lg:h-10 lg:w-10 bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-md hover:bg-white/25"
+        className="dv-btn absolute bottom-2 left-2 z-10 h-11 w-11 lg:bottom-4 lg:left-4 bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-md hover:bg-white/25"
       >
         {playing ? <Pause className="h-4 w-4" fill="currentColor" aria-hidden="true" /> : <Play className="ml-0.5 h-4 w-4" fill="currentColor" aria-hidden="true" />}
       </button>

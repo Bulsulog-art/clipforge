@@ -40,10 +40,12 @@ export function Breadcrumbs({ items, locale }: { items: { name: string; href?: s
       <ol className="flex items-center gap-1.5 text-sm text-dv-muted">
         {items.map((it, i) => (
           <li key={i} className={`flex items-center gap-1.5 ${it.href ? "shrink-0" : "min-w-0"}`}>
-            {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />}
+            {/* pointer-events-none: the mirrored (transformed) chevron would otherwise sit above the crumb's tap box in Arabic. */}
+            {i > 0 && <ChevronRight className="pointer-events-none h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />}
             {it.href ? (
               // A 44px-tall tap area without moving the line: the padding is taken back by the negative margin.
-              <Link href={dvHref(it.href)} className="-my-3 inline-flex min-h-11 items-center whitespace-nowrap rounded-md font-medium text-dv-teal underline-offset-4 hover:underline">
+              // dv-hit widens a short crumb's tap (أدلة, Guías) to 44px without spacing the chevrons apart.
+              <Link href={dvHref(it.href)} className="dv-hit -my-3 inline-flex min-h-11 items-center whitespace-nowrap rounded-md font-medium text-dv-teal underline-offset-4 hover:underline">
                 {it.name}
               </Link>
             ) : (

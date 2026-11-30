@@ -137,7 +137,7 @@ export const ar: LandingContent = {
     perMonth: "شهرياً",
     from: "ابتداءً من {price} شهرياً",
     recommended: "موصى بها",
-    note: "الأسعار بعملة {currency} ولا تشمل الضرائب. تتولى Dodo Payments، بصفتها البائع المسجَّل (merchant of record)، الدفع والضرائب وإصدار فاتورتكم.",
+    note: "الأسعار بعملة {currency} ولا تشمل الضرائب. تتولى Dodo Payments، بصفتها البائع المسجَّل (merchant\u00A0of\u00A0record)، الدفع والضرائب وإصدار فاتورتكم.",
     cancel: "اشتراك شهري يمكن إلغاؤه في أي وقت من الإعدادات، ويستمر وصولكم حتى نهاية الفترة المدفوعة.",
     tiers: [
       {
@@ -199,8 +199,8 @@ export const ar: LandingContent = {
   trust: {
     heading: "من يقف وراء DentVideo",
     items: [
-      { title: "من تطوير Bulsu Labs", text: "تطوّر DentVideo وتديره شركة BLS AI Automation DOO (Bulsu Labs) في بودغوريتسا، الجبل الأسود. يجيب إنسان عن أسئلتكم على hello@dentvideo.com." },
-      { title: "الدفع عبر Dodo Payments", text: "Dodo Payments هي البائع المسجَّل (merchant of record): تدير الدفع وتعالج بطاقتكم وتحصّل الضرائب وتصدر فاتورتكم. لا نرى بيانات بطاقتكم كاملة أبداً." },
+      { title: "من تطوير Bulsu Labs", text: "تطوّر DentVideo وتديره شركة BLS AI Automation DOO (Bulsu\u00A0Labs) في بودغوريتسا، الجبل الأسود. يجيب إنسان عن أسئلتكم على hello@dentvideo.com." },
+      { title: "الدفع عبر Dodo Payments", text: "Dodo Payments هي البائع المسجَّل (merchant\u00A0of\u00A0record): تدير الدفع وتعالج بطاقتكم وتحصّل الضرائب وتصدر فاتورتكم. لا نرى بيانات بطاقتكم كاملة أبداً." },
       { title: "بياناتكم ملك لكم", text: "لا نبيع بياناتكم ولا نستخدمها لاستهداف الإعلانات ولا ندرّب نماذج ذكاء اصطناعي على ملفاتكم أو فيديوهاتكم. احذفوا حسابكم من الإعدادات، وخلال 30 يوماً لا يبقى منه شيء لدينا." },
       { title: "دون عقد", text: "يمكن الإلغاء في أي وقت من الإعدادات. يستمر وصولكم حتى نهاية الفترة المدفوعة، وتبقى الفيديوهات التي نزّلتموها لكم." },
     ],
