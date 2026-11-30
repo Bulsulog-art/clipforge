@@ -1,11 +1,11 @@
 import SwiftUI
+import StoreKit
 
 struct SettingsView: View {
     @StateObject private var rc = RevenueCatService.shared
     @StateObject private var credits = CreditsService.shared
     @State private var showPlans = false
     @State private var showCreditPaywall = false
-    @State private var showCancelFlow = false
     @State private var showSignOutConfirm = false
     @State private var showDeleteConfirm = false
     @State private var deleting = false
@@ -44,8 +44,11 @@ struct SettingsView: View {
                         Task { try? await rc.restore() }
                     }
                     if credits.hasPlus {
+                        // Straight to Apple's own subscription screen: no
+                        // retention discount in between (owner rule: no
+                        // discounts or offers).
                         Button("Manage / cancel subscription", role: .destructive) {
-                            showCancelFlow = true
+                            Task { await openManageSubscriptions() }
                         }
                     }
                 }
@@ -140,7 +143,6 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .sheet(isPresented: $showPlans) { PlansView() }
             .sheet(isPresented: $showCreditPaywall) { CreditsPaywallView() }
-            .sheet(isPresented: $showCancelFlow) { CancelFlowView() }
             .sheet(isPresented: $showFeedback) { FeedbackSheet() }
             .sheet(isPresented: $showReferrals) { ReferralsSheet() }
             .sheet(isPresented: $showBranding) { BrandingSheet() }
@@ -188,6 +190,22 @@ struct SettingsView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Opens Apple's native subscription-management sheet, where the user
+    /// can change or cancel Plus.
+    @MainActor
+    private func openManageSubscriptions() async {
+        guard let windowScene = UIApplication.shared.connectedScenes
+            .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else {
+            AppState.shared.flashError("Couldn't open subscription settings. Open Settings → Apple ID → Subscriptions.")
+            return
+        }
+        do {
+            try await AppStore.showManageSubscriptions(in: windowScene)
+        } catch {
+            AppState.shared.flashError("Couldn't open subscription settings: \(error.localizedDescription)")
         }
     }
 

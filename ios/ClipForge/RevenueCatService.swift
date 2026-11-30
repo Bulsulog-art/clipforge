@@ -110,39 +110,6 @@ final class RevenueCatService: ObservableObject {
         return !result.userCancelled
     }
 
-    /// Redeem the Apple promotional offer attached to clipforge_plus_monthly.
-    /// Used by CancelFlowView for the $12.99 win-back.
-    func redeemRetentionOffer(offerId: String = "plus_retention_1299") async throws {
-        let currentOff: Offering?
-        if let cached = offerings?.current {
-            currentOff = cached
-        } else {
-            currentOff = await refreshOfferings()?.current
-        }
-        guard let off = currentOff else { throw PaywallError.offeringsUnavailable }
-        guard let monthly = off.monthly
-                ?? off.availablePackages.first(where: {
-                    $0.storeProduct.productIdentifier == "clipforge_plus_monthly"
-                }) else {
-            throw PaywallError.missingProduct("clipforge_plus_monthly")
-        }
-        let product = monthly.storeProduct
-        guard let promo = product.discounts.first(where: { $0.offerIdentifier == offerId })
-                ?? product.discounts.first else {
-            throw PaywallError.noPromotionalOffer(offerId)
-        }
-        let signed = try await Purchases.shared.getPromotionalOffer(
-            forProductDiscount: promo, product: product
-        )
-        let result = try await Purchases.shared.purchase(
-            package: monthly, promotionalOffer: signed
-        )
-        self.customerInfo = result.customerInfo
-        if !result.userCancelled {
-            await Haptics.notify(.success)
-        }
-    }
-
     func restore() async throws -> CustomerInfo {
         let info = try await Purchases.shared.restorePurchases()
         self.customerInfo = info
@@ -165,7 +132,6 @@ final class RevenueCatService: ObservableObject {
 enum PaywallError: LocalizedError {
     case offeringsUnavailable
     case missingProduct(String)
-    case noPromotionalOffer(String)
 
     var errorDescription: String? {
         switch self {
@@ -173,8 +139,6 @@ enum PaywallError: LocalizedError {
             return "Pricing isn't loaded yet. Check your connection and try again."
         case .missingProduct(let id):
             return "Product '\(id)' is missing from App Store Connect."
-        case .noPromotionalOffer(let id):
-            return "No promotional offer '\(id)' configured. Add it on App Store Connect."
         }
     }
 }

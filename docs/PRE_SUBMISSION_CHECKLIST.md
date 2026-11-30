@@ -72,8 +72,8 @@ Web (`y11bhiffmpb3u2hdekwhjhdq`):
   - [ ] `clipforge_credits_pro` (Consumable, $49.99 → +80 credits)
 - [ ] **No Introductory Offer (free trial) configured on any subscription**
 - [ ] Subscription group `ClipForge Memberships` created
-- [ ] Promotional offer `plus_retention_1299` attached to `clipforge_plus_monthly`
-      (3 months × $12.99, Existing Subscribers, Pay-as-you-go)
+- [ ] **No promotional, win-back or offer-code offers** on any subscription
+      (`plus_retention_1299` must NOT exist; removed from the app 2026-11-30)
 - [ ] Localization filled for `en-US` and `tr` (description, keywords)
 - [ ] Privacy Policy URL filled
 - [ ] Support URL filled
@@ -115,8 +115,8 @@ Consumable credit packs (Plus members only):
 
 No free trial offered (introductory offer disabled on all subscriptions).
 
-Promotional offer (Apple win-back, $12.99/mo for 3 months) triggers when
-user opens "Manage / cancel subscription" in Settings.
+No promotional or win-back offer. "Manage / cancel subscription" in
+Settings opens Apple's subscription management screen directly.
 
 Renders run on our own Supabase + worker stack in EU. We do not train
 on user content. Free clips auto-delete after 30 days.
