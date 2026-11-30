@@ -50,7 +50,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/geoip ./geoip
 
 USER nextjs
 EXPOSE 3000
-# curl is not in node:alpine; check health with node itself.
+# curl is not in node:alpine; check health with node itself. Coolify's own
+# health check is enabled for the web app and replaces this one in production
+# (settings: /api/health, set in the Coolify UI); this one serves plain docker runs.
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 ENTRYPOINT ["/sbin/tini", "--"]
