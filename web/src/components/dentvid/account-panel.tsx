@@ -8,6 +8,7 @@ import { accountText } from "@/content/dentvideo-account";
 import { dvHref } from "@/lib/dentvid/host";
 import { dvBrowser } from "@/lib/dentvid/supabase";
 import { deleteConfirmOk, deletePhrase, mailtoHref } from "@/lib/dentvid/app-ui";
+import { fieldDir } from "@/lib/dentvid/field-dir";
 import type { ClinicPlan } from "@/lib/dentvid/plan";
 import type { DvTier } from "@/lib/dentvid/billing";
 import { planPrice, planTax, tierName as planTierName, type PlanOption } from "./plan-panel";
@@ -335,9 +336,9 @@ export function AccountPanel({
                             setChangeError(null);
                             setTarget(o);
                           }}
-                          className="dv-btn dv-btn-secondary w-full px-4 py-2 text-sm !text-dv-teal"
+                          className="dv-btn dv-btn-secondary w-full text-balance px-4 py-2 text-sm !text-dv-teal sm:px-3"
                         >
-                          <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+                          <ArrowLeftRight className="h-4 w-4 shrink-0 sm:hidden" aria-hidden="true" />
                           {fmt(t.changeTo, { tier: tierName(o.tier) })}
                         </button>
                       )}
@@ -353,8 +354,8 @@ export function AccountPanel({
                   {plan.tier === "group" ? (
                     <span className="inline-flex min-h-11 items-center text-xs font-semibold text-dv-teal">{t.current}</span>
                   ) : (
-                    <a href={groupMailto(locale)} className="dv-btn dv-btn-secondary w-full px-4 py-2 text-sm !text-dv-teal">
-                      <Mail className="h-4 w-4" aria-hidden="true" />
+                    <a href={groupMailto(locale)} className="dv-btn dv-btn-secondary w-full text-balance px-4 py-2 text-sm !text-dv-teal sm:px-3">
+                      <Mail className="h-4 w-4 shrink-0 sm:hidden" aria-hidden="true" />
                       {GROUP_CONTACT[locale].cta}
                     </a>
                   )}
@@ -486,7 +487,7 @@ export function AccountPanel({
                 autoCapitalize="off"
                 spellCheck={false}
                 autoFocus
-                dir="auto"
+                dir={fieldDir(typed)}
                 maxLength={200}
                 className="dv-field mt-2"
               />

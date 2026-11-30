@@ -149,7 +149,7 @@ export function SiteHeader({ t, locale, ready, quiet, signedIn }: { t: ChromeWor
   const account = accountLink(signedIn, locale, t);
   const start = startLink(signedIn, locale, t);
   const navLink =
-    "hidden whitespace-nowrap rounded-full px-3.5 py-2 font-medium text-dv-body transition-colors hover:bg-dv-sand-200/70 hover:text-dv-ink md:inline-block";
+    "hidden whitespace-nowrap rounded-full px-3.5 py-2.5 leading-6 font-medium text-dv-body transition-colors hover:bg-dv-sand-200/70 hover:text-dv-ink md:inline-block";
   // In the bar from md; beside the start button "How it works" and guides from lg, the ad checker from xl.
   // All are in the phone menu and the footer.
   const lg = start ? "lg:inline-block" : undefined;
@@ -512,7 +512,7 @@ function AppFooter({ t, locale, ready }: { t: ChromeWords; locale: Locale; ready
         <ul className="flex flex-wrap gap-x-4 text-[0.8125rem] text-dv-muted lg:gap-y-1.5 lg:text-xs" data-testid="dv-legal-links">
           {LEGAL_KINDS.map((k) => (
             <li key={k}>
-              <Link href={dvHref(legalPath(k, locale))} className="inline-flex min-h-11 items-center rounded-md underline-offset-4 hover:text-dv-ink hover:underline lg:min-h-0">{t.legalNav[k]}</Link>
+              <Link href={dvHref(legalPath(k, locale))} className="inline-flex min-h-11 min-w-11 items-center rounded-md underline-offset-4 hover:text-dv-ink hover:underline lg:min-h-0 lg:min-w-0">{t.legalNav[k]}</Link>
             </li>
           ))}
         </ul>
