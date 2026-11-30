@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type OpenAI from "openai";
 import type { ScenePlan } from "../remotion/scene-plan.js";
 import { resolveFootageClips } from "../remotion/render-plan.js";
-import { noteFootage, ROTATION_POOL, type FootageFields, type PexelsVideo } from "../remotion/stock.js";
+import { noteFootage, ROTATION_POOL, rotationHash, type FootageFields, type PexelsVideo } from "../remotion/stock.js";
 import { FOOTAGE_MEMORY_WEEKS, footageSeed, keptClips, produceVideo, produceWeek, recentFootage, rememberClips, weekNumber, type ChangeGuidance, type VideoPackage } from "./week.js";
 import type { PastTopic } from "./memory.js";
 import type { ClinicProfile } from "./profile.js";
@@ -20,13 +20,30 @@ import type { Topic } from "./strategist.js";
  * network, no model.
  */
 
+/**
+ * Each test renders into its own temp dir. The cleanup must not race a test
+ * that is still writing: when a test times out, vitest runs afterEach while
+ * the test's renders carry on in the background, and removing a directory
+ * they are still filling failed with ENOTEMPTY (failing the run a second
+ * time). So rm retries (it does so for ENOTEMPTY and EBUSY), and a cleanup
+ * that still loses the race is not a test failure: the dir sits under the
+ * OS temp dir.
+ */
 let workDir: string;
 beforeEach(async () => {
   workDir = await fs.mkdtemp(path.join(os.tmpdir(), "week-footage-"));
 });
 afterEach(async () => {
-  await fs.rm(workDir, { recursive: true, force: true });
+  const dir = workDir;
+  await fs.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }).catch(() => {});
 });
+
+/**
+ * produceWeek runs every agent and check per video (about 70 ms each when
+ * idle, several times that on a loaded machine): the multi-video tests get
+ * room beyond vitest's 5 s default.
+ */
+const SLOW = 30_000;
 
 const US: ClinicProfile = {
   name: "Live Oak Family Dentistry",
@@ -122,9 +139,11 @@ const pexels = (async (url: string) =>
 function stockRender() {
   const seen: (ScenePlan & FootageFields)[] = [];
   let n = 0;
+  // Bound now: a test that timed out and is still rendering must keep writing into its own dir, not the next test's.
+  const base = workDir;
   const render = async (p: ScenePlan) => {
     seen.push(p as ScenePlan & FootageFields);
-    const dir = path.join(workDir, `v-${n++}`);
+    const dir = path.join(base, `v-${n++}`);
     await fs.mkdir(dir, { recursive: true });
     const { shown } = await resolveFootageClips(p, { workDir: dir, userAssets: [], pexelsApiKey: "k", fetchImpl: pexels });
     const outputPath = path.join(dir, "video.mp4");
@@ -231,7 +250,7 @@ describe("one clinic over eight weeks, the same shot asked for every week", () =
       const footage = v.plan.scenes.find((sc) => sc.kind === "footage");
       expect((footage as { source: { clipId?: number } }).source.clipId).toBe(v.plan.footageIds![0]);
     }
-  });
+  }, SLOW);
 
   it("with no clip ids in its history (the job today): the turn alone, so never the same clip two weeks running and none again within five weeks", async () => {
     const { shown, rendered } = await eightWeeks(false);
@@ -239,15 +258,27 @@ describe("one clinic over eight weeks, the same shot asked for every week", () =
     for (let i = 0; i < shown.length; i++)
       for (let j = i + 1; j < Math.min(shown.length, i + ROTATION_POOL); j++) expect(shown[j], `${MONDAYS[i]} and ${MONDAYS[j]}`).not.toBe(shown[i]);
     for (const p of rendered) expect(p.footageAvoid).toEqual([]);
-  });
+  }, SLOW);
 });
 
 describe("within one week", () => {
+  // Three queries whose rotation puts this clinic at the same place in the list. The place
+  // does not depend on the week (the turn moves every query along together), so without the
+  // week's avoid list all three videos would show the same clip, every week. (The queries
+  // used before sat at three different places, so the avoid list was never exercised.)
+  const SAME_PLACE = ["toothbrush close up", "brushing teeth", "toothbrush bristles"];
+
+  it("the fixture's queries really start at the same clip for this clinic", () => {
+    const place = (q: string) => rotationHash(`${footageSeed(US)}|${q}`) % ROTATION_POOL;
+    expect(new Set(SAME_PLACE.map(place)).size).toBe(1);
+  });
+
   it("two videos never show the same clip, even when their different queries return the same clips", async () => {
-    // A rotation where both queries start at the same clip this week would show it twice without the week's avoid list.
-    for (const monday of MONDAYS) {
+    // Two weeks are enough: the collision is the same every week (see SAME_PLACE); the
+    // second week checks that the turn moving along does not undo it.
+    for (const monday of MONDAYS.slice(0, 2)) {
       const r = stockRender();
-      const week = await produceWeek({ client: fakeClient(["toothbrush close up", "toothbrush and toothpaste", "dental floss close up"]), render: r.render }, US, {
+      const week = await produceWeek({ client: fakeClient(SAME_PLACE), render: r.render }, US, {
         count: 3,
         topics: TOPICS,
         weekOf: monday,
@@ -258,7 +289,7 @@ describe("within one week", () => {
       // The later videos were told what the earlier ones showed.
       expect(r.seen[2].footageAvoid).toEqual(ids.slice(0, 2));
     }
-  });
+  }, SLOW);
 });
 
 describe("two clinics in the same week", () => {
@@ -273,7 +304,7 @@ describe("two clinics in the same week", () => {
     for (let i = 1; i < picks.length; i++) if (picks[i] !== picks[i - 1]) differ++;
     expect(differ).toBeGreaterThanOrEqual(7);
     expect(new Set(picks).size).toBeGreaterThanOrEqual(3);
-  });
+  }, SLOW);
 });
 
 describe("the job's clinic id", () => {
@@ -311,7 +342,7 @@ describe("a change request to a video made in a week", () => {
     expect(pkg.plan.footageIds).toEqual(shown);
     // The ids only chose the clip: the change gets no rotation of its own.
     for (const k of ["footageSeed", "footageTurn", "footageAvoid"]) expect(Object.keys(seen[0])).not.toContain(k);
-  });
+  }, SLOW);
 
   it("keeps it from the stored scenes alone, which is all dentvid/jobs.ts passes (scenes and narration)", async () => {
     const stored = await rotatedWeekVideo();
@@ -325,7 +356,7 @@ describe("a change request to a video made in a week", () => {
     // The writer starts from the previous version, without the ids (a Pexels id means nothing to it).
     expect(prompts.some((p) => p.includes("The previous version, to start from"))).toBe(true);
     expect(prompts.join("\n")).not.toContain("clipId");
-  });
+  }, SLOW);
 
   it("a video stored before the clips were recorded gets the top clip, as it always did", async () => {
     const before = plan(TOPICS[0], "toothbrush close up", CTA_POOL[0]);
