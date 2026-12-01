@@ -39,7 +39,9 @@ export type LegalBlock =
   /** The operator's register data as a definition list. */
   | { operator: true }
   /** The sub-processor table. */
-  | { subprocessors: true };
+  | { subprocessors: true }
+  /** The visitor's Meta ad-measurement answer in this browser, with a withdraw button (meta-consent-settings.tsx). */
+  | { metaConsent: true };
 
 export type LegalSection = { heading: string; blocks: LegalBlock[] };
 

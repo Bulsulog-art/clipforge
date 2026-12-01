@@ -203,6 +203,7 @@ export const ES: LegalText = {
                 "Correos: qué correos del servicio hemos enviado a tu clínica y si te has dado de baja de los recordatorios.",
                 "Eventos de uso: un pequeño registro propio de pasos como «página vista» o «plan elegido», con el idioma de la página, las etiquetas de campaña (utm) y el dominio de la web de procedencia. No guardan ningún ID de cookie, dirección IP, datos del navegador, nombre ni correo.",
                 "Clics en anuncios: si llegas a dentvideo.com desde uno de nuestros anuncios de Google, el identificador de clic que Google añade al enlace (gclid, gbraid o wbraid) y la hora del clic. Si después creas una cuenta, lo guardamos con tu cuenta. En la UE/EEE, el Reino Unido y Suiza, solo si lo permites en el aviso que se muestra a estos visitantes.",
+                "Medición de anuncios de Meta, solo si lo permites: si llegas a dentvideo.com desde uno de nuestros anuncios en Facebook o Instagram, primero te preguntamos si el píxel de Meta puede funcionar. Si lo permites, guardamos el identificador de clic que Meta añade al enlace (fbclid) y el identificador de navegador de Meta (las cookies _fbp y _fbc). Si después creas una cuenta, estos identificadores y el agente de usuario (user agent) de tu navegador se guardan con la cuenta, para poder comunicar también el primer pago.",
                 "Datos técnicos: tu dirección IP y los datos de la solicitud se tratan para servir las páginas, proteger el servicio y limitar abusos (contadores de límite de peticiones de corta duración). Para mostrarte los precios en tu moneda y saber si debemos preguntarte antes de guardar un clic de anuncio, consultamos solo el país de tu dirección IP en una base de datos de nuestro propio servidor ({dbip}); para ello la dirección IP no se guarda ni se envía a nadie.",
               ],
             },
@@ -211,7 +212,9 @@ export const ES: LegalText = {
         {
           heading: "3. Cookies y almacenamiento del navegador",
           blocks: [
-            "Usamos solo lo que el servicio necesita: cookies de sesión para el acceso, una cookie que recuerda tu idioma, una cookie que recuerda hasta dónde llegaste en el registro y almacenamiento temporal del navegador durante el registro. No usamos cookies publicitarias ni de analítica de terceros. Si llegas desde uno de nuestros anuncios de Google, el almacenamiento del navegador de este sitio guarda además el identificador de clic del anuncio hasta 90 días; en la UE/EEE, el Reino Unido y Suiza, solo después de que lo permitas, y si lo rechazas no se guarda. No cargamos scripts publicitarios ni de analítica de terceros (ninguna etiqueta de Google).",
+            "Usamos solo lo que el servicio necesita: cookies de sesión para el acceso, una cookie que recuerda tu idioma, una cookie que recuerda hasta dónde llegaste en el registro y almacenamiento temporal del navegador durante el registro. Sin tu consentimiento no usamos cookies publicitarias ni de analítica de terceros. Si llegas desde uno de nuestros anuncios de Google, el almacenamiento del navegador de este sitio guarda además el identificador de clic del anuncio hasta 90 días; en la UE/EEE, el Reino Unido y Suiza, solo después de que lo permitas, y si lo rechazas no se guarda. No cargamos la etiqueta de Google ni scripts de analítica de terceros; el único script publicitario de terceros es el píxel de Meta, y solo con tu consentimiento (ver abajo).",
+            "Píxel de Meta: si llegas desde uno de nuestros anuncios en Facebook o Instagram, un aviso breve te pregunta si podemos medir esa visita con Meta. No se carga nada de Meta antes de que respondas, y nada en absoluto si lo rechazas. Si lo permites, el script de Meta (de connect.facebook.net) funciona en nuestras páginas públicas, nunca en la app de la clínica, y guarda las cookies de Meta _fbp y _fbc (hasta 90 días). Recordamos tu respuesta durante 180 días en el almacenamiento del navegador de este sitio. Aquí puedes retirar tu consentimiento cuando quieras:",
+            { metaConsent: true },
           ],
         },
         {
@@ -226,9 +229,10 @@ export const ES: LegalText = {
                 "Enviar recordatorios sobre un registro sin terminar, que puedes detener con el enlace de baja (interés legítimo).",
                 "Cumplir obligaciones legales, como los registros contables y fiscales (obligación legal).",
                 "Medir qué anuncios nuestros de Google traen registros y clínicas que pagan: cuando se crea una cuenta o una clínica paga por primera vez, comunicamos ese evento con el identificador de clic a Google Ads (consentimiento en la UE/EEE, el Reino Unido y Suiza; interés legítimo en los demás casos).",
+                "Para medir cuáles de nuestros anuncios en Facebook e Instagram traen visitas, registros y clínicas que pagan: las páginas vistas, ver y crear la vista previa con tu logo, la creación de la cuenta y el primer pago se comunican a Meta mediante su píxel y su API de conversiones (consentimiento, en todos los países; te lo preguntamos antes).",
               ],
             },
-            "No vendemos datos personales, no los usamos para segmentar publicidad ni para crear perfiles publicitarios, y no usamos lo que subes ni tus vídeos para entrenar modelos de IA.",
+            "No vendemos datos personales, no creamos perfiles publicitarios y no usamos lo que subes ni tus vídeos para entrenar modelos de IA. Si permites la medición de anuncios de Meta, Meta también puede usar lo que recibe según sus propias condiciones, por ejemplo para mostrarte anuncios.",
           ],
         },
         {
@@ -238,6 +242,7 @@ export const ES: LegalText = {
             { subprocessors: true },
             "También consultamos términos de búsqueda generales (como el nombre de un tratamiento y un idioma) en las sugerencias de búsqueda públicas de Google y en la biblioteca de vídeos de archivo de Pexels. Estas consultas no contienen datos personales. La base de datos, los accesos y el almacenamiento de archivos funcionan en nuestra propia instalación del software de código abierto Supabase en nuestro servidor; Supabase Inc. no recibe los datos.",
             "Si llegaste desde uno de nuestros anuncios de Google, enviamos a Google Ads (Google) el identificador de clic, qué conversión se produjo (cuenta creada o primer pago), cuándo y un valor fijo que le asignamos. Lo subimos nosotros mismos: en nuestras páginas no se ejecuta ningún script de Google y no enviamos a Google ningún nombre, correo electrónico ni dato de pago. Google lo trata según sus propias condiciones publicitarias y su política de privacidad.",
+            "Si permites la medición de anuncios de Meta, Meta Platforms Ireland Limited (Meta) recibe, a través de su píxel en nuestras páginas públicas y de su API de conversiones desde nuestro servidor: qué página has visto; que has visto o creado la vista previa con tu logo, que has creado una cuenta y que tu clínica ha pagado por primera vez, con el precio de lista y la moneda del plan; los identificadores de Meta (fbclid, _fbc, _fbp); el agente de usuario de tu navegador; y, solo al crear la cuenta y en el primer pago, tu correo electrónico como hash SHA-256 de un solo sentido, nunca en texto legible. No enviamos nombres, nombre de la clínica, vídeos, grabaciones, guiones ni datos de pago. Para la recogida y el envío de estos datos, Meta y nosotros somos corresponsables según el Controller Addendum de Meta; después Meta los trata como responsable propio según sus condiciones y su política de datos, y puede transferirlos a Meta Platforms, Inc. en Estados Unidos (Marco de Privacidad de Datos UE-EE. UU., cláusulas contractuales tipo).",
           ],
         },
         {
@@ -258,6 +263,7 @@ export const ES: LegalText = {
                 "Contadores de límite de peticiones: de minutos a horas.",
                 "Clínicas a las que contactamos con una demo personalizada: creamos la demo nosotros a partir de información comercial pública (nombre de la clínica, ciudad, país, color de marca y logotipo) y la conservamos hasta 60 días, salvo que la clínica se registre. Para que borremos una demo antes, escriba a {email}.",
                 "Identificadores de clic de anuncios y las conversiones registradas con ellos: se eliminan 90 días después del clic. Lo que ya hemos comunicado a Google Ads lo conserva Google según sus propias políticas.",
+                "Medición de Meta: tu respuesta al aviso se guarda 180 días en este navegador; el identificador de clic de Meta se elimina 90 días después del clic; los identificadores de Meta y el agente de usuario guardados con una cuenta, 90 días después del clic (o del consentimiento) y al eliminar la cuenta. Lo que Meta ya haya recibido lo conserva Meta según sus propias políticas.",
               ],
             },
           ],
@@ -266,6 +272,7 @@ export const ES: LegalText = {
           heading: "8. Tus derechos",
           blocks: [
             "Según la ley que te sea aplicable, puedes pedirnos acceso a tus datos, rectificación, supresión, limitación del tratamiento y una copia en formato portable, y oponerte al tratamiento basado en intereses legítimos. Puedes eliminar tu cuenta tú mismo en Ajustes. Escribe a {email}; respondemos en el plazo de un mes. Puedes retirar tu consentimiento a la medición de anuncios en cualquier momento escribiendo a {email} o, antes de registrarte, borrando los datos de este sitio en tu navegador; entonces eliminamos el identificador de clic que tengamos. La retirada no afecta a lo realizado antes.",
+            "Puedes retirar tu consentimiento a la medición de anuncios de Meta en cualquier momento con el botón de la sección 3 de esta política o borrando los datos de este sitio en tu navegador: el píxel de Meta se detiene al instante, sus cookies se borran y, si has iniciado sesión, también eliminamos los identificadores de Meta guardados con tu cuenta; a partir de ahí no enviamos nada más sobre ti a Meta. También puedes escribir a {email}. Para que Meta elimine lo que ya recibió, usa las herramientas de privacidad de Meta.",
             "También puedes reclamar ante una autoridad de protección de datos: en Montenegro, la Agencia de Protección de Datos Personales y Libre Acceso a la Información; en la UE/EEE, la autoridad de tu país (en España, la AEPD); en el Reino Unido, la Information Commissioner's Office; en Turquía, la Autoridad de Protección de Datos Personales (KVKK).",
             "Aplicamos la ley de protección de datos personales de Montenegro y, cuando se aplican a nuestro tratamiento, el Reglamento General de Protección de Datos de la UE (RGPD), el UK GDPR y la Ley n.º 6698 de Turquía sobre protección de datos personales (KVKK).",
           ],

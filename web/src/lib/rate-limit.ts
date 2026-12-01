@@ -229,6 +229,9 @@ export const LIMITS = {
   eventIpName: { limit: 12, windowSec: 10 * MIN },
   eventGlobal: { limit: 5_000, windowSec: HOUR },
   eventClinicGlobal: { limit: 5_000, windowSec: HOUR },
+  // Meta Lead copies (POST /api/dentvideo/meta): one per tab and logo preview; each one is a call to Meta.
+  metaLeadIp: { limit: 5, windowSec: 10 * MIN },
+  metaLeadGlobal: { limit: 1_000, windowSec: HOUR },
   // Personalised demo links (/d/<token>): a view counts at most once an hour
   // per address and demo, so a reload or a link-preview bot does not inflate
   // it; the logo is served from the private bucket (one storage read each).

@@ -10,6 +10,7 @@ import type { LogoState } from "./logo-status";
 import { TEASER_KEY } from "@/lib/dentvid/onboarding";
 import { trackDv } from "@/lib/dentvid/events-client";
 import { onceInView } from "@/lib/dentvid/seen";
+import { metaPreviewEvent } from "@/lib/dentvid/meta-lazy";
 import { exampleServices } from "@/lib/dentvid/service-hints";
 import { PreviewPlaceholder } from "./phone";
 
@@ -105,7 +106,14 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
   const section = useRef<HTMLElement>(null);
   const showPreview = useNearViewport(previewBox);
   // Funnel: reached this section.
-  useEffect(() => onceInView(section.current, () => trackDv("preview_seen", { locale, props: { where: "landing" }, once: "preview-seen:landing" })), [locale]);
+  useEffect(
+    () =>
+      onceInView(section.current, () => {
+        trackDv("preview_seen", { locale, props: { where: "landing" }, once: "preview-seen:landing" });
+        metaPreviewEvent("view");
+      }),
+    [locale],
+  );
   useEffect(() => void (showPreview && import("./logo-status")), [showPreview]);
   const [st, setSt] = useState<LogoState>({});
   /** The logo as a data URL, read when chosen, so the hand-over on click is synchronous. */
@@ -137,6 +145,8 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
       };
       r.readAsDataURL(file);
     }
+    // Meta Lead (consent only; meta-lazy).
+    metaPreviewEvent("lead");
     const found = await analyseLogoFile(file);
     if (!found || latest.current !== file) return;
     setSwatches(found.swatches.slice(0, 4));

@@ -203,6 +203,7 @@ export const DE: LegalText = {
                 "E-Mails: welche Service-E-Mails wir an Ihre Praxis gesendet haben und ob Sie Erinnerungen abbestellt haben.",
                 "Nutzungsereignisse: eine kleine eigene Aufzeichnung von Schritten wie „Startseite angesehen“ oder „Tarif gewählt“, mit Seitensprache, Kampagnen-Tags (utm) und dem Host der verweisenden Website. Sie enthalten keine Cookie-ID, keine IP-Adresse, keine Browserdaten und keinen Namen oder E-Mail-Adresse.",
                 "Anzeigenklicks: Wenn Sie über eine unserer Google-Anzeigen auf dentvideo.com kommen, die Klick-Kennung, die Google an den Link anhängt (gclid, gbraid oder wbraid), und der Zeitpunkt des Klicks. Legen Sie danach ein Konto an, speichern wir sie zu Ihrem Konto. In der EU/im EWR, im Vereinigten Königreich und in der Schweiz nur, wenn Sie es in der Abfrage erlauben, die diesen Besuchern angezeigt wird.",
+                "Meta-Anzeigenmessung, nur mit Ihrer Einwilligung: Kommen Sie über eine unserer Anzeigen auf Facebook oder Instagram zu dentvideo.com, fragen wir zuerst, ob das Meta-Pixel laufen darf. Stimmen Sie zu, speichern wir die Klick-Kennung, die Meta an den Link anhängt (fbclid), und Metas Browser-Kennung (die Cookies _fbp und _fbc). Legen Sie danach ein Konto an, werden diese Kennungen und der User-Agent Ihres Browsers mit dem Konto gespeichert, damit auch die erste Zahlung gemeldet werden kann.",
                 "Technische Daten: Ihre IP-Adresse und Anfragedaten werden verarbeitet, um Seiten auszuliefern, den Dienst zu sichern und Missbrauch zu begrenzen (kurzlebige Zähler für Ratenbegrenzung). Um Preise in Ihrer Währung anzuzeigen und zu entscheiden, ob wir vor dem Speichern eines Anzeigenklicks fragen, ermitteln wir nur das Land Ihrer IP-Adresse über eine Datenbank auf unserem eigenen Server ({dbip}); die IP-Adresse wird dafür weder gespeichert noch weitergegeben.",
               ],
             },
@@ -211,7 +212,9 @@ export const DE: LegalText = {
         {
           heading: "3. Cookies und Browserspeicher",
           blocks: [
-            "Wir nutzen nur, was der Dienst braucht: Sitzungs-Cookies für die Anmeldung, ein Cookie für Ihre Sprache, ein Cookie für Ihren Fortschritt bei der Registrierung und kurzlebigen Browserspeicher während der Registrierung. Wir nutzen keine Werbe- oder Analyse-Cookies Dritter. Kommen Sie über eine unserer Google-Anzeigen, speichert der Browserspeicher dieser Website außerdem die Klick-Kennung der Anzeige für bis zu 90 Tage. In der EU/im EWR, im Vereinigten Königreich und in der Schweiz geschieht das erst, nachdem Sie es erlaubt haben; lehnen Sie ab, wird sie nicht gespeichert. Wir laden keine Werbe- oder Analyse-Skripte Dritter (kein Google-Tag).",
+            "Wir nutzen nur, was der Dienst braucht: Sitzungs-Cookies für die Anmeldung, ein Cookie für Ihre Sprache, ein Cookie für Ihren Fortschritt bei der Registrierung und kurzlebigen Browserspeicher während der Registrierung. Ohne Ihre Einwilligung nutzen wir keine Werbe- oder Analyse-Cookies Dritter. Kommen Sie über eine unserer Google-Anzeigen, speichert der Browserspeicher dieser Website außerdem die Klick-Kennung der Anzeige für bis zu 90 Tage. In der EU/im EWR, im Vereinigten Königreich und in der Schweiz geschieht das erst, nachdem Sie es erlaubt haben; lehnen Sie ab, wird sie nicht gespeichert. Wir laden kein Google-Tag und keine Analyse-Skripte Dritter; das einzige Werbe-Skript eines Dritten ist das Meta-Pixel, und das nur mit Ihrer Einwilligung (siehe unten).",
+            "Meta-Pixel: Kommen Sie über eine unserer Anzeigen auf Facebook oder Instagram, fragt ein kurzer Hinweis, ob wir diesen Besuch mit Meta messen dürfen. Bevor Sie antworten, wird nichts von Meta geladen, und lehnen Sie ab, bleibt es dabei. Stimmen Sie zu, läuft Metas Skript (von connect.facebook.net) auf unseren öffentlichen Seiten, nie in der Praxis-App, und setzt Metas Cookies _fbp und _fbc (bis zu 90 Tage). Ihre Antwort merken wir uns 180 Tage im Browserspeicher dieser Website. Hier können Sie Ihre Einwilligung jederzeit widerrufen:",
+            { metaConsent: true },
           ],
         },
         {
@@ -226,9 +229,10 @@ export const DE: LegalText = {
                 "Erinnerungen an eine nicht abgeschlossene Registrierung, abbestellbar per Link (berechtigte Interessen).",
                 "Erfüllung gesetzlicher Pflichten, etwa Buchhaltungs- und Steuerunterlagen (rechtliche Verpflichtung, Art. 6 Abs. 1 lit. c DSGVO).",
                 "Um zu messen, welche unserer Google-Anzeigen zu Registrierungen und zahlenden Praxen führen: Wird ein Konto angelegt oder zahlt eine Praxis zum ersten Mal, melden wir dieses Ereignis mit der Klick-Kennung an Google Ads (Einwilligung in der EU/im EWR, im Vereinigten Königreich und in der Schweiz; sonst berechtigte Interessen).",
+                "Um zu messen, welche unserer Anzeigen auf Facebook und Instagram Besuche, Registrierungen und zahlende Praxen bringen: Seitenaufrufe, das Ansehen und Erstellen der Logo-Vorschau, die Kontoerstellung und die erste Zahlung werden Meta über sein Pixel und seine Conversions API gemeldet (Einwilligung, in jedem Land; wir fragen vorher).",
               ],
             },
-            "Wir verkaufen keine personenbezogenen Daten, nutzen sie weder für gezielte Werbung noch für Werbeprofile und trainieren mit Ihren Uploads oder Videos keine KI-Modelle.",
+            "Wir verkaufen keine personenbezogenen Daten, erstellen selbst keine Werbeprofile und trainieren mit Ihren Uploads oder Videos keine KI-Modelle. Wenn Sie der Meta-Anzeigenmessung zustimmen, kann Meta die erhaltenen Daten nach seinen eigenen Bedingungen auch selbst nutzen, etwa um Ihnen Werbung zu zeigen.",
           ],
         },
         {
@@ -238,6 +242,7 @@ export const DE: LegalText = {
             { subprocessors: true },
             "Außerdem fragen wir allgemeine Suchbegriffe (etwa einen Behandlungsnamen und eine Sprache) bei den öffentlichen Suchvorschlägen von Google und in der Stock-Video-Bibliothek von Pexels ab. Diese Anfragen enthalten keine personenbezogenen Daten. Datenbank, Logins und Dateiablage laufen auf unserer eigenen Installation der Open-Source-Software Supabase auf unserem Server; Supabase Inc. erhält die Daten nicht.",
             "Kommen Sie über eine unserer Google-Anzeigen, übermitteln wir Google Ads (Google) die Klick-Kennung, welche Conversion eingetreten ist (Konto angelegt oder erste Zahlung), wann, und einen festen Wert, den wir ihr zuordnen. Wir laden diese Daten selbst hoch: Auf unseren Seiten läuft kein Google-Skript, und wir übermitteln Google keinen Namen, keine E-Mail-Adresse und keine Zahlungsdaten. Google verarbeitet sie nach seinen eigenen Werbebedingungen und seiner Datenschutzerklärung.",
+            "Wenn Sie der Meta-Anzeigenmessung zustimmen, erhält Meta Platforms Ireland Limited (Meta) über sein Pixel auf unseren öffentlichen Seiten und über seine Conversions API von unserem Server: welche Seite Sie aufgerufen haben; dass Sie die Logo-Vorschau angesehen oder erstellt und ein Konto angelegt haben und dass Ihre Praxis erstmals bezahlt hat, mit Listenpreis und Währung des Plans; Metas Kennungen (fbclid, _fbc, _fbp); den User-Agent Ihres Browsers; und nur bei Kontoerstellung und erster Zahlung Ihre E-Mail-Adresse als SHA-256-Hashwert, nie im Klartext. Namen, Praxisnamen, Videos, Aufnahmen, Skripte oder Zahlungsdaten übermitteln wir nicht. Für die Erhebung und Übermittlung dieser Daten sind Meta und wir nach Metas Controller Addendum gemeinsam Verantwortliche; danach verarbeitet Meta sie als eigener Verantwortlicher nach seinen Bedingungen und seiner Datenrichtlinie und kann sie an Meta Platforms, Inc. in den USA übermitteln (EU-US Data Privacy Framework, Standardvertragsklauseln).",
           ],
         },
         {
@@ -258,6 +263,7 @@ export const DE: LegalText = {
                 "Zähler für Ratenbegrenzung: Minuten bis Stunden.",
                 "Praxen, die wir mit einer persönlichen Demo ansprechen: Wir erstellen die Demo selbst aus öffentlichen Geschäftsangaben (Praxisname, Ort, Land, Markenfarbe und Logo) und bewahren sie bis zu 60 Tage auf, sofern sich die Praxis nicht registriert. Wenn Sie eine Demo früher löschen lassen möchten, schreiben Sie an {email}.",
                 "Klick-Kennungen aus Anzeigen und die damit erfassten Conversions: Löschung 90 Tage nach dem Klick. Was wir Google Ads bereits gemeldet haben, bewahrt Google nach seinen eigenen Richtlinien auf.",
+                "Meta-Messung: Ihre Antwort auf den Hinweis bleibt 180 Tage in diesem Browser; die Meta-Klick-Kennung wird 90 Tage nach dem Klick gelöscht; die mit einem Konto gespeicherten Meta-Kennungen und der User-Agent 90 Tage nach dem Klick (bzw. der Einwilligung) und mit dem Konto. Was Meta bereits erhalten hat, speichert Meta nach seinen eigenen Richtlinien.",
               ],
             },
           ],
@@ -266,6 +272,7 @@ export const DE: LegalText = {
           heading: "8. Ihre Rechte",
           blocks: [
             "Je nach anwendbarem Recht können Sie Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und eine Kopie in einem übertragbaren Format verlangen und einer auf berechtigte Interessen gestützten Verarbeitung widersprechen. Ihr Konto können Sie selbst in den Einstellungen löschen. Schreiben Sie an {email}; wir antworten innerhalb eines Monats. Ihre Einwilligung zur Anzeigenmessung können Sie jederzeit widerrufen, indem Sie an {email} schreiben oder vor der Registrierung die Daten dieser Website in Ihrem Browser löschen; wir löschen dann die gespeicherte Klick-Kennung. Der Widerruf berührt nicht die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung.",
+            "Ihre Einwilligung zur Meta-Anzeigenmessung können Sie jederzeit mit der Schaltfläche in Abschnitt 3 dieser Erklärung oder durch Löschen der Daten dieser Website in Ihrem Browser widerrufen: Das Meta-Pixel stoppt sofort, seine Cookies werden gelöscht, und sind Sie angemeldet, löschen wir auch die mit Ihrem Konto gespeicherten Meta-Kennungen; danach übermitteln wir Meta nichts mehr über Sie. Sie können auch an {email} schreiben. Damit Meta bereits erhaltene Daten löscht, nutzen Sie bitte Metas eigene Datenschutz-Einstellungen.",
             "Sie können sich auch bei einer Datenschutzaufsichtsbehörde beschweren: in Montenegro bei der Agentur für den Schutz personenbezogener Daten und den freien Zugang zu Informationen; in der EU/im EWR bei der Behörde in Ihrem Land; im Vereinigten Königreich beim Information Commissioner's Office; in der Türkei bei der Datenschutzbehörde (KVKK).",
             "Wir wenden das montenegrinische Datenschutzrecht an und, soweit sie auf unsere Verarbeitung anwendbar sind, die Datenschutz-Grundverordnung der EU (DSGVO), die UK GDPR und das türkische Gesetz Nr. 6698 zum Schutz personenbezogener Daten (KVKK).",
           ],

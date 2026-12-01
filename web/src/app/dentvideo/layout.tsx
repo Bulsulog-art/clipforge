@@ -5,6 +5,8 @@ import { SOLUTIONS, solutionPath, solutionsFor } from "@/content/solutions";
 import { DvFooter, DvHeader, type CommercialNav } from "@/components/dentvid/chrome";
 import { chromeText } from "@/lib/dentvid/chrome-text";
 import { AdCapture } from "@/components/dentvid/ad-consent";
+import { MetaPixel } from "@/components/dentvid/meta-pixel";
+import { metaPixelId } from "@/lib/dentvid/meta-ads";
 import { DV_OPEN_GRAPH, DV_TWITTER } from "@/lib/dentvid/site-share";
 import "./dentvideo.css";
 
@@ -72,6 +74,8 @@ export default function DentVideoLayout({ children }: { children: React.ReactNod
       <DvFooter guideLocales={GUIDE_LOCALES} text={CHROME_TEXT} commercial={COMMERCIAL} />
       {/* First-touch source on every entry page, and the ad-click consent prompt (paid EU visitors only). */}
       <AdCapture />
+      {/* Meta ad measurement: only when NEXT_PUBLIC_META_PIXEL_ID is set, and then nothing loads before consent (docs/ADS_TRACKING.md §9). */}
+      {metaPixelId() && <MetaPixel />}
     </div>
   );
 }

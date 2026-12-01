@@ -1,3 +1,4 @@
+import { MetaConsentSettings } from "./meta-consent-settings";
 import Link from "next/link";
 import { Fragment } from "react";
 import { LANDING_PATH, dirOf, type Locale } from "@/content/dentvideo";
@@ -159,6 +160,7 @@ function Block({ block, locale }: { block: LegalBlock; locale: Locale }) {
       </ul>
     );
   if ("operator" in block) return <OperatorDetails locale={locale} />;
+  if ("metaConsent" in block) return <MetaConsentSettings locale={locale} />;
   return <SubprocessorTable locale={locale} />;
 }
 

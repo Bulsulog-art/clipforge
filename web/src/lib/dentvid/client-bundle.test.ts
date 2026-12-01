@@ -163,7 +163,10 @@ describe("DentVideo public pages: browser bundle", () => {
       // coarse device label (~0.7 KB); off the first load that took ~170 KB of built JS and fonts.
       // 174: the shared event allow-list names the server-only video_declined event (~0.45 KB) and
       // the header gained its start button and skip link (~0.26 KB); landing 173.37 with both merged.
-      expect(kb(g.client)).toBeLessThan(174);
+      // 176: Meta ad measurement (docs/ADS_TRACKING.md §9): the layout's shell and the landing's two event
+      // hooks, ~1.2 KB; the pixel, the prompt and the consent rules are separate chunks fetched only when
+      // NEXT_PUBLIC_META_PIXEL_ID was set at build (never in production until the owner sets it).
+      expect(kb(g.client)).toBeLessThan(176);
     });
   }
 
@@ -188,7 +191,8 @@ describe("DentVideo public pages: browser bundle", () => {
     // Sign-in loads the Supabase client when the form is sent.
     for (const p of NOT_ON_LOAD) expect([...g.packages], p).not.toContain(p);
     // The account form still carries the app's and the sign-up's interface text (every language).
-    expect(kb(g.client)).toBeLessThan(400);
+    // 401: the Meta shell (layout) and the form's lazy Meta signal, ~0.4 KB (docs/ADS_TRACKING.md §9).
+    expect(kb(g.client)).toBeLessThan(401);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {

@@ -1,7 +1,8 @@
-# DentVideo ad tracking (Google Ads)
+# DentVideo ad tracking (Google Ads, Meta)
 
-How a paid click is measured from landing to first payment, without cookies,
-third-party scripts or a Google tag on the site. Code: `web/src/lib/dentvid/attribution.ts`
+How a paid click is measured from landing to first payment. Google Ads (§1–§7): without cookies,
+third-party scripts or a Google tag on the site. Meta (§9): Meta's pixel and Conversions API, consent
+first, and off entirely until `NEXT_PUBLIC_META_PIXEL_ID` is set. Code: `web/src/lib/dentvid/attribution.ts`
 (UTM first touch), `ad-click.ts` (click ids + consent rules), `components/dentvid/ad-consent*.tsx`
 (capture + prompt), `ad-conversions*.ts` (rows, CSV), `app/dentvideo/admin/ads` (export).
 Database: `supabase/liman/0019_dentvid_ad_conversions.sql` (apply by hand before the first click).
@@ -137,5 +138,77 @@ before browsing anonymously with ad tags.
 
 ## 8. Never
 
-No gtag / Google tag, no Meta pixel, no third-party scripts, no ad cookies. No click ids in the generic
-funnel events (`events.ts` has no rule for them). No discounts, coupons or referral offers in ads.
+No gtag / Google tag, no third-party analytics scripts. The one third-party script is Meta's pixel (§9),
+and only after the visitor accepts the Meta prompt; no ad cookie is set before that. No click ids in the
+generic funnel events (`events.ts` has no rule for them). No discounts, coupons or referral offers in ads.
+
+## 9. Meta (Facebook / Instagram) ads
+
+Code: `web/src/lib/dentvid/meta-ads.ts` (consent and click rules, CSP hosts), `meta-client.ts` (pixel loader,
+browser events), `meta-capi.ts` (Conversions API), `meta-server.ts` (sign-up and payment events, the consent
+row), `components/dentvid/meta-pixel*.tsx`, `meta-consent-prompt.tsx`, `meta-consent-settings.tsx` (privacy
+§3), `app/api/dentvideo/meta/route.ts`. Database: `supabase/liman/0029_dentvid_meta_consents.sql`.
+
+**Off by default.** With `NEXT_PUBLIC_META_PIXEL_ID` unset nothing changes on the site: no prompt, no
+script, no CSP host, no server call. That is the production state until the ad account exists.
+
+### Configuration (when the owner creates the ad account)
+
+| Variable | Where | What |
+|---|---|---|
+| `NEXT_PUBLIC_META_PIXEL_ID` | web, **build time** (Coolify: "Build Variable") | the dataset / pixel id, digits only. Inlined into the browser bundle and the CSP at build: a change needs a redeploy. |
+| `META_CAPI_TOKEN` | web, runtime, secret | Conversions API access token (Events Manager → dataset → Settings → Conversions API → Generate access token). Server only, never `NEXT_PUBLIC_`. |
+| `META_TEST_EVENT_CODE` | web, runtime, optional | Events Manager "Test events" code while testing; remove after. |
+| `META_GRAPH_VERSION` | web, runtime, optional | Graph API version (default `v24.0`). |
+
+Apply migration 0029 before setting the pixel id (without it the payment event is simply not sent). In
+Events Manager: turn **off** "Automatic advanced matching" and "Track events automatically without code"
+(the site also sends `autoConfig false`), and use the dataset's "Controller Addendum" acceptance.
+
+### Consent (what the visitor sees)
+
+- Organic visit (no `fbclid` in the URL): nothing — no prompt, no script, no request to Meta.
+- Visit from a Meta ad (`fbclid`), **any country**: a small prompt in the page's language names Meta, the
+  pixel, its cookies and the hashed email, with equal Accept / Decline and a link to privacy §3. The pixel
+  sets cookies, so PECR / ePrivacy needs consent in the UK and EU, and KVKK needs explicit consent for the
+  transfer abroad in Türkiye: no country is exempt (unlike the Google click id, §3).
+- Accept → `localStorage["dv-meta-consent"] = {"v":"granted","at":…}` (180 days), the click in
+  `dv-meta-click` (90 days), and Meta's script loads. Decline → `{"v":"denied"}`; nothing loads; not asked
+  again for 180 days.
+- Withdraw: privacy page §3 button (all 8 languages). Expires `_fbp` / `_fbc`, revokes the pixel,
+  drops the click, and deletes the account's `dentvid_meta_consents` row when signed in
+  (`DELETE /api/dentvideo/meta`, own row only).
+- The pixel never loads on signed-in or per-clinic pages (`/app`, `/admin`, `/approve`, `/d/…`, `/post`,
+  `/reset`, dev benches) nor in an internal browser (`dv-internal`), so no clinic URL, name or content can
+  reach Meta. `autoConfig` is off and Meta's own pushState tracking is disabled; page views are sent by us.
+
+### Events
+
+| Event | Browser (pixel) | Server (Conversions API) | Dedup `event_id` | user_data |
+|---|---|---|---|---|
+| PageView | every allowed page after consent | no | n/a | |
+| ViewContent | logo preview section seen (landing `#try`) | no | n/a | |
+| Lead | logo chosen in the landing preview (once per tab) | `POST /api/dentvideo/meta` | random UUID, same in both | fbc, fbp, user agent |
+| CompleteRegistration | after a new account | sign-up handler | random UUID, sent with the sign-up (`metaAds`) | **em (SHA-256)**, fbc, fbp, user agent |
+| Purchase + Subscribe | no (never on `/app`) | Dodo webhook, first web payment only | `dvpay-<sha256(clinic id)>` (+`-sub`), stable across replays | **em (SHA-256)**, fbc, fbp, user agent stored at sign-up |
+
+Purchase value and currency: the tier's list price in the clinic's currency from `pricing.ts`
+(Starter 49 USD/EUR or 1490 TRY, Practice 79 / 2490). Group sends nothing. App Store purchases send nothing.
+Internal accounts and internal / automated requests send nothing. The email is normalised (trimmed, lower
+case) and hashed; it is never sent in plain text. No name, clinic name, IP, video, script or payment detail
+is ever sent. Every call has a 3 s timeout and never throws: a Meta error cannot break a sign-up or the webhook.
+
+### Retention
+
+`dentvid_meta_consents` (fbc, fbp, user agent; no email): deleted 90 days after the click (or consent)
+by `public.dentvid_purge_ad_data()` (0029 replaces 0019's version to include it) and with the account.
+
+### Verify end to end (once configured, with `META_TEST_EVENT_CODE`)
+
+1. Private window: `https://dentvideo.com/?fbclid=TESTFBCLID12345&utm_source=facebook&utm_medium=paid_social&utm_campaign=uk-test`.
+   DevTools → Network: no request to `facebook.com` / `connect.facebook.net`, no `_fbp` cookie, before Accept.
+2. Accept → `fbevents.js` loads; Events Manager → Test events shows PageView. Scroll to the preview
+   (ViewContent), choose a logo (Lead, browser + server, deduplicated).
+3. Sign up with a throwaway address you control (not internal): CompleteRegistration, browser + server.
+4. Privacy §3 → Withdraw: `_fbp` / `_fbc` gone, no further Meta requests on reload.
+5. Delete the test account (its consent row goes with it).

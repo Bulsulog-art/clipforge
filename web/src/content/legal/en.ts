@@ -209,6 +209,7 @@ export const EN: LegalText = {
                 "Emails: a record of which service emails we sent to your clinic, and whether you unsubscribed from reminders.",
                 "Usage events: a small first-party record of steps such as \"landing page viewed\" or \"plan chosen\", with the page language, campaign tags (utm) and the referring website's host. These events store no cookie ID, no IP address, no browser details and no name or email.",
                 "Ad clicks: if you reach dentvideo.com from one of our Google ads, the click identifier Google adds to the link (gclid, gbraid or wbraid) and the time of the click. If you then create an account, we store it with your account. In the EU/EEA, the UK and Switzerland we keep it only if you allow it in the prompt shown to these visitors.",
+                "Meta ad measurement, only if you allow it: if you reach dentvideo.com from one of our ads on Facebook or Instagram, we first ask whether Meta's pixel may run. If you allow it, we keep the click identifier Meta adds to the link (fbclid) and Meta's browser identifier (the _fbp and _fbc cookies). If you then create an account, these identifiers and your browser's user agent are stored with your account, so that the first payment can be reported too.",
                 "Technical data: your IP address and request details are processed to deliver pages, keep the service secure and limit abuse (short-lived rate-limit counters). To show prices in your currency and to know whether to ask before keeping an ad click, we look up only the country of your IP address in a database on our own server ({dbip}); for this the IP address is neither stored nor sent anywhere.",
               ],
             },
@@ -217,7 +218,9 @@ export const EN: LegalText = {
         {
           heading: "3. Cookies and browser storage",
           blocks: [
-            "We use only what the service needs: login session cookies, a cookie that remembers your language, a cookie that remembers how far you got in sign-up, and short-lived browser storage while you sign up. We use no advertising or third-party analytics cookies. If you came from one of our Google ads, this site's own browser storage also keeps the ad click identifier for up to 90 days. In the EU/EEA, the UK and Switzerland it does so only after you allow it, and if you decline, it is not stored. We load no third-party advertising or analytics scripts (no Google tag).",
+            "We use only what the service needs: login session cookies, a cookie that remembers your language, a cookie that remembers how far you got in sign-up, and short-lived browser storage while you sign up. Without your consent we use no advertising or third-party analytics cookies. If you came from one of our Google ads, this site's own browser storage also keeps the ad click identifier for up to 90 days. In the EU/EEA, the UK and Switzerland it does so only after you allow it, and if you decline, it is not stored. We load no Google tag and no third-party analytics script; the only third-party advertising script is Meta's pixel, and only with your consent (below).",
+            "Meta's pixel: if you come from one of our ads on Facebook or Instagram, a short prompt asks whether we may measure that visit with Meta. Nothing from Meta loads before you answer, and nothing at all if you decline. If you allow it, Meta's script (from connect.facebook.net) runs on our public pages, never in the clinic app, and sets Meta's cookies _fbp and _fbc (up to 90 days). We remember your answer in this site's own browser storage for 180 days. You can withdraw your consent here at any time:",
+            { metaConsent: true },
           ],
         },
         {
@@ -232,9 +235,10 @@ export const EN: LegalText = {
                 "To send reminders about an unfinished sign-up, which you can stop with the unsubscribe link (legitimate interests).",
                 "To meet legal obligations, such as accounting and tax records (legal obligation).",
                 "To measure which of our Google ads bring sign-ups and paying clinics: when an account is created or a clinic pays for the first time, we report that event with the ad click identifier to Google Ads (consent in the EU/EEA, the UK and Switzerland; legitimate interests elsewhere).",
+                "To measure which of our ads on Facebook and Instagram bring visits, sign-ups and paying clinics: page views, viewing and making the logo preview, account creation and the first payment are reported to Meta through its pixel and its Conversions API (consent, in every country; we ask first).",
               ],
             },
-            "We do not sell personal data, we do not use it to target advertising or to build advertising profiles, and we do not use your uploads or videos to train AI models.",
+            "We do not sell personal data, we build no advertising profiles ourselves, and we do not use your uploads or videos to train AI models. If you allow Meta ad measurement, Meta may also use what it receives under its own terms, for example to show you ads.",
           ],
         },
         {
@@ -244,6 +248,7 @@ export const EN: LegalText = {
             { subprocessors: true },
             "We also look up general search terms (such as a treatment name and language) in Google's public search suggestions and in the Pexels stock-video library. These requests contain no personal data. Our database, logins and file storage run on our own installation of the open-source Supabase software on our server; Supabase Inc. does not receive the data.",
             "If you came from one of our Google ads, we send Google Ads (Google) the ad click identifier, which conversion happened (account created, or first payment), when, and a fixed value we assign to it. We upload this ourselves: no Google script runs on our pages, and we send Google no name, email address or payment details. Google processes it under its own advertising terms and privacy policy.",
+            "If you allow Meta ad measurement, Meta Platforms Ireland Limited (Meta) receives, through its pixel on our public pages and its Conversions API from our server: which page you viewed; that you viewed or made the logo preview, created an account, and that your clinic paid for the first time, with the plan's list price and currency; Meta's identifiers (fbclid, _fbc, _fbp); your browser's user agent; and, for account creation and the first payment only, your email address as a one-way SHA-256 hash, never in plain text. We send no name, clinic name, video, recording, script or payment details. For collecting and sending this data, Meta and we are joint controllers under Meta's Controller Addendum; Meta then processes it as a controller in its own right under its terms and data policy, and may transfer it to Meta Platforms, Inc. in the United States (EU-US Data Privacy Framework, standard contractual clauses).",
           ],
         },
         {
@@ -264,6 +269,7 @@ export const EN: LegalText = {
                 "Rate-limit counters: minutes to hours.",
                 "Clinics we contact with a personalized demo: we create the demo ourselves from public business information (clinic name, city, country, brand color and logo) and keep it for up to 60 days, unless the clinic signs up. To have a demo deleted sooner, write to {email}.",
                 "Ad click identifiers and the conversions recorded with them: deleted 90 days after the click. What we have already reported to Google Ads is kept by Google under its own policies.",
+                "Meta measurement: your answer to the prompt stays in this browser for 180 days; the Meta click identifier is deleted 90 days after the click; the Meta identifiers and user agent stored with an account are deleted 90 days after the click (or the consent) and with the account. What Meta has already received is kept by Meta under its own policies.",
               ],
             },
           ],
@@ -272,6 +278,7 @@ export const EN: LegalText = {
           heading: "8. Your rights",
           blocks: [
             "Depending on the law that applies to you, you can ask us for access to your data, correction, deletion, restriction, a copy in a portable format, and you can object to processing based on legitimate interests. You can delete your account yourself in Settings. Write to {email}; we answer within one month. You can withdraw your consent to ad measurement at any time by writing to {email}, or before you sign up by clearing this site's data in your browser; we then delete the click identifier we hold. Withdrawal does not affect what was done before it.",
+            "You can withdraw your consent to Meta ad measurement at any time with the button in section 3 of this policy, or by clearing this site's data in your browser: Meta's pixel stops at once, its cookies are deleted, and if you are signed in we also delete the Meta identifiers stored with your account; after that we send Meta nothing more about you. You can also write to {email}. To have Meta delete what it already received, use Meta's own privacy tools.",
             "You can also complain to a data protection authority: in Montenegro the Agency for Personal Data Protection and Free Access to Information; in the EU/EEA the authority in your country; in the UK the Information Commissioner's Office; in Türkiye the Personal Data Protection Authority (KVKK).",
             "We apply Montenegro's law on personal data protection and, where they apply to our processing, the EU General Data Protection Regulation (GDPR), the UK GDPR and Türkiye's Law No. 6698 on the Protection of Personal Data (KVKK).",
           ],

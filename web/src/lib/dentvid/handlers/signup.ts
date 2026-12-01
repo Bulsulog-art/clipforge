@@ -10,6 +10,8 @@ import { recordEvent } from "@/lib/dentvid/events-server";
 import { requestCountry } from "@/lib/dentvid/geo-ip";
 import { acceptableClick } from "@/lib/dentvid/ad-conversions";
 import { recordSignupClick } from "@/lib/dentvid/ad-conversions-server";
+import { validMetaSignal } from "@/lib/dentvid/meta-ads";
+import { recordMetaSignup } from "@/lib/dentvid/meta-server";
 import { LIMITS, clientIp, networkOf } from "@/lib/rate-limit";
 import { limitChecks, rateLimited } from "@/lib/rate-limit-server";
 import { botSignup } from "@/lib/dentvid/bot-check";
@@ -98,6 +100,12 @@ const Body = z.object({
   adClick: z.object({ type: z.string().max(10), id: z.string().max(200), at: z.number(), consent: z.string().max(20) }).optional(),
   /** The browser is flagged internal (lib/dentvid/internal-flag): owner, QA, e2e tooling, the monitor. */
   internal: z.boolean().optional(),
+  /**
+   * Meta ad measurement (lib/dentvid/meta-ads): sent only after the visitor
+   * accepted the Meta prompt — the browser's CompleteRegistration event id and
+   * Meta's ids. Re-checked by validMetaSignal; ignored unless the pixel is configured.
+   */
+  metaAds: z.object({ consent: z.string().max(20), eventId: z.string().max(100), fbc: z.string().max(600).optional(), fbp: z.string().max(200).optional() }).optional(),
 });
 
 export type SignupChannel = "web" | "mobile";
@@ -184,6 +192,12 @@ export async function signup(req: Request, channel: SignupChannel): Promise<Next
     // Never for internal traffic: QA runs used real ad tags and test gclids.
     const click = internal ? null : acceptableClick(body.adClick, geo);
     if (click && created?.user) await recordSignupClick(created.user.id, click).catch(() => "failed");
+    // Meta (consent only, never internal): CompleteRegistration to the Conversions API with the browser's
+    // event id, the email only as a SHA-256 hash. Best effort, bounded by a short timeout: never blocks the sign-up.
+    const meta = internal ? null : validMetaSignal(body.metaAds);
+    if (meta && created?.user) {
+      await recordMetaSignup(dvAdmin(), { ownerId: created.user.id, email: body.email, signal: meta, userAgent: req.headers.get("user-agent") }).catch(() => null);
+    }
     // The code email. Not fatal if it fails: the plan step asks for one again — but the owner hears about it.
     if (created?.user) {
       const code = await sendVerificationCode({ userId: created.user.id, email: body.email, language: locale }).catch((e: Error) => ({ ok: false as const, reason: e.message }));
