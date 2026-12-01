@@ -4,6 +4,7 @@ struct JobDetailView: View {
     let job: VideoJob
     @StateObject private var vm = JobDetailViewModel()
     @StateObject private var progress = JobProgressService()
+    @StateObject private var gate = FirstValueGate.shared
     @State private var actionsForClip: Clip?
     @State private var playerForClip: Clip?
     @State private var fireConfetti = false
@@ -42,6 +43,11 @@ struct JobDetailView: View {
 
                 if progress.status == "failed", let e = progress.error {
                     ErrorCard(message: e)
+                    if ErrorCard.suggestsUpload(e) {
+                        Text("Links can fail on our side. Uploading the video file always works: tap + in Studio, then Upload your video.")
+                            .font(.caption)
+                            .foregroundStyle(.textSecondary)
+                    }
                     retryButton
                     if let rerr = retryError {
                         Text(rerr)
@@ -99,7 +105,15 @@ struct JobDetailView: View {
         .onAppear {
             progress.start(jobId: job.id, initialStatus: job.status, initialProgress: job.progress)
         }
-        .onDisappear { progress.stop() }
+        .onDisappear {
+            progress.stop()
+            // After value: the plans are offered once, as the person leaves
+            // their first finished clips (FirstValueGate, ProjectsView).
+            gate.leftClipsScreen(hasPaid: RevenueCatService.shared.hasAnyPaid)
+        }
+        .onChange(of: vm.clips.contains(where: { $0.status == "ready" && $0.storagePath != nil })) { _, hasReady in
+            if hasReady { gate.markClipsSeen() }
+        }
         .onChange(of: progress.jobReady) { _, ready in
             if ready {
                 Task {
@@ -387,6 +401,12 @@ private struct ProgressCard: View {
 
 private struct ErrorCard: View {
     let message: String
+
+    /// The worker's download errors for links end with "upload the file instead".
+    static func suggestsUpload(_ message: String) -> Bool {
+        let m = message.lowercased()
+        return m.contains("upload the file") || m.contains("upload the video file")
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Render failed", systemImage: "xmark.octagon.fill")

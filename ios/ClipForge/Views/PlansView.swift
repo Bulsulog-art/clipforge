@@ -19,6 +19,19 @@ struct PlansView: View {
 
     enum BillingPeriod: String, CaseIterable { case weekly, monthly, yearly }
 
+    /// Why the plans are on screen. `.afterFirstClips` is the one moment the
+    /// app offers them on its own (FirstValueGate): right after the person
+    /// has seen what a credit turns into.
+    enum Context: String { case standard, afterFirstClips }
+    let context: Context
+
+    /// Explicit: the private @State properties make the memberwise init private.
+    init(context: Context = .standard) {
+        self.context = context
+    }
+
+    private static let topUpId = "clipforge_credits_topup"
+
     private static let weeklyId  = "clipforge_plus_weekly"
     private static let monthlyId = "clipforge_plus_monthly"
     private static let yearlyId  = "clipforge_plus_yearly"
@@ -87,7 +100,9 @@ struct PlansView: View {
                         icon: "bolt.fill",
                         // Named three packs that have never existed in App Store
                         // Connect, so every one of them failed at the tap.
-                        text: "Run out before the next refill? Plus members can add 40 credits for $4.99 — they never expire while you're subscribed."
+                        // Price from StoreKit only, in the reader's currency; the
+                        // hard-coded "$4.99" was wrong outside the US store.
+                        text: topUpText
                     )
                     legalFooter
                     if let error {
@@ -132,6 +147,7 @@ struct PlansView: View {
                 AnalyticsService.shared.track("paywall_viewed", props: [
                     "kind": "plans",
                     "currentPeriod": billing.rawValue,
+                    "context": context.rawValue,
                 ])
                 if rc.offerings == nil { await rc.refreshOfferings() }
                 await credits.refresh()
@@ -144,7 +160,45 @@ struct PlansView: View {
     /// The paywall is often the first screen that explains the product, so it
     /// says what the app does before it says what it costs. "Unlock everything"
     /// told people nothing: they could not tell what they were buying.
+    private var topUpText: String {
+        if let price = rc.package(productId: Self.topUpId)?.storeProduct.localizedPriceString {
+            return String(localized: "Run out before the next refill? Plus members can add 40 credits for \(price). They never expire while you're subscribed.")
+        }
+        return String(localized: "Run out before the next refill? Plus members can add 40 more credits. They never expire while you're subscribed.")
+    }
+
+    /// Yearly against 52 weeks of the weekly price, both read from StoreKit so
+    /// the figure is true in every currency. Nil until both prices are loaded.
+    private var yearlySavingsPercent: Int? {
+        guard let weekly = rc.package(productId: Self.weeklyId)?.storeProduct.price,
+              let yearly = rc.package(productId: Self.yearlyId)?.storeProduct.price else { return nil }
+        let w = (weekly as NSDecimalNumber).doubleValue * 52
+        let y = (yearly as NSDecimalNumber).doubleValue
+        guard w > 0, y > 0, y < w else { return nil }
+        return Int(((1 - y / w) * 100).rounded(.down))
+    }
+
+    @ViewBuilder
     private var headerCard: some View {
+        if context == .afterFirstClips {
+            // Honest about what happened and what Plus adds; no countdowns,
+            // no "special offer". Prices are in the plan card, from StoreKit.
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Want more clips like these?")
+                    .font(.largeTitle.bold())
+                    .minimumScaleFactor(0.75)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Every new video uses 1 credit. Plus adds credits every week or every year, removes the watermark and lets you top up when you run low.")
+                    .foregroundStyle(.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            standardHeader
+        }
+    }
+
+    private var standardHeader: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("One long video in.\nTen short ones out.")
                 .font(.largeTitle.bold())
@@ -189,13 +243,11 @@ struct PlansView: View {
             .pickerStyle(.segmented)
             .onChange(of: billing) { _, _ in Task { await Haptics.impact(.light) } }
 
-            // Highlight the savings on the currently selected period so users
-            // see the value prop without crowding the segmented control labels.
-            // $49.99/yr against $6.99 × 52 = $363.48, so the claim is a real
-            // 86%. Substantiated numbers only — an invented discount is the
-            // kind of thing App Review reads the receipts on.
-            if billing == .yearly {
-                Text("Best value · 86% less than paying weekly")
+            // Highlight the savings on the currently selected period, computed
+            // from the two StoreKit prices (a fixed "86%" was only true in USD).
+            // Substantiated numbers only: nothing shown until both are loaded.
+            if billing == .yearly, let pct = yearlySavingsPercent {
+                Text("\(pct)% less than paying weekly for a year")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.green)
             }

@@ -132,9 +132,9 @@ iOS (**not compiled here**; needs an Xcode build and the release checklist)
 1. **Raise the upload limit at the storage layer.** Either upgrade the Supabase org to Pro and set
    Storage → Settings → global file size limit (e.g. 1 GB), or move ClipForge uploads to Liman
    storage, where the limit is ours. Until then, only files up to 50 MB can work, and the app now
-   says so honestly. After raising it, change `UPLOAD_MAX_MB` (web/src/lib/upload-guard.ts) and
-   `maxMB` (UploadVideoSheet.swift) together. Note: the route still reads the whole file into
-   memory; above about 500 MB, uploads should go straight to storage (see proposal B).
+   says so honestly. After raising it, change `UPLOAD_MAX_MB` in web/src/lib/upload-guard.ts and
+   deploy the web app: the iOS app reads the limit from `GET /api/jobs/direct-upload` (§7), so no
+   app release is needed.
 2. Remove `REVENUECAT_SECRET_KEY` (Clearial key) from the ClipForge web app's Coolify environment,
    or replace it with a ClipForge key if a reconcile job is ever built.
 3. In RevenueCat (ClipForge project): confirm the webhook URL and that the event `aliases` field is
@@ -143,7 +143,7 @@ iOS (**not compiled here**; needs an Xcode build and the release checklist)
    purchase on a device before any TestFlight build (docs/IOS_RELEASE_CHECKLIST.md).
 5. Review, merge and deploy the web and worker changes through the normal release flow.
 
-## 5. Proposals (not implemented: pricing or idea-level, need the owner's yes)
+## 5. Proposals (A to D approved and implemented, see §7; E and F still open)
 
 A. **Compress on the phone before upload.** Export to 720p HEVC with `AVAssetExportSession` when the
    file is over the limit. Lets ~2 to 3 minutes fit even under 50 MB, and cuts upload time on
@@ -167,3 +167,54 @@ F. **Check that a job marked "ready" with zero clips returns its credit** (two s
 Run the funnel queries again two weeks after the storage limit is raised; success looks like most
 `upload_started` people getting a `job_created`, and most of those getting clips. Watch
 `upload_failed` reasons in `clipforge.app_events`.
+
+## 7. First result before the paywall (branch `claude/clipforge-first-result`)
+
+Implements proposals A to D (approved by the owner 2026-12-01).
+
+**Upload path (A + B).** iOS no longer posts the video to `/api/jobs/upload`:
+
+1. `POST /api/jobs/direct-upload` `{ext, bytes}` checks auth, the declared size against
+   `UPLOAD_MAX_BYTES`, quota and credits, a per-user limit of 20 signed URLs an hour, and returns a
+   one-time signed upload URL in the caller's own folder (`<user id>/<uuid>.<ext>`).
+2. The app PUTs the file to that URL on its background `URLSession` (no Next.js body, no memory
+   spike, continues when the app is in the background).
+3. `POST /api/jobs/direct-upload/complete` `{path, niche, …}` accepts only a path of exactly that
+   shape in the caller's own folder (another account's file cannot be named), reads the stored
+   object's size from storage (missing → 409, over the limit or empty → deleted and refused),
+   checks quota and credits again, then creates and queues the job. Idempotent per path.
+
+The duration is checked by the worker's ffprobe as its first step, before transcription is paid
+for. `GET /api/jobs/direct-upload` publishes `{maxMB, maxBytes, minSourceSeconds,
+freeSourceSeconds}`; `UPLOAD_MAX_MB` in `web/src/lib/upload-guard.ts` is the only place the number
+lives. Resumable (TUS) upload is not used: after on-device compression a file is at most 50 MB, one
+PUT, and the background session already retries on connectivity loss. Revisit when the limit is
+raised past a few hundred MB. The old multipart route stays for the web Studio and older app builds.
+
+Before upload, `VideoCompressor` (AVAssetReader → AVAssetWriter, HEVC or H.264, AAC 96 kbit/s
+stereo) re-encodes any file over the limit at a bitrate computed from the duration: 5 minutes
+lands near 1.1 Mbit/s at 1280 px, 10 minutes near 0.5 Mbit/s at 960 px, and anything that would need
+less than 0.3 Mbit/s (about 15 minutes at 50 MB) is refused with "trim it to under N minutes".
+AVAssetExportSession cannot do this: its presets have no bitrate and `fileLengthLimit` cuts the end.
+
+**First result (worker).** A source from 4 to 25 seconds becomes one captioned clip of the whole
+video (no scoring call, no burned-in hook); a source up to 70 s where scoring finds nothing gets
+the same. A free account's source over 5 minutes is clipped from its first 5 minutes (audio is
+extracted only for that window) instead of failing. A link that cannot be downloaded for any
+reason now says "upload the file instead", and the app offers that button.
+
+**Paywall after value (C).** `FirstValueGate` (iOS): the credit badge, "Buy more credits" and the
+credit-advisor banner do not open a price list until the person has seen finished clips or has no
+credits. The badge explains the free credit instead. When the person leaves their first finished
+clips, Plans opens once with a header that says what a credit buys. Settings → Billing is always
+open. Prices only from StoreKit: the top-up "$4.99", the fixed "86%" yearly saving and the
+onboarding dollar amounts are gone (the saving is computed from the two StoreKit prices).
+
+**First-video guide (D).** A new onboarding page (EN/TR/ES) and the empty Studio say what works:
+someone talking to the camera, 1 to 5 minutes, clear sound, the file rather than a link.
+
+Not proven here: none of the Swift compiles in this environment. Before any TestFlight build:
+Xcode build, then on a real iPhone a 2, 8 and 12 minute video (compress, upload, job, clips), a
+5 second video, a free account with an 8 minute video, airplane mode during upload, and the badge
+and first-clips Plans sheet on a fresh account. Also confirm on the live Supabase project that a
+signed upload URL accepts the PUT with only the anon `apikey` header.

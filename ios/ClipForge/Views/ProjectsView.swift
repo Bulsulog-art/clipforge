@@ -8,6 +8,9 @@ struct ProjectsView: View {
     @StateObject private var dailyPick = DailyPickService.shared
     @StateObject private var streak = StreakService.shared
     @StateObject private var advisor = CreditAdvisor.shared
+    @StateObject private var gate = FirstValueGate.shared
+    @State private var plansContext: PlansView.Context = .standard
+    @State private var showFreeCreditInfo = false
     @State private var fireMilestoneConfetti = false
     @State private var milestoneToast: Int?
     @State private var tooltipStep: Int = Self.initialTooltipStep()
@@ -73,7 +76,7 @@ struct ProjectsView: View {
                                     announcements.dismiss(item.id)
                                 }
                             }
-                            if let rec = advisor.recommendation {
+                            if let rec = advisor.recommendation, mayOfferPlans {
                                 CreditAdvisorBanner(
                                     recommendation: rec,
                                     onAction: {
@@ -124,7 +127,14 @@ struct ProjectsView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
                         Task { await Haptics.impact(.light) }
-                        showPlans = true
+                        // Before the first clips, the badge explains the free
+                        // credit instead of opening a price list (FirstValueGate).
+                        if mayOfferPlans {
+                            plansContext = .standard
+                            showPlans = true
+                        } else {
+                            showFreeCreditInfo = true
+                        }
                     } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "bolt.fill")
@@ -139,7 +149,9 @@ struct ProjectsView: View {
                         .background(Color.brand.opacity(0.15))
                         .clipShape(.capsule)
                     }
-                    .accessibilityLabel("\(credits.balance) credits — tap to view plans")
+                    .accessibilityLabel(mayOfferPlans
+                                        ? "\(credits.balance) credits — tap to view plans"
+                                        : "\(credits.balance) credits")
                 }
                 ToolbarItem(placement: .principal) {
                     Button {
@@ -192,13 +204,36 @@ struct ProjectsView: View {
                 }
             }
             .sheet(isPresented: $showNewProject, onDismiss: { seed = nil }) {
-                NewProjectSheet(seed: seed) { viewModel.refresh() }
+                NewProjectSheet(seed: seed, onUploadInstead: {
+                    // Wait for this sheet to close before the next one opens.
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 500_000_000)
+                        showUploadSheet = true
+                    }
+                }) { viewModel.refresh() }
             }
             .sheet(isPresented: $showUploadSheet) {
                 UploadVideoSheet { viewModel.refresh() }
             }
-            .sheet(isPresented: $showPlans) { PlansView() }
+            .sheet(isPresented: $showPlans) { PlansView(context: plansContext) }
             .sheet(isPresented: $showCreditPaywall) { CreditsPaywallView() }
+            .alert("Your credits", isPresented: $showFreeCreditInfo) {
+                Button("Upload a video") { showUploadSheet = true }
+                Button("Close", role: .cancel) {}
+            } message: {
+                Text("Balance: \(credits.balance). One credit turns one video into a set of captioned clips. Plans are shown after you've seen your clips, and in Settings any time.")
+            }
+            .onChange(of: gate.offerPlansNow) { _, offer in
+                guard offer else { return }
+                gate.offerPlansNow = false
+                guard !rc.hasAnyPaid else { return }
+                plansContext = .afterFirstClips
+                // Let the navigation pop finish before the sheet rises.
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 600_000_000)
+                    showPlans = true
+                }
+            }
             .sheet(isPresented: $showInbox) { NotificationsSheet() }
             .navigationDestination(item: $deeplinkJob) { job in
                 JobDetailView(job: job)
@@ -206,6 +241,7 @@ struct ProjectsView: View {
             .task {
                 AnalyticsService.shared.track("studio_viewed")
                 await viewModel.load()
+                gate.noteEarlierResults(readyJobsCreatedAt: viewModel.jobs.filter { $0.status == "ready" }.map(\.createdAt))
                 if let lastNiche = viewModel.jobs.first?.niche, !lastNiche.isEmpty {
                     DailyPickService.rememberNiche(lastNiche)
                 }
@@ -348,7 +384,8 @@ struct ProjectsView: View {
                     .font(.title.bold())
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.85)
-                Text("Upload a long video — a podcast, a stream, a talk. We find the moments worth posting and hand you back ready-to-upload vertical clips: captions burned in, hook on top, thumbnail done.")
+                // Matches the onboarding guide: what works best for a first try.
+                Text("Upload a video of someone talking to the camera: 1 to 5 minutes works best. We find the moments worth posting and hand you back vertical clips with captions burned in and a thumbnail. A video under 25 seconds becomes one captioned clip.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
                     .font(.callout)
@@ -415,6 +452,11 @@ struct ProjectsView: View {
     ///   - has at least one ready clip set (proved the value)
     ///   - has burned through their free credit (balance = 0)
     ///   - hasn't manually dismissed
+    /// FirstValueGate: no price list before the first clips or an empty balance.
+    private var mayOfferPlans: Bool {
+        gate.mayOfferPlans(hasPaid: rc.hasAnyPaid, balance: credits.balance)
+    }
+
     private var shouldShowNudge: Bool {
         !rc.hasAnyPaid
             && !dismissedNudge

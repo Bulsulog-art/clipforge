@@ -20,6 +20,16 @@ struct OnboardingView: View {
             highlight: "AI does the editing",
             isPushAsk: false
         ),
+        // A short first-video guide (docs/CLIPFORGE_MONETIZATION.md, proposal D):
+        // 91 people opened Studio and never tried, and the few who did mostly
+        // picked 2 to 11 second videos or YouTube links, which both failed.
+        Page(
+            kind: .firstVideo,
+            title: String(localized: "What works best"),
+            body: String(localized: "Pick a video of someone talking, 1 to 5 minutes, with clear sound. Under 25 seconds? You get one captioned clip of the whole thing."),
+            highlight: String(localized: "Your first video"),
+            isPushAsk: false
+        ),
         Page(
             kind: .translate,
             title: "One clip.\nEvery language.",
@@ -30,7 +40,9 @@ struct OnboardingView: View {
         Page(
             kind: .pricingStack,
             title: "One free taste,\nthen Plus.",
-            body: "1 free clip set on signup. After that: Plus weekly $6.99 (30 credits a week), or yearly $49.99 (1,200 credits — best value).",
+            // No prices here: they come from StoreKit on the plans screen, in the
+            // reader's currency ("$6.99" was wrong for every non-US store).
+            body: "1 free clip set on signup. After that, Plus adds 30 credits a week or 1,200 a year. You see the price in your currency before you buy.",
             highlight: "Cancel anytime in Settings",
             isPushAsk: false
         ),
@@ -228,6 +240,7 @@ struct OnboardingView: View {
         switch kind {
         case .splitClips:   SplitClipsIllustration(isActive: isActive)
         case .translate:    TranslateIllustration(isActive: isActive)
+        case .firstVideo:   FirstVideoIllustration(isActive: isActive)
         case .pricingStack: PricingStackIllustration(isActive: isActive)
         case .pushBanner:   PushBannerIllustration(isActive: isActive)
         }
@@ -242,7 +255,7 @@ struct OnboardingView: View {
         let highlight: String
         let isPushAsk: Bool
 
-        enum Kind { case splitClips, translate, pricingStack, pushBanner }
+        enum Kind { case splitClips, firstVideo, translate, pricingStack, pushBanner }
     }
 }
 
@@ -442,6 +455,56 @@ private struct TranslateIllustration: View {
 
 // MARK: - Stage 3: pricing tiers cascade
 
+// MARK: - Stage 2: what a good first video looks like
+
+private struct FirstVideoIllustration: View {
+    let isActive: Bool
+    @State private var shown = 0
+
+    private let rows: [(icon: String, text: LocalizedStringKey)] = [
+        ("person.wave.2.fill", "Someone talking to the camera"),
+        ("clock.fill", "1 to 5 minutes"),
+        ("waveform", "Clear sound, little background music"),
+        ("square.and.arrow.up.fill", "Upload the file from your phone"),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(rows.indices, id: \.self) { i in
+                HStack(spacing: 12) {
+                    Image(systemName: rows[i].icon)
+                        .font(.callout.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 34, height: 34)
+                        .background(Color.brand)
+                        .clipShape(.circle)
+                    Text(rows[i].text)
+                        .font(.callout.weight(.semibold))
+                    Spacer(minLength: 0)
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                }
+                .opacity(shown > i ? 1 : 0)
+                .offset(x: shown > i ? 0 : 16)
+            }
+        }
+        .padding(.horizontal, 36)
+        .frame(maxWidth: .infinity)
+        .onAppear { trigger() }
+        .onChange(of: isActive) { _, active in if active { trigger() } }
+    }
+
+    private func trigger() {
+        shown = 0
+        Task { @MainActor in
+            for i in 1...rows.count {
+                try? await Task.sleep(nanoseconds: 180_000_000)
+                withAnimation(.spring(duration: 0.4)) { shown = i }
+            }
+        }
+    }
+}
+
 private struct PricingStackIllustration: View {
     let isActive: Bool
     @State private var stage = 0  // 0 = none, 1 = first card, 2 = two cards, 3 = three cards
@@ -449,20 +512,19 @@ private struct PricingStackIllustration: View {
     var body: some View {
         ZStack {
             // Card stack offset to simulate depth
-            // Same numbers as web/src/lib/revenuecat-products.ts. These cards used to
-            // show retired prices ($5.99 / $14.99 / $59.99) right under a page that
-            // quoted the current ones.
+            // Credits only, as granted by the RevenueCat webhook. Prices are not
+            // drawn here: they come from StoreKit on the plans screen.
             tierCard(label: "Free", price: "1 clip set", credits: "signup gift", colors: [.purple.opacity(0.6), .blue.opacity(0.5)])
                 .offset(y: -50)
                 .opacity(stage >= 1 ? 1 : 0)
                 .scaleEffect(stage >= 1 ? 1 : 0.7)
 
-            tierCard(label: "Plus Weekly", price: "$6.99", credits: "30 cr / wk", colors: [.brand, .brandGlow])
+            tierCard(label: "Plus Weekly", price: "30 cr", credits: "every week", colors: [.brand, .brandGlow])
                 .scaleEffect(1.05)
                 .opacity(stage >= 2 ? 1 : 0)
                 .scaleEffect(stage >= 2 ? 1.05 : 0.7)
 
-            tierCard(label: "Plus Yearly", price: "$49.99", credits: "1,200 cr / yr", colors: [.green.opacity(0.85), .teal.opacity(0.8)])
+            tierCard(label: "Plus Yearly", price: "1,200 cr", credits: "every year", colors: [.green.opacity(0.85), .teal.opacity(0.8)])
                 .offset(y: 50)
                 .opacity(stage >= 3 ? 1 : 0)
                 .scaleEffect(stage >= 3 ? 1 : 0.7)
