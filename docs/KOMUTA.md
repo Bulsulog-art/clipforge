@@ -59,10 +59,13 @@ Six products at once meant none of them got finished. Until one of them earns st
 
 - DNS for SongGift's public address (`sarki.bulsulabs.com` A → 72.62.39.172, or a purchased domain).
 - Mac session for App Store Connect, RevenueCat dashboards, Apple keys (APNs, Admin API), real-iPhone test.
-- VPS decision (ticket or bigger box).
+- AI Receptionist: before the next `aires-deploy` from the Mac, `git pull` (Forgejo main now has 98edf08 + 531e768 from this session).
+- Coolify: delete unused env vars `OPENAI_API_KEY` (web + worker) and `REVENUECAT_SECRET_KEY` (clipforge-web); the API delete was blocked for the team.
 - "Start" for any ad campaign, with its daily budget.
 
 ## 6. Log
+
+- 2026-12-01 noon: VPS upgraded to Hostinger KVM 4 (4 vCPU, 15 GiB, swap 0 B after upgrade; CPU steal still 8–55% in a 10 s sample). An AI Receptionist build took 6 min (worker builds took ~80 min before). Next: measure one week of renders; move to KVM 8 or a second (render) server if RAM or render time runs short. The "nuve" Supabase stack is Digitally Invite's database. AI Receptionist: production code lives in Forgejo on the VPS (git.bulsulabs.com, Coolify deploys from it), ~275 commits ahead of GitHub; the security round was ported onto it (98edf08, live), migration 0051 applied (0 violations before/after, 4 triggers), GitHub PR airecepsionist#2 mirrors it. ClipForge iOS CI on main green (run 46637864282). Owner wants a plan for selling AI Receptionist beyond email: plan together.
 
 - 2026-12-01 morning: live (worker 0d623be, then web): render review fixes (#281: stock clips with people/food refused, sign-off name once, Japanese narration on eleven_v3, katakana line breaks) and the TR/JA follow-up (#282: one addressee per card, topic fidelity check, native hook rating, Japanese headings no longer split an ending like こうしま/しょう). Eval after the reviewer change: tr,de,en ready 92%, hook 3.82, voice 3.36 ($1.98). SongGift security fixes (songgift#2) live. Worker and deep health all ok (supabase, redis, anthropic, elevenlabs). A worker build takes ~80 min on this VPS (CPU steal ~70%), which is why only one deploy runs at a time.
 
