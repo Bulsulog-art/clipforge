@@ -25,9 +25,9 @@ Six products at once meant none of them got finished. Until one of them earns st
 | VPS | Heavy CPU steal: a web deploy takes ~80 min, worker ~95 min. Fix is a provider ticket or a bigger box (owner, paid) | deploy timings, 2026-11-30 |
 | Text AI | DentVideo and ClipForge text runs on Claude (ANTHROPIC_API_KEY set, LLM_PROVIDER unset); narration on OpenAI | Coolify env names, 2026-12-01 |
 | DentVideo web | Live, security rounds N1–N5 done, ClipForge Dodo ledger (0028) applied | 2026-11-30 |
-| DentVideo iOS | App record + review demo exist; IAP server side on main; 0026 applied (see §5); iOS paywall in progress (branch `claude/dentvideo-ios-iap`) | 2026-12-01 |
+| DentVideo iOS | App record + review demo exist. In-app subscriptions are built on both sides: server (apple-billing/webhook) and iOS paywall (PR #189, merged 2026-11-18). Liman 0025 and 0026 are applied. PR #266 hardens the paywall rule; not compiled yet (no Swift here), it rides the next iOS CI run. Left: RevenueCat project + App Store Connect products (owner's Mac) | Liman + git, 2026-12-01 |
 | SongGift | Built, running on Coolify at an sslip.io address only (blocked by Crnogorski Telekom, no TLS); launch-readiness branch in progress | 2026-12-01 |
-| Clinics | 6 clinic rows on Liman, 1 is the App Review demo; paying status of the other 5 not yet verified | Liman, 2026-12-01 |
+| Clinics | 6 clinic rows: 1 App Review demo (active), 5 on `trial`, all 5 owned by bulsulabs.com test accounts. No real clinic yet, so no clinic has signed the DPA and text on Claude needs no 30-day notice today. The notice is owed the day a real clinic signs up before the switch is announced | Liman, 2026-12-01 |
 
 ## 3. Ads plan (research 2026-12-01, sources in the research note)
 
@@ -63,6 +63,8 @@ Six products at once meant none of them got finished. Until one of them earns st
 - "Start" for any ad campaign, with its daily budget.
 
 ## 6. Log
+
+- 2026-12-01: verified 0025/0026 already applied (docs were stale); 5 trial clinics are internal tests; PR #266 (paywall guard) opened.
 
 - 2026-12-01: command sheet created; 0028 (ClipForge Dodo ledger) applied; research on ads done;
   SongGift readiness and DentVideo iOS paywall started on branches.
