@@ -59,17 +59,39 @@ describe("provider selection", () => {
     const v = resolveVoice("en", ON, "US", "male");
     expect(v.model).toBe("tts-1-hd");
     expect(v.eleven).toEqual({ voiceId: MAX, model: "eleven_multilingual_v2" });
-    expect(resolveVoice("de", ON).eleven?.voiceId).toBe(SARAH);
+    expect(resolveVoice("de", ON).eleven?.voiceId).toBe("rKiu7lQ4c5P3az3745s3");
   });
 });
 
 describe("voice map", () => {
-  it("defaults to Sarah (female) and Max (male) in every language; Elise is not a default", () => {
-    for (const lang of ["en", "tr", "de", "es", "fr", "it", "pt", "ja", "ar", "pl"]) {
+  it("uses Sarah and Max for English, a native voice per narrator in each other site language; Elise is not a default", () => {
+    expect(el.elevenVoiceId("en", "female", {})).toBe(SARAH);
+    expect(el.elevenVoiceId("en", "male", {})).toBe(MAX);
+    const native: Record<string, [string, string]> = {
+      tr: ["ZgndNiUCwSn9oAFrs6rJ", "Q2IX97JeHBY3vNGzgM5s"],
+      de: ["rKiu7lQ4c5P3az3745s3", "TUKJhQmz3RPYBNAgC5A1"],
+      es: ["SDVJaMLoJa7wc3s2sn7d", "ZCh4e9eZSUf41K4cmCEL"],
+      fr: ["QbsdzCokdlo98elkq4Pc", "TGAegA0zNRi8I6nUdq3i"],
+      ja: ["EGPLqH9Wz2tNLu58EJVR", "tBfOvWrqvlfBiyUGpSAS"],
+      ar: ["EUojVLG1QfxaqqH4ce6s", "ZCXYdzd5Evtsll2EdoCi"],
+      pl: ["F9eb9uZYeJuHuO7Uvs1R", "4JO8nSrlCNlFYx6PlAhC"],
+    };
+    for (const [lang, [f, m]] of Object.entries(native)) {
+      expect(el.elevenVoiceId(lang, "female", {})).toBe(f);
+      expect(el.elevenVoiceId(lang, "male", {})).toBe(m);
+      expect(f).not.toBe(m);
+    }
+    // Profile languages without a site: English voices until a native one is picked.
+    for (const lang of ["it", "pt"]) {
       expect(el.elevenVoiceId(lang, "female", {})).toBe(SARAH);
       expect(el.elevenVoiceId(lang, "male", {})).toBe(MAX);
     }
-    expect(Object.values(el.ELEVEN_VOICES).flatMap((v) => Object.values(v))).not.toContain(ELISE);
+    // Every id is well formed, and no voice is shared across languages or narrators.
+    const ids = Object.values(el.ELEVEN_VOICES).flatMap((v) => Object.values(v));
+    for (const id of ids) expect(id).toMatch(/^[A-Za-z0-9]{20}$/);
+    const nonEnglish = Object.entries(el.ELEVEN_VOICES).filter(([l]) => !["en", "it", "pt"].includes(l)).flatMap(([, v]) => Object.values(v));
+    expect(new Set(nonEnglish).size).toBe(nonEnglish.length);
+    expect(ids).not.toContain(ELISE);
     expect(el.elevenVoiceId("xx", "male", {})).toBe(MAX);
     expect(el.elevenVoiceId(undefined, undefined, {})).toBe(SARAH);
   });
@@ -77,8 +99,8 @@ describe("voice map", () => {
   it("takes DENTVID_ELEVEN_VOICE_<LANG>_<F|M> overrides, ignoring malformed ones", () => {
     const env = { DENTVID_ELEVEN_VOICE_DE_F: "GermanVoice12345", DENTVID_ELEVEN_VOICE_TR_M: "../../bad id" };
     expect(el.elevenVoiceId("de", "female", env)).toBe("GermanVoice12345");
-    expect(el.elevenVoiceId("de", "male", env)).toBe(MAX);
-    expect(el.elevenVoiceId("tr", "male", env)).toBe(MAX);
+    expect(el.elevenVoiceId("de", "male", env)).toBe("TUKJhQmz3RPYBNAgC5A1");
+    expect(el.elevenVoiceId("tr", "male", env)).toBe("Q2IX97JeHBY3vNGzgM5s");
   });
 
   it("maps the clinic's narrator choice; unset is female", () => {
@@ -100,7 +122,7 @@ describe("request shape", () => {
     expect(body).toEqual({
       text: "Hallo",
       model_id: "eleven_multilingual_v2",
-      voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0, use_speaker_boost: true },
+      voice_settings: { stability: 0.6, similarity_boost: 0.8, style: 0, use_speaker_boost: true },
     });
   });
 
