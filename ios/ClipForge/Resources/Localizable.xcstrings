@@ -1849,6 +1849,422 @@
           }
         }
       }
+    },
+    "What works best": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En iyi ne işe yarar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que mejor funciona"
+          }
+        }
+      }
+    },
+    "Pick a video of someone talking, 1 to 5 minutes, with clear sound. Under 25 seconds? You get one captioned clip of the whole thing.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birinin konuştuğu, 1 ila 5 dakikalık, sesi net bir video seç. 25 saniyeden kısa mı? Videonun tamamından altyazılı tek bir klip alırsın."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un video de alguien hablando, de 1 a 5 minutos y con sonido claro. ¿Dura menos de 25 segundos? Recibes un clip subtitulado del video completo."
+          }
+        }
+      }
+    },
+    "Your first video": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İlk videon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu primer video"
+          }
+        }
+      }
+    },
+    "Someone talking to the camera": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kameraya konuşan biri"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alguien hablando a la cámara"
+          }
+        }
+      }
+    },
+    "1 to 5 minutes": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 ila 5 dakika"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De 1 a 5 minutos"
+          }
+        }
+      }
+    },
+    "Clear sound, little background music": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Net ses, az arka plan müziği"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonido claro, poca música de fondo"
+          }
+        }
+      }
+    },
+    "Upload the file from your phone": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyayı telefonundan yükle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sube el archivo desde tu teléfono"
+          }
+        }
+      }
+    },
+    "Works best: one person talking to the camera, 1 to 5 minutes. Big files are made smaller on your phone before upload.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En iyisi: kameraya konuşan tek kişi, 1 ila 5 dakika. Büyük dosyalar yüklemeden önce telefonunda küçültülür."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciona mejor: una persona hablando a la cámara, de 1 a 5 minutos. Los archivos grandes se reducen en tu teléfono antes de subirlos."
+          }
+        }
+      }
+    },
+    "This video is under 5 seconds. Pick a longer one.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu video 5 saniyeden kısa. Daha uzun bir video seç."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este video dura menos de 5 segundos. Elige uno más largo."
+          }
+        }
+      }
+    },
+    "Free accounts use the first 5 minutes of a video. We'll make that part smaller on your phone, then upload it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ücretsiz hesaplarda videonun ilk 5 dakikası kullanılır. O kısmı telefonunda küçültüp yükleyeceğiz."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las cuentas gratuitas usan los primeros 5 minutos de un video. Reduciremos esa parte en tu teléfono y luego la subiremos."
+          }
+        }
+      }
+    },
+    "Over %lld MB: we'll make it smaller on your phone first. This takes about as long as the video plays, often less.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld MB'tan büyük: önce telefonunda küçülteceğiz. Bu, aşağı yukarı videonun süresi kadar sürer, çoğu zaman daha az."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más de %lld MB: primero lo reduciremos en tu teléfono. Tarda más o menos lo que dura el video, a menudo menos."
+          }
+        }
+      }
+    },
+    "Even made smaller, this video is too long for the current %lld MB upload limit. Trim it to under %lld minutes and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçültülse bile bu video şu anki %lld MB yükleme sınırı için çok uzun. %lld dakikanın altına kırpıp tekrar dene."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incluso reducido, este video es demasiado largo para el límite actual de %lld MB. Recórtalo a menos de %lld minutos y vuelve a intentarlo."
+          }
+        }
+      }
+    },
+    "Want more clips like these?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bunlar gibi daha fazla klip ister misin?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quieres más clips como estos?"
+          }
+        }
+      }
+    },
+    "Every new video uses 1 credit. Plus adds credits every week or every year, removes the watermark and lets you top up when you run low.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her yeni video 1 kredi kullanır. Plus her hafta ya da her yıl kredi ekler, filigranı kaldırır ve kredin azaldığında ek kredi almanı sağlar."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada video nuevo usa 1 crédito. Plus añade créditos cada semana o cada año, quita la marca de agua y te permite recargar cuando te quedes corto."
+          }
+        }
+      }
+    },
+    "Your credits": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kredilerin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus créditos"
+          }
+        }
+      }
+    },
+    "Balance: %lld. One credit turns one video into a set of captioned clips. Plans are shown after you've seen your clips, and in Settings any time.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bakiye: %lld. Bir kredi, bir videoyu altyazılı bir klip setine çevirir. Planlar kliplerini gördükten sonra ve her zaman Ayarlar'da gösterilir."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saldo: %lld. Un crédito convierte un video en un conjunto de clips subtitulados. Los planes se muestran después de ver tus clips, y siempre en Ajustes."
+          }
+        }
+      }
+    },
+    "Upload a video": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video yükle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subir un video"
+          }
+        }
+      }
+    },
+    "Upload the video file instead": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bunun yerine video dosyasını yükle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sube el archivo de video en su lugar"
+          }
+        }
+      }
+    },
+    "We couldn't start a job from that link. Download the video and upload the file instead.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu bağlantıdan iş başlatamadık. Videoyu indirip dosyayı yükle."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No pudimos iniciar un trabajo con ese enlace. Descarga el video y sube el archivo."
+          }
+        }
+      }
+    },
+    "Pick a video": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video seç"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir un video"
+          }
+        }
+      }
+    },
+    "Replace video": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videoyu değiştir"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar video"
+          }
+        }
+      }
+    },
+    "Preparing…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazırlanıyor…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparando…"
+          }
+        }
+      }
+    },
+    "Uploading…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yükleniyor…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subiendo…"
+          }
+        }
+      }
+    },
+    "Start render · 1 credit": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlat · 1 kredi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar · 1 crédito"
+          }
+        }
+      }
+    },
+    "Links can fail on our side. Uploading the video file always works: tap + in Studio, then Upload your video.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantılar bizim tarafımızda başarısız olabilir. Video dosyasını yüklemek her zaman çalışır: Stüdyo'da + düğmesine, sonra Videonu yükle'ye dokun."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los enlaces pueden fallar por nuestra parte. Subir el archivo siempre funciona: toca + en Estudio y luego Sube tu video."
+          }
+        }
+      }
+    },
+    "Upload a video of someone talking to the camera: 1 to 5 minutes works best. We find the moments worth posting and hand you back vertical clips with captions burned in and a thumbnail. A video under 25 seconds becomes one captioned clip.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kameraya konuşan birinin videosunu yükle: en iyisi 1 ila 5 dakika. Paylaşmaya değer anları bulur, altyazıları gömülü ve kapak görselli dikey klipler olarak geri veririz. 25 saniyeden kısa bir video tek bir altyazılı klip olur."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sube un video de alguien hablando a la cámara: lo mejor es de 1 a 5 minutos. Encontramos los momentos que vale la pena publicar y te devolvemos clips verticales con subtítulos y miniatura. Un video de menos de 25 segundos se convierte en un solo clip subtitulado."
+          }
+        }
+      }
     }
   }
 }

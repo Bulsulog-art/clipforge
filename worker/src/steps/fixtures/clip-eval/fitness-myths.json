@@ -1,0 +1,55 @@
+{
+  "name": "fitness-myths",
+  "niche": "fitness",
+  "punctuated": true,
+  "note": "Synthetic coaching talk written for this eval. Gold spans hand-labelled.",
+  "sentences": [
+    "Alright guys, so, um, let's get started.",
+    "I've got my coffee, you've got your water, hopefully.",
+    "So today is a bit of a myth-busting session.",
+    "You do not need to do cardio on an empty stomach to burn more fat.",
+    "I know, every gym bro you have ever met swears by it.",
+    "But when researchers compared fasted and fed cardio over weeks, the fat loss came out about the same.",
+    "What actually matters is the total energy you take in and burn across the whole week.",
+    "So if training fasted makes you feel sick or weak, eat something and train harder instead.",
+    "The better workout will do more for you than the empty stomach ever could.",
+    "And that brings me to the next thing, which is related.",
+    "Like I said earlier, he had a totally different approach to this.",
+    "They ended up switching it around after the first month anyway.",
+    "Here is the biggest mistake I see beginners make in their first year.",
+    "They change their program every two weeks because they saw something new online.",
+    "Your muscles need the same stimulus, done a little heavier, week after week, to grow.",
+    "If you switch every two weeks, you never get past the learning phase of any exercise.",
+    "Pick one solid program and run it for at least twelve weeks before you judge it.",
+    "Write your numbers down every session, and try to beat one of them each time.",
+    "That boring consistency is the whole secret, and it is why it is so rare.",
+    "Okay, um, so, quick water break.",
+    "Yeah, so where was I.",
+    "Can you really not out-train a bad diet?",
+    "Let's do the math.",
+    "An hour of hard running burns maybe six hundred calories for most people.",
+    "One large takeaway pizza can be well over two thousand.",
+    "So one meal can undo three days of training before you have even noticed.",
+    "Even a few drinks on a Friday night can cancel out a whole morning of hard work.",
+    "That's why your kitchen matters at least as much as the gym.",
+    "Anyway, that's the main stuff I wanted to cover today.",
+    "Drop your questions below and I will answer them next week."
+  ],
+  "gold": [
+    {
+      "first": 3,
+      "last": 8,
+      "note": "Fasted cardio myth with the payoff"
+    },
+    {
+      "first": 12,
+      "last": 18,
+      "note": "Biggest beginner mistake: program hopping"
+    },
+    {
+      "first": 21,
+      "last": 27,
+      "note": "You can't out-train a bad diet, with numbers"
+    }
+  ]
+}

@@ -194,6 +194,7 @@ These are the next levers. The writer brief is fine; the reviewers no longer cos
 | DentVideo reviewers: clinical accuracy, compliance, narrator, strategist, hook editor | claude-sonnet-5-5 | high |
 | Eval judge (fixed, never the candidate) | claude-opus-5-5 | medium |
 | ClipForge: moment scoring, caption translation, trend snapshots, prompt-to-video plan | claude-haiku-5-5 | medium |
+| ClipForge: moment selection (2026-12-01, `steps/select-moments.ts`, own spend guard, docs/CLIP_QUALITY.md) | claude-sonnet-5-5 | medium |
 | Narration (TTS), transcription fallback | OpenAI at the time; ElevenLabs since 2026-12-01 (see "No OpenAI") | |
 
 - **How:** one adapter gives the Claude Messages API the chat-completions shape every caller already used, so the spend meters, the voice-down breaker and the tests stay as they were. System turns become the cached system prompt; JSON replies are cut out of any code fence; a refusal, a reply cut off at the token limit or a full context throws a clear error, so the existing retry and repair rounds run instead of parsing half an answer.

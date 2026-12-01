@@ -12,12 +12,17 @@ struct NewProjectSheet: View {
     @State private var bgMusic: Bool = true
     @State private var bgMusicMood: String = "auto"
     @State private var thumbnailStyle: String = "mrbeast"
+    @StateObject private var gate = FirstValueGate.shared
+    @StateObject private var rc = RevenueCatService.shared
     let seed: NewProjectSeed?
     let onCreated: () -> Void
+    /// Opens the upload sheet instead (for a link our servers cannot fetch).
+    let onUploadInstead: (() -> Void)?
 
-    init(seed: NewProjectSeed? = nil, onCreated: @escaping () -> Void) {
+    init(seed: NewProjectSeed? = nil, onUploadInstead: (() -> Void)? = nil, onCreated: @escaping () -> Void) {
         self.seed = seed
         self.onCreated = onCreated
+        self.onUploadInstead = onUploadInstead
         _niche = State(initialValue: seed?.niche ?? "motivation")
         // Restore the user's last thumbnail choice so repeat creators don't
         // have to re-pick every time. Default to "mrbeast" on first run.
@@ -56,12 +61,16 @@ struct NewProjectSheet: View {
                         Text("\(credits.balance) credits")
                             .foregroundStyle(.textSecondary)
                     }
-                    Button {
-                        showPaywall = true
-                    } label: {
-                        Label("Buy more credits", systemImage: "plus.circle.fill")
+                    // Not before the first clips (FirstValueGate): a price list
+                    // in front of an unused free credit sold nothing.
+                    if gate.mayOfferPlans(hasPaid: rc.hasAnyPaid, balance: credits.balance) {
+                        Button {
+                            showPaywall = true
+                        } label: {
+                            Label("Buy more credits", systemImage: "plus.circle.fill")
+                        }
+                        .tint(.brand)
                     }
-                    .tint(.brand)
                 }
 
                 if let hook = seed?.hook {
@@ -111,6 +120,7 @@ struct NewProjectSheet: View {
                         Label("YouTube blocks downloads from our servers, so YouTube links can't be imported. Download the video and upload the file instead.", systemImage: "exclamationmark.triangle.fill")
                             .font(.caption2)
                             .foregroundStyle(.orange)
+                        uploadInsteadButton
                     } else if !url.isEmpty && !SourceURL.isValid(url) {
                         Label("Paste a TikTok link", systemImage: "exclamationmark.triangle.fill")
                             .font(.caption2)
@@ -183,7 +193,10 @@ struct NewProjectSheet: View {
                 }
 
                 if let error {
-                    Section { Text(error).foregroundStyle(.red).font(.callout) }
+                    Section {
+                        Text(error).foregroundStyle(.red).font(.callout)
+                        uploadInsteadButton
+                    }
                 }
 
                 Section {
@@ -208,6 +221,19 @@ struct NewProjectSheet: View {
                 CreditsPaywallView()
             }
             .task { await credits.refresh() }
+        }
+    }
+
+    @ViewBuilder
+    private var uploadInsteadButton: some View {
+        if let onUploadInstead {
+            Button {
+                dismiss()
+                onUploadInstead()
+            } label: {
+                Label("Upload the video file instead", systemImage: "square.and.arrow.up")
+            }
+            .tint(.brand)
         }
     }
 
@@ -246,6 +272,9 @@ struct NewProjectSheet: View {
             dismiss()
         } catch ClipForgeAPI.Error.quotaExceeded {
             showPaywall = true
+        } catch ClipForgeAPI.Error.network {
+            // Not the server's words: say what to do rather than "error 1".
+            error = String(localized: "We couldn't start a job from that link. Download the video and upload the file instead.")
         } catch let e {
             error = e.localizedDescription
         }

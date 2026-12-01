@@ -1,0 +1,50 @@
+{
+  "name": "tech-interview-unpunctuated",
+  "niche": "tech",
+  "punctuated": false,
+  "note": "Synthetic interview written for this eval, delivered WITHOUT punctuation the way OpenAI whisper-1 word timestamps arrive; sentences are separated by pauses. Gold spans hand-labelled.",
+  "sentences": [
+    "yeah thanks for having me it's great to be here",
+    "so um where do you want to start",
+    "I guess we can start with what we're building right now",
+    "most AI demos break the moment a real customer touches them",
+    "the demo works because the person giving it knows exactly what to type",
+    "a customer types something messy half a sentence with a typo and a screenshot",
+    "so we stopped judging our product on demos and started judging it on the worst ten percent of real requests",
+    "every week we pull the requests that went worst and fix those first",
+    "that one habit did more for quality than any model upgrade we ever made",
+    "and then on top of that there's the infrastructure side of it",
+    "which is honestly a whole other conversation",
+    "he was the one who pushed for that originally",
+    "here is something nobody tells you about running models in production",
+    "the model is usually the cheapest part of the bill",
+    "the expensive part is everything around it the retries the logging the people reviewing outputs",
+    "when we measured it the model was under a third of our cost per request",
+    "so if you only optimise the model you are optimising the smallest line on the invoice",
+    "um yeah so that's kind of where we are",
+    "what would you tell someone starting today",
+    "build the evaluation before you build the feature",
+    "if you cannot measure whether a change made things better you are just guessing with extra steps",
+    "write down twenty real examples and what a good answer looks like for each",
+    "then every change you make gets checked against those twenty before it ships",
+    "it sounds slow but it is the fastest way I know to stop going in circles",
+    "cool well thanks again for having me"
+  ],
+  "gold": [
+    {
+      "first": 3,
+      "last": 8,
+      "note": "Demos break; judge on worst 10%"
+    },
+    {
+      "first": 12,
+      "last": 16,
+      "note": "Model is the cheapest part of the bill"
+    },
+    {
+      "first": 18,
+      "last": 23,
+      "note": "Build the eval before the feature"
+    }
+  ]
+}

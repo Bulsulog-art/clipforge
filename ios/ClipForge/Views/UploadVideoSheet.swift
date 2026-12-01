@@ -1,9 +1,16 @@
 import SwiftUI
 import PhotosUI
 import AVFoundation
+import UniformTypeIdentifiers
 
-/// Pick a video from the photo library and kick off a background upload.
-/// Uses UploadService so backgrounding the app doesn't kill the transfer.
+/// Pick a video from the photo library, shrink it on the phone if it is over
+/// the server's upload limit, and upload it straight to storage.
+///
+/// Measured 2026-12-01 (docs/CLIPFORGE_MONETIZATION.md): no real phone video
+/// had ever been uploaded, because the storage refuses files over 50 MB and a
+/// minute of iPhone video is 50 to 150 MB. VideoCompressor fixes that for a
+/// typical 2 to 10 minute video; the limit itself comes from the server
+/// (UploadService.limits), so raising it later needs no app release.
 @MainActor
 struct UploadVideoSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -13,27 +20,30 @@ struct UploadVideoSheet: View {
     @State private var pickerItem: PhotosPickerItem?
     @State private var stagedURL: URL?
     @State private var stagedDurationSec: Double?
-    @State private var stagedSizeMB: Double?
+    @State private var stagedBytes: Int64?
     @State private var niche = "motivation"
     @State private var thumbnailStyle: String =
         UserDefaults.standard.string(forKey: "clipforge.thumbnailStyle") ?? "mrbeast"
-    @State private var preparing = false
+    @State private var loadingPick = false
+    @State private var compressing = false
+    @State private var compressProgress: Double = 0
+    @State private var compressTask: Task<URL?, Never>?
     @State private var showPaywall = false
     @State private var error: String?
 
     private let niches = ["motivation", "business", "finance", "health", "tech",
-                          "education", "comedy", "fitness", "spirituality"]
+                         "education", "comedy", "fitness", "spirituality"]
     let onSubmitted: () -> Void
 
-    /// Free tier source cap (worker also enforces this, but we surface it early)
-    private var maxSeconds: Double { credits.hasPlus ? 5400 : 300 }
-    /// The server's storage refuses files over 50 MB on every plan
-    /// (web/src/lib/upload-guard.ts). Saying "500 MB" or "4 GB" here let people
-    /// wait for an upload that could never land.
-    private let maxMB: Double = 50
-    /// The worker cuts clips of 25 s or more; a shorter source can never
-    /// produce one (worker/src/source-limits.ts).
-    private let minSeconds: Double = 30
+    private var limits: UploadService.Limits { uploader.limits }
+    /// Free accounts: the first 5 minutes of a longer video are clipped.
+    /// Plus: up to 90 minutes (the worker's cap).
+    private var maxSeconds: Double { credits.hasPlus ? 5400 : limits.freeSourceSeconds }
+
+    private var decision: VideoCompressor.Decision? {
+        guard let d = stagedDurationSec, let b = stagedBytes else { return nil }
+        return VideoCompressor.decide(durationSec: d, sizeBytes: b, maxBytes: limits.maxBytes, maxSeconds: maxSeconds)
+    }
 
     var body: some View {
         NavigationStack {
@@ -52,11 +62,18 @@ struct UploadVideoSheet: View {
                         matching: .videos,
                         photoLibrary: .shared()
                     ) {
-                        Label(stagedURL == nil ? "Pick a video" : "Replace video",
+                        Label(stagedURL == nil ? String(localized: "Pick a video") : String(localized: "Replace video"),
                               systemImage: "video.fill")
                     }
+                    .disabled(busy)
                     .onChange(of: pickerItem) { _, newItem in
                         if let newItem { Task { await stage(item: newItem) } }
+                    }
+                    if loadingPick {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("Loading the video…").font(.caption).foregroundStyle(.textSecondary)
+                        }
                     }
                     if let stagedURL {
                         stagedDetails(stagedURL: stagedURL)
@@ -64,9 +81,7 @@ struct UploadVideoSheet: View {
                 } header: {
                     Text("Video")
                 } footer: {
-                    Text(credits.hasPlus
-                         ? "30 seconds to 90 minutes, up to 50 MB per file."
-                         : "30 seconds to 5 minutes, up to 50 MB per file.")
+                    Text("Works best: one person talking to the camera, 1 to 5 minutes. Big files are made smaller on your phone before upload.")
                         .font(.caption2)
                 }
 
@@ -76,12 +91,24 @@ struct UploadVideoSheet: View {
                     }
                 }
 
-                if uploader.inFlight {
+                if compressing {
+                    Section("Preparing") {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ProgressView(value: compressProgress).tint(.brand)
+                            Text("Making the video smaller so it uploads fast: \(Int(compressProgress * 100))%. Keep the app open.")
+                                .font(.caption2)
+                                .foregroundStyle(.textSecondary)
+                        }
+                    }
+                }
+
+                if uploader.inFlight || uploader.finalizing {
                     Section("Uploading") {
                         VStack(alignment: .leading, spacing: 6) {
-                            ProgressView(value: uploader.progress)
-                                .tint(.brand)
-                            Text("\(Int(uploader.progress * 100))% — keeps going if you background the app.")
+                            ProgressView(value: uploader.progress).tint(.brand)
+                            Text(uploader.finalizing
+                                 ? String(localized: "Checking the upload…")
+                                 : String(localized: "\(Int(uploader.progress * 100))%. Keeps going if you leave the app."))
                                 .font(.caption2)
                                 .foregroundStyle(.textSecondary)
                         }
@@ -109,7 +136,7 @@ struct UploadVideoSheet: View {
                         Task { await submit() }
                     } label: {
                         HStack {
-                            if preparing || uploader.inFlight { ProgressView() }
+                            if busy { ProgressView() }
                             Text(submitLabel).fontWeight(.semibold)
                         }
                         .frame(maxWidth: .infinity)
@@ -120,15 +147,23 @@ struct UploadVideoSheet: View {
             }
             .navigationTitle("Upload video")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        compressTask?.cancel()
+                        dismiss()
+                    }
+                }
             }
             .sheet(isPresented: $showPaywall) { CreditsPaywallView() }
-            .task { await credits.refresh() }
+            .task {
+                await credits.refresh()
+                await uploader.refreshLimits()
+            }
+            .onDisappear { compressTask?.cancel() }
             .onChange(of: uploader.lastJobId) { _, newId in
                 if let id = newId, !id.isEmpty {
-                    // Light up the Live Activity now that the server has
-                    // accepted the upload and minted a jobId — JobProgressService
-                    // will push status updates from there.
+                    // The server has the file and minted a job id: light up the
+                    // Live Activity; JobProgressService pushes updates from here.
                     RenderActivityKit.start(
                         jobId: id,
                         title: "\(niche.capitalized) clip set",
@@ -144,100 +179,95 @@ struct UploadVideoSheet: View {
         }
     }
 
+    private var busy: Bool { loadingPick || compressing || uploader.inFlight || uploader.finalizing }
+
     @ViewBuilder
     private func stagedDetails(stagedURL: URL) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(stagedURL.lastPathComponent)
-                .font(.callout)
-                .lineLimit(1)
             HStack(spacing: 8) {
                 if let s = stagedDurationSec {
-                    let okDuration = durationOK(s)
                     Label(formatDuration(s), systemImage: "clock")
-                        .foregroundStyle(okDuration ? Color.textSecondary : Color.orange)
+                        .foregroundStyle(stagedProblem == nil ? Color.textSecondary : Color.orange)
                 }
-                if let mb = stagedSizeMB {
-                    let okSize = sizeOK(mb)
-                    Label(String(format: "%.1f MB", mb), systemImage: "doc.fill")
-                        .foregroundStyle(okSize ? Color.textSecondary : Color.orange)
+                if let b = stagedBytes {
+                    Label(String(format: "%.1f MB", Double(b) / 1_048_576), systemImage: "doc.fill")
+                        .foregroundStyle(Color.textSecondary)
                 }
             }
             .font(.caption2)
             if let problem = stagedProblem {
-                Text(problem)
-                    .font(.caption2)
-                    .foregroundStyle(.orange)
+                Text(problem).font(.caption2).foregroundStyle(.orange)
+            } else if let note = stagedNote {
+                Text(note).font(.caption2).foregroundStyle(.textSecondary)
             }
         }
     }
 
     /// Why the staged file cannot be sent, in words, or nil when it can.
-    /// The button used to go grey with only an orange number as the hint.
     private var stagedProblem: String? {
-        if let s = stagedDurationSec, s < minSeconds {
-            return "This video is under 30 seconds. Pick a longer one: clips are 25 seconds or more."
+        if stagedURL != nil, stagedDurationSec == nil {
+            return String(localized: "We could not read this video's length. Pick another one.")
         }
-        if let s = stagedDurationSec, s > maxSeconds {
-            return credits.hasPlus
-                ? "This video is over 90 minutes. Trim it and try again."
-                : "Free accounts can use videos up to 5 minutes. Trim it, or upgrade to Plus for longer ones."
+        if let s = stagedDurationSec, s < limits.minSourceSeconds {
+            return String(localized: "This video is under 5 seconds. Pick a longer one.")
         }
-        if let mb = stagedSizeMB, mb > maxMB {
-            return "This file is over 50 MB. Trim it, or export it at a lower resolution, and try again."
+        if credits.hasPlus, let s = stagedDurationSec, s > maxSeconds {
+            return String(localized: "This video is over 90 minutes. Trim it and try again.")
+        }
+        if case .tooLong(let minutes)? = decision {
+            return String(localized: "Even made smaller, this video is too long for the current \(limits.maxMB) MB upload limit. Trim it to under \(minutes) minutes and try again.")
         }
         return nil
     }
 
+    /// What will happen to an acceptable file, so nothing is a surprise.
+    private var stagedNote: String? {
+        guard case .compress(let plan)? = decision else { return nil }
+        if plan.trimToSec != nil {
+            return String(localized: "Free accounts use the first 5 minutes of a video. We'll make that part smaller on your phone, then upload it.")
+        }
+        return String(localized: "Over \(limits.maxMB) MB: we'll make it smaller on your phone first. This takes about as long as the video plays, often less.")
+    }
+
     private var submitLabel: String {
-        if uploader.inFlight { return "Uploading…" }
-        if preparing { return "Preparing…" }
-        if credits.balance < 1 { return "Get credits — Plus" }
-        return "Start render · 1 credit"
+        if compressing { return String(localized: "Preparing…") }
+        if uploader.inFlight || uploader.finalizing { return String(localized: "Uploading…") }
+        if loadingPick { return String(localized: "Loading…") }
+        if credits.balance < 1 { return String(localized: "Get credits — Plus") }
+        return String(localized: "Start render · 1 credit")
     }
 
     private var canSubmit: Bool {
-        stagedURL != nil
-            && !preparing
-            && !uploader.inFlight
-            && stagedDurationOk
-            && stagedSizeOk
+        stagedURL != nil && !busy && stagedDurationSec != nil && stagedProblem == nil
     }
 
-    private var stagedDurationOk: Bool {
-        guard let s = stagedDurationSec else { return false }
-        return durationOK(s)
-    }
-    private var stagedSizeOk: Bool {
-        guard let m = stagedSizeMB else { return false }
-        return sizeOK(m)
-    }
-    private func durationOK(_ s: Double) -> Bool { s >= minSeconds && s <= maxSeconds }
-    private func sizeOK(_ mb: Double) -> Bool { mb <= maxMB }
     private func formatDuration(_ s: Double) -> String {
         let m = Int(s) / 60, sec = Int(s) % 60
         return String(format: "%d:%02d", m, sec)
     }
 
     private func stage(item: PhotosPickerItem) async {
-        preparing = true; error = nil
-        defer { preparing = false }
+        loadingPick = true; error = nil
+        defer { loadingPick = false }
+        stagedURL = nil; stagedDurationSec = nil; stagedBytes = nil
         do {
-            guard let data = try await item.loadTransferable(type: Data.self) else {
-                throw NSError(domain: "Upload", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not read video"])
+            // A file, not Data: loading a 1 GB video into memory got the app
+            // killed before it could even show the size.
+            guard let movie = try await item.loadTransferable(type: PickedMovie.self) else {
+                throw NSError(domain: "Upload", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "Could not read video")])
             }
-            // Persist to tmp so background URLSession can stream from disk.
-            let ext = (item.supportedContentTypes.first?.preferredFilenameExtension ?? "mp4")
-            let dir = FileManager.default.temporaryDirectory
-                .appendingPathComponent("clipforge-staged-\(UUID().uuidString)", isDirectory: true)
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let dest = dir.appendingPathComponent("source.\(ext)")
-            try data.write(to: dest)
-            stagedURL = dest
-            stagedSizeMB = Double(data.count) / (1024 * 1024)
-            // Probe duration via AVAsset
-            let asset = AVURLAsset(url: dest)
-            let dur = try? await asset.load(.duration)
-            stagedDurationSec = dur.map { CMTimeGetSeconds($0) }
+            stagedURL = movie.url
+            let size = (try? FileManager.default.attributesOfItem(atPath: movie.url.path)[.size] as? NSNumber)?.int64Value
+            stagedBytes = size
+            let asset = AVURLAsset(url: movie.url)
+            if let dur = try? await asset.load(.duration) {
+                let s = CMTimeGetSeconds(dur)
+                stagedDurationSec = s.isFinite && s > 0 ? s : nil
+            }
+            AnalyticsService.shared.track("upload_picked", props: [
+                "seconds": Int(stagedDurationSec ?? 0),
+                "mb": Int((size ?? 0) / 1_048_576),
+            ])
         } catch {
             self.error = error.localizedDescription
             Telemetry.capture(error, context: ["op": "stage_upload"])
@@ -245,24 +275,86 @@ struct UploadVideoSheet: View {
     }
 
     private func submit() async {
-        guard let url = stagedURL else { return }
+        guard let source = stagedURL, let decision else { return }
         if credits.balance < 1 { showPaywall = true; return }
+        error = nil
         await Haptics.impact(.medium)
+
+        var fileToSend = source
+        if case .compress(let plan) = decision {
+            compressing = true
+            compressProgress = 0
+            let task = Task<URL?, Never> {
+                do {
+                    return try await VideoCompressor.compress(source: source, plan: plan) { p in
+                        Task { @MainActor in compressProgress = p }
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.error = error.localizedDescription
+                        Telemetry.capture(error, context: ["op": "compress_upload"])
+                        AnalyticsService.shared.track("upload_failed", props: ["reason": "compress", "step": "compress"])
+                    }
+                    return nil
+                }
+            }
+            compressTask = task
+            let result = await task.value
+            compressTask = nil
+            compressing = false
+            guard let compressed = result else { return }
+            let bytes = (try? FileManager.default.attributesOfItem(atPath: compressed.path)[.size] as? NSNumber)?.int64Value ?? 0
+            if bytes > limits.maxBytes {
+                // Planned with headroom, so rare; say it plainly rather than fail at the server.
+                try? FileManager.default.removeItem(at: compressed)
+                error = String(localized: "This video is still over \(limits.maxMB) MB after making it smaller. Trim it and try again.")
+                return
+            }
+            fileToSend = compressed
+        }
+
         do {
-            try await uploader.upload(fileURL: url, niche: niche, thumbnailStyle: thumbnailStyle)
+            try await uploader.upload(fileURL: fileToSend, niche: niche, thumbnailStyle: thumbnailStyle,
+                                      title: stagedTitle)
             DailyPickService.rememberNiche(niche)
-            // The upload has only been handed to iOS here. "job_created" is
-            // sent by UploadService once the server returns a job id; sending
-            // it here too counted 17 people as activated whose upload never
-            // became a job (docs/CLIPFORGE_MONETIZATION.md).
+            // Only handed to iOS here; "job_created" is sent by UploadService
+            // once the server returns a job id.
             AnalyticsService.shared.track("upload_started", props: [
                 "kind": "upload",
                 "niche": niche,
                 "thumbnailStyle": thumbnailStyle,
+                "compressed": fileToSend != source,
             ])
         } catch {
             self.error = error.localizedDescription
             await Haptics.notify(.error)
+        }
+    }
+
+    private var stagedTitle: String {
+        let f = DateFormatter()
+        f.dateStyle = .medium
+        f.timeStyle = .short
+        return String(localized: "Video \(f.string(from: Date()))")
+    }
+}
+
+/// A picked video as a file on disk (copied out of the picker's temporary
+/// location into a folder of our own, which UploadService may delete later).
+struct PickedMovie: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(contentType: .movie) { movie in
+            SentTransferredFile(movie.url)
+        } importing: { received in
+            let dir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("clipforge-staged-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let ext = received.file.pathExtension.isEmpty ? "mov" : received.file.pathExtension.lowercased()
+            let dest = dir.appendingPathComponent("source.\(ext)")
+            try FileManager.default.copyItem(at: received.file, to: dest)
+            return Self(url: dest)
         }
     }
 }
