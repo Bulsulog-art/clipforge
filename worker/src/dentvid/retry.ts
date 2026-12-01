@@ -8,7 +8,7 @@ import { UnrecoverableError } from "bullmq";
  * first-week watchdog — the web app keeps the same numbers in
  * web/src/lib/dentvid/week-job.ts).
  *
- *   transient   rate limits (429), 5xx from OpenAI / Pexels / storage,
+ *   transient   rate limits (429), 5xx from Anthropic / ElevenLabs / Pexels / storage,
  *               network resets and timeouts, a render that timed out,
  *               "zero usable videos" when the failures were technical
  *               → retried: 2, 4, 8 minutes later (4 attempts in all)
@@ -83,7 +83,7 @@ export function providerRefused(e: unknown): boolean {
   )
     return true;
   const msg = `${(e as Error)?.message ?? ""}`;
-  return /\binsufficient[_ ]quota\b|exceeded your current quota|billing[_ ]hard[_ ]limit|\bincorrect api key\b|\binvalid[_ ]api[_ ]key\b|credit balance is too low|invalid x-api-key/i.test(msg);
+  return /\binsufficient[_ ]quota\b|exceeded your current quota|billing[_ ]hard[_ ]limit|\bincorrect api key\b|\binvalid[_ ]api[_ ]key\b|credit balance is too low|invalid x-api-key|\bquota_exceeded\b|ELEVENLABS_API_KEY is not set/i.test(msg);
 }
 
 export function classifyFailure(e: unknown): FailureKind {

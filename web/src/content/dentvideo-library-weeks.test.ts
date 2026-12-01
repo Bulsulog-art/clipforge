@@ -6,16 +6,22 @@ import { weekLabelDate } from "@/lib/dentvid/app-ui";
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 const en = LIBRARY_WEEKS_TEXT.en;
+/** Every string of a language, a count text by form ("approveReady.other"). */
+const flat = (t: object): [string, string][] =>
+  Object.entries(t).flatMap(([k, v]) => (typeof v === "string" ? [[k, v] as [string, string]] : Object.entries(v as object).map(([f, s]) => [`${k}.${f}`, s as string] as [string, string])));
+const enFlat = new Map(flat(en));
 
 describe("library weeks copy in all eight languages", () => {
   for (const lang of LOCALES) {
     it(`${lang}: same keys and placeholders as English, nothing empty, really translated`, () => {
       const mine = LIBRARY_WEEKS_TEXT[lang];
       expect(Object.keys(mine)).toEqual(Object.keys(en));
-      for (const [k, v] of Object.entries(mine) as [keyof typeof en, string][]) {
+      for (const [k, v] of flat(mine)) {
+        // Polish has "few" forms English does not: they follow English "other".
+        const base = enFlat.get(k) ?? enFlat.get(k.replace(/\.(few|many)$/, ".other")) ?? "";
         expect(v.trim(), `${lang}.${k}`).not.toBe("");
-        expect(placeholders(v), `${lang}.${k}`).toEqual(placeholders(en[k]));
-        if (lang !== "en") expect(v, `${lang}.${k}`).not.toBe(en[k]);
+        expect(placeholders(v), `${lang}.${k}`).toEqual(placeholders(base));
+        if (lang !== "en") expect(v, `${lang}.${k}`).not.toBe(base);
       }
     });
   }
@@ -37,7 +43,7 @@ describe("library weeks copy in all eight languages", () => {
 
   it("plain and calm: no dashes as punctuation, no exclamation marks, no promises", () => {
     const banned = [/[—–]/, /[!！]/, /guarant|garanti|保証|ضمان/i, /free|kostenlos|gratis|ücretsiz|gratuit|darmow|無料|مجان/i];
-    for (const lang of LOCALES) for (const [k, v] of Object.entries(LIBRARY_WEEKS_TEXT[lang])) for (const b of banned) expect(v, `${lang}.${k}`).not.toMatch(b);
+    for (const lang of LOCALES) for (const [k, v] of flat(LIBRARY_WEEKS_TEXT[lang])) for (const b of banned) expect(v, `${lang}.${k}`).not.toMatch(b);
   });
 
   it("unknown languages fall back to English", () => {

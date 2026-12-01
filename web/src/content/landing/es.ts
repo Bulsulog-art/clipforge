@@ -208,7 +208,7 @@ export const es: LandingContent = {
     contact: "Tus preguntas las responde una persona en",
     data: [
       { title: "No hacen falta datos de pacientes", text: "DentVideo nunca pide información de pacientes, así que tu cuenta no contiene datos de salud de pacientes. Con Practice, te pedimos que no aparezcan pacientes en tus grabaciones." },
-      { title: "Un contrato de encargo de tratamiento para cada clínica", text: "Nuestro DPA (art. 28 RGPD) se aplica al aceptar los Términos, sin firma, y enumera todos los subencargados, incluido OpenAI para guiones y voz. Si lo necesitas firmado, te lo enviamos." },
+      { title: "Un contrato de encargo de tratamiento para cada clínica", text: "Nuestro DPA (art. 28 RGPD) se aplica al aceptar los Términos, sin firma, y enumera todos los subencargados, incluidos Anthropic para los guiones y ElevenLabs para la voz. Si lo necesitas firmado, te lo enviamos." },
       { title: "Hecho con IA, y lo decimos", text: "Los guiones los escribe un software y la voz es sintética; no hay personas sintéticas. Si tu plataforma o tus normas piden una etiqueta de IA, añádela al publicar." },
     ],
     dpaLink: "Leer el contrato de encargo de tratamiento",

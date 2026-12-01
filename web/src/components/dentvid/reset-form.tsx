@@ -8,7 +8,7 @@ import { authText } from "@/content/dentvideo-auth";
 import { DvIcon } from "./mark";
 import { FieldError, ValidatingForm } from "./validating-form";
 import { passwordTooLong, resetSaveOutcome } from "@/lib/dentvid/password";
-import { dirOf, type Locale } from "@/content/dentvideo";
+import { dirOf, type Locale } from "@/content/dentvideo-locales";
 
 type Phase = "checking" | "ready" | "invalid" | "saving" | "saved";
 

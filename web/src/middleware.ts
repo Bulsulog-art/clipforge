@@ -136,5 +136,8 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.well-known|api/health).*)"],
+  // api/jobs/upload is left out on purpose: Next.js gives a route behind
+  // middleware only the first 10 MB of the request body, which broke every
+  // real video upload. That route runs its own rate limit and Origin check.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.well-known|api/health|api/jobs/upload).*)"],
 };

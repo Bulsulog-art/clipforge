@@ -146,12 +146,12 @@ export function projectedLate(batch: BatchEntry[], minutesPerWeek: number, now: 
   return late;
 }
 
-/** Minutes one week takes end to end on the production box (render + OpenAI wait), for projectedLate. DENTVID_WEEK_MINUTES overrides. */
+/** Minutes one week takes end to end on the production box (render + AI provider wait), for projectedLate. DENTVID_WEEK_MINUTES overrides. */
 export function weekMinutes(env: Record<string, string | undefined> = process.env): number {
   const n = Number(env.DENTVID_WEEK_MINUTES);
   return Number.isFinite(n) && n > 0 ? n : WEEK_MINUTES_DEFAULT;
 }
-/** Measured: docs/CAPACITY.md (5 renders on 2 cores + OpenAI time). */
+/** Measured: docs/CAPACITY.md (5 renders on 2 cores + AI provider time). */
 export const WEEK_MINUTES_DEFAULT = 12;
 
 /** Rows per request: PostgREST caps a response (Liman: 1000 rows), so lists are read page by page. */

@@ -176,7 +176,8 @@ struct CreditsPaywallView: View {
 
     private func packCard(_ pack: CreditPack) -> some View {
         let pkg = rc.package(productId: pack.id)
-        let displayPrice = pkg?.storeProduct.localizedPriceString ?? pack.price
+        // StoreKit only: no hard-coded price is shown while the store has not answered.
+        let displayPrice = pkg?.storeProduct.localizedPriceString ?? "—"
         let pricePerCredit = pkg.map { p in
             (p.storeProduct.price as NSDecimalNumber).doubleValue / Double(pack.credits)
         }

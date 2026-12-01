@@ -19,12 +19,19 @@
  *
  * WHY THESE NUMBERS
  *
- * One generated video costs us roughly $0.02 at the margin:
- *   GPT-4o-mini scene plan + hook   ~$0.005
- *   TTS narration (when used)       ~$0.010
+ * One generated video costs us roughly $0.02 at the margin (numbers from
+ * when narration ran on OpenAI):
+ *   Claude Haiku scene plan + hook  ~$0.005
+ *   TTS narration (when used)       ~$0.010  (OpenAI, until 2026-12-01)
  *   Whisper transcription            $0      (runs locally, see whisper-service)
  *   Remotion render                 ~$0.002  (our own CPU, amortised)
  *   Storage + egress                ~$0.002
+ *
+ * NOTE 2026-12-01: narration moved to ElevenLabs (no OpenAI spend). At about
+ * $0.30 per 1000 characters (DENTVID_ELEVEN_USD_PER_1K_CHARS; a cheaper plan
+ * is less) a narrated video of ~400 characters costs ~$0.12, not $0.01, so
+ * the yearly margin below holds only while few videos are narrated. To be
+ * re-measured on the ElevenLabs plan actually bought.
  *
  * Every plan therefore stays profitable even if a subscriber burns their
  * entire allowance, which is the case that actually has to hold — plans sized

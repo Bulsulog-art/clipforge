@@ -2,6 +2,7 @@ import React from "react";
 import { Composition } from "remotion";
 import { ClipForgeVideo, videoPropsSchema } from "./Video.js";
 import { totalFrames, dimensions, FPS, type ScenePlan } from "./scene-plan.js";
+import { HookOverlay, hookBand, hookOverlayPropsSchema, HOOK_OVERLAY_ID, HOOK_OVERLAY_SECONDS } from "./HookOverlay.js";
 
 /**
  * Remotion's entry point.
@@ -37,6 +38,7 @@ const PREVIEW_PLAN: ScenePlan = {
 };
 
 export const RemotionRoot: React.FC = () => (
+  <>
   <Composition
     id="ClipForgeVideo"
     component={ClipForgeVideo}
@@ -57,4 +59,20 @@ export const RemotionRoot: React.FC = () => (
       fps: FPS,
     })}
   />
+  {/* ClipForge's on-screen hook, rendered alone with alpha and laid over the clip by ffmpeg (steps/hook-overlay.ts). */}
+  <Composition
+    id={HOOK_OVERLAY_ID}
+    component={HookOverlay}
+    schema={hookOverlayPropsSchema}
+    fps={FPS}
+    durationInFrames={Math.round(HOOK_OVERLAY_SECONDS * FPS)}
+    width={1080}
+    height={1920}
+    defaultProps={{ text: "Nobody tells you this about mornings", emphasis: ["Nobody"], accent: "#FF3366", placement: "top", width: 1080, height: 1920 }}
+    calculateMetadata={({ props }) => {
+      const b = hookBand(props.width, props.height, props.placement);
+      return { width: b.width, height: b.height };
+    }}
+  />
+  </>
 );

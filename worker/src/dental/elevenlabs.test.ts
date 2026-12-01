@@ -3,8 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-// No real audio work and no paid call: OpenAI TTS and ffmpeg are mocked, ElevenLabs gets a fake fetch.
-vi.mock("../steps/tts.js", () => ({ synthesizeSpeech: vi.fn() }));
+// No real audio work and no paid call: ffmpeg is mocked, ElevenLabs gets a fake fetch.
 vi.mock("fluent-ffmpeg", () => {
   const chain = () => {
     const c: Record<string, unknown> = {};
@@ -19,16 +18,16 @@ vi.mock("fluent-ffmpeg", () => {
   return { default: ffmpeg };
 });
 
-const { synthesizeSpeech } = await import("../steps/tts.js");
 const { prepareVoiceover } = await import("../remotion/voiceover.js");
 const el = await import("./elevenlabs.js");
 const { resolveVoice, narratorOf, openaiVoiceFor } = await import("./voice.js");
+const { clipforgeVoiceId } = await import("../steps/tts.js");
 const { guardConfig, MemoryGuardStore, SpendGuard, COST_DEFAULTS } = await import("../dentvid/spend-guard.js");
 
 const SARAH = "Nhs7eitvQWFTQBsf0yiT";
 const MAX = "Gfpl8Yo74Is0W6cPUWWT";
 const ELISE = "EST9Ui6982FZPSi7gCHi";
-const ON = { DENTVID_TTS_PROVIDER: "elevenlabs", ELEVENLABS_API_KEY: "test-key" };
+const ON = { ELEVENLABS_API_KEY: "test-key" };
 
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "eleven-"));
 afterAll(() => fs.rmSync(DIR, { recursive: true, force: true }));
@@ -37,29 +36,19 @@ const audioRes = (bytes = 64) => new Response(new Uint8Array(bytes).fill(7), { s
 const plan = (text = "Bleeding gums when you brush? That is usually your gums asking for a little more care.") =>
   ({ title: "t", aspect: "9:16", theme: "midnight", scenes: [{ kind: "hook", text: "Hi", seconds: 5 }], voiceover: { text, voice: "nova" } }) as never;
 
-beforeEach(() => {
-  vi.mocked(synthesizeSpeech).mockReset();
-  vi.mocked(synthesizeSpeech).mockImplementation(async (a) => {
-    const p = path.join(a.workDir, `${a.label}.mp3`);
-    fs.writeFileSync(p, "openai");
-    return { audioPath: p, bytes: 6 };
-  });
-});
-
 describe("provider selection", () => {
-  it("is OpenAI unless DENTVID_TTS_PROVIDER=elevenlabs", () => {
-    expect(el.ttsProvider({})).toBe("openai");
-    expect(el.ttsProvider({ DENTVID_TTS_PROVIDER: "openai" })).toBe("openai");
-    expect(el.ttsProvider({ DENTVID_TTS_PROVIDER: "something" })).toBe("openai");
-    expect(el.ttsProvider({ DENTVID_TTS_PROVIDER: " ElevenLabs " })).toBe("elevenlabs");
+  it("is always ElevenLabs: resolveVoice gives every language and narrator its ElevenLabs settings", () => {
+    expect(resolveVoice("en", {})).toEqual({ eleven: { voiceId: SARAH, model: "eleven_multilingual_v2" } });
+    // An old DENTVID_TTS_PROVIDER=openai left in Coolify changes nothing.
+    expect(resolveVoice("en", { DENTVID_TTS_PROVIDER: "openai" }, "US", "male").eleven).toEqual({ voiceId: MAX, model: "eleven_multilingual_v2" });
+    expect(resolveVoice("de", ON).eleven.voiceId).toBe("rKiu7lQ4c5P3az3745s3");
   });
 
-  it("resolveVoice adds ElevenLabs settings only when selected, and keeps the OpenAI fallback settings", () => {
-    expect(resolveVoice("en", {})).toEqual({ model: "tts-1-hd" });
-    const v = resolveVoice("en", ON, "US", "male");
-    expect(v.model).toBe("tts-1-hd");
-    expect(v.eleven).toEqual({ voiceId: MAX, model: "eleven_multilingual_v2" });
-    expect(resolveVoice("de", ON).eleven?.voiceId).toBe("rKiu7lQ4c5P3az3745s3");
+  it("maps ClipForge's plan voice labels and personas to a female or male ElevenLabs voice", () => {
+    for (const v of ["nova", "shimmer", "Maya", "iris"]) expect(clipforgeVoiceId(v)).toBe(SARAH);
+    for (const v of ["onyx", "echo", "alloy", "fable", "alex", "theo"]) expect(clipforgeVoiceId(v)).toBe(MAX);
+    expect(clipforgeVoiceId("unknown")).toBe(SARAH);
+    expect(clipforgeVoiceId(undefined)).toBe(SARAH);
   });
 });
 
@@ -163,49 +152,60 @@ describe("synthesizeEleven", () => {
 describe("prepareVoiceover with ElevenLabs", () => {
   const eleven = { voiceId: SARAH, model: "eleven_multilingual_v2" };
 
-  it("narrates with ElevenLabs when it answers, without calling OpenAI", async () => {
+  it("narrates with ElevenLabs in one call when it answers", async () => {
     const dir = fs.mkdtempSync(path.join(DIR, "ok-"));
-    const fallback = vi.fn();
-    const v = await prepareVoiceover(plan(), dir, { eleven, elevenEnv: ON, elevenFetch: (async () => audioRes()) as never, onProviderFallback: fallback });
+    const f = vi.fn(async () => audioRes());
+    const retry = vi.fn();
+    const v = await prepareVoiceover(plan(), dir, { eleven, elevenEnv: ON, elevenFetch: f as never, onRetry: retry });
     expect(v.ttsProvider).toBe("elevenlabs");
     expect(v.voiceModel).toBe("elevenlabs:eleven_multilingual_v2");
     expect(v.ttsChars).toBeGreaterThan(50);
     expect(v.voiceSeconds).toBe(21.5);
-    expect(synthesizeSpeech).not.toHaveBeenCalled();
-    expect(fallback).not.toHaveBeenCalled();
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(retry).not.toHaveBeenCalled();
   });
 
-  it("falls back to OpenAI on an error answer, and says so", async () => {
-    const dir = fs.mkdtempSync(path.join(DIR, "err-"));
-    const fallback = vi.fn();
-    const v = await prepareVoiceover(plan(), dir, {
-      eleven,
-      elevenEnv: ON,
-      elevenFetch: (async () => new Response("server error", { status: 500 })) as never,
-      onProviderFallback: fallback,
-    });
-    expect(fallback).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/500/) }));
-    expect(v.ttsProvider).toBe("openai");
-    expect(v.voiceModel).toBe("tts-1-hd");
-    expect(vi.mocked(synthesizeSpeech).mock.calls[0][0]).toMatchObject({ modelId: "tts-1-hd", voiceId: "nova" });
+  it("tries once more after a failed answer, and uses the second take", async () => {
+    const dir = fs.mkdtempSync(path.join(DIR, "retry-"));
+    const f = vi.fn().mockResolvedValueOnce(new Response("server error", { status: 500 })).mockResolvedValueOnce(audioRes());
+    const retry = vi.fn();
+    const v = await prepareVoiceover(plan(), dir, { eleven, elevenEnv: ON, elevenFetch: f as never, onRetry: retry });
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(retry).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/500/) }), 1);
+    expect(v.ttsProvider).toBe("elevenlabs");
     expect(v.voiceoverPath).toBeTruthy();
   });
 
-  it("falls back to OpenAI when the key is missing (nothing sent to ElevenLabs)", async () => {
-    const dir = fs.mkdtempSync(path.join(DIR, "nokey-"));
-    const f = vi.fn();
-    const fallback = vi.fn();
-    const v = await prepareVoiceover(plan(), dir, { eleven, elevenEnv: { DENTVID_TTS_PROVIDER: "elevenlabs" }, elevenFetch: f as never, onProviderFallback: fallback });
-    expect(f).not.toHaveBeenCalled();
-    expect(fallback.mock.calls[0][0].message).toMatch(/ELEVENLABS_API_KEY/);
-    expect(v.ttsProvider).toBe("openai");
+  it("fails the video clearly after two failed tries: no other provider, no silent video", async () => {
+    const dir = fs.mkdtempSync(path.join(DIR, "err-"));
+    const f = vi.fn(async () => new Response("server error", { status: 500 }));
+    await expect(prepareVoiceover(plan(), dir, { eleven, elevenEnv: ON, elevenFetch: f as never })).rejects.toThrow(
+      /narration failed on ElevenLabs after 2 tries: elevenlabs tts failed \(500\)/,
+    );
+    expect(f).toHaveBeenCalledTimes(2);
   });
 
-  it("uses OpenAI only when ElevenLabs is not selected", async () => {
-    const dir = fs.mkdtempSync(path.join(DIR, "off-"));
-    const v = await prepareVoiceover(plan(), dir, {});
-    expect(v.ttsProvider).toBe("openai");
-    expect(synthesizeSpeech).toHaveBeenCalledTimes(1);
+  it("makes one call only when told to (the week run retries in its own loop)", async () => {
+    const dir = fs.mkdtempSync(path.join(DIR, "once-"));
+    const f = vi.fn(async () => new Response("quota", { status: 401 }));
+    await expect(prepareVoiceover(plan(), dir, { eleven, tries: 1, elevenEnv: ON, elevenFetch: f as never })).rejects.toThrow(/after 1 try:/);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails without a key and sends nothing", async () => {
+    const dir = fs.mkdtempSync(path.join(DIR, "nokey-"));
+    const f = vi.fn();
+    await expect(prepareVoiceover(plan(), dir, { eleven, elevenEnv: {}, elevenFetch: f as never })).rejects.toThrow(/ELEVENLABS_API_KEY/);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("ClipForge (no DentVideo settings) is voiced on ElevenLabs from the plan's voice label", async () => {
+    const dir = fs.mkdtempSync(path.join(DIR, "cf-"));
+    const f = vi.fn(async (_u: string, _i?: RequestInit) => audioRes());
+    const p = { ...(plan() as object), voiceover: { text: "Hello there", voice: "onyx" } } as never;
+    const v = await prepareVoiceover(p, dir, { elevenEnv: ON, elevenFetch: f as never });
+    expect(f.mock.calls[0][0]).toContain(`/text-to-speech/${MAX}?`);
+    expect(v.voiceModel).toBe("elevenlabs:eleven_multilingual_v2");
   });
 });
 
@@ -215,16 +215,12 @@ describe("metering", () => {
     expect(el.ttsChars("abc 😀")).toBe(5);
   });
 
-  it("estimates cost per provider, with the ElevenLabs rate overridable", () => {
-    expect(el.ttsCostUsd(400, "openai", {})).toBeCloseTo(0.012, 6);
-    expect(el.ttsCostUsd(400, "elevenlabs", {})).toBeCloseTo(0.12, 6);
-    expect(el.ttsCostUsd(400, "elevenlabs", { DENTVID_ELEVEN_USD_PER_1K_CHARS: "0.2" })).toBeCloseTo(0.08, 6);
+  it("estimates cost by characters, with the ElevenLabs rate overridable", () => {
+    expect(el.ttsCostUsd(400, {})).toBeCloseTo(0.12, 6);
+    expect(el.ttsCostUsd(400, { DENTVID_ELEVEN_USD_PER_1K_CHARS: "0.2" })).toBeCloseTo(0.08, 6);
   });
 
-  it("raises the spend guard's estimates (and the clinic's daily cap) only when ElevenLabs is selected", () => {
-    const off = guardConfig({});
-    expect(off.costUsd).toEqual(COST_DEFAULTS);
-    expect(off.clinicDailyUsd).toBe(5);
+  it("raises the spend guard's estimates (and the clinic's daily cap) by the ElevenLabs narration cost", () => {
     const on = guardConfig(ON);
     const per = el.elevenSurchargePerVideoUsd(ON);
     expect(per).toBeCloseTo(0.1215, 4);
@@ -232,6 +228,8 @@ describe("metering", () => {
     expect(on.costUsd.restyle).toBeCloseTo(COST_DEFAULTS.restyle + per, 2);
     expect(on.costUsd.recording).toBe(COST_DEFAULTS.recording);
     expect(on.clinicDailyUsd).toBeGreaterThan(5);
+    // A cheaper plan lowers the surcharge.
+    expect(el.elevenSurchargePerVideoUsd({ DENTVID_ELEVEN_USD_PER_1K_CHARS: "0.2" })).toBeCloseTo(0.0765, 4);
     // An explicit estimate is the whole estimate.
     expect(guardConfig({ ...ON, DENTVID_COST_WEEK_USD: "0.9" }).costUsd.week).toBe(0.9);
   });
@@ -246,7 +244,7 @@ describe("metering", () => {
     expect(store.values.get("dv:tts:chars:elevenlabs:month:2026-11")).toBe(780);
     expect(store.values.get("dv:tts:chars:elevenlabs:clinic:c1:2026-11-16")).toBe(780);
     store.down = true;
-    await expect(guard.recordTts("openai", 10, "c1", now)).resolves.toMatchObject({ chars: 10 });
+    await expect(guard.recordTts("elevenlabs", 10, "c1", now)).resolves.toMatchObject({ chars: 10 });
   });
 });
 

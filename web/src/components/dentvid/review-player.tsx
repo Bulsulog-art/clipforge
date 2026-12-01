@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, Check, ChevronLeft, ChevronRight, CircleCheck, Download, Loader2, PencilLine, RotateCcw, Share2, X } from "lucide-react";
-import { dirOf, type Locale } from "@/content/dentvideo";
+import { dirOf, type Locale } from "@/content/dentvideo-locales";
 import { appText, fmt, type AppText } from "@/content/dentvideo-app";
 import { postingText } from "@/content/dentvideo-posting";
 import { reviewText, type ReviewText } from "@/content/dentvideo-review";
@@ -111,8 +111,11 @@ export function ReviewPlayer({
   onPosted,
   slots,
   country = null,
+  noChanges = false,
 }: {
   locale: Locale;
+  /** No active plan (paused, cancelled, not paid): the server refuses every change ("no_plan"), so none is offered. */
+  noChanges?: boolean;
   /** Suggested posting day and time per video id ("Tue 12:30"). */
   slots?: Map<string, string>;
   /** The clinic's country (profile.country): the "checked" line says "general advertising rules" where the reviewer has none of its own. */
@@ -291,7 +294,7 @@ export function ReviewPlayer({
             changeQueued={askedHere(item, asked.get(item.id))}
             onChangeQueued={() => setAsked((m) => new Map(m).set(item.id, item.change?.at ?? null))}
             beingChanged={beingChanged}
-            changesOver={changesOver}
+            changesOver={changesOver || noChanges}
             onChangesOver={() => setChangesOver(true)}
             country={country}
             onSeek={item.videoUrl ? seek : undefined}

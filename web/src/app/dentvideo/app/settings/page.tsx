@@ -28,10 +28,14 @@ export default async function Settings() {
   const locale = await dvLocale(profile?.language);
   const [plan, logoUrl] = await Promise.all([clinic ? loadClinicPlan(db, clinic.id) : null, logoSignedUrl(db, clinic?.logo_path as string | null | undefined)]);
   const admin = await adminOrNull();
-  // Cancelled but still paid for: "ends on {date}" instead of "renews on" (docs/RELIABILITY.md F9).
-  if (plan?.plan === "active") plan.endsAt = await loadPlanEnd({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId }, admin);
-  const topics = plan?.canMake ? await supabaseRequestStore(db, () => null).topics(user.id, 30).catch(() => null) : undefined;
-  const panel = plan && !plan.canMake ? await loadAppBillingPanel({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId, adminPaused: plan.adminPaused }, admin) : null;
+  // Asked for together (they depend only on the plan): cancelled but still paid for shows "ends on {date}"
+  // instead of "renews on" (docs/RELIABILITY.md F9); the topic suggestions; the billing panel when not paying.
+  const [endsAt, topics, panel] = await Promise.all([
+    plan?.plan === "active" ? loadPlanEnd({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId }, admin) : undefined,
+    plan?.canMake ? supabaseRequestStore(db, () => null).topics(user.id, 30).catch(() => null) : undefined,
+    plan && !plan.canMake ? loadAppBillingPanel({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId, adminPaused: plan.adminPaused }, admin) : null,
+  ]);
+  if (plan && endsAt !== undefined) plan.endsAt = endsAt;
   return (
     <SettingsView
       locale={locale}

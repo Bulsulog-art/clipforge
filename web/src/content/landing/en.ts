@@ -209,7 +209,7 @@ export const en: LandingContent = {
     contact: "Questions reach a person at",
     data: [
       { title: "No patient data needed", text: "DentVideo never asks for patient information, so your account holds no patient health information (PHI, in HIPAA terms). On Practice, please keep patients out of your own recordings." },
-      { title: "A data processing agreement for every clinic", text: "Our DPA (Article 28 GDPR) applies when you accept the Terms and lists every sub-processor, including OpenAI for scripts and narration. A signed copy is available on request." },
+      { title: "A data processing agreement for every clinic", text: "Our DPA (Article 28 GDPR) applies when you accept the Terms and lists every sub-processor, including Anthropic for scripts and ElevenLabs for narration. A signed copy is available on request." },
       { title: "Made with AI, and we say so", text: "Scripts are written by software and the narration is a synthetic voice; there are no synthetic people. Where your platform or rules ask for an AI label, add it when you post." },
     ],
     dpaLink: "Read the data processing agreement",

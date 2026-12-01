@@ -528,7 +528,7 @@ function safeDb(): SupabaseClient | null {
 }
 
 /**
- * Before a week spends anything: can the text provider and OpenAI's voice work (provider-health.ts: a refusal remembered from a real
+ * Before a week spends anything: can the text provider and the ElevenLabs voice work (provider-health.ts: a refusal remembered from a real
  * call, else the free key check)? Replaceable in tests, which never reach the network.
  */
 let preflightCheck: () => Promise<Preflight> = () => preflight(opsStore());
@@ -545,7 +545,7 @@ let narrationRetryMs = 5_000;
 
 /**
  * A failure of the voice provider's own call (an HTTP error, a timeout, the
- * network: steps/tts.ts and dental/elevenlabs.ts), which a second try a few
+ * network: dental/elevenlabs.ts), which a second try a few
  * seconds later may get past. Anything else (the loudness pass or ffprobe
  * after the synthesis, a full disk, a missing key) is not tried again in
  * place: the voice may already have been paid for, and a second try would pay
@@ -584,8 +584,8 @@ async function narrateWeekVideo(plan: ScenePlan, dir: string, profile: ClinicPro
     try {
       const voice = await prepareNarration(plan, dir, profile.language, {
         ...resolveVoice(profile.language, process.env, profile.country, narratorOf(profile)),
-        onFallback: (e) => logger.warn({ err: e.message, topic: topic.title }, "dentvid: tts model failed, used tts-1-hd"),
-        onProviderFallback: (e) => logger.warn({ err: e.message, topic: topic.title, clinicId }, "dentvid: elevenlabs tts failed, narrated with openai"),
+        // This loop is the retry (NARRATION_TRIES); one ElevenLabs call per pass.
+        tries: 1,
         onMasterError: (e) => logger.warn({ err: e.message, topic: topic.title }, "dentvid: narration mastering failed, used the plain voice"),
       });
       await meterNarration(voice, clinicId, { topic: topic.title });
@@ -1022,7 +1022,7 @@ export async function runDentvidRestyle(job: RestyleJob): Promise<{ ok: boolean 
     const voiced: ScenePlan = plan.voiceover ? { ...plan, voiceover: { ...plan.voiceover, voice: openaiVoiceFor(profile.language, narratorOf(profile)) } } : plan;
     const voice = await prepareNarration(voiced, workDir, profile.language, {
       ...resolveVoice(profile.language, process.env, profile.country, narratorOf(profile)),
-      onProviderFallback: (e) => logger.warn({ err: e.message, itemId: item.id, clinicId }, "dentvid: restyle elevenlabs tts failed, narrated with openai"),
+      onRetry: (e) => logger.warn({ err: e.message, itemId: item.id, clinicId }, "dentvid: restyle elevenlabs tts failed, trying once more"),
       onMasterError: (e) => logger.warn({ err: e.message, itemId: item.id }, "dentvid: restyle narration mastering failed, used the plain voice"),
     }).catch((e) => {
       // The stored video is narrated: replacing it with a silent one would be
@@ -1178,7 +1178,7 @@ export async function runDentvidChange(job: ChangeJob): Promise<ChangeResult> {
           const dir = await fs.mkdtemp(path.join(workDir, "v-"));
           const voice = await prepareNarration(plan, dir, profile.language, {
             ...resolveVoice(profile.language, process.env, profile.country, narratorOf(profile)),
-            onProviderFallback: (e) => logger.warn({ err: e.message, requestId: req.id }, "dentvid: change elevenlabs tts failed, narrated with openai"),
+            onRetry: (e) => logger.warn({ err: e.message, requestId: req.id }, "dentvid: change elevenlabs tts failed, trying once more"),
             onMasterError: (e) => logger.warn({ err: e.message, requestId: req.id }, "dentvid: change narration mastering failed, used the plain voice"),
           });
           await meterNarration(voice, req.clinic_id, { requestId: req.id, topic: t.title });

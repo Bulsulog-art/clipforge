@@ -32,15 +32,15 @@ export async function GET(req: Request) {
   if (!deep) {
     return NextResponse.json({ ok: true, ts: Date.now() });
   }
-  // The deep check calls Supabase, Redis, OpenAI and Anthropic: not for anyone to hammer.
+  // The deep check calls Supabase, Redis, Anthropic and ElevenLabs: not for anyone to hammer.
   const limited = await rateLimited([{ key: `rl:health:ip:${clientIp(req.headers)}`, rule: LIMITS.healthDeepIp }], () => "too many requests");
   if (limited) return limited;
 
   const results = await Promise.all([
     checkSupabase(),
     checkRedis(),
-    checkOpenAI(),
     ...(process.env.ANTHROPIC_API_KEY ? [checkAnthropic()] : []),
+    ...(process.env.ELEVENLABS_API_KEY ? [checkElevenLabs()] : []),
   ]);
   const subsystems = Object.fromEntries(results.map((r) => [r.name, r]));
   const allOk = results.every((r) => r.ok);
@@ -163,37 +163,11 @@ async function checkRedis(): Promise<Probe> {
   }
 }
 
-async function checkOpenAI(): Promise<Probe> {
-  const start = Date.now();
-  if (!process.env.OPENAI_API_KEY) {
-    return { name: "openai", ok: false, latencyMs: 0, detail: "OPENAI_API_KEY not set" };
-  }
-  try {
-    // GET /v1/models is the cheapest authenticated endpoint — no token
-    // billing, returns 200 if the key is valid.
-    const res = await withTimeout(
-      fetch("https://api.openai.com/v1/models", {
-        headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-      }),
-      2500,
-    );
-    return {
-      name: "openai", ok: res.ok, latencyMs: Date.now() - start,
-      detail: res.ok ? undefined : `HTTP ${res.status}`,
-    };
-  } catch (e) {
-    return {
-      name: "openai", ok: false, latencyMs: Date.now() - start,
-      // Not the raw message: this endpoint is public, and errors can name hosts.
-      detail: probeError(e),
-    };
-  }
-}
-
 /**
  * Anthropic (the worker's text provider: scripts, reviews, captions). Listed
  * only where a key is set, so a web app without one is not reported as down.
- * GET /v1/models is free, like OpenAI's.
+ * GET /v1/models is free. OpenAI is no longer probed: nothing uses it since
+ * 2026-12-01.
  */
 async function checkAnthropic(): Promise<Probe> {
   const start = Date.now();
@@ -210,6 +184,28 @@ async function checkAnthropic(): Promise<Probe> {
     };
   } catch (e) {
     return { name: "anthropic", ok: false, latencyMs: Date.now() - start, detail: probeError(e) };
+  }
+}
+
+/**
+ * ElevenLabs (the worker's narration and transcription fallback). Listed only
+ * where a key is set, like Anthropic. GET /v1/models is free (no characters).
+ */
+async function checkElevenLabs(): Promise<Probe> {
+  const start = Date.now();
+  try {
+    const res = await withTimeout(
+      fetch("https://api.elevenlabs.io/v1/models", {
+        headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY ?? "" },
+      }),
+      2500,
+    );
+    return {
+      name: "elevenlabs", ok: res.ok, latencyMs: Date.now() - start,
+      detail: res.ok ? undefined : `HTTP ${res.status}`,
+    };
+  } catch (e) {
+    return { name: "elevenlabs", ok: false, latencyMs: Date.now() - start, detail: probeError(e) };
   }
 }
 

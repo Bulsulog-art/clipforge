@@ -1,8 +1,42 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { videoQueue } from "@/lib/queue";
+import { allowedOrigins, isBadOrigin } from "@/lib/origin-guard";
+import { API_GLOBAL_PER_IP, MemoryStore, clientIp, slidingWindow } from "@/lib/rate-limit";
+import { NO_CREDITS_MESSAGE, contentLengthError, fileSizeError } from "@/lib/upload-guard";
+
+// This route is excluded from the middleware matcher (src/middleware.ts): with
+// middleware in front, Next.js hands a route only the first 10 MB of the body,
+// so every real phone video arrived truncated and failed. The two checks the
+// middleware did for it, the per-IP flood limit and the Origin (CSRF) guard,
+// run here instead, before any auth or database work.
+const buckets = new MemoryStore(50_000);
 
 export async function POST(req: Request) {
+  const limited = await slidingWindow(buckets, `upload:${clientIp(req.headers)}`, API_GLOBAL_PER_IP);
+  if (!limited.ok) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(limited.retryAfterSec) } },
+    );
+  }
+  if (
+    isBadOrigin({
+      pathname: new URL(req.url).pathname,
+      method: req.method,
+      origin: req.headers.get("origin"),
+      authorization: req.headers.get("authorization"),
+      allowed: allowedOrigins(process.env),
+    })
+  ) {
+    return NextResponse.json({ error: "Bad Origin" }, { status: 403 });
+  }
+  // Refuse an oversized upload before reading a byte of it.
+  const declaredTooBig = contentLengthError(req.headers.get("content-length"));
+  if (declaredTooBig) {
+    return NextResponse.json({ error: declaredTooBig, code: "too_big" }, { status: 413 });
+  }
+
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -25,7 +59,29 @@ export async function POST(req: Request) {
     );
   }
 
-  const form = await req.formData();
+  // The worker charges one credit per render and fails a job it cannot pay
+  // for. Say so now, before the person waits for a 50 MB upload.
+  const { data: balanceRow } = await svc
+    .from("profiles")
+    .select("credits_balance")
+    .eq("id", user.id)
+    .maybeSingle();
+  const balance = (balanceRow as { credits_balance?: number } | null)?.credits_balance;
+  if (typeof balance === "number" && balance < 1) {
+    return NextResponse.json({ error: NO_CREDITS_MESSAGE, code: "no_credits" }, { status: 402 });
+  }
+
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    // A body cut off in transit or a malformed multipart payload. Without this
+    // the route threw and the app could only say "Server returned 500".
+    return NextResponse.json(
+      { error: "The upload did not arrive complete. Check your connection and try again.", code: "bad_body" },
+      { status: 400 },
+    );
+  }
   const file = form.get("file");
   const niche = String(form.get("niche") ?? "motivation");
   const language = String(form.get("language") ?? "en");
@@ -51,8 +107,9 @@ export async function POST(req: Request) {
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "file missing" }, { status: 400 });
   }
-  if (file.size > 4 * 1024 * 1024 * 1024) {
-    return NextResponse.json({ error: "Max 4GB" }, { status: 413 });
+  const sizeError = fileSizeError(file.size);
+  if (sizeError) {
+    return NextResponse.json({ error: sizeError, code: file.size > 0 ? "too_big" : "empty" }, { status: file.size > 0 ? 413 : 400 });
   }
 
   const ext = (file.name.split(".").pop() ?? "mp4").toLowerCase();
@@ -61,7 +118,13 @@ export async function POST(req: Request) {
   const { error: upErr } = await svc.storage
     .from("clipforge-videos-raw")
     .upload(path, file, { contentType: file.type, upsert: false });
-  if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 });
+  if (upErr) {
+    console.error("[jobs/upload] storage upload failed", upErr.message);
+    return NextResponse.json(
+      { error: "We could not store the video. Please try again in a minute.", code: "storage" },
+      { status: 500 },
+    );
+  }
 
   const { data: job, error } = await svc
     .from("video_jobs")

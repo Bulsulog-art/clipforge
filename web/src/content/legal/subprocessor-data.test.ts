@@ -6,8 +6,8 @@ import { LEGAL } from "./index";
  * transcript of a dentist's uploaded recording to the text provider
  * (worker/src/dental/recording.ts: moment scoring, the compliance and
  * accuracy reviews, the post text), so Anthropic's data list names it in
- * every language. Text moves back to OpenAI only by our own switch, never
- * automatically, so OpenAI's entry must not read like an automatic failover.
+ * every language. OpenAI is no longer used (2026-12-01): narration and the
+ * transcription fallback run on ElevenLabs.
  */
 const TRANSCRIPTS: Record<string, RegExp> = {
   en: /transcripts of uploaded recordings/,
@@ -19,24 +19,15 @@ const TRANSCRIPTS: Record<string, RegExp> = {
   ar: /النصوص المفرّغة من التسجيلات المرفوعة/,
   pl: /transkrypcje przesłanych nagrań/,
 };
-const AUTOMATIC_FAILOVER: Record<string, RegExp> = {
-  en: /if Anthropic is unavailable/i,
-  de: /wenn Anthropic nicht verfügbar/,
-  es: /si Anthropic no está disponible/,
-  fr: /si Anthropic est indisponible/,
-  tr: /Anthropic kullanılamadığında/,
-  ja: /Anthropicが利用できない場合/,
-  ar: /إذا لم تكن Anthropic متاحة/,
-  pl: /gdy Anthropic jest niedostępny/,
-};
-
-describe("AI sub-processors: complete data and no promised failover", () => {
+describe("AI sub-processors: complete data, ElevenLabs for the voice, no OpenAI", () => {
   for (const [locale, text] of Object.entries(LEGAL)) {
-    it(`${locale}: Anthropic receives the transcripts of uploaded recordings, and OpenAI is a switch, not a failover`, () => {
+    it(`${locale}: Anthropic receives the transcripts of uploaded recordings; ElevenLabs narrates and transcribes; OpenAI is gone`, () => {
       expect(TRANSCRIPTS[locale], locale).toBeDefined();
       expect(text.subprocessors.anthropic.data).toMatch(TRANSCRIPTS[locale]);
-      expect(text.subprocessors.openai.purpose).not.toMatch(AUTOMATIC_FAILOVER[locale]);
-      expect(text.subprocessors.openai.purpose).toMatch(/Anthropic/);
+      expect(text.subprocessors.elevenlabs.purpose.length).toBeGreaterThan(20);
+      expect(text.subprocessors.elevenlabs.data.length).toBeGreaterThan(10);
+      expect(JSON.stringify(text.subprocessors)).not.toMatch(/openai/i);
+      expect(Object.keys(text.subprocessors)).not.toContain("openai");
     });
   }
 });
