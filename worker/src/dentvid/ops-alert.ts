@@ -530,6 +530,33 @@ export const alerts = {
     };
   },
 
+  ttsQuotaLow(a: { left: number; limit: number; need: number; weeks: number; perBatch: number; payingClinics: number; clinicsPerMonth: number; resetsAt: string | null; urgent: boolean }): OwnerAlert {
+    const n = (x: number) => x.toLocaleString("en-US");
+    return {
+      key: "tts_quota_low",
+      severity: a.urgent ? "urgent" : "warning",
+      titleTr: a.urgent ? "ElevenLabs karakterleri bu haftaya yetmiyor" : "ElevenLabs karakterleri ay sonuna yetmeyecek",
+      titleEn: a.urgent ? "ElevenLabs characters will not cover this week's videos" : "ElevenLabs characters will run out before the plan resets",
+      what: [
+        a.urgent
+          ? `${n(a.left)} narration characters are left on the ElevenLabs plan; the next weekly batch for ${a.payingClinics} paying clinic(s) needs about ${n(a.perBatch)}. Narration has no fallback: when the characters run out, week videos fail.`
+          : `${n(a.left)} narration characters are left on the ElevenLabs plan; ${a.payingClinics} paying clinic(s) need about ${n(a.need)} for the ${a.weeks} weekly batch(es) before it resets.`,
+        `The plan's ${n(a.limit)} characters a month carry about ${a.clinicsPerMonth} paying clinic(s) every week.`,
+      ],
+      facts: [
+        ["Characters left", n(a.left)],
+        ["Plan limit", n(a.limit)],
+        ["Needed until reset", n(a.need)],
+        ["Plan resets", a.resetsAt ?? "unknown"],
+        ["Paying clinics", String(a.payingClinics)],
+      ],
+      done: ["Nothing yet: this is a look-ahead from the free subscription check. Weeks still run while characters are left."],
+      todo: [
+        "Upgrade the ElevenLabs plan (or turn on usage-based billing) before the next Saturday 18:00 UTC batch, then nothing else is needed.",
+      ],
+    };
+  },
+
   weekFailed(a: { clinic: ClinicRef; week: string; attempts: number; error: string; permanent: boolean }): OwnerAlert {
     return {
       key: `week_failed:${a.clinic.id}:${a.week}`,

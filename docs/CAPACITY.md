@@ -4,6 +4,44 @@
 morning" and "your first week right after you pay". This page is the arithmetic behind the schedule, the
 queue priorities and the point at which rendering has to move to its own server.*
 
+## 2026-12-02 re-check: Hostinger KVM 4, Claude + ElevenLabs (read this first)
+
+The numbers below this section were measured on the 2-core box with the old OpenAI pipeline. On
+2026-12-02 (ops audit, `docs/RELIABILITY.md` §7):
+
+- **Box.** 4 vCPU, 15.6 GiB, swap unused, 10 GB available at idle. CPU steal since the upgrade:
+  5–22 % per 10-minute `sar` sample (12.7 % average); it was ~70 % on the old box that morning. The
+  worker now sees 4 cores, so `renderTuning()` picks x264 `medium` (not `veryfast`), 3 frames at a
+  time and a 2 GB footage cache; `DENTVID_RENDER_CONCURRENCY` is still unset (1 week at a time).
+- **One real week, end to end: 13.3 minutes.** A full US week through the production week path
+  (`produceWeek`, ElevenLabs narration, `renderPlan` with the clinic logo; no database) ran on a
+  4-vCPU / 15 GB sandbox on 2026-12-01 23:16–23:29 UTC: 62 Claude Sonnet calls ($0.60), 5
+  narrations of 328–398 characters (1,809 in total), 5 renders. The box was shared with other
+  jobs (load average 10–17), so this is an upper bound for an idle KVM 4. Production has no
+  measured week yet: no clinic has paid, `dv:ops:weekdur` is empty and the worker will start
+  using its own median after 5 full weeks (§2a). The only production timings, the 2026-11-08
+  run on the old box, finished three clinics' weeks at 03:42, 05:02 and 05:48 UTC: if they ran
+  back to back, 46–79 minutes a week under ~70 % steal.
+- **Weekend batch at one week at a time** (dispatch Saturday 18:00 UTC, cumulative test of §3):
+
+  | Minutes per week | Clinics / hour | Done by Türkiye's Monday 04:00 (34 h) | by central Europe's 06:00 (36 h) | by US East 12:00 (42 h) |
+  |---|---|---|---|---|
+  | 13 (measured above) | 4.6 | 156 (117 at 75 %) | 166 (124) | 193 (145) |
+  | 20 (steal spikes, retries) | 3 | 102 (76) | 108 (81) | 126 (94) |
+  | 30 | 2 | 68 (51) | 72 (54) | 84 (63) |
+
+  With `DENTVID_RENDER_CONCURRENCY=2` (memory is no longer the limit: ~2.4 GB per render on a 15 GB
+  box) one week's Claude and ElevenLabs wait overlaps the other's render, roughly 1.6–2× the rows
+  above. Measure one weekend before relying on it.
+- **The first limit is not the CPU but the ElevenLabs plan.** Creator: 129,774 characters a month,
+  usage-based billing off. At the spend guard's 450 characters per narration that is about **13
+  paying clinics** (5 narrations × 4.3 Mondays); top-ups and restyles lower it. When it runs out,
+  every week video fails until the plan resets (no fallback voice). The worker now warns the owner
+  ahead of that (`ttsQuotaLow`, docs/TTS.md). Move to Pro (500k, ~50 clinics) before paid ads bring
+  the tenth paying clinic.
+- **Anthropic** costs ~$0.60 per clinic-week (above); no balance endpoint exists, so a used-up
+  credit balance shows only as a refused call (preflight and `providerDown`). Keep auto-reload on.
+
 ## TL;DR
 
 - **One week (5 videos) renders in 6.0 minutes on two cores** and uses **0.5 of a core on average**
