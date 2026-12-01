@@ -29,6 +29,7 @@ type GenerateRetryPayload = {
   assetPaths: string[];
   aspect?: string;
   theme?: string;
+  narration: boolean;
 };
 
 type ClipRetryPayload = {
@@ -81,6 +82,10 @@ export function planRetry(job: RetryableJob): RetryPlan {
         // far enough to write one; otherwise the model picks again, which is
         // what happened the first time too.
         theme: themeFromPlan(job.scene_plan),
+        // Narration is priced (lib/credit-pricing). The choice survives only
+        // on a plan that got far enough to carry a voiceover; otherwise the
+        // retry is the 1-credit video without one, never a surprise charge.
+        narration: narrationFromPlan(job.scene_plan),
       },
       // Two attempts, not three: a render that failed once usually failed for
       // a reason retrying will not fix, and every attempt costs real CPU.
@@ -107,4 +112,10 @@ function themeFromPlan(plan: unknown): string | undefined {
   if (typeof plan !== "object" || plan === null) return undefined;
   const theme = (plan as { theme?: unknown }).theme;
   return typeof theme === "string" ? theme : undefined;
+}
+
+function narrationFromPlan(plan: unknown): boolean {
+  if (typeof plan !== "object" || plan === null) return false;
+  const v = (plan as { voiceover?: { text?: unknown } }).voiceover;
+  return typeof v?.text === "string" && v.text.trim().length > 0;
 }

@@ -16,6 +16,8 @@
  *
  * Raise UPLOAD_MAX_MB only after the storage limit itself has been raised.
  */
+
+import { SOURCE_SECONDS_PER_CREDIT } from "@/lib/credit-pricing";
 export const UPLOAD_MAX_MB = 50;
 export const UPLOAD_MAX_BYTES = UPLOAD_MAX_MB * 1024 * 1024;
 
@@ -47,6 +49,8 @@ export function uploadLimits() {
     maxBytes: UPLOAD_MAX_BYTES,
     minSourceSeconds: MIN_SOURCE_SECONDS,
     freeSourceSeconds: FREE_SOURCE_SECONDS,
+    /** A clips job costs 1 credit per started this many seconds (lib/credit-pricing). */
+    sourceSecondsPerCredit: SOURCE_SECONDS_PER_CREDIT,
   };
 }
 

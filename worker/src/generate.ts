@@ -10,6 +10,7 @@ import { prepareVoiceover } from "./remotion/voiceover.js";
 import { ScenePlanError, totalSeconds } from "./remotion/scene-plan.js";
 import { renderConcurrency } from "./remotion/capacity.js";
 import type { ScenePlan } from "./remotion/scene-plan.js";
+import { NARRATION_EXTRA_CREDITS, NARRATION_MAX_CHARS, applyNarrationChoice, generateCredits } from "./credit-pricing.js";
 
 /**
  * The prompt-to-video job.
@@ -32,9 +33,13 @@ export type GeneratePayload = {
   assetPaths?: string[];
   aspect?: ScenePlan["aspect"];
   theme?: ScenePlan["theme"];
+  /**
+   * The person asked for (and was shown the price of) narration. Absent on
+   * jobs queued before narration was priced: those get no narration.
+   */
+  narration?: boolean;
 };
 
-const CREDIT_COST = 1;
 const RENDERED_BUCKET = "clipforge-videos-rendered";
 const RAW_BUCKET = "clipforge-videos-raw";
 
@@ -73,10 +78,10 @@ async function setFailed(jobId: string, userFacing: string) {
     .eq("id", jobId);
 }
 
-async function consumeCredits(userId: string, reference: string) {
+async function consumeCredits(userId: string, reference: string, amount: number) {
   const { error } = await supabase.rpc("consume_credits", {
     p_user_id: userId,
-    p_amount: CREDIT_COST,
+    p_amount: amount,
     p_reason: "generate",
     p_reference: reference,
   });
@@ -86,13 +91,33 @@ async function consumeCredits(userId: string, reference: string) {
   }
 }
 
-async function refundCredits(userId: string, reference: string) {
+/**
+ * True when this job's credits were already taken by an earlier run (a
+ * BullMQ retry or "try again"). consume_credits is idempotent per reference,
+ * so such a run is not charged again, and then it must not refund anything
+ * either: a narration refund on a run that charged nothing would mint
+ * credits. An unreadable ledger counts as charged (no refund) for the same
+ * reason.
+ */
+async function chargedBefore(reference: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("credit_events")
+    .select("id")
+    .eq("reference", reference)
+    .eq("kind", "consume")
+    .limit(1);
+  if (error) return true;
+  return Array.isArray(data) && data.length > 0;
+}
+
+async function refundCredits(userId: string, reference: string, amount: number, reason = "generate failure refund") {
+  if (amount <= 0) return;
   await supabase
     .rpc("grant_credits", {
       p_user_id: userId,
-      p_amount: CREDIT_COST,
+      p_amount: amount,
       p_kind: "admin_grant",
-      p_reason: "generate failure refund",
+      p_reason: reason,
       p_reference: reference,
     })
     .then(
@@ -147,12 +172,16 @@ async function fetchUserAssets(paths: string[], workDir: string, userId: string)
 
 export async function runGenerate(p: GeneratePayload) {
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), `cf-gen-${p.jobId}-`));
-  let charged = false;
+  const narration = p.narration === true;
+  // Credits still held for this job; refunded in full if it fails.
+  let charged = 0;
+  const cost = generateCredits(narration);
 
   try {
     await setProgress(p.jobId, "queued");
-    await consumeCredits(p.userId, p.jobId);
-    charged = true;
+    const rerun = await chargedBefore(p.jobId);
+    await consumeCredits(p.userId, p.jobId, cost);
+    charged = rerun ? 0 : cost;
 
     const profile = await getProfile(p.userId);
     const isPaid = profile ? profile.tier !== "free" : false;
@@ -163,12 +192,17 @@ export async function runGenerate(p: GeneratePayload) {
     const userAssets = p.assetPaths?.length ? await fetchUserAssets(p.assetPaths, workDir, p.userId) : [];
 
     await setProgress(p.jobId, "planning");
-    const { plan, repaired } = await planFromPrompt({
+    const planned = await planFromPrompt({
       prompt: p.prompt,
       userAssetCount: userAssets.length,
       aspect: p.aspect,
       theme: p.theme,
+      narration: { on: narration, maxChars: NARRATION_MAX_CHARS },
     });
+    const repaired = planned.repaired;
+    // Narration only when it was paid for, and never longer than the price covers.
+    const { plan, trimmed } = applyNarrationChoice(planned.plan, narration);
+    if (trimmed) logger.info({ jobId: p.jobId }, "narration trimmed to the paid length");
     logger.info(
       { jobId: p.jobId, scenes: plan.scenes.length, seconds: totalSeconds(plan), repaired },
       "scene plan ready",
@@ -185,6 +219,14 @@ export async function runGenerate(p: GeneratePayload) {
       logger.warn({ jobId: p.jobId, err: (e as Error).message }, "voiceover failed — rendering without narration");
       return { plan, voiceoverPath: undefined };
     });
+    // Paid for narration and did not get it (the plan had none, or synthesis
+    // failed): the narration credits go back now, the base credit stays.
+    if (narration && !voice.voiceoverPath && charged >= cost) {
+      // Own reference: grant_credits is idempotent per (reference, kind), so
+      // a later failure refund on the job id still goes through.
+      await refundCredits(p.userId, `${p.jobId}:narration`, NARRATION_EXTRA_CREDITS, "narration not delivered refund");
+      charged -= NARRATION_EXTRA_CREDITS;
+    }
 
     const outputPath = path.join(workDir, "out.mp4");
     const result = await renderPlan({
@@ -257,7 +299,9 @@ export async function runGenerate(p: GeneratePayload) {
       e instanceof ScenePlanError
         ? e.userMessage
         : message === "insufficient_credits"
-          ? "You're out of credits. Top up or start a plan to keep generating."
+          ? cost > 1
+            ? `A narrated video needs ${cost} credits and you don't have enough. Turn narration off (1 credit), or top up.`
+            : "You're out of credits. Top up or start a plan to keep generating."
           : "Something went wrong making that video. Try again in a moment.";
 
     logger.error({ jobId: p.jobId, error: message }, "generate failed");
@@ -266,7 +310,7 @@ export async function runGenerate(p: GeneratePayload) {
     // Never refund a charge that was never taken — insufficient_credits throws
     // before the deduction, and granting here would mint credits from a
     // failure to pay.
-    if (charged) await refundCredits(p.userId, p.jobId);
+    if (charged > 0) await refundCredits(p.userId, p.jobId, charged);
     throw e;
   } finally {
     await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});

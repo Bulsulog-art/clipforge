@@ -153,7 +153,7 @@ export default function LandingPage() {
             />
             <Faq
               q="What's a credit?"
-              a="1 credit = 1 video processed into clips (up to 12 clips per video). Translating a finished clip into another language costs 2 credits."
+              a="1 credit = up to 15 minutes of video processed into clips (up to 12 clips per video); a longer video takes 1 credit per started 15 minutes. Translating a finished clip's captions costs 2 credits. A video made from a prompt costs 1 credit, or 4 with a spoken voiceover."
             />
             <Faq
               q="Why is it cheaper than other clipping tools?"
@@ -277,7 +277,7 @@ function PricingTabs() {
       "Prompt-driven clipping (clip anything)",
       "Niche-native templates",
       "Speaker-tracked vertical framing",
-      "Translate a clip into 15+ languages (2 cr)",
+      "Translate a clip's captions into 14 languages (2 cr)",
       "Hour-long sources",
       "Buy extra credit packs anytime",
       "Cancel anytime",

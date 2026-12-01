@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { isYouTubeSourceUrl, YOUTUBE_BLOCKED_MESSAGE } from "@/lib/source-url";
 import { jobErrorMessage, NETWORK_ERROR, uploadSizeError } from "@/lib/new-job";
+import { CLIP_CREDIT_RULE } from "@/lib/credit-pricing";
 
 /** The new job's id, or null after showing why there is none. */
 async function jobIdFrom(res: Response, fallback: string): Promise<string | null> {
@@ -276,7 +277,8 @@ export default function NewProjectPage() {
         </button>
 
         <p className="text-center text-xs text-muted-foreground">
-          Takes a few minutes. We&apos;ll caption, score and get them ready to post.
+          Takes a few minutes. We&apos;ll caption, score and get them ready to post. Costs {CLIP_CREDIT_RULE}; a credit
+          is returned if the job fails.
         </p>
       </div>
     </main>

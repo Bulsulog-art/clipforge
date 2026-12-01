@@ -6,7 +6,6 @@ struct ClipActionsSheet: View {
     @StateObject private var credits = CreditsService.shared
     @StateObject private var channels = ChannelsService.shared
     @State private var selectedLanguage = "en"
-    @State private var voiceClone = false
     @State private var sending = false
     @State private var lastResult: String?
     @State private var error: String?
@@ -66,13 +65,10 @@ struct ClipActionsSheet: View {
                             }
                         }
 
-                        Toggle(isOn: $voiceClone) {
-                            VStack(alignment: .leading) {
-                                Text("Clone my voice (5 credits)").font(.callout)
-                                Text("Pro plan only — mouth-synced new audio").font(.caption).foregroundStyle(Color.textSecondary)
-                            }
-                        }
-                        .tint(.brand)
+                        // "Clone my voice" (5 credits) was offered but never built: the
+                        // server returned the same captioned clip. Removed; the server
+                        // now refuses it (docs/CLIPFORGE_ECONOMICS.md).
+                        Text("Translates the captions · 2 credits").font(.caption).foregroundStyle(Color.textSecondary)
 
                         Button {
                             Task { await runTranslation() }
@@ -328,12 +324,12 @@ struct ClipActionsSheet: View {
     }
 
     private func runTranslation() async {
-        let cost = voiceClone ? 5 : 2
+        let cost = 2
         guard credits.balance >= cost else { showPaywall = true; return }
         sending = true
         defer { sending = false }
         do {
-            try await ClipForgeAPI.shared.translate(clipId: clip.id, language: selectedLanguage, voiceClone: voiceClone)
+            try await ClipForgeAPI.shared.translate(clipId: clip.id, language: selectedLanguage, voiceClone: false)
             lastResult = "Translation queued. Check Clips tab in ~15-30 seconds."
             await credits.refresh()
         } catch ClipForgeAPI.Error.quotaExceeded {

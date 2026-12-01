@@ -2265,6 +2265,38 @@
           }
         }
       }
+    },
+    "Start render · %lld credits": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlat · %lld kredi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar · %lld créditos"
+          }
+        }
+      }
+    },
+    "Translates the captions · 2 credits": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altyazıları çevirir · 2 kredi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduce los subtítulos · 2 créditos"
+          }
+        }
+      }
     }
   }
 }
