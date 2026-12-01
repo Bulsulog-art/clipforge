@@ -1,0 +1,113 @@
+name: iOS ClipForge
+
+# Builds the ClipForge iPhone app (with its widget and push-service extensions) and
+# the paired watch app for the simulator, without signing. Only on demand
+# (Actions -> iOS ClipForge -> Run workflow, or `gh workflow run`). Owner decision
+# 2026-11-17 (see CLAUDE.md): iOS CI never runs on push or pull_request.
+# The project has no test targets yet; when one is added to ios/project.yml, set
+# the `tests` input to run it.
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "Run xcodebuild test on an iPhone simulator (only if the ClipForge scheme has test targets)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-clipforge-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.4.app || true
+          xcodebuild -version
+          swift --version
+
+      - name: Cache SwiftPM packages
+        uses: actions/cache@v4
+        with:
+          path: ios/build/DerivedData/SourcePackages
+          key: cf-spm-${{ runner.os }}-${{ hashFiles('ios/project.yml') }}
+          restore-keys: cf-spm-${{ runner.os }}-
+
+      - name: Generate project
+        run: brew install xcodegen && xcodegen generate
+
+      - name: Build app for the simulator (no signing)
+        run: |
+          mkdir -p build
+          xcodebuild build \
+            -project ClipForge.xcodeproj \
+            -scheme ClipForge \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/xcodebuild.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build/xcodebuild.log
+
+      - name: Build Release for the simulator (no signing)
+        if: success() || failure()
+        run: |
+          xcodebuild build \
+            -project ClipForge.xcodeproj \
+            -scheme ClipForge \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/xcodebuild-release.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build/xcodebuild-release.log
+
+      - name: Build watch app for the simulator (no signing)
+        if: success() || failure()
+        run: |
+          xcodebuild build \
+            -project ClipForge.xcodeproj \
+            -scheme ClipForgeWatch \
+            -configuration Debug \
+            -destination 'generic/platform=watchOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/xcodebuild-watch.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build/xcodebuild-watch.log
+
+      - name: Tests (if the scheme has test targets)
+        if: inputs.tests && (success() || failure())
+        run: |
+          if ! grep -qE "type: bundle\.(unit-test|ui-testing)" project.yml; then
+            echo "No test targets in project.yml; nothing to run."
+            exit 0
+          fi
+          DEV=$(xcrun simctl list devices available | grep -oE "iPhone 16( Pro)?" | head -1)
+          xcodebuild test \
+            -project ClipForge.xcodeproj \
+            -scheme ClipForge \
+            -destination "platform=iOS Simulator,name=${DEV:-iPhone 16}" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/test.log | grep -E "error:|Test Case .* failed|TEST (SUCCEEDED|FAILED)|Executed" || true
+          grep -q "TEST SUCCEEDED" build/test.log
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clipforge-xcodebuild-logs
+          path: ios/build/*.log
+          retention-days: 7
+          if-no-files-found: ignore
