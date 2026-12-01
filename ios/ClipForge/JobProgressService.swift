@@ -19,8 +19,10 @@ final class JobProgressService: ObservableObject {
     /// keeps spinning forever unless we explicitly cancel it. Without
     /// this the user pays for endless poll requests + battery whenever
     /// they bounce in and out of a JobDetailView. Task.cancel() is
-    /// Sendable so it's safe to call from a nonisolated deinit.
-    nonisolated deinit {
+    /// Sendable so it's safe to call from the (nonisolated) deinit.
+    /// Plain `deinit`: Swift 6.1 (Xcode 16.4) rejects `nonisolated deinit`
+    /// as the experimental IsolatedDeinit feature.
+    deinit {
         task?.cancel()
     }
 
