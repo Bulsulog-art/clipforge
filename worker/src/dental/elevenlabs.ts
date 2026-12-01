@@ -40,6 +40,27 @@ export const ELEVEN_TIMEOUT_MS = 60_000;
 export const ELEVEN_VOICE_SETTINGS = { stability: 0.6, similarity_boost: 0.8, style: 0, use_speaker_boost: true } as const;
 
 /**
+ * The model per language where eleven_multilingual_v2 misreads it (KM-69).
+ * Japanese: v2 read kanji with the wrong readings in the first render on this
+ * stack (2026-12-01). Transcribed back, 冷たい水 came out 冷たい、誰が,
+ * 歯石や着色 as 歯石やセキュロ, 根元 as 小物根, 歯科医に診て as 歯科医院くに来て, the
+ * same words garbled with two other Japanese library voices; the same voice
+ * and text on eleven_v3 (language_code ja) came back word for word.
+ * Override per language without a deploy: DENTVID_ELEVEN_MODEL_<LANG>.
+ */
+export const ELEVEN_MODEL_BY_LANGUAGE: Readonly<Record<string, string>> = { ja: "eleven_v3" };
+
+/**
+ * eleven_v3 takes stability 0 (creative), 0.5 (natural) or 1 (robust) only;
+ * the house 0.6 is snapped to the nearest, 0.5.
+ */
+export function elevenVoiceSettings(model: string): Record<string, number | boolean> {
+  if (model !== "eleven_v3") return { ...ELEVEN_VOICE_SETTINGS };
+  const stability = [0, 0.5, 1].reduce((a, b) => (Math.abs(b - ELEVEN_VOICE_SETTINGS.stability) < Math.abs(a - ELEVEN_VOICE_SETTINGS.stability) ? b : a));
+  return { ...ELEVEN_VOICE_SETTINGS, stability };
+}
+
+/**
  * English: the voices the owner listened to and approved (Nov 2026).
  *   Sarah Explains  Nhs7eitvQWFTQBsf0yiT  female, clear explainer, US English
  *   Max             Gfpl8Yo74Is0W6cPUWWT  male, friendly eLearning, US English
@@ -120,8 +141,13 @@ export function resolveEleven(
   gender: NarratorGender = "female",
   env: Record<string, string | undefined> = process.env,
 ): ElevenConfig {
-  const model = env.DENTVID_ELEVEN_MODEL?.trim() || DEFAULT_ELEVEN_MODEL;
   const lang = (language ?? "").toLowerCase().slice(0, 2);
+  // Per-language env, then the global env, then the language's own model (KM-69), then the default.
+  const model =
+    (lang ? env[`DENTVID_ELEVEN_MODEL_${lang.toUpperCase()}`]?.trim() : undefined) ||
+    env.DENTVID_ELEVEN_MODEL?.trim() ||
+    ELEVEN_MODEL_BY_LANGUAGE[lang] ||
+    DEFAULT_ELEVEN_MODEL;
   return {
     voiceId: elevenVoiceId(lang || "en", gender, env),
     model,
@@ -136,7 +162,7 @@ export function elevenRequest(text: string, cfg: ElevenConfig, apiKey: string): 
   const body: Record<string, unknown> = {
     text,
     model_id: cfg.model,
-    voice_settings: { ...ELEVEN_VOICE_SETTINGS },
+    voice_settings: elevenVoiceSettings(cfg.model),
   };
   if (cfg.languageCode && elevenSupportsLanguageCode(cfg.model)) body.language_code = cfg.languageCode;
   return {

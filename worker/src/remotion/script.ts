@@ -110,8 +110,11 @@ export function layoutUnits(text: string): { units: string[]; spaced: boolean } 
       (NO_LINE_START.test(piece) ||
         isParticle(piece) ||
         (isKana(piece) && last.length + piece.length <= 10) ||
-        // A one-kanji suffix continues the compound (一時+的, 知覚過敏+用) or the number (8+歳) before it.
-        (KANJI_SUFFIX.has(piece) && /[\p{Script=Han}\p{N}]$/u.test(last)) ||
+        // A one-kanji suffix continues the compound (一時+的, 知覚過敏+用, クリーニング+後) or the number (8+歳) before it.
+        // Katakana too: "クリーニング / 後、なぜかしみます。" split a hook (KM-70).
+        (KANJI_SUFFIX.has(piece) && /[\p{Script=Han}\p{Script=Katakana}ー\p{N}]$/u.test(last)) ||
+        // A katakana word the segmenter cut in two is one word (マウス+ピース, KM-70).
+        (/^[\p{Script=Katakana}ー]+$/u.test(piece) && /[\p{Script=Katakana}ー]$/u.test(last) && last.length + piece.length <= 12) ||
         // A number range is one unit: 7+〜+8 never breaks.
         (NUMBER_PART.test(piece) && NUMBER_END.test(last)) ||
         // A one- or two-character fragment ("落ち" before "着いて") is never a phrase of its own.
