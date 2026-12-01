@@ -97,12 +97,16 @@ export async function narrate(
 How it must sound:
 - One person talking to one patient across the chair. Tone: ${profile.tone}. ${addressRule(profile)} Formal address can still be warm: everyday words, not brochure language.
 - ${SPOKEN_CUES[profile.language] ?? SPOKEN_CUES.en}
-- Open by saying the hook in your own spoken words, in the first sentence (it must land in the first two seconds) — as a question or a moment the viewer recognises, not as a headline. Do not repeat the on-screen hook word for word, and do not say it twice. Never open with a stock filler phrase.
+- Open by saying the hook in your own spoken words, in the first sentence (it must land in the first two seconds) — as a question or a moment the viewer recognises, not as a headline. Do not repeat the on-screen hook word for word, and do not say it twice: the viewer already reads the hook, so your first sentence puts them in the moment or reacts to it ("You bite down, and there it is."). Never open with a stock filler phrase.
 - Short and medium sentences mixed, none longer than about ${profile.language === "tr" || profile.language === "de" ? 12 : 15} words — a voice reads this, and long sentences lose the listener. Vary the rhythm so it flows like speech, not a row of equally short statements: join related points with the spoken links people use ("and", "so", "because", "but" in your language). Never "firstly/secondly", and never read a list as a list, even when the screen shows one.
 - Each sentence adds something new. Do not repeat a word or idea you already said, and do not restate the takeaway at the end.
 - No tag questions bolted onto statements ("…, right?", "…, değil mi?", "…, oder?") and never a bare "No." — say "not quite" / "usually not" in your language and why.
 - Never say the clinic's name; say "we" / "us" if you need to.${variantRule(profile) ? `\n- ${variantRule(profile)}` : ""}
 - Do not read the screen out: say each point differently from how it is written on screen.
+- The middle is a conversation, not a checklist: give the one reason ("because…") behind the takeaway, and if the screen shows several signs, steps or rules, say the one that matters most and fold the rest into a single sentence. Never a run of parallel sentences ("If X… If Y… If Z…", "Do this. Do that. Avoid this.").
+- You ARE the dentist: speak as "I" or "we". Refer to "your dentist" in the third person at most once (the warning-sign line); elsewhere just say what to do ("have it checked", "get it looked at").
+- Never let the form of address take over: use the polite pronoun or title ("Państwo", "حضراتكم") where the sentence needs it, not in every sentence; verb forms and impersonal phrasing carry it the rest of the time, so it still sounds like one person talking to the one in front of them.
+- Choose the plain, common word a patient uses at home; if you are unsure a word or form is idiomatic in ${profile.language}, use a simpler one.
 - End with the closing line's idea in your own words — a light, friendly nudge, no pressure, no urgency, no exclamation mark.${profile.country.toUpperCase() === "TR" ? " In Türkiye, point the viewer to their own dentist: for everyday questions, at their next check-up; for a warning sign, say calmly to have it looked at by their own dentist without waiting for the routine check-up, with no urgency words. Never tell viewers to contact or book with this clinic." : ""}
 Content rules (a clinical and a compliance reviewer read this next):
 - Say ONLY what is on screen, in your own words. No new facts, numbers, products or claims.

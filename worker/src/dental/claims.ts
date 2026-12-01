@@ -243,14 +243,20 @@ export function stackedHedges(narration: string, language: string | undefined): 
 // Language
 
 /** Very common function words; enough to tell which language a sentence is in. */
+// No word that is also an everyday word of another language here (KM-62):
+// Spanish "es" is German "es", Portuguese "do" is Polish (and English) "do",
+// Turkish "de"/"da" are French, Spanish and Portuguese "de"/"da". Each sent
+// a correct sentence back as "not in <language>" until the topic was lost:
+// "Hält es an oder pocht es, lassen Sie es bald zahnärztlich abklären." (de),
+// "Do herbaty nakładki trafiają do pudełka." (pl).
 const STOPWORDS: Record<string, string[]> = {
   en: ["the", "and", "is", "are", "your", "you", "it", "of", "to", "with", "not", "quite", "really", "what", "this", "that", "for", "can", "usually"],
-  es: ["el", "la", "los", "las", "lo", "un", "una", "y", "es", "son", "no", "que", "para", "con", "tu", "su", "del", "importante"],
+  es: ["el", "la", "los", "las", "lo", "un", "una", "y", "son", "no", "que", "para", "con", "tu", "su", "del", "importante"],
   de: ["der", "die", "das", "und", "ist", "sind", "nicht", "sie", "ihr", "ihre", "mit", "für", "ein", "eine", "auf", "zu"],
-  tr: ["ve", "bir", "bu", "için", "ile", "da", "de", "değil", "mi", "ama", "çok", "daha", "sonra", "gibi", "olan"],
+  tr: ["ve", "bir", "bu", "için", "ile", "değil", "mi", "ama", "çok", "daha", "sonra", "gibi", "olan"],
   fr: ["le", "la", "les", "et", "est", "sont", "pas", "vous", "votre", "avec", "pour", "un", "une", "des"],
   it: ["il", "gli", "è", "non", "per", "con", "una", "che", "del", "della", "sono"],
-  pt: ["os", "é", "não", "para", "com", "um", "uma", "que", "do", "dos", "você"],
+  pt: ["os", "é", "não", "para", "com", "um", "uma", "que", "dos", "você"],
   pl: ["jest", "nie", "się", "że", "czy", "jak", "dla", "przez"],
 };
 
