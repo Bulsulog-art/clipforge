@@ -27,6 +27,22 @@ export class SourceBlockedError extends Error {
   }
 }
 
+/**
+ * Any other failure to fetch a link (private, removed, region-locked, a page
+ * that is not a video). Shown to the user with the same way out: upload the
+ * file itself, which is the path that always works.
+ */
+export class SourceDownloadError extends Error {
+  readonly userMessage: string;
+  constructor(platform: string, cause: string) {
+    super(`${platform} download failed: ${cause.slice(0, 300)}`);
+    this.name = "SourceDownloadError";
+    this.userMessage =
+      `We couldn't download that ${platform} link (it may be private, removed or not a video). ` +
+      `Save the video to your phone and upload the file instead.`;
+  }
+}
+
 /** yt-dlp signatures that mean "the platform blocked us", not "bad link". */
 function isPlatformBlock(message: string): boolean {
   const m = message.toLowerCase();
@@ -83,11 +99,9 @@ export async function downloadSource(
     });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    if (isPlatformBlock(msg)) {
-      const platform = p.sourceType === "tiktok_url" ? "TikTok" : "YouTube";
-      throw new SourceBlockedError(platform);
-    }
-    throw e;
+    const platform = p.sourceType === "tiktok_url" ? "TikTok" : "YouTube";
+    if (isPlatformBlock(msg)) throw new SourceBlockedError(platform);
+    throw new SourceDownloadError(platform, msg);
   }
   const probed = await probe(local);
   return {
