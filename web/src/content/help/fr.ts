@@ -151,7 +151,7 @@ export const fr: HelpContent = {
     },
     "narrator-voice": {
       q: "Pouvons-nous choisir la voix off ?",
-      a: "Oui. Dans les Réglages, sous « Voix off », choisissez une voix féminine ou masculine. La voix off est une voix de synthèse dans la langue de vos vidéos, et nous le disons ouvertement.\n\nLe choix vaut pour les nouvelles vidéos ; celles déjà créées gardent leur voix. Pour votre propre voix, la formule Practice transforme vos enregistrements en extraits.",
+      a: "Oui. Dans les Réglages, sous « Voix off », choisissez une voix féminine ou masculine. Le bouton « Écouter » de chaque carte fait d'abord entendre un court extrait dans la langue de vos vidéos. La voix off est une voix de synthèse dans la langue de vos vidéos, et nous le disons ouvertement.\n\nLe choix vaut pour les nouvelles vidéos ; celles déjà créées gardent leur voix. Pour votre propre voix, la formule Practice transforme vos enregistrements en extraits.",
     },
     "closing-line": {
       q: "Qu'est-ce que la phrase de fin, et pourquoi la mienne a-t-elle été refusée ?",

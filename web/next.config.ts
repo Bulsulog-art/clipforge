@@ -124,7 +124,7 @@ const nextConfig: NextConfig = {
         // RFC 9111 proxies and CDNs honour it; Traefik's compress middleware does not, which
         // is why the player never fetch()es media. Proxy-side, the compress middleware should
         // also get excludedcontenttypes=audio/mpeg,video/mp4,image/jpeg,image/png,image/webp.
-        source: "/dentvideo/:dir(samples|preview|backgrounds)/:path*",
+        source: "/dentvideo/:dir(samples|preview|backgrounds|voices)/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800, no-transform" }],
       },
     ];

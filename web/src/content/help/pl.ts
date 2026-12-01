@@ -151,7 +151,7 @@ export const pl: HelpContent = {
     },
     "narrator-voice": {
       q: "Czy możemy wybrać głos lektora?",
-      a: "Tak. W Ustawieniach, w polu „Głos lektora”, można wybrać głos kobiecy lub męski. Lektor to syntetyczny głos w języku filmów i mówimy o tym otwarcie.\n\nWybór dotyczy nowych filmów; filmy już przygotowane zachowują swój głos. Kto chce mówić własnym głosem, może w planie Practice zamieniać swoje nagrania w klipy.",
+      a: "Tak. W Ustawieniach, w polu „Głos lektora”, można wybrać głos kobiecy lub męski. Przycisk „Odsłuchaj” na każdej karcie odtwarza najpierw krótką próbkę w języku filmów. Lektor to syntetyczny głos w języku filmów i mówimy o tym otwarcie.\n\nWybór dotyczy nowych filmów; filmy już przygotowane zachowują swój głos. Kto chce mówić własnym głosem, może w planie Practice zamieniać swoje nagrania w klipy.",
     },
     "closing-line": {
       q: "Czym jest zdanie na koniec i dlaczego moje nie zostało przyjęte?",

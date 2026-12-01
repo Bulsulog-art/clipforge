@@ -556,6 +556,36 @@ describe("POST clinic (settings)", () => {
   });
 });
 
+describe("the narrator voice setting across clinics (voice choice)", () => {
+  const HELMUT = "TUKJhQmz3RPYBNAgC5A1"; // de male
+  const CAVIT = "Q2IX97JeHBY3vNGzgM5s"; // tr male
+  const clinic = (owner: string) => db.dentvid_clinics.find((c) => c.owner_id === owner)!.profile as Record<string, unknown>;
+
+  it("clinic A sets its own voice; clinic B's row is untouched, even when A names B in the body", async () => {
+    const { POST } = await import("./clinic/route");
+    const before = JSON.stringify(db.dentvid_clinics.find((c) => c.owner_id === B));
+    const profileA = { name: "Clinic A", country: "DE", language: "de", services: ["implants"], narratorVoice: "male", narratorVoiceId: HELMUT };
+    const r = await POST(req("clinic", { method: "POST", token: TOKEN_A, body: { profile: profileA, owner_id: B, id: "clinic-b" } }));
+    expect(r.status).toBe(200);
+    expect(clinic(A)).toMatchObject({ narratorVoice: "male", narratorVoiceId: HELMUT });
+    expect(JSON.stringify(db.dentvid_clinics.find((c) => c.owner_id === B))).toBe(before);
+  });
+
+  it("clinic A cannot read clinic B's voice, nor carry it into its own row", async () => {
+    Object.assign(clinic(B), { narratorVoice: "male", narratorVoiceId: CAVIT });
+    const { GET } = await import("./me/route");
+    const me = await json(await GET(req("me", { token: TOKEN_A })));
+    expect(me.status).toBe(200);
+    expect(JSON.stringify(me.body)).not.toContain(CAVIT);
+    // A save that says nothing about the voice keeps A's own (none), never B's.
+    const { POST } = await import("./clinic/route");
+    await POST(req("clinic", { method: "POST", token: TOKEN_A, body: { profile: { name: "Clinic A", country: "TR", language: "tr", services: ["implants"] } } }));
+    expect(clinic(A)).not.toHaveProperty("narratorVoiceId");
+    expect(clinic(A)).not.toHaveProperty("narratorVoice");
+    expect(clinic(B)).toMatchObject({ narratorVoice: "male", narratorVoiceId: CAVIT });
+  });
+});
+
 describe("POST clinic (a login made in the app, no clinic yet)", () => {
   // What the app sends (ClinicSetupView → APIClient.saveClinic): nil fields left out, colour without "#".
   const appProfile = { name: "  Praxis Neu ", country: "de", language: "de", services: ["Implantate", "Bleaching"], tone: "warm", address: "formal", brandColor: "0E7C7B" };

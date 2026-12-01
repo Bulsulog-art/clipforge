@@ -106,13 +106,46 @@ export const ELEVEN_VOICES: Record<string, Record<NarratorGender, string>> = {
   pl: { female: "F9eb9uZYeJuHuO7Uvs1R", male: "4JO8nSrlCNlFYx6PlAhC" },
 };
 
-const VOICE_ID = /^[A-Za-z0-9]{8,64}$/;
+export const VOICE_ID = /^[A-Za-z0-9]{8,64}$/;
 
-/** The voice for a language and narrator: env override, then the map, then the English voice. */
-export function elevenVoiceId(language: string | undefined, gender: NarratorGender = "female", env: Record<string, string | undefined> = process.env): string {
+/**
+ * The voices a clinic may pick for its language (profile.narratorVoiceId,
+ * clinic settings and the sign-up's voice cards): exactly the voices of
+ * ELEVEN_VOICES for that language, so a clinic can only ever be narrated by
+ * a voice that was chosen for its language and added to the account. The
+ * web keeps the same list with the 16 samples the clinic listens to
+ * (web/src/lib/dentvid/voices.ts; voices.test.ts there reads this map).
+ *
+ * Returns the voice's narrator, or null when the id is not allowed for the
+ * language (another language's voice, a voice since removed from the map,
+ * anything else). A null is never an error: the video is narrated by the
+ * language's default voice (voice.ts clinicVoice logs it).
+ */
+export function allowedClinicVoice(language: string | undefined, voiceId: string | undefined): NarratorGender | null {
+  if (!voiceId || !VOICE_ID.test(voiceId)) return null;
+  const voices = ELEVEN_VOICES[(language ?? "").toLowerCase().slice(0, 2)];
+  if (!voices) return null;
+  if (voices.female === voiceId) return "female";
+  if (voices.male === voiceId) return "male";
+  return null;
+}
+
+/**
+ * The voice for a language and narrator: the owner's env override, then the
+ * clinic's own pick when it is allowed for the language, then the map, then
+ * the English voice. The env override stays first: it is the owner's way to
+ * swap a voice for every clinic without a deploy (docs/TTS.md).
+ */
+export function elevenVoiceId(
+  language: string | undefined,
+  gender: NarratorGender = "female",
+  env: Record<string, string | undefined> = process.env,
+  chosen?: string,
+): string {
   const lang = (language ?? "en").toLowerCase().slice(0, 2);
   const override = env[`DENTVID_ELEVEN_VOICE_${lang.toUpperCase()}_${gender === "male" ? "M" : "F"}`]?.trim();
   if (override && VOICE_ID.test(override)) return override;
+  if (chosen && allowedClinicVoice(lang, chosen) === gender) return chosen;
   return (ELEVEN_VOICES[lang] ?? ELEVEN_VOICES.en)[gender];
 }
 
@@ -140,6 +173,7 @@ export function resolveEleven(
   language: string | undefined,
   gender: NarratorGender = "female",
   env: Record<string, string | undefined> = process.env,
+  chosenVoiceId?: string,
 ): ElevenConfig {
   const lang = (language ?? "").toLowerCase().slice(0, 2);
   // Per-language env, then the global env, then the language's own model (KM-69), then the default.
@@ -149,7 +183,7 @@ export function resolveEleven(
     ELEVEN_MODEL_BY_LANGUAGE[lang] ||
     DEFAULT_ELEVEN_MODEL;
   return {
-    voiceId: elevenVoiceId(lang || "en", gender, env),
+    voiceId: elevenVoiceId(lang || "en", gender, env, chosenVoiceId),
     model,
     ...(lang && elevenSupportsLanguageCode(model) ? { languageCode: lang } : {}),
   };

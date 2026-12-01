@@ -119,3 +119,17 @@ describe("a restyle keeps the stock clip the dentist saw", () => {
     expect(shown).toEqual([[101]]);
   });
 });
+
+describe("a draft re-rendered on the clinic's request takes its current narrator voice (voice choice)", () => {
+  const MAX = "Gfpl8Yo74Is0W6cPUWWT";
+  it("the update the clinic asked for speaks with the voice it switched to after the draft was made", async () => {
+    seed(JSON.parse(JSON.stringify(base())));
+    // The clinic switched to the male voice after this draft was made.
+    liman.tables.get("dentvid_clinics")![0].profile = { ...PROFILE, narratorVoice: "male", narratorVoiceId: MAX };
+    expect(await runDentvidRestyle({ itemId: "item-a" })).toEqual({ ok: true });
+    expect(prepareNarration).toHaveBeenCalledTimes(1);
+    const [plan, , , opts] = prepareNarration.mock.calls[0] as [ScenePlan, string, string, { eleven: { voiceId: string } }];
+    expect(opts.eleven.voiceId).toBe(MAX);
+    expect(plan.voiceover?.voice).toBe("onyx");
+  });
+});

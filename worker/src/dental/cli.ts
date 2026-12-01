@@ -37,7 +37,7 @@ import { produceWeek } from "./week.js";
 import { clipsFromRecording } from "./recording.js";
 import { renderPlan } from "../remotion/render-plan.js";
 import { prepareNarration } from "./narration-audio.js";
-import { narratorOf, resolveVoice } from "./voice.js";
+import { clinicVoice } from "./voice.js";
 import { ttsCostUsd } from "./elevenlabs.js";
 import { readyLogo, logoStyleOf } from "./logo.js";
 import { meterClient, spendCap, usageCost, type Usage } from "./eval.js";
@@ -120,7 +120,7 @@ async function main() {
         ? async (plan, topic) => {
             const dir = path.join(outDir, slug(topic.title));
             await fs.mkdir(dir, { recursive: true });
-            const voiceCfg = resolveVoice(profile.language, process.env, profile.country, narratorOf(profile));
+            const voiceCfg = clinicVoice(profile, process.env, (info) => console.warn("narrator voice not allowed for the language, used the default", info));
             const voice = await prepareNarration(plan, dir, profile.language, {
               ...voiceCfg,
               onRetry: (e) => console.warn(`  ! elevenlabs failed, trying once more: ${e.message}`),

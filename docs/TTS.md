@@ -10,9 +10,42 @@ the OpenAI Whisper fallback for transcription.
 | ClipForge narration (prompt-to-video, avatars) | ElevenLabs, the English Sarah / Max voices mapped from the plan's voice label | `worker/src/steps/tts.ts` |
 | Transcription (DentVideo recordings, ClipForge) | local faster-whisper (`WHISPER_LOCAL_URL`), else ElevenLabs Speech-to-Text (Scribe) | `worker/src/steps/transcribe.ts` |
 
-Every clinic picks its narrator in **Settings → Narrator voice: Female / Male**
-(`profile.narratorVoice`, default female). The choice applies to new weekly
-videos, changes and restyles.
+Every clinic picks its narrator in **Settings → Narrator voice** and in the
+sign-up's preview step ("Choose the voice"): two cards, Female voice and Male
+voice, each with a **Listen** button for a short sample of that voice in the
+videos' language. The app stores `profile.narratorVoice` (female/male, default
+female) and `profile.narratorVoiceId` (the voice heard, one of the language's
+two in `ELEVEN_VOICES`; migration `0030_dentvid_narrator_voice_id.sql`, the
+app works before it is applied). The choice applies to new weekly videos and
+to changes; a video already made keeps its voice until the clinic asks for an
+update (restyle), which re-voices it with the current choice. Unset: exactly
+as before (female, the language default).
+
+Resolution (`worker/src/dental/voice.ts clinicVoice`): the owner's
+`DENTVID_ELEVEN_VOICE_<LANG>_<F|M>` override, then the clinic's voice when it
+is allowed for its language (`elevenlabs.ts allowedClinicVoice`), then the
+language default. A voice that is not allowed (another language's after a
+language change, a voice since removed from the map) falls back to the
+language default with the log `dentvid: narrator voice not allowed for the
+language, used the language default`; the week is never failed for it.
+
+### Voice samples
+
+16 static files, `web/public/dentvideo/voices/<lang>-<female|male>.mp3`, one
+neutral brushing sentence per language (`web/src/lib/dentvid/voices.ts
+VOICE_SAMPLE_TEXT`, shown under the cards as the transcript). Made once on
+2026-12-01 with `worker/scripts/dentvid-voice-samples.ts` (owner-approved
+spend: 1,644 characters of TTS plus about two minutes of Speech-to-Text),
+with the production voice, model (Japanese on `eleven_v3`) and settings, then
+mastered like a video's narration (-14 LUFS). Each was transcribed back with
+Scribe: all 16 came back word for word; the only differences were spellings
+("gum line", "2 minutos", 優しく / 磨く for やさしく / みがく). Nothing is generated
+when a page loads; the browser downloads a sample only when Listen is tapped.
+Italian and Portuguese have no native voice yet, so no sample (the cards say
+so). **If a voice in `ELEVEN_VOICES` changes, remake its two samples** (delete
+the files, run the script: it makes only missing files) and update
+`voices.ts`; `voices.test.ts` fails while the web list and the worker map
+differ.
 
 ## Setting it up (owner)
 
