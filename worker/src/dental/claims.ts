@@ -31,7 +31,7 @@ const lang2 = (l: string | undefined) => (l ?? "").toLowerCase().slice(0, 2);
 
 export function splitSentences(text: string): string[] {
   return text
-    .split(/(?<=[.!?。？！؟…])\s+|\n+/u)
+    .split(/(?<=[.!?؟…])\s+|(?<=[。？！])\s*|\n+/u)
     .map((s) => s.trim())
     .filter((s) => s.length > 1);
 }

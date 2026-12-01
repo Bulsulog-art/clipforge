@@ -97,7 +97,7 @@ describe("CTA, filler, register and clinical checks (style.ts)", () => {
 
 describe("reference examples (examples.ts)", () => {
   it("cover the launch markets and pass every check a pattern can make", () => {
-    expect(new Set(EXAMPLES.map((e) => e.country))).toEqual(new Set(["TR", "ES", "MX", "DE"]));
+    expect(new Set(EXAMPLES.map((e) => e.country))).toEqual(new Set(["TR", "ES", "MX", "DE", "PL", "JP"]));
     for (const s of examplesAsScripts()) {
       expect(scanHardRules(`${s.scenes.map((x) => JSON.stringify(x)).join(" ")} ${s.narration}`), s.id).toEqual([]);
       const g = gradeScript(s);
@@ -110,7 +110,8 @@ describe("reference examples (examples.ts)", () => {
     expect(exampleFor({ language: "es", country: "MX", address: "formal" })?.id).toBe("mx-bruxism-guard");
     expect(exampleFor({ language: "es", country: "ES", address: "informal" })?.id).toBe("es-acid-then-brush");
     expect(exampleFor({ language: "tr", country: "TR", address: "formal" }, { service: "Kanal tedavisi" })?.id).toBe("tr-spit-dont-rinse");
-    expect(exampleFor({ language: "ja", country: "JP" })).toBeUndefined();
+    expect(exampleFor({ language: "ja", country: "JP" })?.id).toBe("ja-rinse-once");
+    expect(exampleFor({ language: "ar", country: "AE" })).toBeUndefined();
     expect(exampleBlock(EXAMPLES[0])).toMatch(/never reuse its subject/);
   });
 });

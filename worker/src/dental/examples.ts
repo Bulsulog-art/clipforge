@@ -193,6 +193,64 @@ export const EXAMPLES: ScriptExample[] = [
       "Vor allem hinten sammeln sich Beläge, die gern für den Geruch sorgen. Ein Zungenschaber oder deine Zahnbürste, sanft von hinten nach vorn, macht da oft schon einen Unterschied. " +
       "Bleibt der Geruch trotzdem, kann auch etwas anderes dahinterstecken. Sprich es bei deiner nächsten Kontrolle einfach an.",
   },
+  // Poland and Japan had no reference until 2026-12 and scored lowest on
+  // voice (pl 2.64, ja 3.50 of 5): the Polish one says "Państwo" twice, not
+  // in every sentence; the Japanese one varies its sentence endings.
+  // Mainstream guidance: a light grip and a soft brush (splayed bristles
+  // are a sign of pressing too hard); after brushing, one small rinse at
+  // most, so the fluoride stays on the teeth (the Japanese societies'
+  // 2023 fluoride-toothpaste recommendation).
+  {
+    id: "pl-brushing-too-hard",
+    language: "pl",
+    country: "PL",
+    address: "formal",
+    service: "Profilaktyka",
+    pillar: "myth",
+    title: "Mocniej znaczy czyściej?",
+    question: "Czy mocniejsze szczotkowanie lepiej czyści zęby?",
+    takeaway: "Szczotkować delikatnie, miękką szczoteczką, bez dociskania.",
+    hook: "Szczoteczka po kilku tygodniach wygląda jak miotła?",
+    scenes: [
+      { kind: "hook", text: "Szczoteczka po kilku tygodniach wygląda jak miotła?" },
+      { kind: "statement", text: "Rozchylone włosie to często znak zbyt mocnego docisku." },
+      { kind: "compare", left: { label: "Mocny docisk", text: "Może podrażniać dziąsła." }, right: { label: "Delikatnie", text: "Płytka i tak schodzi." } },
+      { kind: "statement", text: "Miękka szczoteczka, małe ruchy, lekki nacisk." },
+      { kind: "cta", text: "Technikę chętnie sprawdzimy na najbliższej kontroli." },
+    ],
+    narration:
+      "Szczoteczka po kilku tygodniach wygląda jak rozczochrana miotła? To zwykle znak, że dociskają ją Państwo za mocno. " +
+      "Wiem, wydaje się, że im mocniej, tym czyściej. Ale płytka jest miękka. " +
+      "Schodzi przy lekkim ruchu, a mocny docisk niczego tu nie dodaje i z czasem może podrażniać dziąsła. " +
+      "Wystarczy miękka szczoteczka, małe ruchy i nacisk jak przy pisaniu długopisem. " +
+      "Jeśli chcą Państwo sprawdzić swoją technikę, chętnie obejrzę ją na najbliższej kontroli.",
+  },
+  {
+    id: "ja-rinse-once",
+    language: "ja",
+    country: "JP",
+    address: "formal",
+    service: "予防歯科",
+    pillar: "prevention",
+    title: "歯みがき後のうがい",
+    question: "歯みがきの後、何回もうがいしたほうがいいですか？",
+    takeaway: "歯みがきの後のうがいは、少なめの水で1回にする。",
+    hook: "歯みがきの後、何回もゆすいでいませんか？",
+    scenes: [
+      { kind: "hook", text: "歯みがきの後、何回もゆすいでいませんか？" },
+      { kind: "statement", text: "歯みがき粉のフッ素は、歯に残るほど働きやすくなります。" },
+      { kind: "compare", left: { label: "何回もゆすぐ", text: "フッ素が流れやすい" }, right: { label: "少なめの水で1回", text: "フッ素が歯に残りやすい" } },
+      { kind: "statement", text: "少し味が残っても大丈夫です。" },
+      { kind: "cta", text: "合う歯みがき粉は、次の検診で聞いてくださいね。" },
+    ],
+    narration:
+      "歯みがきが終わって、すっきりするまで何回もゆすぐ。よくありますよね。" +
+      "でも実は、そこが少しもったいないところなんです。" +
+      "歯みがき粉に入っているフッ素は、歯の表面に残っているほど働きやすくなります。" +
+      "何回もゆすぐと、そのぶん流れてしまいます。" +
+      "うがいは少なめの水で1回、それで十分です。少し味が残っても、気にしなくて大丈夫ですよ。" +
+      "どの歯みがき粉が合うかは、次の検診のときに聞いてくださいね。",
+  },
 ];
 
 /**
