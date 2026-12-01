@@ -36,12 +36,30 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const locale = await dvLocale(profile.language);
 
   const sp = await searchParams;
+  // "This week" is the week being delivered: from the Saturday-evening batch on, the coming Monday's.
+  const week = deliveryWeek();
+  // Liman is asked in as few rounds as the data allows (the page after sign-in waited on eight in a row):
+  // the library, the plan and the topic suggestions start together; what depends only on the plan starts
+  // as soon as the plan is in, while the library is still loading.
   // The library shows the newest 12 weeks; "Show earlier weeks" asks for 12 more each time (?weeks=24, 36, … up to 520),
   // or jumps past a pause. The posted weeks before them keep the posting streak whole.
-  const [{ items, hasEarlier, weeks, earlierWeeks, postedWeeks }, plan] = await Promise.all([
-    loadItems(db, user.id, { weeks: clampWeeks(sp.weeks), clinicId: clinic.id, streak: true }),
-    loadClinicPlan(db, clinic.id),
-  ]);
+  // Settled (see settle): a failed read is thrown when the page awaits it, never left unhandled meanwhile.
+  const itemsRead = settle(loadItems(db, user.id, { weeks: clampWeeks(sp.weeks), clinicId: clinic.id, streak: true }));
+  // "Suggest a topic for next week" (0025): read with the rest, shown only while videos are being made; null = not available yet.
+  const topicsRead = supabaseRequestStore(db, () => null).topics(user.id, 30).catch(() => null);
+  const [plan, admin] = await Promise.all([loadClinicPlan(db, clinic.id), adminOrNull()]);
+  // A run that is being retried or is delayed: the library says so calmly (never an error). A cancelled plan
+  // that is paid up to a date: the week card must not name a Monday after it (as settings, F9). Not paying:
+  // the plan picker — unless buying would double-charge (on hold → update the card, payment being confirmed,
+  // cancelled but paid up). Settled, not thrown, while the library loads: its error (or a redirect) comes first.
+  const planSide = settle(
+    Promise.all([
+      plan.canMake ? readWeekDelay(clinic.id, week) : null,
+      plan.canMake && plan.plan === "active" ? loadPlanEnd({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId }, admin) : null,
+      plan.canMake ? null : loadAppBillingPanel({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId, adminPaused: plan.adminPaused }, admin),
+    ]),
+  );
+  const { items, hasEarlier, weeks, earlierWeeks, postedWeeks } = unsettle(await itemsRead);
   // Dodo returns to ?billing=success whatever happened and says how it went in &status= (a declined card is "failed").
   const billing = billingReturn(sp.billing, sp.status);
   // A refused card is not a cancelled checkout: say what happened.
@@ -52,31 +70,23 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
     redirect(dvHref(billing === "cancelled" ? `/dentvideo/start?step=plan&billing=cancelled${declined ? "&payment=failed" : ""}` : "/dentvideo/start"));
   }
 
-  // "This week" is the week being delivered: from the Saturday-evening batch on, the coming Monday's.
-  const week = deliveryWeek();
   const generated = items.filter((i) => i.kind === "generated");
   // Only usable videos count: a week that ended with nothing but rejected topics can be made again (api/dentvideo/week).
   const madeThisWeek = weekDelivered(items, week);
-  const admin = await adminOrNull();
   // ?billing=success shows "being made" only with evidence of a payment (or right after the return from checkout).
   const seen = billing === "success" && plan.plan === "trial" && !madeThisWeek ? await paymentSeen(clinic.id, admin) : true;
   // Paused by DentVideo (admin): nothing is being made, so never "your first week is being made".
   const firstWeek = !plan.adminPaused && showFirstWeek({ plan: plan.plan, billing, madeThisWeek, everMade: hasEarlier || generated.some((i) => i.status !== "failed"), paymentSeen: seen });
-  // A run that is being retried or is delayed: the library says so calmly (never an error).
-  // A cancelled plan that is paid up to a date: the week card must not name a Monday after it (as settings, F9).
-  const [weekDelay, endsAt] = await Promise.all([
-    plan.canMake ? readWeekDelay(clinic.id, week) : null,
-    plan.canMake && plan.plan === "active" ? loadPlanEnd({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId }, admin) : null,
-  ]);
-  plan.endsAt = endsAt;
   // The first week's job, so a card that waits far longer than promised can offer "try again".
-  const firstWeekJob = firstWeek && plan.plan === "active" ? await readWeekJob(clinic.id, week) : undefined;
+  const [[weekDelay, endsAt, panel], firstWeekJob, topicsLoaded] = await Promise.all([
+    planSide.then(unsettle),
+    firstWeek && plan.plan === "active" ? readWeekJob(clinic.id, week) : undefined,
+    topicsRead,
+  ]);
+  const topics = plan.canMake ? topicsLoaded : undefined;
+  plan.endsAt = endsAt;
   const b = appText(locale).billing;
   const notice = billing === "cancelled" ? (declined ? b.paymentFailed : b.cancelled) : null;
-  // Not paying: the plan picker — unless buying would double-charge (on hold → update the card, payment being confirmed, cancelled but paid up).
-  const panel = plan.canMake ? null : await loadAppBillingPanel({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId, adminPaused: plan.adminPaused }, admin);
-  // "Suggest a topic for next week" (0025): only while videos are being made; null = not available yet.
-  const topics = plan.canMake ? await supabaseRequestStore(db, () => null).topics(user.id, 30).catch(() => null) : undefined;
 
   return (
     <>
@@ -104,6 +114,16 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
       />
     </>
   );
+}
+
+type Settled<T> = { ok: true; value: T } | { ok: false; error: unknown };
+/** A promise that never rejects (so nothing goes unhandled while the page awaits something else first). */
+function settle<T>(p: Promise<T>): Promise<Settled<T>> {
+  return p.then((value) => ({ ok: true as const, value }), (error: unknown) => ({ ok: false as const, error }));
+}
+function unsettle<T>(s: Settled<T>): T {
+  if (!s.ok) throw s.error;
+  return s.value;
 }
 
 /** The week's job state and when it was queued; undefined when the queue does not answer within 1.5 s. */

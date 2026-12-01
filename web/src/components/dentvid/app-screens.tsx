@@ -88,6 +88,9 @@ export function AppHomeView({
   const onlyFirstWeek = firstWeek && items.length === 0;
   // With a plan, "this week" (status + one action) is the page and its heading; without one, the plan comes first.
   const locked = !plan.canMake && !firstWeek;
+  // "Your videos stay in your library" — unless the plan has ended: then the notice above says until when,
+  // and an open-ended "they stay" under it would contradict the deletion date.
+  const keepVideos = items.length > 0 && !plan.retention;
   return (
     <main lang={locale} dir={dirOf(locale)} className={`${MAIN} max-w-6xl`}>
       <RememberLocale locale={locale} />
@@ -118,9 +121,9 @@ export function AppHomeView({
           {locked && (
             <div className="mt-8">
               {billingIssue ? (
-                <BillingIssuePanel locale={locale} issue={billingIssue} clinicName={clinicName} keepVideos={items.length > 0} />
+                <BillingIssuePanel locale={locale} issue={billingIssue} clinicName={clinicName} keepVideos={keepVideos} />
               ) : (
-                <PlanPanel locale={locale} state={plan.plan} options={plans} country={country} keepVideos={items.length > 0} />
+                <PlanPanel locale={locale} state={plan.plan} options={plans} country={country} keepVideos={keepVideos} />
               )}
             </div>
           )}
@@ -245,10 +248,13 @@ export function SettingsView({
             </div>
           )}
           <AccountPanel part="billing" locale={locale} selfServe={selfServe} plan={plan} plans={plans} country={profile?.country} clinicName={profile?.name ?? ""} />
-          <p className="mt-4 flex flex-col items-start gap-x-6 sm:flex-row sm:flex-wrap">
-            <HelpLink locale={locale} id="invoices" label={HELP[locale].articles.invoices.q} />
-            <HelpLink locale={locale} id="cancel" label={HELP[locale].articles.cancel.q} />
-          </p>
+          {/* Invoices and cancelling mean nothing before a first payment: a clinic without a plan is not shown them. */}
+          {plan.plan !== "trial" && (
+            <p className="mt-4 flex flex-col items-start gap-x-6 sm:flex-row sm:flex-wrap">
+              <HelpLink locale={locale} id="invoices" label={HELP[locale].articles.invoices.q} />
+              <HelpLink locale={locale} id="cancel" label={HELP[locale].articles.cancel.q} />
+            </p>
+          )}
         </section>
       )}
       <AccountPanel part="data" locale={locale} selfServe={selfServe} plan={plan} plans={plans} clinicName={profile?.name ?? ""} accountEmail={accountEmail} initialDialog={initialDialog} />

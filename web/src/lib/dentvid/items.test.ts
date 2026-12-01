@@ -527,3 +527,40 @@ describe("loadShootCards (the record page)", () => {
     expect(await loadShootCards(db, OWNER)).toEqual([]);
   });
 });
+
+describe("loadItems: one round trip less after sign-in", () => {
+  it("asks for the signed links and the change requests together, not one after the other", async () => {
+    const { db } = fakeDb({ dentvid_items: fullWeek(CURRENT), dentvid_change_requests: [] });
+    // While the links are being signed (a round trip to Liman), the change requests must already have been asked for.
+    let signing = false;
+    let askedWhileSigning = false;
+    const base = db as unknown as { from: (t: string) => { then: (...a: unknown[]) => unknown }; storage: { from: () => { createSignedUrls: (p: string[]) => Promise<unknown> } } };
+    const from = base.from;
+    const wrapped = {
+      from: (t: string) => {
+        const q = from(t) as Record<string, unknown>;
+        if (t !== "dentvid_change_requests") return q;
+        const then = q.then as (...a: unknown[]) => unknown;
+        q.then = (...a: unknown[]) => {
+          if (signing) askedWhileSigning = true;
+          return then.apply(q, a);
+        };
+        return q;
+      },
+      storage: {
+        from: () => ({
+          createSignedUrls: async (paths: string[]) => {
+            signing = true;
+            await new Promise((r) => setTimeout(r, 20));
+            const out = await base.storage.from().createSignedUrls(paths);
+            signing = false;
+            return out;
+          },
+        }),
+      },
+    } as unknown as SupabaseClient;
+    const out = await loadItems(wrapped, OWNER, { now: NOW });
+    expect(out.items.find((i) => i.status === "ready")?.videoUrl).toMatch(/^https:\/\/signed\.example\//);
+    expect(askedWhileSigning).toBe(true);
+  });
+});

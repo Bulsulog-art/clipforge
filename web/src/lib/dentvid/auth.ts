@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { dvBearer, dvServer } from "./supabase";
 
@@ -17,7 +18,15 @@ export function bearerToken(authorization: string | null): string | null {
  * verifies exactly as it verifies the cookie's token. A bearer request is not
  * exposed to CSRF (no browser adds the header by itself; see lib/origin-guard).
  */
-export async function dvSession() {
+export const dvSession = cache(readSession);
+
+/**
+ * dvSession without the per-request memo. A page's generateMetadata (clinicLocale) and the page
+ * itself both ask for the session: through `cache` they share one answer, so Liman's
+ * /auth/v1/user is asked once per page view instead of twice (React's cache is per server
+ * request, and a pass-through in route handlers).
+ */
+async function readSession() {
   const token = bearerToken((await headers()).get("authorization"));
   if (token) {
     const db = dvBearer(token);

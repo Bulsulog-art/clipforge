@@ -51,9 +51,18 @@ export function FirstWeek({
 
   // Every attempt failed ("delayed"): the clinic may queue it again (api/dentvideo/week re-queues a failed run).
   const [retrying, setRetrying] = useState(false);
+  // A "try again" that did not go through says so (offline, or refused), instead of looking as if it worked.
+  const [retryFailed, setRetryFailed] = useState<string | null>(null);
   async function retry() {
     setRetrying(true);
-    await fetch("/api/dentvideo/week", { method: "POST" }).catch(() => null);
+    setRetryFailed(null);
+    const res = await fetch("/api/dentvideo/week", { method: "POST" }).catch(() => null);
+    if (!res?.ok) {
+      const body = res ? ((await res.json().catch(() => ({}))) as { error?: string }) : {};
+      setRetryFailed(body.error ?? appText(locale).errors.couldNotStart);
+      setRetrying(false);
+      return;
+    }
     // A fresh wait starts now: the "try again" goes away until it is slow again.
     seenSince.current = Date.now();
     remember(week, seenSince.current);
@@ -116,6 +125,11 @@ export function FirstWeek({
             {h.retryNow}
           </button>
         </div>
+      )}
+      {retryFailed && (
+        <p role="alert" className="mt-4 max-w-2xl rounded-xl bg-[#fbeaea] px-4 py-3 text-sm text-[#8a1f1f]">
+          {retryFailed}
+        </p>
       )}
       <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map(({ key, state }) => (

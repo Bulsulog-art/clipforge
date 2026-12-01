@@ -79,6 +79,15 @@ const CHIP: Record<Exclude<CardState, "notMade">, string> = {
 /** "Ask for a change" is being made for this video (the card says so, and the page looks again every 20 s). */
 const changeRunning = (i: LibraryItem) => i.change?.status === "queued" || i.change?.status === "working";
 
+/**
+ * This week as the week card counts it: a video whose change is being made reads "being updated", as
+ * its card does, not "waiting for your approval". Before, the card said "3 videos are waiting" while
+ * one was being re-made, and "Approve both videos" approved the old version the dentist had asked to change.
+ * (Done here, not in app-ui.ts: the site header ships that file on every public page.)
+ */
+export const asCounted = (i: LibraryItem): LibraryItem =>
+  changeRunning(i) && cardState(i) !== "making" ? { ...i, photos: { suggested: [], chosen: [], ...i.photos, status: "queued" } } : i;
+
 async function patchApproval(id: string, approval: LibraryItem["approval"], note?: string): Promise<boolean> {
   try {
     const res = await fetch(`/api/dentvideo/items/${id}`, {
@@ -204,12 +213,13 @@ export function Library({
     return out;
   }, [view, currentWeek, locale, country]);
   const thisWeek = view.filter((i) => i.week_of === currentWeek);
+  const counted = thisWeek.map(asCounted);
   // Topics not made: this week's only, and only while the week is short of its five videos.
   const notMade = notMadeTopics(view, currentWeek);
   const earlier = hasEarlier ? earlierWeeksHref(weeks, earlierWeeks) : null;
-  const delay = delayNote(weekDelay, thisWeek);
-  const action = nextAction({ locked, canStartWeek, thisWeek, delayed: !!delay });
-  const s = weekSummary(thisWeek);
+  const delay = delayNote(weekDelay, counted);
+  const action = nextAction({ locked, canStartWeek, thisWeek: counted, delayed: !!delay });
+  const s = weekSummary(counted);
 
   // The tab says how many videos are waiting, so a pinned tab (or the home-screen app) shows there is something to do.
   // Next writes the page's <title> after hydration, so the count is re-applied whenever the title changes.
@@ -300,7 +310,8 @@ export function Library({
                 onChanged={() => router.refresh()}
                 onOpen={() => openReview(g.week, item.id)}
                 country={country}
-                changesOver={changesOver}
+                // No plan: the server refuses every change (no_plan), so no card offers one.
+                changesOver={changesOver || locked}
                 onChangesOver={() => setChangesOver(true)}
               />
             ))}
@@ -389,6 +400,7 @@ export function Library({
         onPosted={(item, on) => posted.toggle(item.id, item.week_of, on)}
         slots={slots}
         country={country}
+        noChanges={locked}
       />
     </div>
   );
@@ -441,8 +453,10 @@ export function NextStep({
   const h = text.home;
   const t = text.library;
   const router = useRouter();
-  const s = weekSummary(thisWeek);
-  const toApprove = approvableIds(thisWeek);
+  // A video whose change is being made is neither counted as waiting nor approved in bulk (asCounted).
+  const counted = thisWeek.map(asCounted);
+  const s = weekSummary(counted);
+  const toApprove = approvableIds(counted);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const progress = postingProgress(thisWeek, marks);
@@ -545,7 +559,7 @@ export function NextStep({
             {toApprove.length > 1 && (
               <button type="button" onClick={approveAll} disabled={working} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium text-dv-teal underline-offset-4 hover:underline disabled:opacity-60">
                 {working ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <CheckCheck className="h-4 w-4" aria-hidden="true" />}
-                {working ? t.approving : countText(t.approveAll, toApprove.length, locale)}
+                {working ? t.approving : countText(toApprove.length < pending ? libraryWeeksText(locale).approveReady : t.approveAll, toApprove.length, locale)}
               </button>
             )}
           </div>

@@ -209,3 +209,22 @@ describe("DentVideo public pages: browser bundle", () => {
     expect(json.length / 1024).toBeLessThan(12);
   });
 });
+
+describe("DentVideo signed-in app: browser bundle", () => {
+  // The page a clinic lands on after sign-in. review-player, post-now and share-kit imported dirOf from
+  // content/dentvideo.ts: that pulled the whole landing and guide library (every language, ~1.3 MB of
+  // source, a 983 KB chunk / 322 KB gzipped) into /dentvideo/app, which first-loaded 721 KB of JavaScript.
+  const pages = ["dentvideo/app/layout.tsx", "dentvideo/app/page.tsx", "dentvideo/app/settings/page.tsx", "dentvideo/app/record/page.tsx", "dentvideo/post/page.tsx"];
+  const g = clientGraph([...LAYOUTS, ...pages.map((p) => path.join(APP, p))].filter((f) => fs.existsSync(f)));
+  const files = [...g.client].map(rel);
+
+  it("ships neither the landing copy nor the guide library", () => {
+    for (const f of ["content/dentvideo.ts", "content/guides/index.ts", "content/solutions/index.ts", "content/dentvideo-checker.ts", "content/dentvideo-examples.ts"]) expect(files, f).not.toContain(f);
+    expect(files.filter((f) => f.startsWith("content/guides/") && f !== "content/guides/ui.ts" && f !== "content/guides/operator.ts")).toEqual([]);
+  });
+
+  it("client source stays within budget", () => {
+    // The app's own screens and their interface text in every language: ~985 KB of source (2,250 KB before).
+    expect(kb(g.client)).toBeLessThan(1100);
+  });
+});

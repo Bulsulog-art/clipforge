@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { dirOf, type Locale } from "@/content/dentvideo";
+import { dirOf, type Locale } from "@/content/dentvideo-locales";
 import { postingText } from "@/content/dentvideo-posting";
 import { trackDv } from "@/lib/dentvid/events-client";
 import { videoFileName } from "@/lib/dentvid/app-ui";

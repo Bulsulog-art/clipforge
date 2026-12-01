@@ -287,36 +287,10 @@ export async function loadItems(
       : Promise.resolve([]);
 
   const paths = [...new Set(rows.flatMap((r) => [r.video_path, r.thumb_path]).filter((p): p is string => Boolean(p)))];
-  const urls = new Map<string, string>();
-  for (let i = 0; i < paths.length; i += SIGN_BATCH) {
-    const { data: signed } = await db.storage.from(BUCKET).createSignedUrls(paths.slice(i, i + SIGN_BATCH), 60 * 60);
-    for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
-  }
-  // The latest change request per video (0025): a database without the table simply has none.
-  const changes = new Map<string, ChangeView>();
   const generatedIds = rows.filter((r) => r.kind === "generated").map((r) => r.id);
-  if (generatedIds.length) {
-    try {
-      const batches: string[][] = [];
-      for (let i = 0; i < generatedIds.length; i += CHANGE_ID_BATCH) batches.push(generatedIds.slice(i, i + CHANGE_ID_BATCH));
-      const results = await Promise.all(
-        batches.map((ids) =>
-          db
-            .from("dentvid_change_requests")
-            .select("item_id, status, reason, created_at")
-            .eq("owner_id", ownerId)
-            .in("item_id", ids)
-            .order("created_at", { ascending: false })
-            .limit(200),
-        ),
-      );
-      const found: ChangeRowLite[] = [];
-      for (const { data: ch, error } of results) if (!error) found.push(...((ch ?? []) as ChangeRowLite[]));
-      for (const [k, v] of changeViews(found)) changes.set(k, v);
-    } catch {
-      // The library never breaks over change requests.
-    }
-  }
+  // The signed links and the change requests do not depend on each other: asked for together, so the
+  // library costs one round trip to Liman less (the page after sign-in waited on each in turn).
+  const [urls, changes] = await Promise.all([signPaths(db, paths), latestChanges(db, ownerId, generatedIds)]);
   let scripts = 0;
   const items = rows.map((r) => {
     const checked = checkedOf(r);
@@ -344,6 +318,43 @@ export async function loadItems(
     };
   });
   return { items, rows, hasEarlier, weeks, earlierWeeks, postedWeeks: await postedRead };
+}
+
+/** Signed links (one hour) for the library's videos and posters, in batches. */
+async function signPaths(db: SupabaseClient, paths: string[]): Promise<Map<string, string>> {
+  const urls = new Map<string, string>();
+  const batches: string[][] = [];
+  for (let i = 0; i < paths.length; i += SIGN_BATCH) batches.push(paths.slice(i, i + SIGN_BATCH));
+  const signed = await Promise.all(batches.map((b) => db.storage.from(BUCKET).createSignedUrls(b, 60 * 60)));
+  for (const { data } of signed) for (const s of data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+  return urls;
+}
+
+/** The latest change request per video (0025): a database without the table simply has none. */
+async function latestChanges(db: SupabaseClient, ownerId: string, generatedIds: string[]): Promise<Map<string, ChangeView>> {
+  const changes = new Map<string, ChangeView>();
+  if (!generatedIds.length) return changes;
+  try {
+    const batches: string[][] = [];
+    for (let i = 0; i < generatedIds.length; i += CHANGE_ID_BATCH) batches.push(generatedIds.slice(i, i + CHANGE_ID_BATCH));
+    const results = await Promise.all(
+      batches.map((ids) =>
+        db
+          .from("dentvid_change_requests")
+          .select("item_id, status, reason, created_at")
+          .eq("owner_id", ownerId)
+          .in("item_id", ids)
+          .order("created_at", { ascending: false })
+          .limit(200),
+      ),
+    );
+    const found: ChangeRowLite[] = [];
+    for (const { data: ch, error } of results) if (!error) found.push(...((ch ?? []) as ChangeRowLite[]));
+    for (const [k, v] of changeViews(found)) changes.set(k, v);
+  } catch {
+    // The library never breaks over change requests.
+  }
+  return changes;
 }
 
 /**
