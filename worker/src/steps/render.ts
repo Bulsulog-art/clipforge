@@ -41,6 +41,12 @@ type Args = {
    * like the generated videos' Disclaimer.tsx. Absent: nothing drawn.
    */
   disclaimer?: string;
+  /**
+   * A Remotion-drawn hook card (steps/hook-overlay.ts): a transparent band laid
+   * over the frame at `y` for its own length (3.4 s). When set, the ASS hook is
+   * not burned in; when absent, the ASS hook is drawn as before.
+   */
+  hookOverlay?: { path: string; y: number } | null;
   /** Optional background music file (already downloaded to local disk). */
   bgMusicPath?: string | null;
   /** Music level (0..1). Defaults to 0.16 for plenty of headroom under voice. */
@@ -162,7 +168,7 @@ export async function renderClipFile(a: RenderClipFileArgs): Promise<LocalClip> 
     ...videoJump,
     scaleCrop,
     `ass=${escapePath(captionFile)}`,
-    `ass=${escapePath(hookFile)}`,
+    ...(a.hookOverlay ? [] : [`ass=${escapePath(hookFile)}`]),
     ...(disclaimerFile ? [`ass=${escapePath(disclaimerFile)}`] : []),
     ...(watermarkFilter ? [watermarkFilter] : []),
   ].join(",");
@@ -189,7 +195,11 @@ export async function renderClipFile(a: RenderClipFileArgs): Promise<LocalClip> 
   // Otherwise we keep the legacy single-step path so musicless / brandless
   // renders are unchanged.
   const baseVideoLabel = hasBranding ? "[v_base]" : "[v]";
-  const videoBuild = `[0:v]${videoChain}${baseVideoLabel}`;
+  // The hook card comes after music and branding in the input list.
+  const hookInputIdx = 1 + (hasMusic ? 1 : 0) + (hasBranding ? 1 : 0);
+  const videoBuild = a.hookOverlay
+    ? hookOverlayFilter(videoChain, hookInputIdx, a.hookOverlay.y, baseVideoLabel)
+    : `[0:v]${videoChain}${baseVideoLabel}`;
 
   // Without a style: the logo scaled to 216px wide (~20% of 1080), the
   // user's opacity on its alpha. With one (dental): the same chip, size and
@@ -227,6 +237,7 @@ export async function renderClipFile(a: RenderClipFileArgs): Promise<LocalClip> 
     const cmd = ffmpeg(a.sourcePath).inputOptions(local).setStartTime(a.moment.start).duration(duration);
     if (hasMusic && a.bgMusicPath) cmd.input(a.bgMusicPath).inputOptions(local);
     if (hasBranding && a.branding) cmd.input(a.branding.localLogoPath).inputOptions(local);
+    if (a.hookOverlay) cmd.input(a.hookOverlay.path).inputOptions(local);
 
     cmd
       .complexFilter(complexFilter)
@@ -267,9 +278,23 @@ export async function renderClipFile(a: RenderClipFileArgs): Promise<LocalClip> 
       .save(thumb);
   });
 
-  await Promise.all([captionFile, hookFile, disclaimerFile].map((f) => (f ? fs.unlink(f).catch(() => {}) : undefined)));
+  await Promise.all([captionFile, hookFile, disclaimerFile, a.hookOverlay?.path].map((f) => (f ? fs.unlink(f).catch(() => {}) : undefined)));
 
   return { videoPath: out, thumbPath: thumb, durationSec: duration };
+}
+
+/**
+ * The video graph with the Remotion hook card: the clip's own chain (cut,
+ * crop, captions...), then the transparent band laid over it at `y`. The band
+ * is 3.4 s long; `eof_action=pass` keeps the clip playing once it ends.
+ * Exported for tests.
+ */
+export function hookOverlayFilter(videoChain: string, inputIdx: number, y: number, outLabel: string): string {
+  return (
+    `[0:v]${videoChain}[v_cap];` +
+    `[${inputIdx}:v]setpts=PTS-STARTPTS,format=yuva420p[hk];` +
+    `[v_cap][hk]overlay=0:${Math.max(0, Math.round(y))}:eof_action=pass:format=auto${outLabel}`
+  );
 }
 
 /**

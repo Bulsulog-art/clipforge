@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/node";
 import { logger } from "./logger.js";
 import { supabase } from "./supabase.js";
 import { runVideoPipeline } from "./pipeline.js";
+import { configureClipSpend } from "./steps/clip-spend.js";
 import { runGenerate } from "./generate.js";
 import { configureSpend, countActiveClinics, dentvidDb, runDentvidChange, runDentvidRecording, runDentvidRestyle, runDentvidWeek, SpendRefusedError, WEEK_VIDEOS } from "./dentvid/jobs.js";
 import { RedisGuardStore, SpendGuard } from "./dentvid/spend-guard.js";
@@ -77,6 +78,9 @@ const parkStore = new RedisParkStore(connection);
 // de-duplication and counters, Resend to OWNER_ALERT_EMAIL.
 configureOps({ store: new RedisOpsStore(connection), send: resendSender(process.env) });
 configureSpend({ guard: spendGuard, park: parkStore });
+// ClipForge's moment selection on Claude is budgeted in the same Redis
+// (steps/clip-spend.ts): per job, per user per day, all users per day.
+configureClipSpend(new RedisGuardStore(connection));
 
 const videoWorker = new Worker(
   "video-pipeline",

@@ -1,0 +1,61 @@
+{
+  "name": "founder-pricing",
+  "niche": "business",
+  "punctuated": true,
+  "note": "Synthetic podcast transcript written for this eval. Gold spans hand-labelled: each opens on a hook, stands alone and ends on its payoff.",
+  "sentences": [
+    "Hey everyone, welcome back to the show.",
+    "So, um, before we start, a quick thanks to everyone who left a review last week.",
+    "Okay, yeah, so today I want to get into pricing, which is a topic I get asked about a lot.",
+    "Let me give you a bit of background on where we were two years ago.",
+    "We had a product, we had some customers, and we were charging nineteen dollars a month.",
+    "And it was going fine, I guess, nothing special.",
+    "Why do most founders undercharge by at least half?",
+    "Because they price against their own fear instead of against the customer's problem.",
+    "We were saving agencies about ten hours of reporting every single week.",
+    "Ten hours of a senior person's time is worth well over five hundred dollars.",
+    "And we were asking for nineteen.",
+    "So we tripled the price overnight, and I was sure we would lose half our customers.",
+    "We lost four out of about three hundred.",
+    "Four.",
+    "And the ones who stayed started taking the product more seriously, because now it cost something.",
+    "That's the lesson: your price tells people how seriously to take you.",
+    "Anyway, the other thing that happened around then was hiring.",
+    "As I said, that was a messy period for us in general.",
+    "He came in and basically rewrote the whole onboarding flow.",
+    "And that one change was a big deal for activation, which we'll get to.",
+    "Here is the mistake that almost killed us.",
+    "We offered a free plan with no limits because we wanted growth at any cost.",
+    "Within six months, ninety percent of our support tickets came from free users.",
+    "Our paying customers were waiting two days for an answer while we helped people who would never pay.",
+    "So we put a hard limit on the free plan and moved support for it to a help center.",
+    "Response time for paying customers dropped from two days to three hours.",
+    "Free is not a marketing strategy if it eats the team that serves your real customers.",
+    "Um, so yeah, let's take a quick break and then we'll talk about hiring.",
+    "Okay, we're back.",
+    "If you remember one thing from this episode, make it this.",
+    "Every price you set is a guess, so test it like one.",
+    "Change one thing, watch what happens for a month, and keep what works.",
+    "Most founders set a price once and never touch it again for years.",
+    "That's like launching a product and never shipping an update.",
+    "Pricing is a product decision, and it deserves the same care as any feature you ship.",
+    "Alright, that's it for today, thanks for listening."
+  ],
+  "gold": [
+    {
+      "first": 6,
+      "last": 15,
+      "note": "Why founders undercharge, tripled price, lost 4 of 300, lesson"
+    },
+    {
+      "first": 20,
+      "last": 26,
+      "note": "The free-plan mistake and its fix"
+    },
+    {
+      "first": 29,
+      "last": 34,
+      "note": "Every price is a guess"
+    }
+  ]
+}
