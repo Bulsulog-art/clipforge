@@ -7,7 +7,9 @@ import { supabase } from "./supabase.js";
 import { downloadSource, SourceBlockedError } from "./steps/download.js";
 import { transcribe } from "./steps/transcribe.js";
 import { extractAudio } from "./steps/extract-audio.js";
-import { scoreMoments } from "./steps/score.js";
+import { selectMoments } from "./steps/select-moments.js";
+import { remotionHookEnabled, renderHookOverlay } from "./steps/hook-overlay.js";
+import { hookBand } from "./remotion/HookOverlay.js";
 import { renderClip } from "./steps/render.js";
 import { generateThumbnail } from "./steps/thumbnail.js";
 import { pickTrack, downloadTrack, type MusicTrack } from "./steps/bg-music.js";
@@ -185,15 +187,24 @@ export async function runVideoPipeline(p: Payload) {
     // Closed learning loop: bias scoring toward what already works for this
     // creator. Best-effort — returns [] for new users, never blocks scoring.
     const winningHooks = await getWinningHooks(p.userId);
-    const moments = await scoreMoments({
+    // Claude picks and grades the spans (steps/select-moments.ts); the spend
+    // guard, a provider error or an unusable reply falls back to the
+    // deterministic selector, so this step never fails the job.
+    const selection = await selectMoments({
       transcript,
       niche: p.niche ?? "default",
       maxClips: 12,
       minSec: 25,
       maxSec: 70,
+      userId: p.userId,
       userPrompt: p.clipPrompt,
       winningHooks,
     });
+    const moments = selection.moments;
+    logger.info(
+      { jobId: p.jobId, source: selection.source, model: selection.model, fallback: selection.fallbackReason, estimateUsd: selection.estimateUsd, spentUsd: selection.spentUsd },
+      "moments selected",
+    );
     if (moments.length === 0) {
       throw new Error("No viral moments found. Try a longer or more dynamic source video.");
     }
@@ -256,6 +267,14 @@ export async function runVideoPipeline(p: Payload) {
           : undefined;
         logger.info({ jobId: p.jobId, clip: i, faces: faces?.centres.length ?? null, faceCropX }, "reframe");
 
+        // Optional Remotion hook card (CLIPFORGE_REMOTION_HOOK=true); null keeps the ASS hook.
+        let hookOverlay: { path: string; y: number } | null = null;
+        if (remotionHookEnabled() && m.hook) {
+          const top = faceCropX != null;
+          const overlayPath = await renderHookOverlay({ text: m.hook, emphasis: m.keywords, top, width: out.w, height: out.h, workDir: work, index: i });
+          if (overlayPath) hookOverlay = { path: overlayPath, y: hookBand(out.w, out.h, top ? "top" : "upper").y };
+        }
+
         const render = await renderClip({
           userId: p.userId,
           jobId: p.jobId,
@@ -275,6 +294,7 @@ export async function runVideoPipeline(p: Payload) {
           watermark: watermark && !brandingArgs,
           branding: brandingArgs,
           bgMusicPath: pickedTrackPath,
+          hookOverlay,
         });
 
         // Mr.Beast-style thumbnail (CPU only — free) — replaces basic peak-frame thumb
