@@ -22,7 +22,7 @@ Six products at once meant none of them got finished. Until one of them earns st
 | Area | State | Measured |
 |---|---|---|
 | Coolify apps | airecepsionist, bulsulabs, bulsulabs-studio, clipforge-web, clipforge-worker, dijitaldavetiye, songgift all `running:healthy`; n8n and Umami healthy; `coz` has no health check | Coolify API, 2026-12-01 |
-| VPS | Heavy CPU steal: a web deploy takes ~80 min, worker ~95 min. Fix is a provider ticket or a bigger box (owner, paid) | deploy timings, 2026-11-30 |
+| VPS | 2 vCPU / 8 GB. At 05:29 UTC: load average 34, CPU steal ~70% (vmstat), swap 2.8 of 8 GB used, disk 64/96 GB. Coolify itself ~135% CPU; Liman and a second Supabase stack `nuve` (/opt/nuve-supabase, up since 2026-11-28, owner to confirm what it is) each run Studio + Meta. A web deploy ~75 min, worker ~75 min. The steal is the host being oversold: the fix is a provider ticket or a move to a dedicated-CPU box (owner, paid) | host vmstat/docker stats, 2026-12-01 |
 | Text AI | DentVideo and ClipForge text runs on Claude (ANTHROPIC_API_KEY set, LLM_PROVIDER unset); narration on OpenAI until PR claude/no-openai deploys, then ElevenLabs only (needs ELEVENLABS_API_KEY, DPA notice first) | Coolify env names, 2026-12-01 |
 | DentVideo web | Live, security rounds N1–N5 done, ClipForge Dodo ledger (0028) applied | 2026-11-30 |
 | DentVideo iOS | App record + review demo exist. In-app subscriptions are built on both sides: server (apple-billing/webhook) and iOS paywall (PR #189, merged 2026-11-18). Liman 0025 and 0026 are applied. PR #266 hardens the paywall rule; not compiled yet (no Swift here), it rides the next iOS CI run. Left: RevenueCat project + App Store Connect products (owner's Mac) | Liman + git, 2026-12-01 |
@@ -63,6 +63,8 @@ Six products at once meant none of them got finished. Until one of them earns st
 - "Start" for any ad campaign, with its daily budget.
 
 ## 6. Log
+
+- 2026-12-01 night: shipped (web + worker live): ClipForge upload/purchase/first-result fixes (#270, #272), Claude clip selection (#271, live eval 100/100 at ~$0.01/job), credit economics (#276), DentVideo app UX + faster /app (#274), script quality (#275, #278; Sonnet kept after a model comparison), ElevenLabs voices (#268) and no OpenAI (#273), iOS builds verified on CI (#266, #277, #279). SongGift launch readiness (songgift#1) live; security fixes songgift#2 waiting for deploy. AI Receptionist security PR airecepsionist#1 (one HIGH: HTML injection in emails) waits for the owner's aires-deploy, because production runs a commit not on main. ClipForge funnel measured: 179 sign-ups → 4 got clips → 0 purchases (cause: uploads capped at 10 MB / 50 MB, clips needed ≥25 s, paywall before value).
 
 - 2026-12-01: verified 0025/0026 already applied (docs were stale); 5 trial clinics are internal tests; PR #266 (paywall guard) opened.
 
