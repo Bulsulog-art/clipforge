@@ -233,8 +233,19 @@ struct UploadVideoSheet: View {
         if compressing { return String(localized: "Preparing…") }
         if uploader.inFlight || uploader.finalizing { return String(localized: "Uploading…") }
         if loadingPick { return String(localized: "Loading…") }
-        if credits.balance < 1 { return String(localized: "Get credits — Plus") }
-        return String(localized: "Start render · 1 credit")
+        if credits.balance < creditsNeeded { return String(localized: "Get credits — Plus") }
+        let cost = creditsNeeded
+        if cost == 1 { return String(localized: "Start render · 1 credit") }
+        return String(localized: "Start render · \(cost) credits")
+    }
+
+    /// One credit per started 15 minutes of the part that is processed
+    /// (worker/src/credit-pricing.ts); a free account's first 5 minutes is one.
+    private var creditsNeeded: Int {
+        guard let d = stagedDurationSec, d > 0 else { return 1 }
+        let processed = min(d, maxSeconds)
+        let perCredit = max(60, limits.sourceSecondsPerCredit ?? 900)
+        return max(1, Int((processed / perCredit - 1e-9).rounded(.up)))
     }
 
     private var canSubmit: Bool {
@@ -276,7 +287,7 @@ struct UploadVideoSheet: View {
 
     private func submit() async {
         guard let source = stagedURL, let decision else { return }
-        if credits.balance < 1 { showPaywall = true; return }
+        if credits.balance < creditsNeeded { showPaywall = true; return }
         error = nil
         await Haptics.impact(.medium)
 

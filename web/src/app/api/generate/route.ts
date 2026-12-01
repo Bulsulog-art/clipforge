@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { generateQueue } from "@/lib/queue";
 import { isOwnedStoragePath } from "@/lib/security";
+import { generateCredits } from "@/lib/credit-pricing";
 
 /**
  * POST /api/generate — describe a video, get a video.
@@ -28,6 +29,8 @@ const Body = z.object({
   assetPaths: z.array(z.string().min(1).max(400)).max(MAX_ASSETS).optional(),
   aspect: z.enum(["9:16", "1:1", "16:9"]).optional(),
   theme: z.enum(["midnight", "sunrise", "mono", "candy", "editorial"]).optional(),
+  /** Spoken narration: priced separately (lib/credit-pricing), so the person opts in. */
+  narration: z.boolean().optional().default(false),
 });
 
 export async function POST(req: Request) {
@@ -63,9 +66,16 @@ export async function POST(req: Request) {
   if (!profile) {
     return NextResponse.json({ error: "Account not ready. Try again in a moment." }, { status: 409 });
   }
-  if ((profile.credits_balance ?? 0) < 1) {
+  const cost = generateCredits(body.narration);
+  if ((profile.credits_balance ?? 0) < cost) {
     return NextResponse.json(
-      { error: "You're out of credits. Top up or start a plan to keep generating." },
+      {
+        error:
+          cost > 1
+            ? `A narrated video needs ${cost} credits. Turn narration off (1 credit), or top up.`
+            : "You're out of credits. Top up or start a plan to keep generating.",
+        credits: cost,
+      },
       { status: 402 },
     );
   }
@@ -113,6 +123,7 @@ export async function POST(req: Request) {
         assetPaths,
         aspect: body.aspect,
         theme: body.theme,
+        narration: body.narration,
       },
       {
         jobId: job.id,
@@ -134,5 +145,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Could not queue the job. Please try again." }, { status: 503 });
   }
 
-  return NextResponse.json({ jobId: job.id }, { status: 202 });
+  return NextResponse.json({ jobId: job.id, credits: cost }, { status: 202 });
 }

@@ -1,6 +1,6 @@
 # DentVideo: App Store and Google Play metadata (ASO pack)
 
-Written 2026-11-08 for a future native "DentVideo" app (iOS and Android). No app exists yet. This file is ready-to-paste
+The ClipForge iOS listing is at the end of this file ("ClipForge (iOS)"). The rest was written 2026-11-08 for a future native "DentVideo" app (iOS and Android). No app exists yet. This file is ready-to-paste
 store metadata for 10 locales, plus the rules it was written to. Counts were produced by a script, not by hand.
 
 Product facts used here come from `web/src/content/dentvideo.ts`, `web/src/content/guides/entity.ts`,
@@ -818,3 +818,243 @@ O DentVideo é um produto da Bulsu Labs.
   paediatric content in September or the "Ağız ve Diş Sağlığı Haftası" in November in Türkiye. Keep it free of promises.
 - **Keyword field** changes need a new app version. Review it with App Store Connect search data after the first 30 days.
 - **Product facts** change in one place, `web/src/content/guides/entity.ts`. Update this file when they change.
+
+---
+
+# ClipForge (iOS): App Store metadata, ready to paste
+
+Written 2026-12-01 for `com.bulsulabs.clipforge`. Replaces the store copy in `marketing-assets/asc-metadata.md`, which
+describes features that are gone or not true today (face swap, pasting YouTube links, "under 60 seconds",
+"unlimited renders", "premium voices", voice clones, AI avatars). Nothing here has been entered in App Store Connect.
+Locales are the app's own languages (`ios/ClipForge/Resources/Localizable.xcstrings`: en, tr, es). The Spanish set is
+written for both es-MX and es-ES.
+
+## What the listing is allowed to say (checked in the code on 2026-12-01)
+
+| Claim | Where it is true |
+|---|---|
+| Pick a video from Photos or Files; a big file is made smaller on the phone before upload | `UploadVideoSheet.swift`, `VideoCompressor` |
+| Works best: one person talking to the camera, 1 to 5 minutes, clear sound | app's own first-video guide |
+| Up to 12 clips per video, each 25 to 70 seconds; a video under 25 seconds becomes one captioned clip | `worker/src/pipeline.ts`, `source-limits.ts` |
+| Clips ordered by score, with a short on-screen title (hook) and a post caption | `select-moments.ts`, clips ordered by `viral_score` |
+| Word-by-word captions burned in, 5 caption styles | `worker/src/steps/captions.ts` |
+| Translate a clip's captions into 14 other languages (2 credits) | translate route |
+| Save to Photos, share | `ClipActionsSheet.swift` |
+| Free: one credit on sign-up, watermark, first 5 minutes of a video | `pipeline.ts`, `site.ts` |
+| Plus: no watermark, sources up to 90 minutes, credits every week or year; 1 credit per started 15 minutes of video | `credit-pricing.ts` |
+
+Not allowed: "#1", "best", "viral" as a promise, invented speeds or counts, links from YouTube (refused by our servers),
+face swap, voice clone, avatars, "unlimited". No prices in the text (Apple shows the in-app purchases). No "free
+videos" or discount language: the sign-up credit is stated as a fact, not as an offer. "TikTok", "Instagram",
+"Reels", "YouTube" stay out of the name, subtitle and keywords (guideline 2.3.7); the description says "short-video
+apps".
+
+## Competitors on the App Store (searched 2026-12-01, standard web search)
+
+| App | Store name / subtitle | Price model | Positioning |
+|---|---|---|---|
+| OpusClip | "OpusClip - AI video clipping" / "Turn long videos into shorts" | Free with in-app purchases; web plans $15 and $29 a month by processing minutes | Biggest name; calls itself "#1"; creators, coaches, marketers; long video to 10+ shorts |
+| Vizard | "Vizard - AI Video Clip Maker" / "AI Shorts Video Editor" | Credits; in-app Creator about $29.99 a month (web $29) | Podcasts, talking heads, tutorials; captions with emoji, caption translation |
+| MagicClip | "MagicClip: AI video clipping" / "Long videos to shorts, reel" | In-app subscription | Same promise, mobile-first |
+| Crayo | "Crayo AI Video Clips Generator" / "Make Shorts, Reels & Captions" | In-app subscription | Generated shorts plus clipping |
+| Clipolette | "Clipolette: AI Clips, Captions" | In-app purchases | Long video to a short list of clips, best one first; target length |
+| CapCut | general editor | Pro about $19.99 a month | Full editor; clipping is one feature among many |
+
+What this means for ClipForge: every competitor leads with "long video to shorts" and most price by minutes or
+credits a month. ClipForge's honest edge is narrower and concrete: the whole flow happens from a video already on the
+phone (it is made smaller before upload, so a phone recording works on mobile data), captions are burned in, and the
+result is a ranked list to save or share. The copy leads with that, not with "viral".
+
+## Keyword choices
+
+Apple indexes the name and subtitle together with the keyword field, so no word is repeated across them. Singular
+forms only where Apple matches plurals. Every set was counted by script (characters and UTF-8 bytes; Apple's limits
+are 30 / 30 / 100 / 170 / 4000).
+
+| Locale | Name | Subtitle | Keywords | Promotional text | Description |
+|---|---:|---:|---:|---:|---:|
+| en-US | 30 | 25 | 96 | 150 | 1,612 |
+| tr-TR | 28 | 27 | 95 | 137 | 1,643 |
+| es-MX, es-ES | 23 | 29 | 95 | 160 | 1,792 |
+
+Counts are characters; the keyword fields are plain ASCII, so bytes are the same.
+
+## en-US
+
+**Name**
+```
+ClipForge: AI Clips & Captions
+```
+
+**Subtitle**
+```
+Long video to short clips
+```
+
+**Keywords**
+```
+clipper,shorts,reels,subtitle,podcast,highlight,cut,trim,vertical,repurpose,maker,editor,talking
+```
+
+**Promotional text**
+```
+Record a talk, a lesson or a podcast on your phone. Pick it in ClipForge and get short vertical clips with captions burned in, ready to save or share.
+```
+
+**Description**
+```
+ClipForge turns a long video on your phone into short vertical clips with captions.
+
+Pick a video from Photos or Files. If it is large, ClipForge makes it smaller on your phone first, so it uploads over mobile data. Then it listens to what you say, finds the parts that stand on their own, and cuts them into clips with word-by-word captions.
+
+WHAT YOU GET
+• Up to 12 clips from one video, each 25 to 70 seconds, the strongest first
+• Captions burned in, word by word, in one of 5 styles
+• A short on-screen title for the first seconds of each clip, and a caption to post with it
+• Vertical 9:16 for short-video apps
+• Save to Photos or share in one tap
+• Translate a clip's captions into 14 other languages
+
+WHAT WORKS BEST
+One person talking to the camera, 1 to 5 minutes, with clear sound: a tip, a story, a lesson, a podcast segment. A video shorter than 25 seconds becomes one captioned clip of the whole thing.
+
+HOW CREDITS WORK
+New accounts start with one credit. Free clips carry a watermark and use the first 5 minutes of a video.
+ClipForge Plus removes the watermark, accepts videos up to 90 minutes and adds credits every week or every year. A video costs 1 credit for each started 15 minutes. Translating a clip's captions costs 2 credits. Members can add credit packs. Prices are shown in the app before you pay.
+
+PRIVACY
+Your videos are used only to make your clips. They are not used to train AI models. You can delete your account and your data from Settings.
+
+Questions: info@bulsulabs.com
+Terms: https://clipforge.bulsulabs.com/legal/terms
+Privacy: https://clipforge.bulsulabs.com/legal/privacy
+```
+
+**Screenshot captions (first 3)**
+1. `Pick a video from your phone`
+2. `Get short clips with captions`
+3. `Save or share, best clip first`
+
+## tr-TR
+
+**Name**
+```
+ClipForge: Altyazılı Klipler
+```
+
+**Subtitle**
+```
+Uzun videodan kısa klip yap
+```
+
+**Keywords**
+```
+kesit,reels,shorts,altyazi,podcast,dikey,kesme,montaj,editor,hikaye,video,ai,yapay,zeka,konusma
+```
+
+**Promotional text**
+```
+Telefonunda bir konuşma, ders ya da podcast çek. ClipForge'da seç, altyazısı videoya işlenmiş kısa dikey klipler al; kaydet ya da paylaş.
+```
+
+**Description**
+```
+ClipForge, telefonundaki uzun bir videoyu altyazılı kısa dikey kliplere çevirir.
+
+Fotoğraflar'dan ya da Dosyalar'dan bir video seç. Dosya büyükse ClipForge onu önce telefonunda küçültür, böylece mobil veriyle de yüklenir. Sonra söylediklerini dinler, kendi başına anlaşılan bölümleri bulur ve kelime kelime altyazılı kliplere böler.
+
+NE ALIRSIN
+• Bir videodan en fazla 12 klip, her biri 25 ile 70 saniye, en güçlüsü en başta
+• Videoya işlenmiş, kelime kelime altyazı, 5 stilden biriyle
+• Her klibin ilk saniyeleri için kısa bir ekran başlığı ve paylaşırken kullanacağın bir açıklama
+• Kısa video uygulamaları için dikey 9:16
+• Tek dokunuşla Fotoğraflar'a kaydet ya da paylaş
+• Bir klibin altyazısını 14 dile çevir
+
+EN İYİ NE İŞE YARAR
+Kameraya konuşan tek bir kişi, 1 ile 5 dakika arası, sesi net: bir ipucu, bir hikâye, bir ders, bir podcast bölümü. 25 saniyeden kısa bir video, tamamı tek bir altyazılı klip olur.
+
+KREDİLER NASIL İŞLER
+Yeni hesaplar bir krediyle başlar. Ücretsiz kliplerde filigran olur ve videonun ilk 5 dakikası kullanılır.
+ClipForge Plus filigranı kaldırır, 90 dakikaya kadar videoları kabul eder ve her hafta ya da her yıl kredi ekler. Bir video, başlayan her 15 dakika için 1 kredi tutar. Bir klibin altyazısını çevirmek 2 kredidir. Üyeler kredi paketi ekleyebilir. Fiyatlar ödemeden önce uygulamada gösterilir.
+
+GİZLİLİK
+Videoların yalnızca senin kliplerini yapmak için kullanılır. Yapay zekâ modellerini eğitmek için kullanılmaz. Hesabını ve verilerini Ayarlar'dan silebilirsin.
+
+Sorular: info@bulsulabs.com
+Koşullar: https://clipforge.bulsulabs.com/legal/terms
+Gizlilik: https://clipforge.bulsulabs.com/legal/privacy
+```
+
+**Screenshot captions (first 3)**
+1. `Telefonundan bir video seç`
+2. `Altyazılı kısa klipler al`
+3. `Kaydet ya da paylaş`
+
+## es-MX and es-ES
+
+**Name**
+```
+ClipForge: Clips con IA
+```
+
+**Subtitle**
+```
+De video largo a clips cortos
+```
+
+**Keywords**
+```
+recortar,shorts,reels,subtitulos,podcast,vertical,editor,cortar,momentos,hablar,creador,montaje
+```
+
+**Promotional text**
+```
+Graba una charla, una clase o un podcast con tu teléfono. Elígelo en ClipForge y recibe clips verticales cortos con subtítulos, listos para guardar o compartir.
+```
+
+**Description**
+```
+ClipForge convierte un video largo de tu teléfono en clips verticales cortos con subtítulos.
+
+Elige un video de Fotos o de Archivos. Si es grande, ClipForge lo hace más pequeño en tu teléfono primero, para que se suba también con datos móviles. Después escucha lo que dices, encuentra las partes que se entienden solas y las corta en clips con subtítulos palabra por palabra.
+
+QUÉ OBTIENES
+• Hasta 12 clips de un video, de 25 a 70 segundos cada uno, el más fuerte primero
+• Subtítulos integrados en el video, palabra por palabra, en uno de 5 estilos
+• Un título breve en pantalla para los primeros segundos de cada clip y un texto para publicarlo
+• Formato vertical 9:16 para apps de video corto
+• Guarda en Fotos o comparte con un toque
+• Traduce los subtítulos de un clip a otros 14 idiomas
+
+QUÉ FUNCIONA MEJOR
+Una persona hablando a la cámara, de 1 a 5 minutos, con sonido claro: un consejo, una historia, una clase, un fragmento de podcast. Un video de menos de 25 segundos se convierte en un solo clip subtitulado.
+
+CÓMO FUNCIONAN LOS CRÉDITOS
+Las cuentas nuevas empiezan con un crédito. Los clips gratuitos llevan marca de agua y usan los primeros 5 minutos de un video.
+ClipForge Plus quita la marca de agua, acepta videos de hasta 90 minutos y añade créditos cada semana o cada año. Un video cuesta 1 crédito por cada 15 minutos empezados. Traducir los subtítulos de un clip cuesta 2 créditos. Los miembros pueden añadir paquetes de créditos. Los precios se muestran en la app antes de pagar.
+
+PRIVACIDAD
+Tus videos se usan solo para hacer tus clips. No se usan para entrenar modelos de IA. Puedes borrar tu cuenta y tus datos desde Ajustes.
+
+Preguntas: info@bulsulabs.com
+Términos: https://clipforge.bulsulabs.com/legal/terms
+Privacidad: https://clipforge.bulsulabs.com/legal/privacy
+```
+
+**Screenshot captions (first 3)**
+1. `Elige un video de tu teléfono`
+2. `Recibe clips cortos con subtítulos`
+3. `Guarda o comparte, el mejor primero`
+
+## Before entering this in App Store Connect
+
+- [ ] The iOS build that ships with this listing has the changes in `docs/CLIPFORGE_ECONOMICS.md` (no voice-clone toggle,
+      credits shown per video) and has passed `docs/IOS_RELEASE_CHECKLIST.md`.
+- [ ] `https://clipforge.bulsulabs.com/legal/terms` and `/legal/privacy` answer 200.
+- [ ] Check the privacy claims against `/legal/privacy` (no training on user videos; deletion from Settings).
+- [ ] Screenshots show the real upload sheet, the clip list and the caption styles, in each language.
+- [ ] Review notes in `marketing-assets/asc-metadata.md` still mention face swap and YouTube links: rewrite them before
+      the next submission.
+- [ ] Re-count after any edit (name and subtitle ≤ 30 characters, keywords ≤ 100 bytes, promotional text ≤ 170,
+      description ≤ 4000).

@@ -13,6 +13,8 @@ const update = vi.fn();
 const insert = vi.fn();
 const storageUpload = vi.fn();
 const storageDownload = vi.fn();
+/** Rows credit_events answers for "was this job charged by an earlier run". */
+let priorConsume: { data: unknown[] | null; error: unknown } = { data: [], error: null };
 
 vi.mock("./supabase.js", () => ({
   supabase: {
@@ -29,6 +31,7 @@ vi.mock("./supabase.js", () => ({
       select: () => ({
         eq: () => ({
           single: () => Promise.resolve({ data: { tier: "starter", watermark_enabled: false } }),
+          eq: () => ({ limit: () => Promise.resolve(table === "credit_events" ? priorConsume : { data: [], error: null }) }),
         }),
       }),
     }),
@@ -55,6 +58,11 @@ vi.mock("./remotion/render-plan.js", () => ({
   renderPlan: (...a: unknown[]) => renderPlan(...a),
 }));
 
+const prepareVoiceover = vi.fn();
+vi.mock("./remotion/voiceover.js", () => ({
+  prepareVoiceover: (...a: unknown[]) => prepareVoiceover(...a),
+}));
+
 const { runGenerate } = await import("./generate.js");
 const { ScenePlanError } = await import("./remotion/scene-plan.js");
 
@@ -75,6 +83,10 @@ const called = (name: string) => rpcCalls().filter(([n]) => n === name);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  priorConsume = { data: [], error: null };
+  prepareVoiceover.mockImplementation(async (p: { voiceover?: unknown }) =>
+    p.voiceover ? { plan: p, voiceoverPath: "/tmp/voice.mp3" } : { plan: p },
+  );
   rpc.mockResolvedValue({ data: 1, error: null });
   planFromPrompt.mockResolvedValue({ plan, repaired: false });
   storageUpload.mockResolvedValue({ error: null });
@@ -218,5 +230,83 @@ describe("security: attachments outside the owner's folder (night round 2026-11-
   it("security: why — the URL parser turns %2e%2e into a parent directory before the request leaves", () => {
     const u = new URL(`https://liman.example/storage/v1/object/clipforge-videos-raw/${me}/%2e%2e/${victim}/b.mp4`);
     expect(u.pathname).toBe(`/storage/v1/object/clipforge-videos-raw/${victim}/b.mp4`);
+  });
+});
+
+describe("narration is priced (docs/CLIPFORGE_ECONOMICS.md)", () => {
+  const voiced = { ...plan, voiceover: { text: "A short spoken line.", voice: "nova" } };
+  const amounts = (name: string) => called(name).map(([, a]) => a.p_amount);
+
+  it("without narration: charges 1 and drops a voiceover the model added", async () => {
+    planFromPrompt.mockResolvedValue({ plan: voiced, repaired: false });
+    await runGenerate(payload);
+    expect(amounts("consume_credits")).toEqual([1]);
+    expect(prepareVoiceover.mock.calls[0][0].voiceover).toBeUndefined();
+    expect(planFromPrompt.mock.calls[0][0].narration).toEqual({ on: false, maxChars: 400 });
+  });
+
+  it("with narration: charges 4, speaks it, refunds nothing", async () => {
+    planFromPrompt.mockResolvedValue({ plan: voiced, repaired: false });
+    await runGenerate({ ...payload, narration: true });
+    expect(amounts("consume_credits")).toEqual([4]);
+    expect(called("grant_credits")).toHaveLength(0);
+    expect(prepareVoiceover.mock.calls[0][0].voiceover.text).toBe("A short spoken line.");
+  });
+
+  it("trims a paid narration to 400 characters before it is spoken", async () => {
+    const long = { ...plan, voiceover: { text: "This sentence is spoken aloud. ".repeat(40), voice: "nova" } };
+    planFromPrompt.mockResolvedValue({ plan: long, repaired: false });
+    await runGenerate({ ...payload, narration: true });
+    expect([...prepareVoiceover.mock.calls[0][0].voiceover.text].length).toBeLessThanOrEqual(400);
+  });
+
+  it("refunds the 3 narration credits when the voice cannot be made, keeps the video", async () => {
+    planFromPrompt.mockResolvedValue({ plan: voiced, repaired: false });
+    prepareVoiceover.mockRejectedValue(new Error("elevenlabs down"));
+    await runGenerate({ ...payload, narration: true });
+    const grants = called("grant_credits");
+    expect(grants).toHaveLength(1);
+    expect(grants[0][1]).toMatchObject({ p_amount: 3, p_reference: "job-1:narration" });
+  });
+
+  it("refunds the 3 narration credits when the plan has no voiceover", async () => {
+    await runGenerate({ ...payload, narration: true });
+    expect(called("grant_credits").map(([, a]) => a.p_amount)).toEqual([3]);
+  });
+
+  it("a failed narrated job gets all 4 back, in two parts that do not clash", async () => {
+    planFromPrompt.mockResolvedValue({ plan: voiced, repaired: false });
+    prepareVoiceover.mockRejectedValue(new Error("elevenlabs down"));
+    renderPlan.mockRejectedValue(new Error("ffmpeg exploded"));
+    await expect(runGenerate({ ...payload, narration: true })).rejects.toThrow();
+    const grants = called("grant_credits").map(([, a]) => [a.p_amount, a.p_reference]);
+    expect(grants).toEqual([
+      [3, "job-1:narration"],
+      [1, "job-1"],
+    ]);
+  });
+
+  it("a re-run of a job already charged refunds nothing (no minted credits)", async () => {
+    priorConsume = { data: [{ id: "e1" }], error: null };
+    planFromPrompt.mockResolvedValue({ plan: voiced, repaired: false });
+    prepareVoiceover.mockRejectedValue(new Error("elevenlabs down"));
+    renderPlan.mockRejectedValue(new Error("ffmpeg exploded"));
+    await expect(runGenerate({ ...payload, narration: true })).rejects.toThrow();
+    expect(called("grant_credits")).toHaveLength(0);
+  });
+
+  it("an unreadable ledger is treated as already charged: no refund", async () => {
+    priorConsume = { data: null, error: { message: "boom" } };
+    prepareVoiceover.mockRejectedValue(new Error("elevenlabs down"));
+    await runGenerate({ ...payload, narration: true });
+    expect(called("grant_credits")).toHaveLength(0);
+  });
+
+  it("out of credits for narration: the message names the price", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "insufficient" } });
+    await expect(runGenerate({ ...payload, narration: true })).rejects.toThrow();
+    const failed = update.mock.calls.find(([, v]) => (v as { status?: string }).status === "failed");
+    expect((failed?.[1] as { error_message: string }).error_message).toContain("4 credits");
+    expect(called("grant_credits")).toHaveLength(0);
   });
 });

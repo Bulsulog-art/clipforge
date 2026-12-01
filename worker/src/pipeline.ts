@@ -20,6 +20,7 @@ import { resolveNicheTemplate } from "./niche-templates.js";
 import { getWinningHooks } from "./jobs/winning-patterns.js";
 import { sendPush } from "./push.js";
 import { outOfCreditsMessage } from "./credits-copy.js";
+import { clipJobCredits, longSourceCreditsMessage } from "./credit-pricing.js";
 import { sniffLogo } from "./dental/logo.js";
 
 type Payload = {
@@ -93,6 +94,9 @@ async function consumeCredits(userId: string, amount: number, reason: string, re
 }
 
 export async function runVideoPipeline(p: Payload) {
+  // Credits taken beyond the upfront one (a source longer than 15 minutes);
+  // refunded with it if the job fails.
+  let extraCharged = 0;
   const work = await fs.mkdtemp(path.join(os.tmpdir(), `cf-${p.jobId}-`));
   // Niche template = the smart defaults for any axis the user didn't pick.
   const tpl = resolveNicheTemplate(p.niche);
@@ -170,6 +174,22 @@ export async function runVideoPipeline(p: Payload) {
       throw new Error(`Source video is too long (${Math.round(local.durationSec / 60)} min). Max 90 min.`);
     }
     const trimmed = windowSec < local.durationSec;
+
+    // One credit per started 15 minutes processed (credit-pricing.ts); the
+    // first was taken up front. Checked before anything paid runs.
+    const extra = clipJobCredits(windowSec) - 1;
+    if (extra > 0) {
+      try {
+        // Own reference: consume_credits is idempotent per reference.
+        await consumeCredits(p.userId, extra, "video processing (long source)", `${p.jobId}:length`);
+        extraCharged = extra;
+      } catch (e) {
+        if ((e as Error).message === "insufficient_credits") {
+          throw new Error(longSourceCreditsMessage(windowSec, extra + 1));
+        }
+        throw e;
+      }
+    }
 
     await supabase
       .from("video_jobs")
@@ -428,6 +448,15 @@ export async function runVideoPipeline(p: Payload) {
       p_reason: "pipeline failure refund",
       p_reference: p.jobId,
     }).then(() => {}, () => {});
+    if (extraCharged > 0) {
+      await supabase.rpc("grant_credits", {
+        p_user_id: p.userId,
+        p_amount: extraCharged,
+        p_kind: "admin_grant",
+        p_reason: "pipeline failure refund (long source)",
+        p_reference: `${p.jobId}:length`,
+      }).then(() => {}, () => {});
+    }
 
     throw e;
   } finally {

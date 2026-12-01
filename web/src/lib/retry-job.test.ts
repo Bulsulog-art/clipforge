@@ -46,6 +46,18 @@ describe("a generated video", () => {
     expect(plan.queue === "generate" && plan.payload.theme).toBe("candy");
   });
 
+  it("keeps a paid voiceover when the plan carried one", () => {
+    const plan = planRetry({ ...base, scene_plan: { theme: "candy", scenes: [], voiceover: { text: "Hi there." } } });
+    expect(plan.queue === "generate" && plan.payload.narration).toBe(true);
+  });
+
+  it("retries without a voiceover (1 credit, never a surprise charge) when no plan shows one", () => {
+    for (const junk of [null, { scenes: [] }, { voiceover: { text: "  " } }, "oops"]) {
+      const plan = planRetry({ ...base, scene_plan: junk });
+      expect(plan.queue === "generate" && plan.payload.narration).toBe(false);
+    }
+  });
+
   it("lets the model choose again when there is no plan to read", () => {
     const plan = planRetry(base);
     expect(plan.queue === "generate" && plan.payload.theme).toBeUndefined();
