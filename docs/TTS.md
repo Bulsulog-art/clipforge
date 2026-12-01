@@ -56,7 +56,8 @@ which allows commercial use. **The free plan does not**: never use a free key.
 | Variable | Default | Meaning |
 |---|---|---|
 | `ELEVENLABS_API_KEY` | none | required: without it no video can be narrated (the week stops at the pre-flight) |
-| `DENTVID_ELEVEN_MODEL` | `eleven_multilingual_v2` | ElevenLabs model id |
+| `DENTVID_ELEVEN_MODEL` | `eleven_multilingual_v2` (Japanese: `eleven_v3`) | ElevenLabs model id for every language |
+| `DENTVID_ELEVEN_MODEL_<LANG>` | none | per-language model, e.g. `DENTVID_ELEVEN_MODEL_JA=eleven_multilingual_v2`; wins over the global one |
 | `DENTVID_ELEVEN_VOICE_<LANG>_<F\|M>` | the map below | per-language voice override, e.g. `DENTVID_ELEVEN_VOICE_DE_F=<voice id>` |
 | `DENTVID_ELEVEN_USD_PER_1K_CHARS` | `0.30` | cost estimate for logs and the spend guard |
 | `DENTVID_TTS_CHARS_PER_VIDEO` | `450` | characters budgeted per narration by the spend guard |
@@ -121,10 +122,21 @@ need, and a take varies more between runs. `eleven_flash_v2_5` and
 `DENTVID_ELEVEN_MODEL` only after listening to a week of videos on the new
 model.
 
+**Japanese is the exception: `eleven_v3`** (`ELEVEN_MODEL_BY_LANGUAGE`, KM-69).
+The first real Japanese render on this stack (2026-12-01) was garbled on v2:
+transcribed back, 冷たい水 came out as 冷たい、誰が, 歯石や着色 as 歯石やセキュロ,
+根元 as 小物根 and 歯科医に診て as 歯科医院くに来て. Two other Japanese library
+voices (Konoha, Kyoko) on v2 garbled the same words, so it is the model's
+kanji readings, not the voice. The same voice and text on `eleven_v3` with
+`language_code: "ja"` came back word for word (`eleven_turbo_v2_5` nearly:
+水 → 混ぜ). v3 takes stability 0, 0.5 or 1 only, so Japanese is sent 0.5.
+One take was checked: listen to a Japanese week before relying on it, and set
+`DENTVID_ELEVEN_MODEL_JA` to go back without a deploy.
+
 ### Pronunciation
 
-The transcription check found no misread dental term, so no pronunciation
-dictionary is used. If a clinic hears one, the fix for this model is to
+The transcription check found no misread dental term in the eight languages
+on v2 except Japanese (above), so no pronunciation dictionary is used. If a clinic hears one, the fix for this model is to
 respell the word in the narration text (aliases); phoneme (IPA) rules apply
 only to some models.
 

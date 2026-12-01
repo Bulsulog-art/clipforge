@@ -47,8 +47,38 @@ export type PexelsVideo = {
   width: number;
   height: number;
   duration: number;
+  /** The clip's page, e.g. https://www.pexels.com/video/person-holding-a-dental-cast-7803273/: its slug says what is in shot. */
+  url?: string;
   video_files: PexelsVideoFile[];
 };
+
+/**
+ * Clips a clinic video must never show, whatever the query (KM-67, render
+ * review 2026-12-01): 7803310 ("a dental stop motion video") is extraction
+ * forceps next to a jar of pulled teeth, and was the footage of a Turkish
+ * tooth-sensitivity video and an English children's-sweets video the same day.
+ * 7250661 ("wooden toothbrushes and toothpaste powder") is a shop jar with a
+ * price label ("0.99 THB"), what the Arabic re-render got once hands were refused.
+ */
+export const BLOCKED_CLIPS: ReadonlySet<number> = new Set([7803310, 7250661]);
+
+/**
+ * What a Pexels slug must not name (KM-67): a person (a stranger's face, or
+ * someone else's practice), a clinic scene, or food and drink. The query is
+ * already kept to dental objects (dental/footage.ts), but Pexels matches
+ * loosely: "tooth model close up" returned a man reading in a waiting room, a
+ * woman eating dessert, a dentist with a patient and a masked person holding a
+ * cast, and the last of these was shown in a German render.
+ */
+const NOT_SHOWABLE =
+  /(?:^|-)(?:person|people|man|men|woman|women|girl|boy|child|children|kid|kids|baby|guy|lady|patient|patients|dentist|dentists|doctor|doctors|nurse|orthodontist|hygienist|surgeon|face|portrait|mouth|lips|smil\w*|eating|eats|dessert|food|drink\w*|coffee|tea|wine|reading|book|waiting|clinic|hospital|surgery|operation|syringe|injection|needle|forceps|extraction|blood)(?:-|$)/i;
+
+/** Whether a search result may be shown in a clinic's video (KM-67). A result without a page url is judged by its id only. */
+export function showableClip(video: Pick<PexelsVideo, "id" | "url">): boolean {
+  if (BLOCKED_CLIPS.has(video.id)) return false;
+  const slug = (video.url ?? "").replace(/\/+$/, "").split("/").pop() ?? "";
+  return !NOT_SHOWABLE.test(slug.replace(/-\d+$/, ""));
+}
 
 export type StockClip = {
   query: string;
@@ -283,6 +313,15 @@ export async function resolveStockClip(
 
   if (videos.length === 0) {
     warn(`stock search for "${query}" found nothing`);
+    return undefined;
+  }
+
+  // Nothing with a person, a clinic scene or food in shot (KM-67): the scene
+  // shows the clinic's photo instead, as for an empty search.
+  const found = videos.length;
+  videos = videos.filter(showableClip);
+  if (videos.length === 0) {
+    warn(`stock search for "${query}": none of its ${found} clips can be shown (people, clinic scenes or food)`);
     return undefined;
   }
 

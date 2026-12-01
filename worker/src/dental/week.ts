@@ -910,9 +910,15 @@ export async function produceVideo(
   // The clinic signs the video: its name on the sign-off (and in the corner
   // when it has no logo), its handle from the profile rather than wherever
   // the planner remembered to put it (Nov 2026: a TR video ended with no handle).
-  const signed = profile.handle
-    ? unwarned.scenes.map((s) => (s.kind === "cta" ? { ...s, handle: `@${profile.handle!.replace(/^@/, "")}` } : s))
-    : unwarned.scenes;
+  // Without a handle in the profile the planner's is dropped: it wrote the
+  // clinic's name there, shown a second time under the name (KM-68), and an
+  // invented "@handle" can belong to a real account (seventh sample pass).
+  const signed = unwarned.scenes.map((s) => {
+    if (s.kind !== "cta") return s;
+    if (profile.handle) return { ...s, handle: `@${profile.handle.replace(/^@/, "")}` };
+    const { handle: _planned, ...rest } = s;
+    return rest;
+  });
   const withLang: ScenePlan = {
     ...unwarned,
     // One house look (or a changed video's own), whatever the planner returned.
