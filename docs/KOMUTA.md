@@ -64,6 +64,8 @@ Six products at once meant none of them got finished. Until one of them earns st
 
 ## 6. Log
 
+- 2026-12-01 morning: live (worker 0d623be, then web): render review fixes (#281: stock clips with people/food refused, sign-off name once, Japanese narration on eleven_v3, katakana line breaks) and the TR/JA follow-up (#282: one addressee per card, topic fidelity check, native hook rating, Japanese headings no longer split an ending like こうしま/しょう). Eval after the reviewer change: tr,de,en ready 92%, hook 3.82, voice 3.36 ($1.98). SongGift security fixes (songgift#2) live. Worker and deep health all ok (supabase, redis, anthropic, elevenlabs). A worker build takes ~80 min on this VPS (CPU steal ~70%), which is why only one deploy runs at a time.
+
 - 2026-12-01 night: shipped (web + worker live): ClipForge upload/purchase/first-result fixes (#270, #272), Claude clip selection (#271, live eval 100/100 at ~$0.01/job), credit economics (#276), DentVideo app UX + faster /app (#274), script quality (#275, #278; Sonnet kept after a model comparison), ElevenLabs voices (#268) and no OpenAI (#273), iOS builds verified on CI (#266, #277, #279). SongGift launch readiness (songgift#1) live; security fixes songgift#2 waiting for deploy. AI Receptionist security PR airecepsionist#1 (one HIGH: HTML injection in emails) waits for the owner's aires-deploy, because production runs a commit not on main. ClipForge funnel measured: 179 sign-ups → 4 got clips → 0 purchases (cause: uploads capped at 10 MB / 50 MB, clips needed ≥25 s, paywall before value).
 
 - 2026-12-01: verified 0025/0026 already applied (docs were stale); 5 trial clinics are internal tests; PR #266 (paywall guard) opened.
