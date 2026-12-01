@@ -278,12 +278,15 @@ export const OBSERVANCES: Observance[] = [
     window: fixed(11, 1, 12, 20),
   },
   {
-    // Cold, dry winter air and hot drinks: the twinge from cold air on a walk
-    // is one of the most searched winter tooth questions in TR and DE.
+    // Cold, dry winter air: the twinge from cold air on a walk is one of the
+    // most searched winter tooth questions in TR and DE. The angle used to add
+    // "or a hot drink", and the TR sample turned a cold topic into a hot-tea
+    // video (KM-72): a short twinge to cold is the classic sign of exposed
+    // dentine, pain to heat points more to the pulp, so the two stay apart.
     id: "winter-sensitivity",
     countries: ["TR", "DE", "AT", "CH", "PL", "FR", "IT", "GB", "US", "CA"],
     name: { en: "Winter cold", tr: "Kış soğukları", de: "Winterkälte" },
-    angle: "why cold air or a hot drink can make teeth twinge, what usually helps (sensitive toothpaste, gentle brushing) and which signs are worth showing a dentist",
+    angle: "why cold air and cold drinks can make teeth twinge (often exposed root surfaces where the gum has receded, or worn enamel), what usually helps (sensitive toothpaste, gentle brushing) and which signs are worth showing a dentist (pain that lingers after the cold is gone, pain with heat, pain that wakes you)",
     // Spans the new year: the window "of" year y runs from mid-November y-1 to mid-February y.
     window: (y) => ({ start: d(y - 1, 11, 15), end: d(y, 2, 15) }),
   },

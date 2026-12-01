@@ -9,6 +9,7 @@ import { BLOCKING_HOOK, hookProblems, hookShape } from "./style.js";
 import { dropRepeats, memoryBrief, notUsDeclines, type PastTopic } from "./memory.js";
 import { seasonalBrief } from "./calendar.js";
 import { notQuite } from "./claims.js";
+import { hookDrifts } from "./topic-drift.js";
 
 /**
  * The strategist agent: a week of video ideas for one clinic.
@@ -134,6 +135,7 @@ Rules:
   Native hooks in this clinic's language, for sound and shape: ${hookExamples(profile.language).map((h) => `"${h}"`).join(" ")}
 The examples above show shapes only — do not reuse their subjects or wording.
 - Vary the hook shapes across the week (question, moment, mistake, myth, surprising fact): at most two plain questions.
+- The title, question, hook and takeaway stay on ONE situation and its trigger: a topic about cold (winter air, a cold drink) stays about cold all the way through, never swapped for heat or a hot drink, and the reverse. Pain to cold and pain to heat point to different causes, so a topic never mixes the two.
 - A hook must make sense heard once, on its own: it names the subject in the patient's words (implant, aligners, bleaching, gums, baby teeth), never a dangling "this/these…" without the thing, never a word with two meanings ("film" for an X-ray).
 - "takeaway": the one sentence the viewer should remember, in the clinic's language, hedged where outcomes vary ("Brush, spit, don't rinse." / "Wait about 30 minutes after something acidic before brushing."). It is something concrete the viewer can DO, NOTICE or KNOW — a habit, a sign, a reason, a typical sequence. "It varies from person to person" or "your dentist decides" is never the takeaway (that is one hedge inside the video); a week of "it depends" videos teaches nothing. Never build a topic or takeaway on urgency to book ("can't wait", "book it before it gets worse"): for emergencies the takeaway is what to do and which signs need a dentist promptly.${variantRule(profile) ? `\n- ${variantRule(profile)}` : ""}${marketRules(profile.country) ? `\n- ${marketRules(profile.country)}` : ""}
 Return JSON: { "topics": [ { "title", "pillar", "question", "hook", "service", "takeaway"${requests.length ? ', "request"' : ""} } ]${requests.length ? ', "refused": [ { "request", "reason" } ]' : ""} }`,
@@ -198,6 +200,8 @@ Return JSON: { "topics": [ { "title", "pillar", "question", "hook", "service", "
   const own = dropRepeats(ownTopics, history, Math.min(count, ownTopics.length))
     .filter(isOffered)
     .filter(clean)
+    // A hook that leaves the title's trigger (KM-72: cold title, hot-tea hook) is dropped; a spare takes its place.
+    .filter((t) => !hookDrifts(t.title, t.hook, profile.language))
     .filter((t) => {
       // At most two per service, so one service cannot fill the week.
       const key = t.service.toLowerCase().trim();
@@ -256,7 +260,17 @@ const sharpenSchema = z.object({
   hooks: z.array(
     z.object({
       index: z.number().int().min(0),
-      candidates: z.array(z.object({ hook: z.string().min(3).max(90), score: z.number().min(1).max(5) })).min(1).max(6),
+      candidates: z
+        .array(
+          z.object({
+            hook: z.string().min(3).max(90),
+            score: z.number().min(1).max(5),
+            /** How a native speaker hears it (KM-71); optional so an answer without it still parses. */
+            native: z.number().min(1).max(5).optional().catch(undefined),
+          }),
+        )
+        .min(1)
+        .max(6),
     }),
   ),
 });
@@ -282,6 +296,7 @@ A strong hook:
 - opens a question the video answers; it never gives the answer away;
 - makes sense heard once, with no context: it names the subject in the patient's own words (implant, aligners, bleaching, gums…), never a dangling "this/these…" and never a word with two meanings ("film" for an X-ray);
 - sounds like something a person would say out loud in ${profile.language}, not a headline or a translation — if a native speaker would have to read it twice, it scores 1;
+- stays on the topic's own situation and trigger: a topic about cold never gets a hook about heat or a hot drink, and the reverse;
 - ${addressRule(profile)}
 - uses the shapes of these native hooks (never their subjects or words): ${hookExamples(profile.language).map((h) => `"${h}"`).join(" ")}
 Never: anything suggesting dentists or clinics get things wrong ("What do dentists often skip?") — the clinic itself posts this; a textbook question ("What is X?"), a "Did you know?" opener in any language ("Lo sapeva?", "Wussten Sie?", "¿Sabías que?", "Biliyor muydunuz?"), a topic label or "Topic: description" line ("Your implant: a multi-step process"), a listicle ("3 tips…"), absolutes ("never", "always", "No!"), promises, prices, "best", fear.
@@ -294,7 +309,8 @@ Score every candidate 1-5 as that scrolling patient would, strictly:
 1 = it states the takeaway (the viewer learns the answer from the hook alone), a label, or a textbook question.
 Compare each candidate with the topic's takeaway before scoring: a hook that already says the takeaway scores 1.
 Vary the shapes across the week: at most half of the chosen hooks may be questions; the rest a mistake ("You're brushing too hard. Here's the sign."), a moment ("That twinge when you sip something cold…"), or a surprising fact.
-Return JSON: { "hooks": [ { "index", "candidates": [ { "hook", "score" } ×4 ] } ] } — one entry per topic, same index.`,
+Native-speaker check, separately from the score: read each candidate as a native ${profile.language} speaker from ${profile.country} hears it once, and rate "native" 1-5 — 5 = a native would say exactly this, 4 = natural, 3 = understandable but translated or stiff, 2 = odd word choice or idiom, 1 = wrong or not how anyone speaks. ${nativeHookNotes(profile.language)} A candidate under 4 on "native" is never chosen, however strong the idea.
+Return JSON: { "hooks": [ { "index", "candidates": [ { "hook", "score", "native" } ×4 ] } ] } — one entry per topic, same index.`,
       user:
         topics
           .map((t, i) => `${i}. Topic: ${t.title} — patient question: "${t.question}"${t.takeaway ? ` — takeaway (the hook must NOT give this away): "${t.takeaway}"` : ""} — current hook: "${t.hook}"`)
@@ -308,8 +324,14 @@ Return JSON: { "hooks": [ { "index", "candidates": [ { "hook", "score" } ×4 ] }
       hooks.map((h) => [
         h.index,
         h.candidates
+          .filter((c) => c.native === undefined || c.native >= NATIVE_MIN)
           .map((c) => ({ hook: c.hook.trim(), score: c.score }))
-          .filter((c) => usableHook(c.hook, profile.language) && !givesAwayTakeaway(c.hook, topics[h.index]?.takeaway, profile.language))
+          .filter(
+            (c) =>
+              usableHook(c.hook, profile.language) &&
+              !givesAwayTakeaway(c.hook, topics[h.index]?.takeaway, profile.language) &&
+              !hookDrifts(topics[h.index]?.title ?? "", c.hook, profile.language),
+          )
           .sort((a, b) => b.score - a.score),
       ]),
     );
@@ -317,6 +339,33 @@ Return JSON: { "hooks": [ { "index", "candidates": [ { "hook", "score" } ×4 ] }
   } catch {
     return topics;
   }
+}
+
+/** The lowest native-speaker rating a chosen hook may have (KM-71). */
+export const NATIVE_MIN = 4;
+
+/**
+ * What a native speaker of each language listens for in a hook (KM-71: the
+ * German "Der Schal ist oben, und ein Zahn zieht trotzdem.", a Turkish card
+ * that switched from "my" to "your", Japanese 「見てあげて」 for one's own tooth).
+ * Told to the hook editor with its native-speaker rating; never example
+ * sentences to copy.
+ */
+export const NATIVE_HOOK_NOTES: Record<string, string> = {
+  de: `German: no word-for-word calques from English or Turkish (a scarf is not "oben"; "Der Schal ist oben" is not German), no English words (Schiene, not Tray; Zahnseide, not Floss), natural word order and verb-second, one form of address.`,
+  tr: `Turkish: everyday spoken Turkish, not a translation ("…için önemlidir", "bu durumda", "-mektedir" are leaflet Turkish); keep one person: the viewer is "siz" throughout, never the patient's own "dişim/sızım" next to "hekiminize".`,
+  es: `Spanish: articles and gender right, no anglicisms ("aplicar" for "solicitar", "tray"), one form of address (tú or usted) throughout.`,
+  fr: `French: articles and elision right ("l'émail", "de l'eau"), no anglicisms, one form of address (vous or tu) throughout.`,
+  pl: `Polish: correct case endings and aspect, no calques from English, one form of address (Państwo or ty) throughout.`,
+  it: `Italian: articles and gender right, no anglicisms, one form of address throughout.`,
+  pt: `Portuguese: articles and gender right, the clinic's own variety (Portugal or Brazil), no anglicisms.`,
+  ja: `Japanese: natural spoken です・ます, no translated "あなたの…", no "〜してあげて" for the viewer's own teeth, no katakana where a plain word exists.`,
+  ar: `Arabic: Modern Standard Arabic as a dentist speaks it to a patient, no word-for-word English order.`,
+  en: `English: how a dentist actually talks, no textbook phrasing.`,
+};
+
+export function nativeHookNotes(language: string): string {
+  return NATIVE_HOOK_NOTES[language.toLowerCase().slice(0, 2)] ?? "";
 }
 
 /**
