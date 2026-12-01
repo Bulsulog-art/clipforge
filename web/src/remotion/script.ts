@@ -102,16 +102,28 @@ export function layoutUnits(text: string): { units: string[]; spaced: boolean } 
   for (const piece of raw) {
     if (!piece.trim()) continue;
     // Opening brackets and the honorific prefixes お/ご belong to the word after them.
-    if (NO_LINE_END.test(piece) || piece === "お" || piece === "ご") {
+    // So does a lone kana the segmenter cut off the front of a word (し+みる of しみる): it is
+    // carried to the next piece, unless it is a particle or an ending that belongs to the word before.
+    const prevUnit = units[units.length - 1] ?? "";
+    const loneKana =
+      isKana(piece) && piece.length === 1 && !isParticle(piece) && !INFLECTION.has(piece) && !NO_LINE_START.test(piece) &&
+      // Only right after a particle (後の+し+みる); after a stem it is the stem's ending (保存+し).
+      /[のはがをにでとも]$/u.test(prevUnit);
+    if (NO_LINE_END.test(piece) || piece === "お" || piece === "ご" || loneKana) {
       pendingOpen += piece;
       continue;
     }
     const last = units[units.length - 1] ?? "";
+    // A clause that ended in 、 or 。 is a natural line break: the next word starts a new phrase.
+    const clauseEnded = /[、。！？!?]$/u.test(last);
     const glueBack =
       units.length > 0 &&
       (NO_LINE_START.test(piece) ||
         isParticle(piece) ||
-        (isKana(piece) && last.length + piece.length <= 10) ||
+        (isKana(piece) && !clauseEnded && last.length + piece.length <= 10) ||
+        // An inflection ending (しょう, ます, ない, た…) never starts a line, however long the phrase:
+        // "こうしま / しょう" split a list heading (KM-74).
+        (INFLECTION.has(piece) && !clauseEnded && /\p{Script=Hiragana}$/u.test(last)) ||
         // A one-kanji suffix continues the compound (一時+的, 知覚過敏+用, クリーニング+後) or the number (8+歳) before it.
         // Katakana too: "クリーニング / 後、なぜかしみます。" split a hook (KM-70).
         (KANJI_SUFFIX.has(piece) && /[\p{Script=Han}\p{Script=Katakana}ー\p{N}]$/u.test(last)) ||
@@ -120,7 +132,7 @@ export function layoutUnits(text: string): { units: string[]; spaced: boolean } 
         // A number range is one unit: 7+〜+8 never breaks.
         (NUMBER_PART.test(piece) && NUMBER_END.test(last)) ||
         // A one- or two-character fragment ("落ち" before "着いて") is never a phrase of its own.
-        (last.length <= 2 && !NO_LINE_START.test(last.slice(-1)) && last.length + piece.length <= 10));
+        (last.length <= 2 && !clauseEnded && !NO_LINE_START.test(last.slice(-1)) && last.length + piece.length <= 10));
     if (glueBack && !pendingOpen) units[units.length - 1] += piece;
     else units.push(pendingOpen + piece);
     pendingOpen = "";
@@ -129,6 +141,8 @@ export function layoutUnits(text: string): { units: string[]; spaced: boolean } 
   return { units, spaced: false };
 }
 
+// Verb and adjective endings the segmenter can cut off their stem (こうしま+しょう).
+const INFLECTION = new Set(["しょう", "ょう", "う", "ます", "ません", "ました", "ない", "なかった", "た", "て", "たい", "れる", "られる", "せる", "させる"]);
 const NUMBER_PART = /^[\p{N}〜～~\-–]+$/u;
 const NUMBER_END = /[\p{N}〜～~\-–]$/u;
 const KANJI_SUFFIX = new Set(["的", "性", "用", "者", "化", "中", "後", "前", "時", "力", "感", "式", "法", "症", "型", "期", "率", "間", "目", "回", "日", "歳", "本", "分", "院", "科", "医"]);

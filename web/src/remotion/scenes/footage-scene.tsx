@@ -6,7 +6,7 @@ import type { Theme } from "../theme";
 import { PHRASE_BREAK } from "../script";
 import { TYPE, backgroundCss, contrastRatio, fitText, leading, scrimAlpha, tracking } from "../theme";
 import { entrance, kenBurns } from "../animation";
-import { safePadding, useScale, useSafeArea } from "./primitives";
+import { safePadding, useScale, useSafeArea, PhraseText } from "./primitives";
 import { usePhotoBackdrop } from "../background-layer";
 import type { Scene } from "../scene-plan";
 
@@ -116,7 +116,7 @@ export const FootageScene: React.FC<{
               ...entranceStyle(frame, scale),
             } as React.CSSProperties}
           >
-            {scene.caption}
+            <PhraseText text={scene.caption} />
           </div>
         </AbsoluteFill>
       ) : null}

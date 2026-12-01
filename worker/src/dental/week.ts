@@ -39,6 +39,8 @@ import {
   numbersIn,
   spokenSeconds,
 } from "./style.js";
+import { addresseeProblems } from "./addressee.js";
+import { topicDrift } from "./topic-drift.js";
 import { mixedAddress, screenLines, type RubricScene } from "./rubric.js";
 import { firstSentence, weekVoiceBrief, type PastTopic, type WeekVoice } from "./memory.js";
 import { droppedHedges, hedgeRatio, notQuite, offRegister, overHedged, practiceClaims, stackedHedges, wrongLanguage } from "./claims.js";
@@ -366,6 +368,8 @@ export function scriptBrief(
   return [
     `An educational ${profile.language} video for the dental clinic "${profile.name}".`,
     `Topic: ${topic.title}. It answers the patient question: "${topic.question}".`,
+    // KM-72: a cold-sensitivity topic came back as a hot-tea video; KM-73: the question's "my tooth" reached a card that says "your dentist".
+    `Stay on the title's own situation and trigger: a topic about cold stays about cold in the hook, the cards and the narration, never swapped for heat or a hot drink (and the reverse). The patient question is in the patient's own words; the video never speaks as the patient ("my tooth", "my pain") — every card and sentence speaks to the viewer, in one form of address.`,
     topic.takeaway
       ? `The ONE takeaway, which every scene serves and the viewer should be able to repeat: "${topic.takeaway}". Anything that does not serve it (a second tip list, general check-up advice) stays out.`
       : `Build the video on ONE takeaway the viewer could repeat to a friend; anything that does not serve it stays out.`,
@@ -488,9 +492,11 @@ export function narrationProblems(plan: ScenePlan, language?: string): string[] 
  */
 export function scriptProblems(
   plan: ScenePlan,
-  profile: Pick<ClinicProfile, "language" | "country"> & { name?: string; city?: string; services?: string[] },
+  profile: Pick<ClinicProfile, "language" | "country"> & { name?: string; city?: string; services?: string[]; address?: "formal" | "informal" },
   /** How this week's earlier videos closed: a closing that echoes one is sent back. */
   week?: WeekVoice,
+  /** The planned topic: a video that leaves the title's trigger is sent back (KM-72). */
+  topic?: Pick<Topic, "title">,
 ): string[] {
   const out: string[] = [];
   const scenes = plan.scenes as unknown as RubricScene[];
@@ -557,7 +563,13 @@ export function scriptProblems(
   if (hook && afterHook.toLocaleLowerCase().startsWith(nq) && notQuiteDeniesNothing(hook, profile.language))
     out.push(`"${afterHook}" answers "${hook}" with "${notQuite(profile.language)}", but the hook states no belief to deny — start the answer directly`);
   for (const o of offRegister(`${screen}\n${narration}`, profile.language)) out.push(`"${o}" is a stock opener or too casual for a practice's feed — say it plainly`);
-  if (mixedAddress(`${screen}\n${narration}`, profile.language)) out.push(`formal and informal address are mixed — use one form throughout`);
+  // One addressee per card and sentence, one form of address per video (KM-73);
+  // German and Spanish mixing is also scored in rubric.ts (mixedAddress).
+  for (const a of addresseeProblems({ cards: lines, narration }, profile.language, profile.address)) out.push(a);
+  if (!out.some((o) => o.includes("are mixed")) && mixedAddress(`${screen}\n${narration}`, profile.language))
+    out.push(`formal and informal address are mixed — use one form throughout`);
+  // The video answers the topic that was planned: cold stays cold (KM-72).
+  if (topic) for (const d of topicDrift(topic, { hook, screen: lines.filter((l) => l !== hook).join("\n"), narration }, profile.language)) out.push(d);
   // Every mistake seen in a render so far (docs/KNOWN_MISTAKES.md). A clickbait
   // hook is already sent back above (hookProblems), so it is not listed twice.
   const known = scanKnownMistakes({ hook, screen: lines.filter((l) => l !== hook), narration }, profile.language);
@@ -764,7 +776,7 @@ export function captionProblems(
   narration: string | undefined,
   country: string | undefined,
   /** The clinic, for the language and the practice-fact check; optional so older callers still work. */
-  profile?: Pick<ClinicProfile, "language"> & { name?: string; city?: string; services?: string[] },
+  profile?: Pick<ClinicProfile, "language"> & { name?: string; city?: string; services?: string[]; address?: "formal" | "informal" },
 ): string[] {
   const out: string[] = [];
   if (profile) {
@@ -772,6 +784,7 @@ export function captionProblems(
       out.push(`"${c}" states something about this practice that it never told us (an amenity, equipment, hours, an after-hours line) — leave it out`);
     for (const w of wrongLanguage([caption], profile.language)) out.push(`"${w}" is not in ${profile.language} — the whole caption is in the video's language`);
     for (const o of offRegister(caption, profile.language)) out.push(`"${o}" is too casual for a practice's feed — say it plainly`);
+    for (const a of addresseeProblems({ caption }, profile.language, profile.address)) out.push(a);
     for (const k of scanKnownMistakes({ caption }, profile.language)) out.push(knownMistakeFix(k));
     // The approved script's reasons count: a caption that says "only water" after a script that gave the decay reason is fine.
     for (const k of scanWorkerKnownMistakes({ caption }, profile.language, narration)) out.push(knownMistakeFix(k));
@@ -838,7 +851,7 @@ export async function produceVideo(
     profile,
     (plan) => [
       ...narrationProblems(plan, profile.language),
-      ...scriptProblems(plan, profile, week),
+      ...scriptProblems(plan, profile, week, topic),
       // Wording fixes are asked for on the first draft only (softScriptProblems).
       ...(draftsChecked++ === 0 ? softScriptProblems(plan, profile) : []),
     ],

@@ -6,7 +6,7 @@ import type { Theme } from "../theme";
 import { PHRASE_BREAK } from "../script";
 import { TYPE, leading, readableOn } from "../theme";
 import { entrance, drift } from "../animation";
-import { Backdrop, DisplayText, BodyText, Label, Surface, AccentRule, useScale } from "./primitives";
+import { Backdrop, DisplayText, BodyText, Label, Surface, AccentRule, useScale, PhraseText } from "./primitives";
 import type { Scene } from "../scene-plan";
 import { LogoMark } from "../LogoMark";
 import { CTA_LOGO, type LogoStyle } from "../logo-style";
@@ -232,7 +232,7 @@ export const CompareScene: React.FC<Props<"compare">> = ({ scene, theme, frame }
                 color: theme.foreground,
               }}
             >
-              {side.text}
+              <PhraseText text={side.text} />
             </div>
           </Surface>
         ))}

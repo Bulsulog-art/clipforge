@@ -5,7 +5,7 @@ import type { Theme } from "../theme";
 import { PHRASE_BREAK } from "../script";
 import { TYPE, fitText, leading, tracking } from "../theme";
 import { entrance, stagger, countUpText, drift } from "../animation";
-import { Backdrop, Label, BodyText, Surface, useScale } from "./primitives";
+import { Backdrop, Label, BodyText, Surface, useScale, PhraseText } from "./primitives";
 import type { Scene } from "../scene-plan";
 
 type Props<K extends Scene["kind"]> = {
@@ -45,7 +45,7 @@ export const ListScene: React.FC<Props<"list">> = ({ scene, theme, frame, durati
           ...transformFrom(entrance(frame, { delay: headingDelay, duration: 16, distance: 26 }), scale),
         }}
       >
-        {scene.heading}
+        <PhraseText text={scene.heading} />
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 14 * scale }}>
@@ -93,7 +93,7 @@ export const ListScene: React.FC<Props<"list">> = ({ scene, theme, frame, durati
                   color: theme.foreground,
                 }}
               >
-                {item}
+                <PhraseText text={item} />
               </div>
             </div>
           );
@@ -148,7 +148,7 @@ export const StatScene: React.FC<Props<"stat">> = ({ scene, theme, frame, durati
             ...transformFrom(entrance(frame, { delay: 14, duration: 16, distance: 24 }), scale),
           }}
         >
-          {scene.label}
+          <PhraseText text={scene.label} />
         </div>
         {scene.context ? (
           <BodyText
