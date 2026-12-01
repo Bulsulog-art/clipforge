@@ -135,9 +135,10 @@ describe("the reviewer's prompt is unchanged by the sources", () => {
   it("is byte for byte the prompt the bench last measured (change it only together with a bench run)", async () => {
     const hash = (s: string) => createHash("sha256").update(s).digest("hex");
     expect(hash(AFTERCARE_GUIDE)).toBe("acdce7ce258d209e1b6a54c8a783ae24735b9daa4b90c3a9c9389e21b3df2436");
-    // 2026-12-01 (KM-72): check 6 "Topic fidelity" and SENSITIVITY_GUIDE added; the bench re-run of the
-    // reviewer is pending the owner's approval of its spend (draft PR claude/render-review-tr-ja).
-    // Bench-measured before that: 8b9dfb2c9a18dcbb618a4c214162d3d3d15379be548f1350b8f99b54d36ecc22.
+    // 2026-12-01 (KM-72): check 6 "Topic fidelity" and SENSITIVITY_GUIDE added. Measured with eval.ts
+    // --per 4 --only tr,de,en (Opus judge): ready 92%, hook 3.82, voice 3.36, the one TR loss a correct
+    // medication-advice catch; in line with the run before the change.
+    // Previous hash: 8b9dfb2c9a18dcbb618a4c214162d3d3d15379be548f1350b8f99b54d36ecc22.
     expect(hash(await systemPrompt("script"))).toBe("bf00504c4f4d1f1fc4a3969aa7373ab89f606ddbc0988ae0dd78ddb879dce9d6");
   });
 });

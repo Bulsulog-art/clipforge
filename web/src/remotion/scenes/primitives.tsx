@@ -46,6 +46,27 @@ export function safePadding(f: SafeFrame): React.CSSProperties {
   return { paddingTop: f.top, paddingBottom: f.bottom, paddingInlineStart: f.start, paddingInlineEnd: f.end };
 }
 
+/**
+ * Text that wraps only between phrases in Japanese (KM-74). `word-break: auto-phrase` is not honoured
+ * by every Chromium the renderer runs, and without it a line can split inside a word
+ * ("みが / いて"). Unspaced scripts are drawn as unbreakable phrase spans (layoutUnits, the
+ * same units the headline uses), so a line can only break between them. Spaced scripts are
+ * plain text.
+ */
+export const PhraseText: React.FC<{ text: string }> = ({ text }) => {
+  const { units, spaced } = layoutUnits(text);
+  if (spaced) return <>{text}</>;
+  return (
+    <>
+      {units.map((u, i) => (
+        <span key={i} style={{ display: "inline-block" }}>
+          {u}
+        </span>
+      ))}
+    </>
+  );
+};
+
 export const Backdrop: React.FC<{
   theme: Theme;
   children: React.ReactNode;
@@ -300,7 +321,7 @@ export const Label: React.FC<{
         transform: `translateY(${anim.translateY * scale}px)`,
       }}
     >
-      {text}
+      <PhraseText text={text} />
     </div>
   );
 };
@@ -331,7 +352,7 @@ export const BodyText: React.FC<{
         transform: `translateY(${anim.translateY * scale}px)`,
       }}
     >
-      {text}
+      <PhraseText text={text} />
     </div>
   );
 };
