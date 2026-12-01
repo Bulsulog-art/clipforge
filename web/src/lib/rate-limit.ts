@@ -254,7 +254,7 @@ export const LIMITS = {
   revenuecatWebhookIp: { limit: 600, windowSec: MIN },
   // The iPhone app's sign-up: the web's sign-up limits apply too (same keys); this is the app's own ceiling.
   mobileSignupGlobal: { limit: 300, windowSec: HOUR },
-  // /api/health?deep=1 makes outbound calls (Supabase, Redis, OpenAI).
+  // /api/health?deep=1 makes outbound calls (Supabase, Redis, Anthropic, ElevenLabs).
   healthDeepIp: { limit: 10, windowSec: MIN },
 } satisfies Record<string, Rule>;
 

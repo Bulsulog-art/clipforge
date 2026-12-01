@@ -376,7 +376,7 @@ private struct ProgressCard: View {
     private var label: String {
         switch status {
         case "queued":       return "Waiting in queue…"
-        case "transcribing": return "Transcribing audio with Whisper"
+        case "transcribing": return "Transcribing audio"
         case "scoring":      return "Finding viral moments"
         case "rendering":    return "Rendering your clips"
         case "ready":        return "Done!"

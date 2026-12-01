@@ -88,8 +88,8 @@ export const clinicProfileSchema = z.object({
    */
   closingLine: text(4, 140).optional().catch(undefined),
   /**
-   * Who narrates the clinic's videos: a female or a male voice (OpenAI
-   * nova/onyx, or the ElevenLabs voices in dental/elevenlabs.ts). Unset means
+   * Who narrates the clinic's videos: a female or a male voice (the
+   * ElevenLabs voices in dental/elevenlabs.ts). Unset means
    * female (voice.ts narratorOf). Set in the app's clinic settings; owner
    * writes need supabase/liman/0022_dentvid_narrator_voice.sql.
    */

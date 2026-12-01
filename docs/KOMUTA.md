@@ -23,7 +23,7 @@ Six products at once meant none of them got finished. Until one of them earns st
 |---|---|---|
 | Coolify apps | airecepsionist, bulsulabs, bulsulabs-studio, clipforge-web, clipforge-worker, dijitaldavetiye, songgift all `running:healthy`; n8n and Umami healthy; `coz` has no health check | Coolify API, 2026-12-01 |
 | VPS | Heavy CPU steal: a web deploy takes ~80 min, worker ~95 min. Fix is a provider ticket or a bigger box (owner, paid) | deploy timings, 2026-11-30 |
-| Text AI | DentVideo and ClipForge text runs on Claude (ANTHROPIC_API_KEY set, LLM_PROVIDER unset); narration on OpenAI | Coolify env names, 2026-12-01 |
+| Text AI | DentVideo and ClipForge text runs on Claude (ANTHROPIC_API_KEY set, LLM_PROVIDER unset); narration on OpenAI until PR claude/no-openai deploys, then ElevenLabs only (needs ELEVENLABS_API_KEY, DPA notice first) | Coolify env names, 2026-12-01 |
 | DentVideo web | Live, security rounds N1–N5 done, ClipForge Dodo ledger (0028) applied | 2026-11-30 |
 | DentVideo iOS | App record + review demo exist. In-app subscriptions are built on both sides: server (apple-billing/webhook) and iOS paywall (PR #189, merged 2026-11-18). Liman 0025 and 0026 are applied. PR #266 hardens the paywall rule; not compiled yet (no Swift here), it rides the next iOS CI run. Left: RevenueCat project + App Store Connect products (owner's Mac) | Liman + git, 2026-12-01 |
 | SongGift | Built, running on Coolify at an sslip.io address only (blocked by Crnogorski Telekom, no TLS); launch-readiness branch in progress | 2026-12-01 |

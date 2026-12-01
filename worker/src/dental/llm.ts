@@ -11,19 +11,20 @@ import { ClaudeStopError, isClaudeModel, MAX_MAX_TOKENS } from "../lib/claude-ch
  *   review  the judgement calls: clinical accuracy, compliance, narrator,
  *           strategist and hook editor
  *
- * On Claude (the default when ANTHROPIC_API_KEY is set, lib/text-llm.ts)
+ * On Claude (always, unless LLM_PROVIDER=openai: lib/text-llm.ts)
  * both run on claude-sonnet-5-5: the writers at effort "medium", the
  * reviewers at "high", because a wrong clinical or compliance verdict costs
  * more than the thinking. Measured against the OpenAI baseline in "Model
  * choice" in docs/AUTONOMOUS_PLAN.md.
  *
- * With LLM_PROVIDER=openai the OpenAI choice stands (gpt-5.4-mini /
+ * With LLM_PROVIDER=openai (inert in production: no OpenAI key since
+ * 2026-12-01; the test suite's mocked client) the OpenAI choice stands (gpt-5.4-mini /
  * gpt-5.4, chosen by the same eval). DENTVID_AGENT_MODEL /
  * DENTVID_REVIEW_MODEL / DENTVID_JUDGE_MODEL override them, with a model of
  * the provider in use: on Claude an OpenAI id there is ignored (and logged).
  */
-export const DEFAULT_AGENT_MODEL = DEFAULT_MODELS.openai.agent;
-export const DEFAULT_REVIEW_MODEL = DEFAULT_MODELS.openai.review;
+export const DEFAULT_AGENT_MODEL = DEFAULT_MODELS.anthropic.agent;
+export const DEFAULT_REVIEW_MODEL = DEFAULT_MODELS.anthropic.review;
 
 export type Effort = "low" | "medium" | "high";
 const LOWER_EFFORT: Record<Effort, Effort> = { high: "medium", medium: "low", low: "low" };
@@ -89,7 +90,7 @@ export function resolveJudge(env: Env = process.env): string {
 
 const ignored = ignoredModelOverrides();
 if (ignored.length)
-  console.warn(`dentvid: text runs on Claude, so these OpenAI model overrides are ignored and the Claude defaults are used: ${ignored.join(", ")}. Remove them, or set LLM_PROVIDER=openai.`);
+  console.warn(`dentvid: text runs on Claude, so these OpenAI model overrides are ignored and the Claude defaults are used: ${ignored.join(", ")}. Remove them.`);
 
 const models = resolveModels();
 export const AGENT_MODEL = models.agent;

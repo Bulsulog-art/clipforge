@@ -83,7 +83,7 @@ const rotated = chooseVideo(TEN, "toothbrush close up", 4, true, { rotation: { s
 
 /** The week callback in dentvid/jobs.ts, up to the stock lookup: narration first, then the render's footage. */
 async function jobPath(plan: ScenePlan & FootageFields) {
-  const voice = await prepareNarration(plan, workDir, "en", { model: "tts-1-hd" });
+  const voice = await prepareNarration(plan, workDir, "en", { eleven: { voiceId: "Nhs7eitvQWFTQBsf0yiT", model: "eleven_multilingual_v2" } });
   const out = await resolveFootageClips(voice.plan, { workDir, renderId: "r", userAssets: [], pexelsApiKey: "k", fetchImpl: pexels });
   return { narrated: voice.plan as ScenePlan & FootageFields, clipIds: out.clipIds };
 }

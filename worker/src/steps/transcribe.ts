@@ -1,45 +1,26 @@
 import fs from "node:fs";
-import OpenAI from "openai";
-
-// Behind an HTTPS proxy (NODE_USE_ENV_PROXY=1, e.g. a dev sandbox) use Node's
-// built-in fetch, which honours HTTPS_PROXY; the SDK's bundled node-fetch does
-// not. Production keeps the SDK default, unchanged.
-// The upload is a streamed multipart body, which the built-in fetch only
-// sends with duplex: "half".
-const builtinFetch = process.env.NODE_USE_ENV_PROXY
-  ? (((url: string, init?: RequestInit) =>
-      globalThis.fetch(url, { ...init, duplex: "half" } as RequestInit)) as unknown as NonNullable<
-      ConstructorParameters<typeof OpenAI>[0]
-    >["fetch"])
-  : undefined;
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, fetch: builtinFetch });
 
 export type Word = { word: string; start: number; end: number };
 export type Transcript = { language: string; text: string; words: Word[] };
 
 /**
- * Transcribe audio → text + word timestamps.
+ * Transcribe audio → text + word timestamps. No OpenAI (owner decision
+ * 2026-12-01: no OpenAI spend). The wire shape both backends produce is
+ * identical, so callers don't care which path ran:
  *
- * Two backends, switched by env. The wire shape both produce is identical so
- * callers don't care which path ran:
- *
- *   1. Local faster-whisper service (preferred for cost).
+ *   1. Local faster-whisper service (preferred: no per-minute cost).
  *      Activated when `WHISPER_LOCAL_URL` is set (e.g. http://whisper:8080
  *      inside the docker-compose network). Hits POST /v1/audio/transcriptions
- *      on that host. ~0$ marginal cost — just CPU cycles on our own server.
- *      See worker/whisper-service/ for the FastAPI+faster-whisper implementation.
+ *      on that host. See worker/whisper-service/ (FastAPI + faster-whisper).
  *
- *   2. OpenAI Whisper API fallback.
- *      Used when WHISPER_LOCAL_URL is unset, blank, or the local service
- *      errors out (network drop, OOM, model still loading on cold start).
- *      Cost: $0.006/min. Kept as automatic fallback so a whisper-service
- *      restart never breaks the pipeline — the job just gets a bit pricier
- *      for the duration of the outage.
+ *   2. ElevenLabs Speech-to-Text (Scribe), `ELEVENLABS_API_KEY`.
+ *      Used when WHISPER_LOCAL_URL is unset or blank, or when the local
+ *      service errors out (network drop, OOM, model still loading), so a
+ *      whisper-service restart does not break the pipeline. Billed per
+ *      minute of audio on the ElevenLabs plan.
  *
- * To force one backend in tests:
- *   WHISPER_LOCAL_URL="" — always OpenAI
- *   WHISPER_LOCAL_URL=http://… + WHISPER_NO_FALLBACK=1 — local only, throw on miss
+ *   WHISPER_NO_FALLBACK=1 — local only, throw on a miss (no ElevenLabs call).
+ *   ELEVENLABS_STT_MODEL  — Scribe model id (default scribe_v1).
  */
 export async function transcribe(filePath: string, language = "en"): Promise<Transcript> {
   const localUrl = (process.env.WHISPER_LOCAL_URL ?? "").trim();
@@ -50,12 +31,11 @@ export async function transcribe(filePath: string, language = "en"): Promise<Tra
       if (process.env.WHISPER_NO_FALLBACK === "1") throw err;
       // eslint-disable-next-line no-console
       console.warn(
-        `[transcribe] local whisper-service failed (${(err as Error).message}); falling back to OpenAI Whisper API`,
+        `[transcribe] local whisper-service failed (${(err as Error).message}); falling back to ElevenLabs Speech-to-Text`,
       );
-      // fall through to OpenAI path below
     }
   }
-  return transcribeOpenAI(filePath, language);
+  return transcribeEleven(filePath, language);
 }
 
 // ── Local faster-whisper service ─────────────────────────────────────────────
@@ -98,33 +78,59 @@ async function transcribeLocal(
   };
 }
 
-// ── OpenAI Whisper API fallback ──────────────────────────────────────────────
-async function transcribeOpenAI(filePath: string, language: string): Promise<Transcript> {
-  const file = fs.createReadStream(filePath);
-  const result = await openai.audio.transcriptions.create({
-    model: "whisper-1",
-    file,
-    language,
-    response_format: "verbose_json",
-    timestamp_granularities: ["word", "segment"],
-  } as any);
+// ── ElevenLabs Speech-to-Text (Scribe) fallback ──────────────────────────────
 
-  const r = result as unknown as {
-    language: string;
-    text: string;
-    words?: Word[];
-    segments?: { start: number; end: number; text: string }[];
-  };
+export const ELEVEN_STT_URL = "https://api.elevenlabs.io/v1/speech-to-text";
+export const DEFAULT_ELEVEN_STT_MODEL = "scribe_v1";
 
-  const words = r.words ?? (r.segments ?? []).map((s) => ({ word: s.text.trim(), start: s.start, end: s.end }));
-  return { language: r.language, text: r.text, words: restorePunctuation(words, r.text) };
+type ScribeWord = { text?: string; start?: number; end?: number; type?: string };
+type ScribeReply = { language_code?: string; text?: string; words?: ScribeWord[] };
+
+/** Scribe's reply in our Transcript shape: spoken words only (no spacing or audio-event tokens). */
+export function fromScribe(r: ScribeReply, requested: string): Transcript {
+  const text = (r.text ?? "").trim();
+  const words: Word[] = (r.words ?? [])
+    .filter((w) => (w.type ?? "word") === "word" && typeof w.text === "string" && w.text.trim() && Number.isFinite(w.start) && Number.isFinite(w.end))
+    .map((w) => ({ word: w.text!.trim(), start: w.start!, end: w.end! }));
+  // Scribe answers ISO 639-3 ("eng"); the pipeline speaks ISO 639-1, which the caller asked in.
+  const code = (r.language_code ?? "").toLowerCase();
+  return { language: code.length === 2 ? code : requested, text, words: restorePunctuation(words, text) };
+}
+
+export async function transcribeEleven(
+  filePath: string,
+  language: string,
+  env: Record<string, string | undefined> = process.env,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Transcript> {
+  const apiKey = env.ELEVENLABS_API_KEY?.trim();
+  if (!apiKey) throw new Error("transcription failed: ELEVENLABS_API_KEY is not set (and no local whisper-service answered)");
+  const buf = await fs.promises.readFile(filePath);
+  const ext = filePath.split(".").pop() ?? "m4a";
+  const form = new FormData();
+  form.append("file", new Blob([buf]), `audio.${ext}`);
+  form.append("model_id", env.ELEVENLABS_STT_MODEL?.trim() || DEFAULT_ELEVEN_STT_MODEL);
+  if (language) form.append("language_code", language);
+  form.append("timestamps_granularity", "word");
+  form.append("tag_audio_events", "false");
+  form.append("diarize", "false");
+  const res = await fetchImpl(ELEVEN_STT_URL, {
+    method: "POST",
+    headers: { "xi-api-key": apiKey },
+    body: form as unknown as BodyInit,
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`elevenlabs speech-to-text failed (${res.status}): ${body.slice(0, 200)}`);
+  }
+  return fromScribe((await res.json()) as ScribeReply, language);
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 /**
- * whisper-1 returns word timestamps without punctuation or sentence case,
- * while its full `text` has both. Walk the two in order and give each timed
+ * Some transcribers (whisper-1 did) return word timestamps without punctuation or sentence case,
+ * while their full `text` has both. Walk the two in order and give each timed
  * word its punctuated, cased form from the text. Captions then read like
  * sentences ("Zuerst: Solange …" rather than "zuerst solange …"), and
  * sentence segmentation finds real sentence ends again. Words that cannot be

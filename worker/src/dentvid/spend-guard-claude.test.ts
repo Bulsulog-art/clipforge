@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { COST_DEFAULTS_CLAUDE, COST_DEFAULTS_OPENAI, costDefaults, guardConfig, MemoryGuardStore, scaledCaps, SpendGuard } from "./spend-guard.js";
+import { COST_DEFAULTS_CLAUDE, COST_DEFAULTS_OPENAI, costDefaults, guardConfig, MemoryGuardStore, scaledCaps, SpendGuard, TTS_VIDEOS_PER_OP } from "./spend-guard.js";
+import { elevenSurchargePerVideoUsd } from "../dental/elevenlabs.js";
 
 /**
  * With text on Claude a video costs more than on the OpenAI models, so the
@@ -9,12 +10,23 @@ import { COST_DEFAULTS_CLAUDE, COST_DEFAULTS_OPENAI, costDefaults, guardConfig, 
 const CLAUDE = { ANTHROPIC_API_KEY: "k" };
 
 describe("spend guard on Claude", () => {
-  it("uses the Claude estimates when text runs on Claude, the OpenAI ones after a rollback", () => {
+  it("uses the Claude estimates by default (key or not), the OpenAI ones only with LLM_PROVIDER=openai", () => {
     expect(costDefaults(CLAUDE)).toBe(COST_DEFAULTS_CLAUDE);
-    expect(costDefaults({})).toBe(COST_DEFAULTS_OPENAI);
+    expect(costDefaults({})).toBe(COST_DEFAULTS_CLAUDE);
     expect(costDefaults({ ...CLAUDE, LLM_PROVIDER: "openai" })).toBe(COST_DEFAULTS_OPENAI);
-    expect(guardConfig(CLAUDE).costUsd).toEqual(COST_DEFAULTS_CLAUDE);
-    expect(guardConfig({ ...CLAUDE, LLM_PROVIDER: "openai" }).costUsd).toEqual(COST_DEFAULTS_OPENAI);
+    // Narration at the price already in the base estimates: no surcharge, the base is the estimate.
+    const flat = { DENTVID_ELEVEN_USD_PER_1K_CHARS: "0.03" };
+    expect(guardConfig({ ...CLAUDE, ...flat }).costUsd).toEqual(COST_DEFAULTS_CLAUDE);
+    expect(guardConfig({ ...CLAUDE, ...flat, LLM_PROVIDER: "openai" }).costUsd).toEqual(COST_DEFAULTS_OPENAI);
+  });
+
+  it("adds the ElevenLabs narration cost to every operation that narrates (production default)", () => {
+    const per = elevenSurchargePerVideoUsd({});
+    expect(per).toBeGreaterThan(0.1);
+    const c = guardConfig({}).costUsd;
+    for (const op of Object.keys(c) as (keyof typeof c)[]) expect(c[op]).toBeCloseTo(COST_DEFAULTS_CLAUDE[op] + per * TTS_VIDEOS_PER_OP[op], 2);
+    // A cheaper plan rate lowers it.
+    expect(guardConfig({ DENTVID_ELEVEN_USD_PER_1K_CHARS: "0.15" }).costUsd.week).toBeLessThan(c.week);
   });
 
   it("budgets about twice the measured $0.14 of text per video plus TTS, for every paid operation", () => {
@@ -28,9 +40,11 @@ describe("spend guard on Claude", () => {
   it("the global daily cap still covers about 40 clinics' Mondays on Claude when the clinic count is unknown", () => {
     const claude = guardConfig({ ANTHROPIC_API_KEY: "k" });
     const openai = guardConfig({ LLM_PROVIDER: "openai" });
-    // OpenAI keeps its $20; on Claude a fixed $20 would have parked the 13th clinic's week.
-    expect(openai.dailyUsd).toBe(20);
-    expect(claude.dailyUsd).toBe(64);
+    // The cap follows the week estimate, ElevenLabs narration included: a fixed $20 would have parked the 13th clinic's week.
+    expect(openai.dailyUsd).toBeCloseTo(40 * openai.costUsd.week, 1);
+    expect(claude.dailyUsd).toBeCloseTo(40 * claude.costUsd.week, 1);
+    expect(claude.dailyUsd).toBeGreaterThan(64);
+    expect(guardConfig({ ANTHROPIC_API_KEY: "k", DENTVID_ELEVEN_USD_PER_1K_CHARS: "0.03" }).dailyUsd).toBe(64);
     expect(scaledCaps(claude, null).dailyUsd / claude.costUsd.week).toBeGreaterThanOrEqual(40);
     // The owner's own cap still wins.
     expect(guardConfig({ ANTHROPIC_API_KEY: "k", DENTVID_DAILY_USD_CAP: "25" }).dailyUsd).toBe(25);

@@ -1,21 +1,17 @@
 /**
- * Which TTS model narrates a DentVideo clip, and how it is told to speak.
+ * How a DentVideo clip is narrated: the ElevenLabs voice per language and
+ * narrator (dental/elevenlabs.ts), the speaking rate, and the spoken brief.
  *
- * The default is OpenAI tts-1-hd, by measurement (`voice-eval.ts`, "Model
- * choice" in docs/AUTONOMOUS_PLAN.md): gpt-4o-mini-tts with the briefs below
- * transcribed as accurately but scored the same or lower side by side in
- * tr/de/es/en, and spoke 8-12% slower in tr/de/es. It is about half the price
- * per minute and stays available per language.
+ * Narration runs on ElevenLabs only since 2026-12-01 (owner decision: no
+ * OpenAI spend). The OpenAI model settings (DENTVID_TTS_MODEL,
+ * DENTVID_TTS_MODEL_<LANG>) are gone; a failed synthesis is retried once and
+ * then fails the video (remotion/voiceover.ts prepareVoiceover).
  *
- *   DENTVID_TTS_MODEL           model for every language (default tts-1-hd)
- *   DENTVID_TTS_MODEL_<LANG>    per-language override, e.g. DENTVID_TTS_MODEL_TR
- *
- * Whatever is configured, a failure falls back to tts-1-hd without
- * instructions (prepareVoiceover), so a model outage costs tone, not the video.
+ * voiceInstructions() is kept: the written delivery brief per language (the
+ * notes below), which the OpenAI steerable TTS models read. ElevenLabs takes
+ * no brief, so nothing sends it today; it stays for a steerable model later.
  */
 import { resolveEleven, type ElevenConfig, type NarratorGender } from "./elevenlabs.js";
-
-export const DEFAULT_TTS_MODEL = "tts-1-hd";
 
 const LANGUAGE_NAMES: Record<string, string> = {
   tr: "Turkish",
@@ -60,7 +56,10 @@ export function voiceInstructions(language: string, country?: string): string {
 }
 
 /**
- * Voices that do not carry a language well, swapped for one that does. The
+ * The voice LABEL a stored scene plan carries (plan.voiceover.voice: the
+ * schema still uses the old OpenAI names). It only records the narrator
+ * choice; ElevenLabs picks the real voice from the language and narrator.
+ * Voices that did not carry a language well were swapped for one that does. The
  * planner picks "nova" (female) or "onyx" (male). Listening test for the new
  * languages (Nov 2026, tts-1-hd, gpt-4o-transcribe round trip + gpt-audio
  * judge, one clinic script each): Japanese and Polish were native-sounding in
@@ -91,42 +90,27 @@ export function voiceFor<V extends string>(language: string | undefined, voice: 
 
 /**
  * Speaking rate per language, applied after synthesis (ffmpeg atempo, pitch
- * unchanged — audio-master.ts) so it costs nothing and works for any voice.
- *
- * Measured rates of tts-1-hd on the clinic scripts (voice-eval, "Voice" in
- * docs/AUTONOMOUS_PLAN.md): en 2.93 and es 2.94 words/s — about 175 words a
- * minute, a presenter's pace, not a dentist's in the chair; de 2.62; tr 2.04
- * (Turkish words are long; that is already unhurried). The factors bring en
- * and es to ~2.7 words/s (~160 a minute) and German to ~2.5. Languages with
- * no measurement stay at 1, and so does gpt-4o-mini-tts, which was measured
- * 8-12% slower than tts-1-hd already and is told its pace in the brief.
+ * unchanged — audio-master.ts). The factors (en 0.93, es 0.92, de 0.96) were
+ * measured on OpenAI tts-1-hd, which read en/es at a presenter's ~175 words
+ * a minute. ElevenLabs voices keep their own pace (factor 1); a model name
+ * starting with "tts-1" (an old stored narration) still gets its factor.
  */
 const TEMPO: Record<string, number> = { en: 0.93, es: 0.92, de: 0.96 };
 
-export function speakingTempo(language: string | undefined, model: string | undefined = DEFAULT_TTS_MODEL): number {
-  if (model && !model.startsWith("tts-1")) return 1;
+export function speakingTempo(language: string | undefined, model: string | undefined): number {
+  if (!model?.startsWith("tts-1")) return 1;
   return TEMPO[(language ?? "").toLowerCase().slice(0, 2)] ?? 1;
 }
 
-/**
- * `model`/`instructions` are the OpenAI settings (always there: OpenAI is
- * the provider, or the fallback when ElevenLabs cannot speak). `eleven` is
- * set only when DENTVID_TTS_PROVIDER=elevenlabs (dental/elevenlabs.ts).
- */
-export type VoiceConfig = { model: string; instructions?: string; eleven?: ElevenConfig };
+/** The narration settings for one video: ElevenLabs, always. */
+export type VoiceConfig = { eleven: ElevenConfig };
 
 export function resolveVoice(
   language: string | undefined,
   env: Record<string, string | undefined> = process.env,
-  country?: string,
+  _country?: string,
   narrator: NarratorGender = "female",
 ): VoiceConfig {
   const lang = (language ?? "").toLowerCase();
-  const perLang = lang ? env[`DENTVID_TTS_MODEL_${lang.toUpperCase()}`]?.trim() : undefined;
-  const model = perLang || env.DENTVID_TTS_MODEL?.trim() || DEFAULT_TTS_MODEL;
-  const eleven = resolveEleven(lang || undefined, narrator, env);
-  const extra = eleven ? { eleven } : {};
-  // tts-1 / tts-1-hd ignore instructions; the steerable models get one.
-  if (model.startsWith("tts-1") || !lang) return { model, ...extra };
-  return { model, instructions: voiceInstructions(lang, country), ...extra };
+  return { eleven: resolveEleven(lang || undefined, narrator, env) };
 }

@@ -5,7 +5,7 @@ import { captionProblems, scriptProblems, scriptBrief } from "./week.js";
 import { historyFromRows, memoryBrief } from "./memory.js";
 import { marketRules, variantRule } from "./locale.js";
 import { speechText } from "./speech-text.js";
-import { voiceInstructions, resolveVoice } from "./voice.js";
+import { voiceInstructions } from "./voice.js";
 import { gradeScript, type RubricScript } from "./rubric.js";
 import { EXAMPLES } from "./examples.js";
 
@@ -214,6 +214,5 @@ describe("markets and voice", () => {
   it("a UK clinic's steerable voice is British", () => {
     expect(voiceInstructions("en", "GB")).toMatch(/British English/);
     expect(voiceInstructions("en", "US")).toMatch(/American English/);
-    expect(resolveVoice("en", { DENTVID_TTS_MODEL: "gpt-4o-mini-tts" }, "GB").instructions).toMatch(/British/);
   });
 });

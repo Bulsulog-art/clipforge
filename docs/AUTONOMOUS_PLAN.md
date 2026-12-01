@@ -165,6 +165,23 @@ The judge reads formal address as "less warm". Formal address is the clinic's ch
 What the judge still asks for: more surprise in hooks and warmer Turkish narration.
 These are the next levers. The writer brief is fine; the reviewers no longer cost rewrites for nothing.
 
+## No OpenAI (2026-12-01)
+
+**Owner's decision:** no more OpenAI spend. Text was already on Claude; narration and transcription moved off OpenAI too.
+
+| Work | Before | Now |
+|---|---|---|
+| Text (DentVideo writers and reviewers, ClipForge scoring, translation, plans) | Claude (OpenAI with `LLM_PROVIDER=openai`) | Claude, always. `LLM_PROVIDER=openai` is only the test suite's seam to its mocked client; production has no `OPENAI_API_KEY`, so it is inert there |
+| DentVideo narration | OpenAI `tts-1-hd` by default, ElevenLabs opt-in with OpenAI fallback | ElevenLabs only (`docs/TTS.md`); a failure is retried once, then the video fails with a clear error (week: voice-down breaker, retry, owner alert) |
+| ClipForge narration | OpenAI voices (alloy, nova, …) | ElevenLabs; the plan's voice label maps to Sarah (female) or Max (male) (`worker/src/steps/tts.ts`) |
+| Transcription | local faster-whisper, OpenAI Whisper fallback | local faster-whisper, ElevenLabs Speech-to-Text (Scribe) fallback |
+| Health and spend | OpenAI `GET /v1/models` probe; OpenAI TTS price in the estimates | ElevenLabs `GET /v1/user/subscription` (pre-flight and daily: bad key or used-up quota stops weeks before they spend), Anthropic probe kept; spend guard adds the ElevenLabs narration cost per narrated video (`DENTVID_ELEVEN_USD_PER_1K_CHARS`); the web deep health check probes Anthropic and ElevenLabs where their keys are set |
+| OpenAI voice listening test (`worker/src/dental/voice-eval.ts`) | OpenAI TTS + gpt-audio judge | removed |
+
+- **Legal:** ElevenLabs replaces OpenAI in the DPA sub-processor table and privacy policy (8 languages, `web/src/content/legal/*`), and in the landing trust line; the ClipForge privacy page lists Anthropic and ElevenLabs. `LEGAL_UPDATED` is 2026-12-01.
+- **Before the worker deploy (owner):** ElevenLabs is a new sub-processor, so clinics get the DPA's 30-day email first (and ClipForge users the in-app notice). Set `ELEVENLABS_API_KEY` on clipforge-worker, run `worker/scripts/elevenlabs-add-voices.mjs` once, remove `OPENAI_API_KEY`, `LLM_PROVIDER`, `DENTVID_TTS_PROVIDER` and `DENTVID_TTS_MODEL*`. Without `ELEVENLABS_API_KEY` no week can be narrated: the pre-flight stops it and alerts the owner.
+- **ClipForge pricing:** the credit prices in `web/src/lib/revenuecat-products.ts` were sized on ~$0.01 narration per video; ElevenLabs is ~$0.09-0.12. Re-measure once real usage is known.
+
 ## Text on Claude (2026-11-28)
 
 **Owner's request:** move every text call (DentVideo and ClipForge) from OpenAI to the Claude API (about $200 a month of credit), Sonnet where quality matters, Haiku where it is enough. OpenAI stays only for what Claude does not do: narration (TTS) and the transcription fallback.
@@ -177,10 +194,10 @@ These are the next levers. The writer brief is fine; the reviewers no longer cos
 | DentVideo reviewers: clinical accuracy, compliance, narrator, strategist, hook editor | claude-sonnet-5-5 | high |
 | Eval judge (fixed, never the candidate) | claude-opus-5-5 | medium |
 | ClipForge: moment scoring, caption translation, trend snapshots, prompt-to-video plan | claude-haiku-5-5 | medium |
-| Narration (TTS), transcription fallback | OpenAI, unchanged | |
+| Narration (TTS), transcription fallback | OpenAI at the time; ElevenLabs since 2026-12-01 (see "No OpenAI") | |
 
 - **How:** one adapter gives the Claude Messages API the chat-completions shape every caller already used, so the spend meters, the voice-down breaker and the tests stay as they were. System turns become the cached system prompt; JSON replies are cut out of any code fence; a refusal, a reply cut off at the token limit or a full context throws a clear error, so the existing retry and repair rounds run instead of parsing half an answer.
-- **Roll back without a deploy:** `LLM_PROVIDER=openai` (the OpenAI models above come back). Without `ANTHROPIC_API_KEY` the worker also stays on OpenAI. `DENTVID_AGENT_MODEL`, `DENTVID_REVIEW_MODEL`, `DENTVID_JUDGE_MODEL` still override the models with a model of the provider in use: on Claude an OpenAI id left there from before is ignored (the Claude default is used and a warning is logged at start), because mapped by tier it would move the writers to Haiku and drop the reviewers' effort. `DENTVID_AGENT_EFFORT` and `DENTVID_REVIEW_EFFORT` (low, medium, high) change the effort.
+- **Roll back without a deploy:** (until 2026-12-01) `LLM_PROVIDER=openai`. Since "No OpenAI" text is Claude with or without a key, and the worker has no OpenAI key. `DENTVID_AGENT_MODEL`, `DENTVID_REVIEW_MODEL`, `DENTVID_JUDGE_MODEL` still override the models with a model of the provider in use: on Claude an OpenAI id left there from before is ignored (the Claude default is used and a warning is logged at start), because mapped by tier it would move the writers to Haiku and drop the reviewers' effort. `DENTVID_AGENT_EFFORT` and `DENTVID_REVIEW_EFFORT` (low, medium, high) change the effort.
 - **Health:** the pre-flight before a week and the daily check probe Anthropic (free `GET /v1/models`) as well as OpenAI; a refusal on a real Claude call (out of credit, bad key) is remembered under "Anthropic" and stops the next weeks before they spend, as it already did for OpenAI. That includes a week in which every video failed with Anthropic's "credit balance is too low": the error reaches the week only as text, so its words name the provider. The web deep health check lists Anthropic when the key is set.
 - **Spend guard:** the per-operation estimates follow the provider (`spend-guard.ts` `COST_DEFAULTS_CLAUDE`): week $1.60, top-up $1.00, change $0.40, recording $0.75, restyle $0.03, about twice what was measured. The global daily cap used when the number of paying clinics is unknown covers about 40 clinics' Mondays on either provider: $20 on OpenAI, $64 on Claude (`DENTVID_DAILY_USD_CAP` still wins).
 - **Cut-off replies:** a Claude reply cut off at the token limit gets one more try with the largest budget (20000 tokens) and one step less effort, the way a truncated reply used to get the JSON repair round.

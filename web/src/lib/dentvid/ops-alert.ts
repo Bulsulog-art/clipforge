@@ -373,7 +373,7 @@ function mutedAlert(max: number): OwnerAlert {
     severity: "urgent",
     titleTr: "Çok fazla uyarı — bu saat sessize alındı",
     titleEn: "Too many alerts — muted for this hour",
-    what: [`More than ${max} different alerts were raised within one hour. Something broad is probably wrong (database, Redis, Anthropic, OpenAI or the worker).`],
+    what: [`More than ${max} different alerts were raised within one hour. Something broad is probably wrong (database, Redis, Anthropic, ElevenLabs or the worker).`],
     done: ["Further alerts this hour are only logged (and counted in tomorrow's digest). Alerts resume next hour."],
     todo: ["Check the worker logs and /dentvideo/admin now."],
   };
@@ -521,7 +521,7 @@ export const alerts = {
       facts: [["Provider", a.provider], ["Reason", a.reason]],
       done: [
         a.fallback
-          ? "Narration falls back to OpenAI's voice, so weeks are still made (with a different voice) while this lasts."
+          ? "Work that does not need this provider goes on while this lasts."
           : "Week jobs stop before spending and are retried with growing waits; the clinic's library shows the calm “taking longer” note. No email went to the clinic.",
       ],
       todo: [
@@ -741,7 +741,7 @@ export const alerts = {
       done: render
         ? ["Each failed video is re-attempted once; weeks that fail are retried with backoff; short weeks are topped up once."]
         : ["Nothing automatic — each request failed for its user."],
-      todo: render ? ["Check the worker logs: Anthropic / OpenAI / Pexels / storage / disk / memory."] : ["Check the web app logs for the route above."],
+      todo: render ? ["Check the worker logs: Anthropic / ElevenLabs / Pexels / storage / disk / memory."] : ["Check the web app logs for the route above."],
     };
   },
 

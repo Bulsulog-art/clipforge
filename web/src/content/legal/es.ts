@@ -35,9 +35,9 @@ export const ES: LegalText = {
       data: "Datos del perfil de la clínica usados en los guiones, texto de los guiones y de las publicaciones, transcripciones de las grabaciones subidas.",
       location: "Estados Unidos",
     },
-    openai: {
-      purpose: "Crea la narración con voz sintética y transcribe las grabaciones subidas cuando nuestro propio servicio de transcripción no está disponible. También podemos usarlo en lugar de Anthropic para escribir y revisar los guiones.",
-      data: "Datos del perfil de la clínica usados en los guiones, texto de los guiones, audio de las grabaciones (para transcribir).",
+    elevenlabs: {
+      purpose: "Crea la narración con voz sintética y transcribe las grabaciones subidas cuando nuestro propio servicio de transcripción no está disponible.",
+      data: "Texto de la narración (el guion), audio de las grabaciones (para transcribir).",
       location: "Estados Unidos",
     },
     resend: {

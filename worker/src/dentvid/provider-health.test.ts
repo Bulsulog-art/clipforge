@@ -1,73 +1,65 @@
 import { describe, expect, it, vi } from "vitest";
 import { MemoryOpsStore } from "./ops-alert.js";
 import Anthropic from "@anthropic-ai/sdk";
-import { PROVIDER_DOWN_KEY, clearProviderDown, dailyProviderCheck, noteProviderRefused, preflight, probeAnthropic, probeElevenLabs, probeOpenAI, providerOfError, weekProviders } from "./provider-health.js";
+import { PROVIDER_DOWN_KEY, clearProviderDown, dailyProviderCheck, noteProviderRefused, preflight, probeAnthropic, probeElevenLabs, providerOfError, weekProviders } from "./provider-health.js";
 
 // No network: every provider answer is a fake fetch. Only free endpoints are ever asked for.
 const answer = (status: number, body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
-const ENV = { OPENAI_API_KEY: "sk-test" };
+const ENV = { ANTHROPIC_API_KEY: "ak-test", ELEVENLABS_API_KEY: "el-test" };
+const ok = (u: string) => (u.includes("elevenlabs") ? new Response(JSON.stringify({ character_count: 10, character_limit: 100_000 }), { status: 200 }) : new Response("{}", { status: 200 }));
 
-describe("provider pre-flight (free endpoints only)", () => {
-  it("OpenAI: asks only GET /v1/models; 200 is fine", async () => {
-    const f = answer(200, { data: [] });
-    expect(await probeOpenAI(ENV, f as never)).toEqual({ state: "ok" });
-    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://api.openai.com/v1/models");
-    expect(init.method).toBe("GET");
+describe("provider pre-flight (free endpoints only, no OpenAI)", () => {
+  it("never asks OpenAI: a week checks Anthropic and ElevenLabs only", async () => {
+    const f = vi.fn(async (u: string) => ok(u));
+    expect(await preflight(null, ENV, f as never)).toEqual({ ok: true });
+    const hosts = f.mock.calls.map((c) => new URL(c[0]).host);
+    expect(hosts).toEqual(["api.anthropic.com", "api.elevenlabs.io"]);
+    for (const [, init] of f.mock.calls as unknown as [string, RequestInit][]) expect(init.method).toBe("GET");
   });
 
-  it("OpenAI: a bad key, a deactivated account or an exhausted quota is a refusal", async () => {
-    expect((await probeOpenAI(ENV, answer(401, { error: { code: "invalid_api_key" } }) as never)).state).toBe("refused");
-    expect((await probeOpenAI(ENV, answer(403, { error: { code: "account_deactivated" } }) as never)).state).toBe("refused");
-    expect((await probeOpenAI(ENV, answer(429, { error: { code: "insufficient_quota", type: "insufficient_quota" } }) as never)).state).toBe("refused");
-    expect((await probeOpenAI({}, answer(200, {}) as never)).state).toBe("refused");
-  });
-
-  it("OpenAI: a rate limit, a 5xx or no network is 'unknown', never a refusal (a probe must not hold a week up)", async () => {
-    expect((await probeOpenAI(ENV, answer(429, { error: { code: "rate_limit_exceeded" } }) as never)).state).toBe("unknown");
-    expect((await probeOpenAI(ENV, answer(503, {}) as never)).state).toBe("unknown");
-    expect((await probeOpenAI(ENV, vi.fn(async () => { throw new Error("fetch failed"); }) as never)).state).toBe("unknown");
-  });
-
-  it("a refusal seen on a real call is remembered (out of credit does not show on /v1/models) and blocks the next week before it spends", async () => {
+  it("a refusal seen on a real call is remembered and blocks the next week before it spends", async () => {
     const store = new MemoryOpsStore();
-    const err = Object.assign(new Error("429 You exceeded your current quota"), { status: 429, code: "insufficient_quota" });
-    await noteProviderRefused(store, "OpenAI", err);
-    const f = answer(200, { data: [] });
+    const err = new Error('elevenlabs tts failed (401): {"detail":{"status":"quota_exceeded","message":"This request exceeds your quota"}}');
+    expect(providerOfError(err, ENV)).toBe("ElevenLabs");
+    await noteProviderRefused(store, "ElevenLabs", err);
+    const f = vi.fn(async (u: string) => ok(u));
     const r = await preflight(store, ENV, f as never);
-    expect(r).toMatchObject({ ok: false, provider: "OpenAI" });
-    expect(f).not.toHaveBeenCalled();
-    await clearProviderDown(store, "OpenAI");
+    expect(r).toMatchObject({ ok: false, provider: "ElevenLabs", reason: expect.stringMatching(/recent call/) });
+    await clearProviderDown(store, "ElevenLabs");
     expect(await preflight(store, ENV, f as never)).toEqual({ ok: true });
   });
 
   it("a passing error (rate limit, timeout) is not remembered", async () => {
     const store = new MemoryOpsStore();
-    await noteProviderRefused(store, "OpenAI", Object.assign(new Error("Rate limit reached for requests"), { status: 429 }));
-    expect(await store.get(PROVIDER_DOWN_KEY("OpenAI"))).toBeNull();
+    await noteProviderRefused(store, "ElevenLabs", Object.assign(new Error("elevenlabs tts failed (429): too_many_concurrent_requests"), { status: 429 }));
+    expect(await store.get(PROVIDER_DOWN_KEY("ElevenLabs"))).toBeNull();
   });
 
-  it("ElevenLabs: checked only when it narrates; used-up characters is a refusal, but it falls back to OpenAI", async () => {
-    expect(await probeElevenLabs({}, answer(200, {}) as never)).toEqual({ state: "ok" });
-    const on = { DENTVID_TTS_PROVIDER: "elevenlabs", ELEVENLABS_API_KEY: "k" };
+  it("ElevenLabs: a missing key, a bad key or used-up characters is a refusal that stops the week (no fallback voice)", async () => {
+    expect((await probeElevenLabs({}, answer(200, {}) as never)).state).toBe("refused");
+    const on = { ELEVENLABS_API_KEY: "k" };
     const used = answer(200, { character_count: 100_000, character_limit: 100_000 });
     expect((await probeElevenLabs(on, used as never)).state).toBe("refused");
     expect((used.mock.calls[0] as unknown as [string])[0]).toBe("https://api.elevenlabs.io/v1/user/subscription");
+    expect((await probeElevenLabs(on, answer(401, {}) as never)).state).toBe("refused");
     expect((await probeElevenLabs(on, answer(200, { character_count: 10, character_limit: 100_000 }) as never)).state).toBe("ok");
-    const found = await dailyProviderCheck(null, { ...ENV, ...on }, (async (u: string) => (u.includes("elevenlabs") ? new Response(JSON.stringify({ character_count: 5, character_limit: 5 }), { status: 200 }) : new Response("{}", { status: 200 }))) as never);
-    expect(found).toEqual([{ provider: "ElevenLabs", reason: expect.stringMatching(/quota used up/), fallback: true }]);
+    expect((await probeElevenLabs(on, answer(503, {}) as never)).state).toBe("unknown");
+    const quota = (async (u: string) => (u.includes("elevenlabs") ? new Response(JSON.stringify({ character_count: 5, character_limit: 5 }), { status: 200 }) : new Response("{}", { status: 200 }))) as never;
+    expect(await preflight(null, ENV, quota)).toMatchObject({ ok: false, provider: "ElevenLabs" });
+    const found = await dailyProviderCheck(null, ENV, quota);
+    expect(found).toEqual([{ provider: "ElevenLabs", reason: expect.stringMatching(/quota used up/), fallback: false }]);
   });
 });
 
 describe("Anthropic, the text provider (lib/text-llm.ts)", () => {
-  const BOTH = { OPENAI_API_KEY: "sk-test", ANTHROPIC_API_KEY: "ak-test" };
-  const byHost = (anthropic: Response | Error, openai: Response = new Response("{}", { status: 200 })) =>
+  const BOTH = { ELEVENLABS_API_KEY: "el-test", ANTHROPIC_API_KEY: "ak-test" };
+  const byHost = (anthropic: Response | Error, eleven: Response = new Response(JSON.stringify({ character_count: 1, character_limit: 10 }), { status: 200 })) =>
     vi.fn(async (u: string) => {
       if (u.includes("anthropic.com")) {
         if (anthropic instanceof Error) throw anthropic;
         return anthropic.clone();
       }
-      return openai.clone();
+      return eleven.clone();
     });
 
   it("asks only GET /v1/models with the key header; 200 is fine", async () => {
@@ -89,26 +81,26 @@ describe("Anthropic, the text provider (lib/text-llm.ts)", () => {
     expect((await probeAnthropic(BOTH, vi.fn(async () => { throw new Error("fetch failed"); }) as never)).state).toBe("unknown");
   });
 
-  it("a week needs Anthropic (text) and OpenAI (voice) on Claude, only OpenAI after a rollback", () => {
-    expect(weekProviders(BOTH)).toEqual(["Anthropic", "OpenAI"]);
-    expect(weekProviders({ ...BOTH, LLM_PROVIDER: "openai" })).toEqual(["OpenAI"]);
-    expect(weekProviders(ENV)).toEqual(["OpenAI"]);
+  it("a week needs Anthropic (text) and ElevenLabs (voice); OpenAI only for the test seam's text", () => {
+    expect(weekProviders(BOTH)).toEqual(["Anthropic", "ElevenLabs"]);
+    expect(weekProviders({})).toEqual(["Anthropic", "ElevenLabs"]);
+    expect(weekProviders({ ...BOTH, LLM_PROVIDER: "openai" })).toEqual(["OpenAI", "ElevenLabs"]);
   });
 
   it("the pre-flight stops a week when the Anthropic key is refused, before any paid call", async () => {
     const f = byHost(new Response(JSON.stringify({ error: { type: "authentication_error" } }), { status: 401 }));
     expect(await preflight(null, BOTH, f as never)).toMatchObject({ ok: false, provider: "Anthropic" });
     expect(await preflight(null, { ...BOTH, LLM_PROVIDER: "openai" }, f as never)).toEqual({ ok: true });
-    // Anthropic fine, OpenAI (the voice) refused: still stopped.
-    const g = byHost(new Response("{}", { status: 200 }), new Response(JSON.stringify({ error: { code: "invalid_api_key" } }), { status: 401 }));
-    expect(await preflight(null, BOTH, g as never)).toMatchObject({ ok: false, provider: "OpenAI" });
+    // Anthropic fine, ElevenLabs (the voice) refused: still stopped.
+    const g = byHost(new Response("{}", { status: 200 }), new Response(JSON.stringify({ detail: { status: "invalid_api_key" } }), { status: 401 }));
+    expect(await preflight(null, BOTH, g as never)).toMatchObject({ ok: false, provider: "ElevenLabs" });
   });
 
   it("an out-of-credit refusal on a real Claude call is remembered under Anthropic and blocks the next week", async () => {
     const store = new MemoryOpsStore();
     const err = new Anthropic.BadRequestError(400, { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } }, "Your credit balance is too low to access the Anthropic API.", new Headers());
     expect(providerOfError(err)).toBe("Anthropic");
-    expect(providerOfError(new Error("openai tts failed (429)"))).toBe("OpenAI");
+    expect(providerOfError(new Error("narration failed on ElevenLabs after 2 tries: elevenlabs tts failed (429)"), BOTH)).toBe("ElevenLabs");
     await noteProviderRefused(store, providerOfError(err), err);
     expect(await store.get(PROVIDER_DOWN_KEY("Anthropic"))).not.toBeNull();
     const f = byHost(new Response("{}", { status: 200 }));
@@ -128,9 +120,9 @@ describe("Anthropic, the text provider (lib/text-llm.ts)", () => {
     expect(providerOfError(new Error('401 {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}'), claude)).toBe("Anthropic");
     expect(providerOfError(new Error("claude declined the request (claude-x)"), claude)).toBe("Anthropic");
     expect(providerOfError(Object.assign(new Error("whatever"), { provider: "Anthropic" }), {})).toBe("Anthropic");
-    // OpenAI's own refusals stay OpenAI's (narration runs on OpenAI under Claude too).
-    expect(providerOfError(new Error("429 You exceeded your current quota"), claude)).toBe("OpenAI");
-    expect(providerOfError(new Error("Incorrect API key provided"), claude)).toBe("OpenAI");
+    // ElevenLabs' refusals are ElevenLabs' (narration); anything unnamed is the text provider's.
+    expect(providerOfError(new Error('elevenlabs tts failed (401): {"detail":{"status":"quota_exceeded"}}'), claude)).toBe("ElevenLabs");
+    expect(providerOfError(new Error("Incorrect API key provided"), claude)).toBe("Anthropic");
     // After a rollback text is OpenAI's again: the words alone do not move it to Anthropic.
     expect(providerOfError(midWeek, rolledBack)).toBe("OpenAI");
   });
