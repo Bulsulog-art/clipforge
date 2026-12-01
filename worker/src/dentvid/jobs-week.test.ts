@@ -116,6 +116,8 @@ process.env.DENTVID_SERVICE_ROLE_KEY = "x";
 const { configureSpend, runDentvidWeek, _setStoreRetryMs, SHORT_WEEK_ALERT_KEY, _setPreflight, NARRATION_TRIES, ttsCallFailed } = await import("./jobs.js");
 const { VOICE_DOWN_TOPICS, VOICE_DOWN_MESSAGE } = await import("./voice-down.js");
 const { MemoryGuardStore, SpendGuard, guardConfig } = await import("./spend-guard.js");
+/** The spend guard on the round numbers these tests were written for (spend-guard.test.ts BASE): no ElevenLabs surcharge. */
+const SPEND_BASE = { LLM_PROVIDER: "openai", DENTVID_ELEVEN_USD_PER_1K_CHARS: "0.03" };
 const { configureOps } = await import("./ops.js");
 const { MemoryOpsStore, weekStateKey, _resetLocalOnce } = await import("./ops-alert.js");
 const { TransientWeekError } = await import("./retry.js");
@@ -163,7 +165,7 @@ beforeEach(() => {
   ops = new MemoryOpsStore();
   mails = [];
   configureOps({ store: ops, send: async (m) => (mails.push(m), true), env: {} });
-  configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => guardConfig({})), alert: vi.fn(async () => true) });
+  configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true) });
 });
 
 const week = weekOf();
@@ -261,7 +263,7 @@ describe("a week that heals itself", () => {
   });
 
   it("a short week whose top-up the spend guard refuses is delivered as it is, and the owner gets one urgent short-week alert with every missing item's reason", async () => {
-    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => ({ ...guardConfig({}), clinicDailyUsd: 0.5 })), alert: vi.fn(async () => true) });
+    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => ({ ...guardConfig(SPEND_BASE), clinicDailyUsd: 0.5 })), alert: vi.fn(async () => true) });
     produceWeek.mockResolvedValueOnce([ready("a"), ready("b"), ready("c"), ready("d"), reviewed("e")]);
     const r = await runDentvidWeek({ clinicId: CLINIC, count: 5 }, { attempts: 4 });
     // Delivered as it is: no automatic top-up beyond the one refused round.
@@ -279,7 +281,7 @@ describe("a week that heals itself", () => {
   });
 
   it("the short-week alert goes out once per clinic and week, also on a later day; a failed send does not use it up", async () => {
-    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => ({ ...guardConfig({}), clinicDailyUsd: 0.5 })), alert: vi.fn(async () => true) });
+    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => ({ ...guardConfig(SPEND_BASE), clinicDailyUsd: 0.5 })), alert: vi.fn(async () => true) });
     // First run: the mail provider fails, so the claim is given back.
     configureOps({ store: ops, send: async () => false, env: {} });
     produceWeek.mockResolvedValueOnce([ready("a"), ready("b"), ready("c"), reviewed("d"), reviewed("e")]);
@@ -288,7 +290,7 @@ describe("a week that heals itself", () => {
     // A later run (the owner's requeue, another day) still short: delivered now…
     configureOps({ store: ops, send: async (m) => (mails.push(m), true), env: {}, now: () => new Date(Date.now() + 86_400_000) });
     _resetLocalOnce();
-    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => ({ ...guardConfig({}), clinicDailyUsd: 0.5 })), alert: vi.fn(async () => true) });
+    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => ({ ...guardConfig(SPEND_BASE), clinicDailyUsd: 0.5 })), alert: vi.fn(async () => true) });
     usableAlready = 3;
     produceWeek.mockResolvedValueOnce([reviewed("f")]);
     await runDentvidWeek({ clinicId: CLINIC, count: 5 }, { attempts: 4 });
@@ -297,7 +299,7 @@ describe("a week that heals itself", () => {
     // …and never again for that week, even two days later.
     configureOps({ store: ops, send: async (m) => (mails.push(m), true), env: {}, now: () => new Date(Date.now() + 2 * 86_400_000) });
     _resetLocalOnce();
-    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => ({ ...guardConfig({}), clinicDailyUsd: 0.5 })), alert: vi.fn(async () => true) });
+    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => ({ ...guardConfig(SPEND_BASE), clinicDailyUsd: 0.5 })), alert: vi.fn(async () => true) });
     produceWeek.mockResolvedValueOnce([reviewed("g")]);
     await runDentvidWeek({ clinicId: CLINIC, count: 5 }, { attempts: 4 });
     expect(mails).toHaveLength(1);
@@ -348,7 +350,7 @@ describe("a week that heals itself", () => {
   });
 
   it("the top-up respects the spend guard: refused → delivered thin, owner told once", async () => {
-    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => ({ ...guardConfig({}), clinicDailyUsd: 0.5 })), alert: vi.fn(async () => true) });
+    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => ({ ...guardConfig(SPEND_BASE), clinicDailyUsd: 0.5 })), alert: vi.fn(async () => true) });
     produceWeek.mockResolvedValueOnce([ready("a"), reviewed("b"), reviewed("c")]);
     const r = await runDentvidWeek({ clinicId: CLINIC, count: 5 }, { attempts: 4 });
     expect(produceWeek).toHaveBeenCalledTimes(1);
@@ -398,7 +400,7 @@ describe("a week that heals itself", () => {
 
   it("the AI account is out of credit (OpenAI 429 insufficient_quota) → not retried, 'delayed', the week budget given back", async () => {
     const store = new MemoryGuardStore();
-    configureSpend({ guard: new SpendGuard(store, () => guardConfig({})), alert: vi.fn(async () => true) });
+    configureSpend({ guard: new SpendGuard(store, () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true) });
     const quota = Object.assign(new Error("429 You exceeded your current quota, please check your plan and billing details."), {
       status: 429,
       code: "insufficient_quota",
@@ -452,9 +454,9 @@ describe("a voice that could not be made never reaches the dentist as a silent v
   /** Rendered files and whether their render had a voice. */
   let voiced: Map<string, boolean>;
   let ttsCalls: number;
-  /** TTS calls (1-based) that fail, as when ElevenLabs and the OpenAI fallback both refuse; 0 = every call. */
+  /** TTS calls (1-based) that fail, as when ElevenLabs refuses; 0 = every call. */
   let ttsFails: Set<number>;
-  /** What a failing TTS call throws: by default the provider refusing (steps/tts.ts words it "openai tts failed (500)"). */
+  /** What a failing TTS call throws: by default the provider refusing (dental/elevenlabs.ts words it "elevenlabs tts failed (500)"). */
   let ttsError: string;
   /** Renders whose QA measures silence although they had a voice (a mux bug): rows.ts's last line of defence. */
   let silentRenders: Set<string>;
@@ -463,7 +465,7 @@ describe("a voice that could not be made never reaches the dentist as a silent v
     voiced = new Map();
     ttsCalls = 0;
     ttsFails = new Set();
-    ttsError = "tts failed: ElevenLabs 503, OpenAI 500";
+    ttsError = "narration failed on ElevenLabs after 1 try: elevenlabs tts failed (503)";
     silentRenders = new Set();
     // Every stored video gets its thumbnail, so the tests count those keys too.
     fakes.thumbs = true;
@@ -544,7 +546,7 @@ describe("a voice that could not be made never reaches the dentist as a silent v
     const lost = inserted.find((row) => row.title === "c")!;
     expect(lost.status).toBe("rejected");
     // For the owner only: why it was not made. The clinic gets no reason, and nothing it could play.
-    expect(String(lost.error)).toMatch(/^narration failed: tts failed: ElevenLabs 503, OpenAI 500$/);
+    expect(String(lost.error)).toMatch(/^narration failed: narration failed on ElevenLabs after 1 try: elevenlabs tts failed \(503\)$/);
     expect(lost.findings).toEqual([]);
     expect(lost.video_path).toBeUndefined();
     expect(lost.thumb_path).toBeUndefined();
@@ -584,7 +586,7 @@ describe("a voice that could not be made never reaches the dentist as a silent v
   });
 
   it("the top-up refused by the spend guard: the video without a voice does not count, and the owner hears of a short week naming it", async () => {
-    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => ({ ...guardConfig({}), clinicDailyUsd: 0.5 })), alert: vi.fn(async () => true) });
+    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => ({ ...guardConfig(SPEND_BASE), clinicDailyUsd: 0.5 })), alert: vi.fn(async () => true) });
     ttsFails = new Set([2, 3, 4, 5]);
     produceWeek.mockImplementationOnce(renderedWeek(["a", "b", "c", "d", "e"]));
     const r = await runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId: "w", attemptsMade: 0, attempts: 4 });
@@ -592,12 +594,12 @@ describe("a voice that could not be made never reaches the dentist as a silent v
     expect(renderPlan).toHaveBeenCalledTimes(4);
     expect(mails).toHaveLength(1);
     expect(mails[0].text).toMatch(/4 of 5/);
-    expect(mails[0].text).toContain("b: narration failed: tts failed");
+    expect(mails[0].text).toContain("b: narration failed: narration failed on ElevenLabs");
   });
 
   it("TTS down for every video: nothing rendered, nothing uploaded, no top-up paid for, the week fails as transient and BullMQ retries it", async () => {
     const guardStore = new MemoryGuardStore();
-    configureSpend({ guard: new SpendGuard(guardStore, () => guardConfig({})), alert: vi.fn(async () => true) });
+    configureSpend({ guard: new SpendGuard(guardStore, () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true) });
     ttsFails = new Set([0]);
     produceWeek.mockImplementation(renderedWeek(["a", "b", "c", "d", "e", "s1", "s2"]));
     const err = await runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId: "w", attemptsMade: 0, attempts: 4 }).catch((e) => e);
@@ -617,11 +619,11 @@ describe("a voice that could not be made never reaches the dentist as a silent v
     expect(produceWeek).toHaveBeenCalledTimes(1);
     // The owner reads the voice's own error, and how many topics were skipped.
     expect(err.message).toBe(
-      "zero usable videos (the narration failed for 2 topics, last: narration failed: tts failed: ElevenLabs 503, OpenAI 500; 5 more topics skipped with no paid call once the voice was found down)",
+      "zero usable videos (the narration failed for 2 topics, last: narration failed: narration failed on ElevenLabs after 1 try: elevenlabs tts failed (503); 5 more topics skipped with no paid call once the voice was found down)",
     );
     // Only the week's own reservation was taken: no top-up money for scripts that could not be voiced.
     const usd = [...guardStore.values.entries()].find(([k]) => k.startsWith(`dv:spend:usd:clinic:${CLINIC}:`))?.[1];
-    expect(usd).toBe(Math.round(guardConfig({}).costUsd.week * 100));
+    expect(usd).toBe(Math.round(guardConfig(SPEND_BASE).costUsd.week * 100));
     expect(sendReadyAtCivilHour).not.toHaveBeenCalled();
     expect(await ops.get(weekStateKey(CLINIC, week))).toBe("retrying");
     // The skipped topics are not counted as render failures (no error-spike alert).
@@ -653,7 +655,7 @@ describe("a voice that could not be made never reaches the dentist as a silent v
   });
 
   it("a narration that fails after the voice was made (ffprobe, the loudness pass, a full disk) is not paid for again in place", async () => {
-    expect(ttsCallFailed(new Error("openai tts failed (503): upstream"))).toBe(true);
+    expect(ttsCallFailed(new Error("narration failed on ElevenLabs after 1 try: elevenlabs tts failed (503): upstream"))).toBe(true);
     expect(ttsCallFailed(new Error("elevenlabs tts timed out after 60000 ms"))).toBe(true);
     expect(ttsCallFailed(new TypeError("fetch failed"))).toBe(true);
     expect(ttsCallFailed(new Error("Cannot find ffprobe"))).toBe(false);
@@ -837,39 +839,39 @@ describe("reliability: clinic deleted while its week is being made (docs/RELIABI
 
 describe("provider pre-flight before a week spends", () => {
   it("a refusing provider: nothing produced, nothing reserved, 'taking longer' in the library, one urgent alert naming the provider, retried (transient)", async () => {
-    _setPreflight(async () => ({ ok: false, provider: "OpenAI", reason: "HTTP 429 insufficient_quota" }));
+    _setPreflight(async () => ({ ok: false, provider: "ElevenLabs", reason: "character quota used up (100000 of 100000)" }));
     await expect(runDentvidWeek({ clinicId: CLINIC, count: 5 }, { attemptsMade: 0, attempts: 4 })).rejects.toBeInstanceOf(TransientWeekError);
     expect(produceWeek).not.toHaveBeenCalled();
     expect(inserted).toEqual([]);
     expect(await ops.get(weekStateKey(CLINIC, week))).toBe("retrying");
     expect(mails).toHaveLength(1);
-    expect(mails[0].subject).toMatch(/OpenAI.*(ACİL|URGENT)|(ACİL|URGENT).*OpenAI/);
-    expect(mails[0].text).toContain("insufficient_quota");
+    expect(mails[0].subject).toMatch(/ElevenLabs.*(ACİL|URGENT)|(ACİL|URGENT).*ElevenLabs/);
+    expect(mails[0].text).toContain("character quota used up");
     expect(mails[0].text).toContain(CLINIC);
   });
 
   it("a refusal on a real call is remembered, so the next clinic's week stops before spending; a good week clears it", async () => {
     const { preflight, PROVIDER_DOWN_KEY } = await import("./provider-health.js");
-    _setPreflight(() => preflight(ops, { OPENAI_API_KEY: "x" }, (async () => new Response("{}", { status: 200 })) as never));
-    produceWeek.mockRejectedValueOnce(Object.assign(new Error("429 You exceeded your current quota"), { status: 429, code: "insufficient_quota" }));
+    _setPreflight(() => preflight(ops, { ANTHROPIC_API_KEY: "x", ELEVENLABS_API_KEY: "x" }, (async () => new Response("{}", { status: 200 })) as never));
+    produceWeek.mockRejectedValueOnce(new Error('narration failed on ElevenLabs after 1 try: elevenlabs tts failed (401): {"detail":{"status":"quota_exceeded"}}'));
     await expect(runDentvidWeek({ clinicId: CLINIC, count: 5 }, { attemptsMade: 0, attempts: 4 })).rejects.toThrow();
-    expect(await ops.get(PROVIDER_DOWN_KEY("OpenAI"))).not.toBeNull();
+    expect(await ops.get(PROVIDER_DOWN_KEY("ElevenLabs"))).not.toBeNull();
     produceWeek.mockClear();
     await expect(runDentvidWeek({ clinicId: CLINIC, count: 5 }, { attemptsMade: 0, attempts: 4 })).rejects.toBeInstanceOf(TransientWeekError);
     expect(produceWeek).not.toHaveBeenCalled();
     // The owner topped up; a week succeeds and the memory is cleared.
-    await ops.del(PROVIDER_DOWN_KEY("OpenAI"));
+    await ops.del(PROVIDER_DOWN_KEY("ElevenLabs"));
     produceWeek.mockResolvedValueOnce(["a", "b", "c", "d", "e"].map(ready));
-    await ops.set(PROVIDER_DOWN_KEY("OpenAI"), "stale", 60);
+    await ops.set(PROVIDER_DOWN_KEY("ElevenLabs"), "stale", 60);
     _setPreflight(async () => ({ ok: true }));
     await runDentvidWeek({ clinicId: CLINIC, count: 5 }, { attempts: 4 });
-    expect(await ops.get(PROVIDER_DOWN_KEY("OpenAI"))).toBeNull();
+    expect(await ops.get(PROVIDER_DOWN_KEY("ElevenLabs"))).toBeNull();
   });
 
-  it("text on Claude runs out of credit mid-week: every video fails, and the refusal and the next week's alert name Anthropic, not OpenAI", async () => {
+  it("text on Claude runs out of credit mid-week: every video fails, and the refusal and the next week's alert name Anthropic, not the voice", async () => {
     const { preflight, PROVIDER_DOWN_KEY } = await import("./provider-health.js");
     // A fake key only so the adapter can be built: produceWeek is a fake and makes no call.
-    const env = { LLM_PROVIDER: "anthropic", ANTHROPIC_API_KEY: "test-not-a-key", OPENAI_API_KEY: "x" };
+    const env = { LLM_PROVIDER: "anthropic", ANTHROPIC_API_KEY: "test-not-a-key", ELEVENLABS_API_KEY: "x" };
     for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
     try {
       const credit = '400 {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."}}';
@@ -877,7 +879,7 @@ describe("provider pre-flight before a week spends", () => {
       produceWeek.mockResolvedValue(["a", "b", "c"].map((t) => ({ ...broken(t), error: credit })));
       await expect(runDentvidWeek({ clinicId: CLINIC, count: 3 }, { attemptsMade: 0, attempts: 4 })).rejects.toBeInstanceOf(UnrecoverableError);
       expect(await ops.get(PROVIDER_DOWN_KEY("Anthropic"))).toMatch(/credit balance is too low/);
-      expect(await ops.get(PROVIDER_DOWN_KEY("OpenAI"))).toBeNull();
+      expect(await ops.get(PROVIDER_DOWN_KEY("ElevenLabs"))).toBeNull();
       // The next clinic's week stops before spending, and the owner is told to top up Anthropic.
       mails.length = 0;
       produceWeek.mockReset();
@@ -900,7 +902,7 @@ describe("a week's runs count against the Monday it delivers (spend-guard.ts cou
 
   it("a batch week made on Saturday counts against the coming Monday, not the calendar week it runs in", async () => {
     const store = new MemoryGuardStore();
-    configureSpend({ guard: new SpendGuard(store, () => guardConfig({})), alert: vi.fn(async () => true) });
+    configureSpend({ guard: new SpendGuard(store, () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true) });
     produceWeek.mockResolvedValueOnce(["a", "b", "c", "d", "e"].map(ready));
     await runDentvidWeek({ clinicId: CLINIC, count: 5, week: "2030-01-07", batch: true }, { jobId: "w", attempts: 4 });
     expect(weekKeys(store)).toEqual([runsKey("2030-01-07")]);
@@ -909,7 +911,7 @@ describe("a week's runs count against the Monday it delivers (spend-guard.ts cou
 
   it("an old job without a week counts against the week it runs in, as before", async () => {
     const store = new MemoryGuardStore();
-    configureSpend({ guard: new SpendGuard(store, () => guardConfig({})), alert: vi.fn(async () => true) });
+    configureSpend({ guard: new SpendGuard(store, () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true) });
     produceWeek.mockResolvedValueOnce(["a", "b", "c"].map(ready));
     await runDentvidWeek({ clinicId: CLINIC, count: 3 }, { jobId: "w", attempts: 4 });
     expect(weekKeys(store)).toEqual([runsKey(week)]);
@@ -917,7 +919,7 @@ describe("a week's runs count against the Monday it delivers (spend-guard.ts cou
 
   it("the delivery week's run is given back when the provider refused the first call", async () => {
     const store = new MemoryGuardStore();
-    configureSpend({ guard: new SpendGuard(store, () => guardConfig({})), alert: vi.fn(async () => true) });
+    configureSpend({ guard: new SpendGuard(store, () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true) });
     produceWeek.mockRejectedValueOnce(Object.assign(new Error("429 You exceeded your current quota"), { status: 429, code: "insufficient_quota" }));
     await expect(runDentvidWeek({ clinicId: CLINIC, count: 5, week: "2030-01-07" }, { jobId: "w", attemptsMade: 0, attempts: 4 })).rejects.toBeInstanceOf(UnrecoverableError);
     expect(store.values.get(runsKey("2030-01-07"))).toBe(0);

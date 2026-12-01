@@ -35,9 +35,9 @@ export const TR: LegalText = {
       data: "Metinlerde kullanılan klinik profili bilgileri, metinler ve paylaşım yazıları, yüklenen kayıtların yazıya dökülmüş metni.",
       location: "ABD",
     },
-    openai: {
-      purpose: "Yapay seslendirmeyi oluşturur ve kendi transkripsiyon hizmetimiz kullanılamadığında yüklenen kayıtları yazıya döker. Metinleri yazmak ve incelemek için Anthropic yerine de kullanabiliriz.",
-      data: "Metinlerde kullanılan klinik profili bilgileri, metinler, kayıtların sesi (yazıya dökmek için).",
+    elevenlabs: {
+      purpose: "Yapay seslendirmeyi oluşturur ve kendi transkripsiyon hizmetimiz kullanılamadığında yüklenen kayıtları yazıya döker.",
+      data: "Seslendirme metni (senaryo), kayıtların sesi (yazıya dökmek için).",
       location: "ABD",
     },
     resend: {

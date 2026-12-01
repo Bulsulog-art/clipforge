@@ -35,9 +35,9 @@ export const EN: LegalText = {
       data: "Clinic profile details used in scripts, script and post text, transcripts of uploaded recordings.",
       location: "United States",
     },
-    openai: {
-      purpose: "Creates the synthetic narration and transcribes uploaded recordings when our own transcription service is unavailable. We can also use it instead of Anthropic for writing and reviewing scripts.",
-      data: "Clinic profile details used in scripts, script text, recording audio (for transcription).",
+    elevenlabs: {
+      purpose: "Creates the synthetic narration and transcribes uploaded recordings when our own transcription service is unavailable.",
+      data: "Narration text (the script), recording audio (for transcription).",
       location: "United States",
     },
     resend: {

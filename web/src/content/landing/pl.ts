@@ -208,7 +208,7 @@ export const pl: LandingContent = {
     contact: "Na pytania odpowiada człowiek:",
     data: [
       { title: "Bez danych pacjentów", text: "DentVideo nigdy nie prosi o dane pacjentów, więc na Państwa koncie nie ma danych o zdrowiu pacjentów. W planie Practice prosimy nie nagrywać pacjentów." },
-      { title: "Umowa powierzenia dla każdego gabinetu", text: "Nasza umowa powierzenia (art. 28 RODO) obowiązuje z chwilą akceptacji Regulaminu, bez podpisu, i wymienia wszystkich podprzetwarzających, w tym OpenAI (scenariusze i lektor). Wersję podpisaną przesyłamy na prośbę." },
+      { title: "Umowa powierzenia dla każdego gabinetu", text: "Nasza umowa powierzenia (art. 28 RODO) obowiązuje z chwilą akceptacji Regulaminu, bez podpisu, i wymienia wszystkich podprzetwarzających, w tym Anthropic (scenariusze) i ElevenLabs (lektor). Wersję podpisaną przesyłamy na prośbę." },
       { title: "Tworzone z pomocą AI i mówimy o tym", text: "Scenariusze pisze oprogramowanie, a głos jest syntetyczny; nie ma syntetycznych osób. Jeśli platforma lub przepisy wymagają oznaczenia AI, proszę je dodać przy publikacji." },
     ],
     dpaLink: "Umowa powierzenia przetwarzania danych",

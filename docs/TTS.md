@@ -1,60 +1,68 @@
-# DentVideo narration (TTS)
+# DentVideo narration (TTS) and transcription
 
-DentVideo narrates every video with a text-to-speech voice. Two providers are
-built in:
+**Since 2026-12-01 narration runs on ElevenLabs only** (owner decision: no
+OpenAI spend). OpenAI `tts-1-hd` and the OpenAI fallback are gone, and so is
+the OpenAI Whisper fallback for transcription.
 
-| Provider | When | Voices |
+| Work | Provider | Code |
 |---|---|---|
-| OpenAI `tts-1-hd` | default, and the fallback | `nova` (female) / `onyx` (male); Arabic uses `shimmer` / `echo` (`worker/src/dental/voice.ts`) |
-| ElevenLabs `eleven_multilingual_v2` | `DENTVID_TTS_PROVIDER=elevenlabs` | per language × narrator in `worker/src/dental/elevenlabs.ts` |
+| DentVideo narration | ElevenLabs `eleven_multilingual_v2`, a native voice per language × narrator | `worker/src/dental/elevenlabs.ts` |
+| ClipForge narration (prompt-to-video, avatars) | ElevenLabs, the English Sarah / Max voices mapped from the plan's voice label | `worker/src/steps/tts.ts` |
+| Transcription (DentVideo recordings, ClipForge) | local faster-whisper (`WHISPER_LOCAL_URL`), else ElevenLabs Speech-to-Text (Scribe) | `worker/src/steps/transcribe.ts` |
 
 Every clinic picks its narrator in **Settings → Narrator voice: Female / Male**
-(`profile.narratorVoice`, default female). The choice applies to both
-providers, to new weekly videos and to restyles.
+(`profile.narratorVoice`, default female). The choice applies to new weekly
+videos, changes and restyles.
 
-## Switching ElevenLabs on
+## Setting it up (owner)
 
-ElevenLabs is built but **off** until the worker has a key. The owner has a
-paid plan (Creator, 2026-12: about 130k credits a month), which allows
-commercial use. **The free plan does not**: never switch on with a free key.
+The owner has a paid plan (Creator, 2026-12: about 130k credits a month),
+which allows commercial use. **The free plan does not**: never use a free key.
 
 1. **Create an API key**: ElevenLabs → Developers → API keys → Create key.
-   Restrict it to **Text to Speech** (access: on). Everything else can stay
-   off. Copy the key once; it is not shown again.
-2. **Add the narrator voices to the account** (ElevenLabs → Voices → Voice
-   Library, search each name below or open
-   `https://elevenlabs.io/app/voice-library?voiceId=<id>` → "Add to my
-   voices"). The 16 voices in the map fit the Creator plan's 30 voice slots.
-   Having them in "My voices" makes sure the API key's account can use them;
-   a voice that disappears from the library makes that language fall back to
-   OpenAI (logged), never break a video.
+   Give it access to **Text to Speech**, **Speech to Text**, **Voices**
+   (read and write: the script below adds library voices), **Models** (read:
+   the web health check) and **User** (read: the daily quota check reads
+   `/v1/user/subscription`). Everything else can stay off. Copy the key
+   once; it is not shown again.
+2. **Add the narrator voices to the account**:
+   `cd worker && ELEVENLABS_API_KEY=… node scripts/elevenlabs-add-voices.mjs --dry-run`
+   lists what is missing; without `--dry-run` it adds each missing Voice
+   Library voice (`POST /v1/voices/add/{public_user_id}/{voice_id}`) and
+   checks it with `GET /v1/voices/{voice_id}`. It generates no speech, so it
+   uses no characters; each added voice takes one of the plan's voice slots
+   (16 voices, the Creator plan has 30). By hand: ElevenLabs → Voices →
+   Voice Library → search the name → "Add to my voices".
 3. In Coolify, on the **worker** service (not web), set:
    ```
-   DENTVID_TTS_PROVIDER=elevenlabs
    ELEVENLABS_API_KEY=<the key>
    DENTVID_ELEVEN_USD_PER_1K_CHARS=0.22   # Creator plan rate; optional, default 0.30
    ```
-   Paste the key only into Coolify's environment field, never into a chat,
-   commit or log.
-4. Redeploy the worker. Nothing on the web side changes.
-5. Check the first run's logs for `dentvid: narration tts metered` with
-   `provider: "elevenlabs"`. A `dentvid: elevenlabs tts failed, narrated with
-   openai` line means a video fell back (see below); `401` there means the key
-   or its Text to Speech permission is wrong, `404` / `voice_not_found` means a
-   voice from step 2 is missing.
-
-To switch back, set `DENTVID_TTS_PROVIDER=openai` (or remove it) and redeploy.
+   and remove `OPENAI_API_KEY`, `DENTVID_TTS_PROVIDER`, `DENTVID_TTS_MODEL*`
+   and `LLM_PROVIDER` (all unused now). Paste the key only into Coolify's
+   environment field, never into a chat, commit or log. On the web service,
+   `ELEVENLABS_API_KEY` is optional: with it the deep health check lists
+   ElevenLabs.
+4. **Before deploying the worker: the sub-processor notice.** ElevenLabs is a
+   new sub-processor in the DPA (it replaces OpenAI). The DPA promises clinics
+   an email at least 30 days before a sub-processor is added or replaced.
+5. Redeploy the worker. Check the first run's logs for
+   `dentvid: narration tts metered` with `provider: "elevenlabs"`. A
+   `401` means the key or its permissions are wrong, `404` / `voice_not_found`
+   a voice from step 2 is missing.
 
 ### All settings
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DENTVID_TTS_PROVIDER` | `openai` | `elevenlabs` to narrate with ElevenLabs |
-| `ELEVENLABS_API_KEY` | none | needed for ElevenLabs; without it every video falls back to OpenAI |
+| `ELEVENLABS_API_KEY` | none | required: without it no video can be narrated (the week stops at the pre-flight) |
 | `DENTVID_ELEVEN_MODEL` | `eleven_multilingual_v2` | ElevenLabs model id |
 | `DENTVID_ELEVEN_VOICE_<LANG>_<F\|M>` | the map below | per-language voice override, e.g. `DENTVID_ELEVEN_VOICE_DE_F=<voice id>` |
 | `DENTVID_ELEVEN_USD_PER_1K_CHARS` | `0.30` | cost estimate for logs and the spend guard |
 | `DENTVID_TTS_CHARS_PER_VIDEO` | `450` | characters budgeted per narration by the spend guard |
+| `WHISPER_LOCAL_URL` | none | the local faster-whisper service; without it every transcription goes to ElevenLabs |
+| `WHISPER_NO_FALLBACK` | none | `1`: local whisper only, never ElevenLabs |
+| `ELEVENLABS_STT_MODEL` | `scribe_v1` | ElevenLabs Speech-to-Text model id |
 
 ## Voice map
 
@@ -98,7 +106,7 @@ not site languages; they still use Sarah and Max (TODO in the code).
 
 These were chosen by description, use, accent label and a transcription
 check, not by a human ear. **The owner should listen to the 14 takes before
-switching on**, and swap any voice without a deploy with
+the first deploy**, and swap any voice without a deploy with
 `DENTVID_ELEVEN_VOICE_<LANG>_<F|M>=<voice id>` in Coolify. To make a swap
 permanent, change `ELEVEN_VOICES` and the voice-map test.
 
@@ -142,27 +150,34 @@ detects the language from the text.
 
 ## Timing and loudness
 
-Nothing changes after synthesis. The same mastering chain runs on either
-provider's audio (`worker/src/dental/audio-master.ts`: trimmed edges, shortened
+Nothing changes after synthesis. The same mastering chain runs on the audio (`worker/src/dental/audio-master.ts`: trimmed edges, shortened
 long pauses, about -14 LUFS / -1 dBTP), so the loudness checks still apply. The
 cuts between scenes are still placed by silence detection on the mastered voice
 (`detectPauses` + `snapScenesToPauses`), so the plain endpoint is used, not
-`/with-timestamps`. The per-language tempo factors were measured on `tts-1-hd`
+`/with-timestamps`. The per-language tempo factors were measured on OpenAI `tts-1-hd`
 only; ElevenLabs keeps its own pace (factor 1).
 
-## Fallback
+## When ElevenLabs fails
 
-When ElevenLabs is selected but cannot narrate a video, that video is narrated
-by OpenAI and the reason is logged at warn level
-(`dentvid: elevenlabs tts failed, narrated with openai`). This happens when:
+There is no other provider. A failed synthesis (missing key: nothing is
+sent; non-2xx: bad key, quota used up, unknown voice, outage; no answer within
+60 s; an empty body) is tried **once more**; if that fails too the video
+fails with `narration failed on ElevenLabs after 2 tries: …`
+(`worker/src/remotion/voiceover.ts`). A silent video is never made:
 
-- `ELEVENLABS_API_KEY` is missing (no request is sent),
-- the API answers non-2xx (bad key, quota used up, unknown voice, outage),
-- the request takes longer than 60 s,
-- the answer has no audio.
-
-The next video tries ElevenLabs again. The OpenAI path keeps its own fallback
-to `tts-1-hd`. Nothing fails silently, and the video is always narrated.
+- **Weekly run:** the narration is tried twice in place
+  (`NARRATION_TRIES`), the topic is re-attempted once, and the voice-down
+  breaker stops paying for scripts once two topics could not be voiced. A
+  week with no usable video is retried with backoff, and the owner gets the
+  week-failed alert with the error. A refusal (quota used up, bad key) is
+  remembered for 6 hours under "ElevenLabs" so the next weeks stop at the
+  pre-flight before spending, and the owner gets the urgent
+  "ElevenLabs is refusing" alert.
+- **Change and restyle:** tried twice; the card says the update did not work
+  and the old video stays.
+- **Pre-flight and daily check** (`worker/src/dentvid/provider-health.ts`):
+  `GET /v1/user/subscription` (free): a bad key or used-up character quota
+  stops weeks before they spend and alerts the owner.
 
 ## Cost
 
@@ -177,7 +192,7 @@ cost per video ≈ characters × plan rate per character
 |---|---|---|---|
 | Creator: $22 / 100k credits | $0.22 / 1k | ~$0.09 | ~$0.44 |
 | Pro: $99 / 500k credits | ~$0.20 / 1k | ~$0.08 | ~$0.40 |
-| OpenAI `tts-1-hd` (for comparison) | $0.03 / 1k | ~$0.012 | ~$0.06 |
+| OpenAI `tts-1-hd` (no longer used, for comparison) | $0.03 / 1k | ~$0.012 | ~$0.06 |
 
 100k credits cover about 250 videos, i.e. about 50 clinic weeks a month. Size
 the plan to the number of active clinics × ~4.5 weeks × 5 videos × ~400
@@ -192,9 +207,24 @@ characters, plus restyles.
   `dv:tts:chars:<provider>:clinic:<id>:YYYY-MM-DD`. Compare the monthly count
   with the plan's credit quota.
 - The spend guard (`worker/src/dentvid/spend-guard.ts`) reserves money before
-  a job runs. With ElevenLabs selected, every default estimate grows by the
-  ElevenLabs surcharge per narration (450 chars × (ElevenLabs rate − OpenAI
-  rate), about $0.12 at the default rate): week +5 narrations, top-up +3,
-  restyle +1, recording +0. The per-clinic daily cap default grows with the
-  estimates (never below $5), and the global caps grow per active clinic as
-  before. An explicit `DENTVID_COST_*_USD` is taken as the whole estimate.
+  a job runs. Every default estimate grows by the ElevenLabs surcharge per
+  narration (450 chars × (ElevenLabs rate − the $0.03 / 1k already in the base
+  estimates), about $0.12 at the default rate): week +5 narrations, top-up +3,
+  restyle +1, change +1, recording +0. The per-clinic daily cap and the
+  global daily cap (40 clinics' weeks when the clinic count is unknown) grow
+  with the estimates. An explicit `DENTVID_COST_*_USD` is taken as the whole estimate.
+
+## Transcription
+
+`transcribe()` (`worker/src/steps/transcribe.ts`) is used for DentVideo's
+uploaded recordings and ClipForge's source videos:
+
+1. **Local faster-whisper** (`worker/whisper-service`, `WHISPER_LOCAL_URL`):
+   runs on our own server, no per-minute cost.
+2. **ElevenLabs Speech-to-Text** when the local service is not configured or
+   fails: `POST /v1/speech-to-text` with `model_id=scribe_v1`, the clinic's
+   language as `language_code` and word timestamps. Only spoken words are
+   kept (spacing and audio-event tokens are dropped). Billed per audio minute
+   on the ElevenLabs plan; the spend guard's recording estimate covers it.
+
+There is no OpenAI fallback any more.

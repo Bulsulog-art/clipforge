@@ -1,8 +1,9 @@
 """
 faster-whisper FastAPI service.
 
-Drop-in replacement for OpenAI's Whisper API used in worker/src/steps/transcribe.ts.
-Same wire shape: multipart file upload, returns verbose JSON with word timestamps.
+The primary transcriber for worker/src/steps/transcribe.ts (its fallback is
+ElevenLabs Speech-to-Text; OpenAI is no longer used). It speaks the OpenAI
+Whisper API's wire shape: multipart file upload, verbose JSON with word timestamps.
 
 Cost benefit (vs OpenAI Whisper-1 @ $0.006/min):
   • 30-min podcast: $0.18 → $0 marginal (just server cycles)

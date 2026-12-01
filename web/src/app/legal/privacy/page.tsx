@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalShell title="Privacy Policy" effective="June 2026">
+    <LegalShell title="Privacy Policy" effective="December 2026">
       <p>
         ClipForge is operated by Bulsu Labs (&quot;we&quot;, &quot;us&quot;). This policy explains exactly what we
         collect, why we collect it, who can see it, and what we never do. We wrote this in plain
@@ -81,7 +81,8 @@ export default function PrivacyPage() {
       </p>
       <ul>
         <li><strong>Supabase</strong> (EU region) — Postgres database, object storage, authentication.</li>
-        <li><strong>OpenAI</strong> — Whisper for speech-to-text and GPT-4o-mini for moment scoring. OpenAI&apos;s API policy excludes input/output from training by default.</li>
+        <li><strong>Anthropic</strong> — Claude for moment scoring, caption translation and other text steps. Anthropic does not use data sent through its API to train its models.</li>
+        <li><strong>ElevenLabs</strong> — synthetic narration, and speech-to-text when our own transcription service (run on our server) is unavailable.</li>
         <li><strong>RevenueCat</strong> — subscription state, entitlement, and webhook handling.</li>
         <li><strong>Apple</strong> — App Store sign-in (if used), App Store In-App Purchase, and APNs.</li>
         <li><strong>Coolify-managed VPS in Europe</strong> — application hosting and render workers.</li>

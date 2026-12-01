@@ -3,7 +3,7 @@
  *
  *   ANTHROPIC_API_KEY=… npx tsx src/dental/eval.ts [--per 4] [--out ./dental-eval] [--only tr,de] [--max-usd 5]
  *
- * (Claude by default; LLM_PROVIDER=openai with OPENAI_API_KEY runs the OpenAI
+ * (Claude; LLM_PROVIDER=openai with OPENAI_API_KEY would run the old OpenAI
  * models, lib/text-llm.ts.)
  *
  * --max-usd is a hard spend cap (default 5): every chat call, the judge's

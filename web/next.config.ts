@@ -85,7 +85,7 @@ const nextConfig: NextConfig = {
       `img-src 'self' data: blob: https://*.supabase.co https://cdn.clipforge.bulsulabs.com https://img.youtube.com${extra(liman, cf)}`,
       // data: for the live preview's player, which unlocks its audio tags with a silent data: mp3.
       `media-src 'self' https://*.supabase.co https://cdn.clipforge.bulsulabs.com blob: data:${extra(liman, cf)}`,
-      // OpenAI and fal.ai are called server-side only, so they are not listed.
+      // AI providers and fal.ai are called server-side only, so they are not listed.
       `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.revenuecat.com${extra(liman, limanWs, cf, cfWs, turnstile)}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",

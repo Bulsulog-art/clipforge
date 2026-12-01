@@ -208,7 +208,7 @@ export const fr: LandingContent = {
     contact: "Une personne répond à vos questions à",
     data: [
       { title: "Aucune donnée patient nécessaire", text: "DentVideo ne demande jamais d'informations sur vos patients : votre compte ne contient aucune donnée de santé de patients. Avec Practice, merci de ne pas filmer de patients." },
-      { title: "Un contrat de sous-traitance pour chaque cabinet", text: "Notre DPA (article 28 du RGPD) s'applique dès l'acceptation des Conditions, sans signature, et liste tous les sous-traitants, dont OpenAI pour les scripts et la voix. Une version signée est disponible sur demande." },
+      { title: "Un contrat de sous-traitance pour chaque cabinet", text: "Notre DPA (article 28 du RGPD) s'applique dès l'acceptation des Conditions, sans signature, et liste tous les sous-traitants, dont Anthropic pour les scripts et ElevenLabs pour la voix. Une version signée est disponible sur demande." },
       { title: "Fait avec l'IA, et nous le disons", text: "Les scripts sont écrits par un logiciel et la voix est synthétique ; il n'y a aucune personne de synthèse. Si votre plateforme ou vos règles demandent une mention IA, ajoutez-la en publiant." },
     ],
     dpaLink: "Lire le contrat de sous-traitance",

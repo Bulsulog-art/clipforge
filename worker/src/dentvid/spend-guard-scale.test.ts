@@ -3,6 +3,14 @@ import { guardConfig, MemoryGuardStore, scaledCaps, SpendGuard } from "./spend-g
 import { MemoryParkStore, resumeParked } from "./park.js";
 
 /**
+ * The guard's mechanics, measured on the round numbers they were written
+ * for: the old OpenAI text estimates (LLM_PROVIDER=openai) with narration at
+ * the $0.03 per 1k characters already in them, so no ElevenLabs surcharge.
+ * Production's defaults (Claude + ElevenLabs) are in spend-guard-claude.test.ts.
+ */
+const BASE = { LLM_PROVIDER: "openai", DENTVID_ELEVEN_USD_PER_1K_CHARS: "0.03" };
+
+/**
  * The global ceilings exist to catch runaway bugs, not to cap growth: they
  * scale with the number of paying clinics. Per-clinic caps bound abuse.
  */
@@ -12,7 +20,7 @@ const clinics = (n: number) => Array.from({ length: n }, (_, i) => `clinic-${i}`
 
 describe("global caps scale with active clinics", () => {
   it("defaults: $1.15/day and $5.15/month per active clinic, never below the env caps", () => {
-    const cfg = guardConfig({});
+    const cfg = guardConfig(BASE);
     expect(cfg.dailyUsdPerActiveClinic).toBeCloseTo(1.15);
     expect(cfg.monthlyUsdPerActiveClinic).toBeCloseTo(5.15);
     expect(scaledCaps(cfg, 0)).toEqual({ dailyUsd: 20, monthlyUsd: 300 });
@@ -23,7 +31,7 @@ describe("global caps scale with active clinics", () => {
   });
 
   it("100 active clinics on a Monday: every one gets its week", async () => {
-    const guard = new SpendGuard(new MemoryGuardStore(), () => guardConfig({}), { activeClinics: async () => 100 });
+    const guard = new SpendGuard(new MemoryGuardStore(), () => guardConfig(BASE), { activeClinics: async () => 100 });
     const results = [];
     for (const id of clinics(100)) results.push(await guard.reserve("week", id, { now: MONDAY }));
     expect(results.every((r) => r.ok)).toBe(true);
@@ -35,7 +43,7 @@ describe("global caps scale with active clinics", () => {
 
   it("counts once per cache period, not once per job", async () => {
     const count = vi.fn(async () => 100);
-    const guard = new SpendGuard(new MemoryGuardStore(), () => guardConfig({}), { activeClinics: count });
+    const guard = new SpendGuard(new MemoryGuardStore(), () => guardConfig(BASE), { activeClinics: count });
     for (const id of clinics(50)) await guard.reserve("week", id, { now: MONDAY });
     expect(count).toHaveBeenCalledTimes(1);
     await guard.reserve("week", "late", { now: new Date(MONDAY.getTime() + 11 * 60_000) });
@@ -43,7 +51,7 @@ describe("global caps scale with active clinics", () => {
   });
 
   it("a runaway loop re-enqueuing one clinic is still stopped by the per-clinic caps", async () => {
-    const guard = new SpendGuard(new MemoryGuardStore(), () => guardConfig({}), { activeClinics: async () => 1000 });
+    const guard = new SpendGuard(new MemoryGuardStore(), () => guardConfig(BASE), { activeClinics: async () => 1000 });
     let allowed = 0;
     for (let i = 0; i < 500; i++) if ((await guard.reserve("week", "looping-clinic", { now: MONDAY })).ok) allowed++;
     expect(allowed).toBe(6); // DENTVID_MAX_WEEKS_PER_CLINIC_WEEK (4 automatic attempts + room for a re-run)
@@ -57,7 +65,7 @@ describe("global caps scale with active clinics", () => {
 
   it("count failure → env caps apply, one alert, nothing blocked silently", async () => {
     const alert = vi.fn(async () => true);
-    const guard = new SpendGuard(new MemoryGuardStore(), () => guardConfig({}), {
+    const guard = new SpendGuard(new MemoryGuardStore(), () => guardConfig(BASE), {
       activeClinics: async () => {
         throw new Error("liman down");
       },
@@ -74,7 +82,7 @@ describe("global caps scale with active clinics", () => {
   it("parked Mondays resume the same day once the count is readable again", async () => {
     let countWorks = false;
     const store = new MemoryGuardStore();
-    const guard = new SpendGuard(store, () => guardConfig({}), {
+    const guard = new SpendGuard(store, () => guardConfig(BASE), {
       activeClinics: async () => {
         if (!countWorks) throw new Error("liman down");
         return 100;

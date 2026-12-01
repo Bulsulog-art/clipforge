@@ -15,14 +15,17 @@ This repo also contains ClipForge (the older mobile app). DentVideo code lives m
 
 ## Non-negotiable rules
 
-- **Money.** Do not spend paid API credit (Anthropic, OpenAI, ElevenLabs, Firecrawl, Apify, ads) unless
-  the owner approved that specific spend. Tests run with `OPENAI_API_KEY=x`, no `ANTHROPIC_API_KEY`
-  and mocked HTTP.
-- **AI providers.** All text (scripts, reviews, captions, ClipForge scoring and translation) runs on
-  the Claude API; OpenAI is used only for narration (TTS) and the transcription fallback.
-  `LLM_PROVIDER=openai` switches text back to OpenAI without a deploy. Before clinics have had the
-  DPA's 30-day sub-processor notice for Anthropic, the worker runs with `LLM_PROVIDER=openai`.
-  Details: `docs/AUTONOMOUS_PLAN.md` ("Text on Claude").
+- **Money.** Do not spend paid API credit (Anthropic, ElevenLabs, Firecrawl, Apify, ads) unless
+  the owner approved that specific spend. Tests run with `OPENAI_API_KEY=x` (harmless; nothing reads
+  it), no `ANTHROPIC_API_KEY` or `ELEVENLABS_API_KEY`, and mocked HTTP.
+- **AI providers.** No OpenAI (owner decision 2026-12-01: no OpenAI spend). All text (scripts,
+  reviews, captions, ClipForge scoring and translation) runs on the Claude API. Narration (TTS) runs
+  on ElevenLabs only: a failure is retried once, then the video fails (no fallback provider).
+  Transcription runs on the local faster-whisper service, else ElevenLabs Speech-to-Text. The worker
+  needs `ANTHROPIC_API_KEY` and `ELEVENLABS_API_KEY`, no `OPENAI_API_KEY`; `LLM_PROVIDER=openai` is
+  only the test suite's seam to its mocked client. ElevenLabs replaces OpenAI as a DPA sub-processor:
+  clinics get the 30-day notice before the worker deploy. Details: `docs/TTS.md`,
+  `docs/AUTONOMOUS_PLAN.md` ("No OpenAI").
 - **Honesty.** No invented customers, testimonials, ratings, statistics, outcome claims, "#1" or
   "best" claims. No discounts, coupons, referral rewards, free videos, guarantees or refund offers.
 - **No manipulation.** No click bots, fake reviews, fake traffic, doorway pages or keyword stuffing.

@@ -7,10 +7,10 @@ import { PROTOCOL_WHITELIST } from "../lib/media-input.js";
  * Extract a small mono 16 kHz MP3 from the source before transcription.
  *
  * transcribe() reads the whole input file into memory (the local whisper
- * service buffers it; the OpenAI fallback streams it). For an uploaded video
+ * service and the ElevenLabs fallback both buffer it). For an uploaded video
  * that can be hundreds of MB to multiple GB — the largest per-job memory spike,
- * and it bills the OpenAI Whisper fallback on a huge file. faster-whisper and
- * Whisper-1 both consume 16 kHz mono audio natively, so transcription quality
+ * and it bills the ElevenLabs transcription fallback on a huge file. faster-whisper
+ * and ElevenLabs Scribe both handle 16 kHz mono audio, so transcription quality
  * is unchanged while the file shrinks to a few MB.
  *
  * Falls back to the original path if extraction fails, so transcription never

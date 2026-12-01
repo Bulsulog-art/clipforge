@@ -164,8 +164,10 @@ describe("landing copy, every language", () => {
   it.each(LOCALES)("%s: trust facts match the legal pages", (l) => {
     const text = LANDING[l].trust.items.map((i) => `${i.title} ${i.text}`).join(" ");
     for (const fact of ["BLS AI Automation DOO", "Bulsu Labs", "Dodo Payments", "hello@dentvideo.com", "30"]) expect(text, `${l}: ${fact}`).toContain(fact);
-    // The DPA facts: concluded with the Terms, OpenAI named as the sub-processor for scripts and narration.
-    expect(LANDING[l].trust.data[1].text).toContain("OpenAI");
+    // The DPA facts: concluded with the Terms, Anthropic (scripts) and ElevenLabs (narration) named; OpenAI is no longer one.
+    expect(LANDING[l].trust.data[1].text).toContain("Anthropic");
+    expect(LANDING[l].trust.data[1].text).toContain("ElevenLabs");
+    expect(LANDING[l].trust.data[1].text).not.toContain("OpenAI");
   });
 });
 

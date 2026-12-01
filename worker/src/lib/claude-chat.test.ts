@@ -230,13 +230,13 @@ describe("the adapter as a client", () => {
 });
 
 describe("provider switch (LLM_PROVIDER)", () => {
-  it("defaults to Claude when an Anthropic key is set, else OpenAI", () => {
+  it("defaults to Claude, with or without an Anthropic key (no OpenAI spend since 2026-12-01)", () => {
     expect(llmProvider({ ANTHROPIC_API_KEY: "k" })).toBe("anthropic");
-    expect(llmProvider({})).toBe("openai");
-    expect(llmProvider({ ANTHROPIC_API_KEY: "  " })).toBe("openai");
+    expect(llmProvider({})).toBe("anthropic");
+    expect(llmProvider({ ANTHROPIC_API_KEY: "  " })).toBe("anthropic");
   });
 
-  it("rolls back to OpenAI with LLM_PROVIDER=openai, even with an Anthropic key", () => {
+  it("goes to the OpenAI-shaped client only when LLM_PROVIDER=openai is set explicitly", () => {
     expect(llmProvider({ ANTHROPIC_API_KEY: "k", LLM_PROVIDER: "openai" })).toBe("openai");
     expect(llmProvider({ LLM_PROVIDER: " Anthropic " })).toBe("anthropic");
     expect(llmProvider({ ANTHROPIC_API_KEY: "k", LLM_PROVIDER: "nonsense" })).toBe("anthropic");

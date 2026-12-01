@@ -1,5 +1,5 @@
 /**
- * Render benchmark: one realistic DentVideo week (5 videos), no OpenAI calls.
+ * Render benchmark: one realistic DentVideo week (5 videos), no paid API calls.
  *
  *   cd worker && npx tsx src/bench/week-bench.ts [--lang en] [--videos 5]
  *        [--concurrency N] [--preset veryfast] [--no-footage] [--nice 10] [--out DIR]
@@ -23,7 +23,7 @@
  * counted once per process; RSS too). Numbers go to stdout and, with --out,
  * to <out>/bench.json. docs/CAPACITY.md turns them into clinics per night.
  *
- * Not included: the OpenAI time of a real week (scripting, reviews, TTS).
+ * Not included: the provider time of a real week (scripting, reviews, TTS).
  * That is network wait, not CPU — docs/CAPACITY.md adds it separately.
  */
 import fs from "node:fs/promises";

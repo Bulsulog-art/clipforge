@@ -1,6 +1,6 @@
 import { cleanError, type OpsStore } from "./ops-alert.js";
 import { providerRefused } from "./retry.js";
-import { ELEVEN_BASE, ttsProvider } from "../dental/elevenlabs.js";
+import { ELEVEN_BASE } from "../dental/elevenlabs.js";
 import { llmProvider } from "../lib/text-llm.js";
 import { isAnthropicError } from "../lib/claude-chat.js";
 
@@ -9,20 +9,21 @@ import { isAnthropicError } from "../lib/claude-chat.js";
  * anything (jobs.ts makeWeek) and once a day (index.ts, with the digest),
  * using only free endpoints: no tokens, no audio.
  *
- *   Anthropic   GET /v1/models: free. The text provider (scripts, reviews)
- *               unless LLM_PROVIDER=openai (lib/text-llm.ts). Same rules as
- *               OpenAI below: a bad key shows in the probe, running out of
- *               credit only on a real call, which is remembered.
- *   OpenAI      GET /v1/models: free. Narration (and text with
- *               LLM_PROVIDER=openai). Catches a revoked or wrong key and a
- *               deactivated account. Running out of credit does not show
- *               there, so a refusal seen on a real call (insufficient_quota,
- *               billing hard limit) is remembered in Redis for a few hours
- *               (`noteProviderRefused`) and the next weeks stop before
- *               spending until a week succeeds again (`clearProviderDown`).
- *   ElevenLabs  GET /v1/user/subscription: free. Characters used against the
- *               plan's limit. Only when narration uses ElevenLabs; it falls
- *               back to OpenAI's voice, so it never stops a week.
+ *   Anthropic   GET /v1/models: free. The text provider (scripts, reviews;
+ *               lib/text-llm.ts). Catches a revoked or wrong key. Running out
+ *               of credit does not show there, so a refusal seen on a real
+ *               call ("credit balance is too low") is remembered in Redis for
+ *               a few hours (`noteProviderRefused`) and the next weeks stop
+ *               before spending until a week succeeds again
+ *               (`clearProviderDown`).
+ *   ElevenLabs  GET /v1/user/subscription: free. Narration (the only voice
+ *               since 2026-12-01, no fallback) and the transcription
+ *               fallback. Catches a bad key and a used-up character quota;
+ *               a refusal on a real call is remembered the same way.
+ *
+ * OpenAI is no longer probed (owner decision 2026-12-01: no OpenAI spend).
+ * "OpenAI" stays a Provider name only for text with LLM_PROVIDER=openai,
+ * which production does not use.
  *
  * A network error or a provider 5xx is "unknown", never a refusal: a free
  * probe that cannot answer must not hold up a clinic's week.
@@ -66,19 +67,6 @@ const errCode = (body: unknown): string => {
   return [e?.code, e?.type, e?.message].filter((x) => typeof x === "string").join(" ");
 };
 
-/** OpenAI, free: list models with the worker's key. */
-export async function probeOpenAI(env: Env = process.env, fetchImpl: Fetch = fetch): Promise<ProbeResult> {
-  const key = env.OPENAI_API_KEY?.trim();
-  if (!key) return { state: "refused", reason: "OPENAI_API_KEY is not set" };
-  const r = await getJson(fetchImpl, "https://api.openai.com/v1/models", { authorization: `Bearer ${key}` });
-  if ("error" in r) return { state: "unknown", reason: r.error };
-  if (r.status >= 200 && r.status < 300) return { state: "ok" };
-  const code = errCode(r.body);
-  if (r.status === 401 || r.status === 403) return { state: "refused", reason: `HTTP ${r.status}${code ? ` ${code}` : ""} (API key or account)` };
-  if (r.status === 429 && /insufficient_quota|billing/i.test(code)) return { state: "refused", reason: `HTTP 429 ${code}` };
-  return { state: "unknown", reason: `HTTP ${r.status}${code ? ` ${code}` : ""}` };
-}
-
 /** Anthropic, free: list models with the worker's key. */
 export async function probeAnthropic(env: Env = process.env, fetchImpl: Fetch = fetch): Promise<ProbeResult> {
   const key = env.ANTHROPIC_API_KEY?.trim();
@@ -98,32 +86,34 @@ export async function probeAnthropic(env: Env = process.env, fetchImpl: Fetch = 
  */
 const ANTHROPIC_REFUSAL = /credit balance is too low|x-api-key|authentication_error|billing_error|claude (declined the request|reply cut off|returned no text|context window)/i;
 
+/** ElevenLabs' own words: its error prefixes (dental/elevenlabs.ts, steps/transcribe.ts, remotion/voiceover.ts) and its quota status. */
+const ELEVEN_ERROR = /elevenlabs|quota_exceeded/i;
+
 /**
  * Which provider a failed call came from. An error from the Anthropic SDK or
- * the Claude adapter, or one tagged `provider: "Anthropic"`, is Anthropic's.
+ * the Claude adapter, or one tagged `provider`, is that provider's.
  * Mid-week the per-video errors reach jobs.ts only as text and come back as a
- * plain Error ("zero usable videos, the AI provider refused (...)"), so while
- * text runs on Claude the message is read too: Anthropic's own refusal words
- * mean Anthropic. Anything else is OpenAI's (narration, or text after a
- * rollback).
+ * plain Error ("zero usable videos, the AI provider refused (...)"), so the
+ * message is read too: Anthropic's own refusal words mean Anthropic,
+ * ElevenLabs' mean ElevenLabs. Anything else is the text provider's.
  */
 export function providerOfError(e: unknown, env: Env = process.env): Provider {
   if (isAnthropicError(e)) return "Anthropic";
   const tagged = (e as { provider?: unknown } | null)?.provider;
-  if (tagged === "Anthropic" || tagged === "OpenAI") return tagged;
+  if (tagged === "Anthropic" || tagged === "OpenAI" || tagged === "ElevenLabs") return tagged;
   const msg = `${(e as Error | null)?.message ?? ""}`;
   if (llmProvider(env) === "anthropic" && ANTHROPIC_REFUSAL.test(msg)) return "Anthropic";
-  return "OpenAI";
+  if (ELEVEN_ERROR.test(msg)) return "ElevenLabs";
+  return llmProvider(env) === "anthropic" ? "Anthropic" : "OpenAI";
 }
 
-/** The providers a week needs before it may spend: the text provider and OpenAI for the voice. */
-export function weekProviders(env: Env = process.env): ("Anthropic" | "OpenAI")[] {
-  return llmProvider(env) === "anthropic" ? ["Anthropic", "OpenAI"] : ["OpenAI"];
+/** The providers a week needs before it may spend: the text provider and ElevenLabs for the voice. */
+export function weekProviders(env: Env = process.env): Provider[] {
+  return [llmProvider(env) === "anthropic" ? "Anthropic" : "OpenAI", "ElevenLabs"];
 }
 
-/** ElevenLabs, free: characters used against the plan's limit. "ok" when narration does not use ElevenLabs. */
+/** ElevenLabs, free: the key works and characters are left on the plan. */
 export async function probeElevenLabs(env: Env = process.env, fetchImpl: Fetch = fetch): Promise<ProbeResult> {
-  if (ttsProvider(env) !== "elevenlabs") return { state: "ok" };
   const key = env.ELEVENLABS_API_KEY?.trim();
   if (!key) return { state: "refused", reason: "ELEVENLABS_API_KEY is not set" };
   const r = await getJson(fetchImpl, `${ELEVEN_BASE}/user/subscription`, { "xi-api-key": key });
@@ -141,9 +131,8 @@ export type Preflight = { ok: true } | { ok: false; provider: Provider; reason: 
 
 /**
  * Before a week spends anything: are the text provider (scripts, reviews)
- * and OpenAI (narration, by default) able to work? For each, a refusal
- * remembered from a real call, else the free key check. ElevenLabs is not
- * checked here: it falls back to OpenAI.
+ * and ElevenLabs (narration) able to work? For each, a refusal remembered
+ * from a real call, else the free key check.
  */
 export async function preflight(store: OpsStore | null, env: Env = process.env, fetchImpl: Fetch = fetch): Promise<Preflight> {
   for (const provider of weekProviders(env)) {
@@ -153,11 +142,12 @@ export async function preflight(store: OpsStore | null, env: Env = process.env, 
   return { ok: true };
 }
 
-/** One provider: a refusal remembered from a real call, else its free key check. */
-async function checkProvider(provider: "Anthropic" | "OpenAI", store: OpsStore | null, env: Env, fetchImpl: Fetch): Promise<Preflight> {
+/** One provider: a refusal remembered from a real call, else its free key check (none for the OpenAI test seam). */
+async function checkProvider(provider: Provider, store: OpsStore | null, env: Env, fetchImpl: Fetch): Promise<Preflight> {
   const remembered = store ? await store.get(PROVIDER_DOWN_KEY(provider)).catch(() => null) : null;
   if (remembered) return { ok: false, provider, reason: `refused on a recent call: ${remembered}` };
-  const probe = provider === "Anthropic" ? await probeAnthropic(env, fetchImpl) : await probeOpenAI(env, fetchImpl);
+  const probe: ProbeResult =
+    provider === "Anthropic" ? await probeAnthropic(env, fetchImpl) : provider === "ElevenLabs" ? await probeElevenLabs(env, fetchImpl) : { state: "ok" };
   if (probe.state === "refused") return { ok: false, provider, reason: probe.reason };
   return { ok: true };
 }
@@ -169,7 +159,5 @@ export async function dailyProviderCheck(store: OpsStore | null, env: Env = proc
     const one = await checkProvider(provider, store, env, fetchImpl);
     if (!one.ok) out.push({ provider, reason: one.reason, fallback: false });
   }
-  const eleven = await probeElevenLabs(env, fetchImpl);
-  if (eleven.state === "refused") out.push({ provider: "ElevenLabs", reason: eleven.reason, fallback: true });
   return out;
 }
