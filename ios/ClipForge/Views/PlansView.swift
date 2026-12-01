@@ -79,11 +79,9 @@ struct PlansView: View {
                     if rc.hasPlus { currentPlanCard }
                     billingPicker
                     planContent
-                    infoCard(
-                        title: "Win-back offer",
-                        icon: "heart.fill",
-                        text: "If you ever start to cancel Plus, we'll automatically offer $12.99/month to keep you on."
-                    )
+                    // The "Win-back offer" card promised $12.99/month to anyone who
+                    // started to cancel. That offer hangs off the retired monthly
+                    // plan, so a weekly or yearly member could never get it.
                     infoCard(
                         title: "Plus-only top-ups",
                         icon: "bolt.fill",

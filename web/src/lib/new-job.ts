@@ -3,17 +3,17 @@
  * every failure is tested rather than left to whatever a proxy sends back.
  */
 
-/** Same cap as /api/jobs/upload enforces. */
-export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024 * 1024;
+import { UPLOAD_MAX_BYTES, fileSizeError } from "./upload-guard";
+
+/** Same cap as /api/jobs/upload enforces (lib/upload-guard). */
+export const MAX_UPLOAD_BYTES = UPLOAD_MAX_BYTES;
 
 export const NETWORK_ERROR =
   "The connection dropped before the video reached us. Check your connection and try again.";
 
 /** Why this file cannot be uploaded, or null when it can. Checked before sending gigabytes. */
 export function uploadSizeError(bytes: number): string | null {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "That file looks empty. Pick another video.";
-  if (bytes > MAX_UPLOAD_BYTES) return "That file is over 4 GB. Trim or compress it and try again.";
-  return null;
+  return fileSizeError(bytes);
 }
 
 /**
