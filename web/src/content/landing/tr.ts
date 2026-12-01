@@ -208,7 +208,7 @@ export const tr: LandingContent = {
     contact: "Sorularınızı bir insan yanıtlar:",
     data: [
       { title: "Hasta verisi gerekmez", text: "DentVideo hiçbir zaman hasta bilgisi istemez; hesabınızda hastalara ait sağlık verisi bulunmaz. Practice planında kendi kayıtlarınıza hasta almamanızı rica ederiz." },
-      { title: "Her klinik için veri işleme sözleşmesi", text: "Veri işleme sözleşmemiz (GDPR md. 28) Koşulları kabul ettiğinizde imza gerekmeden yürürlüğe girer ve senaryo ile seslendirme için OpenAI dahil tüm alt işleyicileri listeler. İmzalı bir nüshayı talep üzerine gönderiyoruz." },
+      { title: "Her klinik için veri işleme sözleşmesi", text: "Veri işleme sözleşmemiz (GDPR md. 28) Koşulları kabul ettiğinizde imza gerekmeden yürürlüğe girer ve senaryolar için Anthropic ve seslendirme için ElevenLabs dahil tüm alt işleyicileri listeler. İmzalı bir nüshayı talep üzerine gönderiyoruz." },
       { title: "Yapay zekâyla hazırlanır, bunu açıkça söyleriz", text: "Senaryoları yazılım yazar, seslendirme sentetik bir sestir; sentetik insan yoktur. Platformunuz ya da kurallar yapay zekâ etiketi istiyorsa paylaşırken ekleyin." },
     ],
     dpaLink: "Veri işleme sözleşmesini okuyun",

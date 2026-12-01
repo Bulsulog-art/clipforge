@@ -27,6 +27,12 @@ struct ClipForgeApp: App {
                         // balance changes (Plus purchase, credit pack, refund).
                         Task { await CreditsService.shared.refresh() }
                         Task { await PushService.shared.refreshAuthorization() }
+                        // Finish an upload iOS completed while the app was closed,
+                        // and pick up the server's current upload limit.
+                        Task {
+                            await UploadService.shared.refreshLimits()
+                            await UploadService.shared.resumePending()
+                        }
                         AnalyticsService.shared.track("app_opened")
                     } else if phase == .background {
                         // Last chance to ship queued events before iOS suspends us.

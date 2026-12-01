@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * GET /api/health?deep=1: the AI providers. OpenAI (narration, transcription)
- * is always probed; Anthropic (the worker's text provider) only where a key
- * is set, so a web app without one is not reported as down. Both probes use
- * the free model list and never print the key. Fetch, Supabase and Redis are
+ * GET /api/health?deep=1: the AI providers. Anthropic (the worker's text
+ * provider) and ElevenLabs (narration, transcription fallback) are probed
+ * only where a key is set, so a web app without one is not reported as down.
+ * OpenAI is never probed (no OpenAI since 2026-12-01). The probes use the
+ * free model list and never print the key. Fetch, Supabase and Redis are
  * fakes.
  */
 
@@ -25,6 +26,7 @@ beforeEach(() => {
   anthropicStatus = 200;
   delete process.env.REDIS_URL;
   process.env.OPENAI_API_KEY = "sk-openai-test";
+  delete process.env.ELEVENLABS_API_KEY;
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.stubGlobal(
     "fetch",
@@ -37,6 +39,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.ELEVENLABS_API_KEY;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -48,11 +51,26 @@ async function deep() {
 }
 
 describe("GET /api/health?deep=1: AI providers", () => {
-  it("without an Anthropic key: OpenAI only, Anthropic not listed", async () => {
+  it("never asks OpenAI, even with a stale OPENAI_API_KEY set; without other keys no provider is listed", async () => {
     const { json } = await deep();
-    expect(json.subsystems.openai.ok).toBe(true);
+    expect(json.subsystems.openai).toBeUndefined();
     expect(json.subsystems.anthropic).toBeUndefined();
-    expect(calls.some((c) => c.url.includes("anthropic.com"))).toBe(false);
+    expect(json.subsystems.elevenlabs).toBeUndefined();
+    expect(calls.some((c) => c.url.includes("openai.com") || c.url.includes("anthropic.com") || c.url.includes("elevenlabs.io"))).toBe(false);
+  });
+
+  it("with an ElevenLabs key: the free model list with xi-api-key; a refusal shows the status only", async () => {
+    process.env.ELEVENLABS_API_KEY = "el-test-secret";
+    let r = await deep();
+    expect(r.json.subsystems.elevenlabs).toMatchObject({ name: "elevenlabs", ok: true });
+    const call = calls.find((c) => c.url.includes("elevenlabs.io"))!;
+    expect(call.url).toBe("https://api.elevenlabs.io/v1/models");
+    expect(call.headers["xi-api-key"]).toBe("el-test-secret");
+    expect(r.text).not.toContain("el-test-secret");
+    vi.mocked(fetch).mockImplementation(async () => new Response("{}", { status: 401 }));
+    r = await deep();
+    expect(r.json.subsystems.elevenlabs).toMatchObject({ ok: false, detail: "HTTP 401" });
+    expect(r.text).not.toContain("el-test-secret");
   });
 
   it("with a key: the free model list, with the key and version headers; 200 is ok", async () => {

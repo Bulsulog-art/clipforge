@@ -6,7 +6,7 @@ not bill — but these do:
 
 | Metered thing | Who pays per call | Where it is called |
 |---|---|---|
-| OpenAI text (gpt-5.4-mini / gpt-5.4), TTS (tts-1-hd), Whisper API fallback | us | worker only (dentvid jobs, ClipForge pipeline/generate/derivatives) |
+| Anthropic text (Claude); ElevenLabs narration and Speech-to-Text fallback (no OpenAI since 2026-12-01) | us | worker only (dentvid jobs, ClipForge pipeline/generate/derivatives) |
 | fal.ai | us | our own photo generation scripts only (not reachable from the web) |
 | Resend email | us (plan quota) | web `/api/internal/dentvideo/notify`, worker owner alerts |
 | ElevenLabs | us | ClipForge `/api/voice-clones` (paid tier only) |
@@ -19,7 +19,7 @@ Defence in layers:
 2. **Middleware**: cheap per-IP limit on every `/api/*` request (300/min, in memory).
 3. **Per-route limits** (Redis, `web/src/lib/rate-limit*.ts`): per IP / per account / global.
 4. **Spend guard** (worker, `worker/src/dentvid/spend-guard.ts`): every paid API call in a DentVideo job is budgeted in Redis first — per clinic and globally, per day and per month — **fail-closed**.
-5. **Provider hard limits** (owner step): OpenAI monthly cap, fal.ai auto top-up off, Resend quota.
+5. **Provider hard limits** (owner step): Anthropic monthly spend limit, ElevenLabs plan quota (no overage), fal.ai auto top-up off, Resend quota.
 
 Layers 2–3 fail **open** (if Redis is down, requests pass — availability) because
 layer 4 fails **closed** (if Redis is down, nothing is spent).
@@ -64,7 +64,7 @@ signed = provider signature. **Limit** after this change; ⚠ = a gap found
 | `POST /api/internal/dentvideo/lifecycle` | worker, hourly (bearer, constant-time compare) | ≤ 50 reminder emails per run | 6 runs/h; 100 reminders/h global; once per clinic and kind (`dentvid_email_log`) | a leaked token can only send reminders that are already due, once |
 | `POST /api/dentvideo/agent/demos` | automated sales agent (bearer `DENTVIDEO_AGENT_TOKEN`, ≥ 32 chars, constant-time compare; reads no cookie, so it is exempt from the Origin check only with a bearer header) | 1 `dentvid_demos` row; at most 1 logo fetch through the SSRF guard + 1 storage upload | 60/h (`demoAgent`); JSON body ≤ 8 KB; same `parseDemoInput` rules as `/admin/demos`; **404 for everyone unless both `DENTVIDEO_AGENT_TOKEN` and `DENTVIDEO_AGENT_USER_ID` (UUID) are set**; a failed logo fetch creates the demo without a logo (`logo: "skipped"`) | a leaked token can create up to 60 public demo pages an hour with any clinic name; rotate the token to revoke |
 | `GET`/`POST /api/dentvideo/unsubscribe?t=` | anyone with the signed link (HMAC token). GET only shows a confirm page (link scanners cannot opt out); POST = the button or RFC 8058 one-click, exempt from the Origin check | 1 DB write (POST only) | 30 / 10 min per IP | — |
-| `GET /api/health?deep=1` | anon | outbound calls to Supabase, Redis, OpenAI | 10/min per IP; error text no longer exposed | ⚠ public amplifier; leaked raw error messages |
+| `GET /api/health?deep=1` | anon | outbound calls to Supabase, Redis, Anthropic and ElevenLabs (free model lists, only where keys are set) | 10/min per IP; error text no longer exposed | ⚠ public amplifier; leaked raw error messages |
 | `GET /api/health` | anon | none | excluded from middleware | — |
 
 ### ClipForge web (`web/src/app/api/*`, clipforge.bulsulabs.com + iOS app)
@@ -500,7 +500,7 @@ The compose file loads both services from `web/.env`, so in Coolify add them to 
    10. Optional: Turnstile keys (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`, rebuild for the public key). (The legal pages are live; the sign-up consent line is on by default.)
    11. ClipForge N5: **after the web deploy**, apply **`supabase/liman/0028_clipforge_dodo_subscriptions.sql`** (creates and backfills the Dodo subscription ledger) and run its checks; the last check lists paid users with no active Dodo row, which should only be App Store (RevenueCat) payers.
 
-1. **OpenAI hard cap** — platform.openai.com → Settings → Limits: set a monthly **budget** above the guard's monthly ceiling (≥ $300, or active clinics × $5.15 + ClipForge usage) and email alerts at 50% / 80%. Use a separate **project** + key for the worker so a leaked ClipForge key cannot drain DentVideo's budget and vice versa. This is the backstop behind everything in this document.
+1. **Provider hard caps** — since 2026-12-01 there is no OpenAI: delete the OpenAI API keys (platform.openai.com → API keys) and remove `OPENAI_API_KEY` from Coolify. Anthropic: console.anthropic.com → Limits, a monthly spend limit; ElevenLabs: keep usage-based overage **off** so the plan's character quota is the cap. (Old OpenAI wording kept for reference:) set a monthly **budget** above the guard's monthly ceiling (≥ $300, or active clinics × $5.15 + ClipForge usage) and email alerts at 50% / 80%. Use a separate **project** + key for the worker so a leaked ClipForge key cannot drain DentVideo's budget and vice versa. This is the backstop behind everything in this document.
 2. **Rotate the Coolify API token** — it appeared in a session scratchpad. Coolify → Keys & Tokens → revoke and create a new one; update anywhere it is used.
 3. **fal.ai** — dashboard → Billing: turn **auto top-up OFF**, keep a small prepaid balance; delete keys you do not use. fal is only for our own photo generation.
 4. **Set `OWNER_ALERT_EMAIL` + `RESEND_API_KEY` on the worker** and apply **`supabase/liman/0004_dentvid_hardening.sql`** on Liman (SQL editor; run the checks at its bottom). Also check Liman's storage `FILE_SIZE_LIMIT` env is ≥ 500 MB if large recordings must upload.
@@ -514,7 +514,7 @@ The compose file loads both services from `web/.env`, so in Coolify add them to 
    7. Optional: **Turnstile** on the sign-up form — create a widget and set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (the check is already wired into `/api/dentvideo/signup`).
 6. **Resend** — set a daily sending limit / usage alert in the Resend dashboard; verify only the domains you send from; restrict the API key to "sending access".
 7. **Backups** — Hostinger hPanel → VPS → Snapshots & Backups: enable weekly automatic backups and take a manual snapshot before each big deploy. **Liman database**: schedule a nightly `pg_dump` to off-box storage (Coolify → the Supabase service → Backups → S3-compatible destination, e.g. Backblaze B2 / Cloudflare R2) and test a restore once.
-8. **2FA everywhere** — GitHub, Coolify, Dodo Payments, Hostinger, OpenAI, fal.ai, Resend, Cloudflare, Apple/App Store Connect, domain registrar. Prefer an authenticator app or passkey over SMS; store recovery codes offline.
+8. **2FA everywhere** — GitHub, Coolify, Dodo Payments, Hostinger, Anthropic, ElevenLabs, fal.ai, Resend, Cloudflare, Apple/App Store Connect, domain registrar. Prefer an authenticator app or passkey over SMS; store recovery codes offline.
 9. **Liman GoTrue rate limits** — in the Liman (Supabase) env: `GOTRUE_RATE_LIMIT_TOKEN_REFRESH`, `GOTRUE_RATE_LIMIT_VERIFY`, `GOTRUE_RATE_LIMIT_EMAIL_SENT` at their defaults or lower; public sign-up stays disabled (accounts are created only by our rate-limited route).
 10. **Dodo** — confirm the webhook secret is only in Coolify env; enable payout/charge notifications; review the API key's permissions.
 11. **Sentry / uptime** — an uptime monitor on `/api/health` (shallow) and an alert on the worker's "dentvid: spend guard refused" log line if you use a log tool.

@@ -20,7 +20,7 @@ or false with a test, never with an opinion.
    closing lines flowing into Remotion/ffmpeg arguments, SQL built from strings, ReDoS in the
    known-mistakes and claims regexes (test worst-case inputs and time them).
 5. **Abuse and cost:** rate limits per IP, per address and global; bot checks; spend caps for
-   OpenAI/ElevenLabs that a user cannot bypass by retrying.
+   Anthropic/ElevenLabs that a user cannot bypass by retrying.
 6. **Production surface:** CSP and security headers on pages and APIs, CORS, error messages that
    leak stack traces or internals, `/api/health` content, robots and llms files exposing private paths.
 

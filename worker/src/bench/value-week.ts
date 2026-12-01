@@ -2,7 +2,7 @@
  * Value bench: one realistic week for three clinics in three markets, read the
  * way the clinic owner reads it — would a dentist proudly post this?
  *
- *   cd worker && ANTHROPIC_API_KEY=… OPENAI_API_KEY=… npx tsx src/bench/value-week.ts --out DIR
+ *   cd worker && ANTHROPIC_API_KEY=… ELEVENLABS_API_KEY=… npx tsx src/bench/value-week.ts --out DIR
  *        [--only tr,de,us] [--count 3] [--render 1] [--ledger FILE] [--max-usd 3] [--label before]
  *
  * Clinics: a general practice in İzmir (TR, formal, information-only market),
@@ -34,6 +34,7 @@ import { spokenSeconds } from "../dental/style.js";
 import type { PastTopic } from "../dental/memory.js";
 import { patientSearches } from "../dental/questions.js";
 import { prepareNarration } from "../dental/narration-audio.js";
+import { ttsCostUsd } from "../dental/elevenlabs.js";
 import { resolveVoice } from "../dental/voice.js";
 import { analyseLogo, logoStyleOf } from "../dental/logo.js";
 import { buildPostKit } from "../dentvid/post-kit.js";
@@ -112,8 +113,6 @@ function arg(name: string): string | undefined {
   return i > 0 ? process.argv[i + 1] : undefined;
 }
 
-/** tts-1-hd: $30 per million characters; gpt-4o-mini-tts is billed per token, ~$15/M characters is a safe ceiling. */
-const TTS_USD_PER_CHAR: Record<string, number> = { "tts-1-hd": 30e-6, "tts-1": 15e-6, "gpt-4o-mini-tts": 15e-6 };
 
 type Ready = Extract<VideoPackage, { status: "ready" }>;
 
@@ -208,7 +207,7 @@ async function main() {
                     await fs.mkdir(vdir, { recursive: true });
                     const voiceCfg = resolveVoice(c.profile.language, process.env, c.profile.country);
                     const voice = await prepareNarration(plan, vdir, c.profile.language, voiceCfg);
-                    ttsUsd += (plan.voiceover?.text.length ?? 0) * (TTS_USD_PER_CHAR[voice.voiceModel ?? voiceCfg.model] ?? 30e-6);
+                    ttsUsd += ttsCostUsd(voice.ttsChars ?? plan.voiceover?.text.length ?? 0);
                     await fs.writeFile(path.join(vdir, "render-plan.json"), JSON.stringify(voice.plan, null, 2));
                     const res = await renderPlan({
                       plan: voice.plan,

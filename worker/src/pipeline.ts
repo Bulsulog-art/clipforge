@@ -1,12 +1,16 @@
 import path from "node:path";
+import { MAX_CLIP_SEC, isWholeVideoSource, processWindowSec, tooShortError, wholeVideoMoment } from "./source-limits.js";
 import fs from "node:fs/promises";
 import os from "node:os";
 import { logger } from "./logger.js";
 import { supabase } from "./supabase.js";
-import { downloadSource, SourceBlockedError } from "./steps/download.js";
+import { downloadSource, SourceBlockedError, SourceDownloadError } from "./steps/download.js";
 import { transcribe } from "./steps/transcribe.js";
 import { extractAudio } from "./steps/extract-audio.js";
-import { scoreMoments } from "./steps/score.js";
+import { selectMoments } from "./steps/select-moments.js";
+import type { Moment } from "./steps/score.js";
+import { remotionHookEnabled, renderHookOverlay } from "./steps/hook-overlay.js";
+import { hookBand } from "./remotion/HookOverlay.js";
 import { renderClip } from "./steps/render.js";
 import { generateThumbnail } from "./steps/thumbnail.js";
 import { pickTrack, downloadTrack, type MusicTrack } from "./steps/bg-music.js";
@@ -156,13 +160,16 @@ export async function runVideoPipeline(p: Payload) {
     const local = await downloadSource(p, work);
     logger.info({ jobId: p.jobId, dur: local.durationSec, title: local.title }, "downloaded");
 
-    if (local.durationSec > maxSourceSec) {
-      throw new Error(
-        profile.tier === "free"
-          ? `Free tier supports videos up to 5 minutes. Upgrade to Plus for hour-long sources.`
-          : `Source video is too long (${Math.round(local.durationSec / 60)} min). Max 90 min.`,
-      );
+    const tooShort = tooShortError(local.durationSec);
+    if (tooShort) throw new Error(tooShort);
+
+    // Free accounts: the first 5 minutes of a longer source are clipped
+    // instead of refusing the whole video (source-limits.ts).
+    const windowSec = processWindowSec(local.durationSec, maxSourceSec, profile.tier === "free");
+    if (windowSec === null) {
+      throw new Error(`Source video is too long (${Math.round(local.durationSec / 60)} min). Max 90 min.`);
     }
+    const trimmed = windowSec < local.durationSec;
 
     await supabase
       .from("video_jobs")
@@ -172,24 +179,47 @@ export async function runVideoPipeline(p: Payload) {
     await setProgress(p.jobId, "transcribing", 0.4);
     // Transcribe from a small extracted audio track (falls back to the full
     // source on failure) so we don't buffer a multi-GB video in memory.
-    const audioPath = await extractAudio(local.path, work);
+    const audioPath = await extractAudio(local.path, work, trimmed ? { maxSec: windowSec } : {});
     const transcript = await transcribe(audioPath, p.language ?? "en");
     await supabase.from("video_jobs").update({ transcript }).eq("id", p.jobId);
     logger.info({ jobId: p.jobId, words: transcript.words.length }, "transcribed");
 
     await setProgress(p.jobId, "scoring", 0);
-    // Closed learning loop: bias scoring toward what already works for this
-    // creator. Best-effort — returns [] for new users, never blocks scoring.
-    const winningHooks = await getWinningHooks(p.userId);
-    const moments = await scoreMoments({
-      transcript,
-      niche: p.niche ?? "default",
-      maxClips: 12,
-      minSec: 25,
-      maxSec: 70,
-      userPrompt: p.clipPrompt,
-      winningHooks,
-    });
+    // A source under the 25 s clip minimum becomes one captioned clip of the
+    // whole video (no selection call, source-limits.ts). A short source where
+    // selection finds nothing gets the same, so a first job still ends with
+    // something to watch.
+    let moments: Moment[];
+    if (isWholeVideoSource(local.durationSec)) {
+      moments = [wholeVideoMoment(local.durationSec, transcript, p.niche)];
+      logger.info({ jobId: p.jobId, dur: local.durationSec }, "short source: one whole-video clip");
+    } else {
+      // Closed learning loop: bias scoring toward what already works for this
+      // creator. Best-effort — returns [] for new users, never blocks scoring.
+      const winningHooks = await getWinningHooks(p.userId);
+      // Claude picks and grades the spans (steps/select-moments.ts); the spend
+      // guard, a provider error or an unusable reply falls back to the
+      // deterministic selector, so this step never fails the job.
+      const selection = await selectMoments({
+        transcript,
+        niche: p.niche ?? "default",
+        maxClips: 12,
+        minSec: 25,
+        maxSec: 70,
+        userId: p.userId,
+        userPrompt: p.clipPrompt,
+        winningHooks,
+      });
+      // A free account's long source: only moments inside the window it paid for.
+      moments = selection.moments.filter((m) => !trimmed || m.end <= windowSec + 0.5);
+      logger.info(
+        { jobId: p.jobId, source: selection.source, model: selection.model, fallback: selection.fallbackReason, estimateUsd: selection.estimateUsd, spentUsd: selection.spentUsd },
+        "moments selected",
+      );
+      if (moments.length === 0 && local.durationSec <= MAX_CLIP_SEC) {
+        moments = [wholeVideoMoment(local.durationSec, transcript, p.niche)];
+      }
+    }
     if (moments.length === 0) {
       throw new Error("No viral moments found. Try a longer or more dynamic source video.");
     }
@@ -252,12 +282,21 @@ export async function runVideoPipeline(p: Payload) {
           : undefined;
         logger.info({ jobId: p.jobId, clip: i, faces: faces?.centres.length ?? null, faceCropX }, "reframe");
 
+        // Optional Remotion hook card (CLIPFORGE_REMOTION_HOOK=true); null keeps the ASS hook.
+        let hookOverlay: { path: string; y: number } | null = null;
+        if (remotionHookEnabled() && m.hook && !("wholeVideo" in m)) {
+          const top = faceCropX != null;
+          const overlayPath = await renderHookOverlay({ text: m.hook, emphasis: m.keywords, top, width: out.w, height: out.h, workDir: work, index: i });
+          if (overlayPath) hookOverlay = { path: overlayPath, y: hookBand(out.w, out.h, top ? "top" : "upper").y };
+        }
+
         const render = await renderClip({
           userId: p.userId,
           jobId: p.jobId,
           sourcePath: local.path,
           index: i,
-          moment: m,
+          // A whole-video clip carries no burned-in hook (source-limits.ts).
+          moment: "wholeVideo" in m ? { ...m, hook: "" } : m,
           transcript,
           niche: p.niche ?? "default",
           captionStyle: p.captionStyle ?? tpl.captionStyle,
@@ -271,6 +310,7 @@ export async function runVideoPipeline(p: Payload) {
           watermark: watermark && !brandingArgs,
           branding: brandingArgs,
           bgMusicPath: pickedTrackPath,
+          hookOverlay,
         });
 
         // Mr.Beast-style thumbnail (CPU only — free) — replaces basic peak-frame thumb
@@ -377,7 +417,7 @@ export async function runVideoPipeline(p: Payload) {
     // A platform block is not a crash — it is a situation the user can act on.
     // Store the plain instruction instead of a yt-dlp stack trace, which reads
     // like the app is broken and is the fastest way to lose a first-time user.
-    const userFacing = e instanceof SourceBlockedError ? e.userMessage : message;
+    const userFacing = e instanceof SourceBlockedError || e instanceof SourceDownloadError ? e.userMessage : message;
     await setFailed(p.jobId, userFacing);
 
     // Refund the upfront credit on failure

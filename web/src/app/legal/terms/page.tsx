@@ -35,7 +35,7 @@ export default function TermsPage() {
       </ul>
 
       <h2>4. Service availability</h2>
-      <p>We aim for 99% uptime but can't guarantee zero downtime. Apple, OpenAI, and our hosting providers can have outages. If processing fails for our reasons, we automatically refund the credit. If your YouTube link is invalid, the credit is consumed — please double-check before you submit.</p>
+      <p>We aim for 99% uptime but can't guarantee zero downtime. Apple, our AI providers, and our hosting providers can have outages. If processing fails for our reasons, we automatically refund the credit. If your YouTube link is invalid, the credit is consumed — please double-check before you submit.</p>
 
       <h2>5. Pricing changes</h2>
       <p>Existing subscribers keep their current price until the next renewal. New prices apply to new sign-ups. We'll notify you at least 7 days before a renewal price change.</p>

@@ -102,7 +102,7 @@ export function AdminOverview({ data, ...c }: Common & { data: OverviewData }) {
           />
           <Stat label="Founding (offer closed)" value={int(founding.count)} sub={`Historic subscriptions, ${FOUNDING_SOURCE_LABEL[founding.source]}. Nothing new is sold at founding.`} />
           <Stat
-            label="API spend (OpenAI)"
+            label="API spend (Anthropic + ElevenLabs)"
             value={usd(data.cost.today, 2)}
             sub={
               <>
@@ -113,7 +113,7 @@ export function AdminOverview({ data, ...c }: Common & { data: OverviewData }) {
             tone={data.spend.spentTodayUsd !== null && data.spend.spentTodayUsd >= data.spend.dailyCapUsd * 0.8 ? "amber" : undefined}
           />
         </div>
-        <p className="mt-2 text-xs text-dv-muted">Spend is the spend guard's budget per operation (worker), the same numbers its caps use — an upper estimate of the OpenAI bill.</p>
+        <p className="mt-2 text-xs text-dv-muted">Spend is the spend guard's budget per operation (worker), the same numbers its caps use — an upper estimate of the Anthropic and ElevenLabs bills.</p>
       </Section>
 
       <Section title="Traffic and conversion" id="traffic" lead="Visitors once per browser tab; later steps as distinct clinics.">

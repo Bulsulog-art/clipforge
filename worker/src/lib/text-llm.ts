@@ -3,20 +3,26 @@ import { anthropicApi, CLAUDE, claudeChatClient } from "./claude-chat.js";
 
 /**
  * Which provider writes and checks text, and the one place a text client is
- * made. Voice (steps/tts.ts) and transcription (steps/transcribe.ts) stay on
- * OpenAI and do not come through here.
+ * made. Voice (steps/tts.ts) and transcription (steps/transcribe.ts) run on
+ * ElevenLabs / local whisper and do not come through here.
  *
- *   LLM_PROVIDER=anthropic  Claude (the default when ANTHROPIC_API_KEY is set)
- *   LLM_PROVIDER=openai     the OpenAI models as before (the default without
- *                           an Anthropic key): a rollback without new code
+ * Claude, always, unless LLM_PROVIDER=openai is set explicitly. Owner
+ * decision 2026-12-01: no OpenAI spend. The worker no longer has an
+ * OPENAI_API_KEY, so the switch is inert in production (an OpenAI call would
+ * be refused, not billed); it stays as the seam the test suite runs its
+ * mocked OpenAI-shaped client through (vitest.setup.ts). The `openai`
+ * package is kept for that and for the chat-completions types every text
+ * caller uses (claude-chat.ts gives Claude that shape).
+ *
+ *   (unset) / LLM_PROVIDER=anthropic  Claude
+ *   LLM_PROVIDER=openai               the old OpenAI models (needs OPENAI_API_KEY)
  */
 export type LlmProvider = "anthropic" | "openai";
 type Env = Record<string, string | undefined>;
 
 export function llmProvider(env: Env = process.env): LlmProvider {
   const asked = env.LLM_PROVIDER?.trim().toLowerCase();
-  if (asked === "openai" || asked === "anthropic") return asked;
-  return env.ANTHROPIC_API_KEY?.trim() ? "anthropic" : "openai";
+  return asked === "openai" ? "openai" : "anthropic";
 }
 
 /** The provider's display name, as provider-health.ts and the owner alerts call it. */

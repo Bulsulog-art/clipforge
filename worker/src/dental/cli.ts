@@ -17,8 +17,8 @@
  * dollars (eval.ts spendCap). Every run prints what it spent (chat tokens at
  * eval.ts PRICES, plus the narration at a per-character ceiling).
  *
- * Needs ANTHROPIC_API_KEY for the text (or LLM_PROVIDER=openai) and
- * OPENAI_API_KEY for the narration; --render also needs the Remotion browser (present in
+ * Needs ANTHROPIC_API_KEY for the text and ELEVENLABS_API_KEY for the
+ * narration (and for transcribing a recording without a local whisper-service); --render also needs the Remotion browser (present in
  * the worker image) and uses PEXELS_API_KEY for stock footage when set.
  * Writes one folder per video: plan.json, caption.txt, checks.json and,
  * with --render, video.mp4, the mastered narration (voiceover.master.wav)
@@ -41,9 +41,6 @@ import { narratorOf, resolveVoice } from "./voice.js";
 import { ttsCostUsd } from "./elevenlabs.js";
 import { readyLogo, logoStyleOf } from "./logo.js";
 import { meterClient, spendCap, usageCost, type Usage } from "./eval.js";
-
-/** tts-1-hd is $30 per million characters; gpt-4o-mini-tts (billed per token) stays under $15/M. */
-const TTS_USD_PER_CHAR: Record<string, number> = { "tts-1-hd": 30e-6, "tts-1": 15e-6, "gpt-4o-mini-tts": 15e-6 };
 
 // Node's built-in fetch, not the SDK's bundled node-fetch: the built-in one
 // honours HTTPS_PROXY (with NODE_USE_ENV_PROXY=1), so the CLI runs behind a
@@ -126,13 +123,12 @@ async function main() {
             const voiceCfg = resolveVoice(profile.language, process.env, profile.country, narratorOf(profile));
             const voice = await prepareNarration(plan, dir, profile.language, {
               ...voiceCfg,
-              onFallback: (e) => console.warn(`  ! tts model failed, used tts-1-hd: ${e.message}`),
-              onProviderFallback: (e) => console.warn(`  ! elevenlabs failed, narrated with openai: ${e.message}`),
+              onRetry: (e) => console.warn(`  ! elevenlabs failed, trying once more: ${e.message}`),
               onMasterError: (e) => console.warn(`  ! narration mastering failed, used the plain voice: ${e.message}`),
             });
-            // Priced by the provider and model that actually spoke.
+            // ElevenLabs characters at DENTVID_ELEVEN_USD_PER_1K_CHARS.
             const chars = voice.ttsChars ?? plan.voiceover?.text.length ?? 0;
-            ttsUsd += voice.ttsProvider === "elevenlabs" ? ttsCostUsd(chars, "elevenlabs") : chars * (TTS_USD_PER_CHAR[voice.voiceModel ?? voiceCfg.model] ?? 30e-6);
+            ttsUsd += ttsCostUsd(chars);
             // The plan as rendered (timed to the mastered voice, cuts on its pauses):
             // the preview library replays it scene for scene (build-dentvideo-preview.mts).
             await fs.writeFile(path.join(dir, "render-plan.json"), JSON.stringify(voice.plan, null, 2));

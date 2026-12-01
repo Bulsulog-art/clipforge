@@ -17,16 +17,13 @@ const COST: Record<string, number> = {
   job_transcribe:    0.00,
 
   // Derivatives (clipforge.clip_derivatives)
-  derivative_translation: 0.005,  // small text model (claude-haiku-5-5) + tts-1-hd
+  derivative_translation: 0.005,  // small text model (claude-haiku-5-5)
 
   // Avatars (clipforge.video_jobs where source_kind='avatar' — actually
   // tracked via avatar_jobs OR clips.source_kind; we count clips.source_kind).
-  // The base estimate covers tts-1-hd + sadtalker for stock voices.
-  // ElevenLabs-cloned voices (Plus only) are pricier per char but the
-  // average script is ~60 words / ~300 chars → roughly +$0.10 each. We
-  // don't split the count yet because the cost monitor only has clip
-  // source_kind to go on; revisit if Plus-clone usage gets meaningful.
-  avatar_render:     0.16,    // tts-1-hd + sadtalker
+  // ElevenLabs narration (every voice since 2026-12-01; the average script
+  // is ~300 chars ≈ $0.09 at $0.30 per 1k) + sadtalker.
+  avatar_render:     0.25,    // ElevenLabs + sadtalker
 
   // Thumbnails (Plus only) — counted when aiThumbnails=true
   thumbnail_enhance: 0.003,

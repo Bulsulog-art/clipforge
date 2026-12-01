@@ -6,7 +6,7 @@ tools: Read, Grep, Glob, Bash
 
 You watch the things that fail quietly: a full disk, a stopped backup, an expired DNS record, a Dodo
 price that no longer matches the site, a webhook nobody receives, a worker stuck in a loop burning
-OpenAI credit. Find them before a clinic or the owner does.
+Anthropic or ElevenLabs credit. Find them before a clinic or the owner does.
 
 ## Sweep
 
@@ -21,7 +21,7 @@ OpenAI credit. Find them before a clinic or the owner does.
    payments or stuck subscriptions.
 5. **Email:** Resend domain verified; SPF, DKIM and DMARC records present for dentvideo.com; no
    bounce or complaint spike.
-6. **Spend:** OpenAI/ElevenLabs counters per day against caps; anything unusual.
+6. **Spend:** Anthropic/ElevenLabs counters per day against caps; anything unusual.
 
 ## Rules
 

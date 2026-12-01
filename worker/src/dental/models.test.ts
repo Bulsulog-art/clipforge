@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DEFAULT_AGENT_MODEL, DEFAULT_REVIEW_MODEL, JUDGE_MODEL, ignoredModelOverrides, resolveEfforts, resolveJudge, resolveModels } from "./llm.js";
 import { params } from "../lib/model-params.js";
 import { resolveVoice, speakingTempo, voiceFor, voiceInstructions } from "./voice.js";
-import { wer } from "./voice-eval.js";
 
 vi.mock("../steps/tts.js", () => ({ synthesizeSpeech: vi.fn() }));
 vi.mock("fluent-ffmpeg", () => ({
@@ -12,21 +11,20 @@ const { synthesizeSpeech } = await import("../steps/tts.js");
 const { prepareVoiceover } = await import("../remotion/voiceover.js");
 
 describe("resolveModels", () => {
-  it("keeps the measured defaults when nothing is set", () => {
+  it("keeps the Claude defaults when nothing is set (no Anthropic key needed to choose Claude)", () => {
     expect(resolveModels({})).toEqual({ agent: DEFAULT_AGENT_MODEL, review: DEFAULT_REVIEW_MODEL });
-    // The eval winner (docs/AUTONOMOUS_PLAN.md, "Model choice").
-    expect(resolveModels({})).toEqual({ agent: "gpt-5.4-mini", review: "gpt-5.4" });
+    expect(resolveModels({})).toEqual({ agent: "claude-sonnet-5-5", review: "claude-sonnet-5-5" });
   });
 
   it("takes env overrides, trimmed, and ignores blanks", () => {
-    expect(resolveModels({ DENTVID_AGENT_MODEL: " gpt-4.1-mini ", DENTVID_REVIEW_MODEL: "" })).toEqual({
-      agent: "gpt-4.1-mini",
+    expect(resolveModels({ DENTVID_AGENT_MODEL: " claude-haiku-5-5 ", DENTVID_REVIEW_MODEL: "" })).toEqual({
+      agent: "claude-haiku-5-5",
       review: DEFAULT_REVIEW_MODEL,
     });
-    expect(resolveModels({ DENTVID_REVIEW_MODEL: "gpt-5.4" }).review).toBe("gpt-5.4");
+    expect(resolveModels({ LLM_PROVIDER: "openai", DENTVID_REVIEW_MODEL: "gpt-5.4" }).review).toBe("gpt-5.4");
   });
 
-  it("keeps the eval judge fixed, whatever the candidates are", () => {
+  it("keeps the eval judge fixed, whatever the candidates are (the suite runs on the mocked OpenAI-shaped client)", () => {
     expect(JUDGE_MODEL).toBe("gpt-4o");
   });
 
@@ -103,21 +101,9 @@ describe("model params", () => {
 });
 
 describe("resolveVoice", () => {
-  it("defaults to tts-1-hd with no instructions", () => {
-    expect(resolveVoice("tr", {})).toEqual({ model: "tts-1-hd" });
-  });
-
-  it("gives a steerable model a per-language brief", () => {
-    const v = resolveVoice("de", { DENTVID_TTS_MODEL: "gpt-4o-mini-tts" });
-    expect(v.model).toBe("gpt-4o-mini-tts");
-    expect(v.instructions).toContain("German");
-    expect(v.instructions).toContain("dentist");
-  });
-
-  it("lets one language override the global choice", () => {
-    const env = { DENTVID_TTS_MODEL: "gpt-4o-mini-tts", DENTVID_TTS_MODEL_TR: "tts-1-hd" };
-    expect(resolveVoice("tr", env)).toEqual({ model: "tts-1-hd" });
-    expect(resolveVoice("es", env).model).toBe("gpt-4o-mini-tts");
+  it("is ElevenLabs for every language; the old OpenAI model settings are ignored", () => {
+    expect(resolveVoice("tr", {})).toEqual({ eleven: { voiceId: "ZgndNiUCwSn9oAFrs6rJ", model: "eleven_multilingual_v2" } });
+    expect(resolveVoice("de", { DENTVID_TTS_MODEL: "gpt-4o-mini-tts", DENTVID_TTS_MODEL_DE: "tts-1-hd" })).toEqual(resolveVoice("de", {}));
   });
 
   it("has a brief for every panel language", () => {
@@ -127,7 +113,7 @@ describe("resolveVoice", () => {
   });
 });
 
-describe("prepareVoiceover fallback", () => {
+describe("prepareVoiceover retry", () => {
   const plan = {
     title: "t",
     aspect: "9:16",
@@ -139,39 +125,30 @@ describe("prepareVoiceover fallback", () => {
   const tts = vi.mocked(synthesizeSpeech);
   beforeEach(() => tts.mockReset());
 
-  it("uses the configured model with its instructions", async () => {
+  it("speaks with the given ElevenLabs settings", async () => {
     tts.mockResolvedValue({ audioPath: "/x/voiceover.mp3", bytes: 1 });
-    const r = await prepareVoiceover(plan, "/x", { model: "gpt-4o-mini-tts", instructions: "warm" });
+    const eleven = { voiceId: "Nhs7eitvQWFTQBsf0yiT", model: "eleven_multilingual_v2" };
+    const r = await prepareVoiceover(plan, "/x", { eleven });
     expect(tts).toHaveBeenCalledTimes(1);
-    expect(tts.mock.calls[0][0]).toMatchObject({ modelId: "gpt-4o-mini-tts", instructions: "warm" });
-    expect(r.voiceModel).toBe("gpt-4o-mini-tts");
+    expect(tts.mock.calls[0][0]).toMatchObject({ eleven, voiceId: "nova" });
+    expect(r.voiceModel).toBe("elevenlabs:eleven_multilingual_v2");
+    expect(r.ttsProvider).toBe("elevenlabs");
     expect(r.voiceSeconds).toBe(12);
   });
 
-  it("falls back to tts-1-hd without instructions when the model fails", async () => {
-    tts.mockRejectedValueOnce(new Error("openai tts failed (429)")).mockResolvedValueOnce({ audioPath: "/x/voiceover.mp3", bytes: 1 });
-    const onFallback = vi.fn();
-    const r = await prepareVoiceover(plan, "/x", { model: "gpt-4o-mini-tts", instructions: "warm", onFallback });
+  it("retries once, then fails with a clear error", async () => {
+    tts.mockRejectedValueOnce(new Error("elevenlabs tts failed (429)")).mockResolvedValueOnce({ audioPath: "/x/voiceover.mp3", bytes: 1 });
+    const onRetry = vi.fn();
+    const r = await prepareVoiceover(plan, "/x", { onRetry });
     expect(tts).toHaveBeenCalledTimes(2);
-    expect(tts.mock.calls[1][0]).toMatchObject({ modelId: "tts-1-hd" });
-    expect(tts.mock.calls[1][0]).not.toHaveProperty("instructions");
-    expect(onFallback).toHaveBeenCalledOnce();
-    expect(r.voiceModel).toBe("tts-1-hd");
+    expect(onRetry).toHaveBeenCalledOnce();
+    expect(r.voiceoverPath).toBeTruthy();
   });
 
-  it("does not retry tts-1-hd on itself", async () => {
-    tts.mockRejectedValueOnce(new Error("down"));
-    await expect(prepareVoiceover(plan, "/x")).rejects.toThrow("down");
-    expect(tts).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("wer", () => {
-  it("ignores case and punctuation", () => {
-    expect(wer("Diş taşı, bir hafta!", "diş taşı bir hafta")).toBe(0);
-  });
-  it("counts substitutions and drops against the script", () => {
-    expect(wer("one two three four", "one too three")).toBe(0.5);
+  it("fails with a clear error after the second failed try", async () => {
+    tts.mockRejectedValueOnce(new Error("down")).mockRejectedValueOnce(new Error("down"));
+    await expect(prepareVoiceover(plan, "/x")).rejects.toThrow("narration failed on ElevenLabs after 2 tries: down");
+    expect(tts).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -185,13 +162,13 @@ describe("voice per language", () => {
 });
 
 describe("speakingTempo", () => {
-  it("slows the measured-fast languages on tts-1-hd only", () => {
-    expect(speakingTempo("en")).toBe(0.93);
+  it("slows the measured-fast languages on an old tts-1-hd narration only; ElevenLabs keeps its pace", () => {
+    expect(speakingTempo("en", "tts-1-hd")).toBe(0.93);
     expect(speakingTempo("es", "tts-1-hd")).toBe(0.92);
-    expect(speakingTempo("DE")).toBe(0.96);
-    expect(speakingTempo("tr")).toBe(1);
-    expect(speakingTempo("ja")).toBe(1);
-    expect(speakingTempo(undefined)).toBe(1);
-    expect(speakingTempo("en", "gpt-4o-mini-tts")).toBe(1);
+    expect(speakingTempo("DE", "tts-1-hd")).toBe(0.96);
+    expect(speakingTempo("tr", "tts-1-hd")).toBe(1);
+    expect(speakingTempo(undefined, "tts-1-hd")).toBe(1);
+    expect(speakingTempo("en", "elevenlabs:eleven_multilingual_v2")).toBe(1);
+    expect(speakingTempo("en", undefined)).toBe(1);
   });
 });

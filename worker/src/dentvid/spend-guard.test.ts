@@ -2,17 +2,25 @@ import { describe, expect, it, vi } from "vitest";
 import { alertRefusal, countersFor, guardConfig, MemoryGuardStore, SpendGuard, type GuardConfig } from "./spend-guard.js";
 import { MemoryParkStore, resumeParked } from "./park.js";
 
+/**
+ * The guard's mechanics, measured on the round numbers they were written
+ * for: the old OpenAI text estimates (LLM_PROVIDER=openai) with narration at
+ * the $0.03 per 1k characters already in them, so no ElevenLabs surcharge.
+ * Production's defaults (Claude + ElevenLabs) are in spend-guard-claude.test.ts.
+ */
+const BASE = { LLM_PROVIDER: "openai", DENTVID_ELEVEN_USD_PER_1K_CHARS: "0.03" };
+
 const CLINIC = "0b8a3c6e-1d2f-4a5b-9c8d-7e6f5a4b3c2d";
-const cfg = (over: Partial<GuardConfig> = {}): GuardConfig => ({ ...guardConfig({}), ...over });
+const cfg = (over: Partial<GuardConfig> = {}): GuardConfig => ({ ...guardConfig(BASE), ...over });
 
 describe("guardConfig", () => {
   it("has safe defaults and reads overrides", () => {
-    const d = guardConfig({});
+    const d = guardConfig(BASE);
     expect(d.paused).toBe(false);
     expect(d.dailyUsd).toBe(20);
     expect(d.monthlyUsd).toBe(300);
     expect(d.costUsd.week).toBeGreaterThan(0);
-    const o = guardConfig({ DENTVID_PAUSE_GENERATION: "1", DENTVID_DAILY_USD_CAP: "5", DENTVID_COST_WEEK_USD: "x" });
+    const o = guardConfig({ ...BASE, DENTVID_PAUSE_GENERATION: "1", DENTVID_DAILY_USD_CAP: "5", DENTVID_COST_WEEK_USD: "x" });
     expect(o.paused).toBe(true);
     expect(o.dailyUsd).toBe(5);
     expect(o.costUsd.week).toBe(0.5); // unparseable → default

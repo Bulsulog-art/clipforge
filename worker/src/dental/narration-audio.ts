@@ -30,7 +30,7 @@ export type Narration = {
   voiceoverPath?: string;
   voiceSeconds?: number;
   voiceModel?: string;
-  /** Which provider spoke ("openai" | "elevenlabs") and the characters it was sent (metering). */
+  /** Which provider spoke ("elevenlabs") and the characters it was sent (metering). */
   ttsProvider?: TtsProvider;
   ttsChars?: number;
   /** True when the file is the mastered (and maybe music-mixed) one. */
@@ -71,7 +71,7 @@ export async function prepareNarration(
 
   try {
     const src = await rawTtsFile(voice.voiceoverPath);
-    // The tempo factors were measured on tts-1-hd only; ElevenLabs ("elevenlabs:<model>") keeps its own pace (factor 1).
+    // The tempo factors were measured on OpenAI tts-1-hd; ElevenLabs ("elevenlabs:<model>") keeps its own pace (factor 1).
     const tempo = master?.tempo ?? speakingTempo(language, voice.voiceModel);
     const mastered = await masterNarration(src, path.join(workDir, "voiceover.master.wav"), { ...master, tempo });
     let out = mastered;

@@ -208,7 +208,7 @@ export const de: LandingContent = {
     contact: "Ihre Fragen beantwortet ein Mensch unter",
     data: [
       { title: "Keine Patientendaten nötig", text: "DentVideo fragt nie nach Patientendaten; in Ihrem Konto liegen keine Gesundheitsdaten von Patienten. Im Tarif Practice bitten wir Sie, keine Patienten aufzunehmen." },
-      { title: "AV-Vertrag nach Art. 28 DSGVO", text: "Unser Vertrag zur Auftragsverarbeitung gilt mit der Annahme der AGB, ohne Unterschrift, und nennt alle Unterauftragsverarbeiter, darunter OpenAI für Skripte und Vertonung. Eine unterschriebene Fassung erhalten Sie auf Anfrage." },
+      { title: "AV-Vertrag nach Art. 28 DSGVO", text: "Unser Vertrag zur Auftragsverarbeitung gilt mit der Annahme der AGB, ohne Unterschrift, und nennt alle Unterauftragsverarbeiter, darunter Anthropic für Skripte und ElevenLabs für die Vertonung. Eine unterschriebene Fassung erhalten Sie auf Anfrage." },
       { title: "Mit KI erstellt, und das sagen wir offen", text: "Die Skripte schreibt eine Software, die Stimme ist synthetisch; synthetische Personen gibt es nicht. Wo Ihre Plattform oder Ihre Regeln eine KI-Kennzeichnung verlangen, setzen Sie sie beim Posten." },
     ],
     dpaLink: "AV-Vertrag lesen und herunterladen",

@@ -131,7 +131,7 @@ export default function NewProjectPage() {
           </div>
         ) : (
           <div>
-            <label htmlFor="source-file" className="text-sm font-medium">Video file (mp4 / mov, ≤ 4GB)</label>
+            <label htmlFor="source-file" className="text-sm font-medium">Video file (mp4 / mov, ≤ 50 MB)</label>
             <input
               id="source-file"
               type="file"

@@ -33,7 +33,7 @@ Coolify, self-hosted PaaS — Heroku/Vercel benzeri. `bulsulabs.com` VPS'inde ç
 
 Her servis için `Environment Variables` sekmesinden ekle. Tüm liste `.env.example`'da.
 
-**Önemli:** `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, `REVENUECAT_SECRET_KEY` → "Sensitive" işaretle.
+**Önemli:** `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `REVENUECAT_SECRET_KEY` → "Sensitive" işaretle.
 
 ## 4. DNS (Cloudflare)
 

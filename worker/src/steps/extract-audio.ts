@@ -7,23 +7,30 @@ import { PROTOCOL_WHITELIST } from "../lib/media-input.js";
  * Extract a small mono 16 kHz MP3 from the source before transcription.
  *
  * transcribe() reads the whole input file into memory (the local whisper
- * service buffers it; the OpenAI fallback streams it). For an uploaded video
+ * service and the ElevenLabs fallback both buffer it). For an uploaded video
  * that can be hundreds of MB to multiple GB — the largest per-job memory spike,
- * and it bills the OpenAI Whisper fallback on a huge file. faster-whisper and
- * Whisper-1 both consume 16 kHz mono audio natively, so transcription quality
+ * and it bills the ElevenLabs transcription fallback on a huge file. faster-whisper
+ * and ElevenLabs Scribe both handle 16 kHz mono audio, so transcription quality
  * is unchanged while the file shrinks to a few MB.
  *
  * Falls back to the original path if extraction fails, so transcription never
  * breaks because of this optimization. No new dependency — fluent-ffmpeg is
  * already used by download/render.
  */
-export async function extractAudio(sourcePath: string, workDir: string): Promise<string> {
+export async function extractAudio(
+  sourcePath: string,
+  workDir: string,
+  /** Only the first `maxSec` seconds (a free account's window on a longer source). */
+  opts: { maxSec?: number } = {},
+): Promise<string> {
   const out = path.join(workDir, "audio.mp3");
   try {
     await new Promise<void>((resolve, reject) => {
-      ffmpeg(sourcePath)
+      const cmd = ffmpeg(sourcePath)
         // A local file only: no http/concat/… even if the "video" is a playlist in disguise.
-        .inputOptions(["-protocol_whitelist", PROTOCOL_WHITELIST])
+        .inputOptions(["-protocol_whitelist", PROTOCOL_WHITELIST]);
+      if (opts.maxSec && opts.maxSec > 0) cmd.duration(opts.maxSec);
+      cmd
         .noVideo()
         .audioChannels(1)
         .audioFrequency(16000)
@@ -35,6 +42,9 @@ export async function extractAudio(sourcePath: string, workDir: string): Promise
     });
     return out;
   } catch (e) {
+    // With a window, the full file must not be transcribed instead: that is
+    // the part of the video this job did not pay for.
+    if (opts.maxSec) throw e;
     logger.warn(
       { err: (e as Error).message },
       "audio extraction failed — transcribing the full source file instead",

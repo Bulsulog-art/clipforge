@@ -227,7 +227,7 @@ server talks to both over the network. Nothing in the web app changes.
    `worker/`, build pack *Dockerfile*, **server: the render VPS**. No domain, no port.
 4. **Environment** (copy the main worker's, then change):
    - `REDIS_URL=redis://:<password>@<main-box-private-ip>:<port>`
-   - `DENTVID_SUPABASE_URL`, `DENTVID_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, `PEXELS_API_KEY`,
+   - `DENTVID_SUPABASE_URL`, `DENTVID_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `PEXELS_API_KEY`,
      `WORKER_INTERNAL_TOKEN`, `DENTVIDEO_APP_URL`, `RESEND_API_KEY`/`OWNER_ALERT_EMAIL` (owner alerts),
      `SENTRY_DSN` — same values as the main worker
    - `WORKER_QUEUES=dentvid` — only DentVideo renders: no ClipForge queues, no crons, no email/watchdogs,

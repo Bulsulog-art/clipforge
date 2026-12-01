@@ -34,9 +34,9 @@ services:
     environment:
       NODE_ENV: production
       # Use the local faster-whisper service running alongside the worker.
-      # If `whisper` is unreachable, transcribe.ts auto-falls-back to OpenAI
-      # Whisper API ($0.006/min) so the pipeline keeps moving during a
-      # whisper-service restart. See worker/src/steps/transcribe.ts.
+      # If `whisper` is unreachable, transcribe.ts falls back to ElevenLabs
+      # Speech-to-Text (ELEVENLABS_API_KEY) so the pipeline keeps moving during
+      # a whisper-service restart. No OpenAI. See worker/src/steps/transcribe.ts.
       WHISPER_LOCAL_URL: http://whisper:8080
     restart: unless-stopped
     deploy:

@@ -35,9 +35,9 @@ export const DE: LegalText = {
       data: "In Skripten verwendete Praxisangaben, Skript- und Beitragstext, Transkripte hochgeladener Aufnahmen.",
       location: "USA",
     },
-    openai: {
-      purpose: "Erzeugt die synthetische Sprecherstimme und transkribiert hochgeladene Aufnahmen, wenn unser eigener Transkriptionsdienst nicht verfügbar ist. Wir können es auch anstelle von Anthropic für das Schreiben und Prüfen der Skripte einsetzen.",
-      data: "In Skripten verwendete Praxisangaben, Skripttext, Tonspur von Aufnahmen (zur Transkription).",
+    elevenlabs: {
+      purpose: "Erzeugt die synthetische Sprecherstimme und transkribiert hochgeladene Aufnahmen, wenn unser eigener Transkriptionsdienst nicht verfügbar ist.",
+      data: "Sprechertext (das Skript), Tonspur von Aufnahmen (zur Transkription).",
       location: "USA",
     },
     resend: {

@@ -35,9 +35,9 @@ export const PL: LegalText = {
       data: "Dane profilu gabinetu użyte w scenariuszach, tekst scenariuszy i postów, transkrypcje przesłanych nagrań.",
       location: "Stany Zjednoczone",
     },
-    openai: {
-      purpose: "Tworzy syntetyczną narrację i transkrybuje przesłane nagrania, gdy nasza własna usługa transkrypcji jest niedostępna. Możemy go też używać zamiast Anthropic do pisania i sprawdzania scenariuszy.",
-      data: "Dane profilu gabinetu użyte w scenariuszach, tekst scenariuszy, dźwięk nagrań (do transkrypcji).",
+    elevenlabs: {
+      purpose: "Tworzy syntetyczną narrację i transkrybuje przesłane nagrania, gdy nasza własna usługa transkrypcji jest niedostępna.",
+      data: "Tekst narracji (scenariusz), dźwięk nagrań (do transkrypcji).",
       location: "Stany Zjednoczone",
     },
     resend: {

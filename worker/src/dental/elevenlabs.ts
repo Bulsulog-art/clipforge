@@ -2,21 +2,22 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 /**
- * ElevenLabs narration for DentVideo (docs/TTS.md).
+ * ElevenLabs narration for DentVideo and ClipForge (docs/TTS.md).
  *
- * Off by default: DENTVID_TTS_PROVIDER=elevenlabs plus ELEVENLABS_API_KEY on
- * the worker switch it on. Whenever it is selected but cannot be used (no
- * key, a non-2xx answer, a timeout, an empty body) the video is narrated by
- * OpenAI instead and the reason is logged (remotion/voiceover.ts
- * prepareVoiceover, onProviderFallback): an ElevenLabs problem costs the
- * nicer voice, never the video.
+ * The only narration provider since 2026-12-01 (owner decision: no OpenAI
+ * spend). ELEVENLABS_API_KEY on the worker is required. A failed synthesis
+ * (no key, a non-2xx answer, a timeout, an empty body) is tried once more and
+ * then fails the video with a clear error (remotion/voiceover.ts
+ * prepareVoiceover); there is no other provider to fall back to, and a silent
+ * video is never made (dentvid/jobs.ts NarrationFailedError).
  *
  * Timing: the cuts are placed by silence detection on the mastered voice
- * (dental/audio-master.ts detectPauses + snapScenesToPauses), which works on
- * any provider's audio, so the plain endpoint is used, not /with-timestamps.
+ * (dental/audio-master.ts detectPauses + snapScenesToPauses), so the plain
+ * endpoint is used, not /with-timestamps.
  */
 
-export type TtsProvider = "openai" | "elevenlabs";
+/** The provider that spoke (metering keys `dv:tts:chars:<provider>:*`). Only ElevenLabs is left. */
+export type TtsProvider = "elevenlabs";
 
 /** "female" | "male" — the clinic's narrator choice (profile.narratorVoice). */
 export type NarratorGender = "female" | "male";
@@ -86,10 +87,6 @@ export const ELEVEN_VOICES: Record<string, Record<NarratorGender, string>> = {
 
 const VOICE_ID = /^[A-Za-z0-9]{8,64}$/;
 
-export function ttsProvider(env: Record<string, string | undefined> = process.env): TtsProvider {
-  return env.DENTVID_TTS_PROVIDER?.trim().toLowerCase() === "elevenlabs" ? "elevenlabs" : "openai";
-}
-
 /** The voice for a language and narrator: env override, then the map, then the English voice. */
 export function elevenVoiceId(language: string | undefined, gender: NarratorGender = "female", env: Record<string, string | undefined> = process.env): string {
   const lang = (language ?? "en").toLowerCase().slice(0, 2);
@@ -117,13 +114,12 @@ export type ElevenConfig = {
   languageCode?: string;
 };
 
-/** Settings for one video, when ElevenLabs is the selected provider; undefined for OpenAI. */
+/** ElevenLabs settings for one video: the voice for its language and narrator, the model, and the language code when the model takes one. */
 export function resolveEleven(
   language: string | undefined,
   gender: NarratorGender = "female",
   env: Record<string, string | undefined> = process.env,
-): ElevenConfig | undefined {
-  if (ttsProvider(env) !== "elevenlabs") return undefined;
+): ElevenConfig {
   const model = env.DENTVID_ELEVEN_MODEL?.trim() || DEFAULT_ELEVEN_MODEL;
   const lang = (language ?? "").toLowerCase().slice(0, 2);
   return {
@@ -166,7 +162,7 @@ export type ElevenSynthArgs = {
 
 /**
  * One narration → `<workDir>/<label>.mp3`. Throws on anything but a non-empty
- * 2xx audio body, so the caller can fall back to OpenAI.
+ * 2xx audio body; the caller tries once more, then fails the video.
  */
 export async function synthesizeEleven(a: ElevenSynthArgs): Promise<{ audioPath: string; bytes: number; chars: number }> {
   const env = a.env ?? process.env;
@@ -200,8 +196,8 @@ export async function synthesizeEleven(a: ElevenSynthArgs): Promise<{ audioPath:
 
 /**
  * Characters billed: ElevenLabs bills one credit per character of text sent
- * (multilingual v2), OpenAI per character too. Code points, not UTF-16 units,
- * so Japanese and Arabic are counted as written.
+ * (multilingual v2). Code points, not UTF-16 units, so Japanese and Arabic
+ * are counted as written.
  */
 export function ttsChars(text: string): number {
   return [...text].length;
@@ -214,8 +210,13 @@ export function ttsChars(text: string): number {
  * Set DENTVID_ELEVEN_USD_PER_1K_CHARS to the plan actually bought.
  */
 export const DEFAULT_ELEVEN_USD_PER_1K = 0.3;
-/** OpenAI tts-1-hd: $30 per 1M characters. */
-export const OPENAI_HD_USD_PER_1K = 0.03;
+/**
+ * The narration price per 1k characters the spend guard's base estimates
+ * (spend-guard.ts COST_DEFAULTS_*) already include: they were measured when
+ * narration cost $0.03 per 1k. ElevenLabs costs more; the difference is
+ * added per narrated video (elevenSurchargePerVideoUsd).
+ */
+export const BASE_TTS_USD_PER_1K = 0.03;
 /** A DentVideo narration is ~370-410 characters; budget a little more. */
 export const CHARS_PER_VIDEO_ESTIMATE = 450;
 
@@ -228,19 +229,17 @@ export function elevenUsdPer1k(env: Record<string, string | undefined> = process
   return num(env.DENTVID_ELEVEN_USD_PER_1K_CHARS, DEFAULT_ELEVEN_USD_PER_1K);
 }
 
-/** Estimated cost of one synthesis, by the provider that actually spoke. */
-export function ttsCostUsd(chars: number, provider: TtsProvider, env: Record<string, string | undefined> = process.env): number {
-  const per1k = provider === "elevenlabs" ? elevenUsdPer1k(env) : OPENAI_HD_USD_PER_1K;
-  return (chars / 1000) * per1k;
+/** Estimated cost of one ElevenLabs synthesis of `chars` characters. */
+export function ttsCostUsd(chars: number, env: Record<string, string | undefined> = process.env): number {
+  return (chars / 1000) * elevenUsdPer1k(env);
 }
 
 /**
- * What one video's narration costs on ElevenLabs above the OpenAI estimate
- * the spend guard already budgets (COST_DEFAULTS) — 0 while OpenAI is the
- * provider. Used to raise the per-operation reservations (spend-guard.ts).
+ * What one video's narration costs on ElevenLabs above the narration price
+ * already in the spend guard's base estimates. Used to raise the
+ * per-operation reservations (spend-guard.ts).
  */
 export function elevenSurchargePerVideoUsd(env: Record<string, string | undefined> = process.env): number {
-  if (ttsProvider(env) !== "elevenlabs") return 0;
   const chars = num(env.DENTVID_TTS_CHARS_PER_VIDEO, CHARS_PER_VIDEO_ESTIMATE);
-  return Math.max(0, ttsCostUsd(chars, "elevenlabs", env) - ttsCostUsd(chars, "openai", env));
+  return Math.max(0, ttsCostUsd(chars, env) - (chars / 1000) * BASE_TTS_USD_PER_1K);
 }

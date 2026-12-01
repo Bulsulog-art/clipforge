@@ -15,7 +15,7 @@ const LABELS: Record<string, string> = {
   queued: "Queued · waiting for worker",
   planning: "Writing the shot list",
   gathering: "Finding the footage",
-  transcribing: "Transcribing audio with Whisper",
+  transcribing: "Transcribing audio",
   scoring: "Scoring viral moments",
   rendering: "Rendering clips",
   uploading: "Finishing up",

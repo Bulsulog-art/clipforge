@@ -100,7 +100,7 @@ final class CreditAdvisor: ObservableObject {
             if weekly >= 15 {
                 return Recommendation(
                     title: "Yearly would be cheaper",
-                    body: "At this pace you'll outpace Plus Monthly. Yearly drops you from $0.37/credit to $0.12.",
+                    body: "At this pace you'll outpace Plus Monthly. Yearly drops you from about $0.37 a credit to about $0.04.",
                     cta: "Switch to Yearly",
                     target: .plansSheet
                 )

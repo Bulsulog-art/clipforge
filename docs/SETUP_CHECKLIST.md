@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | 1 | Supabase | https://supabase.com/dashboard | **Pro** $25/ay | EU region |
 | 2 | RevenueCat | https://app.revenuecat.com/signup | Free → ücretsiz <$2.5K MTR | iOS + Web app |
-| 3 | OpenAI | https://platform.openai.com | Usage credits | $20 yeter başlangıç |
+| 3 | Anthropic + ElevenLabs (OpenAI artık kullanılmıyor, 2026-12-01) | https://console.anthropic.com, https://elevenlabs.io | Kredi / ücretli plan | ElevenLabs ücretsiz plan ticari kullanıma izin vermez |
 | 4 | Replicate | https://replicate.com | pay-per-call | B-roll/imaj |
 | 5 | ElevenLabs | https://elevenlabs.io | Starter $5/ay | TTS hook (opsiyonel) |
 | 6 | Apple Developer | https://developer.apple.com/programs/enroll/ | $99/yıl | iOS publish |

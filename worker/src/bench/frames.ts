@@ -21,7 +21,7 @@
  * narration mastered and the cuts timed to it as a week job does, and prints
  * the loudness of the finished file.
  *
- * No OpenAI calls, no network: plans, narration and photos are all in the repo.
+ * No paid API calls, no network: plans, narration and photos are all in the repo.
  */
 import fs from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";

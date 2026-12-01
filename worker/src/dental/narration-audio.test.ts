@@ -53,7 +53,7 @@ describe("speechPlan", () => {
 
 describe("prepareNarration", () => {
   it("speaks the normalised text, masters it, and keeps the narrator's words in the plan", async () => {
-    const r = await prepareNarration(plan("Hastaların %80'i memnun!"), "/w", "tr", { model: "tts-1-hd" });
+    const r = await prepareNarration(plan("Hastaların %80'i memnun!"), "/w", "tr", { eleven: { voiceId: "ZgndNiUCwSn9oAFrs6rJ", model: "eleven_multilingual_v2" } });
     expect(tts.mock.calls[0][0].voiceover?.text).toBe("Hastaların yüzde 80'i memnun.");
     expect(r.plan.voiceover?.text).toBe("Hastaların %80'i memnun!");
     expect(r.voiceoverPath).toBe("/w/voiceover.master.wav");
@@ -81,11 +81,11 @@ describe("prepareNarration", () => {
     expect(r.plan.scenes[0].seconds).toBeCloseTo(7.4, 1);
     expect(onMasterError).toHaveBeenCalled();
   });
-  it("uses the language's tempo for tts-1-hd, none for the steerable model", async () => {
+  it("uses the language's tempo for an old tts-1-hd voice, none for another model (ElevenLabs keeps its pace)", async () => {
     await prepareNarration(plan("Brush twice a day."), "/w", "es");
     expect(master.mock.calls[0][2]?.tempo).toBe(0.92);
-    tts.mockImplementationOnce(async (p) => ({ plan: p, voiceoverPath: "/w/voiceover.loud.mp3", voiceSeconds: 9, voiceModel: "gpt-4o-mini-tts" }));
-    await prepareNarration(plan("Cepíllate dos veces al día."), "/w", "es", { model: "gpt-4o-mini-tts" });
+    tts.mockImplementationOnce(async (p) => ({ plan: p, voiceoverPath: "/w/voiceover.loud.mp3", voiceSeconds: 9, voiceModel: "elevenlabs:eleven_multilingual_v2" }));
+    await prepareNarration(plan("Cepíllate dos veces al día."), "/w", "es");
     expect(master.mock.calls[1][2]?.tempo).toBe(1);
     await prepareNarration(plan("Günde iki kez fırçalayın."), "/w", "tr");
     expect(master.mock.calls[2][2]?.tempo).toBe(1);
