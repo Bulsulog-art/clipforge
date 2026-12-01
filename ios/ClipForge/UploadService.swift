@@ -77,7 +77,10 @@ final class UploadService: NSObject, ObservableObject {
         var maxBytes: Int64
         var minSourceSeconds: Double
         var freeSourceSeconds: Double
-        static let bundled = Limits(maxMB: 50, maxBytes: 50 * 1024 * 1024, minSourceSeconds: 5, freeSourceSeconds: 300)
+        /// A clips job costs 1 credit per started this many seconds. Optional:
+        /// older servers and saved values do not have it.
+        var sourceSecondsPerCredit: Double? = nil
+        static let bundled = Limits(maxMB: 50, maxBytes: 50 * 1024 * 1024, minSourceSeconds: 5, freeSourceSeconds: 300, sourceSecondsPerCredit: 900)
     }
 
     @Published private(set) var limits: Limits = {

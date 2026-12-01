@@ -7,6 +7,7 @@ import { Loader2, Paperclip, Sparkles, Wand2, X } from "lucide-react";
 import { toast } from "sonner";
 import { ThemePreview } from "./theme-preview";
 import { ASPECTS, THEMES, backgroundCss, type AspectId, type ThemeId } from "./themes";
+import { NARRATION_EXTRA_CREDITS, generateCredits } from "@/lib/credit-pricing";
 
 /**
  * The prompt→video screen.
@@ -40,10 +41,13 @@ export function CreateForm({ credits, tier }: { credits: number; tier: string })
   const [clips, setClips] = useState<Attachment[]>([]);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [narration, setNarration] = useState(false);
 
   const theme = THEMES.find((t) => t.id === themeId) ?? THEMES[0];
   const tooShort = prompt.trim().length < MIN_PROMPT;
+  const cost = generateCredits(narration);
   const broke = credits < 1;
+  const short = credits < cost;
 
   async function addFiles(files: FileList | null) {
     if (!files?.length) return;
@@ -81,6 +85,7 @@ export function CreateForm({ credits, tier }: { credits: number; tier: string })
         assetPaths: clips.map((c) => c.path),
         aspect,
         theme: themeId,
+        narration,
       }),
     });
 
@@ -228,9 +233,24 @@ export function CreateForm({ credits, tier }: { credits: number; tier: string })
           </div>
         </Field>
 
+        <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5">
+          <input
+            type="checkbox"
+            checked={narration}
+            onChange={(e) => setNarration(e.target.checked)}
+            className="mt-1 h-4 w-4 accent-brand"
+          />
+          <span className="text-sm">
+            <span className="font-medium text-foreground">Add a spoken voiceover (+{NARRATION_EXTRA_CREDITS} credits)</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              Up to about 25 seconds of narration. If the voice can&apos;t be made, the {NARRATION_EXTRA_CREDITS} credits come back.
+            </span>
+          </span>
+        </label>
+
         <button
           onClick={submit}
-          disabled={submitting || uploading || tooShort || broke}
+          disabled={submitting || uploading || tooShort || short}
           className="mt-8 flex w-full items-center justify-center gap-2 rounded-full bg-brand py-4 text-base font-semibold text-white outline-none transition hover:bg-brand-glow focus-visible:ring-2 focus-visible:ring-brand/40 disabled:opacity-50"
         >
           {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
@@ -246,9 +266,17 @@ export function CreateForm({ credits, tier }: { credits: number; tier: string })
               </Link>{" "}
               to keep making videos.
             </>
+          ) : short ? (
+            <>
+              This video needs {cost} credits and you have {credits}. Turn the voiceover off, or{" "}
+              <Link href="/pricing" className="font-medium text-brand hover:underline">
+                {tier === "free" ? "start a plan" : "top up"}
+              </Link>
+              .
+            </>
           ) : (
             <>
-              1 credit · about a minute · {credits} credit{credits === 1 ? "" : "s"} left
+              {cost} credit{cost === 1 ? "" : "s"} · about a minute · {credits} credit{credits === 1 ? "" : "s"} left
             </>
           )}
         </p>

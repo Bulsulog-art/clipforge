@@ -4,6 +4,7 @@ import os from "node:os";
 import { supabase } from "./supabase.js";
 import { logger } from "./logger.js";
 import { runTranslation } from "./steps/translate.js";
+import { TRANSLATION_CREDITS } from "./credit-pricing.js";
 
 // Face swap was removed: it was the only paid third-party dependency (FAL) in
 // the pipeline, nobody had ever used it, and it was the cause of two App Review
@@ -15,9 +16,16 @@ export type DerivativePayload = {
   kind: "translation";
 };
 
-const CREDIT_COST: Record<string, number> = {
-  translation: 2,
-};
+/**
+ * Captions translation only. The "voice clone" option (5 credits, "mouth-
+ * synced new audio") was charged but never built: runTranslation ignores it
+ * and returns the same captioned clip. Every translation is now
+ * TRANSLATION_CREDITS, whatever an older app sent, and the web route refuses
+ * the option outright (docs/CLIPFORGE_ECONOMICS.md).
+ */
+export function derivativeCost(_kind: DerivativePayload["kind"]): number {
+  return TRANSLATION_CREDITS;
+}
 
 export async function runDerivative(p: DerivativePayload) {
   const work = await fs.mkdtemp(path.join(os.tmpdir(), `cfd-${p.derivativeId}-`));
@@ -25,16 +33,7 @@ export async function runDerivative(p: DerivativePayload) {
 
   await supabase.from("clip_derivatives").update({ status: "processing", progress: 5 }).eq("id", p.derivativeId);
 
-  // Determine the true cost: a voice-clone translation costs 5 credits, not the
-  // base 2. The web pre-flight already checks 5; the worker previously hardcoded
-  // 2 here, undercharging the premium path and writing a wrong ledger.
-  const { data: costRow } = await supabase
-    .from("clip_derivatives")
-    .select("voice_clone")
-    .eq("id", p.derivativeId)
-    .single();
-  const cost =
-    p.kind === "translation" && costRow?.voice_clone ? 5 : CREDIT_COST[p.kind] ?? 2;
+  const cost = derivativeCost(p.kind);
 
   // Reserve credits
   try {
@@ -91,7 +90,8 @@ export async function runDerivative(p: DerivativePayload) {
       clipEndSec: Number(clip.end_seconds),
       niche: job?.niche ?? "default",
       targetLanguage: derivative.target_language ?? "en",
-      voiceClone: derivative.voice_clone ?? false,
+      // Never built (see derivativeCost); always the captions translation.
+      voiceClone: false,
       workDir: work,
     });
     const outPath = result.storagePath;

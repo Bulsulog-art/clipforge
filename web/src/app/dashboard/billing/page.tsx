@@ -29,7 +29,7 @@ const PLUS_FEATURES = [
   "Tell it what to clip · prompt-driven",
   "5 caption styles + niche-tuned looks",
   "Speaker-tracked vertical framing",
-  "Translate a clip into 15+ languages",
+  "Translate a clip's captions into 14 languages",
   "Credits refill every billing cycle",
 ];
 

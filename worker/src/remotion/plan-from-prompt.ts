@@ -84,6 +84,11 @@ export type PlanRequest = {
   theme?: ScenePlan["theme"];
   /** Model to plan with; defaults to PLAN_MODEL. DentVideo passes its writer model. */
   model?: string;
+  /**
+   * ClipForge: whether the person chose (and pays for) narration, and its
+   * length cap in characters. Absent (DentVideo): the model decides, as before.
+   */
+  narration?: { on: boolean; maxChars: number };
 };
 
 export type PlanResult = {
@@ -113,6 +118,13 @@ function userMessage(req: PlanRequest): string {
     );
   }
 
+  if (req.narration) {
+    parts.push(
+      req.narration.on
+        ? `Include a voiceover. Its text must be at most ${req.narration.maxChars} characters in total: short, spoken sentences.`
+        : `Do not include a voiceover. The video carries itself on type and music.`,
+    );
+  }
   if (req.aspect) parts.push(`aspect must be "${req.aspect}".`);
   if (req.theme) parts.push(`theme must be "${req.theme}".`);
   return parts.join("\n\n");

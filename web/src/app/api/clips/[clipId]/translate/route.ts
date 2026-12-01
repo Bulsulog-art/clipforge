@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { derivativeQueue } from "@/lib/queue";
+import { TRANSLATION_CREDITS } from "@/lib/credit-pricing";
 
 const Body = z.object({
   targetLanguage: z.enum([
@@ -24,22 +25,20 @@ export async function POST(
   try { body = Body.parse(await req.json()); }
   catch { return NextResponse.json({ error: "Invalid body" }, { status: 400 }); }
 
-  const svc = createServiceClient();
-
-  // Voice clone is a paid (Plus) feature. The legacy gate required 'pro'/'agency'
-  // tiers that were REMOVED in the 2026-05 pricing refresh — our only paid tier
-  // in the IAP catalog is now 'starter' (= Plus), so no paying user could ever
-  // pass the old check and voice-clone translation was dead for everyone. Gate
-  // against 'free' only, matching voice-clones/route.ts and branding/upload/route.ts.
+  // "Clone my voice" (5 credits, "mouth-synced new audio") was sold but never
+  // built: the worker ignored it and returned the same captioned clip. Older
+  // app builds still offer the toggle, so say so instead of charging for it.
   if (body.voiceClone) {
-    const { data: p } = await svc.from("profiles").select("tier").eq("id", user.id).single();
-    if (!p || p.tier === "free") {
-      return NextResponse.json(
-        { error: "Voice clone is a Plus feature. Subscribe to translate in your own voice." },
-        { status: 402 },
-      );
-    }
+    return NextResponse.json(
+      {
+        error: `Translating in your own voice is not available. Turn off "Clone my voice" to translate the captions for ${TRANSLATION_CREDITS} credits.`,
+        code: "voice_clone_unavailable",
+      },
+      { status: 409 },
+    );
   }
+
+  const svc = createServiceClient();
 
   const { data: clip, error } = await svc
     .from("clips")
@@ -51,8 +50,8 @@ export async function POST(
     return NextResponse.json({ error: "Clip not ready" }, { status: 404 });
   }
 
-  // Pre-flight credit check (2 credits, voice clone = 5)
-  const cost = body.voiceClone ? 5 : 2;
+  // Pre-flight credit check; the worker's deduction is the one that counts.
+  const cost = TRANSLATION_CREDITS;
   const { data: profile } = await svc
     .from("profiles")
     .select("credits_balance")
@@ -72,7 +71,7 @@ export async function POST(
       user_id: user.id,
       kind: "translation",
       target_language: body.targetLanguage,
-      voice_clone: body.voiceClone,
+      voice_clone: false,
       status: "queued",
     })
     .select("id")
