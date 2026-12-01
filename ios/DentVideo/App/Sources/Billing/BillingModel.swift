@@ -117,7 +117,7 @@ final class BillingModel {
     // MARK: Buying
 
     func purchase(_ offer: StoreOffer) async {
-        guard phase == .idle || phase == .pending, info?.canPurchase == true else { return }
+        guard phase == .idle || phase == .pending, let info, info.canPurchase, info.mayOfferPurchase else { return }
         message = nil
         phase = .purchasing(offer.productId)
         do {

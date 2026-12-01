@@ -140,6 +140,18 @@ public struct BillingInfo: Codable, Sendable, Equatable {
 
     /// The plan is live (the server's word, from the webhook): the app opens the week.
     public var isLive: Bool { plan?.state == "active" }
+
+    /// The app may offer a purchase: the server says so AND nothing in the same answer contradicts it.
+    /// A belt to the server's braces (docs/DENTVIDEO_IAP_PLAN.md §4): a clinic whose plan is live,
+    /// managed on the web, paid on the web (Dodo) and not over, or in any status other than "never
+    /// paid" / "ended" is never shown a paywall, even if a server bug sent `showPaywall: true`.
+    /// A status this build does not know is treated as "do not sell".
+    public var mayOfferPurchase: Bool {
+        guard showPaywall, !isLive, manage != .web else { return false }
+        guard status == .none || status == .ended else { return false }
+        if plan?.source == "dodo", let state = plan?.state, state != "cancelled", state != "trial" { return false }
+        return true
+    }
 }
 
 // MARK: - What the app shows
@@ -161,7 +173,7 @@ public enum PurchaseStep: Equatable, Sendable {
     /// Pure: from GET billing and whether the purchase layer is configured.
     public static func of(_ b: BillingInfo, storeAvailable: Bool) -> PurchaseStep {
         if b.clinicId == nil || b.blockers.contains(.clinic) { return .clinic }
-        guard b.showPaywall else { return .noPaywall }
+        guard b.mayOfferPurchase else { return .noPaywall }
         if b.blockers.contains(.emailUnverified) { return .verifyEmail }
         guard storeAvailable else { return .notAvailable }
         return .paywall
