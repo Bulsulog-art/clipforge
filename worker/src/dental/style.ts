@@ -378,7 +378,9 @@ export function namesClinic(text: string, clinicName: string): boolean {
   // Its first two words together ("elm tree", "bogazici implant"), or a long
   // proper name in it ("viktualienmarkt") — never a dental word on its own,
   // which every script says ("implant", "dental").
-  const generic = /^(dental|dentist\w*|clinic\w*|klinik\w*|praxis|zahnpraxis|zahnarzt\w*|agiz|dis|sagligi|family|care|studio|center|centre|merkezi|implant\w*|smile\w*)$/u;
+  // The other languages' dental words too (KM-60): "Cabinet Dentaire Exemple"
+  // flagged every French closing line with "dentaire" in it, three drafts running.
+  const generic = /^(dental|dentist\w*|clinic\w*|klinik\w*|praxis|zahnpraxis|zahnarzt\w*|zahnmedizin\w*|agiz|dis|sagligi|family|care|studio|center|centre|merkezi|implant\w*|smile\w*|dentaire\w*|dentari\w*|dentale|dentali|odontolog\w*|stomatolog\w*|gabinet\w*|cabinet|clinique\w*|clinica\w*)$/u;
   const phrase = words.length >= 2 ? `${words[0]} ${words[1]}` : "";
   const proper = words.filter((x) => x.length >= 8 && !generic.test(x));
   return (!!phrase && t.includes(` ${phrase} `)) || proper.some((x) => t.includes(` ${x}`));

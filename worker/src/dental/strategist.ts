@@ -3,7 +3,7 @@ import { z } from "zod";
 import { agentJson, REVIEW_EFFORT, REVIEW_MODEL } from "./llm.js";
 import { PILLARS, addressRule, type ClinicProfile } from "./profile.js";
 import { scanHardRules } from "./compliance.js";
-import { hookLimit, marketRules, speechUnits, variantRule } from "./locale.js";
+import { hookLimit, isUnspaced, marketRules, speechUnits, variantRule } from "./locale.js";
 import { hookExamples } from "./examples.js";
 import { BLOCKING_HOOK, hookProblems, hookShape } from "./style.js";
 import { dropRepeats, memoryBrief, notUsDeclines, type PastTopic } from "./memory.js";
@@ -129,6 +129,7 @@ Rules:
   * a relatable moment: "That sharp pain when you drink something cold?"
   Never a generic textbook question ("What is X?", "Is X important?", "How does X work?"), never a hook that suggests dentists or clinics get things wrong (the clinic posts it), never a bare topic label, never a listicle label ("3 tips for…", "5 things about…").
   Open a loop, do not close it: the hook raises the question and the video answers it. "Implant treatment happens in 3 stages." gives the answer away; "Your implant isn't done on day one. Here's why." makes people stay.
+  The hook test, before you keep a hook: (1) could a viewer repeat the takeaway after hearing only the hook? Then it gives the answer away ("Whitening won't lighten fillings.", "What keeps the tooth waiting after an implant is your bone."). (2) Does it name a concrete thing — a sensation, a sound, an object, a moment of the day, a belief patients really hold? A vague teaser that names nothing ("Baby teeth do an important job.", "It makes a difference.") fails. (3) Would someone who is NOT yet in treatment stop? A plain FAQ question ("Does whitening wear down teeth?") is only fine; tie it to the moment it comes up.
   Medicine is rarely absolute, and a reviewer will reject absolutes, so a myth hook challenges with "${notQuite(profile.language)}" (or "usually not", in the clinic's language), never a flat "No!" and never another language's words.
   Native hooks in this clinic's language, for sound and shape: ${hookExamples(profile.language).map((h) => `"${h}"`).join(" ")}
 The examples above show shapes only — do not reuse their subjects or wording.
@@ -284,11 +285,20 @@ A strong hook:
 - ${addressRule(profile)}
 - uses the shapes of these native hooks (never their subjects or words): ${hookExamples(profile.language).map((h) => `"${h}"`).join(" ")}
 Never: anything suggesting dentists or clinics get things wrong ("What do dentists often skip?") — the clinic itself posts this; a textbook question ("What is X?"), a "Did you know?" opener in any language ("Lo sapeva?", "Wussten Sie?", "¿Sabías que?", "Biliyor muydunuz?"), a topic label or "Topic: description" line ("Your implant: a multi-step process"), a listicle ("3 tips…"), absolutes ("never", "always", "No!"), promises, prices, "best", fear.
-Score every candidate 1-5 as that scrolling patient would, strictly: 3 is "fine, forgettable".
+Write at least two of the four as a concrete moment the patient lives through (a sensation, a sound, an object, a time of day: "That pink foam in the sink after brushing…").
+Score every candidate 1-5 as that scrolling patient would, strictly:
+5 = a concrete moment or a belief the viewer really holds, names the subject, withholds the answer, sayable in one breath — rare;
+4 = specific and relatable, but the twist is familiar;
+3 = clear but generic: a plain FAQ question ("Does whitening wear down teeth?"), or it only speaks to people already in treatment;
+2 = a flat statement of fact, or a vague teaser that names nothing ("…does an important job", "…makes a difference");
+1 = it states the takeaway (the viewer learns the answer from the hook alone), a label, or a textbook question.
+Compare each candidate with the topic's takeaway before scoring: a hook that already says the takeaway scores 1.
 Vary the shapes across the week: at most half of the chosen hooks may be questions; the rest a mistake ("You're brushing too hard. Here's the sign."), a moment ("That twinge when you sip something cold…"), or a surprising fact.
 Return JSON: { "hooks": [ { "index", "candidates": [ { "hook", "score" } ×4 ] } ] } — one entry per topic, same index.`,
       user:
-        topics.map((t, i) => `${i}. Topic: ${t.title} — patient question: "${t.question}" — current hook: "${t.hook}"`).join("\n") +
+        topics
+          .map((t, i) => `${i}. Topic: ${t.title} — patient question: "${t.question}"${t.takeaway ? ` — takeaway (the hook must NOT give this away): "${t.takeaway}"` : ""} — current hook: "${t.hook}"`)
+          .join("\n") +
         (recentHooks.length ? `\nThe clinic's recent hooks — do not reuse their opening words: ${recentHooks.slice(-10).map((h) => `"${h}"`).join(" ")}` : ""),
       schema: sharpenSchema,
     });
@@ -299,7 +309,7 @@ Return JSON: { "hooks": [ { "index", "candidates": [ { "hook", "score" } ×4 ] }
         h.index,
         h.candidates
           .map((c) => ({ hook: c.hook.trim(), score: c.score }))
-          .filter((c) => usableHook(c.hook, profile.language))
+          .filter((c) => usableHook(c.hook, profile.language) && !givesAwayTakeaway(c.hook, topics[h.index]?.takeaway, profile.language))
           .sort((a, b) => b.score - a.score),
       ]),
     );
@@ -307,6 +317,34 @@ Return JSON: { "hooks": [ { "index", "candidates": [ { "hook", "score" } ×4 ] }
   } catch {
     return topics;
   }
+}
+
+/**
+ * A hook that already says the takeaway (KM-59). Seen in the 2026-12-01
+ * eval, judged 2/5 "states the whole takeaway up front": "Wybielanie nie
+ * rozjaśni plomb.", "İmplanttan sonra dişi bekleten şey kemiğiniz.". A
+ * statement hook whose content words (four letters or more, compared on
+ * their first five letters so inflection still matches) nearly all appear in
+ * the topic's takeaway gives the viewer the answer before the video starts.
+ * Questions and hooks of fewer than three content words are left alone, and
+ * Japanese (no spaces) is not checked. Used by the hook editor only: the
+ * strategist's own hook still stands when every candidate fails.
+ */
+export function givesAwayTakeaway(hook: string, takeaway: string | undefined, language: string): boolean {
+  if (!takeaway || isUnspaced(language) || /[?？؟]/.test(hook)) return false;
+  const words = (s: string) => {
+    let lower: string;
+    try {
+      lower = s.toLocaleLowerCase(language);
+    } catch {
+      lower = s.toLowerCase();
+    }
+    return (lower.match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => [...w].length >= 4).map((w) => [...w].slice(0, 5).join(""));
+  };
+  const said = words(hook);
+  if (said.length < 3) return false;
+  const known = new Set(words(takeaway));
+  return said.filter((w) => known.has(w)).length / said.length >= 0.75;
 }
 
 /** A hook the post-check would send back is never chosen. */

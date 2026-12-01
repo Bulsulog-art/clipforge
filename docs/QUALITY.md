@@ -280,3 +280,32 @@ All 24 published sample MP4s were watched as contact sheets (frame 0, six evenly
 - **Compressing a sample is part of the render.** The extra 96 kbps AAC pass for the site has no limiter and pushed five samples over -1 dBFS true peak (KM-57). Since the same night the compression is a script with the guard built in (`scripts/compress-dentvideo-sample.mts`, `worker/src/remotion/sample-compress.ts`): a true-peak limiter before the AAC encode, the encoded file measured, a failing file never written; a test measures every published sample.
 
 New deterministic checks from this review: KM-46 (frequent bleeding called normal), KM-47 (aligner water-only for the staining alone) and KM-53 ("strong colours" outside English) in `worker/src/dental/known-mistakes-worker.ts`, and a Japanese on-screen line limit (KM-58, `SCREEN_LINE_MAX_UNSPACED` in `week.ts`).
+
+## Round 2026-12-01: hooks that withhold the answer, narration that talks (live eval, Claude)
+
+Eval: `eval.ts --per 4 --only en,de,es,fr,tr,ja,ar,pl`, writers and reviewers claude-sonnet-5-5, judge claude-opus-5-5 (never the candidate). Baseline 32 videos; after = 4 runs, 127 videos. Outputs on the build machine: scratchpad `eval/{baseline,d-improved,d2-improved,d3-improved,d4-final}`.
+
+**Diagnosis (the judge's reasons on the 32 baseline videos):**
+- Hooks scored 2 were statements that give the takeaway away ("Wybielanie nie rozjaśni plomb.", "İmplanttan sonra dişi bekleten şey kemiğiniz.") or teasers that name nothing ("Süt dişi düşmeden önce önemli bir iş yapar."). Plain FAQ questions held at 3.
+- Voice: the middle read as a checklist ("a stacked checklist of red-flag conditions", "a row of inverted conditionals"), the dentist spoke of "your dentist" in the third person, the first sentence restated the hook, and in Polish and Arabic the polite form ("Państwo", plural) was repeated in every sentence. Polish was weakest (2.25).
+
+**Changes:** a hook test in the strategist (does it give the takeaway away, does it name a concrete thing, would someone not yet in treatment stop); a 1-5 hook rubric for the hook editor, which now also sees the takeaway, plus the deterministic `givesAwayTakeaway` filter (KM-59); narrator rules (one reason instead of parallel lists, speak as the dentist, polite form not in every sentence, first sentence puts the viewer in the moment, plain words); one warning-sign line per script, no red-flag checklists; caption ends a warning-sign video the way the video does (KM-61). Two false positives that cost videos were fixed in code (KM-60 clinic name, KM-62 language detector). No hard rule, honesty rule or market rule changed.
+
+| | Videos | Ready | First pass | Hook | Voice | $/ready video |
+|---|---|---|---|---|---|---|
+| Baseline | 32 | 100% | 81% | 3.50 | 3.22 | 0.137 |
+| After, 4 runs pooled | 127 | 94% | 69% | **3.79** | **3.34** | 0.146 |
+| After, last run (all fixes) | 32 | 97% | 75% | 3.71 | 3.35 | 0.142 |
+
+| Language | Hook before → after | Voice before → after |
+|---|---|---|
+| tr | 3.00 → 3.67 | 3.25 → 3.47 |
+| de | 3.75 → 3.88 | 3.25 → 3.31 |
+| es | 3.75 → 3.88 | 3.50 → 3.50 |
+| en | 4.00 → 3.93 | 3.75 → 3.86 |
+| fr | 3.50 → 3.69 | 3.00 → 3.46 |
+| ja | 3.25 → 3.56 | 3.75 → 3.50 |
+| ar | 3.75 → 3.87 | 3.00 → 3.00 |
+| pl | 3.00 → 3.86 | 2.25 → 2.64 |
+
+Of the 8 videos lost in the four after-runs, 2 were the false positives now fixed in code (KM-60, KM-62), 3 the caption contradiction (KM-61; the prompt rule ran only in the last run, which lost none to it), and 3 existing checks doing their job (absolute claims in a candy-cane script, a caption saying "sans douleur", a 115-character Turkish card). The deterministic rubric is unchanged (4.84 → 4.79, within run-to-run noise). Polish voice is still the weakest (2.64) and Japanese voice did not improve; both are the next round.

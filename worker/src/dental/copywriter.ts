@@ -32,7 +32,8 @@ export async function writePostCopy(
       profile.country.toUpperCase() === "TR"
         ? `End by pointing the viewer to their own dentist (hekiminiz) for what applies to them. Türkiye's rules (RG 33075) allow information only: never invite them to book, plan an appointment or examination, or contact this clinic ("randevu alın/planlayın", "muayene planlayın", "bize yazın/ulaşın").`
         : `End with a soft, calm invitation to ask at the next check-up or book one${profile.bookingUrl ? " using the booking link" : ""} — no urgency.`
-    }${variantRule(profile) ? `\n- ${variantRule(profile)}` : ""}
+    }
+- When the video names a warning sign (pain or swelling that gets worse, bleeding that keeps coming back, a cracked or loose tooth), the caption ends the way the video does: have it looked at by their own dentist soon, calmly, without waiting for the routine check-up — never "at your next check-up" for that sign, never "book as soon as possible", never this clinic's name.${variantRule(profile) ? `\n- ${variantRule(profile)}` : ""}
 - No prices, discounts, guarantees, superlatives, before/after promises, testimonials or cure claims. Hedge medical statements ("can", "usually", "ask your dentist") — once per claim, not in every sentence.
 - Every sentence in ${profile.language}, including the first: never open in another language or mix in English words the clinic's patients would not use.
 - About the practice you know ONLY its name, city and services. Never claim it has anything else (an after-hours or emergency line, opening hours, equipment, a child-friendly room, games, rewards, languages, parking, payment plans).

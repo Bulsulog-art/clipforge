@@ -246,6 +246,19 @@ cd worker
 ANTHROPIC_API_KEY=… NODE_USE_ENV_PROXY=1 npx tsx src/dental/eval.ts --per 4 --only tr,de,en --max-usd 3 --out eval-<name>
 ```
 
+### Model comparison (2026-12-01): 8 languages, `--per 4`, judge claude-opus-5-5
+
+Same eval slice (en, de, es, fr, tr, ja, ar, pl; 32 videos per run), baseline prompts, only the writers' model changed (`DENTVID_AGENT_MODEL`); reviewers stay claude-sonnet-5-5 at high effort. $/ready video is metered with cache reads at the full input price (a ceiling). Per clinic per month = 5 videos a week, 21.7 a month.
+
+| Config | Ready | First pass | Hook | Voice | $/ready video | Per clinic / month |
+|---|---|---|---|---|---|---|
+| (a) writers sonnet-5-5 medium, reviewers sonnet-5-5 high (**current**) | 100% | 81% | 3.50 | 3.22 | 0.137 | $2.97 |
+| (b) writers opus-5-5 | 100% | 88% | 3.53 | 3.28 | 0.229 | $4.96 (+$1.99) |
+| (c) writers haiku-5-5, reviewers sonnet | 97% | 69% | 3.58 | 3.06 | 0.090 | $1.95 (−$1.02) |
+| (d) current config + the 2026-12-01 prompts (4 runs, 127 videos) | 94% (last run 97%) | 69% (75%) | **3.79** | **3.34** | 0.146 | $3.16 (+$0.19) |
+
+**Decision: keep sonnet-5-5 writers and reviewers, with the new prompts.** Opus writers cost about $2 more per clinic per month and moved hook and voice by 0.03-0.06, inside run-to-run noise (only first pass rose). Haiku writers save about $1 per clinic per month but lose voice (3.06) and first pass, and lost a video. The prompt round bought more (+0.29 hook, +0.12 voice) than either model step, for about $0.19 per clinic per month. Total eval spend for this round: about $34 of the owner-approved $40.
+
 ## Model choice (2026-11-08, OpenAI)
 
 **Question from the owner:** are the agents and the voice on the best models?
