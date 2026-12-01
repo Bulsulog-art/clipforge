@@ -27,11 +27,19 @@ export const DEFAULT_ELEVEN_MODEL = "eleven_multilingual_v2";
 export const ELEVEN_OUTPUT_FORMAT = "mp3_44100_128";
 export const ELEVEN_TIMEOUT_MS = 60_000;
 
-/** Calm, natural read; style 0 keeps it from sounding performed. */
-export const ELEVEN_VOICE_SETTINGS = { stability: 0.5, similarity_boost: 0.75, style: 0, use_speaker_boost: true } as const;
+/**
+ * Calm explainer narration. Stability 0.6 (up from the 0.5 default) keeps the
+ * five videos of a week sounding like the same, unhurried person and avoids
+ * the occasional over-acted line; similarity 0.8 stays close to the
+ * recorded speaker's timbre; style 0 keeps it from sounding performed (style
+ * also adds latency and instability); speaker boost is supported by
+ * eleven_multilingual_v2. Speed is left at the voice's own pace: the cuts are
+ * placed by silence detection afterwards.
+ */
+export const ELEVEN_VOICE_SETTINGS = { stability: 0.6, similarity_boost: 0.8, style: 0, use_speaker_boost: true } as const;
 
 /**
- * The voices the owner listened to and approved (ElevenLabs library, Nov 2026).
+ * English: the voices the owner listened to and approved (Nov 2026).
  *   Sarah Explains  Nhs7eitvQWFTQBsf0yiT  female, clear explainer, US English
  *   Max             Gfpl8Yo74Is0W6cPUWWT  male, friendly eLearning, US English
  * Alternative heard but not chosen as the default:
@@ -41,32 +49,39 @@ const SARAH = "Nhs7eitvQWFTQBsf0yiT";
 const MAX = "Gfpl8Yo74Is0W6cPUWWT";
 
 /**
- * Voice per profile language × narrator. eleven_multilingual_v2 speaks every
- * language with the same voice, so Sarah and Max are the fallback everywhere;
- * a native voice per language will sound more local. Override any entry
- * without a deploy: DENTVID_ELEVEN_VOICE_<LANG>_<F|M>, e.g.
- * DENTVID_ELEVEN_VOICE_DE_F=<voice id>.
+ * Voice per profile language × narrator: a native speaker of each of
+ * DentVideo's eight languages (docs/TTS.md "Voice map" has why each was
+ * chosen and the sample takes). All are ElevenLabs Voice Library voices
+ * picked on 2026-12-01 for calm, warm, educational delivery in the market's
+ * standard accent; each sample was generated with eleven_multilingual_v2 from
+ * a real DentVideo script line and transcribed back word for word.
+ *
+ * Italian and Portuguese are profile languages but not site languages; they
+ * keep Sarah and Max until a native voice is picked.
+ *
+ * Override any entry without a deploy: DENTVID_ELEVEN_VOICE_<LANG>_<F|M>,
+ * e.g. DENTVID_ELEVEN_VOICE_DE_F=<voice id>.
  */
 export const ELEVEN_VOICES: Record<string, Record<NarratorGender, string>> = {
   en: { female: SARAH, male: MAX },
-  // TODO: pick a native Turkish voice (listen in the ElevenLabs library first).
-  tr: { female: SARAH, male: MAX },
-  // TODO: pick a native German voice.
-  de: { female: SARAH, male: MAX },
-  // TODO: pick a native Castilian Spanish voice.
-  es: { female: SARAH, male: MAX },
-  // TODO: pick a native French voice.
-  fr: { female: SARAH, male: MAX },
-  // TODO: pick a native Italian voice (eval panel language).
+  // Burcu (Istanbul, educational narrator) / Cavit (calm, composed presenter).
+  tr: { female: "ZgndNiUCwSn9oAFrs6rJ", male: "Q2IX97JeHBY3vNGzgM5s" },
+  // Carla Blum (standard German, explainer/e-learning) / Helmut (warm, trustworthy narrator).
+  de: { female: "rKiu7lQ4c5P3az3745s3", male: "TUKJhQmz3RPYBNAgC5A1" },
+  // Lydia (Castilian, educational) / Emilio (Spain, warm e-learning narrator).
+  es: { female: "SDVJaMLoJa7wc3s2sn7d", male: "ZCh4e9eZSUf41K4cmCEL" },
+  // Koraly (Parisian, e-learning instructor) / Adam (training and education).
+  fr: { female: "QbsdzCokdlo98elkq4Pc", male: "TGAegA0zNRi8I6nUdq3i" },
+  // TODO: pick a native Italian voice (profile language, not a site language).
   it: { female: SARAH, male: MAX },
-  // TODO: pick a native European Portuguese voice (eval panel language).
+  // TODO: pick a native European Portuguese voice (profile language, not a site language).
   pt: { female: SARAH, male: MAX },
-  // TODO: pick a native Japanese voice.
-  ja: { female: SARAH, male: MAX },
-  // TODO: pick a native Modern Standard Arabic voice.
-  ar: { female: SARAH, male: MAX },
-  // TODO: pick a native Polish voice.
-  pl: { female: SARAH, male: MAX },
+  // Sakura (standard Japanese, calm narration) / Nao (standard Japanese, calm e-learning).
+  ja: { female: "EGPLqH9Wz2tNLu58EJVR", male: "tBfOvWrqvlfBiyUGpSAS" },
+  // Razan (Modern Standard Arabic, educational) / Yousef (MSA, calm and reassuring).
+  ar: { female: "EUojVLG1QfxaqqH4ce6s", male: "ZCXYdzd5Evtsll2EdoCi" },
+  // Arleta (standard Polish, calm instructor) / Ryszard (standard Polish, e-learning).
+  pl: { female: "F9eb9uZYeJuHuO7Uvs1R", male: "4JO8nSrlCNlFYx6PlAhC" },
 };
 
 const VOICE_ID = /^[A-Za-z0-9]{8,64}$/;

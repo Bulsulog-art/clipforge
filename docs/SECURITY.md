@@ -718,3 +718,43 @@ Checked and found safe (do not redo):
 - **Not done**: no production requests this round (the read-only header check on `mobile/v1` was not run); the previous rounds' production checks stand.
 
 Owner actions (round night 3): none for the fixes (deploy the web app as usual; the worker did not change). Worth a look once: whether Coolify's Traefik entry points set `forwardedHeaders.insecure` or `trustedIPs` (S2 is closed either way, but the answer says whether any other service on the box trusts client headers).
+
+### Round 2026-12-01 (night: changes since 2026-11-28, mobile API, Apple/RevenueCat, billing, signed links, admin, SongGift)
+
+Branch `claude/security-round-dec01`. No migration, no env change, no DentVideo code change: no new
+DentVideo or ClipForge finding this round. One test added. SongGift (separate repo) had three findings,
+written up in its own `SECURITY.md` (PR Bulsulog-art/songgift#2): a Dodo `payment.succeeded` with no
+`product_cart` unlocked a song (SG1, Medium), the free re-generation of an unpaid order skipped the
+preview spend limits (SG2, Medium), and `clientIp` preferred a client-settable `X-Real-IP` (SG3, Low,
+same as S2 here).
+
+Checked and found safe (do not redo):
+
+- **ClipForge Dodo ledger** (#264, `lib/dodo-ledger.ts`): credits of a renewal go to the ledger's owner,
+  never to the account a later event names; a deactivation reads the ledger, then credit grants for
+  pre-ledger subscriptions (subscription id from the signed event, not metadata); on_hold → cancelled
+  does not downgrade twice; ledger and lookup errors answer 500 (retry), not a silent downgrade.
+- **Cross-app Dodo events**: SongGift shares the webhook stream of the Dodo business. A SongGift payment
+  reaching `/api/dodo/webhook` is not a DentVideo event (product), and the ClipForge branch credits a
+  `payment.succeeded` only for top-up products on an allow-list in the cart (a song product grants 0,
+  a subscription payment is skipped): a buyer with the same email as a ClipForge user gets nothing.
+- **Mobile session**: sign-in body lower-cases the address before the per-email limits (case variants
+  share a bucket); refresh rotates and refuses other apps' logins; devices are upserted under the
+  session's user only, delete is owner-scoped. Owning another user's APNs token would move it, but
+  tokens are never exposed by the API (accepted).
+- **Admin**: `ad-conversions` export is admin-by-user-id → same origin → per-session CSRF → POST only;
+  click ids are `^[A-Za-z0-9._-]{6,200}$` at capture, so no spreadsheet formula (`=`, `+`, `@`, `(`)
+  reaches the CSV. Admin signed URLs: 15 min (cap 30), path allow-list without `%`/`..`.
+- **Post link** (`post-link.ts`): approve token HMAC per clinic + week, item must be in that clinic and
+  week and ready; GET changes nothing; share count once per video.
+- **ReDoS, worker-only known mistakes** (#244): 8 000 adversarial characters in every field, seven
+  languages, worst about 15 ms. Test `worker/src/dental/known-mistakes-worker-redos.test.ts`.
+- **Client bundles**: no non-`NEXT_PUBLIC_` env read in any `"use client"` file; the public ones are the
+  app/Liman URLs, anon keys and the Turnstile site key.
+- **Production** (read-only, 2026-12-01): `mobile/v1/me` without a bearer → 401 `no-store` with CSP,
+  HSTS preload, `X-Frame-Options: DENY`, nosniff; a cross-origin preflight to `mobile/v1/session` → 204
+  with no `Access-Control-Allow-*`; unsigned and badly signed Dodo webhooks → 401; unsigned RevenueCat
+  webhook → 401; `/api/health` → `{ok, ts}` only.
+
+Owner actions: none for DentVideo. SongGift: review and merge PR #2 (merging deploys), then confirm in
+Dodo whether SongGift's product sits in the same business as the other products (SG1 matters most then).

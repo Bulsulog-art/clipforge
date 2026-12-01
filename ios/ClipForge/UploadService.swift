@@ -133,7 +133,14 @@ final class UploadService: NSObject, ObservableObject {
     }
 
     private func handleResponseBody(_ data: Data) {
-        struct Resp: Decodable { let jobId: String? }
+        struct Resp: Decodable { let jobId: String?; let error: String? }
+        // The server explains every refusal in `error` (too big, no credits,
+        // incomplete upload). Show that instead of "Server returned 413".
+        if let r = try? JSONDecoder().decode(Resp.self, from: data), let message = r.error, !message.isEmpty {
+            lastError = message
+            AnalyticsService.shared.track("upload_failed", props: ["reason": message])
+            return
+        }
         if let r = try? JSONDecoder().decode(Resp.self, from: data), let id = r.jobId {
             lastJobId = id
             // Activation milestone: the upload landed and a job exists. This is
@@ -183,7 +190,10 @@ extension UploadService: URLSessionTaskDelegate, URLSessionDataDelegate {
                 self.lastError = error.localizedDescription
                 Telemetry.capture(error, context: ["op": "upload_video"])
             } else if let http = task.response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-                self.lastError = "Server returned \(http.statusCode)"
+                // Keep the server's own message if the body already set one.
+                if self.lastError == nil {
+                    self.lastError = UploadService.message(forStatus: http.statusCode)
+                }
             }
         }
     }
@@ -193,6 +203,19 @@ extension UploadService: URLSessionTaskDelegate, URLSessionDataDelegate {
             let cb = self.backgroundCompletionHandler
             self.backgroundCompletionHandler = nil
             cb?()
+        }
+    }
+}
+
+extension UploadService {
+    /// Fallback wording when a refusal carries no JSON (a proxy page, say).
+    nonisolated static func message(forStatus status: Int) -> String {
+        switch status {
+        case 401: return "Your session ended. Sign in again and retry."
+        case 402: return "You have no credits left. Get more credits to start a render."
+        case 413: return "That video is over 50 MB. Trim it or export it at a lower resolution, then try again."
+        case 429: return "Too many tries in a row. Wait a minute and try again."
+        default:  return "The upload did not go through (error \(status)). Please try again in a minute."
         }
     }
 }

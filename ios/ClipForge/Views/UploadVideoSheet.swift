@@ -27,7 +27,13 @@ struct UploadVideoSheet: View {
 
     /// Free tier source cap (worker also enforces this, but we surface it early)
     private var maxSeconds: Double { credits.hasPlus ? 5400 : 300 }
-    private var maxMB: Double { credits.hasPlus ? 4096 : 500 }
+    /// The server's storage refuses files over 50 MB on every plan
+    /// (web/src/lib/upload-guard.ts). Saying "500 MB" or "4 GB" here let people
+    /// wait for an upload that could never land.
+    private let maxMB: Double = 50
+    /// The worker cuts clips of 25 s or more; a shorter source can never
+    /// produce one (worker/src/source-limits.ts).
+    private let minSeconds: Double = 30
 
     var body: some View {
         NavigationStack {
@@ -59,8 +65,8 @@ struct UploadVideoSheet: View {
                     Text("Video")
                 } footer: {
                     Text(credits.hasPlus
-                         ? "Plus: up to 90 min / 4 GB per upload."
-                         : "Free: up to 5 min / 500 MB. Upgrade to Plus for hour-long sources.")
+                         ? "30 seconds to 90 minutes, up to 50 MB per file."
+                         : "30 seconds to 5 minutes, up to 50 MB per file.")
                         .font(.caption2)
                 }
 
@@ -157,7 +163,29 @@ struct UploadVideoSheet: View {
                 }
             }
             .font(.caption2)
+            if let problem = stagedProblem {
+                Text(problem)
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+            }
         }
+    }
+
+    /// Why the staged file cannot be sent, in words, or nil when it can.
+    /// The button used to go grey with only an orange number as the hint.
+    private var stagedProblem: String? {
+        if let s = stagedDurationSec, s < minSeconds {
+            return "This video is under 30 seconds. Pick a longer one: clips are 25 seconds or more."
+        }
+        if let s = stagedDurationSec, s > maxSeconds {
+            return credits.hasPlus
+                ? "This video is over 90 minutes. Trim it and try again."
+                : "Free accounts can use videos up to 5 minutes. Trim it, or upgrade to Plus for longer ones."
+        }
+        if let mb = stagedSizeMB, mb > maxMB {
+            return "This file is over 50 MB. Trim it, or export it at a lower resolution, and try again."
+        }
+        return nil
     }
 
     private var submitLabel: String {
@@ -183,7 +211,7 @@ struct UploadVideoSheet: View {
         guard let m = stagedSizeMB else { return false }
         return sizeOK(m)
     }
-    private func durationOK(_ s: Double) -> Bool { s <= maxSeconds }
+    private func durationOK(_ s: Double) -> Bool { s >= minSeconds && s <= maxSeconds }
     private func sizeOK(_ mb: Double) -> Bool { mb <= maxMB }
     private func formatDuration(_ s: Double) -> String {
         let m = Int(s) / 60, sec = Int(s) % 60
@@ -223,7 +251,11 @@ struct UploadVideoSheet: View {
         do {
             try await uploader.upload(fileURL: url, niche: niche, thumbnailStyle: thumbnailStyle)
             DailyPickService.rememberNiche(niche)
-            AnalyticsService.shared.track("job_created", props: [
+            // The upload has only been handed to iOS here. "job_created" is
+            // sent by UploadService once the server returns a job id; sending
+            // it here too counted 17 people as activated whose upload never
+            // became a job (docs/CLIPFORGE_MONETIZATION.md).
+            AnalyticsService.shared.track("upload_started", props: [
                 "kind": "upload",
                 "niche": niche,
                 "thumbnailStyle": thumbnailStyle,
