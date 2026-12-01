@@ -124,9 +124,17 @@ final class RequestJourneyTests: DVTestCase {
         type(note, "Shorter, please, and a calmer pace.")
         let submit = el("change.submit")
         scrollTo(submit)
+        // The notice is posted when the note is sent and lives 4 s, while the sheet is still
+        // closing (slow on the iPad simulator). Watch for it from the tap, not after the sheet has
+        // gone, or it can come and go unseen. Same check as before: the notice, with this text.
+        let sentText = Strings.format("change.sentNotice", "en", 2, 3)
+        let sentNotice = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ AND label == %@", "notice", sentText)).firstMatch
+        let shown = expectation(for: NSPredicate(format: "exists == true"), evaluatedWith: sentNotice)
         submit.tap()
+        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 10), .completed,
+                       "not shown: sent notice \"\(sentText)\" (seen: \(el("notice").exists ? el("notice").label : "none"))")
         waitGone(note)
-        XCTAssertEqual(wait(el("notice"), 6, "sent notice").label, Strings.format("change.sentNotice", "en", 2, 3))
         XCTAssertTrue(wait(el("change.state"), 6).label.contains(Strings.value("change.status.queued")))
         XCTAssertFalse(el("video.change").exists, "one change at a time per video")
         XCTAssertTrue(el("video.decline").exists, "Decline stays")
