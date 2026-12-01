@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LOCALES, type Locale } from "@/content/dentvideo";
+import { LIBRARY_WEEKS_TEXT } from "@/content/dentvideo-library-weeks";
 import { APP_TEXT, countText, fmt } from "@/content/dentvideo-app";
 import { Library, NextStep, type LibraryItem } from "./library";
 import { CHANGE_INSTEAD_REASONS, DeclineForm, PostPanel, ReviewPanel, ReviewPlayer, askedHere, canAskChange, nextToDecide, postText, refreshOnClose } from "./review-player";
@@ -46,7 +47,9 @@ describe("the week's review", () => {
     const t = APP_TEXT[l].library;
     const h = html(<Library locale={l} items={[item(), item(), item({ status: "flagged", reasons: ["wording"] }), item({ approval: "approved" })]} canStartWeek={false} currentWeek={WEEK} />);
     expect(h).toContain(t.review.start);
-    expect(h).toContain(countText(APP_TEXT[l].library.approveAll, 2, l));
+    // One of the three waiting needs a look and is left out of the bulk approval: the button says which two it approves.
+    expect(h).toContain(countText(LIBRARY_WEEKS_TEXT[l].approveReady, 2, l));
+    expect(h).not.toContain(countText(APP_TEXT[l].library.approveAll, 2, l));
     expect(h).toContain(t.review.openPost);
     expect(h).toContain(t.whatToCheck);
     // The player is closed until a video is opened: no video element for it yet.
@@ -238,7 +241,8 @@ describe("a calm home: one status, one action", () => {
     // One primary button in the hero; "approve all" is the quiet option.
     const hero = h.slice(0, h.indexOf("</section>"));
     expect(hero.match(/dv-btn-primary/g)).toHaveLength(1);
-    expect(hero).toContain(countText(APP_TEXT[l].library.approveAll, 2, l));
+    // One of the three needs a look first: the quiet option approves the two that are ready, and says so.
+    expect(hero).toContain(countText(LIBRARY_WEEKS_TEXT[l].approveReady, 2, l));
     expect(h).not.toMatch(/\{\w+\}/);
   });
 
