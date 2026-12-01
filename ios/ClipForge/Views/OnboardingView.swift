@@ -31,7 +31,7 @@ struct OnboardingView: View {
             kind: .pricingStack,
             title: "One free taste,\nthen Plus.",
             body: "1 free clip set on signup. After that: Plus weekly $6.99 (30 credits a week), or yearly $49.99 (1,200 credits — best value).",
-            highlight: "Cancel anytime · refund-safe",
+            highlight: "Cancel anytime in Settings",
             isPushAsk: false
         ),
         Page(
@@ -449,17 +449,20 @@ private struct PricingStackIllustration: View {
     var body: some View {
         ZStack {
             // Card stack offset to simulate depth
-            tierCard(label: "Weekly", price: "$5.99", credits: "10 cr / wk", colors: [.purple.opacity(0.6), .blue.opacity(0.5)])
+            // Same numbers as web/src/lib/revenuecat-products.ts. These cards used to
+            // show retired prices ($5.99 / $14.99 / $59.99) right under a page that
+            // quoted the current ones.
+            tierCard(label: "Free", price: "1 clip set", credits: "signup gift", colors: [.purple.opacity(0.6), .blue.opacity(0.5)])
                 .offset(y: -50)
                 .opacity(stage >= 1 ? 1 : 0)
                 .scaleEffect(stage >= 1 ? 1 : 0.7)
 
-            tierCard(label: "Monthly", price: "$14.99", credits: "40 cr / mo", colors: [.brand, .brandGlow])
+            tierCard(label: "Plus Weekly", price: "$6.99", credits: "30 cr / wk", colors: [.brand, .brandGlow])
                 .scaleEffect(1.05)
                 .opacity(stage >= 2 ? 1 : 0)
                 .scaleEffect(stage >= 2 ? 1.05 : 0.7)
 
-            tierCard(label: "Yearly · BEST", price: "$59.99", credits: "500 cr / yr", colors: [.green.opacity(0.85), .teal.opacity(0.8)])
+            tierCard(label: "Plus Yearly", price: "$49.99", credits: "1,200 cr / yr", colors: [.green.opacity(0.85), .teal.opacity(0.8)])
                 .offset(y: 50)
                 .opacity(stage >= 3 ? 1 : 0)
                 .scaleEffect(stage >= 3 ? 1 : 0.7)

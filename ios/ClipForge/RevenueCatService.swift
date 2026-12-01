@@ -54,6 +54,16 @@ final class RevenueCatService: ObservableObject {
         }
     }
 
+    /// RootView binds the RevenueCat user once, when the session appears; if
+    /// that single logIn failed (offline at launch), every later purchase ran
+    /// under an anonymous id the server could not match to an account. Bind
+    /// again right before money moves. Never blocks the purchase itself.
+    private func ensureIdentified() async {
+        guard Purchases.shared.isAnonymous,
+              let userId = SupabaseService.shared.session?.user.id.uuidString else { return }
+        await identify(userId: userId)
+    }
+
     /// Load offerings with a single retry on failure. Throws nothing — UI
     /// reads `offeringsError` and shows a retry button when set.
     @discardableResult
@@ -93,6 +103,7 @@ final class RevenueCatService: ObservableObject {
     func purchase(_ package: Package) async throws -> Bool {
         AnalyticsService.shared.track("purchase_started",
                                       props: ["package": package.identifier])
+        await ensureIdentified()
         let result = try await Purchases.shared.purchase(package: package)
         self.customerInfo = result.customerInfo
         if !result.userCancelled {
@@ -144,6 +155,7 @@ final class RevenueCatService: ObservableObject {
     }
 
     func restore() async throws -> CustomerInfo {
+        await ensureIdentified()
         let info = try await Purchases.shared.restorePurchases()
         self.customerInfo = info
         return info

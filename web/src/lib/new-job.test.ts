@@ -10,7 +10,7 @@ describe("uploadSizeError", () => {
   it("refuses an empty file and one over the cap before uploading", () => {
     expect(uploadSizeError(0)).toMatch(/empty/);
     expect(uploadSizeError(NaN)).toMatch(/empty/);
-    expect(uploadSizeError(MAX_UPLOAD_BYTES + 1)).toMatch(/over 4 GB/);
+    expect(uploadSizeError(MAX_UPLOAD_BYTES + 1)).toMatch(/over 50 MB/);
   });
 });
 

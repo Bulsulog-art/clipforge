@@ -1,4 +1,5 @@
 import path from "node:path";
+import { tooShortError } from "./source-limits.js";
 import fs from "node:fs/promises";
 import os from "node:os";
 import { logger } from "./logger.js";
@@ -155,6 +156,9 @@ export async function runVideoPipeline(p: Payload) {
     await setProgress(p.jobId, "transcribing", 0);
     const local = await downloadSource(p, work);
     logger.info({ jobId: p.jobId, dur: local.durationSec, title: local.title }, "downloaded");
+
+    const tooShort = tooShortError(local.durationSec);
+    if (tooShort) throw new Error(tooShort);
 
     if (local.durationSec > maxSourceSec) {
       throw new Error(
