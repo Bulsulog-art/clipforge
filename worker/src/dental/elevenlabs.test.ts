@@ -20,7 +20,8 @@ vi.mock("fluent-ffmpeg", () => {
 
 const { prepareVoiceover } = await import("../remotion/voiceover.js");
 const el = await import("./elevenlabs.js");
-const { resolveVoice, narratorOf, openaiVoiceFor } = await import("./voice.js");
+const voiceMod = await import("./voice.js");
+const { resolveVoice, narratorOf, openaiVoiceFor } = voiceMod;
 const { clipforgeVoiceId } = await import("../steps/tts.js");
 const { guardConfig, MemoryGuardStore, SpendGuard, COST_DEFAULTS } = await import("../dentvid/spend-guard.js");
 
@@ -255,5 +256,67 @@ describe("profile.narratorVoice", () => {
     expect(clinicProfileSchema.parse({ ...base, narratorVoice: "male" }).narratorVoice).toBe("male");
     expect(clinicProfileSchema.parse({ ...base, narratorVoice: "robot" }).narratorVoice).toBeUndefined();
     expect(clinicProfileSchema.parse(base).narratorVoice).toBeUndefined();
+  });
+});
+
+describe("the clinic's own voice (profile.narratorVoiceId)", () => {
+  const BURCU = "ZgndNiUCwSn9oAFrs6rJ";
+  const CAVIT = "Q2IX97JeHBY3vNGzgM5s";
+  const HELMUT = "TUKJhQmz3RPYBNAgC5A1";
+  const { clinicVoice, narratorChoice } = voiceMod;
+
+  it("allows exactly the language's two voices, nothing else", () => {
+    expect(el.allowedClinicVoice("tr", BURCU)).toBe("female");
+    expect(el.allowedClinicVoice("tr", CAVIT)).toBe("male");
+    expect(el.allowedClinicVoice("tr", HELMUT)).toBeNull(); // German voice on a Turkish clinic
+    expect(el.allowedClinicVoice("en", ELISE)).toBeNull(); // heard, never a choice
+    expect(el.allowedClinicVoice("tr", "../../etc/passwd")).toBeNull();
+    expect(el.allowedClinicVoice("xx", BURCU)).toBeNull();
+    expect(el.allowedClinicVoice("tr", undefined)).toBeNull();
+    // Every map entry is allowed for its own language: 8 site languages × 2 (+ it/pt on Sarah/Max).
+    for (const [lang, v] of Object.entries(el.ELEVEN_VOICES)) {
+      expect(el.allowedClinicVoice(lang, v.female)).toBe("female");
+      expect(el.allowedClinicVoice(lang, v.male)).toBe("male");
+    }
+  });
+
+  it("unset: exactly as before voice choice (female, the language default)", () => {
+    const warn = vi.fn();
+    expect(clinicVoice({ language: "tr" }, {}, warn).eleven.voiceId).toBe(BURCU);
+    expect(clinicVoice({ language: "tr", narratorVoice: "male" }, {}, warn).eleven.voiceId).toBe(CAVIT);
+    expect(clinicVoice({ language: "ja" }, {}, warn).eleven).toEqual(resolveVoice("ja", {}).eleven);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("uses the chosen voice, and its narrator wins", () => {
+    const warn = vi.fn();
+    expect(clinicVoice({ language: "tr", narratorVoice: "male", narratorVoiceId: CAVIT }, {}, warn).eleven.voiceId).toBe(CAVIT);
+    expect(narratorChoice({ language: "tr", narratorVoiceId: CAVIT })).toEqual({ gender: "male", voiceId: CAVIT });
+    expect(narratorOf({ language: "tr", narratorVoiceId: CAVIT })).toBe("male");
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("a voice not allowed for the language falls back to the language default and is reported, never thrown", () => {
+    const warn = vi.fn();
+    const cfg = clinicVoice({ language: "tr", narratorVoice: "male", narratorVoiceId: HELMUT }, {}, warn);
+    expect(cfg.eleven.voiceId).toBe(CAVIT);
+    expect(warn).toHaveBeenCalledWith({ language: "tr", rejected: HELMUT, used: CAVIT, gender: "male" });
+    // A removed voice (no longer in the map) with no narrator: the female default.
+    const gone = clinicVoice({ language: "de", narratorVoiceId: "RemovedVoice0000" }, {}, warn);
+    expect(gone.eleven.voiceId).toBe("rKiu7lQ4c5P3az3745s3");
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  it("the owner's env override still wins over a clinic's pick (swap a voice for everyone without a deploy)", () => {
+    const env = { DENTVID_ELEVEN_VOICE_TR_M: "OwnerSwap1234567" };
+    expect(clinicVoice({ language: "tr", narratorVoiceId: CAVIT }, env).eleven.voiceId).toBe("OwnerSwap1234567");
+  });
+
+  it("profile keeps a well-formed id and drops a malformed one", async () => {
+    const { clinicProfileSchema } = await import("./profile.js");
+    const base = { name: "A", country: "tr", language: "tr", services: ["İmplant"] };
+    expect(clinicProfileSchema.parse({ ...base, narratorVoiceId: CAVIT }).narratorVoiceId).toBe(CAVIT);
+    expect(clinicProfileSchema.parse({ ...base, narratorVoiceId: "<script>" }).narratorVoiceId).toBeUndefined();
+    expect(clinicProfileSchema.parse({ ...base, narratorVoiceId: 42 }).narratorVoiceId).toBeUndefined();
   });
 });

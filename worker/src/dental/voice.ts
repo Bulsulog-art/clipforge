@@ -11,7 +11,7 @@
  * notes below), which the OpenAI steerable TTS models read. ElevenLabs takes
  * no brief, so nothing sends it today; it stays for a steerable model later.
  */
-import { resolveEleven, type ElevenConfig, type NarratorGender } from "./elevenlabs.js";
+import { allowedClinicVoice, resolveEleven, type ElevenConfig, type NarratorGender } from "./elevenlabs.js";
 
 const LANGUAGE_NAMES: Record<string, string> = {
   tr: "Turkish",
@@ -74,9 +74,49 @@ const VOICE_SWAP: Record<string, Record<string, "shimmer" | "echo">> = {
 /** The OpenAI voice for the clinic's narrator choice (profile.narratorVoice), before the per-language swap. */
 export const OPENAI_NARRATOR: Record<NarratorGender, "nova" | "onyx"> = { female: "nova", male: "onyx" };
 
-/** The clinic's narrator: female unless it chose male in settings. */
-export function narratorOf(profile: { narratorVoice?: NarratorGender }): NarratorGender {
-  return profile.narratorVoice === "male" ? "male" : "female";
+/** What the clinic chose in settings (worker/src/dental/profile.ts). */
+export type NarratorProfile = { language?: string; narratorVoice?: NarratorGender; narratorVoiceId?: string };
+
+/**
+ * The clinic's narrator and, when it picked one, its voice.
+ *
+ * - No choice: female, the language's default voice (as before voice choice).
+ * - narratorVoice only: that narrator, the language's default voice.
+ * - narratorVoiceId allowed for the clinic's language (elevenlabs.ts
+ *   allowedClinicVoice): that voice, and its narrator wins over narratorVoice
+ *   (the app saves both together, so they agree).
+ * - narratorVoiceId NOT allowed (another language's voice after a language
+ *   change, a voice since removed from the map): `rejected` carries the id,
+ *   the narrator falls back to narratorVoice and the language's default
+ *   voice. The week is made all the same; clinicVoice logs it.
+ */
+export function narratorChoice(profile: NarratorProfile): { gender: NarratorGender; voiceId?: string; rejected?: string } {
+  const picked = profile.narratorVoiceId ? allowedClinicVoice(profile.language, profile.narratorVoiceId) : null;
+  if (picked) return { gender: picked, voiceId: profile.narratorVoiceId };
+  const gender: NarratorGender = profile.narratorVoice === "male" ? "male" : "female";
+  return profile.narratorVoiceId ? { gender, rejected: profile.narratorVoiceId } : { gender };
+}
+
+/** The clinic's narrator: female unless it chose male in settings (or picked a male voice). */
+export function narratorOf(profile: NarratorProfile): NarratorGender {
+  return narratorChoice(profile).gender;
+}
+
+/**
+ * The narration settings for one of the clinic's videos (week, change,
+ * restyle): its language, its narrator and its own voice when allowed.
+ * A voice that is not allowed is reported through `onFallback` (the caller
+ * logs it) and the language's default voice speaks: never a failed week.
+ */
+export function clinicVoice(
+  profile: NarratorProfile & { country?: string },
+  env: Record<string, string | undefined> = process.env,
+  onFallback?: (info: { language: string | undefined; rejected: string; used: string; gender: NarratorGender }) => void,
+): VoiceConfig {
+  const choice = narratorChoice(profile);
+  const cfg = resolveVoice(profile.language, env, profile.country, choice.gender, choice.voiceId);
+  if (choice.rejected) onFallback?.({ language: profile.language, rejected: choice.rejected, used: cfg.eleven.voiceId, gender: choice.gender });
+  return cfg;
 }
 
 /** The OpenAI voice that speaks for this narrator in this language. */
@@ -110,7 +150,8 @@ export function resolveVoice(
   env: Record<string, string | undefined> = process.env,
   _country?: string,
   narrator: NarratorGender = "female",
+  voiceId?: string,
 ): VoiceConfig {
   const lang = (language ?? "").toLowerCase();
-  return { eleven: resolveEleven(lang || undefined, narrator, env) };
+  return { eleven: resolveEleven(lang || undefined, narrator, env, voiceId) };
 }

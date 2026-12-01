@@ -151,7 +151,7 @@ export const en: HelpContent = {
     },
     "narrator-voice": {
       q: "Can we choose the narrator's voice?",
-      a: "Yes. Under “Narrator voice” in Settings, choose a female or a male voice. The narration is a synthetic voice in your videos' language, and we say so openly.\n\nThe choice applies to new videos; videos already made keep their voice. If you want your own voice, the Practice plan turns your recordings into clips.",
+      a: "Yes. Under “Narrator voice” in Settings, choose a female or a male voice. Tap “Listen” on each card to hear a short sample in your videos' language first. The narration is a synthetic voice in your videos' language, and we say so openly.\n\nThe choice applies to new videos; videos already made keep their voice. If you want your own voice, the Practice plan turns your recordings into clips.",
     },
     "closing-line": {
       q: "What is the closing line, and why wasn't mine accepted?",

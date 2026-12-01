@@ -71,6 +71,8 @@ let insertError = "connection terminated unexpectedly";
 let clinicReadsLeft = -1;
 /** Extra dentvid_clinics columns for the paying() read (e.g. review_demo). */
 let clinicExtra: Record<string, unknown> = {};
+/** The clinic's narrator settings in its stored profile (narratorVoice / narratorVoiceId). */
+let voicePick: Record<string, unknown> = {};
 const removedKeys: string[] = [];
 /** Every storage key an upload succeeded for (videos and thumbnails), to count against what was removed. */
 const uploadedKeys: string[] = [];
@@ -90,7 +92,7 @@ function fakeDb() {
       error: null,
     });
     q.single = async () => ({
-      data: { id: CLINIC, owner_id: OWNER, profile: { name: "Gülüş Dental", country: "TR", language: "tr", services: ["implants", "whitening"] }, logo_path: null },
+      data: { id: CLINIC, owner_id: OWNER, profile: { name: "Gülüş Dental", country: "TR", language: "tr", services: ["implants", "whitening"], ...voicePick }, logo_path: null },
       error: null,
     });
     q.insert = async (rows: Record<string, unknown>[]) => {
@@ -155,6 +157,7 @@ beforeEach(() => {
   insertError = "connection terminated unexpectedly";
   clinicReadsLeft = -1;
   clinicExtra = {};
+  voicePick = {};
   removedKeys.length = 0;
   uploadedKeys.length = 0;
   pastItems = [];
@@ -1017,5 +1020,51 @@ describe("one email per final failure: under the worker, the failed-job handler 
     await expect(runDentvidWeek({ clinicId: CLINIC, count: 5, week: W }, { jobId: ID, attemptsMade: 3, attempts: 4 })).rejects.toThrow();
     expect(mails).toHaveLength(1);
     produceWeek.mockReset();
+  });
+});
+
+describe("the clinic's narrator voice in a week run (voice choice)", () => {
+  const BURCU = "ZgndNiUCwSn9oAFrs6rJ";
+  const CAVIT = "Q2IX97JeHBY3vNGzgM5s";
+  const HELMUT = "TUKJhQmz3RPYBNAgC5A1";
+  const voices = () => prepareNarration.mock.calls.map((c) => (c[3] as { eleven: { voiceId: string } }).eleven.voiceId);
+  const week1 = async () => {
+    produceWeek.mockImplementationOnce(async (deps: { render: (p: unknown, t: unknown) => Promise<string> }) => {
+      const videoPath = await deps.render({ scenes: [], voiceover: { text: "Bir. İki.", voice: "nova" } }, { title: "a" });
+      return [{ status: "ready", approval: "pending", topic: { title: "a" }, plan: {}, copy: {}, checks: {}, videoPath, qa: QA_OK }];
+    });
+    return runDentvidWeek({ clinicId: CLINIC, count: 1, week }, { jobId: "w", attemptsMade: 0, attempts: 4 });
+  };
+  beforeEach(() => {
+    prepareNarration.mockImplementation(async (plan: unknown, dir: string) => {
+      const voiceoverPath = path.join(dir, "voice.mp3");
+      fs.writeFileSync(voiceoverPath, "");
+      return { plan, voiceoverPath };
+    });
+    renderPlan.mockImplementation(async (o: { outputPath: string }) => (fs.writeFileSync(o.outputPath, ""), { outputPath: o.outputPath }));
+  });
+
+  it("no choice: the Turkish default (female) voice, exactly as before", async () => {
+    expect(await week1()).toMatchObject({ ready: 1 });
+    expect(voices()).toEqual([BURCU]);
+  });
+
+  it("narrates with the voice the clinic picked", async () => {
+    voicePick = { narratorVoice: "male", narratorVoiceId: CAVIT };
+    expect(await week1()).toMatchObject({ ready: 1 });
+    expect(voices()).toEqual([CAVIT]);
+  });
+
+  it("a voice not allowed for the language: the language default speaks, it is logged, and the week is made", async () => {
+    const { logger } = await import("../logger.js");
+    const warn = vi.spyOn(logger, "warn");
+    voicePick = { narratorVoice: "male", narratorVoiceId: HELMUT };
+    expect(await week1()).toMatchObject({ ready: 1, rejected: 0 });
+    expect(voices()).toEqual([CAVIT]);
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({ clinicId: CLINIC, rejected: HELMUT, used: CAVIT }),
+      "dentvid: narrator voice not allowed for the language, used the language default",
+    );
+    warn.mockRestore();
   });
 });

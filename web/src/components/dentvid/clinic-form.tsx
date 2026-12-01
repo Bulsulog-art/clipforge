@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { Check, ImagePlus, Play, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { LANGUAGES, type ClinicProfile, type NarratorVoice } from "@/lib/dentvid/profile";
 import type { Locale } from "@/content/dentvideo";
@@ -19,6 +19,8 @@ import { uploadLogo } from "@/lib/dentvid/upload-client";
 import { readAttribution } from "@/lib/dentvid/attribution";
 import { CLOSING_LINE_MAX } from "@/lib/dentvid/closing-line";
 import { closingLineMessage, closingLineNote } from "@/lib/dentvid/closing-line-message";
+import { VOICE_SAMPLE_TEXT, catalogVoice, voiceSampleUrl } from "@/lib/dentvid/voices";
+import { voiceText } from "@/content/dentvideo-voice";
 
 const COUNTRIES = ["US", "GB", "DE", "AT", "CH", "ES", "MX", "FR", "IT", "PT", "BR", "TR", "NL", "PL", "JP", "SG", "AE", "SA", "QA", "KW", "BH", "OM", "CA", "AU"];
 
@@ -35,6 +37,24 @@ function countryName(code: string, locale: Locale): string {
   } catch {
     return code;
   }
+}
+
+/**
+ * The narrator keys a save carries. Sent once they mean something (a card
+ * tapped, male, or a choice already stored), so a first save without a choice
+ * carries no key the pre-0022/0030 database refuses (and the stored choice of
+ * a clinic is kept by the server when they are left out). With the narrator
+ * goes the voice the clinic heard for the videos' language (voices.ts): a
+ * language change picks that language's voice.
+ */
+export function voiceFields(
+  p: Pick<DraftFields, "language" | "narratorVoice">,
+  picked: boolean,
+  initial?: Partial<Pick<ClinicProfile, "narratorVoice" | "narratorVoiceId">>,
+): { narratorVoice?: NarratorVoice; narratorVoiceId?: string } {
+  if (!picked && p.narratorVoice !== "male" && !initial?.narratorVoice && !initial?.narratorVoiceId) return {};
+  const id = catalogVoice(p.language, p.narratorVoice)?.id;
+  return { narratorVoice: p.narratorVoice, ...(id ? { narratorVoiceId: id } : {}) };
 }
 
 export type DraftFields = {
@@ -117,7 +137,10 @@ export function useClinicDraft({
     };
   }, [savedLogoUrl]);
 
+  /** The clinic tapped a voice card in this session (sent even when it kept the default female voice). */
+  const voicePicked = useRef(false);
   const update = useCallback(<K extends keyof DraftFields>(k: K, v: DraftFields[K]) => {
+    if (k === "narratorVoice") voicePicked.current = true;
     setP((prev) => ({ ...prev, [k]: v }));
     setDirty(true);
   }, []);
@@ -206,9 +229,7 @@ export function useClinicDraft({
       handle: p.handle || undefined,
       bookingUrl: p.bookingUrl || undefined,
       closingLine: p.closingLine.trim() || undefined,
-      // Sent once it means something (male, or a choice already stored), so a
-      // first save does not carry a key the pre-0022 database refuses.
-      ...(p.narratorVoice === "male" || initial?.narratorVoice ? { narratorVoice: p.narratorVoice } : {}),
+      ...voiceFields(p, voicePicked.current, initial),
       brandColor: p.brandColor,
     };
     const res = await fetch("/api/dentvideo/clinic", {
@@ -434,45 +455,117 @@ export function ClosingLineField({ draft, locale }: { draft: ClinicDraft; locale
 }
 
 /**
- * Who narrates the clinic's videos: a female or a male voice (settings only,
- * like the closing line). The worker maps it to the provider's voice
- * (worker/src/dental/voice.ts, dental/elevenlabs.ts).
+ * Who narrates the clinic's videos: two cards, "Female voice" and "Male
+ * voice", each with a play button for a short sample of that voice in the
+ * videos' language (static files, public/dentvideo/voices; nothing is
+ * generated). Picking a card is a radio choice; playing does not pick.
+ * Shown in settings and in the sign-up's preview step (`heading`). The
+ * worker narrates with the same voice (voices.ts mirrors dental/elevenlabs.ts).
  */
-export function NarratorVoiceField({ draft, locale }: { draft: ClinicDraft; locale: Locale }) {
+export function NarratorVoiceField({ draft, locale, heading }: { draft: ClinicDraft; locale: Locale; heading?: { title: string; lead: string } }) {
   const t = appText(locale).form;
+  const v = voiceText(locale);
   const { p, update } = draft;
+  const [playing, setPlaying] = useState<NarratorVoice | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const stop = useCallback(() => {
+    audio.current?.pause();
+    audio.current = null;
+    setPlaying(null);
+  }, []);
+  // Stop on leaving the page, and when the videos' language changes (another sample).
+  useEffect(() => stop, [stop, p.language]);
+  const toggle = (g: NarratorVoice) => {
+    const was = playing;
+    stop();
+    const src = voiceSampleUrl(p.language, g);
+    if (was === g || !src) return;
+    // Made only on a tap: the sample is downloaded when the clinic asks for it.
+    const a = new Audio(src);
+    audio.current = a;
+    a.onended = () => audio.current === a && setPlaying(null);
+    a.onerror = () => audio.current === a && setPlaying(null);
+    setPlaying(g);
+    a.play().catch(() => audio.current === a && setPlaying(null));
+  };
+  const sample = VOICE_SAMPLE_TEXT[p.language];
   const options: { value: NarratorVoice; label: string }[] = [
-    { value: "female", label: t.narratorFemale },
-    { value: "male", label: t.narratorMale },
+    { value: "female", label: v.femaleCard },
+    { value: "male", label: v.maleCard },
   ];
   return (
     <fieldset className="sm:col-span-2" data-field="narratorVoice" aria-describedby="dv-narrator-help">
-      <legend className={label}>{t.narratorVoice}</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
+      {heading ? (
+        <legend className="text-base font-semibold text-dv-ink">{heading.title}</legend>
+      ) : (
+        <legend className={label}>{t.narratorVoice}</legend>
+      )}
+      {heading && <p id="dv-narrator-help" className="mt-1 text-sm text-dv-muted">{heading.lead}</p>}
+      {/* Side by side in settings' wide card; stacked in the sign-up's narrower form column. */}
+      <div className={`mt-3 grid gap-3 ${heading ? "" : "sm:grid-cols-2"}`} data-voice-cards>
         {options.map((o) => {
           const on = p.narratorVoice === o.value;
+          const isPlaying = playing === o.value;
+          const hasSample = !!voiceSampleUrl(p.language, o.value);
           return (
-            <label
+            <div
               key={o.value}
-              className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-medium ring-1 transition focus-within:ring-2 focus-within:ring-dv-teal ${
-                on ? "bg-dv-teal text-white ring-dv-teal" : "bg-white text-dv-ink ring-dv-line hover:ring-dv-teal"
+              data-voice={o.value}
+              className={`relative flex min-h-[4.5rem] items-center gap-3 rounded-2xl px-4 py-3 ring-1 transition focus-within:ring-2 focus-within:ring-dv-teal ${
+                on ? "bg-dv-teal-50 ring-2 ring-dv-teal" : "bg-white ring-dv-line hover:ring-dv-teal"
               }`}
             >
-              <input
-                type="radio"
-                name="dv-narrator-voice"
-                value={o.value}
-                checked={on}
-                onChange={() => update("narratorVoice", o.value)}
-                className="sr-only"
-              />
-              {o.label}
-            </label>
+              <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 text-sm font-semibold text-dv-ink">
+                <input
+                  type="radio"
+                  name="dv-narrator-voice"
+                  value={o.value}
+                  checked={on}
+                  onChange={() => update("narratorVoice", o.value)}
+                  className="sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ring-1 transition ${on ? "bg-dv-teal text-white ring-dv-teal" : "bg-white ring-dv-edge"}`}
+                >
+                  {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                </span>
+                <span className="min-w-0">
+                  <span className="block">{o.label}</span>
+                  {on && <span className="block text-xs font-medium text-dv-teal">{v.chosen}</span>}
+                </span>
+              </label>
+              {hasSample && (
+                <button
+                  type="button"
+                  onClick={() => toggle(o.value)}
+                  aria-pressed={isPlaying}
+                  aria-label={`${isPlaying ? v.stop : v.listen}: ${o.label}`}
+                  className="dv-hit inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-sm font-semibold text-dv-teal ring-1 ring-dv-line transition hover:ring-dv-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dv-teal"
+                >
+                  {isPlaying ? <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" /> : <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />}
+                  {isPlaying ? v.stop : v.listen}
+                </button>
+              )}
+            </div>
           );
         })}
       </div>
-      <span id="dv-narrator-help" className="mt-1.5 block text-xs font-normal text-dv-muted">{t.narratorVoiceHelp}</span>
-      <HelpLink locale={locale} id="narrator-voice" className="mt-1" />
+      {sample ? (
+        // Arabic and Japanese have no italics: a slanted face only distorts them.
+        <p className={`mt-2 text-xs leading-relaxed text-dv-muted ${p.language === "ar" || p.language === "ja" ? "" : "italic"}`} data-voice-sample-text>
+          <span lang={p.language} dir="auto">“{sample}”</span>
+        </p>
+      ) : (
+        <p className="mt-2 text-xs text-dv-muted">{v.noSample}</p>
+      )}
+      {/* Settings only: a new clinic has no videos yet. */}
+      {!heading && <span id="dv-narrator-help" className="mt-1.5 block text-xs font-normal text-dv-muted">{v.draftsNote}</span>}
+      {/* Announces play/stop for screen readers without moving focus. */}
+      <span className="sr-only" role="status" aria-live="polite">
+        {playing ? `${v.listen}: ${playing === "female" ? v.femaleCard : v.maleCard}` : ""}
+      </span>
+      {!heading && <HelpLink locale={locale} id="narrator-voice" className="mt-1" />}
     </fieldset>
   );
 }
