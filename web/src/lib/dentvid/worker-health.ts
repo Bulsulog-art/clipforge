@@ -26,7 +26,12 @@ import { HEARTBEAT_KEY, lastDispatch, parseDispatch, parseHeartbeats, type Heart
  *              than 6 hours while none is active. Its wait starts when it
  *              became due: its add time plus its delay (a scheduler job is
  *              created a week ahead), or when its last attempt started (a
- *              retry), not when it was first added
+ *              retry), not when it was first added; or a dentvid job has been
+ *              running (its current attempt) for more than 2 hours. A week
+ *              takes minutes; a job that runs for hours holds the only render
+ *              slot while its process still beats and renews its lock, so
+ *              neither the heartbeat nor BullMQ's stall check would notice,
+ *              and every clinic behind it would miss its Monday
  *   database   a head count on dentvid_clinics (Liman) fails
  *   Redis      cannot be read at all: none of the above can be known
  *
@@ -42,6 +47,11 @@ export const DISPATCH_GRACE_MS = 60 * 60_000;
 export const DISPATCH_WATCH_MS = 3 * 3_600_000;
 /** A dentvid job waiting longer than this with nothing running means nothing is taking jobs. */
 export const QUEUE_WAIT_MAX_MS = 6 * 3_600_000;
+/**
+ * A dentvid job whose current attempt has run longer than this is stuck. One week measured ~12 min
+ * (docs/CAPACITY.md), a 30-minute recording well under an hour; 2 h leaves room for a slow box.
+ */
+export const ACTIVE_RUN_MAX_MS = 2 * 3_600_000;
 /** Ids read from the queue for the oldest-job check (its oldest and its next to run). */
 export const QUEUE_SAMPLE = 100;
 
@@ -59,6 +69,8 @@ export type WorkerState = {
   /** Epoch ms since which the longest-waiting dentvid job has waited (waitingSince), null when none waits. */
   oldestWaitingAt: number | null;
   active: number;
+  /** Epoch ms when the longest-running active dentvid job's current attempt started (processedOn), null when none is known. */
+  longestActiveSince?: number | null;
 };
 
 /** The watched roles that no fresh heartbeat covers. */
@@ -87,10 +99,13 @@ export function judgeWorkerHealth(state: WorkerState | null, database: Check, no
   const dispatch: Check = !due || parseDispatch(state.dispatchMarker) ? { ok: true } : { ok: false, detail: "the weekly dispatch has not run" };
 
   const waitedMs = state.oldestWaitingAt === null ? 0 : now.getTime() - state.oldestWaitingAt;
+  const runningMs = state.longestActiveSince == null ? 0 : now.getTime() - state.longestActiveSince;
   const queue: Check =
     state.active === 0 && waitedMs > QUEUE_WAIT_MAX_MS
       ? { ok: false, detail: `a job has waited ${(waitedMs / 3_600_000).toFixed(1)} h with none running` }
-      : { ok: true };
+      : state.active > 0 && runningMs > ACTIVE_RUN_MAX_MS
+        ? { ok: false, detail: `a job has been running for ${(runningMs / 3_600_000).toFixed(1)} h` }
+        : { ok: true };
 
   return { ok: heartbeat.ok && dispatch.ok && queue.ok && database.ok, checks: { heartbeat, dispatch, queue, database } };
 }
@@ -153,24 +168,35 @@ export async function readWorkerState(redis: IORedis, now: Date): Promise<Worker
   p.lrange("bull:dentvid:wait", -QUEUE_SAMPLE, -1);
   // Prioritized jobs in the order they will run; the weekly batch is queued all at once.
   p.zrange("bull:dentvid:prioritized", 0, QUEUE_SAMPLE - 1);
+  // The jobs running now (one per render slot), for how long their current attempt has run.
+  p.lrange("bull:dentvid:active", 0, QUEUE_SAMPLE - 1);
   const res = ((await p.exec()) ?? []) as Reply[];
   const heartbeats = parseHeartbeats(value(res[0]) as Record<string, string> | null, now);
   const dispatchMarker = (value(res[1]) as string | null) ?? null;
   const active = Number(value(res[2]) ?? 0) || 0;
   const ids = [...new Set([...((value(res[3]) as string[] | null) ?? []), ...((value(res[4]) as string[] | null) ?? [])])];
+  // Optional reply: a Redis or fake without it still answers the other checks.
+  const activeIds = [...new Set(((res[5] && !res[5][0] ? res[5][1] : null) as string[] | null) ?? [])];
 
   let oldestWaitingAt: number | null = null;
-  if (ids.length) {
+  let longestActiveSince: number | null = null;
+  if (ids.length || activeIds.length) {
     const q = redis.pipeline();
     for (const id of ids) q.hmget(`bull:dentvid:${id}`, "timestamp", "opts", "processedOn");
-    for (const [err, reply] of ((await q.exec()) ?? []) as Reply[]) {
+    for (const id of activeIds) q.hget(`bull:dentvid:${id}`, "processedOn");
+    const replies = ((await q.exec()) ?? []) as Reply[];
+    for (const [err, reply] of replies.slice(0, ids.length)) {
       if (err || !Array.isArray(reply)) continue;
       const [timestamp, opts, processedOn] = reply as (string | null)[];
       const t = waitingSince({ timestamp, opts, processedOn });
       if (t !== null && (oldestWaitingAt === null || t < oldestWaitingAt)) oldestWaitingAt = t;
     }
+    for (const [err, reply] of replies.slice(ids.length)) {
+      const started = err ? NaN : Number(reply);
+      if (Number.isFinite(started) && started > 0 && (longestActiveSince === null || started < longestActiveSince)) longestActiveSince = started;
+    }
   }
-  return { heartbeats, dispatchMarker, oldestWaitingAt, active };
+  return { heartbeats, dispatchMarker, oldestWaitingAt, active, longestActiveSince };
 }
 
 /**
