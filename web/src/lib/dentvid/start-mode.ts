@@ -44,3 +44,9 @@ export function stepAfterSignIn(q: URLSearchParams): string | null {
   const step = asStep(q.get("step"));
   return step && step !== "account" ? step : null;
 }
+
+/** After sign-in: the app screen ?next= names (lib/dentvid/app-next), with its #id. */
+export function appAfterSignIn(q: URLSearchParams, hash = ""): string | null {
+  const n = q.get("next");
+  return n === "settings" || n === "record" ? `/dentvideo/app/${n}${/^#[A-Za-z][\w-]{0,40}$/.test(hash) ? hash : ""}` : null;
+}

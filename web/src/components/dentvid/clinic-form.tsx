@@ -17,6 +17,7 @@ import type { PreviewProfile } from "./live-preview";
 import { SERVICE_HINTS, exampleServices, hasService, joinServices, splitServices, suggestedServices, toggleService } from "@/lib/dentvid/service-hints";
 import { uploadLogo } from "@/lib/dentvid/upload-client";
 import { readAttribution } from "@/lib/dentvid/attribution";
+import { fetchDvGeo } from "@/lib/dentvid/geo-client";
 import { CLOSING_LINE_MAX } from "@/lib/dentvid/closing-line";
 import { closingLineMessage, closingLineNote } from "@/lib/dentvid/closing-line-message";
 
@@ -24,6 +25,19 @@ const COUNTRIES = ["US", "GB", "DE", "AT", "CH", "ES", "MX", "FR", "IT", "PT", "
 
 /** A new clinic starts in the country and language the visitor came in with. */
 const DEFAULT_COUNTRY: Record<Locale, string> = { en: "US", de: "DE", es: "ES", tr: "TR", fr: "FR", ja: "JP", ar: "AE", pl: "PL" };
+
+/**
+ * A new clinic's country from where the visitor is (GET /api/dentvideo/geo),
+ * when it is one the form offers. The page's language alone guessed it before:
+ * every English visitor started as "United States", so a clinic in the UK,
+ * Ireland or Australia that did not notice the field had its scripts checked
+ * against US advertising rules and was charged in USD instead of the currency
+ * the landing had shown it.
+ */
+export function clinicCountryFromGeo(geo: string | null | undefined): string | null {
+  const c = (geo ?? "").trim().toUpperCase();
+  return COUNTRIES.includes(c) ? c : null;
+}
 
 /** Brand colors to try when the logo gives none (or there is no logo yet). */
 const PRESET_COLOURS = ["#0f5c5c", "#1f4e79", "#2e7d6b", "#b6774f", "#8a3b4a", "#24303a"];
@@ -117,7 +131,22 @@ export function useClinicDraft({
     };
   }, [savedLogoUrl]);
 
+  // A new clinic: the country the visitor is in, unless they already picked one.
+  const countryPicked = useRef(!!initial?.country);
+  useEffect(() => {
+    if (countryPicked.current) return;
+    let live = true;
+    void fetchDvGeo().then((g) => {
+      const c = clinicCountryFromGeo(g?.country);
+      if (live && c && !countryPicked.current) setP((prev) => ({ ...prev, country: c }));
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
   const update = useCallback(<K extends keyof DraftFields>(k: K, v: DraftFields[K]) => {
+    if (k === "country") countryPicked.current = true;
     setP((prev) => ({ ...prev, [k]: v }));
     setDirty(true);
   }, []);

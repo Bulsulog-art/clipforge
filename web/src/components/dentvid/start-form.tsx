@@ -17,7 +17,7 @@ import { trackDv } from "@/lib/dentvid/events-client";
 import { captureFromLocation, readAttribution } from "@/lib/dentvid/attribution";
 import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
 import { passwordTooLong } from "@/lib/dentvid/password";
-import { resetRequestOutcome, signedOutMode, stepAfterSignIn } from "@/lib/dentvid/start-mode";
+import { appAfterSignIn, resetRequestOutcome, signedOutMode, stepAfterSignIn } from "@/lib/dentvid/start-mode";
 import { TEASER_KEY } from "@/lib/dentvid/onboarding";
 import { SIGNUP_SAVED } from "@/content/dentvideo-signup-saved";
 type Extras = typeof import("./signup-extras");
@@ -147,7 +147,15 @@ export function StartForm({ locale, remember, legal = true, initialMode = "signu
   function goIn(isNew: boolean) {
     // Into the funnel: a new account describes its clinic next; a returning
     // one lands where it left off (or in the app, once it pays).
-    const step = isNew ? "clinic" : stepAfterSignIn(new URLSearchParams(window.location.search));
+    const q = new URLSearchParams(window.location.search);
+    // From an app screen (lib/dentvid/app-next): back to it.
+    const back = isNew ? null : appAfterSignIn(q, window.location.hash);
+    if (back) {
+      router.push(dvHref(back));
+      router.refresh();
+      return;
+    }
+    const step = isNew ? "clinic" : stepAfterSignIn(q);
     router.push(dvHref(step ? `/dentvideo/start?step=${step}` : "/dentvideo/start"));
     router.refresh();
   }

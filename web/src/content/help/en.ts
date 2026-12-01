@@ -179,8 +179,8 @@ export const en: HelpContent = {
       a: "Open Settings → Plan and billing and tap “Manage billing”. You change the card in our payment provider's secure portal; we never see your full card details.\n\nIf the button isn't there, write to us and we'll send you a secure link. Never send card details by email.",
     },
     "payment-failed": {
-      q: "Our payment failed and the videos are paused. What now?",
-      a: "Your videos stay in your library, and you can still share them. Only new weekly videos are paused until a payment goes through.\n\nTap “Update payment details” on the Videos page or in Settings, or “Email us for a secure link”. Please don't buy a new plan: you would be charged twice. Once the card works, your weekly videos start again.",
+      q: "Our payment didn't go through. What now?",
+      a: "At first your plan keeps running while the payment is tried again. If it still doesn't go through, only new weekly videos pause until a payment does. Your videos stay in your library either way, and you can still share them.\n\nTap “Update payment details” on the Videos page or in Settings, or “Email us for a secure link”. Please don't buy a new plan: you would be charged twice. Once the card works, your weekly videos start again.",
     },
     cancel: {
       q: "How do we cancel?",

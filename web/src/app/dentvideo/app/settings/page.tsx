@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { dvHref } from "@/lib/dentvid/host";
+import { signInFor } from "@/lib/dentvid/app-next";
 import { dvSession } from "@/lib/dentvid/auth";
 import { clinicLocale, dvLocale } from "@/lib/dentvid/locale-server";
 import { appText } from "@/content/dentvideo-app";
@@ -21,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Settings() {
   const { db, user } = await dvSession();
-  if (!user) redirect(dvHref("/dentvideo/start?mode=signin"));
+  if (!user) redirect(dvHref(signInFor("settings")));
   const { data: clinic } = await db.from("dentvid_clinics").select("id, profile, logo_path").eq("owner_id", user.id).maybeSingle();
   if (!clinic) redirect(dvHref("/dentvideo/start?step=clinic"));
   const profile = (clinic?.profile ?? undefined) as Partial<ClinicProfile> | undefined;
