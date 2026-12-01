@@ -1,6 +1,6 @@
 import type OpenAI from "openai";
 import { planFromPrompt } from "../remotion/plan-from-prompt.js";
-import { narrate } from "./narrate.js";
+import { narrate, voiceSlipExcess, voiceSlips, type VoiceProfile } from "./narrate.js";
 import { AGENT_MODEL } from "./llm.js";
 import { guardFootage } from "./footage.js";
 import { clipIds, shownClipIds, takeFootage, withShownClips, withoutClipIds, type FootageFields } from "../remotion/stock.js";
@@ -673,6 +673,23 @@ export async function lessHedged(text: string, rewrite: (fix: string) => Promise
 }
 
 /**
+ * One more narrator pass for the voice slips a pattern can see (voiceSlips:
+ * KM-63 Polish "Państwo" in every sentence, KM-64 Japanese monotonous
+ * endings, KM-65 brackets read aloud). Like lessHedged, the version with
+ * fewer slips is kept, so it can only help, and it never costs the video.
+ */
+export async function smootherVoice(
+  text: string,
+  rewrite: (fix: string) => Promise<string>,
+  profile: VoiceProfile,
+): Promise<string> {
+  const slips = voiceSlips(text, profile);
+  if (!slips.length) return text;
+  const second = await rewrite(`narration: ${slips.join("; ")}`).catch(() => text);
+  return second.trim() && voiceSlipExcess(second, profile) < voiceSlipExcess(text, profile) ? second : text;
+}
+
+/**
  * Lines the planner wrote twice, removed before anyone reads the draft: a
  * footage caption that repeats a statement, a statement or list item that
  * repeats an earlier line. Seen in the bench: "Usually about 45 to 60
@@ -812,6 +829,8 @@ export async function produceVideo(
       let text = await narrate(deps.client, profile, topic, deduped, asked, previous?.voiceover?.text, week).catch(() => deduped.voiceover!.text);
       const first = text;
       text = await lessHedged(first, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], first, week), profile.language);
+      const hedged = text;
+      text = await smootherVoice(hedged, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], hedged, week), profile);
       return withoutReflexiveNotQuite({ ...deduped, voiceover: { ...deduped.voiceover, text } }, profile.language);
     },
     planText,

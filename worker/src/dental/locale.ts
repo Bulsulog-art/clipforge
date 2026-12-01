@@ -75,7 +75,9 @@ export function addressFor(language: string | undefined, address: "formal" | "in
   if (lang === "pl")
     return address === "informal"
       ? `Address the viewer informally with "ty" (masz, zapytaj, twoje zęby) consistently, every line.`
-      : `Address the viewer formally with "Państwo" (Państwo mogą, prosimy zapytać, Państwa zęby) consistently, every line — never mix with "ty".`;
+      : // "Every line" made the narrator say "Państwo" in every sentence, and the
+        // eval's judge read that as talking to an audience (pl voice 2.64/5, 2026-12-01).
+        `Address the viewer formally in the "Państwo" form (Państwo mogą, Państwa zęby), never "ty" and never "Pan/Pani". Say "Państwo/Państwa/Państwu" itself at most once in a narration or caption (a viewer hears it as talking to an audience): carry the polite register the rest of the time with impersonal phrasing, "proszę" with an infinitive, and your own first person as the dentist; no "-my" imperatives aimed at the viewer (prowadźmy, sięgnijmy).`;
   return address === "informal"
     ? `Address the viewer informally (e.g. du / tú / tu / sen) and consistently, every line.`
     : `Address the viewer formally (e.g. Sie / usted / vous / siz) and consistently, every line.`;

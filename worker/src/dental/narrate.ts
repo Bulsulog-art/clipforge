@@ -38,10 +38,61 @@ export const SPOKEN_CUES: Record<string, string> = {
   it: `Italiano parlato e vicino: frasi brevi, un "in pratica" o "quindi" al massimo una volta, mai in apertura. Niente stile da opuscolo ("viene effettuato", "si raccomanda di", "non esiti a").`,
   pt: `Português falado e próximo: frases curtas, um "na verdade" ou "então" no máximo uma vez, nunca a abrir. Nada de estilo de folheto ("é realizado", "recomenda-se", "não hesite em").`,
   en: `Spoken English with contractions and short sentences; a "so" or "honestly" at most once, never as the opener. Never open with "Here's the thing". No brochure phrases ("is carried out", "it is important to note", "your smile deserves", "don't hesitate to").`,
-  pl: `Mówiony polski, bliski: krótkie zdania, "tak naprawdę" albo "czyli" najwyżej raz i nigdy na otwarcie (zgodnie z formą zwracania się). Bez języka ulotki i urzędu ("dokonuje się", "przeprowadzany jest", "należy podkreślić", "w celu", "nie wahaj się").`,
+  // Polish and Japanese scored lowest on voice in the 2026-12-01 eval (2.64 and
+  // 3.50 of 5). The judge's reasons, pl: the "Państwo" form in every sentence
+  // ("addresses an audience, not one patient"), the dentist saying "swojemu
+  // dentyście" about himself, one noun repeated sentence after sentence,
+  // calques ("pokazać ból dentyście"), risks stacked into one clause.
+  pl: `Mówiony polski, jak dentysta mówi do jednego pacjenta na fotelu: krótkie i średnie zdania, zwykłe słowa, szyk jak w rozmowie, a nie jak w tłumaczeniu z angielskiego. "Tak naprawdę" albo "czyli" najwyżej raz i nigdy na otwarcie. Bez języka ulotki i urzędu ("dokonuje się", "przeprowadzany jest", "należy podkreślić", "w celu", "nie wahaj się") i bez kalek ("upewnij się, że", "to ważne, aby", "pokazać ból"). Nie powtarzaj tego samego rzeczownika w kolejnych zdaniach: zastąp go zaimkiem albo pomiń, jak w rozmowie. Ryzyka i wyjątki nie w jednym ciągu po przecinku: jedno najważniejsze, prosto. Ty jesteś dentystą: mów o sobie w pierwszej osobie ("obejrzę", "sprawdzimy"), a nie "proszę iść do dentysty" czy "swojemu dentyście" z dystansu; przy niepokojącym objawie po prostu powiedz, żeby przyjść z tym szybko, bez czekania na kontrolę. Żadne słowo-wytrych ("warto", "proszę", "zwykle") nie więcej niż dwa razy. Na koniec przeczytaj każde zdanie jak polski redaktor: przypadki po przyimkach, "się", aspekt czasownika, do czego odnosi się "je" i "go".`,
   ar: `عربية فصحى مبسّطة كما يتكلّمها طبيب مع مريضه، لا لغة نشرات: جمل قصيرة، وروابط محكية مثل "يعني" أو "والمهم هنا" مرة واحدة على الأكثر ولا تبدأ بها. تجنّبوا "يتم إجراء"، "تجدر الإشارة إلى"، "حيث إن"، "لا تترددوا". لا عامية ثقيلة ولا تشكيل.`,
-  ja: `話し言葉の日本語で、患者さんに直接語りかける口調にする：「〜なんです」「〜ですよね」など自然な語尾を使い、「実は」などのつなぎ言葉は一度まで、冒頭には使わない。書き言葉・パンフレット調（「〜を行います」「〜となっております」「〜することが重要です」「〜に関しましては」「お気軽にお問い合わせください」）は避ける。一文は短く、英語の直訳調にしない。`,
+  // ja: the self-pay notice spliced in as a bracketed label or a row of short
+  // disclaimers, "〜んです" on every other sentence, "歯科医師に相談してください"
+  // twice from a speaker who is the dentist, bookish "〜とされています".
+  ja: `話し言葉の日本語で、歯科医が診療台の患者さんに話すように。語尾を単調にしない：「〜んです」は全体で二回まで、「〜ます」「〜ですね」「〜ですよ」「〜ましょう」や体言止めを混ぜる。「実は」などのつなぎ言葉は一度まで、冒頭には使わない。書き言葉・パンフレット調（「〜を行います」「〜となっております」「〜とされています」「〜することが重要です」「〜に関しましては」「お気軽にお問い合わせください」）や英語の直訳調は避ける。話しているのは歯科医本人なので、「歯科医師に相談してください」「歯科医に聞いて」を繰り返さない（一度まで）。代わりに「診察のときに聞いてくださいね」「早めに診てもらってください」のように言う。注意点を短い文で次々に並べず、いちばん大事な一つを自然な一文で言う。`,
 };
+
+/** The language and form of address, all the voice-slip checks need. */
+export type VoiceProfile = { language?: string; address: "formal" | "informal" };
+
+/**
+ * Voice slips a pattern can see, for one more narrator pass (week.ts
+ * smootherVoice). From the eval judge's reasons, 2026-12-01: Polish "Państwo"
+ * in every sentence (KM-63), Japanese "〜んです" on every other sentence and
+ * "歯科医師に相談してください" said again and again by the dentist (KM-64),
+ * a bracketed label read aloud, 「自由診療（保険適用外）」 (KM-65).
+ */
+export function voiceSlips(text: string, profile: VoiceProfile): string[] {
+  return slipCounts(text, profile).map((c) => c.fix);
+}
+
+/** How far over the line a narration is, summed over the slips: the smaller narration wins. */
+export function voiceSlipExcess(text: string, profile: VoiceProfile): number {
+  return slipCounts(text, profile).reduce((a, c) => a + c.excess, 0);
+}
+
+function slipCounts(text: string, profile: VoiceProfile): { fix: string; excess: number }[] {
+  const lang = (profile.language ?? "").toLowerCase().slice(0, 2);
+  const out: { fix: string; excess: number }[] = [];
+  const brackets = (text.match(/[(（]/gu) ?? []).length;
+  if (brackets) out.push({ excess: brackets, fix: `a voice reads this: no brackets — say what is in them as part of a normal sentence, or leave it out` });
+  if (lang === "pl" && profile.address === "formal") {
+    const n = (text.match(/(?<!\p{L})Państw(?:o|a|u|em)(?!\p{L})/giu) ?? []).length;
+    if (n > 2)
+      out.push({
+        excess: n - 2,
+        fix: `"Państwo" is said ${n} times — say it at most twice; carry the polite form with impersonal phrasing (warto, wystarczy, lepiej), "proszę" with an infinitive, or your own first person as the dentist, so it sounds like talking to one patient, not an audience`,
+      });
+  }
+  if (lang === "ja") {
+    const n = (text.match(/んです(?:よ|ね|よね)?[。！？]/gu) ?? []).length;
+    if (n > 2)
+      out.push({ excess: n - 2, fix: `「〜んです」 ends ${n} sentences — keep it to two at most and vary the endings (〜ます, 〜ですね, 〜ですよ, 〜ましょう, a noun ending) so it does not sound monotonous` });
+    const m = (text.match(/歯科医師に(?:よく)?相談/gu) ?? []).length;
+    if (m > 1)
+      out.push({ excess: m - 1, fix: `「歯科医師に相談」 is said ${m} times — you are the dentist: say it once at most, and otherwise just say what to do (「診察のときに聞いてくださいね」)` });
+  }
+  return out;
+}
 
 const narrationSchema = z.object({ text: z.string().min(20).max(1200) });
 
@@ -107,15 +158,16 @@ How it must sound:
 - You ARE the dentist: speak as "I" or "we". Refer to "your dentist" in the third person at most once (the warning-sign line); elsewhere just say what to do ("have it checked", "get it looked at").
 - Never let the form of address take over: use the polite pronoun or title ("Państwo", "حضراتكم") where the sentence needs it, not in every sentence; verb forms and impersonal phrasing carry it the rest of the time, so it still sounds like one person talking to the one in front of them.
 - Choose the plain, common word a patient uses at home; if you are unsure a word or form is idiomatic in ${profile.language}, use a simpler one.
-- End with the closing line's idea in your own words — a light, friendly nudge, no pressure, no urgency, no exclamation mark.${profile.country.toUpperCase() === "TR" ? " In Türkiye, point the viewer to their own dentist: for everyday questions, at their next check-up; for a warning sign, say calmly to have it looked at by their own dentist without waiting for the routine check-up, with no urgency words. Never tell viewers to contact or book with this clinic." : ""}
+- End with the closing line's idea in your own words — a light, friendly nudge, no pressure, no urgency, no exclamation mark. If the closing line is about keeping the video for later, say it the way you would across the chair: name that moment and the one thing to do then, with no reference to this video or this talk ("save this video", "watch it again", "remember this").${profile.country.toUpperCase() === "TR" ? " In Türkiye, point the viewer to their own dentist: for everyday questions, at their next check-up; for a warning sign, say calmly to have it looked at by their own dentist without waiting for the routine check-up, with no urgency words. Never tell viewers to contact or book with this clinic." : ""}
 Content rules (a clinical and a compliance reviewer read this next):
 - Say ONLY what is on screen, in your own words. No new facts, numbers, products or claims.
 - A warning sign (bleeding that keeps coming back, pain or swelling that gets worse, something loose) is to be looked at by their own dentist soon, without waiting for the routine check-up; never "mention it at your next check-up". Say it calmly: that is safety advice, not pressure, and never a reason to contact this clinic.
 - Hedge where outcomes vary ("usually", "can", "for most people"), once per claim. What the treatment is, well-established facts and instructions are said plainly, not hedged; plain never means a promise or a guarantee.
-- Never use: ${AVOID_WORDS[profile.language] ?? AVOID_WORDS.en}. No prices, discounts or patient stories.${marketRules(profile.country) ? `\n- ${marketRules(profile.country)}` : ""}
+- Never use: ${AVOID_WORDS[profile.language] ?? AVOID_WORDS.en}. No prices, discounts or patient stories.${marketRules(profile.country) ? `\n- ${marketRules(profile.country)}` : ""}${profile.country.toUpperCase() === "JP" ? `\n- When the self-pay (自由診療) note applies, say it ONCE, as one natural spoken sentence inside the explanation and before the closing, joined to its main risk (for example 「保険のきかない自由診療で、しみることもあるので、始める前に説明しますね。」). Never a bracketed label such as 「自由診療（保険適用外）」, never a row of short disclaimer sentences, never after the closing. A device's approval status (未承認医療機器) and the full self-pay details belong in the caption, never in the narration.` : ""}
 ${example ? `How it should sound — a reference narration in this language on a different subject (never reuse its subject or sentences):\n${example.narration}\n` : ""}Return JSON: { "text": "<the full narration>" }`,
     user: narrationBrief(profile, topic, plan, fixes, previous, week),
     schema: narrationSchema,
   });
   return text.trim();
 }
+

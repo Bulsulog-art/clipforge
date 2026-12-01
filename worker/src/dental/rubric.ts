@@ -101,9 +101,11 @@ export function screenLines(scenes: RubricScene[]): string[] {
   return out;
 }
 
+// Japanese puts no space after 。, so a split that needed one read a whole
+// Japanese narration as one sentence (every ja narration "opened slowly").
 export function sentences(text: string): string[] {
   return text
-    .split(/(?<=[.!?。？！؟…])\s+/u)
+    .split(/(?<=[.!?؟…])\s+|(?<=[。？！])\s*/u)
     .map((s) => s.trim())
     .filter((s) => s.length > 1);
 }

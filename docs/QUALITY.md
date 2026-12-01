@@ -309,3 +309,25 @@ Eval: `eval.ts --per 4 --only en,de,es,fr,tr,ja,ar,pl`, writers and reviewers cl
 | pl | 3.00 → 3.86 | 2.25 → 2.64 |
 
 Of the 8 videos lost in the four after-runs, 2 were the false positives now fixed in code (KM-60, KM-62), 3 the caption contradiction (KM-61; the prompt rule ran only in the last run, which lost none to it), and 3 existing checks doing their job (absolute claims in a candy-cane script, a caption saying "sans douleur", a 115-character Turkish card). The deterministic rubric is unchanged (4.84 → 4.79, within run-to-run noise). Polish voice is still the weakest (2.64) and Japanese voice did not improve; both are the next round.
+
+## Round 2026-12-01 (2): Polish and Japanese narration voice (live eval, Claude)
+
+Eval: `eval.ts --per 4 --only pl,ja`, writers and reviewers claude-sonnet-5-5, judge claude-opus-5-5. Baseline 2 runs (16 videos); after 4 runs with the final prompts (31 videos); de/tr spot check 1 run. All ready (100%) in every run. Spend $10.7 of the $15 cap.
+
+**Diagnosis (the judge's reasons on the baseline):**
+- pl: "Państwo" heard as talking to an audience (the address rule said "every line"); the dentist saying "swojemu dentyście" / "proszę iść do dentysty" about himself; one noun repeated sentence after sentence; calques ("pokazać ból dentyście"); risks stacked in one clause; "save this video" closings.
+- ja: the self-pay note spliced in as a bracketed label or a row of short disclaimers (once with 未承認医療機器 read aloud); 「〜んです」 on every other sentence; 「歯科医師に相談してください」 repeated by the dentist; bookish 「〜とされています」.
+- Neither language had a reference narration (examples.ts); the other big languages did.
+
+**Changes:** reference scripts for pl (formal) and ja (formal); rewritten pl and ja spoken cues; the Polish formal rule says "Państwo" at most once; a JP narrator rule for the self-pay sentence (once, spoken, joined to its risk, before the closing; approval status only in the caption); a "keep it for later" closing is said as the moment and what to do then, never "save this video"; `voiceSlips` + `smootherVoice` (KM-63..65: one more narrator pass, the narration with fewer slips kept); the Japanese sentence split in the rubric and claim checks (KM-66). No hard rule, honesty rule or market rule changed.
+
+| | pl videos | pl voice | ja videos | ja voice | "Państwo" / pl narration | 「〜んです。」 / ja narration | 歯科医師に相談 / ja narration |
+|---|---|---|---|---|---|---|---|
+| Baseline (2 runs) | 8 | 3.00 | 8 | 3.38 | 1.25 (max 3) | 1.25 (max 3) | 0.38 |
+| After (4 runs) | 15 | 3.13 | 16 | 3.44 | 0.20 (max 1) | 0.06 | 0.06 |
+
+The patterns the judge named are gone, but the judge's voice score moved only +0.13 (pl) and +0.06 (ja), inside run-to-run noise (single runs ranged 2.75-3.33 pl, 3.25-3.5 ja). Its remaining reasons are phrase-level (pl: calques, stiff closers, "Państwo" even once; ja: the self-pay sentence still "reads like compliance text" in every whitening/aligner video, which score 2-3 while the others score 4). de/tr spot check (1 run, 8 videos): de 3.25, tr 3.25, against 3.31 / 3.47 pooled in the round before; the changes do not reach de or tr prompts (only a bracket check and the keep-for-later closing wording), so this is noise.
+
+Tried and dropped: a native-editor pass for pl/ja after the narrator (one more sonnet call, same numbers and ±15% length enforced): pl 3.25, ja 3.50 on 8 videos, no gain over the prompts alone, +$0.025 a video.
+
+Open for the owner: Japanese voice is capped by the self-pay (自由診療) sentence in the narration. Carrying it only on screen and in the caption (as the Türkiye notice is) would lift it, but it changes how the MHLW rule is met, so it needs the owner's decision.
