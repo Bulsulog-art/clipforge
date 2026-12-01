@@ -174,7 +174,12 @@ export function candidatesToMoments(
   return dedupeOverlaps(out).slice(0, ctx.maxClips);
 }
 
-/** A model title made safe for the screen: at most 7 words, no emojis or hashtags, not shouting. Null if nothing is left. */
+/**
+ * A model title made safe for the screen: no emojis or hashtags, not shouting. Null if nothing is left.
+ * The prompt asks for 7 words; up to 10 are kept whole, because a hook cut mid-thought with "…" reads
+ * worse than a slightly long one. Longer: cut at the last clause break within 10 words, if any, else null
+ * (the caller then builds a title from the opening sentence).
+ */
 export function cleanTitle(t: string): string | null {
   let s = t
     .replace(/[\p{Extended_Pictographic}️]/gu, "")
@@ -183,7 +188,15 @@ export function cleanTitle(t: string): string | null {
     .replace(/\s+/g, " ")
     .trim();
   const words = s.split(" ").filter(Boolean);
-  if (words.length > 7) s = `${words.slice(0, 7).join(" ").replace(/[,;:.!?…–—-]+$/, "")}…`;
+  if (words.length > 10) {
+    const head = words.slice(0, 10);
+    let cut = -1;
+    head.forEach((w, i) => {
+      if (i >= 2 && /[,;:.!?–—]$/.test(w)) cut = i;
+    });
+    if (cut < 0) return null;
+    s = head.slice(0, cut + 1).join(" ").replace(/[,;:–—]+$/, "");
+  }
   if (s.length >= 8 && s === s.toUpperCase() && /\p{Lu}/u.test(s)) s = s.charAt(0) + s.slice(1).toLowerCase();
   return s.length >= 2 ? s : null;
 }

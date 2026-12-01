@@ -146,7 +146,9 @@ describe("selectMoments with Claude", () => {
 describe("cleanTitle", () => {
   it("removes emojis and hashtags, caps at seven words, calms shouting", () => {
     expect(cleanTitle("🔥 The SECRET nobody tells you #growth")).toBe("The SECRET nobody tells you");
-    expect(cleanTitle("one two three four five six seven eight nine")).toBe("one two three four five six seven…");
+    expect(cleanTitle("one two three four five six seven eight nine")).toBe("one two three four five six seven eight nine");
+    expect(cleanTitle("one two three, four five six seven eight nine ten eleven twelve")).toBe("one two three");
+    expect(cleanTitle("one two three four five six seven eight nine ten eleven")).toBeNull();
     expect(cleanTitle("STOP DOING THIS NOW")).toBe("Stop doing this now");
     expect(cleanTitle("🔥")).toBeNull();
   });
