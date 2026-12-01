@@ -206,9 +206,23 @@ cost per video ≈ characters × plan rate per character
 | Pro: $99 / 500k credits | ~$0.20 / 1k | ~$0.08 | ~$0.40 |
 | OpenAI `tts-1-hd` (no longer used, for comparison) | $0.03 / 1k | ~$0.012 | ~$0.06 |
 
-100k credits cover about 250 videos, i.e. about 50 clinic weeks a month. Size
-the plan to the number of active clinics × ~4.5 weeks × 5 videos × ~400
-characters, plus restyles.
+100k credits cover about 250 videos, i.e. about 50 clinic weeks a month:
+**about 11 paying clinics** (4.3 Mondays a month each), not 50. Size the plan to
+the number of active clinics × ~4.3 weeks × 5 videos × ~400 characters, plus
+top-ups and restyles. Measured 2026-12-02: Creator plan, 129,774 characters a
+month (with rollover), usage-based billing off, so about 13 paying clinics at
+the spend guard's 450 characters per narration; Pro (500k) carries ~50.
+
+**Look-ahead alert (2026-12-02).** Once a day, with the digest, the worker reads
+the plan's count, limit and reset date (free `GET /v1/user/subscription`) and
+the number of paying clinics, and emails the owner (`ttsQuotaLow`, one a day)
+when the characters left will not cover every paying clinic's weekly batch
+until the reset, or when the plan's monthly limit carries fewer clinics than
+are paying: *urgent* when even the next batch is not covered, else a
+*warning* (`worker/src/dentvid/provider-health.ts` `dailyTtsQuotaCheck`,
+tests `tts-quota.test.ts`). Before this, the only signal was the refusal
+once the quota was already used up, i.e. after week videos had started
+failing.
 
 ### Metering and spend guard
 

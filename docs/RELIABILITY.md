@@ -236,3 +236,65 @@ Nightly reconcile: App Store clinics never asked at Dodo; RevenueCat REST when D
    `psql "$LIMAN_DB_URL" -f scripts/dentvideo-delivery-report.sql` — last delivered week per
    paying clinic (`BEHIND` / `NEVER DELIVERED`), active clinics past `plan_renews_at` + 3 days,
    thin weeks in the last 4 weeks.
+
+## 7. Ops audit 2026-12-02 (before paid ads, VPS now Hostinger KVM 4)
+
+Read-only audit of production on 2026-12-01 23:00–23:45 UTC. State then: web `50d5d49` and worker
+`0d623be` (both current with `main`), every container healthy, no OOM kill, 0 failed DentVideo jobs
+in 14 days, 0 paying clinics (one `active` row is the App Review demo), Redis AOF on with
+`noeviction`. Disk 31 %, RAM 10 GB available, swap unused, CPU steal 5–22 % per 10-minute sample
+since the upgrade (12.7 % average; 70 % on the old box in the morning).
+
+### Who tells the owner when something breaks (as measured)
+
+| Layer | Runs on | Mails through | Covers |
+|---|---|---|---|
+| worker alerts (`ops-alert.ts`): first week late, delivery watchdog, stalled week, spend cap | worker | Resend (web key) | anything the worker can still see |
+| host watchdog `/opt/dentvideo-ops/watchdog.sh` (cron, 5 min) | the VPS | Resend (same key, read from the web container) | pages, containers, worker heartbeat in Redis, synthetic monitor, Liman, TLS, disk, memory |
+| Liman `healthcheck.sh` + `alarm.sh` (cron, 5 min) | the VPS | Resend (NUVE key) | Liman containers, disk, backup freshness, weekly restore test |
+| **outside probe** `scripts/dentvideo-uptime.mjs` (GitHub Actions, 10 min), **new** | GitHub | GitHub's own failure email | the VPS itself down, Resend key refused, the worker check (`/api/health?worker=1`), Liman, both certificates |
+| Coolify notifications | — | — | **all off** (email, Discord, Telegram, Slack, Pushover) |
+
+Before this round nothing polled `/api/health?worker=1` (its doc comment says it is "for an outside
+uptime monitor"; none existed), and everything above ran on the one VPS. `?worker=1` also gained a
+check: a dentvid job whose current attempt has run for more than 2 hours (`ACTIVE_RUN_MAX_MS`) is a
+503. A hung render inside a live process keeps beating and keeps its BullMQ lock, so neither the
+heartbeat check nor BullMQ's stall detection notices it, while every clinic queued behind the only
+render slot misses its Monday.
+
+### Findings and what is needed (owner / server, not code)
+
+1. **Off-box backups are off.** The root crontab runs `R2_YOK=1 /opt/liman-backups/backup.sh`;
+   `R2_YOK=1` skips the R2 copy (the script's own comment: "manual test, skip R2"). All 14 daily
+   dumps, the weekly set and the config/secrets archive sit on the same disk as the database.
+   Restore test: green weekly (last PASS 2026-11-29, 165/165 tables, dentvid row counts equal).
+   Fix: check the R2 credentials (`rclone lsd r2:` on the host; they failed with 401 for 11 days in
+   October), then remove `R2_YOK=1` from the crontab line and confirm `rclone ls r2:liman-backups`
+   shows the next night's files. Hostinger's weekly VPS backups could not be checked from the
+   server: confirm in hPanel that they are on and recent.
+2. **Dodo sends only 8 of the 16 event types the webhook handles.** The endpoint
+   (`https://clipforge.bulsulabs.com/api/dodo/webhook`, same container as dentvideo.com, enabled,
+   signing secret equal to `DODO_WEBHOOK_SECRET`, unsigned POST → 401) subscribes to
+   `subscription.{active,renewed,on_hold,cancelled,expired,failed,plan_changed}` and
+   `payment.succeeded`. Missing: `payment.failed`, `subscription.past_due`,
+   `subscription.paused`, `subscription.unpaused`, `dispute.opened`, `dispute.accepted`,
+   `dispute.lost`, `dispute.won`. Consequence: a failed renewal sends the clinic no "update your
+   card" email and the owner no "at risk" alert until `on_hold`; a chargeback never pauses the clinic
+   (flows 2.4 and 2.8 above). Fix: Dodo dashboard → Webhooks → the endpoint → add those 8 events.
+3. **Coolify notifications are all disabled**: a failed deploy or a container Coolify cannot start
+   tells nobody. Fix: Coolify → Notifications → Email (use Resend SMTP) for "deployment failed" and
+   "container status changed".
+4. **No memory limit on the web or worker container.** A runaway render (Chromium + a 2 GB footage
+   cache on >2 cores) can take memory from Postgres on the same box. Fix (Coolify → worker →
+   Advanced → memory limit): 6 GB for the worker is ~2.5× one render's peak.
+5. **`OPENAI_API_KEY` is still set** in the web and the worker container (owner decision
+   2026-12-01: no OpenAI). It is read only when `LLM_PROVIDER=openai` (not set), and
+   `worker/src/lib/text-llm.ts` assumes the worker has no such key ("an OpenAI call would be
+   refused, not billed"): today it would be billed. Remove it from both apps' env in Coolify at the
+   next deploy.
+6. DMARC is `p=none` (reports to hello@dentvideo.com). Fine while warming up; move to
+   `p=quarantine` once a few weeks of reports show only Resend and Hostinger mail.
+
+After merging, run the workflow once by hand (Actions → "DentVideo uptime (outside the server)" →
+Run workflow) to see a green run, and confirm that a failed run would email the owner's account
+(GitHub → Settings → Notifications → Actions).

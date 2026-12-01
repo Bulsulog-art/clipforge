@@ -16,7 +16,7 @@ import { configureReadyMail, notifyReadyChecked, type ReadyMailJob } from "./den
 import { LIFECYCLE_SCHEDULE, runLifecycle } from "./dentvid/lifecycle.js";
 import { clinicRef, configureOps, opsStore, ownerAlert, ownerAlertOnce, RedisOpsStore, setWeekDelay } from "./dentvid/ops.js";
 import { alerts, resendSender } from "./dentvid/ops-alert.js";
-import { dailyProviderCheck } from "./dentvid/provider-health.js";
+import { dailyProviderCheck, dailyTtsQuotaCheck } from "./dentvid/provider-health.js";
 import { checkFirstWeeks, checkMondayDispatch, FIRST_WEEK_SCHEDULE, supabaseWatchDb, WATCHDOG_SCHEDULE } from "./dentvid/watchdog.js";
 import { DIGEST_SCHEDULE, runDigest } from "./dentvid/digest.js";
 import { checkWeekDelivery, DELIVERY_SCHEDULE, supabaseDeliveryDb } from "./dentvid/delivery.js";
@@ -256,6 +256,11 @@ const dentvidMailWorker = new Worker(
       // Once a day with the digest: can the AI providers work? Free endpoints only (dentvid/provider-health.ts).
       for (const p of await dailyProviderCheck(opsStore()).catch(() => [])) {
         await ownerAlert(alerts.providerDown({ provider: p.provider, reason: p.reason, when: "daily", fallback: p.fallback })).catch(() => "failed");
+      }
+      // Will the ElevenLabs characters last until the plan resets, at today's paying clinics? (look-ahead, free endpoint)
+      if (process.env.DENTVID_SUPABASE_URL) {
+        const low = await dailyTtsQuotaCheck({ payingClinics: countActiveClinics, videosPerWeek: WEEK_VIDEOS }).catch(() => null);
+        if (low) await ownerAlert(alerts.ttsQuotaLow(low)).catch(() => "failed");
       }
       return assertRunOk("digest", await runDigest());
     }
