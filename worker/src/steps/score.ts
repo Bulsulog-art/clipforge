@@ -160,11 +160,11 @@ export function expandToMinimum<M extends { start: number; end: number }>(
 const LEAD_PAD_SEC = 0.15;  // a touch of air before the first word
 const TRAIL_PAD_SEC = 0.30; // let the last word land before cutting
 
-function tightenToSpeech(
-  m: Moment,
+export function tightenToSpeech<M extends { start: number; end: number }>(
+  m: M,
   words: Transcript["words"],
   minSec: number,
-): Moment {
+): M {
   const inside = words.filter((w) => w.end > m.start && w.start < m.end);
   if (inside.length === 0) return m;
   const firstStart = inside[0].start;

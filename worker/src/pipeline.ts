@@ -7,7 +7,10 @@ import { supabase } from "./supabase.js";
 import { downloadSource, SourceBlockedError, SourceDownloadError } from "./steps/download.js";
 import { transcribe } from "./steps/transcribe.js";
 import { extractAudio } from "./steps/extract-audio.js";
-import { scoreMoments } from "./steps/score.js";
+import { selectMoments } from "./steps/select-moments.js";
+import type { Moment } from "./steps/score.js";
+import { remotionHookEnabled, renderHookOverlay } from "./steps/hook-overlay.js";
+import { hookBand } from "./remotion/HookOverlay.js";
 import { renderClip } from "./steps/render.js";
 import { generateThumbnail } from "./steps/thumbnail.js";
 import { pickTrack, downloadTrack, type MusicTrack } from "./steps/bg-music.js";
@@ -182,25 +185,40 @@ export async function runVideoPipeline(p: Payload) {
     logger.info({ jobId: p.jobId, words: transcript.words.length }, "transcribed");
 
     await setProgress(p.jobId, "scoring", 0);
-    // Closed learning loop (getWinningHooks below): bias scoring toward what
-    // already works for this creator. Best-effort, never blocks scoring.
     // A source under the 25 s clip minimum becomes one captioned clip of the
-    // whole video (no scoring call). A short source the scorer found nothing
-    // in gets the same, so a first job still ends with something to watch.
-    const wholeVideo = isWholeVideoSource(local.durationSec);
-    let moments = wholeVideo
-      ? [wholeVideoMoment(local.durationSec, transcript, p.niche)]
-      : (await scoreMoments({
-          transcript,
-          niche: p.niche ?? "default",
-          maxClips: 12,
-          minSec: 25,
-          maxSec: 70,
-          userPrompt: p.clipPrompt,
-          winningHooks: await getWinningHooks(p.userId),
-        })).filter((m) => !trimmed || m.end <= windowSec + 0.5);
-    if (moments.length === 0 && local.durationSec <= MAX_CLIP_SEC) {
+    // whole video (no selection call, source-limits.ts). A short source where
+    // selection finds nothing gets the same, so a first job still ends with
+    // something to watch.
+    let moments: Moment[];
+    if (isWholeVideoSource(local.durationSec)) {
       moments = [wholeVideoMoment(local.durationSec, transcript, p.niche)];
+      logger.info({ jobId: p.jobId, dur: local.durationSec }, "short source: one whole-video clip");
+    } else {
+      // Closed learning loop: bias scoring toward what already works for this
+      // creator. Best-effort — returns [] for new users, never blocks scoring.
+      const winningHooks = await getWinningHooks(p.userId);
+      // Claude picks and grades the spans (steps/select-moments.ts); the spend
+      // guard, a provider error or an unusable reply falls back to the
+      // deterministic selector, so this step never fails the job.
+      const selection = await selectMoments({
+        transcript,
+        niche: p.niche ?? "default",
+        maxClips: 12,
+        minSec: 25,
+        maxSec: 70,
+        userId: p.userId,
+        userPrompt: p.clipPrompt,
+        winningHooks,
+      });
+      // A free account's long source: only moments inside the window it paid for.
+      moments = selection.moments.filter((m) => !trimmed || m.end <= windowSec + 0.5);
+      logger.info(
+        { jobId: p.jobId, source: selection.source, model: selection.model, fallback: selection.fallbackReason, estimateUsd: selection.estimateUsd, spentUsd: selection.spentUsd },
+        "moments selected",
+      );
+      if (moments.length === 0 && local.durationSec <= MAX_CLIP_SEC) {
+        moments = [wholeVideoMoment(local.durationSec, transcript, p.niche)];
+      }
     }
     if (moments.length === 0) {
       throw new Error("No viral moments found. Try a longer or more dynamic source video.");
@@ -264,6 +282,14 @@ export async function runVideoPipeline(p: Payload) {
           : undefined;
         logger.info({ jobId: p.jobId, clip: i, faces: faces?.centres.length ?? null, faceCropX }, "reframe");
 
+        // Optional Remotion hook card (CLIPFORGE_REMOTION_HOOK=true); null keeps the ASS hook.
+        let hookOverlay: { path: string; y: number } | null = null;
+        if (remotionHookEnabled() && m.hook && !("wholeVideo" in m)) {
+          const top = faceCropX != null;
+          const overlayPath = await renderHookOverlay({ text: m.hook, emphasis: m.keywords, top, width: out.w, height: out.h, workDir: work, index: i });
+          if (overlayPath) hookOverlay = { path: overlayPath, y: hookBand(out.w, out.h, top ? "top" : "upper").y };
+        }
+
         const render = await renderClip({
           userId: p.userId,
           jobId: p.jobId,
@@ -284,6 +310,7 @@ export async function runVideoPipeline(p: Payload) {
           watermark: watermark && !brandingArgs,
           branding: brandingArgs,
           bgMusicPath: pickedTrackPath,
+          hookOverlay,
         });
 
         // Mr.Beast-style thumbnail (CPU only — free) — replaces basic peak-frame thumb
