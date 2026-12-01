@@ -1,4 +1,5 @@
 import Foundation
+import os
 import DentVideoCore
 
 /// A plan as the App Store offers it on this phone: the name and the price come from StoreKit
@@ -59,9 +60,20 @@ final class UnavailablePurchases: PurchaseService {
 }
 
 enum PurchaseServices {
+    private static let log = Logger(subsystem: "com.bulsulabs.dentvideo", category: "purchases")
+
     /// RevenueCat when the build carries its public SDK key, else the "not available" layer.
     @MainActor static func make() -> PurchaseService {
-        guard let key = Config.revenueCatKey else { return UnavailablePurchases() }
+        guard let key = Config.revenueCatKey else {
+            // One clear line in the device log (Console.app, subsystem com.bulsulabs.dentvideo), never a crash.
+            log.notice("In-app purchase off: this build has no REVENUECAT_PUBLIC_KEY (Config/RevenueCat.xcconfig, scripts/revenuecat_key.sh). The paywall says \"not available yet\".")
+            return UnavailablePurchases()
+        }
+        guard key.hasPrefix("appl_") else {
+            // A Play, web or secret key would be refused by RevenueCat at the first call: the same calm state.
+            log.error("In-app purchase off: REVENUECAT_PUBLIC_KEY is not an App Store public SDK key (expected appl_…). The paywall says \"not available yet\".")
+            return UnavailablePurchases()
+        }
         return RevenueCatPurchases(apiKey: key)
     }
 }

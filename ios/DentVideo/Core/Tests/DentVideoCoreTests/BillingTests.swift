@@ -99,6 +99,60 @@ final class BillingTests: XCTestCase {
         XCTAssertEqual(try step(o), .noPaywall)
     }
 
+    func testAWebPlanNeverSeesThePaywallEvenIfTheServerSaysShowIt() throws {
+        // A server bug must not sell an App Store plan to a clinic that pays on the web (Dodo):
+        // live, on hold, cancelled but paid up, being confirmed, disputed.
+        let dodo: [(String, String, Any)] = [
+            ("active", "active", "web"), ("ending", "active", "web"), ("paused", "paused", "web"),
+            ("pending", "trial", NSNull()), ("disputed", "active", NSNull()), ("active", "active", NSNull()),
+            // Even with a status that looks like "never paid", a live Dodo plan wins.
+            ("none", "active", NSNull()), ("none", "paused", NSNull()), ("ended", "active", "web"),
+        ]
+        for (status, state, manage) in dodo {
+            let o = Self.billing(status: status, showPaywall: true, canPurchase: true,
+                                 plan: ["state": state, "tier": "starter", "source": "dodo", "renewsAt": NSNull(), "endsAt": NSNull()], manage: manage)
+            let b = try Self.decode(o)
+            XCTAssertFalse(b.mayOfferPurchase, "\(status)/\(state)")
+            XCTAssertEqual(PurchaseStep.of(b, storeAvailable: true), .noPaywall, "\(status)/\(state)")
+        }
+    }
+
+    func testALiveAppStorePlanOrAnUnknownStatusNeverSeesThePaywall() throws {
+        for status in ["active", "ending", "billing_issue", "admin_paused", "something_new"] {
+            let o = Self.billing(status: status, showPaywall: true, canPurchase: true,
+                                 plan: ["state": "active", "tier": "practice", "source": "apple", "renewsAt": NSNull(), "endsAt": NSNull()], manage: "app_store")
+            XCTAssertEqual(try step(o), .noPaywall, status)
+        }
+        // An unknown status without a plan: still no sale.
+        XCTAssertEqual(try step(Self.billing(status: "something_new")), .noPaywall)
+    }
+
+    func testAWebPlanThatEndedMayBuyInTheApp() throws {
+        let o = Self.billing(status: "ended", plan: ["state": "cancelled", "tier": "starter", "source": "dodo", "renewsAt": NSNull(), "endsAt": NSNull()])
+        XCTAssertTrue(try Self.decode(o).mayOfferPurchase)
+        XCTAssertEqual(try step(o), .paywall)
+        let apple = Self.billing(status: "ended", plan: ["state": "cancelled", "tier": "practice", "source": "apple", "renewsAt": NSNull(), "endsAt": NSNull()])
+        XCTAssertEqual(try step(apple), .paywall, "an App Store plan that expired: the paywall again")
+    }
+
+    func testActivatingWaitsAtMostTwoMinutesByDefault() async throws {
+        let waiting = try Self.decode(Self.billing())
+        let clock = Clock()
+        let answers = Answers([.success(waiting)])
+        let r = await ActivationPoll.run(now: { clock.now }, sleep: { clock.sleep($0) }, fetch: { try answers.next() })
+        XCTAssertEqual(r, .timedOut)
+        XCTAssertLessThanOrEqual(clock.sleeps.reduce(0, +), 120, "the default is the plan's two minutes")
+        XCTAssertGreaterThan(clock.sleeps.reduce(0, +), 110)
+    }
+
+    func testCancellingTheWaitStopsAtOnce() async throws {
+        let waiting = try Self.decode(Self.billing())
+        let answers = Answers([.success(waiting)])
+        let r = await ActivationPoll.run(timeout: 120, sleep: { _ in throw CancellationError() }, fetch: { try answers.next() })
+        XCTAssertEqual(r, .timedOut)
+        XCTAssertEqual(answers.calls, 1)
+    }
+
     // MARK: Plan screen
 
     func testPlanManagement() throws {

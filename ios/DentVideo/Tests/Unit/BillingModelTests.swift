@@ -168,6 +168,20 @@ final class BillingModelTests: XCTestCase {
         XCTAssertFalse(store.calls.contains { $0.hasPrefix("purchase") })
     }
 
+    func testAWebPlanIsNeverSoldAnAppStorePlanEvenIfTheServerSaysShowIt() async {
+        let server = BillingServer(), store = FakeStore()
+        var o = BillingServer.answer(status: "none", showPaywall: true, canPurchase: true, manage: "web", state: "active")
+        o["plan"] = ["state": "active", "tier": "starter", "source": "dodo"]
+        server.paywall = o
+        let m = setup(server, store: store)
+        await m.billing.load()
+        XCTAssertEqual(m.billing.step, .noPaywall)
+        XCTAssertFalse(store.calls.contains("offers"), "no App Store offers are even loaded")
+        await m.billing.purchase(StoreOffer(tier: "starter", productId: "dentvideo_starter_monthly", displayPrice: "x"))
+        XCTAssertFalse(store.calls.contains { $0.hasPrefix("purchase") })
+        XCTAssertEqual(m.billing.management, .web)
+    }
+
     func testRestore() async {
         let server = BillingServer(), store = FakeStore()
         let m = setup(server, store: store)

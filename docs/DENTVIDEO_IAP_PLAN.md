@@ -1,6 +1,9 @@
 # DentVideo in-app purchase (App Store via RevenueCat): plan and runbook
 
-Status: **server side built, not deployed; migration 0026 not applied; iOS UI not built yet.**
+Status: **server side and iOS app built (PR #189: sign-up, email code, paywall, RevenueCat purchase, restore,
+manage); the app also refuses on its own to show a paywall to a live or web-paid plan (`BillingInfo.mayOfferPurchase`).
+Still owner-only: RevenueCat project and products, App Store Connect subscriptions, the `REVENUECAT_PUBLIC_KEY`
+secret, the server env and (if not applied yet) migration 0026 (§10).**
 This file is the shared design for the web, the worker and the iPhone app. It changes one decision of
 `docs/IOS_APP_PLAN.md` (§1 "no sign-up, no plan picker" and §6 3.1.3(c)): the owner now wants the app
 to be a sales channel, so people who find DentVideo on the App Store can sign up and subscribe inside
