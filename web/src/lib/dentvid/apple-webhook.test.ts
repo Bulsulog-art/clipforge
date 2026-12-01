@@ -109,6 +109,7 @@ function deps(over: Partial<AppleWebhookDeps> = {}) {
     sendWelcome: vi.fn(async () => "sent"),
     markPaid: vi.fn(async () => {}),
     adConversion: vi.fn(async () => "recorded"),
+    metaPurchase: vi.fn(async () => "sent"),
     ownerInternal: vi.fn(async () => false),
     userById: async (_db: SupabaseClient, id: string) => USERS[id] ?? null,
     // A real (non-internal) clinic owner with a proven address, unless a test says otherwise.
@@ -153,6 +154,8 @@ describe("RevenueCat webhook: activation", () => {
     expect(d.markPaid).toHaveBeenCalledWith("clinic-a", NOW, false);
     // An App Store purchase is never a Google Ads web conversion.
     expect(d.adConversion).not.toHaveBeenCalled();
+    // Nor a Meta Purchase.
+    expect(d.metaPurchase).not.toHaveBeenCalled();
     expect(d.raised.map((a) => a.key)).toEqual(["new_paying:clinic-a"]);
     expect(d.raised[0].what[0]).toMatch(/iPhone app \(App Store\)/);
     expect(d.apple.rows.get(OTID)).toMatchObject({ status: "active", tier: "practice", clinic_id: "clinic-a", app_user_id: USER_A, period_end: "2026-12-17T10:00:00.000Z" });

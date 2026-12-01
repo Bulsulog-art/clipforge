@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { metaCspHosts } from "./src/lib/dentvid/meta-ads";
 
 // ClipForge's own Supabase (NEXT_PUBLIC_SUPABASE_URL). *.supabase.co is
 // always allowed below; a self-hosted origin (Liman) is added from the env.
@@ -68,6 +69,9 @@ const nextConfig: NextConfig = {
     const extra = (...xs: string[]) => xs.filter(Boolean).map((x) => ` ${x}`).join("");
     // Cloudflare Turnstile on the DentVideo sign-up form, only when configured.
     const turnstile = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ? "https://challenges.cloudflare.com" : "";
+    // Meta's pixel, only when NEXT_PUBLIC_META_PIXEL_ID is set (it still loads only after consent): its script
+    // host and its beacon host, nothing else. The Conversions API is server-side and needs no CSP entry.
+    const meta = metaCspHosts();
     // CSP scoped to what we actually load: our Supabase project,
     // RevenueCat, and our CDN. Inline scripts are allowed for Next's
     // bootstrap & React hydration ('self' + 'unsafe-inline' is the
@@ -78,15 +82,15 @@ const nextConfig: NextConfig = {
     const evalSrc = process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'";
     const csp = [
       "default-src 'self'",
-      `script-src 'self' 'unsafe-inline'${evalSrc}${extra(turnstile)}`,
+      `script-src 'self' 'unsafe-inline'${evalSrc}${extra(turnstile, meta.script)}`,
       ...(turnstile ? [`frame-src 'self' ${turnstile}`] : []),
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
-      `img-src 'self' data: blob: https://*.supabase.co https://cdn.clipforge.bulsulabs.com https://img.youtube.com${extra(liman, cf)}`,
+      `img-src 'self' data: blob: https://*.supabase.co https://cdn.clipforge.bulsulabs.com https://img.youtube.com${extra(liman, cf, meta.img)}`,
       // data: for the live preview's player, which unlocks its audio tags with a silent data: mp3.
       `media-src 'self' https://*.supabase.co https://cdn.clipforge.bulsulabs.com blob: data:${extra(liman, cf)}`,
       // AI providers and fal.ai are called server-side only, so they are not listed.
-      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.revenuecat.com${extra(liman, limanWs, cf, cfWs, turnstile)}`,
+      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.revenuecat.com${extra(liman, limanWs, cf, cfWs, turnstile, meta.connect)}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

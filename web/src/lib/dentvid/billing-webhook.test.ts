@@ -141,6 +141,45 @@ describe("payment webhook → first week", () => {
     expect(clinic.plan).toBe("active");
   });
 
+  it("Meta Purchase/Subscribe: first web payment only, with the tier; never for an internal owner", async () => {
+    const enqueueWeek = vi.fn(async () => "queued" as const);
+    const metaPurchase = vi.fn(async () => "sent");
+    const first = fakeDb(unpaid());
+    await handleDentvideoEvent(first.db, active(), { enqueueWeek, metaPurchase });
+    expect(metaPurchase).toHaveBeenCalledTimes(1);
+    expect(metaPurchase).toHaveBeenCalledWith(first.db, { id: CLINIC, owner_id: OWNER }, expect.anything());
+    // A replay, a renewal and a returning clinic are not first payments.
+    await handleDentvideoEvent(first.db, active(), { enqueueWeek, metaPurchase });
+    await handleDentvideoEvent(first.db, { ...active(), type: "subscription.renewed", data: { ...active().data, next_billing_date: "2027-01-08T00:00:00Z" } }, { enqueueWeek, metaPurchase });
+    await handleDentvideoEvent(fakeDb({ ...unpaid(), plan: "cancelled", dodo_subscription_id: "sub_old" }).db, active("sub_new"), { enqueueWeek, metaPurchase });
+    expect(metaPurchase).toHaveBeenCalledTimes(1);
+    await handleDentvideoEvent(fakeDb(unpaid()).db, active(), { enqueueWeek, metaPurchase, ownerInternal: vi.fn(async () => true) });
+    expect(metaPurchase).toHaveBeenCalledTimes(1);
+  });
+
+  it("a Meta error (rejected, or the real sender with Meta answering 500) never fails the payment", async () => {
+    const rejected = fakeDb(unpaid());
+    const r1 = await handleDentvideoEvent(rejected.db, active(), { enqueueWeek: vi.fn(async () => "queued" as const), metaPurchase: vi.fn(async () => Promise.reject(new Error("meta down"))) });
+    expect(r1.status).toBe(200);
+    expect(rejected.clinic.plan).toBe("active");
+    // The default sender, configured, against a failing Meta: the lookup finds no consent table in this fake db,
+    // or Meta answers 500 — either way the webhook answers 200 and the plan is on.
+    vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "123456789012345");
+    vi.stubEnv("META_CAPI_TOKEN", "test-token-not-real");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const real = fakeDb(unpaid());
+      const r2 = await handleDentvideoEvent(real.db, active(), { enqueueWeek: vi.fn(async () => "queued" as const) });
+      expect(r2.status).toBe(200);
+      expect(real.clinic.plan).toBe("active");
+    } finally {
+      warn.mockRestore();
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("still acknowledges the payment when the queue is down", async () => {
     const { db, clinic } = fakeDb(unpaid());
     const err = vi.spyOn(console, "error").mockImplementation(() => {});

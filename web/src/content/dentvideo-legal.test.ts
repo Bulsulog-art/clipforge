@@ -74,7 +74,7 @@ const forbiddenIn = (s: string) => {
 function blockShape(b: LegalBlock): string {
   if (typeof b === "string") return "p";
   if ("list" in b) return `list${b.list.length}`;
-  return "operator" in b ? "operator" : "subprocessors";
+  return "operator" in b ? "operator" : "metaConsent" in b ? "metaConsent" : "subprocessors";
 }
 
 describe("legal pages", () => {
@@ -207,7 +207,8 @@ describe("legal pages", () => {
     const en = text(page("privacy", "en"));
     expect(en).toContain("consent in the EU/EEA, the UK and Switzerland; legitimate interests elsewhere");
     expect(en).toContain("account created, or first payment");
-    expect(en).toContain("We load no third-party advertising or analytics scripts (no Google tag)");
+    // No Google tag; the only third-party ad script is Meta's pixel, and only with consent (docs/ADS_TRACKING.md §9).
+    expect(en).toContain("We load no Google tag and no third-party analytics script; the only third-party advertising script is Meta's pixel, and only with your consent");
     expect(en).toContain("deleted 90 days after the click");
     expect(en).toContain("withdraw your consent to ad measurement");
     // The old blanket claim would now be untrue.

@@ -203,6 +203,7 @@ export const PL: LegalText = {
                 "E-maile: jakie wiadomości usługi wysłaliśmy do gabinetu i czy wypisali się Państwo z przypomnień.",
                 "Zdarzenia użycia: niewielki własny zapis kroków, takich jak „wyświetlono stronę” czy „wybrano plan”, z językiem strony, tagami kampanii (utm) i domeną strony odsyłającej. Nie zawierają identyfikatora cookie, adresu IP, danych przeglądarki, imienia ani e-maila.",
                 "Kliknięcia reklam: identyfikator kliknięcia, który Google dodaje do linku (gclid, gbraid lub wbraid), oraz czas kliknięcia, jeśli trafią Państwo na dentvideo.com z jednej z naszych reklam Google. Jeśli następnie założą Państwo konto, zapisujemy go przy koncie. W UE/EOG, Wielkiej Brytanii i Szwajcarii tylko wtedy, gdy wyrażą Państwo na to zgodę w pytaniu wyświetlanym tym odwiedzającym.",
+                "Pomiar reklam Meta, wyłącznie za Państwa zgodą: jeśli trafią Państwo na dentvideo.com z jednej z naszych reklam na Facebooku lub Instagramie, najpierw pytamy, czy może działać piksel Meta. Po wyrażeniu zgody przechowujemy identyfikator kliknięcia, który Meta dodaje do linku (fbclid), oraz identyfikator przeglądarki Meta (pliki cookie _fbp i _fbc). Jeśli następnie założą Państwo konto, te identyfikatory i identyfikator przeglądarki (user agent) zapisujemy przy koncie, aby można było zgłosić także pierwszą płatność.",
                 "Dane techniczne: adres IP i dane żądania są przetwarzane, aby wyświetlać strony, chronić usługę i ograniczać nadużycia (krótkotrwałe liczniki limitów zapytań). Aby pokazać ceny w Państwa walucie i ustalić, czy przed zapisaniem kliknięcia reklamy trzeba zapytać o zgodę, sprawdzamy jedynie kraj Państwa adresu IP w bazie danych na naszym własnym serwerze ({dbip}); w tym celu adres IP nie jest ani zapisywany, ani nikomu przekazywany.",
               ],
             },
@@ -211,7 +212,9 @@ export const PL: LegalText = {
         {
           heading: "3. Pliki cookie i pamięć przeglądarki",
           blocks: [
-            "Używamy tylko tego, czego usługa potrzebuje: sesyjnych plików cookie do logowania, pliku cookie zapamiętującego język, pliku cookie zapamiętującego postęp rejestracji i krótkotrwałej pamięci przeglądarki podczas rejestracji. Nie używamy reklamowych ani analitycznych plików cookie podmiotów trzecich. Jeśli przyszli Państwo z jednej z naszych reklam Google, pamięć przeglądarki tej witryny przechowuje też identyfikator kliknięcia reklamy przez maksymalnie 90 dni. W UE/EOG, Wielkiej Brytanii i Szwajcarii dzieje się to dopiero po wyrażeniu zgody, a po odmowie identyfikator nie jest zapisywany. Nie wczytujemy reklamowych ani analitycznych skryptów podmiotów trzecich (żadnego tagu Google).",
+            "Używamy tylko tego, czego usługa potrzebuje: sesyjnych plików cookie do logowania, pliku cookie zapamiętującego język, pliku cookie zapamiętującego postęp rejestracji i krótkotrwałej pamięci przeglądarki podczas rejestracji. Bez Państwa zgody nie używamy reklamowych ani analitycznych plików cookie podmiotów trzecich. Jeśli przyszli Państwo z jednej z naszych reklam Google, pamięć przeglądarki tej witryny przechowuje też identyfikator kliknięcia reklamy przez maksymalnie 90 dni. W UE/EOG, Wielkiej Brytanii i Szwajcarii dzieje się to dopiero po wyrażeniu zgody, a po odmowie identyfikator nie jest zapisywany. Nie wczytujemy tagu Google ani analitycznych skryptów podmiotów trzecich; jedynym reklamowym skryptem podmiotu trzeciego jest piksel Meta, i to tylko za Państwa zgodą (poniżej).",
+            "Piksel Meta: jeśli przyjdą Państwo z jednej z naszych reklam na Facebooku lub Instagramie, krótki komunikat zapyta, czy możemy zmierzyć tę wizytę z pomocą Meta. Zanim Państwo odpowiedzą, nic od Meta się nie wczytuje, a po odmowie nie wczytuje się wcale. Po wyrażeniu zgody skrypt Meta (z connect.facebook.net) działa na naszych stronach publicznych, nigdy w aplikacji gabinetu, i zapisuje pliki cookie Meta _fbp i _fbc (do 90 dni). Państwa odpowiedź zapamiętujemy na 180 dni w pamięci przeglądarki tej witryny. Zgodę można tu wycofać w każdej chwili:",
+            { metaConsent: true },
           ],
         },
         {
@@ -226,9 +229,10 @@ export const PL: LegalText = {
                 "Przypomnienia o niedokończonej rejestracji, które można wyłączyć linkiem rezygnacji (prawnie uzasadniony interes).",
                 "Wypełnianie obowiązków prawnych, np. prowadzenie ksiąg i dokumentacji podatkowej (obowiązek prawny).",
                 "Aby mierzyć, które nasze reklamy Google przynoszą rejestracje i płacące gabinety: gdy powstaje konto lub gabinet płaci po raz pierwszy, zgłaszamy to zdarzenie wraz z identyfikatorem kliknięcia do Google Ads (zgoda w UE/EOG, Wielkiej Brytanii i Szwajcarii; prawnie uzasadniony interes w pozostałych przypadkach).",
+                "Aby mierzyć, które nasze reklamy na Facebooku i Instagramie przynoszą odwiedziny, rejestracje i płacące gabinety: odsłony stron, obejrzenie i utworzenie podglądu z logo, założenie konta i pierwsza płatność są zgłaszane Meta przez jej piksel i interfejs Conversions API (zgoda, w każdym kraju; pytamy wcześniej).",
               ],
             },
-            "Nie sprzedajemy danych osobowych, nie wykorzystujemy ich do targetowania reklam ani tworzenia profili reklamowych i nie trenujemy modeli AI na Państwa treściach ani filmach.",
+            "Nie sprzedajemy danych osobowych, sami nie tworzymy profili reklamowych i nie trenujemy modeli AI na Państwa treściach ani filmach. Jeśli zgodzą się Państwo na pomiar reklam Meta, Meta może także sama wykorzystywać otrzymane dane na własnych warunkach, na przykład do wyświetlania Państwu reklam.",
           ],
         },
         {
@@ -238,6 +242,7 @@ export const PL: LegalText = {
             { subprocessors: true },
             "Wyszukujemy też ogólne hasła (np. nazwę zabiegu i język) w publicznych podpowiedziach wyszukiwania Google i w bibliotece materiałów wideo Pexels. Te zapytania nie zawierają danych osobowych. Baza danych, logowanie i przechowywanie plików działają na naszej własnej instalacji oprogramowania open source Supabase na naszym serwerze; Supabase Inc. nie otrzymuje danych.",
             "Jeśli przyszli Państwo z jednej z naszych reklam Google, przekazujemy Google Ads (Google) identyfikator kliknięcia, informację, jaka konwersja nastąpiła (założenie konta lub pierwsza płatność), kiedy, oraz stałą wartość, którą jej przypisujemy. Przesyłamy to sami: na naszych stronach nie działa żaden skrypt Google i nie przekazujemy Google imienia i nazwiska, adresu e-mail ani danych płatniczych. Google przetwarza te dane zgodnie z własnymi warunkami reklamowymi i polityką prywatności.",
+            "Jeśli zgodzą się Państwo na pomiar reklam Meta, Meta Platforms Ireland Limited (Meta) otrzymuje przez swój piksel na naszych stronach publicznych oraz przez Conversions API z naszego serwera: którą stronę Państwo wyświetlili; że obejrzeli lub utworzyli Państwo podgląd z logo, założyli konto i że gabinet po raz pierwszy zapłacił, wraz z ceną katalogową i walutą planu; identyfikatory Meta (fbclid, _fbc, _fbp); identyfikator przeglądarki (user agent); a wyłącznie przy założeniu konta i pierwszej płatności także adres e-mail w postaci jednokierunkowego skrótu SHA-256, nigdy otwartym tekstem. Nie przekazujemy imion i nazwisk, nazwy gabinetu, filmów, nagrań, scenariuszy ani danych płatniczych. W zakresie zbierania i przekazywania tych danych Meta i my jesteśmy współadministratorami na podstawie Controller Addendum Meta; następnie Meta przetwarza je jako odrębny administrator na własnych warunkach i zgodnie ze swoją polityką danych i może je przekazywać do Meta Platforms, Inc. w Stanach Zjednoczonych (ramy ochrony danych UE-USA, standardowe klauzule umowne).",
           ],
         },
         {
@@ -258,6 +263,7 @@ export const PL: LegalText = {
                 "Liczniki limitów zapytań: od minut do godzin.",
                 "Gabinety, z którymi kontaktujemy się z indywidualnym demo: demo tworzymy sami na podstawie publicznych informacji o firmie (nazwa gabinetu, miasto, kraj, kolor marki i logo) i przechowujemy je najwyżej 60 dni, chyba że gabinet się zarejestruje. Aby usunąć demo wcześniej, prosimy napisać na {email}.",
                 "Identyfikatory kliknięć reklam i zarejestrowane z nimi konwersje: usuwane 90 dni po kliknięciu. To, co już przekazaliśmy Google Ads, Google przechowuje zgodnie z własnymi zasadami.",
+                "Pomiar Meta: Państwa odpowiedź na komunikat pozostaje w tej przeglądarce 180 dni; identyfikator kliknięcia Meta usuwamy 90 dni po kliknięciu; identyfikatory Meta i user agent zapisane przy koncie 90 dni po kliknięciu (lub udzieleniu zgody) oraz wraz z kontem. To, co Meta już otrzymała, Meta przechowuje zgodnie z własnymi zasadami.",
               ],
             },
           ],
@@ -266,6 +272,7 @@ export const PL: LegalText = {
           heading: "8. Prawa",
           blocks: [
             "Zależnie od prawa, które Państwa dotyczy, mogą Państwo żądać dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania i kopii w formacie umożliwiającym przeniesienie, a także sprzeciwić się przetwarzaniu opartemu na prawnie uzasadnionym interesie. Konto mogą Państwo usunąć samodzielnie w Ustawieniach. Prosimy pisać na {email}; odpowiadamy w ciągu miesiąca. Zgodę na pomiar reklam mogą Państwo w każdej chwili wycofać, pisząc na {email} albo, przed rejestracją, usuwając dane tej witryny w przeglądarce; wtedy usuwamy przechowywany identyfikator kliknięcia. Wycofanie zgody nie wpływa na wcześniejsze przetwarzanie.",
+            "Zgodę na pomiar reklam Meta mogą Państwo w każdej chwili wycofać przyciskiem w sekcji 3 tej polityki albo usuwając dane tej witryny w przeglądarce: piksel Meta od razu przestaje działać, jego pliki cookie są usuwane, a jeśli są Państwo zalogowani, usuwamy też identyfikatory Meta zapisane przy koncie; potem nie przekazujemy Meta już nic na Państwa temat. Można też napisać na {email}. Aby Meta usunęła to, co już otrzymała, prosimy skorzystać z narzędzi prywatności Meta.",
             "Mogą Państwo także złożyć skargę do organu ochrony danych: w Czarnogórze do Agencji Ochrony Danych Osobowych i Swobodnego Dostępu do Informacji; w UE/EOG do organu w swoim kraju (w Polsce do Prezesa UODO); w Wielkiej Brytanii do Information Commissioner's Office; w Turcji do Urzędu Ochrony Danych Osobowych (KVKK).",
             "Stosujemy czarnogórskie przepisy o ochronie danych osobowych oraz, w zakresie, w jakim mają zastosowanie do naszego przetwarzania, ogólne rozporządzenie UE o ochronie danych (RODO), UK GDPR i turecką ustawę nr 6698 o ochronie danych osobowych (KVKK).",
           ],

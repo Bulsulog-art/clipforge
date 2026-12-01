@@ -24,6 +24,10 @@ type Extras = typeof import("./signup-extras");
 // Needed only to send; loaded on mount (the send reuses that load, or retries a failed one).
 let adClickLoad: Promise<typeof import("@/lib/dentvid/ad-click") | null> | null = null;
 const adClickRules = () => (adClickLoad ??= import("@/lib/dentvid/ad-click").catch(() => ((adClickLoad = null), null)));
+// Meta: only with a pixel id set at build.
+const META_ON = !!process.env.NEXT_PUBLIC_META_PIXEL_ID;
+let metaLoad: Promise<typeof import("@/lib/dentvid/meta-client") | null> | null = null;
+const metaRules = () => (metaLoad ??= import("@/lib/dentvid/meta-client").catch(() => ((metaLoad = null), null)));
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // At most this long for those rules (a stalled chunk); then the sign-up goes without the click.
 const AD_CLICK_WAIT_MS = 1500;
@@ -89,6 +93,7 @@ export function StartForm({ locale, remember, legal = true, initialMode = "signu
       setSeeded(!!s && !!(`${s.name ?? ""}`.trim() || s.logo));
     } catch {}
     void adClickRules();
+    if (META_ON) void metaRules();
     import("./help-line").then(setHelpUi, () => {});
   }, []);
 
@@ -172,11 +177,15 @@ export function StartForm({ locale, remember, legal = true, initialMode = "signu
         // Internal traffic (owner, QA, e2e): marked internal, no ad click sent (lib/dentvid/internal-flag).
         const internal = isInternalBrowser();
         const rules = internal ? null : Promise.race([adClickRules(), wait(AD_CLICK_WAIT_MS).then(() => null)]);
+        const metaMod = internal || !META_ON ? null : Promise.race([metaRules(), wait(AD_CLICK_WAIT_MS).then(() => null)]);
         // Password managers fill the form instantly; wait out the bot brake
         // instead of refusing a real person.
         const elapsed = Date.now() - openedAt.current;
         if (elapsed < 2700) await wait(2700 - elapsed);
         const adClick = (await rules)?.readAdClick() ?? null;
+        // Meta: null without consent; the same event id goes to the pixel below.
+        const meta = (await metaMod) ?? null;
+        const metaAds = meta?.metaSignal() ?? null;
         const res = await fetch("/api/dentvideo/signup", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -189,6 +198,7 @@ export function StartForm({ locale, remember, legal = true, initialMode = "signu
             attribution: readAttribution(),
             // A Google ad click we may keep (consented, or no consent needed): see lib/dentvid/ad-click.
             ...(adClick ? { adClick } : {}),
+            ...(metaAds ? { metaAds } : {}),
             ...(internal ? { internal: true } : {}),
             ...(captcha ? { turnstile: captcha } : {}),
           }),
@@ -198,6 +208,7 @@ export function StartForm({ locale, remember, legal = true, initialMode = "signu
         const body = await res.json().catch(() => ({}));
         // A slip the server caught: no support line.
         if (!res.ok) throw fail(body.error ?? errors.createFailed, res.status === 400 && (body.code === "password_too_long" || body.error === errors.badSignup) ? null : `signup-${res.status}`);
+        if (meta && metaAds && !body.existing) meta.metaTrack("CompleteRegistration", {}, metaAds.eventId);
         // A new account comes back already signed in (the server set the
         // session cookie). An address that already had an account: try its
         // password, else say plainly that the account exists.

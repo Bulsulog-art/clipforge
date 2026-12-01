@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { enqueueFirstWeek, type FirstWeekResult } from "./week-job";
 import { recordEvent } from "./events-server";
 import { recordPaidConversion } from "./ad-conversions-server";
+import { recordMetaPurchase } from "./meta-server";
 import { ownerIsInternal } from "./internal-server";
 import { alerts, cleanError, type ClinicRef, type OwnerAlert } from "./ops-alert";
 import { clinicRefFor, markPaid, raiseOwnerAlert } from "./ops-server";
@@ -26,6 +27,8 @@ export type ActivationDeps = {
   markPaid?: (clinicId: string, at?: Date, returning?: boolean) => Promise<void>;
   /** Record the Google Ads "dv_paid" conversion for a first payment (default: ad-conversions-server; best effort). */
   adConversion?: (db: SupabaseClient, clinic: { id: string; owner_id: string }) => Promise<string>;
+  /** Report Purchase / Subscribe to Meta's Conversions API for a first payment (default: meta-server; consent only, best effort). */
+  metaPurchase?: (db: SupabaseClient, clinic: { id: string; owner_id: string }, tier: string | null) => Promise<string>;
   /**
    * Is the clinic's owner internal traffic (lib/dentvid/internal-traffic: owner, QA, e2e, monitor)?
    * Internal owners never produce a Google Ads conversion, and their payment event is tagged internal.
@@ -124,6 +127,9 @@ export async function afterPaid(db: SupabaseClient, deps: ActivationDeps, a: Pai
     // Google Ads offline conversion "dv_paid" when the owner came from an ad (one per account: a replay is a no-op).
     // Never for an internal owner: a QA purchase must not reach Google Ads.
     if (a.first && !internal && a.adConversion) await (deps.adConversion ?? recordPaidConversion)(db, a.clinic).catch(() => "failed");
+    // Meta Purchase / Subscribe, under the same rules (first web payment, never internal), and only if the
+    // owner accepted the Meta prompt before signing up. A Meta error never touches the activation.
+    if (a.first && !internal && a.adConversion) await (deps.metaPurchase ?? recordMetaPurchase)(db, a.clinic, a.tier).catch(() => "failed");
     await tellOwner(db, deps, a.clinic.id, (c) =>
       alerts.newPayingClinic({ clinic: { ...c, tier: c.tier ?? a.tier }, interval: a.interval ?? null, returning: !a.first, source: a.source }),
     );
