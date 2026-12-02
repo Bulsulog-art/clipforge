@@ -171,6 +171,21 @@ describe.skipIf(!hasFfmpeg)("PNG compressed-chunk bombs (review H-C)", () => {
     });
   }
 
+  it("a palette PNG with its pixels before its palette (ffmpeg draws it blank): refused, so the owner hears of it", async () => {
+    const ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(64, 0);
+    ihdr.writeUInt32BE(64, 4);
+    ihdr[8] = 8;
+    ihdr[9] = 3;
+    const rows = Buffer.concat(Array.from({ length: 64 }, (_, y) => Buffer.concat([Buffer.from([0]), Buffer.alloc(64, y % 4)])));
+    const plte = pngChunk("PLTE", Buffer.from([255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255]));
+    const idat = pngChunk("IDAT", zlib.deflateSync(rows));
+    const png = (...c: Buffer[]) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), pngChunk("IHDR", ihdr), ...c, pngChunk("IEND", Buffer.alloc(0))]);
+    expect(() => imageHeader(new Uint8Array(png(idat, plte)))).toThrow(/before its palette/);
+    expect((await ready(png(idat, plte))).r).toMatchObject({ ok: false, reason: "undecodable" });
+    expect((await ready(png(plte, idat))).r.ok).toBe(true);
+  });
+
   it("a small, honest text chunk is fine", async () => {
     const b = pngWith("zTXt", Buffer.concat([Buffer.from("Comment\0\0", "latin1"), zlib.deflateSync(Buffer.from("made by the clinic's designer"))]));
     expect((await ready(b)).r.ok).toBe(true);

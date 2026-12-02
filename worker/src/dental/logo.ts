@@ -463,12 +463,18 @@ export function firstImage(b: Uint8Array): Uint8Array {
 
 /** The PNG's chunks: refused when a compressed text or ICC chunk is big enough to be a bomb. */
 function checkPngChunks(b: Uint8Array): void {
+  // A palette PNG must give its palette before its pixels: ffmpeg decodes one that does not
+  // with an empty palette (a blank logo, measured), browsers refuse it.
+  const paletted = b.length > 25 && b[25] === 3;
+  let palette = false;
   let i = 8;
   while (i + 12 <= b.length) {
     const len = ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
     const type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
     if ((type === "zTXt" || type === "iTXt" || type === "iCCP") && len > MAX_PNG_COMPRESSED_CHUNK) throw new LogoUnsafeError(`a ${len}-byte ${type} chunk`);
     if (type === "IHDR" && i !== 8) throw new LogoUnsafeError("a second PNG header");
+    if (type === "PLTE") palette = true;
+    if (type === "IDAT" && paletted && !palette) throw new LogoUnsafeError("a palette PNG whose pixels come before its palette");
     if (type === "IEND") return;
     i += 12 + len;
   }
