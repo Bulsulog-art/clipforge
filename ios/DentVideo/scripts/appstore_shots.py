@@ -271,18 +271,24 @@ def compose(shot_path, caption, lang, kind, fonts):
         font, latin = fonts.get(lang, size), fonts.get("en", size)
         lines = wrap(d, caption, font, W - 2 * margin, lang, latin)
     line_h = int(size * (1.30 if lang in ("ja", "ar") else 1.12))
-    baseline = int(H * 0.058) + int(size * 0.92)
+    first = int(H * 0.058) + int(size * 0.92)
+    rule_gap = int(size * (0.75 if lang == "ar" else 0.55))
+    rule_w, rule_h = int(W * 0.055), max(6, int(H * 0.0028))
+    # Every screenshot of a set keeps its device at the same height, whether its headline has one
+    # line or two (side by side in the store, the devices line up): a one-line headline sits in
+    # the middle of the two-line space.
+    two_line_rule = first + line_h + rule_gap
+    baseline = first + (line_h // 2 if len(lines) == 1 else 0)
     for line in lines:
         draw_line(d, line, lang, font, latin, W / 2, baseline)
         baseline += line_h
     # The site's section rule under the headline.
-    rule_w, rule_h = int(W * 0.055), max(6, int(H * 0.0028))
-    ry = baseline - line_h + int(size * (0.75 if lang == "ar" else 0.55))
+    ry = baseline - line_h + rule_gap
     d.rounded_rectangle(((W - rule_w) / 2, ry, (W + rule_w) / 2, ry + rule_h), radius=rule_h // 2, fill=TEAL)
 
     # The device under it, as large as the space allows, never cut off.
     shot = Image.open(shot_path).convert("RGB")
-    dev_top = max(int(H * 0.17), ry + rule_h + int(H * 0.034))
+    dev_top = max(two_line_rule, ry) + rule_h + int(H * 0.034)
     bottom = int(H * 0.035)
     avail_h = H - dev_top - bottom
     avail_w = W - 2 * int(W * (0.10 if kind == "phone" else 0.09))

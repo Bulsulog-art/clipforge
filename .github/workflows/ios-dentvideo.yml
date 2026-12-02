@@ -196,6 +196,9 @@ jobs:
           fc-match "Noto Naskh Arabic"
           python -c "from PIL import features; assert features.check('raqm'), 'Pillow without libraqm'; print('raqm ok')"
 
+      - name: Composer self-test
+        run: python ios/DentVideo/scripts/test_appstore_shots.py
+
       - name: Compose the App Store screenshots
         run: python ios/DentVideo/scripts/appstore_shots.py build/store build/appstore --sheets
 
