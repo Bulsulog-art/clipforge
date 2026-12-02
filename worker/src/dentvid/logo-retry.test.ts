@@ -266,6 +266,20 @@ describe("a week for a clinic with a logo", () => {
     expect(mails).toHaveLength(1);
   });
 
+  it("a machine that interrupts every logo decode: retried before the last attempt, then the week is made without the logo and the owner told (review round 5, L1)", async () => {
+    const { readyLogo } = await import("../dental/logo.js");
+    vi.mocked(readyLogo).mockRejectedValueOnce(new Error("logo decode interrupted: ffmpeg killed by SIGKILL")).mockRejectedValueOnce(new Error("logo decode interrupted: ffmpeg killed by SIGKILL"));
+    const err = await run(0).catch((e) => e);
+    expect(err).toBeInstanceOf(LogoUnavailableError);
+    expect(classifyFailure(err)).toBe("transient");
+    expect(nothingReserved()).toBe(true);
+    const r = await run(3);
+    expect(r).toMatchObject({ ready: 5 });
+    expect(renderPlan.mock.calls.every(([o]) => (o as { logoSrc?: string }).logoSrc === undefined)).toBe(true);
+    expect(mails).toHaveLength(1);
+    expect(mails[0].subject).toMatch(/logo file could not be used/i);
+  });
+
   it("missing on its only attempt (a direct run, or the extra run): made without it, and the owner is told so", async () => {
     liman.files.delete(LOGO);
     const r = await runDentvidWeek({ clinicId: CLINIC, count: 5, week: WEEK }, { jobId: `week:${CLINIC}:${WEEK}`, attemptsMade: 0, attempts: 1 });
@@ -361,15 +375,31 @@ describe("loadClinic", () => {
     expect(mails).toEqual([]);
   });
 
-  it("a decode the machine interrupted (a full disk, an OOM kill) is transient: retried, no 'unusable logo' email (review round 4, L3)", async () => {
+  it("a decode the machine interrupted (a full disk, an OOM kill) is transient while the run will be retried: no 'unusable logo' email (review round 4, L3)", async () => {
     const { readyLogo } = await import("../dental/logo.js");
     for (const failure of [Object.assign(new Error("ENOSPC: no space left on device, write"), { code: "ENOSPC" }), new Error("ffmpeg was stopped from outside (SIGKILL)")]) {
       vi.mocked(readyLogo).mockRejectedValueOnce(failure);
-      const err = await loadClinic(liman as never, CLINIC, fs.mkdtempSync(path.join(DIR, "w-")), { alertAs: "week" }).catch((e) => e);
+      const err = await loadClinic(liman as never, CLINIC, fs.mkdtempSync(path.join(DIR, "w-")), { alertAs: "week", willRetry: true }).catch((e) => e);
       expect(err).toBeInstanceOf(LogoUnavailableError);
       expect(classifyFailure(err)).toBe("transient");
     }
     expect(mails).toEqual([]);
+  });
+
+  it("interrupted on a run that is not retried: made without the logo, the owner told it was unusable (review round 5, L1)", async () => {
+    const { readyLogo } = await import("../dental/logo.js");
+    vi.mocked(readyLogo).mockRejectedValueOnce(new Error("logo decode interrupted: ffmpeg killed by SIGKILL"));
+    const c = await loadClinic(liman as never, CLINIC, fs.mkdtempSync(path.join(DIR, "w-")), { alertAs: "week", willRetry: false });
+    expect(c.logoPath).toBeUndefined();
+    expect(mails).toHaveLength(1);
+    expect(mails[0].subject).toMatch(/logo file could not be used/i);
+    expect(mails[0].text).toMatch(/interrupted by the machine/);
+  });
+
+  it("a re-render whose decode is interrupted keeps its old video (transient), whatever the attempt", async () => {
+    const { readyLogo } = await import("../dental/logo.js");
+    vi.mocked(readyLogo).mockRejectedValueOnce(new Error("logo decode interrupted: ffmpeg killed by SIGKILL"));
+    await expect(loadClinic(liman as never, CLINIC, fs.mkdtempSync(path.join(DIR, "w-")), { alertAs: "restyle", rerender: true })).rejects.toBeInstanceOf(LogoUnavailableError);
   });
 
   it("a clinic without a logo is never downloaded", async () => {

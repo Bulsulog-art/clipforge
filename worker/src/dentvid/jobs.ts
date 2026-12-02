@@ -28,7 +28,7 @@ import { clinicRef, noteRenderFailure, opsStore, ownerAlert, ownerAlertOnce, set
 import { alerts, cleanError } from "./ops-alert.js";
 import { clearProviderDown, noteProviderRefused, preflight, providerOfError, weekProviders, type Preflight } from "./provider-health.js";
 import { patientSearches } from "../dental/questions.js";
-import { brandFromLogo, logoStyleOf, readyLogo, type LogoAnalysis } from "../dental/logo.js";
+import { brandFromLogo, logoStyleOf, readyLogo, type LogoAnalysis, type ReadyLogo } from "../dental/logo.js";
 import { recordLogoQuality, storedLogoQuality } from "./logo-quality.js";
 import type { LogoStyle } from "../remotion/logo-style.js";
 import { UnrecoverableError } from "bullmq";
@@ -203,9 +203,11 @@ export type LoadClinicOpts = {
   rerender?: boolean;
   /**
    * A week before its last attempt: a logo file reported missing stops it as transient
-   * (LogoMissingForNowError), in case storage is only out of step. Unset: it goes ahead without it.
+   * (LogoMissingForNowError), in case storage is only out of step, and so does a logo decode the
+   * machine interrupted (LogoUnavailableError: an OOM kill, a full disk). Unset or false (a week's
+   * last attempt, a recording): it goes ahead without the logo, and the owner is told.
    */
-  retryMissing?: boolean;
+  willRetry?: boolean;
 };
 
 /**
@@ -243,7 +245,7 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
     const got = await downloadLogo(db.storage.from(BUCKET), key, (n, err) => logger.warn({ clinicId, try: n, err }, "dentvid: logo download failed, trying again"));
     if (!got.ok) {
       logger.error({ clinicId, key, missing: got.missing, tries: got.tries, err: got.error }, got.missing ? "dentvid: logo file missing from storage" : "dentvid: logo could not be downloaded");
-      const retrying = got.missing && !opts.rerender && opts.retryMissing === true;
+      const retrying = got.missing && !opts.rerender && opts.willRetry === true;
       if (opts.alertAs) {
         const a = { clinic: await clinicRef(db, clinicId), key, error: got.error, job: opts.alertAs };
         await ownerAlert(got.missing ? logoMissingAlert({ ...a, retrying }) : logoUnavailableAlert(a)).catch(() => "failed");
@@ -257,8 +259,8 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
     } else {
       const stored = await storedLogoQuality(db, clinicId, key);
       const q = stored.state === "fresh" ? stored.quality : undefined;
-      // A decode the machine interrupted (OOM kill, a full disk) is transient: the run is retried, nobody blames the logo.
-      const ready = await readyLogoOrRetry(key, new Uint8Array(await got.blob.arrayBuffer()), workDir, {
+      // A decode the machine interrupted (OOM kill, a full disk) is transient while the run will be retried.
+      const ready = await readyLogoOrRetry(key, new Uint8Array(await got.blob.arrayBuffer()), workDir, opts, {
         // Not readable (before 0032, an error): the clinic's choice is unknown, so the file is drawn as it is.
         mode: stored.state === "unknown" ? "original" : q?.mode,
         // The browser's cleaned file (or the clinic's original) is final: drawn as decided then.
@@ -287,12 +289,21 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
   return { ownerId, profile, logoPath, logoStyle };
 }
 
-/** readyLogo, with a failure that is not the file's fault turned into the transient LogoUnavailableError. */
-async function readyLogoOrRetry(key: string, bytes: Uint8Array, workDir: string, opts: Parameters<typeof readyLogo>[3]) {
+/**
+ * readyLogo, with a failure that is not the file's fault (a decode killed from outside, a full
+ * disk) turned into the transient LogoUnavailableError while the run will be retried, or when it
+ * re-renders a video that has the logo (the old one stays). On a week's last attempt, or a run
+ * that is not retried, it counts as an unusable logo: made without it, the owner told, as before
+ * the logo pipeline. A machine that kills every decode can then never fail a week for good.
+ */
+async function readyLogoOrRetry(key: string, bytes: Uint8Array, workDir: string, load: LoadClinicOpts, opts: Parameters<typeof readyLogo>[3]): Promise<ReadyLogo> {
   try {
     return await readyLogo(bytes, workDir, undefined, opts);
   } catch (e) {
-    throw new LogoUnavailableError(key, (e as Error).message);
+    const why = cleanError(e);
+    if (load.rerender || load.willRetry === true) throw new LogoUnavailableError(key, why);
+    logger.error({ key, err: why }, "dentvid: logo decode interrupted on a run that is not retried; made without the logo");
+    return { ok: false, reason: "undecodable", detail: `the decode was interrupted by the machine (not the file) on the run's last attempt: ${why}` };
   }
 }
 
@@ -861,9 +872,9 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
   }
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "dentvid-week-"));
   try {
-    // A logo file reported missing stops the week as transient until its last attempt (LoadClinicOpts.retryMissing).
+    // A logo file reported missing (or a decode interrupted) stops the week as transient until its last attempt (LoadClinicOpts.willRetry).
     const lastTry = isLastAttempt(ctx.attemptsMade ?? 0, ctx.attempts ?? 1);
-    const { ownerId, profile, logoPath, logoStyle } = await loadClinic(db, job.clinicId, workDir, { alertAs: "week", retryMissing: !lastTry }).catch(async (e) => {
+    const { ownerId, profile, logoPath, logoStyle } = await loadClinic(db, job.clinicId, workDir, { alertAs: "week", willRetry: !lastTry }).catch(async (e) => {
       // The logo could not be had: nothing was spent, the budget goes back, the queue retries the week.
       if (isLogoStop(e)) {
         await spend.guard.release("week", job.clinicId, { week }).catch(() => false);

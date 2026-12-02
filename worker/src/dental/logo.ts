@@ -81,9 +81,14 @@ export const LOGO_CAP_CHECK_SIDE = 5000;
 const CHECK_MEGAPIXELS = 25;
 
 export type LogoCapCheck = {
-  /** default: the cap holds. raised: it did not, LOGO_FFMPEG_RAISED_VM_KB does. disabled: neither did, no cap. unchecked: the check could not run, the default is kept. */
+  /**
+   * default: the cap holds. raised: out of memory under it, LOGO_FFMPEG_RAISED_VM_KB used. disabled: out of memory
+   * under both, or the cap itself breaks ffmpeg here: no cap. unchecked: the check could not tell, the default is kept.
+   */
   outcome: "default" | "raised" | "disabled" | "unchecked";
   capKb: number | null;
+  /** Why the cap was changed: the decode ran out of memory under it, or the cap itself broke ffmpeg. */
+  cause?: "memory" | "cap";
   /** ffmpeg's version line. */
   ffmpeg: string;
   ms: number;
@@ -109,6 +114,16 @@ export function checkLogoCap(): Promise<LogoCapCheck> {
 export function _resetLogoCapCheck(): void {
   capCheck = undefined;
   logoCapKb = LOGO_FFMPEG_VM_KB;
+}
+
+/**
+ * Tests only: take the default cap as proven, so a test file that decodes logos does not pay for
+ * the check (2-4 s, 550 MB) under its time limit. logo-cap-check.test.ts covers every branch of
+ * the check, and logo-crafted.test.ts runs it for real once.
+ */
+export function _assumeLogoCapProven(): void {
+  logoCapKb = LOGO_FFMPEG_VM_KB;
+  capCheck = Promise.resolve({ outcome: "default", capKb: LOGO_FFMPEG_VM_KB, ffmpeg: "assumed by a test", ms: 0 });
 }
 
 const message = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 500);
@@ -139,7 +154,7 @@ async function selfCheckLogoCap(): Promise<LogoCapCheck> {
       });
     } catch (e) {
       made = false;
-      verdict = { outcome: "unchecked", capKb: logoCapKb, detail: `the test image could not be made: ${message(e)}` };
+      verdict = { outcome: "unchecked", capKb: logoCapKb, detail: `the test image could not be made: ${decodeFailureDetail(e)}` };
     }
     if (made) {
       // Exactly the production decode (readyLogo's), at the cap under test.
@@ -149,15 +164,24 @@ async function selfCheckLogoCap(): Promise<LogoCapCheck> {
           (e: unknown) => e,
         );
       const first = await at(LOGO_FFMPEG_VM_KB);
+      const said = (e: unknown) => decodeFailureDetail(e);
       if (!first) verdict = { outcome: "default", capKb: LOGO_FFMPEG_VM_KB };
-      else if (!(first instanceof LogoOverMemoryError)) verdict = { outcome: "unchecked", capKb: logoCapKb, detail: `the test decode failed, not for memory: ${message(first)}` };
-      else {
+      else if (first instanceof LogoOverMemoryError) {
+        // Out of memory at the default: the larger cap, once. Off only if that runs out of memory too.
         const second = await at(LOGO_FFMPEG_RAISED_VM_KB);
-        verdict = second
-          ? { outcome: "disabled", capKb: null, detail: `failed at ${LOGO_FFMPEG_VM_KB} kB and at ${LOGO_FFMPEG_RAISED_VM_KB} kB: ${message(second)}` }
-          : { outcome: "raised", capKb: LOGO_FFMPEG_RAISED_VM_KB, detail: `failed at ${LOGO_FFMPEG_VM_KB} kB: ${message(first)}` };
-        logoCapKb = verdict.capKb;
+        if (!second) verdict = { outcome: "raised", capKb: LOGO_FFMPEG_RAISED_VM_KB, cause: "memory", detail: `out of memory at ${LOGO_FFMPEG_VM_KB} kB: ${said(first)}` };
+        else if (second instanceof LogoOverMemoryError) verdict = { outcome: "disabled", capKb: null, cause: "memory", detail: `out of memory at ${LOGO_FFMPEG_VM_KB} kB and at ${LOGO_FFMPEG_RAISED_VM_KB} kB: ${said(second)}` };
+        // Something else at the larger cap (a slow machine's time limit): the larger cap, still a bound.
+        else verdict = { outcome: "raised", capKb: LOGO_FFMPEG_RAISED_VM_KB, cause: "memory", detail: `out of memory at ${LOGO_FFMPEG_VM_KB} kB; at ${LOGO_FFMPEG_RAISED_VM_KB} kB it failed for another reason: ${said(second)}` };
+      } else {
+        // Not for memory: the cap itself may be what breaks ffmpeg here (`ulimit -v` refused by the
+        // shell, sh exits 2: every logo would fail). The same decode without it tells.
+        const bare = await at(null);
+        verdict = bare
+          ? { outcome: "unchecked", capKb: logoCapKb, detail: `the test decode failed with and without the cap, so not because of it: ${said(first)}` }
+          : { outcome: "disabled", capKb: null, cause: "cap", detail: `the test decode fails under the cap but not without it: ${said(first)}` };
       }
+      logoCapKb = verdict.capKb;
     }
   } catch (e) {
     verdict = { outcome: "unchecked", capKb: logoCapKb, detail: message(e) };
@@ -170,11 +194,23 @@ async function selfCheckLogoCap(): Promise<LogoCapCheck> {
   else logger.error(fields, "logo: ffmpeg memory cap self-check did not pass at the default cap");
   if (result.outcome === "raised" || result.outcome === "disabled") {
     // One email a day (deliverAlert dedupes per key and day); a failed alert changes nothing here.
-    await ownerAlert(logoCapCalibrationAlert({ outcome: result.outcome, ffmpeg, defaultKb: LOGO_FFMPEG_VM_KB, capKb: result.capKb, detail: result.detail ?? "" })).catch((e: unknown) =>
+    await ownerAlert(logoCapCalibrationAlert({ outcome: result.outcome, cause: result.cause ?? "memory", ffmpeg, defaultKb: LOGO_FFMPEG_VM_KB, capKb: result.capKb, detail: result.detail ?? "" })).catch((e: unknown) =>
       logger.error({ err: message(e) }, "logo: cap calibration alert failed"),
     );
   }
   return result;
+}
+
+/**
+ * What a failed logo decode says, for the log and the owner's email: the
+ * decoder's own last lines (its error), not the command line that execFile
+ * puts first in its message. At most 500 characters, the end kept.
+ */
+export function decodeFailureDetail(e: unknown): string {
+  const stderr = String((e as { stderr?: unknown })?.stderr ?? "");
+  const lines = stderr.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const text = lines.length ? lines.slice(-3).join(" | ") : String((e as Error)?.message ?? e);
+  return text.length > 500 ? `…${text.slice(-499)}` : text;
 }
 
 /**
@@ -577,8 +613,9 @@ function walkJpeg(b: Uint8Array): { sof: number; width: number; height: number; 
       if (len !== 4) throw new LogoUnsafeError("a broken JPEG restart interval");
     }
     // ffmpeg skips some APP segments one byte short and scans on from their last byte: a
-    // last byte FF and a non-marker byte after it would be a marker to it and not to us.
-    if (b[end - 1] === 0xff && end < b.length && b[end] !== 0xff) throw new LogoUnsafeError("a JPEG segment ending in half a marker");
+    // last byte FF and a marker code (C0-FE) after it, not itself starting with FF, would be a
+    // marker to it and not to us. FF then a byte below C0 is a stray byte to both.
+    if (b[end - 1] === 0xff && end < b.length && b[end] >= 0xc0 && b[end] !== 0xff) throw new LogoUnsafeError("a JPEG segment ending in half a marker");
     i = end;
     if (m === 0xda) {
       // Entropy-coded data: up to the next marker that is not a stuffed 0xFF00 or a restart.
@@ -598,6 +635,17 @@ export function firstImage(b: Uint8Array): Uint8Array {
 }
 
 /** The PNG's chunks: refused when a compressed text or ICC chunk is big enough to be a bomb. */
+/**
+ * An iTXt chunk's compression flag (the byte after its keyword's NUL): an
+ * uncompressed one is never inflated, so it may be large (Adobe's XMP is often
+ * tens of kB). Unreadable counts as compressed.
+ */
+function iTXtCompressed(b: Uint8Array, data: number, len: number): boolean {
+  const end = Math.min(data + len, b.length);
+  const nul = b.subarray(data, Math.min(end, data + 80)).indexOf(0);
+  return nul < 0 || data + nul + 1 >= end || b[data + nul + 1] !== 0;
+}
+
 function checkPngChunks(b: Uint8Array): void {
   // A palette PNG must give its palette before its pixels: ffmpeg decodes one that does not
   // with an empty palette (a blank logo, measured), browsers refuse it.
@@ -607,7 +655,7 @@ function checkPngChunks(b: Uint8Array): void {
   while (i + 12 <= b.length) {
     const len = ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
     const type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
-    if ((type === "zTXt" || type === "iTXt" || type === "iCCP") && len > MAX_PNG_COMPRESSED_CHUNK) throw new LogoUnsafeError(`a ${len}-byte ${type} chunk`);
+    if ((type === "zTXt" || (type === "iTXt" && iTXtCompressed(b, i + 8, len)) || type === "iCCP") && len > MAX_PNG_COMPRESSED_CHUNK) throw new LogoUnsafeError(`a ${len}-byte ${type} chunk`);
     if (type === "IHDR" && i !== 8) throw new LogoUnsafeError("a second PNG header");
     if (type === "PLTE") palette = true;
     if (type === "IDAT" && paletted && !palette) throw new LogoUnsafeError("a palette PNG whose pixels come before its palette");
@@ -746,7 +794,8 @@ export function iccProfile(b: Uint8Array): Uint8Array | null {
           const body = b.subarray(i + 8, i + 8 + len);
           const nul = body.indexOf(0);
           if (nul < 1 || body[nul + 1] !== 0) return null;
-          return new Uint8Array(inflateSync(body.subarray(nul + 2), { maxOutputLength: 4 << 20 }));
+          // Inflated under the same bound a profile may have (a 64 kB chunk can hold 67 MB of zeros).
+          return new Uint8Array(inflateSync(body.subarray(nul + 2), { maxOutputLength: MAX_ICC_PROFILE }));
         }
         i += 12 + len;
       }
@@ -780,37 +829,47 @@ export function iccProfile(b: Uint8Array): Uint8Array | null {
   return null;
 }
 
+/** The largest ICC profile a logo's colour may carry (sRGB 3 kB, Display P3 0.5 kB; a 64 kB one is generous). */
+const MAX_ICC_PROFILE = 64 * 1024;
+/** The colour chunks besides iCCP that travel with a PNG's pixels, and their only valid sizes. */
+const COLOUR_CHUNK_SIZE: Record<string, number> = { sRGB: 1, gAMA: 4, cHRM: 32 };
+
 /**
- * The colour chunks of a source, as PNG chunks for the re-encoded logo, so a
- * browser draws its pixels exactly as it drew the upload's: from a PNG, its
- * own iCCP, sRGB, gAMA and cHRM chunks verbatim; from a JPEG, its ICC profile
- * (an RGB one of at most 64 kB) as a new iCCP chunk. ffmpeg decodes the raw
- * values and does not convert them, so the metadata must travel with them.
+ * The colour chunks of a source, as fresh PNG chunks for the re-encoded logo,
+ * so a browser draws its pixels as it drew the upload's: its ICC profile
+ * (from a PNG's first iCCP or a JPEG's APP2 parts, inflated under a 64 kB
+ * bound, RGB only: the logo is RGBA) as ONE new iCCP chunk, and from a PNG at
+ * most one each of sRGB, gAMA and cHRM, of their fixed sizes. ffmpeg decodes
+ * the raw values and does not convert them, so the metadata must travel with
+ * them; nothing else does (every overlay decode would inflate what is carried).
  */
 export function colourChunks(b: Uint8Array): Uint8Array[] {
   try {
-    if (sniffLogo(b) === "png") {
-      const out: Uint8Array[] = [];
+    const format = sniffLogo(b);
+    if (format !== "png" && format !== "jpeg") return [];
+    const out: Uint8Array[] = [];
+    const p = iccProfile(b);
+    if (p && p.length >= 128 && p.length <= MAX_ICC_PROFILE && String.fromCharCode(p[16], p[17], p[18], p[19]) === "RGB ") {
+      out.push(pngChunk("iCCP", Buffer.concat([Buffer.from("ICC Profile\0\0", "latin1"), deflateSync(p)])));
+    }
+    if (format === "png") {
+      const seen = new Set<string>();
       let i = 8;
       while (i + 12 <= b.length) {
         const len = ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
         const type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
         if (type === "IDAT" || type === "IEND" || i + 12 + len > b.length) break;
-        if ((type === "iCCP" && len <= MAX_PNG_COMPRESSED_CHUNK) || type === "sRGB" || type === "gAMA" || type === "cHRM") out.push(b.slice(i, i + 12 + len));
+        if (COLOUR_CHUNK_SIZE[type] === len && !seen.has(type)) {
+          seen.add(type);
+          out.push(pngChunk(type, b.subarray(i + 8, i + 8 + len)));
+        }
         i += 12 + len;
       }
-      return out;
     }
-    if (sniffLogo(b) === "jpeg") {
-      const p = iccProfile(b);
-      if (!p || p.length > MAX_PNG_COMPRESSED_CHUNK || p.length < 128 || String.fromCharCode(p[16], p[17], p[18], p[19]) !== "RGB ") return [];
-      const data = Buffer.concat([Buffer.from("ICC Profile\0\0", "latin1"), deflateSync(p)]);
-      return [pngChunk("iCCP", data)];
-    }
+    return out;
   } catch {
     return [];
   }
-  return [];
 }
 
 function pngChunk(type: string, data: Uint8Array): Uint8Array {
@@ -840,17 +899,19 @@ export async function addPngChunks(file: string, chunks: Uint8Array[]): Promise<
 export function decodePlan(b: Uint8Array, maxMegapixels = MAX_LOGO_MEGAPIXELS): { header: ImageHeader; lowres: number; decoded: { width: number; height: number } } {
   const header = imageHeader(b);
   if (!header) throw new Error("cannot read logo size");
-  // An extreme shape costs memory out of all proportion to its pixels (1,000,000 × 1 px: 850 MB to set up the scale).
-  if (Math.max(header.width, header.height) > MAX_LOGO_SIDE) throw new LogoTooLargeError(header.width, header.height);
   const pixels = header.width * header.height;
+  // Over the pixel limit, or a side over MAX_LOGO_SIDE (an extreme shape costs memory out of all proportion to its pixels).
+  const tooBig = (d: { width: number; height: number }) => d.width * d.height > maxMegapixels * 1_000_000 || Math.max(d.width, d.height) > MAX_LOGO_SIDE;
   let lowres = 0;
   let decoded = { width: header.width, height: header.height };
-  if (pixels > maxMegapixels * 1_000_000) {
+  if (tooBig(decoded)) {
+    // A baseline JPEG is decoded at 1/2-1/8 by the decoder itself: the limits apply to that size.
     if (header.format !== "jpeg" || !header.baseline || pixels > MAX_SOURCE_MEGAPIXELS * 1_000_000) throw new LogoTooLargeError(header.width, header.height);
-    while (decoded.width * decoded.height > maxMegapixels * 1_000_000 && lowres < 3) {
+    while (tooBig(decoded) && lowres < 3) {
       lowres++;
       decoded = { width: Math.ceil(header.width / 2 ** lowres), height: Math.ceil(header.height / 2 ** lowres) };
     }
+    if (tooBig(decoded)) throw new LogoTooLargeError(header.width, header.height);
   }
   return { header, lowres, decoded };
 }
@@ -1056,7 +1117,7 @@ export async function readyLogo(
     await fs.rm(file, { force: true });
     // Not the file's fault (the machine killed ffmpeg, the disk is full): the caller retries, the clinic is not told.
     if (e instanceof LogoDecodeInterruptedError || isLocalError(e)) throw e;
-    return { ok: false, reason: e instanceof LogoTooLargeError ? "too-large" : "undecodable", detail: (e as Error).message };
+    return { ok: false, reason: e instanceof LogoTooLargeError ? "too-large" : "undecodable", detail: decodeFailureDetail(e) };
   } finally {
     await fs.rm(raw, { force: true });
   }
@@ -1066,7 +1127,7 @@ export async function readyLogo(
   } catch (e) {
     await fs.rm(file, { force: true });
     if (e instanceof LogoDecodeInterruptedError || isLocalError(e)) throw e;
-    return { ok: false, reason: e instanceof LogoTooLargeError ? "too-large" : "undecodable", detail: (e as Error).message };
+    return { ok: false, reason: e instanceof LogoTooLargeError ? "too-large" : "undecodable", detail: decodeFailureDetail(e) };
   }
   const normalise = opts.normalise === undefined ? normaliseLogoFile : opts.normalise;
   if (!normalise) return { ok: true, file, analysis };

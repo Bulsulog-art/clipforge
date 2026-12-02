@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { isOwnBrandingLogoPath } from "@/lib/branding-path";
 
 /**
  * Custom branding (logo watermark) — Plus-tier feature. iOS uploads the
@@ -28,14 +29,16 @@ export async function GET() {
     .maybeSingle();
   if (!row) return NextResponse.json({ branding: null });
 
+  // Signed with the service role: only the user's own branding file (the row is user-writable).
+  const own = isOwnBrandingLogoPath(user.id, row.logo_path);
   const svc = createServiceClient();
-  const { data: signed } = await svc.storage
-    .from("clipforge-faces")
-    .createSignedUrl(row.logo_path as string, 5 * 60);
+  const { data: signed } = own
+    ? await svc.storage.from("clipforge-faces").createSignedUrl(row.logo_path as string, 5 * 60)
+    : { data: null };
 
   return NextResponse.json({
     branding: {
-      logoPath: row.logo_path,
+      logoPath: own ? row.logo_path : null,
       position: row.position,
       opacity: row.opacity,
       updatedAt: row.updated_at,
@@ -93,8 +96,9 @@ export async function DELETE() {
     .select("logo_path")
     .eq("user_id", user.id)
     .maybeSingle();
-  if (row?.logo_path) {
-    await svc.storage.from("clipforge-faces").remove([row.logo_path as string])
+  // Removed with the service role: only the user's own branding file, never what the row points at otherwise.
+  if (isOwnBrandingLogoPath(user.id, row?.logo_path)) {
+    await svc.storage.from("clipforge-faces").remove([row.logo_path])
       .then(() => {}, () => {});
   }
   await svc.from("clip_branding").delete().eq("user_id", user.id);

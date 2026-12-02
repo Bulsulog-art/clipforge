@@ -15,7 +15,7 @@ import type { OwnerAlert } from "../dentvid/ops-alert.js";
 type Spawn = { cmd: string; args: string[] };
 const calls: Spawn[] = [];
 let makeImage: "ok" | "fail" = "ok";
-/** What the self-check's decode answers at each cap (kB; null = no cap): absent means it decodes. */
+/** What the self-check's decode answers at each cap (kB; null = no cap): absent means it decodes; "timeout": killed at its time limit; else ffmpeg's stderr. */
 let checkDecode = new Map<number | null, string>();
 
 /** A PNG that is only its header: what decodePlan reads before ffmpeg runs. */
@@ -64,7 +64,8 @@ vi.mock("node:child_process", async (orig) => {
         // A decode takes a moment: two callers at once overlap.
         await new Promise((r) => setTimeout(r, 30));
         const stderr = checkDecode.get(capOf(args[1]));
-        if (stderr) throw Object.assign(new Error("Command failed: sh"), { code: 1, stderr: Buffer.from(stderr) });
+        if (stderr === "timeout") throw Object.assign(new Error("Command failed: sh"), { killed: true, signal: "SIGKILL", stderr: Buffer.alloc(0) });
+        if (stderr) throw Object.assign(new Error(`Command failed: sh -c ${args[1]} ${args.slice(3).join(" ")}\n${stderr}`), { code: stderr.includes("ulimit") ? 2 : 1, stderr: Buffer.from(stderr) });
         return { stdout: Buffer.alloc(1024 * 1024 * 4), stderr: Buffer.alloc(0) };
       }
       return realAsync(cmd, args, opts); // every other logo ffmpeg: the real one
@@ -169,11 +170,11 @@ describe("the logo memory cap, proven on this machine before the first logo (rev
     checkDecode.set(LOGO_FFMPEG_VM_KB, "Cannot allocate memory");
     checkDecode.set(LOGO_FFMPEG_RAISED_VM_KB, "ffmpeg: error while loading shared libraries: libavcodec.so.59: failed to map segment from shared object");
     const r = await checkLogoCap();
-    expect(r).toMatchObject({ outcome: "disabled", capKb: null });
+    expect(r).toMatchObject({ outcome: "disabled", capKb: null, cause: "memory" });
     expect(logoFfmpegCapKb()).toBeNull();
     expect(alerts).toHaveLength(1);
     expect(alerts[0].key).toBe("logo_cap_calibration");
-    expect(JSON.stringify(alerts[0])).toMatch(/cap is off for this worker process/);
+    expect(JSON.stringify(alerts[0])).toMatch(/ran out of memory at 2,000 MB too, so the cap is off for this worker process/);
     expect(error).toHaveBeenCalledWith(expect.objectContaining({ outcome: "disabled" }), expect.any(String));
     // The clinic's logo (and a ClipForge branding logo) are still made: no cap, every other limit kept.
     const ready = await readyLogo(realPng("c"), work());
@@ -206,13 +207,39 @@ describe("the logo memory cap, proven on this machine before the first logo (rev
     for (const s of logoScripts()) expect(capOf(s)).toBe(LOGO_FFMPEG_VM_KB);
   });
 
-  it("the test decode fails for another reason (not memory): the default cap is kept and logged, no alert", async () => {
+  it("the test decode fails for another reason, with and without the cap: not the cap's doing, the default kept and logged, no alert", async () => {
     checkDecode.set(LOGO_FFMPEG_VM_KB, "[png @ 0x1] Invalid PNG signature");
+    checkDecode.set(null, "[png @ 0x1] Invalid PNG signature");
     const r = await checkLogoCap();
     expect(r).toMatchObject({ outcome: "unchecked", capKb: LOGO_FFMPEG_VM_KB });
-    expect(calls.filter(isCheckDecode)).toHaveLength(1);
+    expect(r.detail).toMatch(/Invalid PNG signature/);
+    expect(r.detail).not.toMatch(/Command failed/);
+    expect(calls.filter(isCheckDecode).map((c) => capOf(c.args[1]))).toEqual([LOGO_FFMPEG_VM_KB, null]);
     expect(alerts).toEqual([]);
     expect(error).toHaveBeenCalled();
+  });
+
+  it("`ulimit -v` itself refused by the shell (sh exits 2): the decode passes without the cap, so the cap is off and the owner alerted; logos are made (review round 5, L4)", async () => {
+    checkDecode.set(LOGO_FFMPEG_VM_KB, "sh: 1: ulimit: error setting limit (Operation not permitted)");
+    const r = await checkLogoCap();
+    expect(r).toMatchObject({ outcome: "disabled", capKb: null, cause: "cap" });
+    expect(logoFfmpegCapKb()).toBeNull();
+    expect(alerts).toHaveLength(1);
+    const text = JSON.stringify(alerts[0]);
+    expect(text).toMatch(/the cap itself cannot be set or used/);
+    expect(text).toMatch(/error setting limit/);
+    expect((await readyLogo(realPng("i"), work())).ok).toBe(true);
+    for (const s of logoScripts()) expect(capOf(s)).toBeNull();
+  });
+
+  it("out of memory at the default, then a time-limit kill at 2 GB (not memory): the larger cap is kept, never switched off (review round 5, L4)", async () => {
+    checkDecode.set(LOGO_FFMPEG_VM_KB, "Cannot allocate memory");
+    checkDecode.set(LOGO_FFMPEG_RAISED_VM_KB, "timeout");
+    const r = await checkLogoCap();
+    expect(r).toMatchObject({ outcome: "raised", capKb: LOGO_FFMPEG_RAISED_VM_KB });
+    expect(r.detail).toMatch(/failed for another reason: .*longer than/);
+    expect(logoFfmpegCapKb()).toBe(LOGO_FFMPEG_RAISED_VM_KB);
+    expect(alerts).toHaveLength(1);
   });
 
   it("two logo decodes at once run the check once, and both wait for its verdict", async () => {

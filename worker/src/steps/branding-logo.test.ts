@@ -4,8 +4,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { boundedBrandingLogo } from "./branding-logo.js";
-import { decodeRgba } from "../dental/logo.js";
+import { _assumeLogoCapProven, decodeRgba } from "../dental/logo.js";
 import { OVERLAY_LOGO_MAX_PIXELS, logoDecodeArgs } from "../lib/media-input.js";
+
+// The cap self-check is assumed proven here (logo-cap-check.test.ts covers it; logo-crafted.test.ts runs it for real).
+_assumeLogoCapProven();
 
 /**
  * Review round 4, M1: a ClipForge user's 5000 × 5000 branding PNG made every

@@ -27,6 +27,9 @@ vi.mock("./ops.js", async (orig) => ({
 let qualityWrites = 0;
 
 const { loadClinic, isOwnerLogoKey } = await import("./jobs.js");
+const { _assumeLogoCapProven } = await import("../dental/logo.js");
+// The cap self-check is assumed proven here (logo-cap-check.test.ts covers it; logo-crafted.test.ts runs it for real).
+_assumeLogoCapProven();
 
 const CLINIC = "0b8a3c6e-1d2f-4a5b-9c8d-7e6f5a4b3c2d";
 const OWNER = "1c9b4d7f-2e3a-4b6c-8d9e-0f1a2b3c4d5e";

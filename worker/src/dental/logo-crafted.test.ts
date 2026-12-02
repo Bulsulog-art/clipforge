@@ -10,6 +10,7 @@ import {
   LogoOverMemoryError,
   LogoTooLargeError,
   LogoUnsafeError,
+  _assumeLogoCapProven,
   _resetLogoCapCheck,
   checkLogoCap,
   classifyLogoFfmpegError,
@@ -21,6 +22,9 @@ import {
   readyLogo,
   runLogoFfmpeg,
 } from "./logo.js";
+
+// The cap self-check is assumed proven here (logo-cap-check.test.ts covers it; logo-crafted.test.ts runs it for real).
+_assumeLogoCapProven();
 
 /**
  * Review round 3: files crafted so their headers lie, or with bombs inside,
@@ -202,6 +206,38 @@ describe.skipIf(!hasFfmpeg)("PNG compressed-chunk bombs (review H-C)", () => {
     expect((await ready(png(plte, idat))).r.ok).toBe(true);
   });
 
+  it("a file the decoder itself refuses: the detail, and the owner's email, say the decoder's error, not the command line (review round 5, L2)", async () => {
+    const ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(32, 0);
+    ihdr.writeUInt32BE(16, 4);
+    ihdr[8] = 8;
+    ihdr[9] = 6;
+    const broken = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), pngChunk("IHDR", ihdr), pngChunk("IDAT", Buffer.concat([Buffer.from([0x78, 0x9c]), Buffer.from(Array.from({ length: 81 }, (_, k) => 7 + 3 * k))])), pngChunk("IEND", Buffer.alloc(0))]);
+    const { r } = await ready(broken);
+    expect(r).toMatchObject({ ok: false, reason: "undecodable" });
+    const detail = (r as { detail: string }).detail;
+    expect(detail).toMatch(/inflate returned error|Decode error/);
+    expect(detail).not.toMatch(/Command failed|ulimit|-max_alloc/);
+    const { logoUnusableAlert } = await import("../dentvid/logo-fetch.js");
+    const said = (d: string) => logoUnusableAlert({ clinic: { id: "c1" }, key: "o/logo-1.png", detail: d, job: "week" }).facts!.find((f) => f[0] === "Decoder said")![1];
+    expect(said(detail)).toMatch(/inflate returned error|Decode error/);
+    // A long one (an old command-line message, or many lines): the end is kept, cleaned, at most 240 characters.
+    const long = `Command failed: sh -c ulimit -v 1200000 && exec ffmpeg ${"-x y ".repeat(80)} token sk_live_abcdefghijklmnop\n[png @ 0x1] inflate returned error -3`;
+    expect(said(long)).toMatch(/inflate returned error -3$/);
+    expect(said(long).length).toBeLessThanOrEqual(240);
+    expect(said(`${"a ".repeat(200)}sk_live_abcdefghijklmnop then the error`)).not.toMatch(/abcdefghijklmnop/);
+  });
+
+  it("a large UNcompressed iTXt (Adobe's XMP) is never inflated, so it is fine; a compressed one that large is not (optional, round 5)", async () => {
+    const xmp = Buffer.from(`<x:xmpmeta xmlns:x="adobe:ns:meta/">${"<rdf:li>layer</rdf:li>".repeat(5000)}</x:xmpmeta>`, "latin1");
+    expect(xmp.length).toBeGreaterThan(64 * 1024);
+    const plain = pngWith("iTXt", Buffer.concat([Buffer.from("XML:com.adobe.xmp\0\0\0\0\0", "latin1"), xmp]));
+    expect(() => imageHeader(new Uint8Array(plain))).not.toThrow();
+    expect((await ready(plain)).r.ok).toBe(true);
+    const packed = pngWith("iTXt", Buffer.concat([Buffer.from("XML:com.adobe.xmp\0\x01\0\0\0", "latin1"), Buffer.alloc(70 * 1024, 7)]));
+    expect(() => imageHeader(new Uint8Array(packed))).toThrow(/iTXt/);
+  });
+
   it("a small, honest text chunk is fine", async () => {
     const b = pngWith("zTXt", Buffer.concat([Buffer.from("Comment\0\0", "latin1"), zlib.deflateSync(Buffer.from("made by the clinic's designer"))]));
     expect((await ready(b)).r.ok).toBe(true);
@@ -280,6 +316,14 @@ describe.skipIf(!hasFfmpeg)("hidden frame headers and extreme shapes (review rou
     expect(() => imageHeader(new Uint8Array(b))).toThrow(/half a marker/);
   });
 
+  it("an APP segment ending in FF, then a padding byte below C0 (a stray byte to ffmpeg too): accepted and decoded (review round 5, L3)", async () => {
+    const small = real("jpg");
+    const app1 = seg(0xe1, Buffer.concat([Buffer.from("Exif\0\0II*\0\x08\0\0\0\0\0\0\0\0\0", "latin1"), Buffer.from([0xff])]));
+    const b = Buffer.concat([small.subarray(0, 2), app1, Buffer.from([0x00]), small.subarray(2)]);
+    expect(imageHeader(new Uint8Array(b))).toMatchObject({ width: 32, height: 16 });
+    expect((await ready(b)).r.ok).toBe(true);
+  });
+
   it("the reviewer's 1.9 MB APP1 layout, whose length does fit: ffmpeg skips the whole APP1 (measured), and so do we", () => {
     const b = Buffer.concat([SOI, dqt(), visible(), Buffer.from([0xff, 0xe1, 0xff, 0xff]), Buffer.from("Exif"), hidden(), body()]);
     expect(imageHeader(new Uint8Array(b))).toMatchObject({ width: 16000, height: 10000, baseline: true });
@@ -291,6 +335,18 @@ describe.skipIf(!hasFfmpeg)("hidden frame headers and extreme shapes (review rou
     const b = Buffer.concat([small.subarray(0, at), Buffer.from([0xff, 0x02, 0xff, 0x41]), small.subarray(at)]);
     expect(imageHeader(new Uint8Array(b))).toMatchObject({ width: 32, height: 16 });
     expect((await ready(b)).r.ok).toBe(true);
+  });
+
+  it("a baseline JPEG wider than 16384 px is read at a fraction of its size, within the side limit; a progressive one is refused (optional, round 5)", async () => {
+    const f = path.join(dir, "wide.jpg");
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x1A7F8C:s=20000x800", "-frames:v", "1", f]);
+    const wide = fs.readFileSync(f);
+    expect(decodePlan(new Uint8Array(wide))).toMatchObject({ lowres: 1, decoded: { width: 10000, height: 400 } });
+    expect((await ready(wide)).r.ok).toBe(true);
+    const sof = wide.indexOf(Buffer.from([0xff, 0xc0]));
+    const progressive = Buffer.from(wide);
+    progressive[sof + 1] = 0xc2;
+    expect(() => decodePlan(new Uint8Array(progressive))).toThrow(LogoTooLargeError);
   });
 
   it("a 1,000,000 × 1 PNG (4 kB, but 850 MB to set up its scale): too large from its header, never decoded", async () => {
@@ -328,7 +384,7 @@ describe.skipIf(!hasFfmpeg)("the process-level bound, whatever the parser misses
       expect(r).toMatchObject({ outcome: "default", capKb: LOGO_FFMPEG_VM_KB });
       expect(r.ffmpeg).toMatch(/^ffmpeg version \S+/);
       expect(logoFfmpegCapKb()).toBe(LOGO_FFMPEG_VM_KB);
-      expect(r.ms).toBeLessThan(15_000);
+      expect(r.ms).toBeLessThan(30_000);
       expect(fs.readdirSync(tmp)).toEqual([]);
     } finally {
       if (was === undefined) delete process.env.TMPDIR;

@@ -1,5 +1,5 @@
 import path from "node:path";
-import { boundedBrandingLogo } from "./steps/branding-logo.js";
+import { loadBranding } from "./steps/branding-logo.js";
 import { MAX_CLIP_SEC, isWholeVideoSource, processWindowSec, tooShortError, wholeVideoMoment } from "./source-limits.js";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -125,40 +125,8 @@ export async function runVideoPipeline(p: Payload) {
     // Resolve custom branding (Plus only). If the user set a logo, download
     // it once for the whole job and pass it to every renderClip call —
     // overlays as a corner watermark instead of the default outro.
-    let brandingArgs: { localLogoPath: string; position: string; opacity: number } | undefined;
-    if (profile.tier !== "free") {
-      const { data: brandingRow } = await supabase
-        .from("clip_branding")
-        .select("logo_path, position, opacity")
-        .eq("user_id", p.userId)
-        .maybeSingle();
-      if (brandingRow?.logo_path) {
-        try {
-          const { data: signed } = await supabase.storage
-            .from("clipforge-faces")
-            .createSignedUrl(brandingRow.logo_path as string, 60 * 60);
-          if (signed?.signedUrl) {
-            const dl = await fetch(signed.signedUrl);
-            const bytes = dl.ok ? new Uint8Array(await dl.arrayBuffer()) : null;
-            // Read within the logo limits and re-encoded as a bounded PNG (steps/branding-logo.ts): the overlay
-            // decodes it for every clip. Not a usable image: the clips are made without it, never failed by it.
-            const bounded = bytes ? await boundedBrandingLogo(bytes, work) : null;
-            if (bounded && "refused" in bounded) logger.warn({ jobId: p.jobId, reason: bounded.refused }, "branding logo is not a usable image — rendering without logo");
-            else if (bounded) {
-              const localLogoPath = bounded.file;
-              brandingArgs = {
-                localLogoPath,
-                position: (brandingRow.position as string) ?? "bottom-right",
-                opacity: Number(brandingRow.opacity ?? 0.85),
-              };
-              logger.info({ jobId: p.jobId, position: brandingArgs.position }, "custom branding loaded");
-            }
-          }
-        } catch (e) {
-          logger.warn({ jobId: p.jobId, err: (e as Error).message }, "branding load failed — rendering without logo");
-        }
-      }
-    }
+    // The logo must be the user's own branding file (steps/branding-logo.ts isOwnBrandingLogoPath).
+    const brandingArgs = profile.tier !== "free" ? await loadBranding(supabase, p, work) : undefined;
 
     await setProgress(p.jobId, "transcribing", 0);
     const local = await downloadSource(p, work);

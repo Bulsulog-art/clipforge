@@ -4,10 +4,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { LOGO_FIXTURES, LOGO_FIXTURE_NAMES, hugeLogo } from "./logo-fixtures.js";
-import { decodeRgba, encodePng, jpegOrientation, normaliseLogoFile, readyLogo } from "./logo.js";
+import { _assumeLogoCapProven, decodeRgba, encodePng, jpegOrientation, normaliseLogoFile, readyLogo } from "./logo.js";
 import { logoQualitySchema, normaliseLogo } from "../remotion/logo-normalise.js";
 import { withLogoDecision } from "../remotion/logo-marker.js";
 import { logoTooLargeAlert } from "../dentvid/logo-fetch.js";
+
+// The cap self-check is assumed proven here (logo-cap-check.test.ts covers it; logo-crafted.test.ts runs it for real).
+_assumeLogoCapProven();
 
 /**
  * The worker's half of the logo pipeline on real files: decoded by ffmpeg,
