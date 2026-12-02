@@ -58,7 +58,7 @@ vi.mock("./jobs/winning-patterns.js", () => ({ getWinningHooks: async () => [] }
 vi.mock("./push.js", () => ({ sendPush: vi.fn() }));
 
 const { runVideoPipeline } = await import("./pipeline.js");
-const { isOwnBrandingLogoPath } = await import("./steps/branding-logo.js");
+const { isOwnBrandingLogoPath } = await import("./lib/branding-path.js");
 const { _assumeLogoCapProven } = await import("./dental/logo.js");
 // The cap self-check is assumed proven here (logo-cap-check.test.ts covers it; logo-crafted.test.ts runs it for real).
 _assumeLogoCapProven();

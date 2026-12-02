@@ -12,8 +12,8 @@
 -- logo_path to any object in the private clipforge-faces bucket, other users'
 -- face images included, and read it back or delete it.
 --
--- The application now checks the path in all three places (worker/src/steps/
--- branding-logo.ts, web/src/lib/branding-path.ts). This constraint makes the row
+-- The application checks the path in all three places since PR #308 (worker/src/lib/
+-- branding-path.ts, web/src/lib/branding-path.ts). This constraint makes the row
 -- itself unable to hold anything but `<user_id>/branding/<name>.<png|jpg|jpeg|webp>`,
 -- which is what /api/branding/upload writes (`<user.id>/branding/logo.<ext>`).
 --

@@ -125,7 +125,7 @@ export async function runVideoPipeline(p: Payload) {
     // Resolve custom branding (Plus only). If the user set a logo, download
     // it once for the whole job and pass it to every renderClip call —
     // overlays as a corner watermark instead of the default outro.
-    // The logo must be the user's own branding file (steps/branding-logo.ts isOwnBrandingLogoPath).
+    // The logo must be the user's own branding file (lib/branding-path.ts isOwnBrandingLogoPath, checked in steps/branding-logo.ts loadBranding).
     const brandingArgs = profile.tier !== "free" ? await loadBranding(supabase, p, work) : undefined;
 
     await setProgress(p.jobId, "transcribing", 0);
