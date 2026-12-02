@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import { logger } from "./logger.js";
 import { supabase } from "./supabase.js";
+import { isOwnBrandingLogoPath } from "./lib/branding-path.js";
 import { downloadSource, SourceBlockedError, SourceDownloadError } from "./steps/download.js";
 import { transcribe } from "./steps/transcribe.js";
 import { extractAudio } from "./steps/extract-audio.js";
@@ -132,7 +133,10 @@ export async function runVideoPipeline(p: Payload) {
         .select("logo_path, position, opacity")
         .eq("user_id", p.userId)
         .maybeSingle();
-      if (brandingRow?.logo_path) {
+      if (brandingRow?.logo_path && !isOwnBrandingLogoPath(p.userId, brandingRow.logo_path)) {
+        // The row is user-writable and the path is signed with the service role: only the user's own branding file.
+        logger.warn({ jobId: p.jobId }, "branding logo_path is not the user's own branding file — ignored, rendering without logo");
+      } else if (brandingRow?.logo_path) {
         try {
           const { data: signed } = await supabase.storage
             .from("clipforge-faces")
