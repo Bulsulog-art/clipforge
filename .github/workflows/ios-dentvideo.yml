@@ -173,7 +173,7 @@ jobs:
     needs: screens
     if: always() && github.event_name == 'workflow_dispatch' && inputs.screens != 'none' && needs.screens.result != 'skipped'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -189,8 +189,9 @@ jobs:
 
       - name: Fonts and Pillow
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq fontconfig fonts-noto-cjk fonts-noto-core libraqm0 libfribidi0
+          # The runner image's package lists usually suffice; "apt-get update" once took 17 minutes.
+          PKGS="fontconfig fonts-noto-cjk fonts-noto-core libraqm0 libfribidi0"
+          sudo apt-get install -y -qq --no-install-recommends $PKGS || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends $PKGS; }
           python -m pip install --quiet "pillow>=11,<13"
           fc-match "Noto Serif CJK JP"
           fc-match "Noto Naskh Arabic"
