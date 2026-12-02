@@ -6,7 +6,7 @@ export const fr: LandingContent = {
     title: "DentVideo : vidéos d'information patient pour dentistes",
     description:
       "Chaque lundi, cinq vidéos d'information patient prêtes, à votre logo et vos couleurs, vérifiées par logiciel (déontologie et exactitude). Vous validez.",
-    ogDescription: "Cinq vidéos patient prêtes chaque lundi. Vous validez.",
+    ogDescription: "Cinq vidéos d'information patient prêtes chaque lundi. Vous validez, vous publiez.",
   },
   hero: {
     eyebrow: "Pour les cabinets dentaires · Informer, pas faire de la publicité",

@@ -242,6 +242,68 @@ describe("a reset link lets an account another app made with the address into De
   });
 });
 
+describe("a reset link and Meta (security round 2026-12-02 M3a / M3b)", () => {
+  const session = { access_token: "at", refresh_token: "rt" };
+  const unverified = { id: USER, email: "dr@clinic.example", app_metadata: { product: "dentvideo" } };
+  function deps(over: Partial<Parameters<typeof exchangeRecovery>[1]> = {}) {
+    const order: string[] = [];
+    const d = {
+      verify: async () => ({ session, user: unverified }),
+      markVerified: vi.fn(async () => (order.push("markVerified"), true)),
+      signOutOthers: async () => {},
+      join: async () => true,
+      metaWithdraw: vi.fn(async (id: string) => (order.push(`withdraw:${id}`), "applied")),
+      metaRegistration: vi.fn(async (id: string) => (order.push(`registration:${id}`), "sent")),
+      ...over,
+    };
+    return { d, order };
+  }
+
+  it("the link is what proved the address: CompleteRegistration may go, once, for that account", async () => {
+    const { d, order } = deps();
+    expect(await exchangeRecovery("h", d)).toMatchObject({ verified: true });
+    expect(order).toEqual(["markVerified", `registration:${USER}`]);
+    expect(d.metaWithdraw).not.toHaveBeenCalled();
+  });
+
+  it("already verified, not marked (admin API down) or an internal account: no CompleteRegistration", async () => {
+    const already = deps({ verify: async () => ({ session, user: { ...unverified, app_metadata: verifiedAppMetadata("dr@clinic.example", "code") } }) });
+    await exchangeRecovery("h", already.d);
+    expect(already.d.metaRegistration).not.toHaveBeenCalled();
+    const refused = deps({ markVerified: vi.fn(async () => false) });
+    await exchangeRecovery("h", refused.d);
+    expect(refused.d.metaRegistration).not.toHaveBeenCalled();
+    const internal = deps({ verify: async () => ({ session, user: { ...unverified, app_metadata: { product: "dentvideo", internal: true } } }) });
+    await exchangeRecovery("h", internal.d);
+    expect(internal.d.metaRegistration).not.toHaveBeenCalled();
+  });
+
+  it("a withdrawal the browser holds reaches this account BEFORE anything else can be sent for it", async () => {
+    const { d, order } = deps();
+    await exchangeRecovery("h", d, { metaWithdrawn: true });
+    expect(order).toEqual([`withdraw:${USER}`, "markVerified", `registration:${USER}`]);
+  });
+
+  it("an invalid token applies nothing and sends nothing", async () => {
+    const { d } = deps({ verify: async () => ({ session: null, user: null }) });
+    expect(await exchangeRecovery("bad", d, { metaWithdrawn: true })).toBeNull();
+    expect(d.metaWithdraw).not.toHaveBeenCalled();
+    expect(d.metaRegistration).not.toHaveBeenCalled();
+  });
+
+  it("a Meta failure (either step) never fails the exchange", async () => {
+    const { d } = deps({
+      metaWithdraw: vi.fn(async () => {
+        throw new Error("down");
+      }),
+      metaRegistration: vi.fn(async () => {
+        throw new Error("ETIMEDOUT");
+      }),
+    });
+    expect(await exchangeRecovery("h", d, { metaWithdrawn: true })).toEqual({ access_token: "at", refresh_token: "rt", verified: true });
+  });
+});
+
 describe("the code email", () => {
   it("is in the visitor's language, carries the code, and flips for Arabic", () => {
     const tr = codeEmail({ language: "tr", code: "048213" });

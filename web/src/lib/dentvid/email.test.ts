@@ -120,7 +120,7 @@ describe("readyEmail: the first week, a short week", async () => {
       // Step 1 names this email's own approve-all button; step 2 the app's "Post it" on an approved video
       // (the button the welcome email names too); the nudge the app's Settings tab.
       expect(m.text, l).toContain(fmt(n.approveHere.body, { approve: APPROVE_ALL[l] }));
-      expect(m.text, l).toContain(`${APPROVE_ALL[l]}: ${APPROVE}`);
+      expect(m.text, l).toContain(`${APPROVE_ALL[l]}${l === "fr" ? " : " : ": "}${APPROVE}`);
       const openPost = appText(l).library.review.openPost;
       expect(m.text, l).toContain(openPost);
       expect(m.text, l).toContain(fmt(n.post.body, { post: openPost }));

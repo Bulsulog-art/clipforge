@@ -331,7 +331,7 @@ export const GUIDES_TR: Guide[] = [
         heading: "Fikirleri haftalık plana dönüştürmek",
         paragraphs: [
           "Basit bir haftalık ritim işinizi kolaylaştırır: pazartesi bir hasta sorusu, çarşamba bir tedavi açıklaması ya da bakım ipucu, cuma ekip veya klinikten bir tanıtım. Haftada üç video fazla geliyorsa bir ya da ikiyle başlayın; düzenli olmak sıklıktan daha önemlidir.",
-          "[DentVideo](landing:) bu planı sizin yerinize yapar: kliniğinizin tedavilerinden ve hastaların aradığı sorulardan her hafta beş konu seçer, videoları yazar, seslendirir ve denetler; siz yalnızca onaylarsınız. Kendiniz çekmek isterseniz [telefonla çekim rehberi](guide:dis-hekimi-video-cekimi) yardımcı olur.",
+          "[DentVideo](landing:) bu planı sizin yerinize yapar: kliniğinizin tedavilerinden ve hastaların aradığı sorulardan her hafta beş konu seçer, videoları yazar, seslendirir ve denetler; siz onaylar, kendi hesaplarınızdan paylaşırsınız. Kendiniz çekmek isterseniz [telefonla çekim rehberi](guide:dis-hekimi-video-cekimi) yardımcı olur.",
         ],
       },
     ],

@@ -191,7 +191,7 @@ Before posting, check it against the current pricing and preview flow. Strike "l
 
 | # | Image | Caption |
 | --- | --- | --- |
-| 1 | Hero: phone frame playing a sample video, the week's five cards beside it | Five patient videos every Monday. You just approve. |
+| 1 | Hero: phone frame playing a sample video, the week's five cards beside it | Five patient-education videos every Monday. You approve. You post. |
 | 2 | Topic cards showing patient questions | Topics from what patients in your country search for |
 | 3 | The three checks on one video | Checked twice: advertising rules and clinical accuracy |
 | 4 | Approve-all button and share sheet | Approve the week in one tap, share in one tap |

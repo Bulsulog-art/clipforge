@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { validMetaSignal } from "@/lib/dentvid/meta-ads";
 import { buildMetaEvent, metaCapiConfig, sendMetaEvents } from "@/lib/dentvid/meta-capi";
-import { META_TABLE } from "@/lib/dentvid/meta-server";
+import { applyMetaWithdrawal } from "@/lib/dentvid/meta-server";
 import { internalRequestReason } from "@/lib/dentvid/internal-request";
 import { LIMITS, clientIp } from "@/lib/rate-limit";
 import { limitChecks } from "@/lib/rate-limit-server";
@@ -16,10 +16,14 @@ import { dvUrl } from "@/lib/dentvid/host";
  * Conversions API is configured, never for automated or internal requests.
  * No email at this step: Meta's own ids and the user agent only.
  *
- * DELETE: the visitor withdrew consent on the privacy page; if signed in, the
- * Meta ids stored with THEIR account (and only theirs) are deleted.
+ * DELETE: a withdrawal made in this browser (on the privacy page, or earlier
+ * while signed out: lib/dentvid/meta-client syncMetaWithdrawal) reaches the
+ * SIGNED-IN caller's account, and only theirs: its consent row is deleted and
+ * the withdrawal is recorded on it (meta-server applyMetaWithdrawal), so no
+ * Meta event is sent for it again. 204 done; 401 signed out (the browser keeps
+ * the withdrawal for the next sign-in); 503 not done (it tries again).
  *
- * Both always answer 204: the browser never waits on or learns anything from them.
+ * POST always answers 204: the browser never waits on or learns anything from it.
  */
 export const dynamic = "force-dynamic";
 
@@ -71,12 +75,12 @@ export async function DELETE() {
   try {
     const { dvSession } = await import("@/lib/dentvid/auth");
     const { user } = await dvSession();
-    if (!user) return NO_CONTENT();
+    if (!user) return NextResponse.json({ error: "unauthorised" }, { status: 401, headers: { "cache-control": "no-store" } });
     const { dvAdmin } = await import("@/lib/dentvid/supabase");
-    const { error } = await dvAdmin().from(META_TABLE).delete().eq("owner_id", user.id);
-    if (error && !/does not exist|Could not find the table/i.test(error.message)) console.warn("[dentvideo meta] withdrawal: row not deleted", error.message);
+    // The session's own id: nothing in the request can name another account.
+    if ((await applyMetaWithdrawal(dvAdmin(), user.id)) === "applied") return NO_CONTENT();
   } catch (e) {
     console.warn("[dentvideo meta] withdrawal failed", (e as Error).message);
   }
-  return NO_CONTENT();
+  return NextResponse.json({ error: "failed" }, { status: 503, headers: { "cache-control": "no-store" } });
 }

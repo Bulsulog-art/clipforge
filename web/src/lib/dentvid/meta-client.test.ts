@@ -16,7 +16,15 @@ function memory() {
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), m };
 }
 
-type Fake = { appended: { src: string }[]; fetches: { url: string; init?: RequestInit }[]; cookies: string[]; local: ReturnType<typeof memory>; win: Record<string, unknown> };
+type Fake = {
+  appended: { src: string }[];
+  fetches: { url: string; init?: RequestInit }[];
+  cookies: string[];
+  local: ReturnType<typeof memory>;
+  win: Record<string, unknown>;
+  /** What our server answers (DELETE /api/dentvideo/meta: 204 done, 401 signed out, 503 failed; "throw": offline). */
+  server: { status: number | "throw" };
+};
 
 function fakeBrowser(path = "/", search = ""): Fake {
   const appended: { src: string }[] = [];
@@ -38,11 +46,13 @@ function fakeBrowser(path = "/", search = ""): Fake {
       cookies.push(v);
     },
   });
+  const server: Fake["server"] = { status: 204 };
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     fetches.push({ url, init });
-    return new Response(null, { status: 204 });
+    if (server.status === "throw") throw new TypeError("Failed to fetch");
+    return new Response(null, { status: server.status });
   });
-  return { appended, fetches, cookies, local, win };
+  return { appended, fetches, cookies, local, win, server };
 }
 
 async function client() {
@@ -146,7 +156,7 @@ describe("Meta pixel in the browser", () => {
     ads.storeMetaClick({ fbclid: FBCLID, at: Date.now() });
     const m = await client();
     m.loadMetaPixel();
-    m.withdrawMetaConsent();
+    const done = m.withdrawMetaConsent();
     expect(ads.readMetaConsent()?.v).toBe("denied");
     expect(b.local.m.has(ads.META_CLICK_KEY)).toBe(false);
     expect((b.win.fbq as { queue: unknown[][] }).queue.at(-1)).toEqual(["consent", "revoke"]);
@@ -154,6 +164,88 @@ describe("Meta pixel in the browser", () => {
     expect(b.fetches.map((f) => [f.url, f.init?.method])).toEqual([["/api/dentvideo/meta", "DELETE"]]);
     expect(m.loadMetaPixel()).toBe(false);
     expect(m.metaTrack("ViewContent")).toBeNull();
+    // Signed in (204): it reached the account at once, nothing is left pending.
+    expect(await done).toBe("applied");
+    expect(ads.metaWithdrawalPending()).toBe(false);
+    expect(ads.readMetaConsent()?.v).toBe("denied");
+  });
+
+  it("withdraw while signed out (security round 2026-12-02 M3b): kept in this browser and applied to the account at the next sign-in, once", async () => {
+    const b = fakeBrowser("/privacy");
+    const ads = await import("./meta-ads");
+    ads.writeMetaConsent("granted");
+    const m = await client();
+    b.server.status = 401;
+    expect(await m.withdrawMetaConsent()).toBe("pending");
+    expect(ads.metaWithdrawalPending()).toBe(true);
+    expect(JSON.parse(b.local.getItem(ads.META_CONSENT_KEY)!)).toEqual({ v: "denied", at: expect.any(Number), w: true });
+    // Nothing loads or is sent while it waits.
+    expect(m.loadMetaPixel()).toBe(false);
+    expect(m.metaSignal()).toBeNull();
+
+    // Still signed out (another page load): stays pending.
+    expect(await m.syncMetaWithdrawal()).toBe("pending");
+    expect(ads.metaWithdrawalPending()).toBe(true);
+    // Signed in now: the account gets it, the mark goes, the "denied" answer stays.
+    b.server.status = 204;
+    expect(await m.syncMetaWithdrawal()).toBe("applied");
+    expect(ads.metaWithdrawalPending()).toBe(false);
+    expect(ads.readMetaConsent()?.v).toBe("denied");
+    expect(b.fetches.map((f) => [f.url, f.init?.method, f.init?.credentials])).toEqual([
+      ["/api/dentvideo/meta", "DELETE", "same-origin"],
+      ["/api/dentvideo/meta", "DELETE", "same-origin"],
+      ["/api/dentvideo/meta", "DELETE", "same-origin"],
+    ]);
+    // Done: later sign-ins send nothing more.
+    expect(await m.syncMetaWithdrawal()).toBe("none");
+    expect(b.fetches).toHaveLength(3);
+  });
+
+  it("the server failing or the network down keeps the withdrawal pending (tried again later); no withdrawal: no request", async () => {
+    const b = fakeBrowser("/start");
+    const ads = await import("./meta-ads");
+    const m = await client();
+    expect(await m.syncMetaWithdrawal()).toBe("none");
+    ads.writeMetaConsent("granted");
+    expect(await m.syncMetaWithdrawal()).toBe("none");
+    ads.writeMetaConsent("denied");
+    expect(await m.syncMetaWithdrawal()).toBe("none");
+    expect(b.fetches).toEqual([]);
+    ads.writeMetaWithdrawal();
+    b.server.status = 503;
+    expect(await m.syncMetaWithdrawal()).toBe("pending");
+    b.server.status = "throw";
+    expect(await m.syncMetaWithdrawal()).toBe("pending");
+    expect(ads.metaWithdrawalPending()).toBe(true);
+  });
+
+  it("storage blocked: the withdrawal still reaches a signed-in account", async () => {
+    const b = fakeBrowser("/privacy");
+    const blocked = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("SecurityError");
+      },
+      removeItem: () => {},
+    };
+    vi.stubGlobal("localStorage", blocked);
+    b.win.localStorage = blocked;
+    const m = await client();
+    expect(await m.withdrawMetaConsent()).toBe("applied");
+    expect(b.fetches.map((f) => f.init?.method)).toEqual(["DELETE"]);
+  });
+
+  it("the browser's CompleteRegistration carries no user data: no email, no advanced matching, only the server's event id", async () => {
+    const b = fakeBrowser("/start", "");
+    (await import("./meta-ads")).writeMetaConsent("granted");
+    const m = await client();
+    m.loadMetaPixel();
+    expect(m.metaTrack("CompleteRegistration", {}, "dvreg-0123456789abcdef0123456789abcdef")).toBe("dvreg-0123456789abcdef0123456789abcdef");
+    const fbq = b.win.fbq as { queue: unknown[][] };
+    expect(fbq.queue.at(-1)).toEqual(["track", "CompleteRegistration", {}, { eventID: "dvreg-0123456789abcdef0123456789abcdef" }]);
+    // init without a user-data argument (that is how the pixel would hash and send an email itself).
+    expect(fbq.queue.filter((c) => c[0] === "init")).toEqual([["init", PIXEL]]);
+    expect(JSON.stringify(fbq.queue)).not.toMatch(/@|"em"|"ph"|"fn"|"ln"|external_id/);
   });
 
   it("server render: the layout's Meta component and the consent prompt render nothing before the browser runs", async () => {
