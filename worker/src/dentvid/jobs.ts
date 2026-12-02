@@ -38,7 +38,7 @@ import type { ParkStore } from "./park.js";
 import { probeDuration } from "../lib/media-input.js";
 import { subtitleCues, type Subtitles } from "../dental/subtitles.js";
 import { loadPendingRequests, requestOutcomes, saveOutcomes } from "./topic-requests.js";
-import { downloadLogo, LogoMissingError, LogoMissingForNowError, logoMissingAlert, logoTooLargeAlert, LogoUnavailableError, logoUnavailableAlert, type LogoJob } from "./logo-fetch.js";
+import { downloadLogo, LogoMissingError, LogoMissingForNowError, logoMissingAlert, logoTooLargeAlert, logoUnusableAlert, LogoUnavailableError, logoUnavailableAlert, type LogoJob } from "./logo-fetch.js";
 import { topicSchema, type RequestRefusal, type Topic } from "../dental/strategist.js";
 import { secondLanguageIncluded, weeklyNarrations, STARTER_WEEK_VIDEOS, weekSecondLanguage, weekVideosFor } from "./entitlements.js";
 import { produceTranslation, secondProfile } from "../dental/translate.js";
@@ -275,8 +275,10 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
         if (ready.quality) await recordLogoQuality(db, clinicId, key, ready.quality, stored);
       } else {
         logger.warn({ clinicId, reason: ready.reason, err: ready.detail }, "dentvid: logo is not a usable image; rendering without it");
-        if (ready.reason === "too-large" && opts.alertAs) {
-          await ownerAlert(logoTooLargeAlert({ clinic: await clinicRef(db, clinicId), key, detail: ready.detail ?? "", job: opts.alertAs })).catch(() => "failed");
+        // Too large, or not usable (damaged or crafted): the owner hears of it, once a day per clinic.
+        if ((ready.reason === "too-large" || ready.reason === "undecodable") && opts.alertAs) {
+          const a = { clinic: await clinicRef(db, clinicId), key, detail: ready.detail ?? "", job: opts.alertAs };
+          await ownerAlert(ready.reason === "too-large" ? logoTooLargeAlert(a) : logoUnusableAlert(a)).catch(() => "failed");
         }
       }
     }

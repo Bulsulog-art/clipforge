@@ -210,3 +210,25 @@ export function logoTooLargeAlert(a: { clinic: ClinicRef; key: string; detail: s
     todo: ["Ask the clinic to upload its logo again from Settings: the web app scales any logo down to 1024 px before it is stored, so a new upload fixes it."],
   };
 }
+
+/**
+ * The clinic's logo file could not be used (damaged, or crafted: two frame headers, a bomb in a text
+ * chunk, a WebP whose frame is not its canvas): the videos are made without it. Once a day per clinic
+ * (key logo_unusable:<clinic>), as the other logo alerts.
+ */
+export function logoUnusableAlert(a: { clinic: ClinicRef; key: string; detail: string; job: LogoJob }): OwnerAlert {
+  return {
+    key: `logo_unusable:${a.clinic.id}`,
+    severity: "warning",
+    titleTr: "Klinik logosu kullanılamadı, videolar logosuz yapıldı",
+    titleEn: "A clinic's logo file could not be used",
+    clinic: a.clinic,
+    what: ["The clinic's logo file could not be decoded safely, so the videos were made without it."],
+    facts: [
+      ["Logo file", a.key],
+      ["Decoder said", a.detail],
+    ],
+    done: [`The ${a.job} was made without the logo: the clinic's name is shown in the corner instead.`, "No email went to the clinic."],
+    todo: ["Ask the clinic to upload its logo again from Settings (the web app re-encodes any logo it accepts)."],
+  };
+}

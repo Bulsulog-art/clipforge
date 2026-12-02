@@ -302,7 +302,7 @@ describe("readyLogo", () => {
     expect(fs.readdirSync(dir)).toEqual([]);
   });
 
-  it.skipIf(!hasFfmpeg)("names the file by what it is: a JPEG uploaded as logo.png is kept as logo.jpg", async () => {
+  it.skipIf(!hasFfmpeg)("a JPEG uploaded as logo.png is read as a JPEG and handed on as a bounded PNG (never the upload itself)", async () => {
     const src = path.join(dir, "src.jpg");
     execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x1A7F8C:s=120x60", "-frames:v", "1", src]);
     const bytes = fs.readFileSync(src);
@@ -310,10 +310,10 @@ describe("readyLogo", () => {
     const r = await readyLogo(bytes, dir);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    // The original is kept under its real type; what the videos draw is the normalised PNG
-    // (a small logo is resampled to twice its size for a smooth render).
-    expect(fs.existsSync(path.join(dir, "logo.jpg"))).toBe(true);
-    expect(["logo.jpg", "logo-normalised.png"]).toContain(path.basename(r.file));
+    // The upload is gone; what the videos draw is a PNG the worker wrote.
+    expect(fs.readdirSync(dir)).not.toContain("upload.jpg");
+    expect(["logo.png", "logo-normalised.png"]).toContain(path.basename(r.file));
+    expect(sniffLogo(new Uint8Array(fs.readFileSync(r.file)))).toBe("png");
     expect(r.analysis.aspect).toBeCloseTo(2, 5);
     for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f));
   });

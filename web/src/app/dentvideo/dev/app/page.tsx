@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DEV_LOGOS, devLogoUrl, type DevLogo } from "../logo-fixtures";
+import { DEV_LOGOS, devLogoUrl, type DevLogo, type DevLogoEntry } from "../logo-fixtures";
 import { Onboarding } from "@/components/dentvid/onboarding";
 import type { LogoQuality } from "@/remotion/logo-normalise";
 import { devPreviewMeta } from "@/lib/dentvid/private-meta";
@@ -52,7 +52,7 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
   const plans = dvAvailablePlans();
 
   // &logo=red|white|tooth: a saved, cleaned logo with its stored quality (Settings, wizard).
-  const devLogo = DEV_LOGOS[sp.logo as DevLogo];
+  const devLogo = sp.logo && Object.hasOwn(DEV_LOGOS, sp.logo) ? (DEV_LOGOS[sp.logo as DevLogo] as DevLogoEntry) : undefined;
   const devLogoPath = "00000000-0000-4000-8000-000000000001/logo-1733100000000.png";
   const devQuality: LogoQuality | null = devLogo
     ? {
@@ -68,7 +68,7 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
         edgeWidth: 1.1,
         layout: "wide",
         treatment: devLogo.treatment,
-        ...("plate" in devLogo ? { plate: devLogo.plate } : {}),
+        ...(devLogo.plate ? { plate: devLogo.plate } : {}),
         path: devLogoPath,
         by: "web",
       }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DEV_LOGOS, devLogoUrl, type DevLogo } from "../logo-fixtures";
+import { DEV_LOGOS, devLogoUrl, type DevLogo, type DevLogoEntry } from "../logo-fixtures";
 import { devPreviewMeta } from "@/lib/dentvid/private-meta";
 import { notFound } from "next/navigation";
 import { AdminDashboard } from "@/components/dentvid/admin-dashboard";
@@ -82,11 +82,11 @@ export default async function AdminPreview({ searchParams }: { searchParams: Pro
       const clinic = data.clinics.find((c) => c.id === id) ?? data.clinics.find((c) => c.plan === "active" && data.items.some((i) => i.clinic_id === c.id && i.status === "flagged"));
       if (!clinic) notFound();
       // &logo=red|white|tooth: the clinic with a cleaned logo, drawn on its stored chip.
-      const devLogo = DEV_LOGOS[one(sp.logo) as DevLogo];
+      const devLogo = Object.hasOwn(DEV_LOGOS, one(sp.logo) ?? "") ? (DEV_LOGOS[one(sp.logo) as DevLogo] as DevLogoEntry) : undefined;
       const d = fixtureDetail(now, data, clinic);
       return (
         <AdminClinicDetail
-          d={devLogo ? { ...d, logoUrl: devLogoUrl(one(sp.logo) as DevLogo), logoDecision: { treatment: devLogo.treatment, plate: "plate" in devLogo ? devLogo.plate : undefined } } : d}
+          d={devLogo ? { ...d, logoUrl: devLogoUrl(one(sp.logo) as DevLogo), logoDecision: { treatment: devLogo.treatment, plate: devLogo.plate } } : d}
           {...common}
           back={links.clinic(clinic.id)}
         />

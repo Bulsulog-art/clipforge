@@ -35,17 +35,24 @@ function pngHeader(w: number, h: number, depth = 8): Uint8Array {
   b[25] = 6;
   return new Uint8Array(b);
 }
-/** A WebP that is only a VP8X header: the canvas is w × h. */
-function webpHeader(w: number, h: number): Uint8Array {
-  const b = Buffer.alloc(40);
-  b.write("RIFF", 0, "latin1");
-  b.writeUInt32LE(32, 4);
-  b.write("WEBP", 8, "latin1");
-  b.write("VP8X", 12, "latin1");
-  b.writeUInt32LE(10, 16);
-  b.writeUIntLE(w - 1, 24, 3);
-  b.writeUIntLE(h - 1, 27, 3);
-  return new Uint8Array(b);
+/** A WebP whose VP8X canvas is w × h around a VP8L frame header saying fw × fh (both w × h by default). */
+function webpHeader(w: number, h: number, fw = w, fh = h): Uint8Array {
+  const vp8x = Buffer.alloc(18);
+  vp8x.write("VP8X", 0, "latin1");
+  vp8x.writeUInt32LE(10, 4);
+  vp8x.writeUIntLE(w - 1, 12, 3);
+  vp8x.writeUIntLE(h - 1, 15, 3);
+  const vp8l = Buffer.alloc(14);
+  vp8l.write("VP8L", 0, "latin1");
+  vp8l.writeUInt32LE(5, 4);
+  vp8l[8] = 0x2f;
+  const bits = (fw - 1) | ((fh - 1) << 14);
+  vp8l.writeUInt32LE(bits >>> 0, 9);
+  const body = Buffer.concat([Buffer.from("WEBP", "latin1"), vp8x, vp8l]);
+  const riff = Buffer.alloc(8);
+  riff.write("RIFF", 0, "latin1");
+  riff.writeUInt32LE(body.length, 4);
+  return new Uint8Array(Buffer.concat([riff, body]));
 }
 /** A JPEG that is only SOI, APP0 and a SOF marker (0xC0 baseline, 0xC2 progressive). */
 function jpegHeader(w: number, h: number, sof: number): Uint8Array {
@@ -78,7 +85,7 @@ describe("oversized logos are refused from the header, before any decoder runs (
     });
   }
 
-  it("reads the sizes right, and lets a baseline JPEG over 40 MP through at a fraction of its size", () => {
+  it("reads the sizes right, and lets a baseline JPEG over the limit (16 MP) through at a fraction of its size", () => {
     expect(imageHeader(pngHeader(7000, 7000, 16))).toMatchObject({ format: "png", width: 7000, height: 7000 });
     expect(imageHeader(webpHeader(16000, 9000))).toMatchObject({ format: "webp", width: 16000, height: 9000 });
     expect(imageHeader(jpegHeader(9000, 5000, 0xc2))).toMatchObject({ format: "jpeg", width: 9000, height: 5000, baseline: false });

@@ -7,7 +7,7 @@ import { contrastRatio, hueDistance } from "../remotion/theme.js";
 import type { LogoStyle, LogoTreatment } from "../remotion/logo-style.js";
 import { NORMALISED_SIDE, normaliseLogo, resample, type LogoQuality, type NormalisedLogo, type NormaliseOptions } from "../remotion/logo-normalise.js";
 import { readLogoDecision } from "../remotion/logo-marker.js";
-import { assertLocalMedia, safeInputArgs } from "../lib/media-input.js";
+import { assertLocalMedia, logoDecodeArgs, logoPixelCeiling, safeInputArgs } from "../lib/media-input.js";
 
 const run = promisify(execFile);
 
@@ -296,54 +296,161 @@ export function logoStyleOf(a: LogoAnalysis): LogoStyle {
 const ANALYSIS_SIDE = 160;
 
 /** A logo larger than this is refused before it is decoded (a tiny PNG can claim 20 000 × 20 000 px). */
-export const MAX_LOGO_MEGAPIXELS = 40;
+export const MAX_LOGO_MEGAPIXELS = 16;
 
 /** Beyond this even a baseline JPEG is refused (decoded at 1/8 it would still be over 2.5 MP). */
 export const MAX_SOURCE_MEGAPIXELS = 160;
 
-export type ImageHeader = { format: LogoFormat; width: number; height: number; baseline: boolean };
+export type ImageHeader = { format: LogoFormat; width: number; height: number; baseline: boolean; alpha: boolean };
+
+/** A PNG text or ICC chunk larger than this is refused: ffmpeg inflates it with no limit (a zlib bomb). */
+export const MAX_PNG_COMPRESSED_CHUNK = 64 * 1024;
+
+/** The file is a logo we will not decode (a bomb, a lie between its headers, an animation). */
+export class LogoUnsafeError extends Error {
+  constructor(why: string) {
+    super(`logo refused: ${why}`);
+    this.name = "LogoUnsafeError";
+  }
+}
 
 /**
- * A logo's size from its own header, in JS, before ffmpeg or ffprobe sees it:
- * ffprobe fully decodes a PNG or WebP to report its size, so a 600 kB PNG
- * claiming 7000 × 7000 at 16 bits would cost 400 MB before any check.
- * PNG: IHDR. WebP: VP8X canvas, VP8L or VP8 frame header. JPEG: the SOF
- * marker (and whether it is baseline: SOF0/SOF1). Null when unreadable.
+ * The JPEG's markers as a decoder sees them: SOI, segments, then the scan;
+ * stray bytes between segments are skipped up to the next 0xFF, as libjpeg
+ * does. Stops at the first image's EOI. A second frame header (SOF) before
+ * it means the header lies about the size ffmpeg will decode (it uses the
+ * last): refused.
  */
-export function imageHeader(b: Uint8Array): ImageHeader | null {
-  const format = sniffLogo(b);
-  if (!format) return null;
+function walkJpeg(b: Uint8Array): { sof: number; width: number; height: number; end: number } {
   const be16 = (i: number) => (b[i] << 8) | b[i + 1];
-  const le16 = (i: number) => b[i] | (b[i + 1] << 8);
-  const be32 = (i: number) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
-  const ok = (width: number, height: number, baseline = true) => (width > 0 && height > 0 ? { format, width, height, baseline } : null);
-  if (format === "png") return b.length >= 24 && String.fromCharCode(...b.subarray(12, 16)) === "IHDR" ? ok(be32(16), be32(20)) : null;
-  if (format === "webp") {
-    if (b.length < 30) return null;
-    const chunk = String.fromCharCode(...b.subarray(12, 16));
-    if (chunk === "VP8X") return ok(1 + (b[24] | (b[25] << 8) | (b[26] << 16)), 1 + (b[27] | (b[28] << 8) | (b[29] << 16)));
-    if (chunk === "VP8L") return ok(1 + ((b[21] | (b[22] << 8)) & 0x3fff), 1 + (((b[22] >> 6) | (b[23] << 2) | ((b[24] & 0x0f) << 10)) & 0x3fff));
-    if (chunk === "VP8 ") return ok(le16(26) & 0x3fff, le16(28) & 0x3fff);
-    return null;
-  }
-  // JPEG: walk the markers to the first SOF.
+  let sof: { m: number; width: number; height: number } | undefined;
   let i = 2;
-  while (i + 9 < b.length) {
-    if (b[i] !== 0xff) return null;
+  while (i + 1 < b.length) {
+    if (b[i] !== 0xff) {
+      i++; // a stray byte: skip to the next marker
+      continue;
+    }
     const m = b[i + 1];
-    if (m === 0xff) {
+    if (m === 0xff || m === 0x00) {
       i++;
       continue;
+    }
+    if (m === 0xd9) {
+      if (!sof) throw new LogoUnsafeError("no frame header before the end of the image");
+      return { sof: sof.m, width: sof.width, height: sof.height, end: i + 2 };
     }
     if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) {
       i += 2;
       continue;
     }
-    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return ok(be16(i + 7), be16(i + 5), m === 0xc0 || m === 0xc1);
-    if (m === 0xda || m === 0xd9) return null;
-    i += 2 + be16(i + 2);
+    if (i + 3 >= b.length) break;
+    const len = be16(i + 2);
+    if (len < 2) throw new LogoUnsafeError("a broken JPEG segment");
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+      if (sof) throw new LogoUnsafeError("two frame headers in one JPEG");
+      if (i + 9 > b.length) break;
+      sof = { m, width: be16(i + 7), height: be16(i + 5) };
+    }
+    i += 2 + len;
+    if (m === 0xda) {
+      // Entropy-coded data: up to the next marker that is not a stuffed 0xFF00 or a restart.
+      while (i + 1 < b.length && !(b[i] === 0xff && b[i + 1] !== 0x00 && !(b[i + 1] >= 0xd0 && b[i + 1] <= 0xd7))) i++;
+    }
   }
-  return null;
+  if (!sof) throw new LogoUnsafeError("no JPEG frame header");
+  // No EOI: the decoder stops at the end of the file.
+  return { sof: sof.m, width: sof.width, height: sof.height, end: b.length };
+}
+
+/** A JPEG cut after its first image's EOI: an image appended after it is never decoded. Other formats unchanged. */
+export function firstImage(b: Uint8Array): Uint8Array {
+  if (sniffLogo(b) !== "jpeg") return b;
+  const { end } = walkJpeg(b);
+  return end < b.length ? b.subarray(0, end) : b;
+}
+
+/** The PNG's chunks: refused when a compressed text or ICC chunk is big enough to be a bomb. */
+function checkPngChunks(b: Uint8Array): void {
+  let i = 8;
+  while (i + 12 <= b.length) {
+    const len = ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+    const type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
+    if ((type === "zTXt" || type === "iTXt" || type === "iCCP") && len > MAX_PNG_COMPRESSED_CHUNK) throw new LogoUnsafeError(`a ${len}-byte ${type} chunk`);
+    if (type === "IHDR" && i !== 8) throw new LogoUnsafeError("a second PNG header");
+    if (type === "IEND") return;
+    i += 12 + len;
+  }
+}
+
+/**
+ * The WebP's own frame size: the VP8L or VP8 bitstream header, which is what
+ * ffmpeg decodes (a VP8X canvas can claim 100 × 100 around a 12000 × 12000
+ * frame). Refused when it differs from the canvas, or the file is animated.
+ */
+function webpFrame(b: Uint8Array): { width: number; height: number; alpha: boolean } {
+  const le16 = (i: number) => b[i] | (b[i + 1] << 8);
+  const le32 = (i: number) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
+  let canvas: { width: number; height: number } | undefined;
+  let alpha = false;
+  let i = 12;
+  while (i + 8 <= b.length) {
+    const type = String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]);
+    const len = le32(i + 4);
+    const d = i + 8;
+    if (type === "ANIM" || type === "ANMF") throw new LogoUnsafeError("an animated WebP");
+    if (type === "VP8X") {
+      if (d + 10 > b.length) break;
+      canvas = { width: 1 + (b[d + 4] | (b[d + 5] << 8) | (b[d + 6] << 16)), height: 1 + (b[d + 7] | (b[d + 8] << 8) | (b[d + 9] << 16)) };
+      if (b[d] & 0x02) throw new LogoUnsafeError("an animated WebP");
+      alpha = !!(b[d] & 0x10);
+    } else if (type === "ALPH") {
+      alpha = true;
+    } else if (type === "VP8L" || type === "VP8 ") {
+      let frame: { width: number; height: number };
+      if (type === "VP8L") {
+        if (d + 5 > b.length || b[d] !== 0x2f) throw new LogoUnsafeError("a broken WebP lossless header");
+        frame = { width: 1 + ((b[d + 1] | (b[d + 2] << 8)) & 0x3fff), height: 1 + (((b[d + 2] >> 6) | (b[d + 3] << 2) | ((b[d + 4] & 0x0f) << 10)) & 0x3fff) };
+        alpha = alpha || !!(b[d + 4] & 0x10);
+      } else {
+        if (d + 10 > b.length || b[d + 3] !== 0x9d || b[d + 4] !== 0x01 || b[d + 5] !== 0x2a) throw new LogoUnsafeError("a broken WebP header");
+        frame = { width: le16(d + 6) & 0x3fff, height: le16(d + 8) & 0x3fff };
+      }
+      if (canvas && (canvas.width !== frame.width || canvas.height !== frame.height)) throw new LogoUnsafeError("a WebP frame that is not its canvas");
+      if (!frame.width || !frame.height) throw new LogoUnsafeError("an empty WebP frame");
+      return { ...frame, alpha };
+    }
+    i = d + len + (len & 1);
+  }
+  throw new LogoUnsafeError("no WebP frame");
+}
+
+/**
+ * A logo's size from its own bytes, in JS, before ffmpeg sees it (ffprobe
+ * fully decodes a PNG or WebP to report its size). PNG: IHDR, after refusing
+ * bomb-sized text or ICC chunks. WebP: the frame's own header, which must
+ * match its canvas, no animation. JPEG: the one frame header before the first
+ * image's end (two of them are refused), and whether it is baseline
+ * (SOF0/SOF1). Null when the bytes cannot be read as one of the three;
+ * LogoUnsafeError when they are crafted to mislead.
+ */
+export function imageHeader(b: Uint8Array): ImageHeader | null {
+  const format = sniffLogo(b);
+  if (!format) return null;
+  const be32 = (i: number) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+  if (format === "png") {
+    if (b.length < 26 || String.fromCharCode(b[12], b[13], b[14], b[15]) !== "IHDR") return null;
+    checkPngChunks(b);
+    const w = be32(16);
+    const h = be32(20);
+    // Colour types 4 and 6 carry alpha; 3 (palette) may, through tRNS.
+    return w > 0 && h > 0 ? { format, width: w, height: h, baseline: true, alpha: b[25] === 4 || b[25] === 6 || b[25] === 3 } : null;
+  }
+  if (format === "webp") {
+    const f = webpFrame(b);
+    return { format, width: f.width, height: f.height, baseline: true, alpha: f.alpha };
+  }
+  const j = walkJpeg(b);
+  return j.width > 0 && j.height > 0 ? { format, width: j.width, height: j.height, baseline: j.sof === 0xc0 || j.sof === 0xc1, alpha: false } : null;
 }
 
 /** A logo too large to decode safely (and, for a PNG or WebP, with no smaller way to decode it). */
@@ -537,10 +644,21 @@ export async function decodeRgba(file: string, side = ANALYSIS_SIDE): Promise<Rg
   // (usually black) colour hiding under transparent pixels, inventing greys
   // the logo does not contain. The turn is explicit (-noautorotate): ffmpeg's
   // own would happen before this scale and squash a sideways photo.
-  const vf = `${ORIENT_FILTER[orientation] ?? ""}format=rgba,premultiply=inplace=1,scale=${width}:${height}:flags=area,unpremultiply=inplace=1`;
+  // Without alpha (a JPEG) the frame is scaled first, in its own pixel format, then made RGBA:
+  // converting a 16 MP frame to RGBA first costs hundreds of MB more.
+  const vf = header.alpha
+    ? `${ORIENT_FILTER[orientation] ?? ""}format=rgba,premultiply=inplace=1,scale=${width}:${height}:flags=area,unpremultiply=inplace=1`
+    : `${ORIENT_FILTER[orientation] ?? ""}scale=${width}:${height}:flags=area,format=rgba`;
   const { stdout } = await run(
     "ffmpeg",
-    ["-v", "error", "-noautorotate", ...(lowres ? ["-lowres", String(lowres)] : []), ...safeInputArgs("image"), "-i", assertLocalMedia(file), "-frames:v", "1", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"],
+    [
+      "-v", "error", "-noautorotate",
+      // The decoder checks the frame it is about to allocate against the size the header promised (checked
+      // before -lowres), whatever else is in the file, and no single allocation may pass 256 MB.
+      ...logoDecodeArgs(logoPixelCeiling(header.width, header.height)),
+      ...(lowres ? ["-lowres", String(lowres)] : []), ...safeInputArgs("image"), "-i", assertLocalMedia(file),
+      "-frames:v", "1", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1",
+    ],
     { encoding: "buffer", maxBuffer: width * height * 4 + 1024 },
   );
   const data = new Uint8Array(stdout as Buffer);
@@ -682,24 +800,24 @@ export async function readyLogo(
 ): Promise<ReadyLogo> {
   const format = sniffLogo(bytes);
   if (!format) return { ok: false, reason: "not-an-image" };
-  let file = path.join(workDir, `logo${FORMAT_EXT[format]}`);
-  await fs.writeFile(file, bytes);
-  // Over MAX_LOGO_MEGAPIXELS: refused before any decoder runs, or (a baseline JPEG) decoded once at a
-  // fraction of its size into a PNG of at most NORMALISED_SIDE that every later step uses. The full-size
-  // file is never handed on: Chrome and the overlay would decode it in full.
-  let source: { width: number; height: number } | undefined;
+  // Every upload is decoded once, within its limits, and re-encoded as a PNG of at most NORMALISED_SIDE:
+  // that PNG is all Chrome, the overlay and every later step ever see, in every mode. The upload itself
+  // (a JPEG cut after its first image) is only read by that one bounded decode, then deleted.
+  const raw = path.join(workDir, `upload${FORMAT_EXT[format]}`);
+  const file = path.join(workDir, "logo.png");
+  let source: { width: number; height: number };
   try {
-    if (decodePlan(bytes).lowres > 0) {
-      const img = await decodeRgba(file, NORMALISED_SIDE);
-      source = { width: img.sourceWidth, height: img.sourceHeight };
-      const reduced = path.join(workDir, "logo-reduced.png");
-      await encodePng(img, reduced, workDir);
-      await fs.rm(file, { force: true });
-      file = reduced;
-    }
+    const clean = firstImage(bytes);
+    decodePlan(clean);
+    await fs.writeFile(raw, clean);
+    const img = await decodeRgba(raw, NORMALISED_SIDE);
+    source = { width: img.sourceWidth, height: img.sourceHeight };
+    await encodePng(img, file, workDir);
   } catch (e) {
     await fs.rm(file, { force: true });
     return { ok: false, reason: e instanceof LogoTooLargeError ? "too-large" : "undecodable", detail: (e as Error).message };
+  } finally {
+    await fs.rm(raw, { force: true });
   }
   let analysis: LogoAnalysis;
   try {
@@ -719,13 +837,13 @@ export async function readyLogo(
     // Decided before (the browser cleaned it, or the clinic chose its original): measured only.
     if (fixed) {
       const n = await normalise(file, workDir, { keepOriginal: true, fixed, brandColor: opts.brandColor });
-      const quality: LogoQuality = { ...n.result.quality, mode: mode ?? "cleaned", ...(source ? { source: bounded(source) } : {}) };
+      const quality: LogoQuality = { ...n.result.quality, mode: mode ?? "cleaned", source: bounded(source) };
       return { ok: true, file, analysis, style: n.result.style, quality, ...(marker ? { marked: true } : {}) };
     }
     const n = await normalise(file, workDir, { keepOriginal: original, brandColor: opts.brandColor });
     // The clinic's own file, as it chose: drawn as before, only never larger than its pixels allow.
     const style: LogoStyle = original ? { ...logoStyleOf(analysis), pixels: n.result.style.pixels, layout: n.result.style.layout } : n.result.style;
-    return { ok: true, file: original ? file : n.file, analysis, style, quality: { ...n.result.quality, ...(source ? { source: bounded(source) } : {}) } };
+    return { ok: true, file: original ? file : n.file, analysis, style, quality: { ...n.result.quality, source: bounded(source) } };
   } catch {
     return { ok: true, file, analysis };
   }

@@ -32,6 +32,9 @@
 -- fails the save), and the worker measures the logo at every render.
 -- ============================================================
 
+-- Never wait behind a long transaction holding the clinics table: fail fast and re-run.
+set lock_timeout = '5s';
+
 alter table public.dentvid_clinics add column if not exists logo_quality jsonb;
 alter table public.dentvid_clinics add column if not exists logo_original_path text;
 
@@ -41,12 +44,15 @@ begin
   if not exists (select 1 from pg_constraint where conname = 'dentvid_clinics_logo_quality_check') then
     alter table public.dentvid_clinics
       add constraint dentvid_clinics_logo_quality_check check (
-        logo_quality is null or (
+        -- coalesce(…, false): a CHECK passes when its result is NULL, so {"mode":"cleaned"} with no
+        -- score (NULL between 0 and 100) would otherwise be accepted.
+        logo_quality is null or coalesce(
           jsonb_typeof(logo_quality) = 'object'
           and pg_column_size(logo_quality) <= 4096
           and jsonb_typeof(logo_quality -> 'score') = 'number'
           and (logo_quality ->> 'score')::numeric between 0 and 100
-          and coalesce(logo_quality ->> 'mode', '') in ('cleaned', 'original')
+          and coalesce(logo_quality ->> 'mode', '') in ('cleaned', 'original'),
+          false
         )
       );
   end if;
@@ -106,6 +112,9 @@ alter table public.dentvid_clinics enable row level security;
 --     or not coalesce(logo_original_path is null
 --          or logo_original_path ~ ('^' || owner_id::text || '/logo-[0-9]{10,16}\.(png|jpg|jpeg|webp)$'), false);
 --
+-- A quality without a score is refused (expect: violates check constraint dentvid_clinics_logo_quality_check):
+-- begin; update public.dentvid_clinics set logo_quality = '{"mode":"cleaned"}' where id = (select id from public.dentvid_clinics limit 1); rollback;
+--
 -- The guard runs with an empty search_path (expect {search_path=""}):
 -- select proconfig from pg_proc where proname = 'dentvid_clinics_guard_logo_quality';
 --
@@ -113,7 +122,8 @@ alter table public.dentvid_clinics enable row level security;
 -- select tgname, tgenabled from pg_trigger where tgrelid = 'public.dentvid_clinics'::regclass and tgname = 'dentvid_clinics_guard_logo_quality';
 --
 -- An owner cannot set them (as the owner, in a transaction you roll back; expect the old values back):
--- begin; set local role authenticated; select set_config('request.jwt.claims', json_build_object('sub', (select owner_id from public.dentvid_clinics limit 1), 'role', 'authenticated')::text, true);
+-- (the claims are set first, as postgres, so the subquery can see a row; then the role is switched)
+-- begin; select set_config('request.jwt.claims', json_build_object('sub', (select owner_id from public.dentvid_clinics limit 1), 'role', 'authenticated')::text, true); set local role authenticated;
 -- update public.dentvid_clinics set logo_quality = '{"score":100,"mode":"cleaned"}', logo_original_path = 'x' where owner_id = auth.uid() returning logo_quality, logo_original_path;
 -- rollback;
 --
