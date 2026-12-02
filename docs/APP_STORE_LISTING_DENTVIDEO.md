@@ -827,72 +827,80 @@ Captions as printed on the images (the checker compares these with `appstore_sho
 Your week’s videos, ready on Monday
 Watch, then approve or decline
 Saved and copied, ready to post
+Every video in two languages, on Practice
+Hear both voices, then choose yours
 Record with your talking points on screen
 A filming card for every topic
-Your language, your voice, your closing line
 ```
 
 ```text id=tr.captions
 Haftanın videoları pazartesi hazır
 İzleyin, sonra onaylayın ya da reddedin
 Kaydedildi, kopyalandı, paylaşıma hazır
+Practice’te her video iki dilde
+İki sesi de dinleyin, sonra seçin
 Konuşma maddeleri ekranda, siz kayıtta
 Her konu için bir çekim kartı
-Diliniz, sesiniz, kapanış cümleniz
 ```
 
 ```text id=de-DE.captions
 Ihre Wochenvideos, fertig am Montag
 Ansehen, dann freigeben oder ablehnen
 Gesichert und kopiert, bereit zum Posten
+Mit Practice jedes Video in zwei Sprachen
+Beide Stimmen anhören, dann wählen
 Aufnehmen mit den Stichpunkten im Bild
 Eine Drehkarte für jedes Thema
-Ihre Sprache, Ihre Stimme, Ihr Schlusssatz
 ```
 
 ```text id=es-ES.captions
 Los vídeos de tu semana, listos el lunes
 Míralo y apruébalo o recházalo
 Guardado y copiado, listo para publicar
+Con Practice, cada vídeo en dos idiomas
+Escucha las dos voces y elige la tuya
 Graba con tus puntos clave en pantalla
 Una tarjeta de grabación por tema
-Tu idioma, tu voz, tu frase de cierre
 ```
 
 ```text id=fr-FR.captions
 Les vidéos de la semaine, prêtes le lundi
 Regardez, puis validez ou refusez
 Enregistrée et copiée, prête à publier
+Avec Practice, chaque vidéo en deux langues
+Écoutez les deux voix, puis choisissez
 Filmez avec vos points clés à l’écran
 Une fiche de tournage par sujet
-Votre langue, votre voix, votre phrase de fin
 ```
 
 ```text id=ja.captions
 今週の動画は月曜日に届きます
 見て、承認または見送り
 保存とコピーが完了、すぐに投稿
+Practiceなら動画を二つの言語で
+二つの声を聞いて、選ぶだけ
 話すポイントを画面に表示して撮影
 テーマごとの撮影カード
-言語も声も、締めのひと言も
 ```
 
 ```text id=ar-SA.captions
 فيديوهات أسبوعك جاهزة يوم الاثنين
 شاهد، ثم وافق أو ارفض
 تم الحفظ والنسخ، جاهز للنشر
+مع Practice، كل فيديو بلغتين
+استمع إلى الصوتين ثم اختر صوتك
 سجّل والنقاط الرئيسية على الشاشة
 بطاقة تصوير لكل موضوع
-لغتك وصوتك وجملة الختام
 ```
 
 ```text id=pl.captions
 Filmy na ten tydzień, gotowe w poniedziałek
 Obejrzyj, potem zaakceptuj lub odrzuć
 Zapisane i skopiowane, gotowe do publikacji
+W planie Practice każdy film w dwóch językach
+Posłuchaj obu głosów i wybierz swój
 Nagrywaj z punktami wypowiedzi na ekranie
 Karta nagrania do każdego tematu
-Twój język, Twój głos, Twoje zdanie końcowe
 ```
 
 Small points, none blocking: the iPad set has no video-review screen (five are enough; Apple

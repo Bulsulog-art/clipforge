@@ -51,15 +51,17 @@ ALL=(signin signin-error signin-loading forgot loading offline-first noplan paus
      video-review video-look video-approved video-posted video-declined decline post post-ready
      record record-locked camera-live camera-denied
      settings settings-bottom clinic videos delete signout
+     video-version second-language voices
      signup signup-code verify paywall paywall-unavailable activating confirming settings-appstore
      preview-start preview preview-failed topics change change-sent)
 KEY=(signin signin-error noplan week week-full week-generating week-delayed week-offline approve-all
-     video-review video-look video-approved decline post-ready record camera-live settings settings-bottom videos delete)
-AX=(signin week video-look post-ready record settings videos delete)
-# Full-size PNGs: the six App Store screens (scripts/appstore_shots.py) and the paywall, which is
-# not one of the six (the store set is for clinics) but is the in-app purchase's review screenshot
-# in App Store Connect (docs/APP_STORE_DENTVIDEO.md §6).
-STORE=(week-full video-review post-ready camera-live record videos paywall)
+     video-review video-look video-approved decline post-ready record camera-live settings settings-bottom videos delete
+     video-version second-language voices)
+AX=(signin week video-look post-ready record settings videos delete video-version second-language voices)
+# Full-size PNGs: the seven App Store screens (scripts/appstore_shots.py ORDER) and the paywall,
+# which is not one of them (the store set is for clinics) but is the in-app purchase's review
+# screenshot in App Store Connect (docs/APP_STORE_DENTVIDEO.md §6).
+STORE=(week-full video-review post-ready video-version voices camera-live record paywall)
 QUICK=(signin week video-look post-ready record settings)
 # Sign-up and in-app purchase: the new account's screens (noclinic = the clinic form) and the plan in Settings.
 IAP=(signin signup signup-code noclinic verify paywall paywall-unavailable activating confirming noplan settings settings-appstore)
@@ -88,7 +90,7 @@ shot() { # device-id device-label variant lang screen [store]
     -AppleLanguages "($lang)" -AppleLocale "$(locale_of "$lang")" -DVScreen "$s" >/dev/null
   # Screens pushed or presented after the first load need longer, or the shot shows the screen
   # underneath (seen: "videos" captured as Settings in tr, es, pl).
-  case $s in clinic|videos|delete|signout|settings-bottom|forgot|signup|signup-code|preview|preview-failed|topics|change) sleep 4.5;; *) sleep 2.2;; esac
+  case $s in clinic|videos|voices|second-language|delete|signout|settings-bottom|forgot|signup|signup-code|preview|preview-failed|topics|change) sleep 4.5;; *) sleep 2.2;; esac
   mkdir -p "$OUT/review/$dev/$variant"
   local png="$OUT/review/$dev/$variant/$s.png"
   xcrun simctl io "$id" screenshot --type=png "$png" >/dev/null 2>&1
@@ -146,7 +148,7 @@ xcrun simctl shutdown "$PHONE_ID" || true
 
 if [ -n "$PAD_ID" ] && [ "$SET" = full ]; then
   boot "$PAD_ID"
-  variant "$PAD_ID" ipad light large en signin week-full video-review video-look post-ready record camera-live settings videos
+  variant "$PAD_ID" ipad light large en signin week-full video-review video-look post-ready video-version voices record camera-live settings videos second-language
   xcrun simctl shutdown "$PAD_ID" || true
 fi
 echo "screenshots done in $(( $(date +%s) - START ))s"

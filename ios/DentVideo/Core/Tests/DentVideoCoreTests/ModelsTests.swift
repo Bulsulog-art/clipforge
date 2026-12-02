@@ -63,4 +63,84 @@ final class ModelsTests: XCTestCase {
         XCTAssertTrue(t.expiresSoon(now: Date(timeIntervalSince1970: 950)))
         XCTAssertFalse(t.expiresSoon(now: Date(timeIntervalSince1970: 900)))
     }
+
+    // MARK: Practice: second-language versions and the second language (web 0031, entitlements.ts)
+
+    private func item(_ json: [String: Any]) throws -> VideoItem {
+        var o: [String: Any] = ["id": "v1", "status": "ready", "approval": "pending", "title": "¿Cuánto dura el blanqueamiento?", "week_of": "2026-11-16", "reasons": []]
+        for (k, v) in json { o[k] = v }
+        return try JSONDecoder().decode(VideoItem.self, from: JSONSerialization.data(withJSONObject: o))
+    }
+
+    func testASecondLanguageVersionDecodesWithItsLanguageAndOriginal() throws {
+        let v = try item(["kind": "translation", "lang": "es", "versionOf": "d1"])
+        XCTAssertEqual(v.kind, .translation)
+        XCTAssertEqual(v.versionLanguage, "es")
+        XCTAssertEqual(v.versionOf, "d1")
+        // A version is a video like any other: its own state, approval and post kit.
+        XCTAssertEqual(WeekBoard.state(of: v), .review)
+        // Kept through the offline snapshot (encode, decode).
+        let again = try JSONDecoder().decode(VideoItem.self, from: JSONEncoder().encode(v))
+        XCTAssertEqual(again, v)
+    }
+
+    func testOnlyAVersionNamesALanguageAndOnlyATwoLetterCode() throws {
+        // A week video or a recording never carries a version label, whatever the server sends.
+        XCTAssertNil(try item(["kind": "generated", "lang": "es", "versionOf": "d1"]).versionLanguage)
+        XCTAssertNil(try item(["kind": "generated", "lang": "es", "versionOf": "d1"]).versionOf)
+        XCTAssertNil(try item(["kind": "recording", "lang": "es"]).versionLanguage)
+        let bads: [Any] = ["ES", "spa", "e", "", "<b>", 3, NSNull()]
+        for bad in bads {
+            XCTAssertNil(try item(["kind": "translation", "lang": bad]).versionLanguage, "\(bad)")
+        }
+        // A version from a server that does not say its language is still listed, without a label.
+        let bare = try item(["kind": "translation"])
+        XCTAssertEqual(bare.kind, .translation)
+        XCTAssertNil(bare.versionLanguage)
+        XCTAssertNil(bare.versionOf)
+        // A kind this build does not know yet is still a video, never a decoding failure.
+        XCTAssertEqual(try item(["kind": "remix"]).kind, .unknown)
+        // The memberwise init applies the same rule.
+        XCTAssertNil(VideoItem(id: "x", kind: .generated, status: .ready, approval: .pending, title: "t", weekOf: "2026-11-16", lang: "es").versionLanguage)
+        XCTAssertNil(VideoItem(id: "x", kind: .translation, status: .ready, approval: .pending, title: "t", weekOf: "2026-11-16", lang: "ESP").versionLanguage)
+    }
+
+    func testSecondLanguageChoicesMirrorTheServer() {
+        XCTAssertEqual(ClinicProfile.nativeVoiceLanguages, ["en", "tr", "de", "es", "fr", "ja", "ar", "pl"])
+        // Never the videos' own language; Italian and Portuguese (no native voice) never offered.
+        XCTAssertEqual(ClinicProfile.secondLanguageChoices(for: "de"), ["en", "tr", "es", "fr", "ja", "ar", "pl"])
+        XCTAssertEqual(ClinicProfile.secondLanguageChoices(for: "it"), ClinicProfile.nativeVoiceLanguages)
+        XCTAssertFalse(ClinicProfile.allowsSecondLanguage("de", primary: "de"))
+        XCTAssertFalse(ClinicProfile.allowsSecondLanguage("it", primary: "de"))
+        XCTAssertFalse(ClinicProfile.allowsSecondLanguage(nil, primary: "de"))
+        XCTAssertTrue(ClinicProfile.allowsSecondLanguage("es", primary: "de"))
+    }
+
+    func testSecondLanguageIsReadAndDroppedWhenItBecomesTheVideoLanguage() throws {
+        let json = #"{"name":"Praxis","country":"DE","language":"de","services":["Implantate"],"secondLanguage":"es","narratorVoiceId":"rKiu7lQ4c5P3az3745s3"}"#
+        var p = try JSONDecoder().decode(ClinicProfile.self, from: Data(json.utf8))
+        XCTAssertEqual(p.secondLanguage, "es")
+        XCTAssertEqual(p.cleaned().secondLanguage, "es")
+        // Switching the videos to Spanish drops Spanish as the second language (the server does the same).
+        p.language = "es"
+        XCTAssertNil(p.cleaned().secondLanguage)
+    }
+
+    func testPracticeIncludesTheSecondLanguage() {
+        func plan(_ tier: String?) -> PlanInfo { PlanInfo(state: .active, tier: tier, canMake: true, adminPaused: false, recordings: tier != "starter", renewsAt: nil) }
+        XCTAssertTrue(plan("practice").includesSecondLanguage)
+        XCTAssertFalse(plan("starter").includesSecondLanguage)
+        XCTAssertFalse(plan("group").includesSecondLanguage)
+        XCTAssertFalse(plan(nil).includesSecondLanguage)
+    }
+
+    func testVoiceSamplesExistForTheEightNativeLanguagesOnly() {
+        XCTAssertEqual(Set(NarratorVoices.sampleText.keys), Set(ClinicProfile.nativeVoiceLanguages))
+        XCTAssertEqual(NarratorVoices.samplePath(language: "es", narrator: "male"), "/dentvideo/voices/es-male.mp3")
+        XCTAssertEqual(NarratorVoices.samplePath(language: "ja", narrator: "female"), "/dentvideo/voices/ja-female.mp3")
+        XCTAssertNil(NarratorVoices.samplePath(language: "it", narrator: "female"))
+        XCTAssertNil(NarratorVoices.samplePath(language: "pt", narrator: "male"))
+        XCTAssertNil(NarratorVoices.samplePath(language: "en", narrator: "robot"))
+        XCTAssertNil(NarratorVoices.samplePath(language: "../etc", narrator: "male"))
+    }
 }

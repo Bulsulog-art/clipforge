@@ -44,6 +44,9 @@ describe("Practice copy in every language", () => {
       expect(BILLING_CONFIRM_COPY[l].changed.practice, `${l} email`).toMatch(SECOND[l]);
       const terms = JSON.stringify(LEGAL[l].docs.terms);
       expect(terms, `${l} terms`).toMatch(SECOND[l]);
+      // The plan picker's lead says it too (it said five for every plan in ja and ar).
+      expect(APP_TEXT[l].billing.leadTrial, `${l} plan lead`).toMatch(SEVEN[l]);
+      expect(APP_TEXT[l].billing.leadTrial, `${l} plan lead`).toMatch(SECOND[l]);
       // Starter is unchanged: five a week.
       expect(APP_TEXT[l].billing.tiers.starter.features.join(" ")).not.toMatch(SEVEN[l]);
     }

@@ -76,17 +76,32 @@ public enum WeekBoard {
         public var id: String { week }
     }
 
-    /// Weeks newest first; within a week, the posting order (by slot, then title).
+    /// Weeks newest first; within a week, the posting order (by slot, then title). A second-language
+    /// version (Practice) comes right after the video it was made from, so "Spanish version" sits
+    /// under its original; a version whose original is not in the list goes by its own slot and title.
     public static func sections(_ items: [VideoItem]) -> [Section] {
+        let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        func anchor(_ i: VideoItem) -> VideoItem {
+            guard let of = i.versionOf, let original = byID[of], original.versionOf == nil else { return i }
+            return original
+        }
+        func before(_ a: VideoItem, _ b: VideoItem) -> Bool {
+            switch (a.slot, b.slot) {
+            case let (x?, y?) where x != y: return (x.date, x.time) < (y.date, y.time)
+            case (_?, nil): return true
+            case (nil, _?): return false
+            default: return a.title != b.title ? a.title < b.title : a.id < b.id
+            }
+        }
         let byWeek = Dictionary(grouping: items, by: \.weekOf)
         return byWeek.keys.sorted(by: >).map { w in
             Section(week: w, items: byWeek[w]!.sorted { a, b in
-                switch (a.slot, b.slot) {
-                case let (x?, y?) where x != y: return (x.date, x.time) < (y.date, y.time)
-                case (_?, nil): return true
-                case (nil, _?): return false
-                default: return a.title < b.title
-                }
+                let x = anchor(a), y = anchor(b)
+                if x.id != y.id { return before(x, y) }
+                // The same original: the original first, then its versions by language.
+                let aIsOriginal = a.id == x.id, bIsOriginal = b.id == y.id
+                if aIsOriginal != bIsOriginal { return aIsOriginal }
+                return (a.lang ?? "", a.id) < (b.lang ?? "", b.id)
             })
         }
     }

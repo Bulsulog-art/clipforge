@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var confirmSignOut = false
     @State private var demoClinic = false
     @State private var demoVideos = false
+    @State private var demoSecond = false
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
@@ -33,6 +34,13 @@ struct SettingsView: View {
                             row(L("settings.videos"), value: L10n.languageName(clinic.profile.language), icon: "film")
                         }
                         .accessibilityIdentifier("settings.videos")
+                        // Practice only, as on the web: every weekly video also in a second language.
+                        if model.me?.plan?.includesSecondLanguage == true {
+                            NavigationLink { SecondLanguageForm(primary: clinic.profile.language, initial: clinic.profile.secondLanguage) } label: {
+                                row(L("settings.secondLanguage"), value: clinic.profile.secondLanguage.map { L10n.languageName($0) } ?? L("secondLanguage.none"), icon: "translate")
+                            }
+                            .accessibilityIdentifier("settings.secondLanguage")
+                        }
                     }
                     .dvFormRows()
                 }
@@ -143,10 +151,12 @@ struct SettingsView: View {
                 if model.isDemo("delete") { deleting = true }
                 if model.isDemo("signout") { confirmSignOut = true }
                 if model.isDemo("clinic") { demoClinic = true }
-                if model.isDemo("videos") { demoVideos = true }
+                if model.isDemo("videos", "voices") { demoVideos = true }
+                if model.isDemo("second-language") { demoSecond = true }
             }
             .navigationDestination(isPresented: $demoClinic) { if let c = model.me?.clinic { ClinicDetailsForm(profile: c.profile) } }
             .navigationDestination(isPresented: $demoVideos) { if let c = model.me?.clinic { VideoSettingsForm(profile: c.profile) } }
+            .navigationDestination(isPresented: $demoSecond) { if let c = model.me?.clinic { SecondLanguageForm(primary: c.profile.language, initial: c.profile.secondLanguage) } }
             }
             .alert(L("settings.signOut.confirm"), isPresented: $confirmSignOut) {
                 Button(L("common.cancel"), role: .cancel) {}
@@ -295,6 +305,7 @@ struct VideoSettingsForm: View {
     @Environment(\.dismiss) private var dismiss
     @State var profile: ClinicProfile
     @State private var saving = false
+    @State private var voices = VoicePreview()
 
     var body: some View {
         Form {
@@ -306,11 +317,32 @@ struct VideoSettingsForm: View {
                 Text(L("videos.language.footer"))
             }
             .dvFormRows()
+            // Who narrates: both voices of the videos' language, each with a short sample to hear
+            // first (the web's two voice cards). Playing does not choose; tapping the card does.
             Section {
-                Picker(L("videos.narrator"), selection: Binding($profile.narratorVoice, "female")) {
-                    Text(L("videos.narrator.female")).tag("female")
-                    Text(L("videos.narrator.male")).tag("male")
+                VoiceRow(narrator: "female", chosen: (profile.narratorVoice ?? "female") == "female", language: profile.language, voices: voices) {
+                    profile.narratorVoice = "female"
                 }
+                VoiceRow(narrator: "male", chosen: profile.narratorVoice == "male", language: profile.language, voices: voices) {
+                    profile.narratorVoice = "male"
+                }
+            } header: {
+                Text(L("videos.narrator"))
+            } footer: {
+                VStack(alignment: .leading, spacing: Theme.s1) {
+                    if let sample = NarratorVoices.sampleText[profile.language] {
+                        // The sample's transcript, in the videos' language (not the app's).
+                        Text(verbatim: "\u{201C}\(sample)\u{201D}")
+                            .environment(\.layoutDirection, profile.language == "ar" ? .rightToLeft : .leftToRight)
+                            .accessibilityIdentifier("voice.sampleText")
+                    } else {
+                        Text(L("voice.noSample"))
+                    }
+                    Text(L("voice.draftsNote"))
+                }
+            }
+            .dvFormRows()
+            Section {
                 Picker(L("videos.tone"), selection: Binding($profile.tone, "warm")) {
                     ForEach(["warm", "expert", "calm", "playful"], id: \.self) { Text(L("videos.tone.\($0)")).tag($0) }
                 }
@@ -334,6 +366,15 @@ struct VideoSettingsForm: View {
         .scrollContentBackground(.hidden)
         .background(Theme.paper.ignoresSafeArea())
         .navigationTitle(L("settings.videos"))
+        // Another language has other samples; leaving the form stops the sound.
+        .onChange(of: profile.language) { _, _ in voices.stop() }
+        .onDisappear { voices.stop() }
+        .task {
+            guard model.isDemo("voices") else { return }
+            try? await Task.sleep(for: .milliseconds(500))
+            profile.narratorVoice = "male"
+            voices.toggle("male", language: profile.language)
+        }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(L("common.save")) {
