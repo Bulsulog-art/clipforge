@@ -8,6 +8,7 @@ import { authText } from "@/content/dentvideo-auth";
 import { DvIcon } from "./mark";
 import { FieldError, ValidatingForm } from "./validating-form";
 import { passwordTooLong, resetSaveOutcome } from "@/lib/dentvid/password";
+import { metaWithdrawalPending } from "@/lib/dentvid/meta-ads";
 import { dirOf, type Locale } from "@/content/dentvideo-locales";
 
 type Phase = "checking" | "ready" | "invalid" | "saving" | "saved";
@@ -28,15 +29,20 @@ export function ResetForm({ tokenHash, locale }: { tokenHash: string | null; loc
       // account is marked verified there (lib/dentvid/verify-email).
       let ok = false;
       try {
+        // A Meta withdrawal this browser holds reaches the account in the same request, before the
+        // exchange (which may confirm the address) can send anything for it (docs/ADS_TRACKING.md §9).
+        const metaWithdrawn = metaWithdrawalPending();
         const res = await fetch("/api/dentvideo/password-reset/exchange", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ token_hash: tokenHash }),
+          body: JSON.stringify({ token_hash: tokenHash, ...(metaWithdrawn ? { metaWithdrawn: true } : {}) }),
         });
         const body = (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string };
         if (res.ok && body.access_token && body.refresh_token) {
           const { error: e } = await dvBrowser().auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
           ok = !e;
+          // Signed in now: the mark is dropped once the account confirms it has the withdrawal.
+          if (ok && metaWithdrawn) await import("@/lib/dentvid/meta-client").then((m) => m.syncMetaWithdrawal()).catch(() => null);
         }
       } catch {
         ok = false;

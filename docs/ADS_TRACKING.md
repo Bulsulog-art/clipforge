@@ -176,8 +176,20 @@ Events Manager: turn **off** "Automatic advanced matching" and "Track events aut
   `dv-meta-click` (90 days), and Meta's script loads. Decline → `{"v":"denied"}`; nothing loads; not asked
   again for 180 days.
 - Withdraw: privacy page §3 button (all 8 languages). Expires `_fbp` / `_fbc`, revokes the pixel,
-  drops the click, and deletes the account's `dentvid_meta_consents` row when signed in
-  (`DELETE /api/dentvideo/meta`, own row only).
+  drops the click, and reaches the account (security round 2026-12-02 M3b):
+  - signed in: at once. `DELETE /api/dentvideo/meta` deletes the caller's own `dentvid_meta_consents`
+    row and records `app_metadata.meta_withdrawn_at` on the caller's own account (204; the session's id
+    is the only input, so one clinic's withdrawal can never touch another's);
+  - signed out: the browser keeps it as `dv-meta-consent = {"v":"denied","at":…,"w":true}` and sends it
+    at the next sign-in, sign-up or password reset in this browser, before the next screen
+    (`meta-client.ts syncMetaWithdrawal`; 401 = still signed out, kept). The code confirm and the reset
+    exchange also carry `metaWithdrawn: true` while it is pending, so the account has it before those
+    requests can send anything. A failed try is repeated on the next page load with a session.
+  - Defence in depth: CompleteRegistration and Purchase are never sent when the consent row's
+    `consented_at` is at or before `meta_withdrawn_at` (the row is then deleted), whatever deleted or
+    failed to delete it. The privacy text says this in all 8 languages: the withdrawal applies to this
+    browser and to the account, at once when signed in, otherwise at the next sign-in here. Clearing the
+    site data stops the pixel in that browser but does not reach the account.
 - The pixel never loads on signed-in or per-clinic pages (`/app`, `/admin`, `/approve`, `/d/…`, `/post`,
   `/reset`, dev benches) nor in an internal browser (`dv-internal`), so no clinic URL, name or content can
   reach Meta. `autoConfig` is off and Meta's own pushState tracking is disabled; page views are sent by us.
@@ -193,9 +205,16 @@ Events Manager: turn **off** "Automatic advanced matching" and "Track events aut
 |---|---|---|---|---|
 | PageView | every allowed page after consent | no | n/a | |
 | ViewContent | logo preview section seen (landing `#try`) | no | n/a | |
-| Lead | logo chosen in the landing preview (once per tab) | `POST /api/dentvideo/meta` | random UUID, same in both | fbc, fbp, user agent |
-| CompleteRegistration | after a new account | sign-up handler | random UUID, sent with the sign-up (`metaAds`) | **em (SHA-256)**, fbc, fbp, user agent |
-| Purchase + Subscribe | no (never on `/app`) | Dodo webhook, first web payment only | `dvpay-<sha256(clinic id)>` (+`-sub`), stable across replays | **em (SHA-256)**, fbc, fbp, user agent stored at sign-up |
+| Lead | logo chosen in the landing preview (once per tab) | `POST /api/dentvideo/meta` (browser-asserted: reporting only, never an optimisation event, below) | random UUID, same in both | fbc, fbp, user agent |
+| CompleteRegistration | after a new account, **no user data** (`{}`, no advanced matching) | **only once the address is confirmed**: the 6-digit code (`handlers/verify-email.ts`) or a reset link that proved it (`exchangeRecovery`); never at sign-up | `dvreg-<sha256(account id)>`: the sign-up answers it as `metaEventId` and the browser uses it, so both match | **em (SHA-256)**, fbc, fbp, user agent stored at sign-up |
+| Purchase + Subscribe | no (never on `/app`) | Dodo webhook, first web payment only | `dvpay-<sha256(clinic id)>` (+`-sub`), stable across replays | em (SHA-256) only for a confirmed address (checkout requires one), fbc, fbp, user agent stored at sign-up |
+
+Why CompleteRegistration waits (security round 2026-12-02 M3a): anyone can sign up with someone else's
+address. Sending its hash at sign-up would hand a stranger's address to Meta under our token. The sign-up
+now only keeps the consent row (Meta's ids, user agent, no email); the server event goes once the account
+proved it receives mail there, only with that row, never for an internal account, never after a withdrawal.
+Meta deduplicates the browser and server copies on event name + id within 48 hours; a code confirmed
+later than that can count twice in Meta's reports (rare: the code is asked for right after sign-up).
 
 Purchase value and currency: the tier's list price in the clinic's currency from `pricing.ts`
 (Starter 49 USD/EUR or 1490 TRY, Practice 79 / 2490). Group sends nothing. App Store purchases send nothing.
@@ -203,10 +222,25 @@ Internal accounts and internal / automated requests send nothing. The email is n
 case) and hashed; it is never sent in plain text. No name, clinic name, IP, video, script or payment detail
 is ever sent. Every call has a 3 s timeout and never throws: a Meta error cannot break a sign-up or the webhook.
 
+### Which event to optimise for (security round 2026-12-02 M2)
+
+- **Never optimise a campaign for `Lead`.** Its server copy (`POST /api/dentvideo/meta`) is asserted by
+  the browser: a script can post well-formed fake Leads (rate-limited, but they reach Meta under our
+  Conversions API token). Lead is for reporting only.
+- **Now (launch, few conversions):** optimise for **landing page views** (or link clicks) with Meta's
+  own measurement; the PageView / ViewContent events are there for reporting.
+- **Later, once there is volume:** **CompleteRegistration** (sent only after the address is confirmed,
+  behind the sign-up's bot checks) and then **Purchase** (a real first payment). Switch only when Events
+  Manager shows enough of them per week for Meta's learning phase.
+
 ### Retention
 
 `dentvid_meta_consents` (fbc, fbp, user agent; no email): deleted 90 days after the click (or consent)
-by `public.dentvid_purge_ad_data()` (0029 replaces 0019's version to include it) and with the account.
+by `public.dentvid_purge_ad_data()` (0029 replaces 0019's version to include it), with the account, and
+when a withdrawal reaches the account. `app_metadata.meta_withdrawn_at` (a timestamp only) stays with the
+account as the record of the withdrawal; it is DentVideo's own key (`membership.ts DV_APP_METADATA_KEYS`),
+so it is removed when a shared login leaves DentVideo. A pending withdrawal in the browser lasts as long
+as the answer (180 days), longer than any consent row (90 days).
 
 ### Verify end to end (once configured, with `META_TEST_EVENT_CODE`)
 
@@ -214,6 +248,11 @@ by `public.dentvid_purge_ad_data()` (0029 replaces 0019's version to include it)
    DevTools → Network: no request to `facebook.com` / `connect.facebook.net`, no `_fbp` cookie, before Accept.
 2. Accept → `fbevents.js` loads; Events Manager → Test events shows PageView. Scroll to the preview
    (ViewContent), choose a logo (Lead, browser + server, deduplicated).
-3. Sign up with a throwaway address you control (not internal): CompleteRegistration, browser + server.
-4. Privacy §3 → Withdraw: `_fbp` / `_fbc` gone, no further Meta requests on reload.
-5. Delete the test account (its consent row goes with it).
+3. Sign up with a throwaway address you control (not internal): the browser CompleteRegistration
+   only (no server event yet). Enter the emailed code: the server CompleteRegistration arrives with
+   the same event id (Events Manager shows it deduplicated).
+4. Privacy §3 → Withdraw while signed in: "…and for your account"; `_fbp` / `_fbc` gone, no further Meta
+   requests on reload, and the account's consent row is gone.
+5. Signed-out withdrawal: sign up again (new throwaway, Accept), sign out, withdraw on the privacy page
+   ("…the next time you sign in on this browser"), sign in: the row is deleted before the next screen.
+6. Delete the test accounts (their consent rows go with them).
