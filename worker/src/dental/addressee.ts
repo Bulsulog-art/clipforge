@@ -34,6 +34,8 @@ type Markers = {
 };
 
 const re = (src: string, flags = "iu") => new RegExp(src, flags);
+/** German formal address words (case-sensitive: "sie" is "she/they"). */
+const DE_FORMAL = "Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihnen";
 
 export const ADDRESS_MARKERS: Record<string, Markers> = {
   tr: {
@@ -52,7 +54,10 @@ export const ADDRESS_MARKERS: Record<string, Markers> = {
       `${B}mein(?:e|en|em|er)?\\s+(?:zahn|zähne|zahnfleisch|schmerz|schmerzen|kiefer|mund|zahnarzt|zahnärztin|füllung|krone|implantat|empfindlichkeit)${E}|${B}tut mir weh${E}|${B}(?:tun|tut) mir (?:die zähne|der zahn) weh${E}`,
     ),
     // "Sie/Ihr…" only after a lower-case word in the same sentence: at the start it may be "they/their" (rubric.ts).
-    formal: re(`(?<=\\p{Ll}[^.!?]*\\s)(?:Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihnen)${E}`, "u"),
+    // The word comes first and the look-back (lazy, so it stops at the nearest lower-case letter) runs only
+    // where a word matched: with the look-back first it ran at every position, back to the sentence start
+    // (quadratic: 8 000 characters of "a a a" took 11 ms, 4× the time per doubling). Same matches.
+    formal: re(`(?:${DE_FORMAL})(?<=\\p{Ll}[^.!?]*?\\s(?:${DE_FORMAL}))${E}`, "u"),
     informal: re(`${B}(?:du|dich|dir|dein|deine|deinen|deinem|deiner)${E}`),
   },
   es: {
@@ -77,9 +82,40 @@ export const ADDRESS_MARKERS: Record<string, Markers> = {
   },
 };
 
-/** Text inside quotation marks is someone's quoted words, not the card's voice. */
+/** Each opening quotation mark and the marks that close it. */
+const QUOTE_CLOSERS: Record<string, string> = { '"': '"', "“": "”", "„": "“”", "«": "»", "‚": "‘’", "‘": "’" };
+
+/**
+ * Text inside quotation marks is someone's quoted words, not the card's voice.
+ *
+ * Exactly what `text.replace(/"[^"]*"|“[^”]*”|„[^“”]*[“”]|«[^»]*»|‚[^‘’]*[‘’]|‘[^’]*’/gu, " ")` does
+ * (the test compares the two on random text), in one pass: the regex looked for a closing mark from
+ * every opening one, so a run of opening marks with none closing was quadratic (security round
+ * 2026-12-02, M4: 2 000 characters took about 0.2 s per check, 8 000 about 3 s). Here the next
+ * closing mark of each kind is known for every position before the scan starts.
+ */
 export function withoutQuotes(text: string): string {
-  return text.replace(/"[^"]*"|“[^”]*”|„[^“”]*[“”]|«[^»]*»|‚[^‘’]*[‘’]|‘[^’]*’/gu, " ");
+  const n = text.length;
+  // next[c][i]: the index of the first closing mark of kind c at or after i (n when there is none).
+  const next: Record<string, Int32Array> = {};
+  for (const closers of new Set(Object.values(QUOTE_CLOSERS))) {
+    const at = new Int32Array(n + 1);
+    at[n] = n;
+    for (let i = n - 1; i >= 0; i--) at[i] = closers.includes(text[i]) ? i : at[i + 1];
+    next[closers] = at;
+  }
+  let out = "";
+  let from = 0;
+  for (let i = 0; i < n; i++) {
+    const closers = QUOTE_CLOSERS[text[i]];
+    if (!closers) continue;
+    const end = next[closers][i + 1];
+    if (end === n) continue;
+    out += `${text.slice(from, i)} `;
+    from = end + 1;
+    i = end;
+  }
+  return out + text.slice(from);
 }
 
 const sentences = (text: string) =>

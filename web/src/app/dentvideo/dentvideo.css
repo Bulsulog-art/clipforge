@@ -114,10 +114,26 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
-/* German and Turkish run long: let body text hyphenate where the page says which language it is. */
+/* German and Polish run long: let body text hyphenate where the page says which language it is,
+   but only words long enough to need it. "Vi-deos", "Wo-che", "Tik-Tok" read as mistakes;
+   "Zahnarzt-praxis" is how a long compound fits a phone. A word of 9 letters or fewer never breaks
+   (it always fits a line), and a break leaves at least 4 letters on each side. Chrome, Edge and
+   Firefox read hyphenate-limit-chars; Safari reads the -webkit- before/after limits. */
 .dv :lang(de) :is(p, li, dd, td),
 .dv :lang(pl) :is(p, li, dd, td) {
   hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
+  -webkit-hyphenate-limit-before: 4;
+  -webkit-hyphenate-limit-after: 4;
+}
+/* Headlines, names and short labels never hyphenate, also inside a list item that does (a plan card
+   is an <li>: its name, price line and button inherited "auto"), nor do a plan card's feature lines.
+   A compound longer than its whole line still wraps (overflow-wrap), so nothing sticks out of a card.
+   (The :is() list has a class in it, so this rule outranks the one above on an <li> or <p>.) */
+.dv :lang(de) :is(h1, h2, h3, h4, dt, summary, button, label, .dv-btn, .dv-display, .dv-keep-words, .dv-keep-words *),
+.dv :lang(pl) :is(h1, h2, h3, h4, dt, summary, button, label, .dv-btn, .dv-display, .dv-keep-words, .dv-keep-words *) {
+  hyphens: manual;
+  overflow-wrap: break-word;
 }
 
 /* A compact control (a caption tab, a service chip, a source link) that looks small but takes a full
@@ -439,9 +455,150 @@ html:has(.dv) {
  * Elements are matched by their own lang attribute (main, header, footer,
  * language links), so a Japanese page's "English" link stays Latin.
  */
+/* Arabic text before IBM Plex Sans Arabic has loaded (CLS 0.08–0.14 on /ar/terms, 0.05 on /ar, headless
+ * Linux, 2026-12-02): the system font drew it wider and taller, the paragraphs re-wrapped when Plex
+ * arrived and the page jumped. These faces are the system Arabic fonts Chrome falls back to on
+ * Linux, ChromeOS and Android, scaled to Plex's measure: size-adjust is Plex's width over the
+ * font's own for the Arabic text of the /ar pages, per weight; ascent/descent are Plex's metrics.
+ * Measured in Chrome (canvas measureText, web/scripts/dentvideo-arabic-font-metrics.mjs); remeasure
+ * if the Plex files change. local() only: nothing is downloaded, and a face the device does not have
+ * is skipped. Windows and Apple fonts (Segoe UI, Tahoma, Geeza Pro) could not be measured here and
+ * keep next/font's own Arial-based fallback. "DV Arabic Latin" is next/font's Arial fallback for
+ * Linux, where Liberation Sans and Arimo are Arial's metric twins (same numbers as next/font's).
+ * The order is set in components/dentvid/font-ar-stack.ts. */
+@font-face {
+  font-family: "DV Arabic Noto Sans";
+  src: local("Noto Sans Arabic Regular"), local("Noto Sans Arabic"), local("NotoSansArabic-Regular"), local("Noto Sans Arabic UI"), local("NotoSansArabicUI-Regular");
+  font-weight: 1 450;
+  size-adjust: 93.35%;
+  ascent-override: 116.77%;
+  descent-override: 44.99%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "DV Arabic Noto Sans";
+  src: local("Noto Sans Arabic Regular"), local("Noto Sans Arabic"), local("NotoSansArabic-Regular"), local("Noto Sans Arabic UI"), local("NotoSansArabicUI-Regular");
+  font-weight: 451 549;
+  size-adjust: 96.24%;
+  ascent-override: 113.26%;
+  descent-override: 43.64%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "DV Arabic Noto Sans";
+  src: local("Noto Sans Arabic Bold"), local("NotoSansArabic-Bold"), local("Noto Sans Arabic UI Bold"), local("NotoSansArabicUI-Bold");
+  font-weight: 550 649;
+  size-adjust: 89.45%;
+  ascent-override: 121.86%;
+  descent-override: 46.95%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "DV Arabic Noto Sans";
+  src: local("Noto Sans Arabic Bold"), local("NotoSansArabic-Bold"), local("Noto Sans Arabic UI Bold"), local("NotoSansArabicUI-Bold");
+  font-weight: 650 1000;
+  size-adjust: 91.25%;
+  ascent-override: 119.45%;
+  descent-override: 46.03%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "DV Arabic Noto Naskh";
+  src: local("Noto Naskh Arabic Regular"), local("Noto Naskh Arabic"), local("NotoNaskhArabic-Regular"), local("Noto Naskh Arabic UI"), local("NotoNaskhArabicUI-Regular");
+  font-weight: 1 450;
+  size-adjust: 103.53%;
+  ascent-override: 105.29%;
+  descent-override: 40.57%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "DV Arabic Noto Naskh";
+  src: local("Noto Naskh Arabic Regular"), local("Noto Naskh Arabic"), local("NotoNaskhArabic-Regular"), local("Noto Naskh Arabic UI"), local("NotoNaskhArabicUI-Regular");
+  font-weight: 451 549;
+  size-adjust: 106.73%;
+  ascent-override: 102.13%;
+  descent-override: 39.35%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "DV Arabic Noto Naskh";
+  src: local("Noto Naskh Arabic Bold"), local("NotoNaskhArabic-Bold"), local("Noto Naskh Arabic UI Bold"), local("NotoNaskhArabicUI-Bold");
+  font-weight: 550 649;
+  size-adjust: 104.67%;
+  ascent-override: 104.14%;
+  descent-override: 40.13%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "DV Arabic Noto Naskh";
+  src: local("Noto Naskh Arabic Bold"), local("NotoNaskhArabic-Bold"), local("Noto Naskh Arabic UI Bold"), local("NotoNaskhArabicUI-Bold");
+  font-weight: 650 1000;
+  size-adjust: 106.78%;
+  ascent-override: 102.08%;
+  descent-override: 39.33%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "DV Arabic DejaVu";
+  src: local("DejaVu Sans"), local("DejaVuSans"), local("DejaVu Sans Book");
+  font-weight: 1 450;
+  size-adjust: 87.80%;
+  ascent-override: 124.14%;
+  descent-override: 47.83%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "DV Arabic DejaVu";
+  src: local("DejaVu Sans"), local("DejaVuSans"), local("DejaVu Sans Book");
+  font-weight: 451 549;
+  size-adjust: 90.52%;
+  ascent-override: 120.42%;
+  descent-override: 46.40%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "DV Arabic DejaVu";
+  src: local("DejaVu Sans Bold"), local("DejaVuSans-Bold");
+  font-weight: 550 649;
+  size-adjust: 77.36%;
+  ascent-override: 140.90%;
+  descent-override: 54.29%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "DV Arabic DejaVu";
+  src: local("DejaVu Sans Bold"), local("DejaVuSans-Bold");
+  font-weight: 650 1000;
+  size-adjust: 78.92%;
+  ascent-override: 138.11%;
+  descent-override: 53.22%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "DV Arabic Latin";
+  src: local("Liberation Sans"), local("LiberationSans"), local("LiberationSans-Regular"), local("Arimo"), local("Arimo-Regular");
+  size-adjust: 101.17%;
+  ascent-override: 107.25%;
+  descent-override: 41.02%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+
 .dv {
   --dv-font-jp: "Noto Sans JP";
-  --dv-font-ar: "IBM Plex Sans Arabic";
+  --dv-font-ar: "IBM Plex Sans Arabic", "DV Arabic Noto Sans", "DV Arabic Noto Naskh", "DV Arabic DejaVu", "DV Arabic Latin";
 }
 .dv[lang="ja"],
 .dv [lang="ja"] {

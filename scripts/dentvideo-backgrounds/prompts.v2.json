@@ -1,0 +1,468 @@
+{
+ "version": 2,
+ "model": "fal-ai/flux/dev",
+ "size": {
+  "width": 1088,
+  "height": 1920
+ },
+ "steps": 28,
+ "guidance": 3.5,
+ "style": "Editorial still-life photograph for a premium dental clinic, soft natural window light, calm clinical-minimal aesthetic, consistent warm-neutral colour grade (ivory, sand, warm stone, a hint of muted sage), shallow depth of field, subject small and placed in the lower third of the frame, large clean uncluttered empty space in the upper and middle of the frame, no people, no faces, no text, no lettering, no labels, no logos, magazine-quality 35mm film look, gentle grain.",
+ "rules": [
+  "No identifiable people or faces; hands only when unavoidable, prefer objects.",
+  "No before/after implications; no brand logos, trademarks, text or lettering.",
+  "No blood, gore or needles in skin; no macro tooth or gum close-ups (AI anatomy fails).",
+  "No children; kids' dentistry is shown through objects only.",
+  "v2 (2026-12-02): no dental instruments (AI mangles mirrors, probes, scissors: the test render came out a vegetable peeler), no tubes or boxes with printing, no hourglass-like glass sculptures."
+ ],
+ "categories": {
+  "clinic": {
+   "label": "Treatment room and clinic details",
+   "start": 19,
+   "tags": [
+    "clinic",
+    "dentist",
+    "appointment",
+    "practice",
+    "check-up",
+    "visit",
+    "treatment",
+    "consultation"
+   ],
+   "prompts": [
+    {
+     "subject": "a bright dental treatment room seen from the side, a pale dental chair with headrest, armrest and a long leg rest, an overhead operatory light on a ceiling arm, large window with daylight",
+     "tags": [
+      "chair",
+      "treatment room",
+      "dentist"
+     ]
+    },
+    {
+     "subject": "a folded white paper patient bib and a small clear paper rinse cup on a plain white tray, beside the pale upholstered armrest of a dental chair",
+     "tags": [
+      "bib",
+      "chair"
+     ]
+    },
+    {
+     "subject": "a small clear glass jar of white cotton rolls and a neat stack of white gauze squares on a white tray, bright clinic counter",
+     "tags": [
+      "gauze",
+      "clinic"
+     ]
+    },
+    {
+     "subject": "a single plain white paper sterilisation pouch, blank and unprinted, lying flat on a white tray on a clean clinic counter",
+     "tags": [
+      "sterile",
+      "hygiene"
+     ]
+    },
+    {
+     "subject": "a clean white wall-mounted sink with a stainless steel tap and a pump soap dispenser in a bright clinic, window light",
+     "tags": [
+      "sink",
+      "hygiene"
+     ]
+    },
+    {
+     "subject": "an overhead operatory light on a ceiling arm seen from below in a bright treatment room, soft daylight",
+     "tags": [
+      "light",
+      "chair"
+     ]
+    },
+    {
+     "subject": "a folded white towel and a small clear paper cup on a pale clinic cabinet top, bright window light",
+     "tags": [
+      "towel",
+      "clinic"
+     ]
+    },
+    {
+     "subject": "a pale dental chair in a bright empty treatment room seen through an open doorway, soft focus, daylight",
+     "tags": [
+      "chair",
+      "treatment room"
+     ]
+    },
+    {
+     "subject": "a plain white box of blue disposable examination gloves with no printing on a clean clinic counter",
+     "tags": [
+      "gloves",
+      "hygiene"
+     ]
+    }
+   ]
+  },
+  "hygiene": {
+   "label": "Hygiene",
+   "start": 19,
+   "tags": [
+    "brushing",
+    "toothbrush",
+    "floss",
+    "interdental",
+    "toothpaste",
+    "routine",
+    "hygiene",
+    "mouthwash",
+    "electric toothbrush"
+   ],
+   "prompts": [
+    {
+     "subject": "a single white electric toothbrush standing upright on its round charging base on a marble bathroom counter",
+     "tags": [
+      "electric toothbrush",
+      "toothbrush"
+     ]
+    },
+    {
+     "subject": "two manual toothbrushes, one blue and one white, lying side by side parallel on a clean white tray",
+     "tags": [
+      "toothbrush",
+      "brushing"
+     ]
+    },
+    {
+     "subject": "a single toothbrush with a bamboo handle lying flat on a folded white hand towel on a bathroom shelf",
+     "tags": [
+      "toothbrush",
+      "brushing"
+     ]
+    },
+    {
+     "subject": "a small round white ceramic dish holding a neat coil of white dental floss on a light marble shelf",
+     "tags": [
+      "floss",
+      "interdental"
+     ]
+    },
+    {
+     "subject": "a slim white travel toothbrush case, closed, on a bedside table next to a glass of water",
+     "tags": [
+      "travel",
+      "toothbrush"
+     ]
+    },
+    {
+     "subject": "a single toothbrush with a sage green handle standing in a plain white ceramic cup, side view, bristles up, plain wall",
+     "tags": [
+      "toothbrush",
+      "routine"
+     ]
+    },
+    {
+     "subject": "a small white sand timer standing next to a toothbrush in a cup on a bathroom shelf, soft window light",
+     "tags": [
+      "timer",
+      "brushing",
+      "two minutes"
+     ]
+    },
+    {
+     "subject": "a glass cup of clear water beside a folded white hand towel and a toothbrush resting on a stone dish",
+     "tags": [
+      "routine",
+      "water"
+     ]
+    }
+   ]
+  },
+  "kids": {
+   "label": "Kids",
+   "start": 19,
+   "tags": [
+    "children",
+    "kids",
+    "child",
+    "baby teeth",
+    "first visit",
+    "milk teeth",
+    "family"
+   ],
+   "prompts": [
+    {
+     "subject": "a small child's toothbrush with a chunky pastel pink handle standing in a small cream ceramic cup on a bathroom shelf",
+     "tags": [
+      "child",
+      "toothbrush"
+     ]
+    },
+    {
+     "subject": "a small white step stool in front of a low bathroom sink with a child's toothbrush in a cup on the edge, soft light",
+     "tags": [
+      "child",
+      "stool"
+     ]
+    },
+    {
+     "subject": "two small child's toothbrushes, one mint and one yellow, lying side by side on a folded pastel washcloth",
+     "tags": [
+      "child",
+      "toothbrush"
+     ]
+    },
+    {
+     "subject": "a small child's toothbrush with a soft round head and a small cup of water on a sunny window shelf",
+     "tags": [
+      "child",
+      "toothbrush",
+      "water"
+     ]
+    },
+    {
+     "subject": "a small white sand timer next to a child's toothbrush on a pale shelf, soft pastel light",
+     "tags": [
+      "child",
+      "timer",
+      "brushing"
+     ]
+    }
+   ]
+  },
+  "whitening": {
+   "label": "Whitening",
+   "start": 19,
+   "tags": [
+    "whitening",
+    "white",
+    "bright",
+    "stain",
+    "bleaching",
+    "colour",
+    "shade"
+   ],
+   "prompts": [
+    {
+     "subject": "a pair of very thin transparent flexible dental whitening trays, horseshoe shaped, lying on white linen",
+     "tags": [
+      "tray",
+      "whitening"
+     ]
+    },
+    {
+     "subject": "a small closed white case for whitening trays on a white bathroom shelf next to a glass of water",
+     "tags": [
+      "tray",
+      "case"
+     ]
+    },
+    {
+     "subject": "a white toothbrush and a folded white hand towel beside a glass of water, bright airy light, all white",
+     "tags": [
+      "white",
+      "bright"
+     ]
+    },
+    {
+     "subject": "a single thin transparent horseshoe shaped dental tray resting on a flat white tray, top view, soft light",
+     "tags": [
+      "tray",
+      "whitening"
+     ]
+    },
+    {
+     "subject": "a bright white bathroom shelf with a white toothbrush in a white ceramic cup, high key light",
+     "tags": [
+      "white",
+      "bright"
+     ]
+    }
+   ]
+  },
+  "aligners": {
+   "label": "Clear aligners",
+   "start": 19,
+   "tags": [
+    "aligner",
+    "invisible braces",
+    "orthodontics",
+    "straight",
+    "braces",
+    "crooked"
+   ],
+   "prompts": [
+    {
+     "subject": "a pair of thin transparent clear dental aligner trays lying on a folded white towel",
+     "tags": [
+      "aligner"
+     ]
+    },
+    {
+     "subject": "an open slim white aligner case with a single clear aligner inside, on a light oak bedside table",
+     "tags": [
+      "aligner",
+      "case"
+     ]
+    },
+    {
+     "subject": "a closed slim grey aligner case next to a glass of water on a kitchen counter, morning light",
+     "tags": [
+      "case",
+      "water"
+     ]
+    },
+    {
+     "subject": "a closed slim white aligner case beside a toothbrush on a bathroom shelf",
+     "tags": [
+      "case",
+      "routine"
+     ]
+    },
+    {
+     "subject": "a closed round mint green case on a light wooden desk, soft window light",
+     "tags": [
+      "case",
+      "travel"
+     ]
+    },
+    {
+     "subject": "a clear aligner case and a travel toothbrush lying on a linen napkin on a café table",
+     "tags": [
+      "travel",
+      "case"
+     ]
+    }
+   ]
+  },
+  "implants": {
+   "label": "Implants (neutral clinic details)",
+   "start": 19,
+   "tags": [
+    "implant",
+    "titanium",
+    "missing tooth",
+    "replacement",
+    "crown",
+    "bone",
+    "permanent"
+   ],
+   "prompts": [
+    {
+     "subject": "a pale dental chair with a folded white bib on the headrest in a bright treatment room, soft daylight",
+     "tags": [
+      "chair",
+      "treatment"
+     ]
+    },
+    {
+     "subject": "a clean white tray with a folded white towel and a clear paper cup in a bright clinic, window light",
+     "tags": [
+      "clinic"
+     ]
+    },
+    {
+     "subject": "an overhead operatory light on a ceiling arm in a calm bright treatment room, seen from the side",
+     "tags": [
+      "light"
+     ]
+    }
+   ]
+  },
+  "rootcanal": {
+   "label": "Root canal (neutral clinic details)",
+   "start": 19,
+   "tags": [
+    "root canal",
+    "pain",
+    "toothache",
+    "nerve",
+    "infection",
+    "endodontics",
+    "abscess",
+    "relief"
+   ],
+   "prompts": [
+    {
+     "subject": "a pale dental chair seen from behind with a folded white bib, in a bright quiet treatment room",
+     "tags": [
+      "chair",
+      "treatment"
+     ]
+    },
+    {
+     "subject": "a clean white clinic counter with a small clear glass of water and a folded white napkin, soft window light",
+     "tags": [
+      "clinic",
+      "water"
+     ]
+    },
+    {
+     "subject": "a quiet bright treatment room with a pale chair and an operatory light, wide shot, soft daylight",
+     "tags": [
+      "treatment room"
+     ]
+    }
+   ]
+  },
+  "cleaning": {
+   "label": "Cleaning (neutral clinic details)",
+   "start": 19,
+   "tags": [
+    "cleaning",
+    "scaling",
+    "tartar",
+    "plaque",
+    "polish",
+    "check-up",
+    "hygienist",
+    "gum"
+   ],
+   "prompts": [
+    {
+     "subject": "a small clear glass jar of white cotton rolls beside a folded paper bib on a white tray, bright clinic",
+     "tags": [
+      "clinic",
+      "cleaning"
+     ]
+    },
+    {
+     "subject": "a single toothbrush and a glass of water on a clean white clinic tray, window light",
+     "tags": [
+      "toothbrush",
+      "cleaning"
+     ]
+    },
+    {
+     "subject": "a bright dental treatment room with a pale chair, light wooden floor, and a window, soft daylight",
+     "tags": [
+      "treatment room",
+      "cleaning"
+     ]
+    }
+   ]
+  },
+  "sensitivity": {
+   "label": "Sensitivity (neutral details)",
+   "start": 19,
+   "tags": [
+    "sensitive",
+    "sensitivity",
+    "cold",
+    "ice",
+    "hot",
+    "enamel",
+    "zing",
+    "temperature"
+   ],
+   "prompts": [
+    {
+     "subject": "a soft-bristle toothbrush with a pale handle in a white ceramic cup on a marble counter, calm light",
+     "tags": [
+      "soft brush",
+      "toothbrush"
+     ]
+    },
+    {
+     "subject": "a glass of room temperature water and a folded white towel on a pale bathroom shelf, soft light",
+     "tags": [
+      "water",
+      "routine"
+     ]
+    }
+   ]
+  }
+ }
+}

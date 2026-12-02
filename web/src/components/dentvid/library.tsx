@@ -48,6 +48,8 @@ export type LibraryItem = {
   approval: "pending" | "approved" | "rejected";
   title: string;
   week_of: string;
+  /** The download name without its extension ("sample-dental-2026-11-30-2-bleeding-gums", lib/dentvid/download-name.ts). */
+  file?: string;
   caption?: string;
   hashtags?: string[];
   /** Why it needs a look (or was not made), as codes the card shows in the clinic's language (lib/dentvid/reasons.ts). Never the team's raw notes. */

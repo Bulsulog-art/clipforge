@@ -63,7 +63,7 @@ export type MobileItem = LibraryItem & { slot: { date: string; time: string } | 
 
 /** The clinic's library (same rows as the web), each with its suggested posting slot and filming card. */
 export async function mobileItems(db: SupabaseClient, userId: string, clinic: OwnClinic | null, now = new Date()): Promise<{ currentWeek: string; items: MobileItem[] }> {
-  const { items, rows } = await loadItems(db, userId);
+  const { items, rows } = await loadItems(db, userId, { clinicName: str(clinic?.profile.name, 120), language: str(clinic?.profile.language, 8) });
   const locale = (asLocale(clinic?.profile.language) ?? "en") as Locale;
   const place = { country: (clinic?.profile.country as string | undefined) ?? null, locale };
   const weeks = [...new Set(items.map((i) => i.week_of))];

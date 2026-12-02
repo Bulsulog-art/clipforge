@@ -36,6 +36,10 @@
    "verdict": "mood",
    "reason": "Ice cubes in a row on a stone slab."
   },
+  "aligners-29": {
+   "verdict": "approved",
+   "reason": "Closed pale pink case on marble. Could pass for a soap dish outside an aligner video; aligner topics only."
+  },
   "breath-02": {
    "verdict": "mood",
    "reason": "A glass of water with mint and ice."
@@ -192,6 +196,14 @@
    "verdict": "ambiguous",
    "reason": "Mint on a dish; the brush lies bristles-down, mostly cropped, and reads as a scrubbing brush."
   },
+  "hygiene-26": {
+   "verdict": "approved",
+   "reason": "A bamboo toothbrush on a stone dish with a glass of water and a folded towel. Head and handle correct at 200%."
+  },
+  "hygiene-29": {
+   "verdict": "approved",
+   "reason": "A coral toothbrush in a speckled stone cup. Clean at 200%."
+  },
   "implants-01": {
    "verdict": "mood",
    "reason": "A metal cylinder and a ceramic cube."
@@ -279,6 +291,10 @@
   "kids-18": {
    "verdict": "retired",
    "reason": "Toothpaste tube standing on its cap with the toothbrush bristles fused against the cap; the 'pea-sized amount' is a brown bead. Fused object (ad gate review 2026-12-02, 'Toothpaste for kids'). In es/primer-diente."
+  },
+  "kids-26": {
+   "verdict": "approved",
+   "reason": "A pink child's toothbrush in a paper cup on a sink rim with a step stool below. Small in the frame; correct."
   },
   "rootcanal-01": {
    "verdict": "mood",
@@ -399,6 +415,11 @@
   "whitening-18": {
    "verdict": "mood",
    "reason": "A feather on paper."
+  },
+  "whitening-24": {
+   "verdict": "approved",
+   "reason": "A white toothbrush in a white cup against white tile."
   }
- }
+ },
+ "round2": "2026-12-02, later the same day: 84 candidates generated with fal-ai/flux/dev (prompts.v2.json, prompts.v2b.json; no instruments, no printed packaging), each looked at full size and in 200% crops of the subject, the 23 kept were then reviewed independently at full size, which kept only 5 (hygiene-26, hygiene-29, kids-26, aligners-29, whitening-24). 79 rejected with reasons in review.v1.json round3 (their files were deleted, never shipped). The 5 are approved and join DENTAL_PHOTOS."
 }

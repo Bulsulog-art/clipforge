@@ -767,8 +767,8 @@ export function BrandFields({ draft, locale, showLogoPreview = false }: { draft:
                   title={c}
                   aria-label={c}
                   aria-pressed={on}
-                  // A 44 px target around a 32 px swatch.
-                  className="group flex h-11 w-11 items-center justify-center rounded-full"
+                  // A 44 px target around a 32 px swatch (dv-hit: the whole square, not only the circle a rounded box hit-tests as).
+                  className="dv-hit group flex h-11 w-11 items-center justify-center rounded-full"
                 >
                   <span
                     aria-hidden="true"

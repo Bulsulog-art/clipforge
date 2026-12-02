@@ -249,7 +249,11 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
               </label>
               <div className="text-sm font-semibold text-dv-ink">
                 <span id="try-colour">{copy.color}</span>
-                <span className="mt-1.5 flex min-h-12 flex-wrap items-center gap-2" role="group" aria-labelledby="try-colour">
+                {/* Each swatch is a 44px button around its 32px circle (as in the app's settings): a full tap
+                    target that is not shared with its neighbour. Browsers hit-test a rounded box as the circle
+                    it draws, so dv-hit adds the square's corners back. -ms-1.5 keeps the first circle in line
+                    with the label; a row that does not fit wraps whole rows instead of spilling over the text below. */}
+                <span className="-ms-1.5 mt-1.5 flex min-h-12 flex-wrap items-center" role="group" aria-labelledby="try-colour">
                   {palette.map((c) => {
                     const on = c.toLowerCase() === color.toLowerCase();
                     return (
@@ -262,23 +266,32 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
                           touch();
                           setColor(c);
                         }}
-                        className={`dv-hit h-8 w-8 rounded-full border border-black/10 shadow-sm transition hover:scale-110 ${on ? "ring-2 ring-dv-teal ring-offset-2 ring-offset-white" : ""}`}
-                        style={{ background: c }}
-                      />
+                        className="dv-hit group flex h-11 w-11 items-center justify-center rounded-full"
+                        data-swatch
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-8 w-8 rounded-full border border-black/10 shadow-sm transition group-hover:scale-110 ${on ? "ring-2 ring-dv-teal ring-offset-2 ring-offset-white" : ""}`}
+                          style={{ background: c }}
+                        />
+                      </button>
                     );
                   })}
-                  <span className="relative inline-flex h-8 w-8 overflow-hidden rounded-full p-[3px] [background:conic-gradient(#e0574f,#e8b04a,#5bb36b,#3f8fd1,#9a5cc8,#e0574f)]" title={copy.color}>
-                    <input
-                      type="color"
-                      value={color}
-                      onChange={(e) => {
-                        touch();
-                        setColor(e.target.value);
-                      }}
-                      aria-label={copy.color}
-                      className="h-full w-full cursor-pointer rounded-full border-0 p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-2 [&::-webkit-color-swatch]:border-white"
-                    />
-                  </span>
+                  {/* The colour picker: the whole 44px square opens it (a label passes the tap on to its input). */}
+                  <label className="dv-hit flex h-11 w-11 cursor-pointer items-center justify-center rounded-full" title={copy.color} data-swatch>
+                    <span className="relative inline-flex h-8 w-8 overflow-hidden rounded-full p-[3px] [background:conic-gradient(#e0574f,#e8b04a,#5bb36b,#3f8fd1,#9a5cc8,#e0574f)]">
+                      <input
+                        type="color"
+                        value={color}
+                        onChange={(e) => {
+                          touch();
+                          setColor(e.target.value);
+                        }}
+                        aria-label={copy.color}
+                        className="h-full w-full cursor-pointer rounded-full border-0 p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-2 [&::-webkit-color-swatch]:border-white"
+                      />
+                    </span>
+                  </label>
                 </span>
               </div>
             </div>

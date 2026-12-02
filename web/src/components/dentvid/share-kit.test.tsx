@@ -127,3 +127,24 @@ describe("the 'Posted it?' words", () => {
     }
   });
 });
+
+describe("useSaveAndCopy: the saved file's name", () => {
+  function named(args: { file?: string; id?: string; title: string; lang?: string }): Share {
+    let share: Share | null = null;
+    function Probe() {
+      share = useSaveAndCopy({ videoUrl: "https://liman.example/v.mp4", text: "", track: false, labels, ...args });
+      return null;
+    }
+    renderToStaticMarkup(<Probe />);
+    return share!;
+  }
+
+  it("is the server's name (clinic, week, number) when the page has one, else the title with the video's id", async () => {
+    const anchors: { download?: string }[] = [];
+    g.document = { createElement: () => { const a = { click() {}, remove() {} } as { download?: string; click(): void; remove(): void }; anchors.push(a); return a; }, body: { appendChild() {} } };
+    await named({ file: "sample-2026-11-30-2", title: "歯ぐきの出血" }).download();
+    await named({ title: "歯ぐきの出血", id: "9d1e2f3a-4b5c-4d6e-8f7a-1b2c3d4e5f6a", lang: "ja" }).download();
+    await named({ title: "Bleeding gums" }).download();
+    expect(anchors.map((a) => a.download)).toEqual(["sample-2026-11-30-2.mp4", "dentvideo-9d1e2f3a-ja.mp4", "dentvideo-bleeding-gums.mp4"]);
+  });
+});

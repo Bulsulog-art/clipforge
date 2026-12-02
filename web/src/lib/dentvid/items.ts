@@ -6,6 +6,7 @@ import { clinicReasons } from "./reasons";
 import { restyleStatus } from "./restyle";
 import { capHashtags, postTexts } from "./posting";
 import { storedCues } from "./subtitles";
+import { downloadBase, filePlaces } from "./download-name";
 import { CHANGE_STALE_MS } from "./clinic-requests";
 import type { ChangeView } from "@/components/dentvid/clinic-requests";
 import { addDays, clampWeeks, LIBRARY_WEEKS } from "./library-weeks";
@@ -167,7 +168,15 @@ export type LoadedItems = {
 export async function loadItems(
   db: SupabaseClient,
   ownerId: string,
-  opts: { weeks?: number; now?: Date; clinicId?: string | null; streak?: boolean } = {},
+  opts: {
+    weeks?: number;
+    now?: Date;
+    clinicId?: string | null;
+    streak?: boolean;
+    /** The clinic's name and language, for the download names ("sample-dental-2026-11-30-2-….mp4", download-name.ts). */
+    clinicName?: string | null;
+    language?: string | null;
+  } = {},
 ): Promise<LoadedItems> {
   const weeks = clampWeeks(opts.weeks ?? LIBRARY_WEEKS);
   const current = deliveryWeek(opts.now);
@@ -292,6 +301,8 @@ export async function loadItems(
   // library costs one round trip to Liman less (the page after sign-in waited on each in turn).
   const [urls, changes] = await Promise.all([signPaths(db, paths), latestChanges(db, ownerId, generatedIds)]);
   let scripts = 0;
+  // Whole weeks are loaded (the cut above), so every video's number in its week is the one the share page and the subtitle download give it.
+  const places = filePlaces(rows);
   const items = rows.map((r) => {
     const checked = checkedOf(r);
     const script = scripts < SCRIPT_ITEMS && awaitsDecision(r) ? scriptOf(r) : undefined;
@@ -305,6 +316,7 @@ export async function loadItems(
       approval: r.approval,
       title: r.title,
       week_of: r.week_of,
+      file: downloadBase({ clinic: opts.clinicName, place: places.get(r.id), title: r.title, language: r.kind === "translation" ? r.topic?.language : opts.language, id: r.id }),
       caption: r.copy?.caption,
       hashtags: Array.isArray(r.copy?.hashtags) ? capHashtags(r.copy.hashtags.filter((h): h is string => typeof h === "string")) : undefined,
       post: postTexts(r.copy) ?? undefined,

@@ -145,9 +145,9 @@
    "hygiene-01",
    "hygiene-13",
    "hygiene-17",
-   "cleaning-05",
-   "cleaning-06",
-   "calm-01"
+   "hygiene-26",
+   "hygiene-29",
+   "cleaning-05"
   ]
  },
  {
@@ -231,12 +231,12 @@
    "aligners-04",
    "aligners-11",
    "aligners-14",
+   "aligners-29",
    "aligners-05",
    "calm-01",
    "clinic-01",
    "hygiene-01",
-   "calm-05",
-   "clinic-13"
+   "calm-05"
   ]
  },
  {
@@ -281,10 +281,10 @@
    "implants-05",
    "whitening-07",
    "aligners-03",
+   "hygiene-26",
    "calm-16",
    "implants-07",
-   "whitening-08",
-   "aligners-04"
+   "whitening-08"
   ]
  },
  {
@@ -372,12 +372,12 @@
    "aligners-04",
    "aligners-11",
    "aligners-14",
+   "aligners-29",
    "aligners-05",
    "calm-01",
    "clinic-01",
    "hygiene-01",
-   "calm-05",
-   "clinic-13"
+   "calm-05"
   ]
  }
 ]

@@ -388,3 +388,12 @@ Size limits (worker, `dental/logo.ts`): a logo's size is read from its own heade
 The logo screens can be looked at without a session: `DENTVIDEO_DEV_PREVIEW=1`, then `/dentvideo/dev/app?screen=settings&logo=red|white|tooth`, `?screen=wizard&logo=…` and `/dentvideo/dev/admin?screen=clinic&logo=…` (cleaned, marked logos from `app/dentvideo/dev/logo-fixtures.ts`).
 
 Before/after stills of every fixture: `cd worker && npx tsx src/bench/logo-stills.ts --out DIR` (Remotion renderStill: the corner mark over a photo and the sign-off, before and after). Limits: a photo is recognised by texture and colour count, so a very smooth photo can be taken for flat artwork (it is then shown as a badge, not cropped); a sign is only cropped when a single even, rectangular board with lettering is found.
+
+## Background library round 2 (02.12.2026)
+
+Seven approved photos repeated heavily over a clinic's month. 84 new candidates (`prompts.v2.json`, `prompts.v2b.json`)
+were judged at full size and in 200 % crops; I kept 23, an independent full-size review kept 5 (keep rate 6 %). One reviewer
+is not enough: 18 of the 23 failed a second look (lens-like lights, pseudo-glyphs, orphan shadows, armrests through seats,
+block pedestals). What fails most: pseudo-lettering or logos on objects, brushes that stand on nothing, peg or comb
+bristles, whitening trays and aligners, camera-lens operatory lights, odd chair bases. Rule for the next round: two
+independent reviews, both at full size, before an id joins `DENTAL_PHOTOS`.
