@@ -17,6 +17,7 @@ import type { BillingIssue } from "@/components/dentvid/billing-issue";
 import type { TopicView } from "@/components/dentvid/clinic-requests";
 import { retentionDates } from "@/lib/dentvid/plan";
 import { suggestBackgrounds } from "@/lib/dentvid/backgrounds/suggest";
+import { demoWeek } from "./demo-samples";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
@@ -227,18 +228,6 @@ const DEMO_CLINIC: Record<Locale, { name: string; city: string; country: string 
   pl: { name: "Przykładowy Gabinet Stomatologiczny", city: "Kraków", country: "PL" },
 };
 
-/** The three real sample videos for a language (mp4 + poster). Japanese, Arabic and Polish have none yet. */
-const SAMPLES: Partial<Record<Locale, string[]>> = {
-  en: ["proper-brushing-technique", "whitening-myths-debunked", "caring-for-clear-aligners"],
-  de: ["bleaching-zahnschmelz", "aligner-verfaerbung", "kinder-zahnarztangst"],
-  es: ["limpieza-dental", "cuidado-encias", "primer-diente"],
-  fr: ["detartrage", "blanchiment-email", "gencives-qui-saignent"],
-  tr: ["dis-tasi-temizligi", "beyazlatma-hassasiyet", "implant-asamalari"],
-  ja: ["tsumetai-mono-de-shimiru", "mouthpiece-shokuji", "ha-ga-nuketa-mama"],
-  ar: ["tafrish-qawi", "nazif-allitha", "qahwa-baad-altabyid"],
-  pl: ["bol-po-lodach", "wybielanie-przed-slubem", "pierwsza-wizyta-dziecka"],
-};
-
 type Copy = { titles: string[]; caption: string; tags: string[]; rejected: string };
 const COPY: Record<Locale, Copy> = {
   en: {
@@ -293,14 +282,11 @@ const COPY: Record<Locale, Copy> = {
 
 function demoItems(locale: Locale, thisWeek: string, lastWeek: string): LibraryItem[] {
   const c = COPY[locale];
-  const s = SAMPLES[locale];
-  // Without samples in the language, cards show library photos (no burned-in words) over the English demo video.
-  // These screens become the landing's app shots: approved dental photos only (KM-86).
-  const PHOTOS = ["clinic-01", "hygiene-13", "kids-01"];
-  const media = (n: number) =>
-    s
-      ? { videoUrl: `/dentvideo/samples/${locale}/${s[n % 3]}.mp4`, thumbUrl: `/dentvideo/samples/${locale}/${s[n % 3]}.jpg` }
-      : { videoUrl: `/dentvideo/samples/en/${SAMPLES.en![n % 3]}.mp4`, thumbUrl: `/dentvideo/backgrounds/${PHOTOS[n % 3]}.jpg` };
+  // The week's topics (demo-samples.ts demoWeek): the language's samples whose every photo is approved, each under its own
+  // topic, then other topics over an approved photo. These screens become the landing's app shots (KM-86).
+  const topics = demoWeek(locale);
+  const topic = (n: number) => topics[n % topics.length];
+  const media = (n: number) => ({ videoUrl: topic(n).videoUrl, thumbUrl: topic(n).thumbUrl });
   const photos = (n: number): LibraryItem["photos"] => ({
     // The picker's strip as the app builds it: the ranking for the video's topic, never a hand-typed list.
     suggested: suggestBackgrounds({ topic: "Teeth whitening and enamel", service: "Teeth whitening", language: "en" }).slice(n % 2, (n % 2) + 7),
@@ -311,7 +297,7 @@ function demoItems(locale: Locale, thisWeek: string, lastWeek: string): LibraryI
     kind: "generated",
     status: "ready",
     approval: "pending",
-    title: c.titles[n],
+    title: topic(n).title,
     week_of: week,
     caption: c.caption,
     hashtags: c.tags,
@@ -324,10 +310,12 @@ function demoItems(locale: Locale, thisWeek: string, lastWeek: string): LibraryI
     subtitles: true,
   });
   return [
-    { ...base("t1", 0, thisWeek) },
+    { ...base("t1", 1, thisWeek) },
     // Practice: t1's second-language version (worker dental/translate.ts), its own item with its language.
-    { ...base("t1v", 0, thisWeek), kind: "translation", lang: locale === "en" ? "es" : "en", photos: undefined },
-    { ...base("t2", 1, thisWeek), status: "flagged", reasons: ["wording"] },
+    { ...base("t1v", 1, thisWeek), kind: "translation", lang: locale === "en" ? "es" : "en", photos: undefined },
+    // The flagged video leads the card list and opens the review player (the landing's card and review shots):
+    // topic 0 is always one of the language's own samples, never an extra topic over the English demo video.
+    { ...base("t2", 0, thisWeek), status: "flagged", reasons: ["wording"] },
     { ...base("t3", 2, thisWeek) },
     { ...base("t4", 3, thisWeek), status: "working", videoUrl: undefined, thumbUrl: undefined, photos: undefined },
     { ...base("t5", 4, thisWeek), approval: "approved" },

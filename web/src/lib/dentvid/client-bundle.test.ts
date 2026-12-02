@@ -233,9 +233,13 @@ describe("DentVideo signed-in app: browser bundle", () => {
 
   it("client source stays within budget", () => {
     // The app's own screens and their interface text in every language: ~985 KB of source (2,250 KB before).
-    // 1110: the logo quality UI in Settings and the wizard (score, hint and fixes in every language,
+    // 1110 (2026-12-02): background library round 3, 17 photo entries (library.ts) and the photo-set and
+    // opening rules (suggest.ts), ~8 KB of source that ships with the photo picker; 1100.3 with both.
+    // The logo quality UI in Settings and the wizard (score, hint and fixes in every language,
     // before/after, "Use my original file", logos on their chip): ~7 KB of source. The pipeline
     // (remotion/logo-normalise.ts, ~60 KB) and its marker stay out of it, fetched when a logo is chosen.
-    expect(kb(g.client)).toBeLessThan(1110);
+    // The round 3 reviews' topic rules for the photos (stems in eight languages, the allow-list for
+    // instruments, KM-99): ~11 KB of commented source in suggest.ts. 1127.5 with all three.
+    expect(kb(g.client)).toBeLessThan(1130);
   });
 });

@@ -3,7 +3,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { z } from "zod";
-import { isRetiredBackground, scenePlanSchema, sceneFrames, sceneOffsets } from "./scene-plan";
+import { isNotOpeningBackground, isRetiredBackground, isStockRoomBackground, scenePlanSchema, sceneFrames, sceneOffsets } from "./scene-plan";
 import type { ScenePlan } from "./scene-plan";
 import { brandTheme, localizeTheme, safeFrame, theme as resolveTheme } from "./theme";
 import { isRtl } from "./script";
@@ -50,9 +50,29 @@ export type VideoProps = z.infer<typeof videoPropsSchema>;
  * The photos the composition draws: the files the renderer staged, else the
  * plan's library paths, and never a photo retired after the background audit
  * (KM-85), so a plan stored before it renders without the office chair.
+ * A photo that must not open a video (isNotOpeningBackground: frame 0, the
+ * poster) moves behind the first one that may; alone, it is not drawn. A
+ * stock treatment room (isStockRoomBackground) never ends the list, which
+ * sits behind the sign-off with the clinic's logo and name: it trades places
+ * with the nearest photo before it that is not a stock room, never with the
+ * opener (frame 0 and the poster stay); with none, the trailing stock rooms
+ * are not drawn, unless only stock rooms are left. The suggestion engine
+ * applies the same rule (dentvid/backgrounds/suggest.ts closing), and the
+ * browser preview draws with this same function.
  */
 export function shownPhotos(plan: Pick<ScenePlan, "backgrounds">, backgroundSrcs?: string[]): string[] {
-  return (backgroundSrcs?.length ? backgroundSrcs : plan.backgrounds ?? []).filter((src) => !isRetiredBackground(src));
+  const photos = (backgroundSrcs?.length ? backgroundSrcs : plan.backgrounds ?? []).filter((src) => !isRetiredBackground(src));
+  const first = photos.findIndex((src) => !isNotOpeningBackground(src));
+  if (first < 0) return [];
+  const out = first === 0 ? photos : [photos[first], ...photos.filter((_, i) => i !== first)];
+  const last = out.length - 1;
+  if (!isStockRoomBackground(out[last])) return out;
+  for (let i = last - 1; i >= 1; i--) {
+    if (!isStockRoomBackground(out[i])) return [...out.slice(0, i), out[last], ...out.slice(i + 1, last), out[i]];
+  }
+  let end = last;
+  while (end >= 0 && isStockRoomBackground(out[end])) end--;
+  return end < 0 ? out : out.slice(0, end + 1);
 }
 
 /**

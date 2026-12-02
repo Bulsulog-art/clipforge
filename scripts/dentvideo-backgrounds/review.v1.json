@@ -42,7 +42,10 @@
   "whitening-02": "retired 2026-12-02 after the full-size audit (audit-2026-12-02.json): A cup of tea and white pebbles: a staining drink plus spa pebbles behind whitening (KM-56). In ar/qahwa-baad-altabyid and pl/wybielanie-przed-slubem.",
   "whitening-04": "retired 2026-12-02 after the full-size audit (audit-2026-12-02.json): Orchid whose wall shadow is a different plant: an AI shadow artefact.",
   "whitening-05": "retired 2026-12-02 after the full-size audit (audit-2026-12-02.json): A stack of river stones on a shelf: spa imagery.",
-  "whitening-14": "retired 2026-12-02 after the full-size audit (audit-2026-12-02.json): Towels and a mug; the toothbrush in the mug has a split handle (two shafts merging into one head): an impossible object."
+  "whitening-14": "retired 2026-12-02 after the full-size audit (audit-2026-12-02.json): Towels and a mug; the toothbrush in the mug has a split handle (two shafts merging into one head): an impossible object.",
+  "hygiene-40": "retired 2026-12-02 (independent review of the round-3 samples): a dark dropper bottle of oil beside soap bars and charcoal-looking bristles reads as an oil or charcoal home remedy (KM-95 class): behind bleeding gums it suggests an oil remedy, behind whitening the DIY charcoal and oil whitening dentists warn against.",
+  "hygiene-41": "retired 2026-12-02 (independent review of the round-3 samples): the floss spool in a small glass jar reads as a salt or powder shaker (Pexels titles the photo \"saltshaker\"), a home-remedy look (KM-95 class), next to spa pampas grass. Keeping it to floss topics would not change what it looks like.",
+  "clinic-45": "retired 2026-12-02 (independent review of the round-3 samples): a readable model mark \"C8+\" on the instrument holder and a monitor showing an image (an X-ray) at the left edge. A 9:16 window that leaves out both (top 80 %, centre 0.62) cuts the handpieces off at the bottom edge and brings an office mouse into the corner, so it is retired rather than re-cropped."
  },
  "round2": "2026-11-08: 6–7 strongest prompts per empty category (63 calls) + 5 replacement prompts for clinic/hygiene rejects; the other prompts were deliberately not generated (budget).",
  "audit": "2026-12-02: every shipped image re-reviewed at full size; verdicts and reasons in audit-2026-12-02.json. Retired ids are listed under rejected so a rebuild never ships them again.",
@@ -143,5 +146,38 @@
    "whitening-28": "retainer-like clear wire piece in a case"
   },
   "independentReview": "2026-12-02: a second, independent full-size review kept 5 of the 23 self-approved photos."
+ },
+ "round4": {
+  "date": "2026-12-02",
+  "source": "pexels",
+  "spec": "pexels.v3.json",
+  "licence": "Pexels License",
+  "candidates": 76,
+  "approved": {
+   "clinic-40": 4269265,
+   "clinic-41": 4269361,
+   "clinic-42": 4269272,
+   "clinic-43": 4269276,
+   "clinic-44": 6502336,
+   "clinic-45": 6502549,
+   "clinic-46": 13209056,
+   "cleaning-40": 6627660,
+   "cleaning-41": 7800570,
+   "cleaning-42": 15613757,
+   "hygiene-40": 4202937,
+   "hygiene-41": 5478208,
+   "hygiene-42": 6690825,
+   "hygiene-43": 6691478,
+   "hygiene-44": 6690926,
+   "hygiene-45": 4202927,
+   "hygiene-46": 4465126
+  },
+  "notApproved": 59,
+  "independentReview": "2026-12-02: an independent reviewer approved these 17 at full size (2400 px), with notes recorded per photo in audit-2026-12-02.json. The other 59 candidates were not approved and none of them is in the repo; seen among them on the candidate sheet: people or faces, treatments in progress, brand marks inside otherwise clean photos (an Invisalign card, a \"lark\" engraving, GNATUS, NEODENT, Woodpecker; KM-94) and an open glass jar of white powder beside bamboo toothbrushes (Pexels 4202501, 4202889; KM-95).",
+  "retiredLater": [
+   "clinic-45",
+   "hygiene-40",
+   "hygiene-41"
+  ]
  }
 }

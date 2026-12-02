@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -31,7 +32,7 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
   const library = BACKGROUND_LIBRARY.map((i) => i.id).sort();
 
   it("every shipped photo has a verdict and a reason, and the library is exactly the files that are not retired", () => {
-    expect(Object.keys(audit)).toHaveLength(103);
+    expect(Object.keys(audit)).toHaveLength(120);
     for (const [id, v] of Object.entries(audit)) {
       expect(["approved", "ambiguous", "mood", "retired"], id).toContain(v.verdict);
       expect(v.reason.length, id).toBeGreaterThan(5);
@@ -73,6 +74,65 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
     }
   });
 
+  it("round 3 (2026-12-02): the 17 Pexels photos carry their provenance; the 14 kept are approved and shipped, the 3 a second review withdrew are retired", () => {
+    const review = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/dentvideo-backgrounds/review.v1.json"), "utf8")).round4 as {
+      source: string; licence: string; candidates: number; approved: Record<string, number>; notApproved: number; retiredLater: string[];
+    };
+    const spec = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/dentvideo-backgrounds/pexels.v3.json"), "utf8")) as {
+      source: string; licence: string; photos: { id: string; pexelsId: number; photographer: string; url: string; xCentre: number; keepTop?: number; note: string; retired?: string }[];
+    };
+    // The second review (PR #305): the dropper bottle and charcoal bristles, the "salt shaker" floss, the C8+ unit.
+    expect(review.retiredLater).toEqual(["clinic-45", "hygiene-40", "hygiene-41"]);
+    expect(spec.photos.filter((p) => p.retired).map((p) => p.id).sort()).toEqual(review.retiredLater);
+    const manifest = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/dentvideo-backgrounds/manifest.json"), "utf8")) as {
+      images: { id: string; source?: string; pexelsId?: number; photographer?: string; url?: string; licence?: string; width: number; height: number; bytes: number }[];
+    };
+    const full = JSON.parse(fs.readFileSync(AUDIT, "utf8")).photos as Record<string, { verdict: Verdict; source?: string; pexelsId?: number; photographer?: string; url?: string; licence?: string }>;
+    expect(review.source).toBe("pexels");
+    expect(review.licence).toBe("Pexels License");
+    expect(Object.keys(review.approved)).toHaveLength(17);
+    expect(review.candidates).toBe(Object.keys(review.approved).length + review.notApproved);
+    expect(spec.photos.map((p) => p.id).sort()).toEqual(Object.keys(review.approved).sort());
+    for (const p of spec.photos) {
+      const id = p.id;
+      expect(review.approved[id], id).toBe(p.pexelsId);
+      expect(p.xCentre, id).toBeGreaterThanOrEqual(0.42); // a 2:3 photo's 9:16 window can only be centred here
+      expect(p.xCentre, id).toBeLessThanOrEqual(0.58);
+      expect(p.url, id).toMatch(new RegExp(`^https://www\\.pexels\\.com/photo/[a-z0-9-]+-${p.pexelsId}/$`));
+      expect(p.photographer.length, id).toBeGreaterThan(2);
+      const gone = review.retiredLater.includes(id);
+      for (const rec of gone ? [full[id]] : [full[id], manifest.images.find((i) => i.id === id)]) {
+        expect(rec, id).toBeDefined();
+        expect(rec!.source, id).toBe("pexels");
+        expect(rec!.pexelsId, id).toBe(p.pexelsId);
+        expect(rec!.photographer, id).toBe(p.photographer);
+        expect(rec!.url, id).toBe(p.url);
+        expect(rec!.licence, id).toBe("Pexels License");
+      }
+      if (gone) {
+        expect(audit[id].verdict, id).toBe("retired");
+        expect(audit[id].reason, id).toMatch(/^Retired 2026-12-02 by the independent review of the round-3 samples/);
+        expect(p.retired, id).toMatch(/^2026-12-02/);
+        expect(files, id).not.toContain(id);
+        expect(manifest.images.map((i) => i.id), id).not.toContain(id);
+        continue;
+      }
+      expect(audit[id].verdict, id).toBe("approved");
+      expect(audit[id].reason, id).toContain(`Pexels ${p.pexelsId}`);
+      if (p.note) expect(audit[id].reason, id).toContain(p.note);
+      expect(files, id).toContain(id);
+      expect(library, id).toContain(id);
+      expect(DENTAL_PHOTOS.has(id), id).toBe(true);
+      // Processed like every library photo: 1080x1920, at most 90 KB.
+      const m = manifest.images.find((i) => i.id === id)!;
+      expect([m.width, m.height], id).toEqual([1080, 1920]);
+      expect(fs.statSync(path.join(PHOTOS_DIR, `${id}.jpg`)).size, id).toBe(m.bytes);
+      expect(m.bytes, id).toBeLessThanOrEqual(90 * 1024);
+    }
+    // The probe's tarnished end cap (about 89 % of the photo's height) is cut off.
+    expect(spec.photos.find((p) => p.id === "cleaning-41")!.keepTop).toBeLessThan(0.89);
+  });
+
   it("DENTAL_PHOTOS is exactly the approved list; the fallback and the any-topic rotation hold nothing else", () => {
     expect([...DENTAL_PHOTOS].sort()).toEqual(withVerdict("approved"));
     for (const id of [...DENTAL_FALLBACK, ...ANY_TOPIC_PHOTOS]) expect(audit[id]?.verdict, id).toBe("approved");
@@ -85,6 +145,7 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
   const ON_PURPOSE = new Set([
     "scripts/dentvideo-backgrounds/audit-2026-12-02.json",
     "scripts/dentvideo-backgrounds/review.v1.json",
+    "scripts/dentvideo-backgrounds/pexels.v3.json", // the round-3 spec keeps its three retired photos, marked "retired"
     "web/src/lib/dentvid/backgrounds/suggest.ts",
     "worker/src/dentvid/backgrounds/suggest.ts",
     "web/src/remotion/scene-plan.ts",
@@ -113,8 +174,49 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
     const hits: string[] = [];
     for (const file of marketing) for (const id of named(file)) if (audit[id]?.verdict !== "approved") hits.push(`${file}: ${id} (${audit[id]?.verdict ?? "unknown"})`);
     expect(hits).toEqual([]);
-    // The dev app shots do name some: the card thumbnails, all approved.
-    expect(named("web/src/app/dentvideo/dev/app/page.tsx").length).toBeGreaterThan(0);
+    // The dev app shots do name some: the extra topics' thumbnails (demo-samples.ts), all approved.
+    expect(named("web/src/app/dentvideo/dev/app/demo-samples.ts").length).toBeGreaterThan(0);
+  });
+
+  it("KM-86: the dev app's demo week (the landing's app shots) plays only samples whose every photo is approved, by what each video shows", () => {
+    // What each published sample shows, measured frame by frame (sample-photos.py), with the files' hashes:
+    // a re-rendered sample must be measured again before anything may rely on the record.
+    const rec = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/dentvideo-backgrounds/sample-photos.json"), "utf8")) as {
+      threshold: number; samples: Record<string, { mp4: string; jpg: string | null; photos: string[]; posterIsFrame: boolean; poster: string | null }>;
+    };
+    const SAMPLES_DIR = path.join(REPO, "web/public/dentvideo/samples");
+    const files = fs.readdirSync(SAMPLES_DIR).flatMap((l) =>
+      fs.statSync(path.join(SAMPLES_DIR, l)).isDirectory() ? fs.readdirSync(path.join(SAMPLES_DIR, l)).filter((f) => f.endsWith(".mp4")).map((f) => `${l}/${f.slice(0, -4)}`) : [],
+    );
+    const sha = (f: string) => createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+    expect(Object.keys(rec.samples).sort()).toEqual(files.sort());
+    for (const [name, s] of Object.entries(rec.samples)) {
+      expect(sha(path.join(SAMPLES_DIR, `${name}.mp4`)), `${name}.mp4 changed: run sample-photos.py again`).toBe(s.mp4);
+      expect(sha(path.join(SAMPLES_DIR, `${name}.jpg`)), `${name}.jpg changed: run sample-photos.py again`).toBe(s.jpg);
+      expect(s.photos.length, name).toBeGreaterThan(0);
+      for (const id of [...s.photos, s.poster ?? ""].filter(Boolean)) expect(audit[id]?.verdict, `${name}: ${id}`).toBeDefined();
+    }
+    // The harness's choice (web/src/app/dentvideo/dev/app/demo-samples.ts), read as the page uses it.
+    const src = fs.readFileSync(path.join(REPO, "web/src/app/dentvideo/dev/app/demo-samples.ts"), "utf8");
+    const block = /export const DEMO_SAMPLES[^=]*=\s*\{([\s\S]*?)\n\};/.exec(src)![1];
+    const chosen = [...block.matchAll(/(\w+): \[([^\]]*)\]/g)].flatMap(([, l, list]) => [...list.matchAll(/"([a-z0-9-]+)"/g)].map((m) => `${l}/${m[1]}`));
+    const fallback = `en/${/DEMO_FALLBACK_VIDEO = "([a-z0-9-]+)"/.exec(src)![1]}`;
+    expect(new Set(chosen.map((c) => c.split("/")[0])).size).toBe(8); // every landing language
+    const hits: string[] = [];
+    for (const name of [...chosen, fallback]) {
+      const s = rec.samples[name];
+      expect(s, `${name} is not a published sample`).toBeDefined();
+      // Its poster is its own frame at 0.9 s, inside the opening photo's slot: it shows photos[0].
+      expect(s.posterIsFrame, `${name}.jpg`).toBe(true);
+      expect(s.poster, name).toBe(s.photos[0]);
+      for (const id of [...s.photos, s.poster ?? ""].filter(Boolean)) if (audit[id]?.verdict !== "approved") hits.push(`${name}: ${id} (${audit[id]?.verdict})`);
+    }
+    expect(hits).toEqual([]);
+    // The check can fail: the samples it replaced show mood photos (a sink, a glass of water, ice cream) or an ambiguous one.
+    for (const name of ["ar/nazif-allitha", "ja/mouthpiece-shokuji", "pl/bol-po-lodach", "en/caring-for-clear-aligners"]) {
+      expect(chosen, name).not.toContain(name);
+      expect(rec.samples[name].photos.some((id) => audit[id]?.verdict !== "approved"), name).toBe(true);
+    }
   });
 
   it("KM-86: the ad-photo check passes approved photos and refuses everything else", async () => {

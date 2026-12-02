@@ -116,6 +116,33 @@
    "verdict": "mood",
    "reason": "A bowl of water with a leaf."
   },
+  "cleaning-40": {
+   "verdict": "approved",
+   "reason": "Pexels 6627660: a steel tray with a mouth mirror and probes under the handpieces of a dental unit. Approved by an independent full-size review (topics: clinic, cleaning, any; 9:16 crop at x 0.45). At 0.45 a red LED at the top right is cropped out; keep it. Low, noted by the independent review of the round-3 samples: an illegible engraving on an instrument handle.",
+   "source": "pexels",
+   "pexelsId": 6627660,
+   "photographer": "kaboompics",
+   "url": "https://www.pexels.com/photo/close-up-of-dentist-sterile-instruments-6627660/",
+   "licence": "Pexels License"
+  },
+  "cleaning-41": {
+   "verdict": "approved",
+   "reason": "Pexels 7800570: a mouth mirror and a probe on a pale blue surface. Approved by an independent full-size review (topics: cleaning, check-up, any; 9:16 crop at x 0.45, top 86 %). Tarnished probe end cap at about 89 % height: the photo is cut to its top 86 % before the 9:16 window, so the cap is not in the frame.",
+   "source": "pexels",
+   "pexelsId": 7800570,
+   "photographer": "Nadezhda Moryak",
+   "url": "https://www.pexels.com/photo/dental-apparatus-on-the-table-7800570/",
+   "licence": "Pexels License"
+  },
+  "cleaning-42": {
+   "verdict": "approved",
+   "reason": "Pexels 15613757: a mouth mirror and a probe on a black background, low key. Approved by an independent full-size review (topics: any, check-up; 9:16 crop at x 0.55). Dark low-key image: never frame 0 or the poster (NEVER_OPENS, and the renderer's NOT_OPENING_BACKGROUND_IDS); at most once a week (ONCE_A_WEEK).",
+   "source": "pexels",
+   "pexelsId": 15613757,
+   "photographer": "Andrii Kushniruk",
+   "url": "https://www.pexels.com/photo/dental-tools-on-a-black-background-15613757/",
+   "licence": "Pexels License"
+  },
   "clinic-01": {
    "verdict": "approved",
    "reason": "Complete treatment room: dental chair with leg rest on a pedestal base, ceiling-mounted operatory light, delivery unit with handpiece hoses, cuspidor post, assistant stool. Slightly soft, nothing wrong. First fallback."
@@ -143,6 +170,69 @@
   "clinic-17": {
    "verdict": "retired",
    "reason": "An upholstered bench in an empty room: generic furniture, same class as clinic-04."
+  },
+  "clinic-40": {
+   "verdict": "approved",
+   "reason": "Pexels 4269265: a dental treatment chair seen from the front, delivery unit and operatory light, in a bright white treatment room. Approved by an independent full-size review (topics: clinic; 9:16 crop at x 0.50). Power strip at the bottom (about 90 % height). One room with clinic-41, -42 and -43: at most one of them per video. Low, noted by the independent review of the round-3 samples: a power strip at the foot of the unit.",
+   "source": "pexels",
+   "pexelsId": 4269265,
+   "photographer": "Cedric Fauntleroy",
+   "url": "https://www.pexels.com/photo/a-dental-chair-in-a-clinic-4269265/",
+   "licence": "Pexels License"
+  },
+  "clinic-41": {
+   "verdict": "approved",
+   "reason": "Pexels 4269361: a whole dental treatment room: chair, unit, cabinets and window. Approved by an independent full-size review (topics: clinic; 9:16 crop at x 0.55). Wide room. One room with clinic-40, -42 and -43. Low, noted by the independent review of the round-3 samples: a tiny pedestrian visible through the window.",
+   "source": "pexels",
+   "pexelsId": 4269361,
+   "photographer": "Cedric Fauntleroy",
+   "url": "https://www.pexels.com/photo/black-and-white-dentist-chair-4269361/",
+   "licence": "Pexels License"
+  },
+  "clinic-42": {
+   "verdict": "approved",
+   "reason": "Pexels 4269272: close-up of a dental chair's backrest and the delivery unit beside it. Approved by an independent full-size review (topics: clinic; 9:16 crop at x 0.50). Chair and unit close-up. One room with clinic-40, -41 and -43.",
+   "source": "pexels",
+   "pexelsId": 4269272,
+   "photographer": "Cedric Fauntleroy",
+   "url": "https://www.pexels.com/photo/back-view-of-a-dental-chair-in-a-clinic-4269272/",
+   "licence": "Pexels License"
+  },
+  "clinic-43": {
+   "verdict": "approved",
+   "reason": "Pexels 4269276: a dental chair from behind with the unit, stool and window of the treatment room. Approved by an independent full-size review (topics: clinic; 9:16 crop at x 0.52). Best wide shot. One room with clinic-40, -41 and -42.",
+   "source": "pexels",
+   "pexelsId": 4269276,
+   "photographer": "Cedric Fauntleroy",
+   "url": "https://www.pexels.com/photo/back-view-of-a-dental-chair-in-a-clinic-4269276/",
+   "licence": "Pexels License"
+  },
+  "clinic-44": {
+   "verdict": "approved",
+   "reason": "Pexels 6502336: close-up of handpieces resting on a dental delivery unit. Approved by an independent full-size review (topics: clinic, any; 9:16 crop at x 0.56). Low, noted by the independent review of the round-3 samples: a blurred monitor behind the unit.",
+   "source": "pexels",
+   "pexelsId": 6502336,
+   "photographer": "cottonbro studio",
+   "url": "https://www.pexels.com/photo/dental-tools-and-equipment-in-close-up-photography-6502336/",
+   "licence": "Pexels License"
+  },
+  "clinic-45": {
+   "verdict": "retired",
+   "reason": "Retired 2026-12-02 by the independent review of the round-3 samples (PR #305): a readable model mark \"C8+\" on the instrument holder and a monitor showing an image (an X-ray) at the left edge. A 9:16 window that leaves out both (top 80 %, centre 0.62) cuts the handpieces off at the bottom edge and brings an office mouse into the corner, so it is retired rather than re-cropped. Was: Pexels 6502549: an operatory light over a delivery unit with handpieces, a monitor behind. Approved by an independent full-size review (topics: clinic; 9:16 crop at x 0.57). An X-ray on the monitor is mostly cropped out at 0.57; keep x at 0.57.",
+   "source": "pexels",
+   "pexelsId": 6502549,
+   "photographer": "cottonbro studio",
+   "url": "https://www.pexels.com/photo/close-up-shot-of-a-dental-handpieces-6502549/",
+   "licence": "Pexels License"
+  },
+  "clinic-46": {
+   "verdict": "approved",
+   "reason": "Pexels 13209056: a saliva ejector and handpieces in their holder on a dental unit, the room soft behind. Approved by an independent full-size review (topics: clinic, any; 9:16 crop at x 0.43).",
+   "source": "pexels",
+   "pexelsId": 13209056,
+   "photographer": "Beyza Kaplan",
+   "url": "https://www.pexels.com/photo/a-white-and-black-saliva-ejector-on-holder-13209056/",
+   "licence": "Pexels License"
   },
   "food-01": {
    "verdict": "mood",
@@ -203,6 +293,69 @@
   "hygiene-29": {
    "verdict": "approved",
    "reason": "A coral toothbrush in a speckled stone cup. Clean at 200%."
+  },
+  "hygiene-40": {
+   "verdict": "retired",
+   "reason": "Retired 2026-12-02 by the independent review of the round-3 samples (PR #305): a dark dropper bottle of oil beside soap bars and charcoal-looking bristles reads as an oil or charcoal home remedy (KM-95 class): behind bleeding gums it suggests an oil remedy, behind whitening the DIY charcoal and oil whitening dentists warn against. Was: Pexels 4202937: bamboo toothbrushes in a ribbed cup beside soap bars and a dark glass bottle on marble. Approved by an independent full-size review (topics: hygiene, any; 9:16 crop at x 0.48).",
+   "source": "pexels",
+   "pexelsId": 4202937,
+   "photographer": "kaboompics",
+   "url": "https://www.pexels.com/photo/zero-waste-organic-toiletries-on-marble-table-4202937/",
+   "licence": "Pexels License"
+  },
+  "hygiene-41": {
+   "verdict": "retired",
+   "reason": "Retired 2026-12-02 by the independent review of the round-3 samples (PR #305): the floss spool in a small glass jar reads as a salt or powder shaker (Pexels titles the photo \"saltshaker\"), a home-remedy look (KM-95 class), next to spa pampas grass. Keeping it to floss topics would not change what it looks like. Was: Pexels 5478208: two bamboo toothbrushes and a spool of floss in a small glass jar on a green surface. Approved by an independent full-size review (topics: hygiene, floss, cleaning; 9:16 crop at x 0.58). Pexels' page name and alt call the jar salt; at full size it is a floss spool in a glass jar.",
+   "source": "pexels",
+   "pexelsId": 5478208,
+   "photographer": "kaboompics",
+   "url": "https://www.pexels.com/photo/saltshaker-and-two-wooden-toothbrushes-5478208/",
+   "licence": "Pexels License"
+  },
+  "hygiene-42": {
+   "verdict": "approved",
+   "reason": "Pexels 6690825: six white toothbrushes in a row on white marble. Approved by an independent full-size review (topics: hygiene, any; 9:16 crop at x 0.50). One brush set with hygiene-43 and hygiene-44: at most one of them per video.",
+   "source": "pexels",
+   "pexelsId": 6690825,
+   "photographer": "Tara Winstead",
+   "url": "https://www.pexels.com/photo/a-set-of-toothbrushes-on-a-marble-surface-6690825/",
+   "licence": "Pexels License"
+  },
+  "hygiene-43": {
+   "verdict": "approved",
+   "reason": "Pexels 6691478: white toothbrush heads laid diagonally on white marble. Approved by an independent full-size review (topics: hygiene; 9:16 crop at x 0.58). One brush set with hygiene-42 and hygiene-44.",
+   "source": "pexels",
+   "pexelsId": 6691478,
+   "photographer": "Tara Winstead",
+   "url": "https://www.pexels.com/photo/toothbrushes-on-white-surface-6691478/",
+   "licence": "Pexels License"
+  },
+  "hygiene-44": {
+   "verdict": "approved",
+   "reason": "Pexels 6690926: a white toothbrush head low in the frame on soft white marble. Approved by an independent full-size review (topics: hygiene, any; 9:16 crop at x 0.58). One brush set with hygiene-42 and hygiene-43.",
+   "source": "pexels",
+   "pexelsId": 6690926,
+   "photographer": "Tara Winstead",
+   "url": "https://www.pexels.com/photo/white-toothbrushes-on-a-marble-surface-6690926/",
+   "licence": "Pexels License"
+  },
+  "hygiene-45": {
+   "verdict": "approved",
+   "reason": "Pexels 4202927: a dollop of toothpaste on a bamboo toothbrush on a marble ledge. Approved by an independent full-size review (topics: hygiene, any; 9:16 crop at x 0.50). Toothpaste on a bamboo brush. Low, noted by the independent review of the round-3 samples: charcoal-looking dark bristles and a dollop larger than a pea: never behind a children's video, where the amount of toothpaste is the advice (TOPIC_EXCLUSIONS).",
+   "source": "pexels",
+   "pexelsId": 4202927,
+   "photographer": "kaboompics",
+   "url": "https://www.pexels.com/photo/photo-of-toothpaste-on-toothbrush-4202927/",
+   "licence": "Pexels License"
+  },
+  "hygiene-46": {
+   "verdict": "approved",
+   "reason": "Pexels 4465126: a plain white toothpaste tube beside a bamboo toothbrush on light wood. Approved by an independent full-size review (topics: hygiene, toothpaste; 9:16 crop at x 0.52).",
+   "source": "pexels",
+   "pexelsId": 4465126,
+   "photographer": "kaboompics",
+   "url": "https://www.pexels.com/photo/white-toothpaste-tube-and-bamboo-toothbrush-on-wooden-surface-4465126/",
+   "licence": "Pexels License"
   },
   "implants-01": {
    "verdict": "mood",
@@ -421,5 +574,7 @@
    "reason": "A white toothbrush in a white cup against white tile."
   }
  },
- "round2": "2026-12-02, later the same day: 84 candidates generated with fal-ai/flux/dev (prompts.v2.json, prompts.v2b.json; no instruments, no printed packaging), each looked at full size and in 200% crops of the subject, the 23 kept were then reviewed independently at full size, which kept only 5 (hygiene-26, hygiene-29, kids-26, aligners-29, whitening-24). 79 rejected with reasons in review.v1.json round3 (their files were deleted, never shipped). The 5 are approved and join DENTAL_PHOTOS."
+ "round2": "2026-12-02, later the same day: 84 candidates generated with fal-ai/flux/dev (prompts.v2.json, prompts.v2b.json; no instruments, no printed packaging), each looked at full size and in 200% crops of the subject, the 23 kept were then reviewed independently at full size, which kept only 5 (hygiene-26, hygiene-29, kids-26, aligners-29, whitening-24). 79 rejected with reasons in review.v1.json round3 (their files were deleted, never shipped). The 5 are approved and join DENTAL_PHOTOS.",
+ "round3": "2026-12-02, after round 2: 17 real stock photos from Pexels (pexels.v3.json, 76 candidates fetched by search, originals from the public CDN at 2400x3600). An independent reviewer approved these 17 at full size with notes (each photo's reason); the other 59 were not approved and none is in the repo (seen among them: people or faces, treatments in progress, brand marks inside otherwise clean photos: an Invisalign card, a \"lark\" engraving, GNATUS, NEODENT, Woodpecker, KM-94; a jar of white powder beside toothbrushes, KM-95). Licence: Pexels License (free commercial use, no attribution required); photographer, page and licence are recorded per photo as provenance. Rules the reviewer asked for: clinic-40 to -43 are one room and hygiene-42 to -44 one brush set (at most one of each per video, PHOTO_SETS), the room shots never go behind wording that speaks for the clinic's own premises and the wide ones do not open a video when another photo can (KM-67, STOCK_ROOMS, WIDE_ROOMS), cleaning-42 (dark) never opens a video and appears at most once a week (NEVER_OPENS, ONCE_A_WEEK; the renderer's NOT_OPENING_BACKGROUND_IDS). Still no approved photo for aligners beyond the cases, whitening beyond whitening-24, implants, root canal, sensitivity or children beyond kids-01 and kids-26.",
+ "round3Gate": "2026-12-02, the independent review of the round-3 samples and library (PR #305): hygiene-40, hygiene-41 and clinic-45 retired (reasons per photo; files, manifest and library entries removed; spec entries kept and marked retired so add-photos.py never adds them again). Low items noted per photo: clinic-40, clinic-41, clinic-44, cleaning-40, hygiene-45. Rules added in suggest.ts: a stock room never in the last slot (behind the sign-off with the clinic's logo and name), one treatment room per video (clinic-01 and the stock room), one mirror-and-probe photo (cleaning-41, cleaning-42), no instrument close-up behind whitening, dental-anxiety or children's videos, hygiene-45 never behind a children's video."
 }

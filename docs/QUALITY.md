@@ -397,3 +397,83 @@ is not enough: 18 of the 23 failed a second look (lens-like lights, pseudo-glyph
 block pedestals). What fails most: pseudo-lettering or logos on objects, brushes that stand on nothing, peg or comb
 bristles, whitening trays and aligners, camera-lens operatory lights, odd chair bases. Rule for the next round: two
 independent reviews, both at full size, before an id joins `DENTAL_PHOTOS`.
+
+## Background library round 3 (02.12.2026): real stock photos
+
+Generated stills kept failing a second look (5 of 23 in round 2), so round 3 used real photos: 76 Pexels candidates
+(public CDN, no API key, free licence; photographer and page recorded per photo), 17 approved by an independent
+full-size review (`pexels.v3.json`, `review.v1.json` `round4`). `DENTAL_PHOTOS` 12 → 29, `ANY_TOPIC_PHOTOS` 7 → 16; a
+4-week test month used 27 distinct photos with no photo more than twice a week (was 12, and up to four times). After
+the second review (below): 26 approved, 15 for any topic, 23 distinct a month; at most twice a week in the test month,
+and in the reviewers' simulation of 900 weeks about 0.6 % of weeks use one photo three times.
+Cleaning, check-up and clinic topics finally have instruments and real treatment rooms; brushing has six more
+brush photos. Still no approved photo for aligners beyond the cases, whitening beyond `whitening-24`, implants,
+root canal, sensitivity, or children beyond `kids-01` and `kids-26`.
+
+The reviewer's notes became rules in `suggest.ts` (both mirrors, tested): one room shot four ways and one brush set
+three ways (at most one of each per video, `PHOTO_SETS`); the room shots never sit under words that speak for the
+clinic's own premises (`STOCK_ROOMS`, KM-67) and the wide ones open a video only when nothing else can
+(`WIDE_ROOMS`); the dark `cleaning-42` never opens a video (also enforced by the renderer for any order a clinic
+picks, `NOT_OPENING_BACKGROUND_IDS`) and comes at most once a week (`ONCE_A_WEEK`).
+
+**Stock photo checklist** (before an id joins the library, at full size, not from a contact sheet):
+- [ ] Lettering, logos and brand marks on every object: chairs, units, kits, cards, handles, tubes (KM-94). The alt
+      text and the page slug never mention them: Invisalign, "lark", GNATUS, NEODENT and Woodpecker were all
+      found only by looking.
+- [ ] No jar of powder or paste next to brushes (reads as tooth powder or a home remedy, KM-95), no food or drink
+      that a dentist would object to.
+- [ ] No people, hands, faces or reflections; no screen showing an image (an X-ray on a monitor).
+- [ ] Look at the 9:16 window, not the whole photo: what lands at the edges after the crop (a power strip, an LED,
+      a tarnished end cap). Record the crop centre (and a top cut, if needed) with the photo.
+- [ ] Note what the photo must never do (open a video, sit under "our clinic", share a video with a near-twin).
+
+**Second review of round 3 (02.12.2026, the samples made with the new photos, PR #305).** One full-size review of the
+photos was not enough: watching the samples, a second reviewer found three photos wrong for where they sat, and the
+rules gaps behind them. Retired: `hygiene-40` (a dropper bottle and charcoal-looking bristles read as an oil or charcoal
+remedy, KM-96), `hygiene-41` (a floss jar that reads as a salt shaker, KM-95), `clinic-45` (a model mark "C8+" and an
+X-ray monitor no 9:16 window leaves out, KM-94). New rules in `suggest.ts`: a stock room never in the last slot,
+behind the sign-off with the clinic's logo and name; one treatment room per video (`clinic-01` with the stock room);
+one mirror-and-probe photo; no instrument close-up behind whitening, dental-anxiety or children's videos, and no
+`hygiene-45` behind a children's one (`TOPIC_EXCLUSIONS`, KM-97). Probe (18 topics x 60 seeds x 30/50 s, with and
+without an avoid list, 4,320 videos): no rule broken, every video filled, at least six distinct photos per topic.
+
+Checklist additions, for every stock photo and every sample made with one:
+- [ ] Watch the sample, not only the photo: what the photo says under that topic's words (an oil bottle under "bleeding
+      gums", a drill under "whitening", a stock room under the clinic's logo).
+- [ ] Remedy look-alikes: dropper bottles, dark (charcoal) bristles, jars of powder, salt or pepper shakers.
+- [ ] Readable model marks on equipment, not only brand names (KM-94).
+- [ ] A re-rendered sample keeps its audio where the published file had it: measure the offset against the old file
+      (cross-correlation, `docs/PREVIEW_RERENDER.md` twelfth pass); the Remotion render adds 2048 samples (42.7 ms).
+- [ ] Run `scripts/dentvideo-backgrounds/sample-photos.py` after any sample changes: `audit.test.ts` refuses a record
+      whose hashes no longer match, and checks the dev app's demo samples (the landing's app shots) against it (KM-98).
+
+**Second gate of round 3 (02.12.2026, KM-99): an allow-list, not a deny-list.** The topic exclusions above only worked
+when the stems recognised the topic; "Scared of the dentist?", "Zahnarztangst" or "赤ちゃんの最初の歯" got a drill in
+every week. `ONLY_FOR` in `suggest.ts` now lets an instrument close-up start only a scaling, implant or root-canal video
+and `hygiene-45` only a brushing, cleaning, sensitivity or breath video; a topic the stems miss falls back to brushes,
+the chair and the room. The renderer (`shownPhotos`) also never ends a clinic's own order or a stored plan on a stock
+room. The reviewer's probe (203 cases, 104,748 calls) finds no violation; the published samples keep their picks; a test
+month still uses 23 distinct photos, at most twice a week; across the reviewers' 900 simulated weeks, 5 to 6 (about
+0.6 %) use one photo three times.
+
+**Third review (02.12.2026, KM-99 continued): only a strong signal opens the allow-list.** Opening `ONLY_FOR` on the
+script's leading category was not fail-safe: check-up words lean to cleaning, and "nervios", "nerveux" matched the
+root-canal "nervio", so "¿Nervios antes de ir al dentista?" or "Your little one's first check-up" still got a drill. Now
+only the service (its category) or a treatment named in the title (the topic before its first " . " and the plan's
+title: "Scale and polish", "Zahnimplantate", "Wurzelbehandlung") opens it; pain words never do. A whitening, anxiety or
+children's topic in the title or the service wins over a treatment; named only in the hook or script ("Don't worry" in
+a scale-and-polish hook) it does not. Root-canal "nerve" words match as whole words only; a periodontology service
+counts as cleaning. Fourth review: the everyday "nerves" (nerves, nerfs, nerwy, 神経質, العصبية) are calm stems, and only the tooth's nerve ("tooth nerve", "nerf dentaire", 歯の神経, عصب السن) names root canal; title words for children and whitening (hijo, Nachwuchs, うちの子; heller, más claros, jaśniejszy, إشراق) keep photos away. The reviewer's fail-safe probe (148 titles): no instrument in any week. The probe: 0 violations; the review's false-negative check (63 scaling, implant and root-canal
+variants): none lost its instruments, four gained them.
+
+**Known gap (LOW, not fixed): the photo picker's order badges.** `background-picker.tsx` numbers the photos in the order
+the clinic picked them. The render (`shownPhotos`) can differ: a photo that must not open moves behind the first that
+may, and a stock room never ends the video (it trades places with the nearest photo before it, or is not drawn). Showing
+the render order would mean moving `shownPhotos` into a module the picker can load without the Remotion composition;
+until then the badges show the clinic's order, which is what is saved.
+
+**Known limitation (LOW, not fixed): narration about 43 ms late in every render.** Remotion's AAC path (ADTS) delays the
+narration by 2048 samples (42.7 ms) against the frames, in production renders as in the sample re-renders (where the
+narration is pre-trimmed to compensate, `docs/PREVIEW_RERENDER.md`). Not user-visible: EBU R37 allows sound up to 60 ms
+late. A fix belongs with an impulse regression test (a click on a known frame, measured in the output) so it cannot
+drift back.
