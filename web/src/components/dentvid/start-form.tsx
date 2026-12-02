@@ -141,7 +141,18 @@ export function StartForm({ locale, remember, legal = true, initialMode = "signu
     // An account another app made with this address joins DentVideo now that
     // its password is proven (api/dentvideo/join; a no-op for DentVideo accounts).
     await fetch("/api/dentvideo/join", { method: "POST" }).catch(() => null);
+    await metaWithdrawalToAccount();
     return true;
+  }
+
+  /**
+   * A Meta withdrawal made in this browser while signed out reaches the
+   * account now, before the next screen and so before anything else can be
+   * sent for it (docs/ADS_TRACKING.md §9). At most a few seconds; never fails the sign-in.
+   */
+  async function metaWithdrawalToAccount() {
+    if (!META_ON) return;
+    await (await metaRules())?.syncMetaWithdrawal();
   }
 
   function goIn(isNew: boolean) {
@@ -191,7 +202,7 @@ export function StartForm({ locale, remember, legal = true, initialMode = "signu
         const elapsed = Date.now() - openedAt.current;
         if (elapsed < 2700) await wait(2700 - elapsed);
         const adClick = (await rules)?.readAdClick() ?? null;
-        // Meta: null without consent; the same event id goes to the pixel below.
+        // Meta: null without consent. The browser's CompleteRegistration (below) uses the server's event id.
         const meta = (await metaMod) ?? null;
         const metaAds = meta?.metaSignal() ?? null;
         const res = await fetch("/api/dentvideo/signup", {
@@ -216,11 +227,16 @@ export function StartForm({ locale, remember, legal = true, initialMode = "signu
         const body = await res.json().catch(() => ({}));
         // A slip the server caught: no support line.
         if (!res.ok) throw fail(body.error ?? errors.createFailed, res.status === 400 && (body.code === "password_too_long" || body.error === errors.badSignup) ? null : `signup-${res.status}`);
-        if (meta && metaAds && !body.existing) meta.metaTrack("CompleteRegistration", {}, metaAds.eventId);
+        // No user data in the browser's event; the server sends its copy (hashed email) only once the address
+        // is confirmed, with this same event id, so Meta keeps one of the two.
+        if (meta && metaAds && !body.existing && typeof body.metaEventId === "string") meta.metaTrack("CompleteRegistration", {}, body.metaEventId);
         // A new account comes back already signed in (the server set the
         // session cookie). An address that already had an account: try its
         // password, else say plainly that the account exists.
-        if (body.signedIn) return goIn(!body.existing);
+        if (body.signedIn) {
+          await metaWithdrawalToAccount();
+          return goIn(!body.existing);
+        }
         if ((await signIn(addr)) || (await wait(1200).then(() => signIn(addr)))) return goIn(!body.existing);
         setMode("signin");
         throw body.existing ? fail(a.accountExists, null) : fail(a.signInFailedAfterSignup, "signup-signin");

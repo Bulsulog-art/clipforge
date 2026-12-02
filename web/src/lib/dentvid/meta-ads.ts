@@ -49,7 +49,14 @@ export const META_CONSENT_TTL_MS = 180 * 86_400_000;
 /** The click (fbclid) is kept 90 days, as Google's (ad-click.ts CLICK_TTL_MS). */
 export const META_CLICK_TTL_MS = 90 * 86_400_000;
 
-export type MetaConsent = { v: "granted" | "denied"; at: number };
+/**
+ * The visitor's answer in this browser. `w`: a withdrawal made on the privacy
+ * page that has not reached an account yet (made while signed out, or the
+ * server could not be reached). It is applied to the account at the next
+ * sign-in or sign-up in this browser (meta-client syncMetaWithdrawal;
+ * security round 2026-12-02 M3b), then dropped; the "denied" answer stays.
+ */
+export type MetaConsent = { v: "granted" | "denied"; at: number; w?: true };
 export type MetaClick = { fbclid: string; at: number };
 
 /** fbclid values are URL-safe; real ones are ~60–250 characters. */
@@ -132,7 +139,7 @@ export function validConsent(v: unknown, now = Date.now()): MetaConsent | null {
   const c = v as Record<string, unknown>;
   if (c.v !== "granted" && c.v !== "denied") return null;
   if (typeof c.at !== "number" || !Number.isFinite(c.at) || c.at > now + 10 * 60_000 || now - c.at > META_CONSENT_TTL_MS) return null;
-  return { v: c.v, at: c.at };
+  return { v: c.v, at: c.at, ...(c.v === "denied" && c.w === true ? { w: true as const } : {}) };
 }
 
 /** A stored click, checked (90 days). */
@@ -186,6 +193,36 @@ export function writeMetaConsent(v: MetaConsent["v"], s: Store | null = local(),
     if (v === "denied") s?.removeItem(META_CLICK_KEY);
   } catch {
     // storage blocked: nothing is kept, so the pixel will not load on the next page either
+  }
+}
+
+/**
+ * Withdraw (privacy page §3): the answer becomes "denied", the click goes, and
+ * the withdrawal is marked for the account (`w`) until the server confirms it
+ * reached one (clearMetaWithdrawalPending).
+ */
+export function writeMetaWithdrawal(s: Store | null = local(), now = Date.now()): void {
+  try {
+    s?.setItem(META_CONSENT_KEY, JSON.stringify({ v: "denied", at: now, w: true }));
+    s?.removeItem(META_CLICK_KEY);
+  } catch {
+    // storage blocked: the withdrawal still reaches a signed-in account (meta-client withdrawMetaConsent)
+  }
+}
+
+/** A withdrawal made in this browser that has not reached an account yet. */
+export function metaWithdrawalPending(s: Store | null = local(), now = Date.now()): boolean {
+  return readMetaConsent(s, now)?.w === true;
+}
+
+/** The account has the withdrawal: keep the "denied" answer, drop the mark. */
+export function clearMetaWithdrawalPending(s: Store | null = local(), now = Date.now()): void {
+  const c = readMetaConsent(s, now);
+  if (!c?.w) return;
+  try {
+    s?.setItem(META_CONSENT_KEY, JSON.stringify({ v: "denied", at: c.at }));
+  } catch {
+    // storage blocked
   }
 }
 

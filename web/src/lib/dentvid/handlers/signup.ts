@@ -102,8 +102,8 @@ const Body = z.object({
   internal: z.boolean().optional(),
   /**
    * Meta ad measurement (lib/dentvid/meta-ads): sent only after the visitor
-   * accepted the Meta prompt — the browser's CompleteRegistration event id and
-   * Meta's ids. Re-checked by validMetaSignal; ignored unless the pixel is configured.
+   * accepted the Meta prompt — the consent and Meta's ids, kept with the new
+   * account. Re-checked by validMetaSignal; ignored unless the pixel is configured.
    */
   metaAds: z.object({ consent: z.string().max(20), eventId: z.string().max(100), fbc: z.string().max(600).optional(), fbp: z.string().max(200).optional() }).optional(),
 });
@@ -156,6 +156,7 @@ export async function signup(req: Request, channel: SignupChannel): Promise<Next
   // Also our scripts' marker (x-dv-internal: 1, or utm_source=internal in the tab's first touch). Not the
   // bot rule: the iPhone app's own requests carry no browser user agent.
   const internal = testAccount || body.internal === true || isInternalEmail(body.email) || markedInternal(req.headers, body.attribution) !== null;
+  let metaEventId: string | null = null;
   const { data: created, error } = await dvAdmin().auth.admin.createUser({
     email: body.email,
     password: body.password,
@@ -192,11 +193,14 @@ export async function signup(req: Request, channel: SignupChannel): Promise<Next
     // Never for internal traffic: QA runs used real ad tags and test gclids.
     const click = internal ? null : acceptableClick(body.adClick, geo);
     if (click && created?.user) await recordSignupClick(created.user.id, click).catch(() => "failed");
-    // Meta (consent only, never internal): CompleteRegistration to the Conversions API with the browser's
-    // event id, the email only as a SHA-256 hash. Best effort, bounded by a short timeout: never blocks the sign-up.
+    // Meta (consent only, never internal): the consent and Meta's ids are kept with the account. Nothing goes
+    // to Meta yet: the address is not proven, and could be someone else's (security round 2026-12-02 M3a).
+    // CompleteRegistration's server copy, with the hashed email, waits for the code (handlers/verify-email.ts);
+    // the browser sends its own (no user data) with the event id answered here, so Meta keeps one of the two.
     const meta = internal ? null : validMetaSignal(body.metaAds);
     if (meta && created?.user) {
-      await recordMetaSignup(dvAdmin(), { ownerId: created.user.id, email: body.email, signal: meta, userAgent: req.headers.get("user-agent") }).catch(() => null);
+      const kept = await recordMetaSignup(dvAdmin(), { ownerId: created.user.id, signal: meta, userAgent: req.headers.get("user-agent") }).catch(() => null);
+      metaEventId = kept?.eventId ?? null;
     }
     // The code email. Not fatal if it fails: the plan step asks for one again — but the owner hears about it.
     if (created?.user) {
@@ -219,6 +223,7 @@ export async function signup(req: Request, channel: SignupChannel): Promise<Next
     signedIn: signIn.ok,
     ...(mobile && signIn.tokens ? { session: signIn.tokens } : {}),
     ...(monitor && created?.user ? { userId: created.user.id } : {}),
+    ...(metaEventId ? { metaEventId } : {}),
   });
 }
 
