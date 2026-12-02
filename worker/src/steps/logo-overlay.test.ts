@@ -37,6 +37,12 @@ describe("logoOverlayFilters", () => {
     expect(cream.join(";")).toContain("color=c=0xF5E6C8");
   });
 
+  it("fits the logo into its box without stretching it (a banner past 40:1 keeps its shape)", () => {
+    const f = logoOverlayFilters({ input: 1, position: XY, opacity: 1, style: { treatment: "light", aspect: 40 } }).join(";");
+    expect(f).toContain("force_original_aspect_ratio=decrease");
+    expect(f).toMatch(/pad=\d+:\d+:\(ow-iw\)\/2:\(oh-ih\)\/2:color=black@0/);
+  });
+
   it("only rounds a logo that brings its own background", () => {
     const f = logoOverlayFilters({ input: 1, position: XY, opacity: 1, style: { treatment: "none", aspect: 1 } });
     expect(f.some((l) => l.startsWith("color="))).toBe(false);

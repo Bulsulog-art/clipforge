@@ -60,7 +60,8 @@ export async function recordLogoQuality(db: SupabaseClient, clinicId: string, ke
   );
   if (stored.state !== "none") return;
   try {
-    const row = logoQualitySchema.parse({ ...q, mode: "cleaned", path: key, by: "worker", at: new Date().toISOString() });
+    // The mode and plate decision are the file's own when it carries them (a browser-cleaned PNG), else "cleaned" here.
+    const row = logoQualitySchema.parse({ ...q, path: key, by: "worker", at: new Date().toISOString() });
     const { error } = await db
       .from("dentvid_clinics")
       .update({ logo_quality: row })

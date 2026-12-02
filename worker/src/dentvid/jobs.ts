@@ -38,7 +38,7 @@ import type { ParkStore } from "./park.js";
 import { probeDuration } from "../lib/media-input.js";
 import { subtitleCues, type Subtitles } from "../dental/subtitles.js";
 import { loadPendingRequests, requestOutcomes, saveOutcomes } from "./topic-requests.js";
-import { downloadLogo, LogoMissingError, LogoMissingForNowError, logoMissingAlert, LogoUnavailableError, logoUnavailableAlert, type LogoJob } from "./logo-fetch.js";
+import { downloadLogo, LogoMissingError, LogoMissingForNowError, logoMissingAlert, logoTooLargeAlert, LogoUnavailableError, logoUnavailableAlert, type LogoJob } from "./logo-fetch.js";
 import { topicSchema, type RequestRefusal, type Topic } from "../dental/strategist.js";
 import { secondLanguageIncluded, weeklyNarrations, STARTER_WEEK_VIDEOS, weekSecondLanguage, weekVideosFor } from "./entitlements.js";
 import { produceTranslation, secondProfile } from "../dental/translate.js";
@@ -265,7 +265,7 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
         fixed: q?.treatment && (q.by === "web" || q.mode === "original") ? { treatment: q.treatment, plate: q.plate } : undefined,
         brandColor: profile.brandColor ? `#${profile.brandColor.replace(/^#/, "")}` : undefined,
       });
-      if (stored.state === "unknown") logger.info({ clinicId, reason: stored.reason }, "dentvid: logo quality not readable; logo drawn as stored");
+      if (stored.state === "unknown" && !(ready.ok && ready.marked)) logger.info({ clinicId, reason: stored.reason }, "dentvid: logo quality not readable; logo drawn as stored");
       if (ready.ok) {
         logoPath = ready.file;
         // A box colour removed in the browser is no longer in the file: the stored suggestion stands in.
@@ -275,6 +275,9 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
         if (ready.quality) await recordLogoQuality(db, clinicId, key, ready.quality, stored);
       } else {
         logger.warn({ clinicId, reason: ready.reason, err: ready.detail }, "dentvid: logo is not a usable image; rendering without it");
+        if (ready.reason === "too-large" && opts.alertAs) {
+          await ownerAlert(logoTooLargeAlert({ clinic: await clinicRef(db, clinicId), key, detail: ready.detail ?? "", job: opts.alertAs })).catch(() => "failed");
+        }
       }
     }
   }

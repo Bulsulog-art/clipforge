@@ -1,5 +1,6 @@
 "use client";
 
+import { logoChipBackground } from "@/lib/dentvid/logo-chip";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowLeft, ArrowRight, Pencil } from "lucide-react";
@@ -374,7 +375,7 @@ function PlanStep({
         <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl" style={{ background: preview.brandColor }}>
           {preview.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- object URL or signed URL
-            <img src={preview.logoUrl} alt="" className="max-h-9 max-w-9 rounded bg-white/90 object-contain p-0.5" />
+            <img src={preview.logoUrl} alt="" className="max-h-9 max-w-9 rounded object-contain p-0.5" style={{ background: logoChipBackground(preview.logoFixed) }} />
           ) : null}
         </span>
         <span className="min-w-0 flex-1">

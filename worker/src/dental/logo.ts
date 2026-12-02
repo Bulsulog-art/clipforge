@@ -1,10 +1,12 @@
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
+import { inflateSync } from "node:zlib";
 import path from "node:path";
 import { promisify } from "node:util";
 import { contrastRatio, hueDistance } from "../remotion/theme.js";
 import type { LogoStyle, LogoTreatment } from "../remotion/logo-style.js";
 import { NORMALISED_SIDE, normaliseLogo, resample, type LogoQuality, type NormalisedLogo, type NormaliseOptions } from "../remotion/logo-normalise.js";
+import { readLogoDecision } from "../remotion/logo-marker.js";
 import { assertLocalMedia, safeInputArgs } from "../lib/media-input.js";
 
 const run = promisify(execFile);
@@ -304,8 +306,15 @@ async function probeSize(file: string): Promise<{ width: number; height: number 
   ]);
   const [width, height] = stdout.trim().split("\n")[0].split("x").map(Number);
   if (!width || !height) throw new Error(`cannot read logo size: ${file}`);
-  if (width * height > MAX_LOGO_MEGAPIXELS * 1_000_000) throw new Error(`logo too large to decode: ${width}x${height}`);
   return { width, height };
+}
+
+/** A logo too large to decode safely (and, for a PNG or WebP, with no smaller way to decode it). */
+export class LogoTooLargeError extends Error {
+  constructor(width: number, height: number) {
+    super(`logo too large to decode: ${width}x${height}`);
+    this.name = "LogoTooLargeError";
+  }
 }
 
 /**
@@ -346,18 +355,109 @@ export function jpegOrientation(b: Uint8Array): number {
 /** The ffmpeg filter that turns an image by its EXIF orientation (applied with -noautorotate). */
 const ORIENT_FILTER: Record<number, string> = { 2: "hflip,", 3: "hflip,vflip,", 4: "vflip,", 5: "transpose=0,", 6: "transpose=1,", 7: "transpose=3,", 8: "transpose=2," };
 
-/** Whether the file carries a colour profile other than sRGB (a Display P3 iPhone photo): ffmpeg does not convert it. */
+/** The ICC profile embedded in a PNG (iCCP, zlib) or a JPEG (APP2 ICC_PROFILE segments, in order), or null. */
+export function iccProfile(b: Uint8Array): Uint8Array | null {
+  try {
+    if (sniffLogo(b) === "png") {
+      let i = 8;
+      while (i + 12 <= b.length) {
+        const len = ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+        const type = String.fromCharCode(...b.subarray(i + 4, i + 8));
+        if (type === "IDAT" || type === "IEND" || i + 12 + len > b.length) return null;
+        if (type === "iCCP") {
+          const body = b.subarray(i + 8, i + 8 + len);
+          const nul = body.indexOf(0);
+          if (nul < 1 || body[nul + 1] !== 0) return null;
+          return new Uint8Array(inflateSync(body.subarray(nul + 2), { maxOutputLength: 4 << 20 }));
+        }
+        i += 12 + len;
+      }
+      return null;
+    }
+    if (sniffLogo(b) === "jpeg") {
+      const parts: { seq: number; data: Uint8Array }[] = [];
+      let i = 2;
+      while (i + 4 <= b.length && b[i] === 0xff) {
+        const marker = b[i + 1];
+        const len = (b[i + 2] << 8) | b[i + 3];
+        if (marker === 0xda || len < 2) break;
+        if (marker === 0xe2 && len > 16 && String.fromCharCode(...b.subarray(i + 4, i + 16)) === "ICC_PROFILE\0") {
+          parts.push({ seq: b[i + 16], data: b.subarray(i + 18, i + 2 + len) });
+        }
+        i += 2 + len;
+      }
+      if (!parts.length) return null;
+      parts.sort((x, y) => x.seq - y.seq);
+      const out = new Uint8Array(parts.reduce((n, p) => n + p.data.length, 0));
+      let o = 0;
+      for (const p of parts) {
+        out.set(p.data, o);
+        o += p.data.length;
+      }
+      return out;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/** An ICC profile's description ('desc' tag: ICC v2 text, or v4 multi-localised UTF-16), or null. */
+export function iccDescription(p: Uint8Array): string | null {
+  if (p.length < 132) return null;
+  const u32 = (o: number) => ((p[o] << 24) >>> 0) + (p[o + 1] << 16) + (p[o + 2] << 8) + p[o + 3];
+  const count = u32(128);
+  for (let k = 0; k < Math.min(count, 100); k++) {
+    const e = 132 + k * 12;
+    if (e + 12 > p.length) return null;
+    if (String.fromCharCode(...p.subarray(e, e + 4)) !== "desc") continue;
+    const off = u32(e + 4);
+    const size = u32(e + 8);
+    if (off + size > p.length || size < 12) return null;
+    const type = String.fromCharCode(...p.subarray(off, off + 4));
+    if (type === "desc") {
+      const n = u32(off + 8);
+      return String.fromCharCode(...p.subarray(off + 12, Math.min(off + 12 + n, off + size))).replace(/\0+$/, "");
+    }
+    if (type === "mluc") {
+      const recLen = u32(off + 16 + 4);
+      const recOff = u32(off + 16 + 8);
+      const s = p.subarray(off + recOff, Math.min(off + recOff + recLen, off + size));
+      let out = "";
+      for (let i = 0; i + 1 < s.length; i += 2) out += String.fromCharCode((s[i] << 8) | s[i + 1]);
+      return out;
+    }
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Whether the file carries a colour profile wider than sRGB (a Display P3
+ * iPhone photo, Adobe RGB, ProPhoto, Rec. 2020), read from the profile's own
+ * description. ffmpeg does not convert it, so such a file is rewritten only
+ * when a pixel must change.
+ */
 export function hasWideGamutProfile(b: Uint8Array): boolean {
-  const head = b.subarray(0, Math.min(b.length, 1 << 16));
-  const text = String.fromCharCode(...head.subarray(0, Math.min(head.length, 1 << 16)));
-  return (text.includes("ICC_PROFILE") || text.includes("iCCP")) && /Display P3|P3|Adobe RGB|ProPhoto/i.test(text) && !/sRGB IEC61966/i.test(text);
+  const profile = iccProfile(b);
+  const desc = profile ? iccDescription(profile) : null;
+  if (!desc) return false;
+  return !/sRGB/i.test(desc) && /P3|Adobe ?RGB|ProPhoto|ROMM|2020|Wide ?Gamut/i.test(desc);
 }
 
 /** Decodes an image to RGBA at most `side` px on its longest edge, turned by its EXIF orientation. */
 export async function decodeRgba(file: string, side = ANALYSIS_SIDE): Promise<Rgba & { sourceWidth: number; sourceHeight: number }> {
-  const raw = await probeSize(file);
+  let raw = await probeSize(file);
   const head = new Uint8Array(await fs.readFile(file).then((b) => b.subarray(0, 1 << 16)));
   const orientation = jpegOrientation(head);
+  // Over the limit: a JPEG is decoded at 1/2, 1/4 or 1/8 of its size by the decoder itself
+  // (never in full); anything else is refused before it is decoded.
+  let lowres = 0;
+  while (raw.width * raw.height > MAX_LOGO_MEGAPIXELS * 1_000_000) {
+    if (sniffLogo(head) !== "jpeg" || lowres >= 3) throw new LogoTooLargeError(raw.width, raw.height);
+    lowres++;
+    raw = { width: Math.ceil(raw.width / 2), height: Math.ceil(raw.height / 2) };
+  }
   // Sideways orientations swap the sides: the size the file is shown at.
   const src = orientation >= 5 ? { width: raw.height, height: raw.width } : raw;
   const k = Math.min(1, side / Math.max(src.width, src.height));
@@ -370,7 +470,7 @@ export async function decodeRgba(file: string, side = ANALYSIS_SIDE): Promise<Rg
   const vf = `${ORIENT_FILTER[orientation] ?? ""}format=rgba,premultiply=inplace=1,scale=${width}:${height}:flags=area,unpremultiply=inplace=1`;
   const { stdout } = await run(
     "ffmpeg",
-    ["-v", "error", "-noautorotate", ...safeInputArgs("image"), "-i", assertLocalMedia(file), "-frames:v", "1", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"],
+    ["-v", "error", "-noautorotate", ...(lowres ? ["-lowres", String(lowres)] : []), ...safeInputArgs("image"), "-i", assertLocalMedia(file), "-frames:v", "1", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"],
     { encoding: "buffer", maxBuffer: width * height * 4 + 1024 },
   );
   const data = new Uint8Array(stdout as Buffer);
@@ -464,8 +564,16 @@ export async function encodePng(img: Rgba, out: string, workDir: string): Promis
 }
 
 export type ReadyLogo =
-  | { ok: true; file: string; analysis: LogoAnalysis; style?: LogoStyle; quality?: LogoQuality }
-  | { ok: false; reason: "not-an-image" | "undecodable"; detail?: string };
+  | {
+      ok: true;
+      file: string;
+      analysis: LogoAnalysis;
+      style?: LogoStyle;
+      quality?: LogoQuality;
+      /** The file carried its own plate decision (a logo cleaned in the browser): drawn as decided there. */
+      marked?: boolean;
+    }
+  | { ok: false; reason: "not-an-image" | "undecodable" | "too-large"; detail?: string };
 
 export type ReadyLogoOptions = {
   /** The clinic chose its logo as it is (logo_quality.mode = "original"): measured, not changed. */
@@ -507,16 +615,21 @@ export async function readyLogo(
     analysis = await analyse(file);
   } catch (e) {
     await fs.rm(file, { force: true });
-    return { ok: false, reason: "undecodable", detail: (e as Error).message };
+    return { ok: false, reason: e instanceof LogoTooLargeError ? "too-large" : "undecodable", detail: (e as Error).message };
   }
   const normalise = opts.normalise === undefined ? normaliseLogoFile : opts.normalise;
   if (!normalise) return { ok: true, file, analysis };
   try {
-    const original = opts.mode === "original";
+    // The file's own marker first (logo-marker.ts): it wins over anything stored or guessed.
+    const marker = readLogoDecision(bytes);
+    const fixed = marker ? { treatment: marker.treatment, plate: marker.plate } : opts.fixed;
+    const mode = marker ? marker.mode : opts.mode;
+    const original = mode === "original";
     // Decided before (the browser cleaned it, or the clinic chose its original): measured only.
-    if (opts.fixed) {
-      const n = await normalise(file, workDir, { keepOriginal: true, fixed: opts.fixed, brandColor: opts.brandColor });
-      return { ok: true, file, analysis, style: n.result.style, quality: n.result.quality };
+    if (fixed) {
+      const n = await normalise(file, workDir, { keepOriginal: true, fixed, brandColor: opts.brandColor });
+      const quality: LogoQuality = { ...n.result.quality, mode: mode ?? "cleaned" };
+      return { ok: true, file, analysis, style: n.result.style, quality, ...(marker ? { marked: true } : {}) };
     }
     const n = await normalise(file, workDir, { keepOriginal: original, brandColor: opts.brandColor });
     // The clinic's own file, as it chose: drawn as before, only never larger than its pixels allow.

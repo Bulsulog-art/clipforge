@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { analyseLogo, analyseLogoPixels, brandFromLogo, dominantColours, hasWideGamutProfile, logoStyleOf, readyLogo, sniffLogo, type Rgba } from "./logo.js";
+import zlib from "node:zlib";
+import { analyseLogo, analyseLogoPixels, brandFromLogo, dominantColours, hasWideGamutProfile, iccDescription, logoStyleOf, readyLogo, sniffLogo, type Rgba } from "./logo.js";
 import { hueDistance } from "../remotion/theme.js";
 
 /** A synthetic logo: a background, and rectangles of colour drawn on it. */
@@ -328,13 +329,68 @@ describe("readyLogo", () => {
   });
 });
 
-describe("hasWideGamutProfile (review L3)", () => {
-  const enc = (t: string) => new TextEncoder().encode(t);
-  it("spots a Display P3 profile (an iPhone photo), which ffmpeg cannot convert", () => {
-    expect(hasWideGamutProfile(enc("\xff\xd8 ICC_PROFILE ... Display P3 ..."))).toBe(true);
+describe("hasWideGamutProfile: the embedded ICC profile's own description (review L3, N4c)", () => {
+  /** A minimal ICC profile whose only tag is its description, as ICC v2 'desc' text or v4 'mluc' UTF-16. */
+  function profile(desc: string, v4 = false): Uint8Array {
+    const body = v4
+      ? (() => {
+          const utf16 = Buffer.alloc(desc.length * 2);
+          for (let i = 0; i < desc.length; i++) utf16.writeUInt16BE(desc.charCodeAt(i), i * 2);
+          const head = Buffer.alloc(28);
+          head.write("mluc", 0, "latin1");
+          head.writeUInt32BE(1, 8);
+          head.writeUInt32BE(12, 12);
+          head.write("enUS", 16, "latin1");
+          head.writeUInt32BE(utf16.length, 20);
+          head.writeUInt32BE(28, 24);
+          return Buffer.concat([head, utf16]);
+        })()
+      : (() => {
+          const head = Buffer.alloc(12);
+          head.write("desc", 0, "latin1");
+          head.writeUInt32BE(desc.length + 1, 8);
+          return Buffer.concat([head, Buffer.from(desc + "\0", "latin1"), Buffer.alloc(79)]);
+        })();
+    const header = Buffer.alloc(144);
+    header.writeUInt32BE(1, 128);
+    header.write("desc", 132, "latin1");
+    header.writeUInt32BE(144, 136);
+    header.writeUInt32BE(body.length, 140);
+    return new Uint8Array(Buffer.concat([header, body]));
+  }
+  /** A real PNG from ffmpeg with an iCCP chunk (zlib-compressed profile) after IHDR. */
+  function pngWith(p: Uint8Array): Uint8Array {
+    const src = path.join(os.tmpdir(), `icc-${process.pid}.png`);
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=4x4", "-frames:v", "1", src]);
+    const png = fs.readFileSync(src);
+    fs.rmSync(src);
+    const data = Buffer.concat([Buffer.from("ICC Profile\0\0", "latin1"), zlib.deflateSync(p)]);
+    const chunk = Buffer.alloc(12 + data.length);
+    chunk.writeUInt32BE(data.length, 0);
+    chunk.write("iCCP", 4, "latin1");
+    data.copy(chunk, 8);
+    chunk.writeUInt32BE(zlib.crc32(chunk.subarray(4, 8 + data.length)), 8 + data.length);
+    return new Uint8Array(Buffer.concat([png.subarray(0, 33), chunk, png.subarray(33)]));
+  }
+  /** A JPEG with the profile in an APP2 ICC_PROFILE segment. */
+  function jpegWith(p: Uint8Array): Uint8Array {
+    const seg = Buffer.concat([Buffer.from("ICC_PROFILE\0", "latin1"), Buffer.from([1, 1]), Buffer.from(p)]);
+    const app2 = Buffer.concat([Buffer.from([0xff, 0xe2, (seg.length + 2) >> 8, (seg.length + 2) & 255]), seg]);
+    return new Uint8Array(Buffer.concat([Buffer.from([0xff, 0xd8]), app2, Buffer.from([0xff, 0xd9])]));
+  }
+
+  it.skipIf(!hasFfmpeg)("a Display P3 profile in a PNG (zlib iCCP) or a JPEG (APP2), as v2 text or v4 UTF-16", () => {
+    expect(iccDescription(profile("Display P3"))).toBe("Display P3");
+    expect(iccDescription(profile("Display P3", true))).toBe("Display P3");
+    expect(hasWideGamutProfile(pngWith(profile("Display P3")))).toBe(true);
+    expect(hasWideGamutProfile(pngWith(profile("Adobe RGB (1998)", true)))).toBe(true);
+    expect(hasWideGamutProfile(jpegWith(profile("Display P3", true)))).toBe(true);
   });
-  it("an sRGB profile, or none, is fine to rewrite", () => {
-    expect(hasWideGamutProfile(enc("ICC_PROFILE sRGB IEC61966-2.1"))).toBe(false);
-    expect(hasWideGamutProfile(enc("\x89PNG no profile"))).toBe(false);
+
+  it.skipIf(!hasFfmpeg)("an sRGB profile, no profile, or a broken one: fine to rewrite", () => {
+    expect(hasWideGamutProfile(pngWith(profile("sRGB IEC61966-2.1")))).toBe(false);
+    expect(hasWideGamutProfile(jpegWith(profile("sRGB built-in", true)))).toBe(false);
+    expect(hasWideGamutProfile(new TextEncoder().encode("ICC_PROFILE Display P3 written as plain text"))).toBe(false);
+    expect(hasWideGamutProfile(jpegWith(new Uint8Array(40)))).toBe(false);
   });
 });

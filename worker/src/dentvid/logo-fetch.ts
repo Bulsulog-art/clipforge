@@ -188,3 +188,25 @@ export function logoMissingAlert(a: { clinic: ClinicRef; key: string; error: str
     ],
   };
 }
+
+/**
+ * The clinic's logo is too large to decode safely (over 40 megapixels, and not a JPEG the decoder
+ * can read at a fraction of its size): the videos are made without it. Once a day per clinic
+ * (key logo_too_large:<clinic>), as the other logo alerts.
+ */
+export function logoTooLargeAlert(a: { clinic: ClinicRef; key: string; detail: string; job: LogoJob }): OwnerAlert {
+  return {
+    key: `logo_too_large:${a.clinic.id}`,
+    severity: "warning",
+    titleTr: "Klinik logosu çok büyük, videolar logosuz yapıldı",
+    titleEn: "A clinic's logo is too large to use",
+    clinic: a.clinic,
+    what: ["The clinic's logo file has more than 40 megapixels and is not a JPEG that can be read at a smaller size, so it was not decoded (a file like this can exhaust the worker's memory)."],
+    facts: [
+      ["Logo file", a.key],
+      ["Decoder said", a.detail],
+    ],
+    done: [`The ${a.job} was made without the logo: the clinic's name is shown in the corner instead.`, "No email went to the clinic."],
+    todo: ["Ask the clinic to upload its logo again from Settings: the web app scales any logo down to 1024 px before it is stored, so a new upload fixes it."],
+  };
+}

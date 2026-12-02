@@ -792,6 +792,7 @@ export function BrandFields({ draft, locale, showLogoPreview = false }: { draft:
           label={t.logoPreview}
           name={p.name || "—"}
           handle={p.handle || undefined}
+          decision={draft.preview.logoFixed}
         />
       )}
     </div>

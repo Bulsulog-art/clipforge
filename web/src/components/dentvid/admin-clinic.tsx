@@ -1,4 +1,5 @@
 import { ExternalLink } from "lucide-react";
+import { logoChipBackground } from "@/lib/dentvid/logo-chip";
 import { isProblemVideo, qs } from "@/lib/dentvid/admin-filters";
 import { checkViews, findingsList, scriptText } from "@/lib/dentvid/admin-video";
 import { sourceOf } from "@/lib/dentvid/admin-metrics";
@@ -153,7 +154,7 @@ export function AdminClinicDetail({ d, links, viewer, flash, back }: { d: Clinic
       right={
         d.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
-          <img src={d.logoUrl} alt={`${(p.name as string) ?? "Clinic"} logo`} className="h-16 w-16 rounded-2xl bg-white object-contain p-1.5 ring-1 ring-dv-line" />
+          <img src={d.logoUrl} alt={`${(p.name as string) ?? "Clinic"} logo`} className="h-16 w-16 rounded-2xl object-contain p-1.5 ring-1 ring-dv-line" style={{ background: logoChipBackground(d.logoDecision) }} />
         ) : undefined
       }
     >

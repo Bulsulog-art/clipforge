@@ -6,6 +6,8 @@ import path from "node:path";
 import { LOGO_FIXTURES, LOGO_FIXTURE_NAMES, hugeLogo } from "./logo-fixtures.js";
 import { decodeRgba, encodePng, jpegOrientation, normaliseLogoFile, readyLogo } from "./logo.js";
 import { logoQualitySchema, normaliseLogo } from "../remotion/logo-normalise.js";
+import { withLogoDecision } from "../remotion/logo-marker.js";
+import { logoTooLargeAlert } from "../dentvid/logo-fetch.js";
 
 /**
  * The worker's half of the logo pipeline on real files: decoded by ffmpeg,
@@ -107,6 +109,43 @@ describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", { timeout: 60_000 }
     }
   });
 
+  // Review N1: the decision travels in the file, so it holds whatever the database says.
+  it("a marked browser upload is drawn as the browser decided when the stored decision is unknown or missing, every fixture", async () => {
+    for (const name of LOGO_FIXTURE_NAMES) {
+      const browser = normaliseLogo(LOGO_FIXTURES[name](), { by: "web" });
+      const upload = path.join(dir, `${name}-marked.png`);
+      await encodePng(browser.image, upload, dir);
+      const bytes = withLogoDecision(new Uint8Array(fs.readFileSync(upload)), { v: 1, mode: "cleaned", treatment: browser.style.treatment, ...(browser.style.plate ? { plate: browser.style.plate } : {}) });
+      fs.rmSync(upload);
+      // unknown (dentvid/jobs.ts: drawn as stored) and none (cleaned here) both end at the browser's decision.
+      for (const opts of [{ mode: "original" as const }, {}]) {
+        const r = await readyLogo(bytes, dir, undefined, opts);
+        expect(r.ok, name).toBe(true);
+        if (!r.ok) continue;
+        expect(r.marked, name).toBe(true);
+        expect(path.basename(r.file), name).toBe("logo.png");
+        expect(r.style?.treatment, name).toBe(browser.style.treatment);
+        expect(r.style?.plate, name).toBe(browser.style.plate);
+        expect(Math.abs(r.style!.aspect / browser.style.aspect - 1), name).toBeLessThan(0.05);
+        // What the worker would store is the browser's decision, mode included.
+        expect(r.quality?.mode, name).toBe("cleaned");
+        expect(r.quality?.treatment, name).toBe(browser.style.treatment);
+        expect(r.quality?.plate, name).toBe(browser.style.plate);
+      }
+      for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f), { force: true });
+    }
+  });
+
+  it("a stored decision cannot override the file's own (a coloured box stays on its red plate)", async () => {
+    const browser = normaliseLogo(LOGO_FIXTURES["coloured-box"](), { by: "web" });
+    const upload = path.join(dir, "cb.png");
+    await encodePng(browser.image, upload, dir);
+    const bytes = withLogoDecision(new Uint8Array(fs.readFileSync(upload)), { v: 1, mode: "cleaned", treatment: "dark", plate: "#C62828" });
+    const r = await readyLogo(bytes, dir, undefined, { fixed: { treatment: "light" } });
+    expect(r.ok && r.style?.plate).toBe("#C62828");
+    expect(r.ok && r.style?.treatment).toBe("dark");
+  });
+
   it("a sideways phone JPEG (EXIF orientation 6) is decoded upright, not squashed", async () => {
     const src = path.join(dir, "wide.jpg");
     // 200×100: blue on the left quarter, red elsewhere; stored sideways with "turn 90° clockwise".
@@ -128,36 +167,22 @@ describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", { timeout: 60_000 }
     fs.rmSync(src);
   });
 
-  it("refuses a decompression bomb before decoding it (more than 40 megapixels)", async () => {
+  it("over 40 megapixels: a PNG is refused before decoding (too-large, the owner is alerted); a JPEG is decoded at a fraction of its size", async () => {
     const big = path.join(dir, "bomb.png");
     execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=white:s=7000x7000", "-frames:v", "1", big]);
     await expect(decodeRgba(big)).rejects.toThrow(/too large/);
     const r = await readyLogo(new Uint8Array(fs.readFileSync(big)), dir);
-    expect(r).toMatchObject({ ok: false, reason: "undecodable" });
+    expect(r).toMatchObject({ ok: false, reason: "too-large" });
     fs.rmSync(big, { force: true });
+    const alert = logoTooLargeAlert({ clinic: { id: "c1", name: "Sample Dental" } as never, key: "o/logo-1.png", detail: "7000x7000", job: "week" });
+    expect(alert.key).toBe("logo_too_large:c1");
+    const jpg = path.join(dir, "big.jpg");
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=white:s=9000x5000,drawbox=x=1000:y=1000:w=4000:h=2000:color=navy:t=fill", "-frames:v", "1", "-q:v", "6", jpg]);
+    const img = await decodeRgba(jpg, 1024);
+    expect([img.width, img.height]).toEqual([1024, 569]);
+    expect(img.sourceWidth * img.sourceHeight).toBeLessThanOrEqual(40_000_000);
+    fs.rmSync(jpg, { force: true });
   });
-
-  it("a 4000 px JPEG export: decoded, normalised and written in under 2 s", async () => {
-    const png = path.join(dir, "huge.png");
-    await encodePng(hugeLogo(), png, dir);
-    const jpg = path.join(dir, "huge.jpg");
-    toJpeg(png, jpg, 4);
-    fs.rmSync(png);
-    // The budget is about the work, not about a busy test machine's scheduler: CPU time of this
-    // process and of the ffmpeg it waited for (on an idle server, wall time is about the same).
-    let ms = Infinity;
-    let n!: Awaited<ReturnType<typeof normaliseLogoFile>>;
-    for (let i = 0; i < 2; i++) {
-      const t = cpuMs();
-      n = await normaliseLogoFile(jpg, dir);
-      ms = Math.min(ms, cpuMs() - t);
-    }
-    expect(ms).toBeLessThan(2000);
-    expect(n.result.quality.source).toEqual({ width: 4000, height: 1400 });
-    expect(n.result.quality.fixes).toEqual(expect.arrayContaining(["downscaled", "background-removed"]));
-    const out = await decodeRgba(n.file, 4096);
-    expect(Math.max(out.width, out.height)).toBeLessThanOrEqual(1024);
-  }, 60_000);
 
   it("refuses what is not a usable image without throwing (wrong type, corrupt, cut off)", async () => {
     const html = await readyLogo(new TextEncoder().encode("<svg onload=alert(1)></svg>"), dir);

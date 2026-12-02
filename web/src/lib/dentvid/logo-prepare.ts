@@ -381,9 +381,18 @@ export async function prepareLogo(file: Blob & { name?: string }, opts: { brandC
     const animated = isAnimated(head, type);
     // The pipeline (its own chunk, fetched on the first logo) takes a few hundred ms on a phone:
     // let the spinner paint first.
-    const { normaliseLogo } = await import("@/remotion/logo-normalise");
+    const [{ normaliseLogo }, { withLogoDecision }] = await Promise.all([import("@/remotion/logo-normalise"), import("@/remotion/logo-marker")]);
     await new Promise((r) => setTimeout(r, 0));
     const rgba = { width: img.width, height: img.height, data: img.data };
+    /**
+     * The decision written into the PNG (remotion/logo-marker.ts): the file is self-describing, so the
+     * worker draws it exactly so even when the database's copy of the decision is missing.
+     */
+    const mark = async (f: File, mode: "cleaned" | "original", st: LogoStyle): Promise<File> => {
+      if (f.type !== "image/png") return f;
+      const bytes = withLogoDecision(new Uint8Array(await f.arrayBuffer()), { v: 1, mode, treatment: st.treatment, ...(st.plate ? { plate: st.plate } : {}) });
+      return new File([new Uint8Array(bytes)], f.name, { type: "image/png" });
+    };
     // The brand colour decides which dark chip the videos draw, so the contrast is measured against it (as the worker does).
     const base0 = { sourceWidth: srcW, sourceHeight: srcH, by: "web" as const, brandColor: opts.brandColor };
     const n = normaliseLogo(rgba, base0);
@@ -404,15 +413,19 @@ export async function prepareLogo(file: Blob & { name?: string }, opts: { brandC
       ? { file: new File([file], `${base}.${FILE_TYPES[type]![1]}`, { type: FILE_TYPES[type]![0] }), width: srcW, height: srcH }
       : await encode(cleaned ? new ImageData(new Uint8ClampedArray(n.image.data), n.image.width, n.image.height) : img, `${base}.png`);
     if (!main) return { ok: false, problem: "unreadable", type };
+    const mainFile = await mark(main.file, "cleaned", n.style);
     const originalPixels = new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
-    const originalAsIs = FILE_TYPES[type] && !animated && file.size <= UPLOAD_MAX_BYTES && Math.max(srcW, srcH) <= MAX_SIDE;
     return {
       ok: true,
-      file: main.file,
+      file: mainFile,
       ...(cleaned
         ? {
-            original: async () =>
-              originalAsIs ? new File([file], `${base}-original.${FILE_TYPES[type]![1]}`, { type: FILE_TYPES[type]![0] }) : ((await encode(originalPixels, `${base}-original.png`))?.file ?? null),
+            // The clinic's file as decoded here (turned, flattened, at most 1024 px), as a PNG that says
+            // it is the original and how it is drawn: kept beside the logo, or drawn if the clinic chooses it.
+            original: async () => {
+              const enc = (await encode(originalPixels, `${base}-original.png`))?.file;
+              return enc ? mark(enc, "original", measureOriginal().style) : null;
+            },
           }
         : {}),
       width: main.width,

@@ -53,7 +53,9 @@ export function logoOverlayFilters(o: LogoOverlay): string[] {
   const h = even(box.height);
   const c = o.style.crop;
   const trim = c ? `crop=iw*${c.w}:ih*${c.h}:iw*${c.x}:ih*${c.y},` : "";
-  const fitted = `[${o.input}:v]format=rgba,${trim}scale=${w}:${h}:flags=lanczos`;
+  // Fitted, never stretched: a banner wider than the 40:1 the style allows keeps its own shape,
+  // centred on transparency in the box.
+  const fitted = `[${o.input}:v]format=rgba,${trim}scale=${w}:${h}:flags=lanczos:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black@0`;
 
   if (o.style.treatment === "none") {
     // The logo is its own chip: just round its corners.
