@@ -252,8 +252,8 @@ describe("plan.backgrounds", () => {
     expect("backgrounds" in parsed).toBe(false);
   });
   it("accepts library paths only", () => {
-    expect(scenePlanSchema.safeParse({ ...base, backgrounds: ["/dentvideo/backgrounds/implants-03.jpg"] }).success).toBe(true);
-    for (const bad of ["https://example.com/x.jpg", "/dentvideo/backgrounds/../secret.jpg", "implants-03.jpg"]) {
+    expect(scenePlanSchema.safeParse({ ...base, backgrounds: ["/dentvideo/backgrounds/implants-05.jpg"] }).success).toBe(true);
+    for (const bad of ["https://example.com/x.jpg", "/dentvideo/backgrounds/../secret.jpg", "implants-05.jpg"]) {
       expect(scenePlanSchema.safeParse({ ...base, backgrounds: [bad] }).success).toBe(false);
     }
     expect(scenePlanSchema.safeParse({ ...base, backgrounds: [] }).success).toBe(false);

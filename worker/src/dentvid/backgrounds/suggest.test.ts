@@ -1,8 +1,12 @@
 import { describe, it, expect } from "vitest";
 import fixtures from "./fixtures.json" with { type: "json" };
 import { BACKGROUND_LIBRARY } from "./library.js";
+import { RETIRED_BACKGROUND_IDS, isRetiredBackground } from "../../remotion/scene-plan.js";
 import {
+  ANY_TOPIC_PHOTOS,
+  DENTAL_FALLBACK,
   DENTAL_PHOTOS,
+  RETIRED_BACKGROUNDS,
   SUGGEST_MAX,
   SUGGEST_MIN,
   backgroundId,
@@ -157,7 +161,9 @@ const TOPICS: Record<string, Record<string, string>> = {
 describe("matchingBackgrounds: every category, every language", () => {
   for (const [cat, langs] of Object.entries(TOPICS)) {
     it(`${cat}: matched in en/tr/de/es/fr/it/pt and leads the suggestions`, () => {
-      expect(BACKGROUND_LIBRARY.filter((i) => i.category === cat).length).toBeGreaterThanOrEqual(6);
+      // Since the audit (KM-85) a category can be small (clinic: the treatment room and the chair);
+      // what matters is that it is reachable and leads.
+      expect(BACKGROUND_LIBRARY.filter((i) => i.category === cat).length).toBeGreaterThanOrEqual(2);
       for (const [language, topic] of Object.entries(langs)) {
         const matched = [...matchingBackgrounds({ topic, language })].map(category);
         expect(matched, `${language}: ${topic}`).toContain(cat);
@@ -230,14 +236,16 @@ describe("new languages find every photo category", () => {
  * the clinic and the week. Without options nothing changes (above).
  */
 describe("defaultBackgrounds / startingBackgrounds with a week's options", () => {
-  const TOPIC_ONLY = ["aligners-02", "aligners-03", "implants-04", "kids-02", "whitening-01"];
+  const TOPIC_ONLY = ["aligners-02", "aligners-03"];
   const implant = { topic: "İmplant tedavisinin aşamaları", service: "İmplant", language: "tr" };
+  const aligner = { topic: "Caring for clear aligners", service: "Clear aligners", language: "en" };
   const brushing = { topic: "How to brush and floss properly", language: "en" };
 
   it("prefers photos the clinic has not used lately, on-topic first", () => {
-    expect(startingBackgrounds(brushing, 60)).toEqual(["hygiene-01", "hygiene-04", "hygiene-05", "hygiene-08"]);
-    const avoid = new Set(["hygiene-01", "hygiene-04"]);
-    expect(startingBackgrounds(brushing, 60, undefined, { avoid, seed: "x" })).toEqual(["hygiene-05", "hygiene-08", "hygiene-13", "hygiene-17"]);
+    expect(startingBackgrounds(brushing, 60)).toEqual(["hygiene-01", "hygiene-13", "clinic-01", "clinic-13"]);
+    // Both toothbrush photos used lately: the oldest still opens, the rest are fresh.
+    const avoid = new Set(["hygiene-01", "hygiene-13"]);
+    expect(startingBackgrounds(brushing, 60, undefined, { avoid, seed: "x" })).toEqual(["hygiene-01", "clinic-01", "clinic-13", "kids-01"]);
   });
 
   it("is soft: avoided photos come back last, the least recently used first, and the count never drops", () => {
@@ -248,20 +256,32 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options", () =>
       for (const id of ids) expect(DENTAL_PHOTOS.has(id)).toBe(true);
     }
     // Everything avoided: the oldest of the topic's own photos opens, then the oldest of the rest.
-    const order = ["hygiene-17", "clinic-13", "hygiene-13", "cleaning-02", ...DENTAL_PHOTOS];
-    expect(startingBackgrounds(brushing, 30, undefined, { avoid: new Set(order), seed: "x" })).toEqual(["hygiene-17", "clinic-13", "hygiene-13"]);
+    const order = ["hygiene-13", "clinic-13", "hygiene-01", "clinic-01", ...DENTAL_PHOTOS];
+    expect(startingBackgrounds(brushing, 30, undefined, { avoid: new Set(order), seed: "x" })).toEqual(["hygiene-13", "clinic-13", "hygiene-01"]);
   });
 
-  it("an implant video keeps an implant photo even when both were used lately", () => {
-    const avoid = new Set(["implants-03", "clinic-01", "implants-04"]);
-    expect(startingBackgrounds(implant, 30, undefined, { avoid, seed: "Sample Dental|2026-11-23" })).toEqual(["implants-03", "hygiene-05", "kids-18"]);
-    expect(startingBackgrounds(implant, 30, undefined, { avoid: new Set(["implants-03"]), seed: "s" })[0]).toBe("implants-04");
+  it("an aligner video keeps an aligner case even when both were used lately", () => {
+    const avoid = new Set(["aligners-02", "clinic-01", "aligners-03"]);
+    expect(startingBackgrounds(aligner, 30, undefined, { avoid, seed: "Sample Dental|2026-11-23" })).toEqual(["aligners-02", "kids-01", "hygiene-13"]);
+    expect(startingBackgrounds(aligner, 30, undefined, { avoid: new Set(["aligners-02"]), seed: "s" })[0]).toBe("aligners-03");
+  });
+
+  it("an implant video has no photo of its own since the audit (KM-85) and opens on the treatment room, never an implant still", () => {
+    expect(startingBackgrounds(implant, 30)).toEqual(["clinic-01", "hygiene-13", "clinic-13"]);
+    for (const seed of ["s", "Sample Dental|2026-11-23", "Sample Dental|2026-11-30"]) {
+      const ids = startingBackgrounds(implant, 60, undefined, { avoid: new Set(["clinic-01"]), seed });
+      expect(ids).toHaveLength(4);
+      for (const id of ids) expect(DENTAL_PHOTOS.has(id), id).toBe(true);
+      expect(ids.some((id) => id.startsWith("implants-")), seed).toBe(false);
+    }
   });
 
   it("rotates the general photos by the seed: stable for one seed, different across weeks, never another topic's treatment photo", () => {
     const pick = (seed: string) => startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed });
-    expect(pick("Sample Dental|2026-11-23")).toEqual(["hygiene-05", "clinic-01", "kids-18"]);
-    expect(pick("Sample Dental|2026-11-30")).toEqual(["clinic-07", "hygiene-05", "clinic-01"]);
+    expect(pick("Sample Dental|2026-11-23")).toEqual(["kids-01", "clinic-01", "hygiene-13"]);
+    // This seed opened an any-topic video on clinic-07 (an office chair under a camera lens) until the audit.
+    expect(pick("Sample Dental|2026-11-30")).toEqual(["kids-01", "clinic-01", "hygiene-13"]);
+    expect(pick("Sample Dental|2026-12-07")).toEqual(["clinic-01", "hygiene-13", "clinic-13"]);
     expect(pick("Sample Dental|2026-11-23")).toEqual(pick("Sample Dental|2026-11-23"));
     const seen = new Set<string>();
     for (let i = 0; i < 200; i++) pick(`seed ${i}`).forEach((id) => seen.add(id));
@@ -270,15 +290,81 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options", () =>
   });
 
   it("an empty options object and an unknown avoided id change nothing that matters", () => {
-    const ids = startingBackgrounds(implant, 30, undefined, { avoid: new Set(["nope-99", "<script>"]) });
-    expect(ids).toHaveLength(3);
-    expect(ids[0]).toMatch(/^implants-/);
-    expect(startingBackgrounds(implant, 30, undefined, {})).toEqual(ids);
+    const ids = startingBackgrounds(aligner, 30, undefined, { avoid: new Set(["nope-99", "<script>"]) });
+    expect(ids).toEqual(["aligners-02", "aligners-03", "clinic-01"]);
+    expect(startingBackgrounds(aligner, 30, undefined, {})).toEqual(ids);
   });
 
   it("a custom library without the dental photos still gives what it can, never an unknown id", () => {
     const lib = [{ id: "clinic-13", category: "clinic", tags: [], luminance: 0.5 }];
     expect(defaultBackgrounds([], 30, lib, { avoid: new Set(["clinic-13"]), seed: "s" })).toEqual(["clinic-13"]);
-    expect(defaultBackgrounds(["implants-03"], 30, lib, { seed: "s" })).toEqual(["clinic-13"]);
+    expect(defaultBackgrounds(["whitening-01"], 30, lib, { seed: "s" })).toEqual(["clinic-13"]);
+  });
+});
+
+/**
+ * The audit of 2026-12-02 (KM-85): photos that are AI-wrong or not dental
+ * left the library. None may come back through any door.
+ */
+describe("retired photos (KM-85) can never be chosen", () => {
+  const retired = [...RETIRED_BACKGROUNDS];
+  // A caller that still holds the old library (a stale copy, a test, a script) must not get them either.
+  const stale = [...BACKGROUND_LIBRARY, ...retired.map((id) => ({ id, category: id.split("-")[0], tags: ["clinic", "dentist", "implant", "cleaning", "whitening", "calm"], luminance: 0.6 }))];
+
+  it("the deny-list is the renderer's list, and none of it is in the library or the dental list", () => {
+    expect(retired.length).toBe(27);
+    expect([...RETIRED_BACKGROUND_IDS].sort()).toEqual(retired.sort());
+    for (const id of retired) {
+      expect(category(id), id).toBeUndefined();
+      expect(DENTAL_PHOTOS.has(id), id).toBe(false);
+      expect(backgroundId(backgroundSrc(id)), id).toBeUndefined();
+      expect(isRetiredBackground(backgroundSrc(id)), id).toBe(true);
+      expect(isRetiredBackground(`r1/${id}.jpg`), id).toBe(true);
+    }
+    for (const img of BACKGROUND_LIBRARY) expect(isRetiredBackground(backgroundSrc(img.id)), img.id).toBe(false);
+  });
+
+  it("clinic-07, the reported office chair, is out of the fallback, the any-topic rotation and every default", () => {
+    expect(DENTAL_FALLBACK).not.toContain("clinic-07");
+    expect(ANY_TOPIC_PHOTOS).not.toContain("clinic-07");
+    expect(defaultBackgrounds([], 30)).toEqual(["clinic-01", "hygiene-13", "clinic-13"]);
+    expect(startingBackgrounds({ topic: "xyzzy" }, 30)).toEqual(["clinic-01", "hygiene-13", "clinic-13"]);
+  });
+
+  it("is never suggested, matched or started, for any topic, language, seed or library a caller passes", () => {
+    const inputs = [...fixtures.map((f) => f.input), ...Object.values(TOPICS).flatMap((langs) => Object.entries(langs).map(([language, topic]) => ({ topic, language }))), {}, { topic: "xyzzy" }];
+    for (const input of inputs) {
+      for (const lib of [BACKGROUND_LIBRARY, stale]) {
+        for (const id of suggestBackgrounds(input, 20, lib)) expect(RETIRED_BACKGROUNDS.has(id), id).toBe(false);
+        for (const id of matchingBackgrounds(input, lib)) expect(RETIRED_BACKGROUNDS.has(id), id).toBe(false);
+        for (let i = 0; i < 25; i++) {
+          const ids = startingBackgrounds(input, 60, lib, { avoid: new Set(retired), seed: `seed ${i}` });
+          for (const id of ids) expect(RETIRED_BACKGROUNDS.has(id), id).toBe(false);
+        }
+      }
+      // A ranked list that still names them (an old stored suggestion) does not bring them back.
+      expect(defaultBackgrounds([...retired, "clinic-13"], 60, stale).some((id) => RETIRED_BACKGROUNDS.has(id))).toBe(false);
+    }
+  });
+});
+
+describe("the dental list and the fallback hold approved photos only", () => {
+  it("every fallback and any-topic photo is in DENTAL_PHOTOS, and the fallback opens on the treatment room", () => {
+    expect(DENTAL_FALLBACK[0]).toBe("clinic-01");
+    for (const id of [...DENTAL_FALLBACK, ...ANY_TOPIC_PHOTOS]) expect(DENTAL_PHOTOS.has(id), id).toBe(true);
+    for (const id of DENTAL_PHOTOS) expect(category(id), id).toBeDefined();
+    // The treatment's own objects stay behind their own topic.
+    for (const id of ["aligners-02", "aligners-03"]) expect(ANY_TOPIC_PHOTOS).not.toContain(id);
+    // The cut-crystal whitening tray is no longer a default (ambiguous since the ad gate review).
+    expect(DENTAL_PHOTOS.has("whitening-01")).toBe(false);
+  });
+
+  it("a brushing video opens on a toothbrush, not on the children's toothbrushes a weak match pulled into the ranking", () => {
+    // "kinder to your gums" hits the German stem "kinder" (children); the first dental photo of the ranking is a toothbrush.
+    const input = { topic: "Brushing too hard . Can I brush too hard?", plan: { voiceover: { text: "Gentle circles with soft bristles are kinder to your gums." } }, service: "Check-ups", language: "en" };
+    for (const seed of ["s", "Sample Dental|2026-11-23", "Sample Dental|2026-11-30"]) {
+      const ids = startingBackgrounds(input, 30, undefined, { avoid: new Set(["hygiene-01", "hygiene-13"]), seed });
+      expect(ids[0], seed).toMatch(/^hygiene-/);
+    }
   });
 });

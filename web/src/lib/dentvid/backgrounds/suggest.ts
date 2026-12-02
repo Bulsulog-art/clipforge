@@ -179,10 +179,11 @@ function topicScores(input: SuggestInput): Scores {
  */
 export function matchingBackgrounds(input: SuggestInput, library: LibraryImage[] = BACKGROUND_LIBRARY): Set<string> {
   const { catScore } = topicScores(input);
-  return new Set(library.filter((img) => (catScore[img.category] ?? 0) > 0).map((img) => img.id));
+  return new Set(usable(library).filter((img) => (catScore[img.category] ?? 0) > 0).map((img) => img.id));
 }
 
-export function suggestBackgrounds(input: SuggestInput, count = 16, library: LibraryImage[] = BACKGROUND_LIBRARY): string[] {
+export function suggestBackgrounds(input: SuggestInput, count = 16, all: LibraryImage[] = BACKGROUND_LIBRARY): string[] {
+  const library = usable(all);
   const want = Math.min(library.length, Math.max(SUGGEST_MIN, Math.min(SUGGEST_MAX, Math.round(count))));
   if (!want) return [];
 
@@ -221,40 +222,71 @@ export function suggestBackgrounds(input: SuggestInput, count = 16, library: Lib
 
 
 /**
- * Photos in which a viewer recognises dentistry at a glance: a toothbrush,
- * toothpaste, an aligner case, a dental mirror and probe, an instrument tray,
- * an implant screw, a whitening tray, a treatment chair. Picked by eye from
- * the library (Nov 2026). The rest of the library is mood (stones, plants,
- * light on a wall) or food, and a dentist reviewing the samples read those as
- * filler: "an apple, a bread loaf and a stone arch in the implant video; a
- * sink and towels in the tartar video; an ice-cream bowl for whitening".
- * Mood photos stay in the suggestions for a clinic to pick by hand; a new
- * video only starts with these.
+ * Photos withdrawn from the library after a full-size audit (2026-12-02,
+ * scripts/dentvideo-backgrounds/audit-2026-12-02.json, docs/KNOWN_MISTAKES.md
+ * KM-85): AI-wrong equipment or objects (clinic-07 is an office chair under a
+ * camera lens, cleaning-02's "mouth mirror" a vanity hand mirror, hygiene-04's
+ * "interdental brushes" are not, implants-04 is a hardware screw), fused or
+ * impossible objects (bristles fused to a cap, a shadow of brushes that are
+ * not there, a ribbon growing out of toothpaste), pseudo-text, generic
+ * furniture tagged as a clinic, spa pebbles, and home remedies dentists
+ * advise against. Their
+ * files are deleted and nothing may offer them again: not the suggestions,
+ * not a default, not a clinic's pick (cleanPhotoIds), not a changed video
+ * (keptPhotos). The renderer refuses them too, so a plan stored before the
+ * audit never draws one (remotion/scene-plan.ts isRetiredBackground, which a
+ * test keeps equal to this list).
  */
-export const DENTAL_PHOTOS: ReadonlySet<string> = new Set([
-  "aligners-02", "aligners-03", "cleaning-02", "clinic-01", "clinic-07", "clinic-13",
-  "hygiene-01", "hygiene-04", "hygiene-05", "hygiene-08", "hygiene-13", "hygiene-17",
-  "implants-03", "implants-04", "kids-01", "kids-02", "kids-18", "whitening-01",
+export const RETIRED_BACKGROUNDS: ReadonlySet<string> = new Set([
+  "calm-03", "cleaning-02", "cleaning-09", "cleaning-12", "clinic-04", "clinic-06", "clinic-07", "clinic-14",
+  "clinic-17", "hygiene-04", "hygiene-05", "hygiene-08", "implants-02", "implants-03", "implants-04", "implants-06",
+  "implants-14", "implants-16", "implants-18", "kids-02", "kids-18", "rootcanal-12", "rootcanal-16", "whitening-02",
+  "whitening-04", "whitening-05", "whitening-14",
 ]);
 
-/** When nothing dental matches the topic: a treatment chair, a mirror and probe, a toothbrush — in that order. */
-const DENTAL_FALLBACK = ["clinic-13", "cleaning-02", "hygiene-13", "clinic-07", "hygiene-05", "clinic-01"];
+/** The library without retired photos, whatever library a caller passes. */
+function usable(library: LibraryImage[]): LibraryImage[] {
+  return library.filter((img) => !RETIRED_BACKGROUNDS.has(img.id));
+}
 
 /**
- * Dental photos that sit well behind a video on any subject: treatment
- * chairs, a mirror and probe, an instrument tray, toothbrushes, toothpaste.
- * The other five dental photos show one treatment's own object (the implant
- * screw, the aligner cases, the whitening tray, the child's toy) and only go
- * behind their own topic: an implant screw behind a children's video reads as
- * a mistake, for the same reason the mood photos did. The order mixes the
- * looks (a chair, a mirror, brushes…) so any run of three from a rotated
- * start is not three toothbrushes, and it starts with DENTAL_FALLBACK so an
- * unrotated list tops up exactly as before.
+ * Photos in which a viewer recognises dentistry at a glance and nothing is
+ * wrong at the size a video shows them: the treatment room, a treatment
+ * chair, toothbrushes, an aligner case. This is
+ * the "approved" list of the audit (audit-2026-12-02.json; a test keeps the
+ * two equal): the only photos a new video starts with, and the only ones an
+ * ad creative may use (KM-86). The rest of the library is mood (stones,
+ * plants, light on a wall) or food, and a dentist reviewing the samples read
+ * those as filler: "an apple, a bread loaf and a stone arch in the implant
+ * video; a sink and towels in the tartar video; an ice-cream bowl for
+ * whitening". Mood photos stay in the suggestions for a clinic to pick by
+ * hand; a new video only starts with these.
  */
-const ANY_TOPIC_PHOTOS = [
-  ...DENTAL_FALLBACK,
-  "kids-18", "implants-03", "hygiene-01", "hygiene-08", "kids-01", "hygiene-04", "hygiene-17",
-];
+export const DENTAL_PHOTOS: ReadonlySet<string> = new Set([
+  "aligners-02", "aligners-03", "clinic-01", "clinic-13", "hygiene-01", "hygiene-13", "kids-01",
+]);
+
+/**
+ * When nothing dental matches the topic: the treatment room, toothbrushes, a
+ * treatment chair, a toothbrush — in that order. clinic-01 leads: the one
+ * photo that shows a whole, correct dental unit (chair, light, delivery
+ * unit). Until Dec 2026 an any-topic video could open on clinic-07, an office
+ * chair under a camera lens (KM-85).
+ */
+export const DENTAL_FALLBACK: readonly string[] = ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"];
+
+/**
+ * Dental photos that sit well behind a video on any subject: the treatment
+ * room and chair, toothbrushes. The two aligner cases are one treatment's own
+ * object and only go behind their own topic: an aligner case behind a
+ * children's video reads as a mistake, for the same reason the mood photos
+ * did. The order mixes the looks (a room, brushes, a chair…) so a run of
+ * three from a rotated start is not three toothbrushes, and it starts with
+ * DENTAL_FALLBACK so an unrotated list tops up exactly as the fallback does.
+ * Five photos are few: a week reuses them (week-variety.test.ts); more
+ * variety needs more approved photos, not a looser approval.
+ */
+export const ANY_TOPIC_PHOTOS: readonly string[] = [...DENTAL_FALLBACK, "kids-01"];
 
 /** Categories whose dental photos suit every topic: a topic owns them only when no treatment photo leads. */
 const GENERAL_LOOKS = new Set(["clinic", "cleaning", "hygiene"]);
@@ -298,9 +330,10 @@ function seedHash(seed: string): number {
  * in order: the on-topic dental photos not avoided; then the any-topic
  * dental photos not avoided, rotated by the seed; then the avoided ones, the
  * least recently used first. Whatever that gives, a topic with photos of its
- * own (an implant video: implants-03 and implants-04; aligners: the two
- * aligner cases; brushing: the toothbrushes) opens on one of them, the least
- * recently used when all are avoided. Without `opts` the result is exactly
+ * own (aligners: the two aligner cases; brushing: the toothbrushes; children:
+ * the children's toothbrushes) opens on one of them, the least recently used
+ * when all are avoided. Implant and whitening videos have none since the
+ * audit (KM-85) and open on a general dental photo. Without `opts` the result is exactly
  * what it was before weeks were varied: one fixed list per topic, so a
  * clinic's weeks kept showing the same few photos.
  */
@@ -311,7 +344,7 @@ export function defaultBackgrounds(
   opts?: BackgroundOptions,
 ): string[] {
   const n = totalSeconds >= 45 ? 4 : 3;
-  const known = new Set(library.map((i) => i.id));
+  const known = new Set(usable(library).map((i) => i.id));
   const onTopic = suggested.filter((s) => DENTAL_PHOTOS.has(s));
   const take = (candidates: string[], out: string[] = []) => {
     for (const id of candidates) {
@@ -332,15 +365,23 @@ export function defaultBackgrounds(
   const out = take([...onTopic.filter(free), ...anyTopic.filter(free), ...avoided, ...DENTAL_FALLBACK]);
 
   // The topic's own photos: the dental photos whose category leads the
-  // ranking, a treatment's (implant, aligner, whitening, children) before the
-  // general looks. "Coffee stains aligners" ranks food and aligner photos
-  // first, so its own photos are the aligner cases, not a toothbrush or the
-  // whitening tray further down; a brushing video's are the toothbrushes.
+  // ranking, a treatment's (aligner, children) before the general looks when
+  // a treatment photo is the first dental photo of the ranking. "Coffee
+  // stains aligners" ranks food and aligner photos first, so its own photos
+  // are the aligner cases, not a toothbrush further down; a brushing video's
+  // are the toothbrushes, even when a weak match pulls a treatment into the
+  // top four: an English "kinder to your gums" hits the German stem "kinder"
+  // (children), and with three toothbrush photos left after the audit
+  // (KM-85) the children's toothbrushes reached the top four and opened an
+  // adult's brushing video.
   const categoryOf = new Map(library.map((i) => [i.id, i.category]));
+  const isGeneral = (id: string) => GENERAL_LOOKS.has(categoryOf.get(id) ?? "");
   const leading = new Set(suggested.slice(0, 4).map((id) => categoryOf.get(id) ?? ""));
   const inLeading = onTopic.filter((id) => known.has(id) && leading.has(categoryOf.get(id) ?? ""));
-  const treatment = inLeading.filter((id) => !GENERAL_LOOKS.has(categoryOf.get(id) ?? ""));
-  const own = treatment.length ? treatment : inLeading;
+  const firstDental = onTopic.find((id) => known.has(id));
+  const treatment = firstDental && !isGeneral(firstDental) ? inLeading.filter((id) => !isGeneral(id)) : [];
+  const general = inLeading.filter(isGeneral);
+  const own = treatment.length ? treatment : general.length ? general : inLeading;
   if (!own.length) return out;
   // It leads, so the hook already shows what the video is about.
   const anchor = out.find((id) => own.includes(id)) ?? own.find(free) ?? avoided.find((id) => own.includes(id)) ?? own[0];
