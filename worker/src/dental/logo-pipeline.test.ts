@@ -31,7 +31,8 @@ function cpuMs(): number {
   }
 }
 
-describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", () => {
+// Real ffmpeg work on a test machine shared with the rest of the suite: generous timeouts.
+describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", { timeout: 60_000 }, () => {
   let dir: string;
   beforeAll(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "logo-pipeline-"));
