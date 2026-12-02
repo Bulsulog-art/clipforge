@@ -23,22 +23,22 @@ export const COUNTRY_TEXT: Record<Locale, CountryText> = {
   en: {
     choose: "Choose your clinic's country",
     prompt: "It sets the advertising rules your scripts are checked against and the currency you pay in. Not listed? Write to hello@dentvideo.com.",
-    rules: "Scripts are checked against {country} health-advertising rules.",
-    generalRules: "Scripts are checked against general health-advertising rules (none specific to {country}).",
+    rules: "Scripts are checked against the health-advertising rules of this country ({country}).",
+    generalRules: "Scripts are checked against general health-advertising rules; there is no specific set for this country ({country}).",
     currency: "You pay in {currency}.",
   },
   de: {
     choose: "Land Ihrer Praxis wählen",
     prompt: "Davon hängen die Werberegeln ab, nach denen Ihre Skripte geprüft werden, und die Währung, in der Sie zahlen. Nicht dabei? Schreiben Sie an hello@dentvideo.com.",
-    rules: "Skripte werden nach den Regeln für Gesundheitswerbung in {country} geprüft.",
-    generalRules: "Skripte werden nach allgemeinen Regeln für Gesundheitswerbung geprüft (keine eigenen für {country}).",
+    rules: "Skripte werden nach den Regeln für Gesundheitswerbung in diesem Land geprüft ({country}).",
+    generalRules: "Skripte werden nach allgemeinen Regeln für Gesundheitswerbung geprüft; für dieses Land ({country}) gibt es keine eigenen.",
     currency: "Sie zahlen in {currency}.",
   },
   es: {
     choose: "Elige el país de tu clínica",
     prompt: "De él dependen las normas de publicidad con las que se revisan tus guiones y la moneda en la que pagas. ¿No aparece? Escribe a hello@dentvideo.com.",
-    rules: "Los guiones se revisan con las normas de publicidad sanitaria de {country}.",
-    generalRules: "Los guiones se revisan con normas generales de publicidad sanitaria (sin normas propias para {country}).",
+    rules: "Los guiones se revisan con las normas de publicidad sanitaria de este país ({country}).",
+    generalRules: "Los guiones se revisan con normas generales de publicidad sanitaria; no hay normas propias para este país ({country}).",
     currency: "Pagas en {currency}.",
   },
   fr: {
@@ -71,9 +71,9 @@ export const COUNTRY_TEXT: Record<Locale, CountryText> = {
   },
   pl: {
     choose: "Wybierz kraj gabinetu",
-    prompt: "Od niego zależą zasady reklamy, według których sprawdzamy scenariusze, i waluta płatności. Nie ma go na liście? Napisz na hello@dentvideo.com.",
+    prompt: "Od niego zależą zasady reklamy, według których sprawdzamy scenariusze, i waluta płatności. Nie ma go na liście? Prosimy napisać na hello@dentvideo.com.",
     rules: "Scenariusze są sprawdzane według zasad reklamy usług medycznych w kraju: {country}.",
     generalRules: "Scenariusze są sprawdzane według ogólnych zasad reklamy usług medycznych (bez osobnych zasad dla kraju {country}).",
-    currency: "Płacisz w {currency}.",
+    currency: "Płacą Państwo w {currency}.",
   },
 };

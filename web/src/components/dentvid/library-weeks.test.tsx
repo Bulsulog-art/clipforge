@@ -127,30 +127,30 @@ describe("when the next five arrive", () => {
   });
 
   it("reads 'Monday, November 30' in the US and 'Monday, 30 November' in the UK and without a country", () => {
-    expect(lib({ items: idle, country: "US" })).toContain("Your next five videos arrive on Monday, November 30.");
-    expect(lib({ items: idle, country: "GB" })).toContain("Your next five videos arrive on Monday, 30 November.");
-    expect(lib({ items: idle })).toContain("Your next five videos arrive on Monday, 30 November.");
+    expect(lib({ items: idle, country: "US" })).toContain("Your next videos arrive on Monday, November 30.");
+    expect(lib({ items: idle, country: "GB" })).toContain("Your next videos arrive on Monday, 30 November.");
+    expect(lib({ items: idle })).toContain("Your next videos arrive on Monday, 30 November.");
   });
 
   it("a clinic that paid on Sunday already has the coming Monday's week: its next five come the Monday after", () => {
     const sundayWeek = "2026-11-30";
     const h = html(<Library locale="en" items={week(sundayWeek, 5, { approval: "rejected" })} canStartWeek={false} currentWeek={sundayWeek} />);
-    expect(h).toContain("Your next five videos arrive on Monday, 7 December.");
+    expect(h).toContain("Your next videos arrive on Monday, 7 December.");
   });
 
   it("says it again once every video of the week is posted", () => {
     const posted = week(WEEK, 5, { approval: "approved", postedAt: "2026-11-24T10:00:00Z" });
     const h = lib({ items: posted });
     expect(h).toContain(APP_TEXT.en.library.post.allPosted);
-    expect(h).toContain("Your next five videos arrive on Monday, 30 November.");
+    expect(h).toContain("Your next videos arrive on Monday, 30 November.");
     expect(h).not.toContain(APP_TEXT.en.home.shareLead);
   });
 
   it("leaves the other states as they were", () => {
-    expect(lib({ items: week(WEEK, 5) })).not.toContain("Your next five videos arrive");
+    expect(lib({ items: week(WEEK, 5) })).not.toContain("Your next videos arrive");
     const approved = lib({ items: week(WEEK, 5, { approval: "approved" }) });
     expect(approved).toContain(APP_TEXT.en.home.shareLead);
-    expect(approved).not.toContain("Your next five videos arrive");
+    expect(approved).not.toContain("Your next videos arrive");
   });
 });
 
@@ -198,14 +198,14 @@ describe("under 'your first week is being made'", () => {
     const props = { locale: "en" as const, items: older, canStartWeek: false, currentWeek: WEEK, country: "US" };
     const without = html(<Library {...props} />);
     expect(without).toContain(APP_TEXT.en.home.idleTitle);
-    expect(without).toContain("Your next five videos arrive on Monday, November 30.");
-    expect(html(<Library {...props} firstWeek />)).not.toContain("Your next five videos arrive");
+    expect(without).toContain("Your next videos arrive on Monday, November 30.");
+    expect(html(<Library {...props} firstWeek />)).not.toContain("Your next videos arrive");
   });
 
   it("a first run that left only topics it could not use: the card alone, no date", () => {
     const h = home("en", true, [...older, skipped(), item({ status: "failed", videoUrl: undefined })]);
     expect(h).toContain(APP_TEXT.en.onboarding.firstWeekTitle);
-    expect(h).not.toContain("Your next five videos arrive");
+    expect(h).not.toContain("Your next videos arrive");
   });
 
   it("while this week's videos are being made under the card, the making card stays as it was", () => {
@@ -232,13 +232,13 @@ describe("a cancelled plan that ends before the next Monday", () => {
     const h = lib({ items: posted, planEndsAt: "2026-11-29T23:00:00.000Z" });
     expect(h).toContain(APP_TEXT.en.library.post.allPosted);
     expect(h).toContain("Your plan ends on 29 November.");
-    expect(h).not.toContain("Your next five videos arrive");
+    expect(h).not.toContain("Your next videos arrive");
   });
 
   it("a plan paid through that Monday or later still names it", () => {
     for (const endsAt of ["2026-11-30T00:00:00.000Z", "2026-12-20T10:00:00.000Z", null]) {
       const h = lib({ items: idle, planEndsAt: endsAt });
-      expect(h, String(endsAt)).toContain("Your next five videos arrive on Monday, 30 November.");
+      expect(h, String(endsAt)).toContain("Your next videos arrive on Monday, 30 November.");
       expect(h, String(endsAt)).not.toContain("Your plan ends on");
     }
   });

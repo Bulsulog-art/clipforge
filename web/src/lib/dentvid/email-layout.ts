@@ -482,18 +482,21 @@ ${signoff ? `<p class="dv-ink" style="margin:28px 0 0;font-size:16px;line-height
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`;
 
+  // The plain-text part's "label: url" lines in the email's own typography: no colon after a label that is a
+  // question ("…how do we switch?: https://…"), and French puts a space before the colon ("Voir ma formule : …").
+  const link = (label: string, url: string) => (/[?!؟？！:：]$/.test(label.trim()) ? `${label} ${url}` : s.lang === "fr" ? `${label} : ${url}` : `${label}: ${url}`);
   const text = [
     s.eyebrow,
     s.title,
     s.hello,
     ...s.blocks.map(blockText),
-    s.button ? `${s.button.label}: ${s.button.url}` : undefined,
-    s.secondary ? `${s.secondary.ask} ${s.secondary.label}: ${s.secondary.url}` : undefined,
+    s.button ? link(s.button.label, s.button.url) : undefined,
+    s.secondary ? `${s.secondary.ask} ${link(s.secondary.label, s.secondary.url)}` : undefined,
     ...(s.afterButton ?? []),
     signoff,
     help ?? undefined,
-    s.helpLink ? `${s.helpLink.ask} ${s.helpLink.label}: ${s.helpLink.url}` : undefined,
-    ["-- ", s.footer, s.unsubscribe ? `${s.unsubscribe.ask} ${s.unsubscribe.label}: ${s.unsubscribe.url}` : "", `DentVideo · ${CONTACT_EMAIL} · dentvideo.com`, company].filter(Boolean).join("\n"),
+    s.helpLink ? `${s.helpLink.ask} ${link(s.helpLink.label, s.helpLink.url)}` : undefined,
+    ["-- ", s.footer, s.unsubscribe ? `${s.unsubscribe.ask} ${link(s.unsubscribe.label, s.unsubscribe.url)}` : "", `DentVideo · ${CONTACT_EMAIL} · dentvideo.com`, company].filter(Boolean).join("\n"),
   ]
     .filter((p): p is string => typeof p === "string" && p.trim() !== "")
     .join("\n\n");
