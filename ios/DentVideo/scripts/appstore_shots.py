@@ -252,6 +252,14 @@ def device(shot, kind, screen_w):
     return img, (x0, y0, bw, bh, r_body)
 
 
+def looks_unfinished(shot_path):
+    """A capture taken before the screen was drawn: the launch screen is almost only paper. Real
+    store screens are at most about half paper (measured on every screen of a run)."""
+    im = Image.open(shot_path).convert("RGB").resize((132, 287))
+    paper = sum(1 for p in im.getdata() if abs(p[0] - PAPER[0]) < 6 and abs(p[1] - PAPER[1]) < 6 and abs(p[2] - PAPER[2]) < 6)
+    return paper / (132 * 287) > 0.85
+
+
 def compose(shot_path, caption, lang, kind, fonts):
     W, H = SIZES[kind]
     canvas = Image.new("RGB", (W, H), PAPER)
@@ -333,7 +341,7 @@ def main():
     fonts = Fonts(a.fonts)
     for lang in LANGS:
         assert len(CAPTIONS[lang]) == len(ORDER), lang
-    made, missing = 0, []
+    made, missing, unfinished = 0, [], []
     jobs = [("phone", lang, lang) for lang in LANGS] + [("ipad", "en", "ipad-en")]
     for kind, lang, folder in jobs:
         src = os.path.join(a.inp, kind, lang)
@@ -347,6 +355,8 @@ def main():
             if not os.path.exists(p):
                 missing.append(f"{kind}/{lang}/{screen}")
                 continue
+            if looks_unfinished(p):
+                unfinished.append(f"{kind}/{lang}/{screen}")
             img = compose(p, CAPTIONS[lang][n - 1], lang, kind, fonts)
             assert img.size == SIZES[kind] and img.mode == "RGB"
             dst = os.path.join(a.out, folder, f"{n}-{screen}.png")
@@ -358,8 +368,13 @@ def main():
             sheet(written, os.path.join(a.out, "_sheets", f"{folder}.jpg"))
     for m in missing:
         print(f"missing {m}")
+    for u in unfinished:
+        print(f"ERROR: {u} looks like the launch screen (captured before the screen was drawn)")
+    if unfinished:
+        with open(os.path.join(a.out, "_problems.txt"), "w") as f:
+            f.write("\n".join(f"launch screen: {u}" for u in unfinished) + "\n")
     print(f"{made} screenshots written to {a.out}")
-    return 1 if made == 0 else 0
+    return 1 if made == 0 or unfinished else 0
 
 
 if __name__ == "__main__":

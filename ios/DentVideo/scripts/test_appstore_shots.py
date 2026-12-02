@@ -53,6 +53,19 @@ class AppStoreShotsTest(unittest.TestCase):
                 self.assertGreater(min(reds), int(h * 0.15), "the device starts under the headline")
                 self.assertLess(max(reds), h - int(h * 0.02), "the device ends above the bottom edge")
 
+    def test_a_launch_screen_capture_is_caught(self):
+        w, h = shots.SIZES["phone"]
+        blank = Image.new("RGB", (w, h), shots.PAPER)
+        ImageDraw.Draw(blank).rounded_rectangle((w // 2 - 120, h // 2 - 120, w // 2 + 120, h // 2 + 120), radius=50, fill=shots.TEAL)
+        p = os.path.join(self.tmp, "launch.png")
+        blank.save(p)
+        self.assertTrue(shots.looks_unfinished(p))
+        busy = Image.new("RGB", (w, h), (255, 255, 255))
+        ImageDraw.Draw(busy).rectangle((0, 0, w, h // 2), fill=shots.TEAL)
+        q = os.path.join(self.tmp, "busy.png")
+        busy.save(q)
+        self.assertFalse(shots.looks_unfinished(q))
+
     def test_arabic_plan_name_is_a_latin_run(self):
         self.assertEqual(shots.runs("مع Practice، كل فيديو بلغتين", "ar"), [("مع ", False), ("Practice", True), ("، كل فيديو بلغتين", False)])
         self.assertEqual(shots.runs("Your week", "en"), [("Your week", False)])

@@ -15,9 +15,11 @@ struct SettingsView: View {
     @State private var permission: UNAuthorizationStatus = .notDetermined
     @State private var deleting = false
     @State private var confirmSignOut = false
-    @State private var demoClinic = false
-    @State private var demoVideos = false
-    @State private var demoSecond = false
+    // Screenshot launches start on the pushed screen (set before the first frame: a push made after
+    // the first load was sometimes too late for the screenshot, which then showed Settings).
+    @State private var demoClinic = Self.demoStarts(on: "clinic")
+    @State private var demoVideos = Self.demoStarts(on: "videos", "voices")
+    @State private var demoSecond = Self.demoStarts(on: "second-language")
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
@@ -197,6 +199,14 @@ struct SettingsView: View {
     }
 
     private func reload() async { permission = await Notifications.status() }
+
+    /// True only when a DEBUG screenshot launch opens one of these screens; always false in Release.
+    static func demoStarts(on names: String...) -> Bool {
+        #if DEBUG
+        if let s = Demo.screen { return names.contains(s) }
+        #endif
+        return false
+    }
 
     private func saveTime(_ t: Date?) {
         if let t {

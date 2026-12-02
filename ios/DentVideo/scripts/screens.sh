@@ -90,7 +90,9 @@ shot() { # device-id device-label variant lang screen [store]
     -AppleLanguages "($lang)" -AppleLocale "$(locale_of "$lang")" -DVScreen "$s" >/dev/null
   # Screens pushed or presented after the first load need longer, or the shot shows the screen
   # underneath (seen: "videos" captured as Settings in tr, es, pl).
-  case $s in clinic|videos|voices|second-language|delete|signout|settings-bottom|forgot|signup|signup-code|preview|preview-failed|topics|change) sleep 4.5;; *) sleep 2.2;; esac
+  case $s in clinic|videos|voices|second-language|delete|signout|settings-bottom|forgot|signup|signup-code|preview|preview-failed|topics|change) sleep 5.5;; *) sleep 2.2;; esac
+  # The store screens get extra time: a slow start once left the launch screen in "post-ready".
+  if [ -n "$store" ]; then sleep 2; fi
   mkdir -p "$OUT/review/$dev/$variant"
   local png="$OUT/review/$dev/$variant/$s.png"
   xcrun simctl io "$id" screenshot --type=png "$png" >/dev/null 2>&1
