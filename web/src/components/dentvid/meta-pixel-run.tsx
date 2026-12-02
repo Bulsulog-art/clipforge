@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { usePathname } from "next/navigation";
-import { fbclidFrom, metaAllowedPath, metaPixelId, readMetaConsent, storeMetaClick } from "@/lib/dentvid/meta-ads";
-import { loadMetaPixel, metaTrack } from "@/lib/dentvid/meta-client";
+import { fbclidFrom, metaAllowedPath, metaPixelId, metaWithdrawalPending, readMetaConsent, storeMetaClick } from "@/lib/dentvid/meta-ads";
+import { loadMetaPixel, metaTrack, syncMetaWithdrawal } from "@/lib/dentvid/meta-client";
 import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
+import { hasDvSessionCookie } from "@/lib/dentvid/session-cookie";
 
 /**
  * Meta ad measurement (loaded by MetaPixel, meta-pixel.tsx, only when
@@ -16,6 +17,8 @@ import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
  *   (meta-consent-prompt, a separate chunk) asks first; nothing from Meta loads
  *   unless the visitor presses Accept.
  * - Otherwise (organic visit, declined, internal browser): nothing at all.
+ * - A withdrawal made here that has not reached an account yet (its try at
+ *   sign-in failed): tried again on a page load with a session.
  */
 export function MetaPixelRun() {
   const pathname = usePathname();
@@ -27,6 +30,7 @@ export function MetaPixelRun() {
     try {
       const pixel = metaPixelId();
       if (!pixel || isInternalBrowser()) return;
+      if (metaWithdrawalPending() && hasDvSessionCookie(document.cookie)) void syncMetaWithdrawal();
       const fbclid = fbclidFrom(window.location.search);
       const consent = readMetaConsent();
       if (consent?.v === "granted") {

@@ -155,6 +155,13 @@ export function PlanPanel({
     setBusy(null);
   }
 
+  // A checkout error (and its "Sign in" link) is printed under all the plan cards: on a phone, tapping a
+  // card's button left it below the fold, so nothing seemed to happen. Bring it into view.
+  const errorBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) scrollErrorIntoView(errorBox.current);
+  }, [error]);
+
   // The onboarding page's code card confirmed the address: straight on to the checkout that was asked for, once.
   const opened = useRef<number | null>(null);
   useEffect(() => {
@@ -256,7 +263,7 @@ export function PlanPanel({
 
       <div className={`mx-auto max-w-[60rem] ${bare ? "" : "px-2 sm:px-0"}`}>
         {error && (
-          <>
+          <div ref={errorBox} data-checkout-error className="scroll-mb-4 scroll-mt-24">
             <p role="alert" className="mt-5 rounded-xl bg-[#fbeaea] px-4 py-3 text-sm text-[#8a1f1f]">
               {error}
             </p>
@@ -269,7 +276,7 @@ export function PlanPanel({
             )}
             {/* Paying is where a dead end costs the most: a person to write to, never just "try again". */}
             <HelpLine locale={locale} code={errorCode} message={error} />
-          </>
+          </div>
         )}
         {verifyFor !== null && (
           <div className="mt-5">
@@ -335,4 +342,13 @@ export function PlanStatus({
       )}
     </p>
   );
+}
+
+/** Scrolls a checkout error fully into view when it is not; instant under prefers-reduced-motion. */
+export function scrollErrorIntoView(el: HTMLElement | null): void {
+  if (!el || typeof window === "undefined") return;
+  const r = el.getBoundingClientRect();
+  if (r.top >= 0 && r.bottom <= window.innerHeight) return;
+  const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "nearest" });
 }

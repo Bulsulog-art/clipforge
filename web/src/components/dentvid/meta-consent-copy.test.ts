@@ -42,6 +42,38 @@ describe("privacy policy: Meta as a recipient, in all eight languages", () => {
     expect(t, l).not.toMatch(/We load no third-party advertising or analytics scripts/);
   });
 
+  // Security round 2026-12-02 M3: the hashed email goes only once the address is confirmed, and a
+  // withdrawal reaches the account at once when signed in, else at the next sign-in in this browser.
+  const CONFIRMED: Record<string, RegExp> = {
+    en: /once you have confirmed your email address/,
+    de: /nachdem Sie Ihre E-Mail-Adresse bestätigt haben/,
+    es: /una vez que hayas confirmado tu correo electrónico/,
+    fr: /une fois votre adresse e-mail confirmée/,
+    tr: /e-posta adresinizi doğruladıktan sonra/,
+    ja: /メールアドレスを確認された後/,
+    ar: /بعد تأكيدكم بريدكم الإلكتروني/,
+    pl: /po potwierdzeniu adresu e-mail/,
+  };
+  const NEXT_SIGN_IN: Record<string, RegExp> = {
+    en: /immediately if you are signed in, otherwise the next time you sign in \(or create an account\) in this browser/,
+    de: /sofort, wenn Sie angemeldet sind, sonst bei Ihrer nächsten Anmeldung \(oder Kontoerstellung\) in diesem Browser/,
+    es: /de inmediato si has iniciado sesión y, si no, la próxima vez que inicies sesión \(o crees una cuenta\) en este navegador/,
+    fr: /immédiatement si vous êtes connecté, sinon lors de votre prochaine connexion \(ou création de compte\) dans ce navigateur/,
+    tr: /oturumunuz açıksa hemen, değilse bu tarayıcıda bir sonraki girişinizde \(veya hesap oluşturduğunuzda\)/,
+    ja: /ログイン中であればすぐに、そうでなければ次にこのブラウザでログイン（またはアカウントを作成）した時点で/,
+    ar: /فوراً إذا كنتم مسجّلي الدخول، وإلا فعند تسجيل دخولكم التالي \(أو إنشائكم حساباً\) من هذا المتصفح/,
+    pl: /od razu, jeśli są Państwo zalogowani, a w przeciwnym razie przy następnym logowaniu \(lub założeniu konta\) w tej przeglądarce/,
+  };
+
+  it.each(LOCALES)("%s: the hashed email only after the address is confirmed; a withdrawal reaches the account at once or at the next sign-in here", (l) => {
+    const t = JSON.stringify(LEGAL[l].docs.privacy);
+    expect(t, l).toMatch(CONFIRMED[l]);
+    expect(t, l).toMatch(NEXT_SIGN_IN[l]);
+    const c = META_SETTINGS_COPY[l];
+    expect(c.donePending.trim(), l).not.toBe("");
+    expect(c.donePending, l).not.toBe(c.done);
+  });
+
   it("Turkish: the transfer abroad rests on explicit consent (KVKK md. 9)", () => {
     const t = JSON.stringify(LEGAL.tr.docs.privacy);
     expect(t).toMatch(/KVKK md\. 9 uyarınca açık rızanıza dayanır/);

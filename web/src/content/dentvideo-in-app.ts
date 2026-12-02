@@ -52,7 +52,7 @@ const es: InAppText = {
 
 const fr: InAppText = {
   title: "Ouvrez cette page dans Safari ou Chrome pour enregistrer la vidéo",
-  body: "Le navigateur intégré de {app} ne peut pas enregistrer de vidéos : rien n'a été téléchargé.",
+  body: "Le navigateur intégré à l'application {app} ne peut pas enregistrer de vidéos : rien n'a été téléchargé.",
   ios: "Touchez ••• en haut à droite, puis « Ouvrir dans le navigateur ». Ou copiez le lien et collez-le dans Safari.",
   android: "Touchez ⋮ en haut à droite, puis « Ouvrir dans le navigateur ». Ou copiez le lien et collez-le dans Chrome.",
   copyLink: "Copier le lien",
@@ -91,13 +91,13 @@ const ar: InAppText = {
 };
 
 const pl: InAppText = {
-  title: "Aby zapisać film, otwórz tę stronę w Safari lub Chrome",
+  title: "Aby zapisać film, prosimy otworzyć tę stronę w Safari lub Chrome",
   body: "Wbudowana przeglądarka aplikacji {app} nie zapisuje filmów, więc nic nie zostało pobrane.",
-  ios: "Stuknij ••• w prawym górnym rogu, a potem „Otwórz w przeglądarce”. Albo skopiuj link i wklej go w Safari.",
-  android: "Stuknij ⋮ w prawym górnym rogu, a potem „Otwórz w przeglądarce”. Albo skopiuj link i wklej go w Chrome.",
+  ios: "Prosimy stuknąć ••• w prawym górnym rogu, a potem „Otwórz w przeglądarce”. Można też skopiować link i wkleić go w Safari.",
+  android: "Prosimy stuknąć ⋮ w prawym górnym rogu, a potem „Otwórz w przeglądarce”. Można też skopiować link i wkleić go w Chrome.",
   copyLink: "Kopiuj link",
   copied: "Link skopiowany",
-  copyFailed: "Nie udało się skopiować. Przytrzymaj adres, aby go skopiować.",
+  copyFailed: "Nie udało się skopiować. Prosimy przytrzymać adres, aby go skopiować.",
 };
 
 export const IN_APP_TEXT: Record<Locale, InAppText> = { en, de, es, fr, tr, ja, ar, pl };

@@ -6,6 +6,7 @@ import { FieldError, ValidatingForm } from "./validating-form";
 import type { Locale } from "@/content/dentvideo";
 import { fmtAuth, verifyText } from "@/content/dentvideo-auth";
 import { readAttribution } from "@/lib/dentvid/attribution";
+import { metaWithdrawalPending } from "@/lib/dentvid/meta-ads";
 
 export type VerifyCardHandle = { focus: () => void };
 
@@ -109,7 +110,8 @@ export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCar
     setNotice(null);
     try {
       // The tab's first-touch source, so the confirmed step counts for the right campaign on /admin.
-      const r = await post({ action: "confirm", code: digits, attribution: readAttribution() });
+      // A Meta withdrawal this browser still holds reaches the account before Meta hears of the confirmed address.
+      const r = await post({ action: "confirm", code: digits, attribution: readAttribution(), ...(metaWithdrawalPending() ? { metaWithdrawn: true } : {}) });
       if (r.ok && r.verified) {
         onVerified(r.email ?? email);
         return;

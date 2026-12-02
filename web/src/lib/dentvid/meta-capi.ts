@@ -10,7 +10,8 @@ import { metaPixelId } from "./meta-ads";
  * - Called only for a visitor who accepted the Meta prompt (the caller checks
  *   the consent signal or the stored consent row).
  * - user_data carries only: the email as a SHA-256 hash of its normalised form
- *   (sign-up and payment), Meta's own click / browser ids (fbc, fbp) and the
+ *   (CompleteRegistration, sent only once the address is confirmed, and the
+ *   first payment), Meta's own click / browser ids (fbc, fbp) and the
  *   browser's user agent (Meta requires it for website events). Never a name,
  *   a clinic name, an IP address or anything a clinic made.
  * - Every call is best effort with a short timeout: it never throws, so a Meta
@@ -52,6 +53,16 @@ export function hashEmail(email: string | null | undefined): string | null {
  */
 export function purchaseEventId(clinicId: string): string {
   return `dvpay-${sha256Hex(`dentvideo-purchase:${clinicId}`).slice(0, 32)}`;
+}
+
+/**
+ * The event id of an account's CompleteRegistration: derived from the account
+ * id, so the browser's event at sign-up (the server hands it this id) and the
+ * server's copy sent once the address is confirmed match, and Meta keeps one.
+ * Not reversible, no account data.
+ */
+export function registrationEventId(ownerId: string): string {
+  return `dvreg-${sha256Hex(`dentvideo-registration:${ownerId}`).slice(0, 32)}`;
 }
 
 export type MetaEventName = "Lead" | "CompleteRegistration" | "Purchase" | "Subscribe";

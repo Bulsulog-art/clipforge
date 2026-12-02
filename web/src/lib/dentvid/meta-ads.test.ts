@@ -10,11 +10,15 @@ import {
   metaConsentGranted,
   metaCspHosts,
   metaPixelId,
+  clearMetaWithdrawalPending,
+  metaWithdrawalPending,
   readMetaClick,
   readMetaConsent,
   storeMetaClick,
+  validConsent,
   validMetaSignal,
   writeMetaConsent,
+  writeMetaWithdrawal,
 } from "./meta-ads";
 
 function memory() {
@@ -75,6 +79,37 @@ describe("Meta consent and click storage", () => {
     expect(metaConsentGranted(s, now + META_CONSENT_TTL_MS + 1)).toBe(false);
     s.m.set(META_CONSENT_KEY, '{"v":"yes","at":1}');
     expect(readMetaConsent(s, now)).toBeNull();
+  });
+
+  it("a withdrawal is kept as 'denied' plus a mark for the account until the account has it (security round 2026-12-02 M3b)", () => {
+    const s = memory();
+    const now = Date.now();
+    writeMetaConsent("granted", s, now);
+    storeMetaClick({ fbclid: FBCLID, at: now }, s, now);
+    expect(metaWithdrawalPending(s, now)).toBe(false);
+    writeMetaWithdrawal(s, now);
+    expect(readMetaConsent(s, now)).toEqual({ v: "denied", at: now, w: true });
+    expect(metaConsentGranted(s, now)).toBe(false);
+    expect(metaWithdrawalPending(s, now)).toBe(true);
+    expect(s.m.has(META_CLICK_KEY)).toBe(false);
+    clearMetaWithdrawalPending(s, now);
+    expect(readMetaConsent(s, now)).toEqual({ v: "denied", at: now });
+    expect(metaWithdrawalPending(s, now)).toBe(false);
+    // A plain Decline is not a withdrawal; a new Accept replaces the mark; the mark expires with the answer.
+    writeMetaConsent("denied", s, now);
+    expect(metaWithdrawalPending(s, now)).toBe(false);
+    writeMetaWithdrawal(s, now);
+    expect(metaWithdrawalPending(s, now + META_CONSENT_TTL_MS + 1)).toBe(false);
+    writeMetaWithdrawal(s, now);
+    writeMetaConsent("granted", s, now);
+    expect(metaWithdrawalPending(s, now)).toBe(false);
+  });
+
+  it("the mark only rides on a 'denied' answer and must be exactly true", () => {
+    const now = Date.now();
+    expect(validConsent({ v: "granted", at: now, w: true }, now)).toEqual({ v: "granted", at: now });
+    expect(validConsent({ v: "denied", at: now, w: "yes" }, now)).toEqual({ v: "denied", at: now });
+    expect(validConsent({ v: "denied", at: now, w: true }, now)).toEqual({ v: "denied", at: now, w: true });
   });
 
   it("never loads on signed-in or per-clinic pages", () => {
