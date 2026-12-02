@@ -9,7 +9,7 @@ export const DV_OPEN_GRAPH = {
   siteName: "DentVideo",
   type: "website",
   title: "DentVideo: patient-education videos for dental clinics",
-  description: "Five patient videos every Monday, software-checked before you see them. You approve.",
+  description: "Five patient-education videos every Monday, software-checked before you see them. You approve. You post.",
 } as const satisfies NonNullable<Metadata["openGraph"]>;
 
 export const DV_TWITTER = {

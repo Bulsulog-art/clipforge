@@ -492,7 +492,7 @@ export function NextStep({
 
   const pending = s.look + s.review;
   const allPosted = action === "share" && progress.total > 0 && progress.posted === progress.total;
-  // Nothing left to do this week: say on which Monday the next five arrive, by date (a clinic that paid on
+  // Nothing left to do this week: say on which Monday the next videos arrive, by date (a clinic that paid on
   // Sunday already has the coming Monday's week, so "on Monday" alone would promise videos that are not coming).
   // A cancelled plan that ends before that Monday: when it ends, in the words settings uses, never a Monday that brings nothing.
   const next = nextWeek ?? nextDeliveryWeek(thisWeek, currentWeek);
