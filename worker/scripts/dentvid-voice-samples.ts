@@ -1,10 +1,15 @@
 /**
- * The 16 voice samples a clinic hears before it picks its narrator
- * (web/public/dentvideo/voices/<lang>-<female|male>.mp3). Made ONCE, by hand,
- * with the owner's approval of the spend; the app never generates speech
- * when a page loads.
+ * The 18 voice samples a clinic hears before it picks its narrator
+ * (web/public/dentvideo/voices/<lang>-<female|male>.mp3, and
+ * es-americas-<female|male>.mp3 for a Spanish clinic in the Americas, KM-87).
+ * Made ONCE, by hand, with the owner's approval of the spend; the app never
+ * generates speech when a page loads.
  *
- *   cd worker && ELEVENLABS_API_KEY=… npx tsx scripts/dentvid-voice-samples.ts [--dry-run] [--transcribe]
+ *   cd worker && ELEVENLABS_API_KEY=… npx tsx scripts/dentvid-voice-samples.ts [--dry-run] [--transcribe] [--only <file prefix>]
+ *
+ * --only es-americas: only the files whose name starts with the prefix are
+ * made, remastered or transcribed (the 16 made on 2026-12-01 are not sent
+ * to Speech-to-Text again).
  *
  * - The sentences are the web's own (web/src/lib/dentvid/voices.ts
  *   VOICE_SAMPLE_TEXT), so the transcript under each play button is what is
@@ -36,7 +41,7 @@ import * as webVoices from "../../web/src/lib/dentvid/voices.js";
 
 // The web package is CommonJS to tsx: its exports may arrive under `default`.
 type WebVoices = typeof import("../../web/src/lib/dentvid/voices.js");
-const { SAMPLE_LANGUAGES, VOICE_SAMPLE_TEXT, catalogVoice } = ((webVoices as unknown as { default?: WebVoices }).default ?? webVoices) as WebVoices;
+const { SAMPLE_LANGUAGES, VOICE_SAMPLE_TEXT, VOICE_SAMPLE_TEXT_ES_AMERICAS, catalogVoice } = ((webVoices as unknown as { default?: WebVoices }).default ?? webVoices) as WebVoices;
 
 const CHAR_CAP = 2500;
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -54,15 +59,22 @@ async function master(file: string): Promise<void> {
 const transcribe = process.argv.includes("--transcribe");
 const key = process.env.ELEVENLABS_API_KEY?.trim();
 
-const jobs = SAMPLE_LANGUAGES.flatMap((lang) =>
+/** One sample per language and narrator, plus Spanish as a clinic in the Americas hears it (a US clinic stands for them all). */
+const VARIANTS: { name: string; lang: (typeof SAMPLE_LANGUAGES)[number]; country?: string; text: string }[] = [
+  ...SAMPLE_LANGUAGES.map((lang) => ({ name: lang as string, lang, text: VOICE_SAMPLE_TEXT[lang]! })),
+  { name: "es-americas", lang: "es", country: "US", text: VOICE_SAMPLE_TEXT_ES_AMERICAS },
+];
+const onlyAt = process.argv.indexOf("--only");
+const only = onlyAt > 0 ? process.argv[onlyAt + 1] : undefined;
+
+const jobs = VARIANTS.flatMap((v) =>
   (["female", "male"] as const).map((gender) => {
-    const text = VOICE_SAMPLE_TEXT[lang]!;
-    const cfg = resolveEleven(lang, gender, {});
-    const want = catalogVoice(lang, gender)?.id;
-    if (cfg.voiceId !== want) throw new Error(`${lang}/${gender}: worker voice ${cfg.voiceId} is not the web catalog's ${want}`);
-    return { lang, gender, text, cfg, file: path.join(OUT, `${lang}-${gender}.mp3`) };
+    const cfg = resolveEleven(v.lang, gender, {}, undefined, v.country);
+    const want = catalogVoice(v.lang, gender, v.country)?.id;
+    if (cfg.voiceId !== want) throw new Error(`${v.name}/${gender}: worker voice ${cfg.voiceId} is not the web catalog's ${want}`);
+    return { lang: v.lang, name: v.name, gender, text: v.text, cfg, file: path.join(OUT, `${v.name}-${gender}.mp3`) };
   }),
-);
+).filter((j) => !only || path.basename(j.file).startsWith(only));
 
 const todo = jobs.filter((j) => !fs.existsSync(j.file));
 const chars = todo.reduce((n, j) => n + ttsChars(j.text), 0);
@@ -75,7 +87,7 @@ if (dry) process.exit(0);
 if (remaster) {
   for (const j of jobs.filter((x) => fs.existsSync(x.file))) {
     await master(j.file);
-    console.log(`${j.lang}/${j.gender}: mastered`);
+    console.log(`${j.name}/${j.gender}: mastered`);
   }
   process.exit(0);
 }
@@ -89,14 +101,14 @@ for (const j of todo) {
   const req = elevenRequest(j.text, j.cfg, key);
   const res = await fetch(req.url, req.init);
   if (!res.ok) {
-    console.error(`${j.lang}/${j.gender}: ${res.status} ${(await res.text()).slice(0, 200)}`);
+    console.error(`${j.name}/${j.gender}: ${res.status} ${(await res.text()).slice(0, 200)}`);
     process.exit(1);
   }
   const buf = Buffer.from(await res.arrayBuffer());
-  if (!buf.length) throw new Error(`${j.lang}/${j.gender}: empty audio`);
+  if (!buf.length) throw new Error(`${j.name}/${j.gender}: empty audio`);
   fs.writeFileSync(j.file, buf);
   await master(j.file);
-  console.log(`${j.lang}/${j.gender}: ${j.cfg.voiceId} ${j.cfg.model} ${buf.length} bytes`);
+  console.log(`${j.name}/${j.gender}: ${j.cfg.voiceId} ${j.cfg.model} ${buf.length} bytes`);
 }
 
 /** Words only: no punctuation, case or spacing (Japanese has no spaces, so its characters are compared). */
@@ -117,13 +129,13 @@ if (transcribe) {
     form.append("file", new Blob([fs.readFileSync(j.file)], { type: "audio/mpeg" }), path.basename(j.file));
     const res = await fetch(`${ELEVEN_BASE}/speech-to-text`, { method: "POST", headers: { "xi-api-key": key }, body: form });
     if (!res.ok) {
-      console.error(`${j.lang}/${j.gender}: stt ${res.status} ${(await res.text()).slice(0, 200)}`);
+      console.error(`${j.name}/${j.gender}: stt ${res.status} ${(await res.text()).slice(0, 200)}`);
       process.exit(1);
     }
     const heard = String(((await res.json()) as { text?: string }).text ?? "");
     const same = norm(heard).replace(/ /g, j.lang === "ja" ? "" : " ") === norm(j.text).replace(/ /g, j.lang === "ja" ? "" : " ");
     if (!same) bad++;
-    console.log(`${same ? "MATCH   " : "MISMATCH"} ${j.lang}/${j.gender}: ${heard}`);
+    console.log(`${same ? "MATCH   " : "MISMATCH"} ${j.name}/${j.gender}: ${heard}`);
   }
   if (bad) process.exit(1);
 }

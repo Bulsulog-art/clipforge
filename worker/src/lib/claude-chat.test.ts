@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 import {
+  anthropicApi,
   claudeChatClient,
   claudeModelFor,
   ClaudeStopError,
@@ -254,5 +255,63 @@ describe("provider switch (LLM_PROVIDER)", () => {
     expect(claude.constructor.name).not.toBe("OpenAI");
     const openai = textClient({ env: { ANTHROPIC_API_KEY: "test-key", LLM_PROVIDER: "openai", OPENAI_API_KEY: "x" } });
     expect(openai.constructor.name).toBe("OpenAI");
+  });
+});
+
+/**
+ * How the worker's real Claude calls authenticate (2026-12-02, after the first Practice week).
+ * @anthropic-ai/sdk 1.x sends an API key as `Authorization: Bearer` by default (API version
+ * 2026-10-21); the worker sends it in `x-api-key`, the header its free pre-flight and the web's
+ * deep health check use, so those checks prove the very header the scripts are written with.
+ * The fetch below is the SDK's own transport: these are the headers that go on the wire.
+ */
+describe("the worker's Anthropic client sends the key in x-api-key", () => {
+  const REPLY = { id: "msg_1", type: "message", role: "assistant", model: "claude-sonnet-5-5", content: [{ type: "text", text: "{\"ok\":true}" }], stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 3, output_tokens: 2 } };
+  function capture() {
+    const seen: { url: string; headers: Headers }[] = [];
+    const f = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      seen.push({ url: String(url), headers: new Headers(init?.headers) });
+      return new Response(JSON.stringify(REPLY), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    return { f: f as unknown as typeof fetch, seen };
+  }
+  const ask = (client: ReturnType<typeof textClient>) => client.chat.completions.create({ model: "claude-sonnet-5-5", messages: [{ role: "user", content: "hi" }] } as never);
+
+  it("textClient (every DentVideo and ClipForge text call): x-api-key only, never a bearer header", async () => {
+    const { f, seen } = capture();
+    await ask(textClient({ env: { ANTHROPIC_API_KEY: " sk-ant-test-key " }, fetch: f }));
+    expect(seen).toHaveLength(1);
+    expect(seen[0].url).toBe("https://api.anthropic.com/v1/messages");
+    expect(seen[0].headers.get("x-api-key")).toBe("sk-ant-test-key");
+    expect(seen[0].headers.get("authorization")).toBeNull();
+    expect(seen[0].headers.get("anthropic-version")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("with ANTHROPIC_AUTH_TOKEN also in the environment, the API key is still the one credential sent", async () => {
+    const { f, seen } = capture();
+    const before = process.env.ANTHROPIC_AUTH_TOKEN;
+    process.env.ANTHROPIC_AUTH_TOKEN = "some-oauth-token";
+    try {
+      await ask(claudeChatClient(anthropicApi({ apiKey: "sk-ant-test-key", fetch: f })));
+    } finally {
+      if (before === undefined) delete process.env.ANTHROPIC_AUTH_TOKEN;
+      else process.env.ANTHROPIC_AUTH_TOKEN = before;
+    }
+    expect(seen[0].headers.get("x-api-key")).toBe("sk-ant-test-key");
+    expect(seen[0].headers.get("authorization")).toBeNull();
+  });
+
+  it("anthropicApi() with no key passed reads ANTHROPIC_API_KEY, as production does", async () => {
+    const { f, seen } = capture();
+    const before = process.env.ANTHROPIC_API_KEY;
+    process.env.ANTHROPIC_API_KEY = "sk-ant-from-env";
+    try {
+      await ask(claudeChatClient(anthropicApi({ fetch: f })));
+    } finally {
+      if (before === undefined) delete process.env.ANTHROPIC_API_KEY;
+      else process.env.ANTHROPIC_API_KEY = before;
+    }
+    expect(seen[0].headers.get("x-api-key")).toBe("sk-ant-from-env");
+    expect(seen[0].headers.get("authorization")).toBeNull();
   });
 });

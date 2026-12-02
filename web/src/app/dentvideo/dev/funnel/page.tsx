@@ -43,8 +43,9 @@ export const generateMetadata = (): Metadata => devPreviewMeta("Funnel preview")
  *   /dentvideo/dev/funnel?step=account|clinic|preview|plan|first-week|activating&lang=tr
  * The plan step shows the email-code card; &verified=1 hides it.
  * first-week takes &delay=retrying|delayed (the worker's "taking a little longer" note).
+ * &country=MX puts the demo clinic in another country (the preview step's voice cards follow it).
  */
-export default async function FunnelPreview({ searchParams }: { searchParams: Promise<{ step?: string; lang?: string; empty?: string; verified?: string; delay?: string }> }) {
+export default async function FunnelPreview({ searchParams }: { searchParams: Promise<{ step?: string; lang?: string; empty?: string; verified?: string; delay?: string; country?: string }> }) {
   if (process.env.DENTVIDEO_DEV_PREVIEW !== "1") notFound();
   const sp = await searchParams;
   const locale = asLocale(sp.lang) ?? "en";
@@ -62,6 +63,7 @@ export default async function FunnelPreview({ searchParams }: { searchParams: Pr
     ? undefined
     : {
         ...DEMO_CLINIC[locale],
+        ...(/^[A-Z]{2}$/.test(sp.country ?? "") ? { country: sp.country! } : {}),
         language: locale,
         services: splitServices(SERVICE_HINTS[locale]).slice(0, 4),
         tone: "warm" as const,

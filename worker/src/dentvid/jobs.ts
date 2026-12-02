@@ -668,6 +668,119 @@ async function discardUploads(db: SupabaseClient, ownerId: string, keys: Iterabl
   return own.length;
 }
 
+/**
+ * The week's "your videos are ready" email is OWED from just before its videos are stored until it
+ * went out, was held for the clinic's morning, was handed to the mail queue, or was refused for
+ * good (no address, a test account, nothing ready). makeWeek sends it after the second-language
+ * versions, so a run that stopped in between (worker restart, a stalled job) stored the week and
+ * never told the dentist: the next run of the week found it delivered (want 0) and returned. The
+ * mark is what that run reads: it sends the email once (resumeReadyEmail). A week stored before
+ * this mark existed has none, so an old week is never announced again.
+ */
+export const READY_OWED_KEY = (clinicId: string, week: string) => `dv:ready:owed:${clinicId}:${week}`;
+/** Held by the one run that sends an owed email, so two runs of the week at once never send two. */
+export const READY_RESUME_KEY = (clinicId: string, week: string) => `dv:ready:resume:${clinicId}:${week}`;
+const READY_OWED_TTL_SEC = 14 * 86_400;
+const READY_RESUME_TTL_SEC = 3_600;
+type ReadyOwed = { batch?: boolean };
+type ReadyOutcome = { sent: boolean; held: boolean; retryQueued?: boolean; retry?: boolean } | undefined;
+
+/** Done with the email: sent, held, queued for a retry, or refused for good (never sent, never will be). */
+const readySettled = (r: ReadyOutcome) => !!r && (r.sent || r.held || r.retryQueued === true || r.retry === false);
+
+/**
+ * Mark the week's ready email as owed, just before its videos are stored. Resolves to whether an
+ * earlier run of the week left it owed already (its videos were stored and never announced).
+ * Never throws: without the store (tests, CLI, Redis down) nothing is marked, as before.
+ */
+async function markReadyOwed(clinicId: string, week: string, batch: boolean): Promise<boolean> {
+  const store = opsStore();
+  if (!store) return false;
+  try {
+    const earlier = await store.get(READY_OWED_KEY(clinicId, week));
+    await store.set(READY_OWED_KEY(clinicId, week), JSON.stringify({ batch } satisfies ReadyOwed), READY_OWED_TTL_SEC);
+    return !!earlier;
+  } catch (e) {
+    logger.warn({ clinicId, week, err: (e as Error).message }, "dentvid: the ready email could not be marked as owed");
+    return false;
+  }
+}
+
+/** The email is done (settled): the mark goes. Otherwise it stays, and a later run of the week sends it. */
+async function settleReadyOwed(clinicId: string, week: string, outcome: ReadyOutcome): Promise<void> {
+  if (!readySettled(outcome)) {
+    logger.warn({ clinicId, week }, "dentvid: the ready email did not go out and was not queued; a later run of the week sends it");
+    return;
+  }
+  await opsStore()?.del(READY_OWED_KEY(clinicId, week)).catch(() => {});
+}
+
+/** The week's usable generated videos by status: what the ready email announces for the whole week. */
+async function weekReadyCounts(db: SupabaseClient, clinicId: string, week: string): Promise<{ ready: number; flagged: number }> {
+  const { data, error } = await db.from("dentvid_items").select("status").eq("clinic_id", clinicId).eq("kind", "generated").eq("week_of", week).in("status", ["ready", "flagged"]);
+  if (error) throw new Error(`the week's videos could not be counted: ${error.message}`);
+  const rows = (data ?? []) as { status?: string }[];
+  return { ready: rows.filter((r) => r.status === "ready").length, flagged: rows.filter((r) => r.status === "flagged").length };
+}
+
+/**
+ * A run of the week that found nothing to make: if an earlier run stored the week and stopped
+ * before its "videos ready" email, send it now, exactly once. Only the run that claims the week
+ * (READY_RESUME_KEY) sends; the mark goes once the email is settled (readySettled), and stays for
+ * a later run when it is not (the web app or the email provider down and no mail queue).
+ * Resolves to what happened, for the log and the tests. Never throws.
+ */
+export async function resumeReadyEmail(
+  db: SupabaseClient,
+  clinicId: string,
+  week: string,
+  batch: boolean,
+): Promise<"none" | "busy" | "sent" | "kept" | "nothing ready"> {
+  const store = opsStore();
+  if (!store) return "none";
+  let claimed = false;
+  try {
+    if (!(await store.get(READY_OWED_KEY(clinicId, week)))) return "none";
+    if (!(await store.setNx(READY_RESUME_KEY(clinicId, week), READY_RESUME_TTL_SEC))) return "busy";
+    claimed = true;
+    // Read again under the claim: a run that sent it meanwhile has cleared it.
+    const raw = await store.get(READY_OWED_KEY(clinicId, week));
+    if (!raw) return "none";
+    let owed: ReadyOwed = {};
+    try {
+      owed = JSON.parse(raw) as ReadyOwed;
+    } catch {
+      owed = {};
+    }
+    const counts = await weekReadyCounts(db, clinicId, week);
+    if (counts.ready + counts.flagged === 0) {
+      await store.del(READY_OWED_KEY(clinicId, week));
+      return "nothing ready";
+    }
+    const { data: clinic } = await db.from("dentvid_clinics").select("profile").eq("id", clinicId).maybeSingle();
+    const profile = ((clinic as { profile?: { country?: string; timezone?: string } } | null)?.profile ?? {}) as { country?: string; timezone?: string };
+    const out = await sendReadyAtCivilHour({
+      clinicId,
+      week,
+      tz: clinicTimeZone(profile.country ?? "", profile.timezone),
+      batch: typeof owed.batch === "boolean" ? owed.batch : batch,
+      counts,
+    });
+    if (readySettled(out)) {
+      await store.del(READY_OWED_KEY(clinicId, week));
+      logger.info({ clinicId, week, ...counts, held: out?.held === true }, "dentvid: the ready email an earlier run of the week owed was sent");
+      return "sent";
+    }
+    // Not settled: give the claim back so a later run of the week tries again.
+    await store.del(READY_RESUME_KEY(clinicId, week)).catch(() => {});
+    return "kept";
+  } catch (e) {
+    if (claimed) await store.del(READY_RESUME_KEY(clinicId, week)).catch(() => {});
+    logger.warn({ clinicId, week, err: (e as Error).message }, "dentvid: the owed ready email could not be sent; a later run of the week tries again");
+    return "kept";
+  }
+}
+
 async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekResult> {
   const db = dentvidDb();
   const tier = await payingTier(db, job.clinicId, "week");
@@ -684,6 +797,8 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
       logger.error({ clinicId: job.clinicId, week, err: (e as Error).message }, "dentvid: owed second-language versions could not be made");
       return 0;
     });
+    // A run that stopped after storing the week also never sent its "videos ready" email: send it now, once.
+    await resumeReadyEmail(db, job.clinicId, week, job.batch === true);
     return { ready: 0, flagged: 0, rejected: 0, already, ...(translated !== undefined ? { translated } : {}) };
   }
   // Fail fast, before the budget and before any paid call, when the provider is known to refuse
@@ -709,6 +824,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
       await alertRefusal(spend.guard, { op: "practice", clinicId: job.clinicId, reason: d.reason, detail: d.detail, parked: false }, spend.alert).catch(() => false);
       if (want === 0) {
         logger.info({ clinicId: job.clinicId, week, already }, "dentvid: week already has a Starter week's videos — nothing to make");
+        await resumeReadyEmail(db, job.clinicId, week, job.batch === true);
         return { ready: 0, flagged: 0, rejected: 0, already };
       }
     }
@@ -912,6 +1028,8 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
           r.id ??= randomUUID();
           r.topic = { ...(r.topic as Record<string, unknown>), secondLanguage: second };
         }
+    // From here the dentist is owed the "videos ready" email until it is settled (resumeReadyEmail).
+    const earlierOwed = await markReadyOwed(job.clinicId, week, job.batch === true);
     try {
       await insert(db, rows);
     } catch (e) {
@@ -920,6 +1038,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
       // uploaded (also a silent render's, which no video_path names), make nothing.
       if (await clinicGone(db, job.clinicId).catch(() => false)) {
         const removed = await discardUploads(db, ownerId, uploaded, job.clinicId, "the clinic was deleted during its week");
+        await opsStore()?.del(READY_OWED_KEY(job.clinicId, week)).catch(() => {});
         logger.warn({ clinicId: job.clinicId, removed }, "dentvid: clinic deleted during its week — uploaded files removed, nothing stored");
         return { ready: 0, flagged: 0, rejected: 0 };
       }
@@ -971,14 +1090,19 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
       ).catch(() => "failed");
     }
     // The dentist hears about it — they should not have to keep checking —
-    // at a civil hour of their own morning (notify.ts).
-    await sendReadyAtCivilHour({
+    // at a civil hour of their own morning (notify.ts). When an earlier run of the week stored
+    // videos and stopped before telling the dentist, the email counts the whole week, not this run.
+    const counts = earlierOwed
+      ? await weekReadyCounts(db, job.clinicId, week).catch(() => ({ ready: result.ready, flagged: result.flagged }))
+      : { ready: result.ready, flagged: result.flagged };
+    const mailed = await sendReadyAtCivilHour({
       clinicId: job.clinicId,
       week,
       tz: clinicTimeZone(profile.country, (profile as { timezone?: string }).timezone),
       batch: job.batch === true,
-      counts: { ready: result.ready, flagged: result.flagged },
+      counts,
     });
+    await settleReadyOwed(job.clinicId, week, mailed);
     return result;
   } finally {
     void fs.rm(workDir, { recursive: true, force: true }).catch(() => {});

@@ -892,7 +892,9 @@ describe("provider pre-flight before a week spends", () => {
       expect(mails).toHaveLength(1);
       expect(mails[0].subject).toMatch(/Anthropic/);
       expect(mails[0].subject).not.toMatch(/OpenAI/);
-      expect(mails[0].text).toMatch(/Top up or fix the Anthropic account/);
+      expect(mails[0].text).toMatch(/Top up or raise the Anthropic plan/);
+      // A credit refusal is titled as one (a rejected key has its own title: ops-alert.test.ts).
+      expect(mails[0].subject).toMatch(/balance or quota/);
     } finally {
       vi.unstubAllEnvs();
     }

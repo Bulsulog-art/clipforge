@@ -19,7 +19,11 @@ Source of truth: `worker/src/dentvid/entitlements.ts` (mirrored in `web/src/lib/
 - **Spanish in the Americas** (KM-87, first Practice week 2026-12-02): a clinic in the US, Canada, Mexico,
   Central or South America or the Caribbean gets its Spanish narrated by the Latin American voices
   (`ELEVEN_VOICES_ES_AMERICAS`, docs/TTS.md) and written in Latin American Spanish (`variantRule`, also given to
-  the translator now). Spain keeps Lydia and Emilio.
+  the translator now). Spain keeps Lydia and Emilio. The voice cards in Settings and the sign-up play the
+  Latin American samples to such a clinic and allow only those two voices (docs/TTS.md, "Voice samples").
+- **One treatment per week** (KM-92): two topics about the same treatment (a crown after a root canal and
+  root-canal pain) never make the same week unless the clinic asked for both; spares take over
+  (`dental/families.ts spreadServiceFamilies`, 5- and 7-video weeks).
 - **Second language.** One of the 8 languages with a native ElevenLabs voice pair (en, tr, de, es, fr, ja,
   ar, pl), never the videos' own language. Set in Settings → Second language (Practice only) or on the
   Practice card of the sign-up's plan step (saved right before checkout). `POST /api/dentvideo/second-language`
@@ -48,6 +52,8 @@ Source of truth: `worker/src/dentvid/entitlements.ts` (mirrored in `web/src/lib/
   short week also makes the versions an earlier run left owed. The provider pre-flight and the spend guard
   (`practice`) apply as for a full run; refused, nothing is made. Starter and weeks stored before this change
   (no mark) are untouched. Tests: `jobs-practice-resume.test.ts` (mutation-tested).
+  The same run sends the week's "videos ready" email if the stopped run never did (J-08): it is marked owed
+  just before the videos are stored and sent exactly once (`resumeReadyEmail`; `jobs-ready-resume.test.ts`).
 - **In the library** a version is its own item (`kind = 'translation'`, `topic.translationOf`,
   `topic.language`): a "Spanish version" label, its own approval, caption, post kit, subtitles and posted
   tick; the download is named `…-es.mp4`. Every query that counts a week's videos filters

@@ -37,8 +37,10 @@ export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
  *   &billing=email shows the path without DODO_API_KEY (default: self-serve);
  *   &dialog=delete opens the delete-account dialog
  * record states: practice (default), starter, nocards
+ *   &country=MX puts the demo clinic in another country (e.g. a Spanish clinic in the Americas,
+ *   whose voice cards play the Latin American samples)
  */
-export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string }> }) {
+export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string }> }) {
   if (process.env.DENTVIDEO_DEV_PREVIEW !== "1") notFound();
   const sp = await searchParams;
   const locale = asLocale(sp.lang) ?? "en";
@@ -51,7 +53,7 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
     return (
       <SettingsView
         locale={locale}
-        profile={demoProfile(locale)}
+        profile={{ ...demoProfile(locale), ...(/^[A-Z]{2}$/.test(sp.country ?? "") ? { country: sp.country! } : {}) }}
         logoPath={null}
         logoUrl={null}
         plan={demoPlan(planState)}
