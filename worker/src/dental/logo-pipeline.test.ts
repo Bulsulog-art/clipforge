@@ -20,6 +20,17 @@ const hasFfmpeg = (() => {
   }
 })();
 
+/** CPU ms used by this process and its finished children (Linux /proc), else wall time. */
+function cpuMs(): number {
+  try {
+    const f = fs.readFileSync("/proc/self/stat", "utf8").split(") ")[1].split(" ");
+    // utime, stime, cutime, cstime: fields 14–17, in clock ticks (100 a second).
+    return [11, 12, 13, 14].reduce((sum, i) => sum + Number(f[i]), 0) * 10;
+  } catch {
+    return performance.now();
+  }
+}
+
 describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", () => {
   let dir: string;
   beforeAll(() => {
@@ -81,13 +92,14 @@ describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", () => {
     const jpg = path.join(dir, "huge.jpg");
     toJpeg(png, jpg, 4);
     fs.rmSync(png);
-    // The best of three runs: the budget is about the work, not about a busy test machine's scheduler.
+    // The budget is about the work, not about a busy test machine's scheduler: CPU time of this
+    // process and of the ffmpeg it waited for (on an idle server, wall time is about the same).
     let ms = Infinity;
     let n!: Awaited<ReturnType<typeof normaliseLogoFile>>;
-    for (let i = 0; i < 3; i++) {
-      const t = performance.now();
+    for (let i = 0; i < 2; i++) {
+      const t = cpuMs();
       n = await normaliseLogoFile(jpg, dir);
-      ms = Math.min(ms, performance.now() - t);
+      ms = Math.min(ms, cpuMs() - t);
     }
     expect(ms).toBeLessThan(2000);
     expect(n.result.quality.source).toEqual({ width: 4000, height: 1400 });

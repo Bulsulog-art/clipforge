@@ -246,10 +246,12 @@ describe("normaliseLogo: choices, limits and failures", () => {
     const big = hugeLogo();
     let ms = Infinity;
     let r!: ReturnType<typeof normaliseLogo>;
-    for (let i = 0; i < 3; i++) {
-      const t = performance.now();
+    // CPU time, not wall time: the budget is about the work, not a busy test machine's scheduler.
+    for (let i = 0; i < 2; i++) {
+      const t = process.cpuUsage();
       r = normaliseLogo(big);
-      ms = Math.min(ms, performance.now() - t);
+      const used = process.cpuUsage(t);
+      ms = Math.min(ms, (used.user + used.system) / 1000);
     }
     expect(ms).toBeLessThan(2000);
     expect(Math.max(r.image.width, r.image.height)).toBeLessThanOrEqual(1024);
