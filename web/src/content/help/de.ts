@@ -151,7 +151,7 @@ export const de: HelpContent = {
     },
     "narrator-voice": {
       q: "Können wir die Stimme im Video wählen?",
-      a: "Ja. Wählen Sie in den Einstellungen unter „Stimme im Video“ eine weibliche oder männliche Stimme. Die Sprecherstimme ist eine synthetische Stimme in der Sprache Ihrer Videos, und das sagen wir offen.\n\nDie Wahl gilt für neue Videos; bereits erstellte behalten ihre Stimme. Möchten Sie Ihre eigene Stimme, macht der Tarif Practice aus Ihren Aufnahmen Clips.",
+      a: "Ja. Wählen Sie in den Einstellungen unter „Stimme im Video“ eine weibliche oder männliche Stimme. Mit „Anhören“ auf jeder Karte hören Sie vorher eine kurze Probe in der Sprache Ihrer Videos. Die Sprecherstimme ist eine synthetische Stimme in der Sprache Ihrer Videos, und das sagen wir offen.\n\nDie Wahl gilt für neue Videos; bereits erstellte behalten ihre Stimme. Möchten Sie Ihre eigene Stimme, macht der Tarif Practice aus Ihren Aufnahmen Clips.",
     },
     "closing-line": {
       q: "Was ist der Schlusssatz, und warum wurde meiner nicht angenommen?",

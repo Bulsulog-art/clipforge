@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * GET /api/health?worker=1: an outside monitor's view of the DentVideo
  * worker. 503 when a role went quiet, the Saturday dispatch did not run, the
- * render queue is stuck or Liman does not answer; 200 otherwise. Never names
+ * render queue is stuck (nothing running, or one job running for hours) or Liman does not answer; 200 otherwise. Never names
  * a host, key or clinic. Redis and Liman are fakes.
  */
 
@@ -220,6 +220,34 @@ describe("GET /api/health?worker=1", () => {
     redis.lists.set("bull:dentvid:active", ["week:c:2026-11-30"]);
     res = await get();
     expect(res.status).toBe(200);
+  });
+
+  it("a dentvid job whose current attempt has run more than 2 hours: 503 (a hung render holds the only slot); under 2 hours, or a retry just started: 200", async () => {
+    const H = 3_600_000;
+    redis.lists.set("bull:dentvid:active", ["week:a:2026-11-30"]);
+    redis.hashes.set("bull:dentvid:week:a:2026-11-30", { timestamp: String(SUNDAY.getTime() - 5 * H), processedOn: String(SUNDAY.getTime() - 1.5 * H), data: JSON.stringify({ clinicId: CLINIC }) });
+    expect((await get()).status).toBe(200);
+    redis.hashes.set("bull:dentvid:week:a:2026-11-30", { timestamp: String(SUNDAY.getTime() - 5 * H), processedOn: String(SUNDAY.getTime() - 2.5 * H), data: JSON.stringify({ clinicId: CLINIC }) });
+    const res = await get();
+    expect(res.status).toBe(503);
+    const { json, text } = await body(res);
+    expect(json.checks.queue).toEqual({ ok: false, detail: "a job has been running for 2.5 h" });
+    expect(text).not.toContain("week:");
+    expect(text).not.toContain(CLINIC);
+    // The same job back for its next attempt: processedOn is the new start.
+    redis.hashes.set("bull:dentvid:week:a:2026-11-30", { timestamp: String(SUNDAY.getTime() - 5 * H), processedOn: String(SUNDAY.getTime() - 60_000) });
+    expect((await get()).status).toBe(200);
+  });
+
+  it("the longest-running of several active jobs counts; an active job without a start time is not judged", async () => {
+    const H = 3_600_000;
+    redis.lists.set("bull:dentvid:active", ["a", "b", "c"]);
+    redis.hashes.set("bull:dentvid:a", { processedOn: String(SUNDAY.getTime() - 10 * 60_000) });
+    redis.hashes.set("bull:dentvid:b", { timestamp: String(SUNDAY.getTime() - 9 * H) });
+    expect((await get()).status).toBe(200);
+    redis.hashes.set("bull:dentvid:c", { processedOn: String(SUNDAY.getTime() - 3 * H) });
+    const { json } = await body(await get());
+    expect(json.checks.queue).toEqual({ ok: false, detail: "a job has been running for 3.0 h" });
   });
 
   it("the oldest job of the plain wait list counts too, and a short wait is fine", async () => {

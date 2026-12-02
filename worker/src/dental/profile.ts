@@ -94,6 +94,14 @@ export const clinicProfileSchema = z.object({
    * writes need supabase/liman/0022_dentvid_narrator_voice.sql.
    */
   narratorVoice: z.enum(["female", "male"]).optional().catch(undefined),
+  /**
+   * The ElevenLabs voice the clinic picked after listening to the samples
+   * (settings and sign-up voice cards). Only the shape is checked here; a
+   * voice not allowed for the clinic's language is ignored with a log and
+   * the language's default speaks (voice.ts narratorChoice / clinicVoice).
+   * Owner writes need supabase/liman/0030_dentvid_narrator_voice_id.sql.
+   */
+  narratorVoiceId: z.string().trim().regex(/^[A-Za-z0-9]{8,64}$/).optional().catch(undefined),
   /** Where a viewer books. Goes in the caption, never on screen, never fetched. */
   bookingUrl: z.string().trim().regex(BOOKING_URL).optional().catch(undefined),
 });

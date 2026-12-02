@@ -15,7 +15,7 @@ import { renderPlan } from "../remotion/render-plan.js";
 import { parseScenePlan, type ScenePlan } from "../remotion/scene-plan.js";
 import { shownClipIds } from "../remotion/stock.js";
 import { prepareNarration, type Narration } from "../dental/narration-audio.js";
-import { narratorOf, openaiVoiceFor, resolveVoice } from "../dental/voice.js";
+import { clinicVoice, narratorOf, openaiVoiceFor } from "../dental/voice.js";
 import { renderConcurrency } from "../remotion/capacity.js";
 import { afterRerender, rowFromClip, rowFromPackage, storageKey, type ItemRow } from "./rows.js";
 import { reasonText } from "./reasons.js";
@@ -568,6 +568,17 @@ export function ttsCallFailed(e: unknown): boolean {
 export class NarrationFailedError extends Error {}
 
 /**
+ * The clinic picked a voice that is not allowed for its language (a voice
+ * since removed from the map, or another language's voice after a language
+ * change): the language's default voice speaks and the video is made all the
+ * same. Logged so the owner can see it; never a failed video.
+ */
+const voiceFallbackLog =
+  (clinicId: string) =>
+  (info: { language: string | undefined; rejected: string; used: string; gender: string }) =>
+    logger.warn({ clinicId, ...info }, "dentvid: narrator voice not allowed for the language, used the language default");
+
+/**
  * What one week run's narrations did: for the top-up decision (`failed`, a
  * script with no narration text included) and for the voice-down breaker
  * (voice-down.ts: `failedTopics`, failures of the voice only).
@@ -583,7 +594,7 @@ async function narrateWeekVideo(plan: ScenePlan, dir: string, profile: ClinicPro
   for (let n = 1; n <= NARRATION_TRIES; n++) {
     try {
       const voice = await prepareNarration(plan, dir, profile.language, {
-        ...resolveVoice(profile.language, process.env, profile.country, narratorOf(profile)),
+        ...clinicVoice(profile, process.env, voiceFallbackLog(clinicId)),
         // This loop is the retry (NARRATION_TRIES); one ElevenLabs call per pass.
         tries: 1,
         onMasterError: (e) => logger.warn({ err: e.message, topic: topic.title }, "dentvid: narration mastering failed, used the plain voice"),
@@ -1021,7 +1032,7 @@ export async function runDentvidRestyle(job: RestyleJob): Promise<{ ok: boolean 
     // Re-voiced with the clinic's current narrator choice (settings), as a new week would be.
     const voiced: ScenePlan = plan.voiceover ? { ...plan, voiceover: { ...plan.voiceover, voice: openaiVoiceFor(profile.language, narratorOf(profile)) } } : plan;
     const voice = await prepareNarration(voiced, workDir, profile.language, {
-      ...resolveVoice(profile.language, process.env, profile.country, narratorOf(profile)),
+      ...clinicVoice(profile, process.env, voiceFallbackLog(clinicId)),
       onRetry: (e) => logger.warn({ err: e.message, itemId: item.id, clinicId }, "dentvid: restyle elevenlabs tts failed, trying once more"),
       onMasterError: (e) => logger.warn({ err: e.message, itemId: item.id }, "dentvid: restyle narration mastering failed, used the plain voice"),
     }).catch((e) => {
@@ -1177,7 +1188,7 @@ export async function runDentvidChange(job: ChangeJob): Promise<ChangeResult> {
         render: async (plan, t) => {
           const dir = await fs.mkdtemp(path.join(workDir, "v-"));
           const voice = await prepareNarration(plan, dir, profile.language, {
-            ...resolveVoice(profile.language, process.env, profile.country, narratorOf(profile)),
+            ...clinicVoice(profile, process.env, voiceFallbackLog(req.clinic_id)),
             onRetry: (e) => logger.warn({ err: e.message, requestId: req.id }, "dentvid: change elevenlabs tts failed, trying once more"),
             onMasterError: (e) => logger.warn({ err: e.message, requestId: req.id }, "dentvid: change narration mastering failed, used the plain voice"),
           });

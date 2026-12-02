@@ -151,7 +151,7 @@ export const tr: HelpContent = {
     },
     "narrator-voice": {
       q: "Seslendirmeyi seçebilir miyiz?",
-      a: "Evet. Ayarlar'da “Seslendirme” altında kadın ya da erkek sesini seçin. Seslendirme, videolarınızın dilinde sentetik bir sestir ve bunu açıkça söyleriz.\n\nSeçim yeni videolarda geçerli olur; hazırlanmış videolar kendi seslerini korur. Kendi sesinizi istiyorsanız Practice planı kayıtlarınızı kliplere dönüştürür.",
+      a: "Evet. Ayarlar'da “Seslendirme” altında kadın ya da erkek sesini seçin. Her karttaki “Dinle” ile önce videolarınızın dilinde kısa bir örnek dinleyebilirsiniz. Seslendirme, videolarınızın dilinde sentetik bir sestir ve bunu açıkça söyleriz.\n\nSeçim yeni videolarda geçerli olur; hazırlanmış videolar kendi seslerini korur. Kendi sesinizi istiyorsanız Practice planı kayıtlarınızı kliplere dönüştürür.",
     },
     "closing-line": {
       q: "Kapanış cümlesi nedir, benimki neden kabul edilmedi?",

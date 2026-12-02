@@ -9,7 +9,8 @@ import { PLAN_AFTER_CODE, funnelNote } from "@/content/dentvideo-funnel-notes";
 import type { ClinicProfile } from "@/lib/dentvid/profile";
 import { keepChoice, resumeAfterVerified, type CheckoutChoice, type CheckoutResume } from "@/lib/dentvid/checkout-resume";
 import { STEP_COOKIE, TEASER_KEY, type OnboardingStep } from "@/lib/dentvid/onboarding";
-import { BrandFields, ClinicDetailsFields, HandleField, LanguageField, useClinicDraft, type ClinicDraft } from "./clinic-form";
+import { voiceText } from "@/content/dentvideo-voice";
+import { BrandFields, ClinicDetailsFields, HandleField, LanguageField, NarratorVoiceField, useClinicDraft, type ClinicDraft } from "./clinic-form";
 import { PlanPanel, tierName, type PlanOption } from "./plan-panel";
 import { HelpLine } from "./help-line";
 import { VerifiedNote, VerifyCard, type VerifyCardHandle } from "./verify-email";
@@ -302,6 +303,10 @@ function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft:
             </div>
             <div className="border-t border-dv-line pt-5">
               <BrandFields draft={draft} locale={locale} />
+            </div>
+            {/* The narrator: hear both voices in the videos' language, pick one. */}
+            <div className="border-t border-dv-line pt-5" data-onboarding-voice>
+              <NarratorVoiceField draft={draft} locale={locale} heading={{ title: voiceText(locale).heading, lead: voiceText(locale).lead }} />
             </div>
           </div>
           {error && (

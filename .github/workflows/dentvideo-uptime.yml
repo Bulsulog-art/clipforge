@@ -1,0 +1,40 @@
+name: DentVideo uptime (outside the server)
+
+# Probes dentvideo.com, the worker health check, Liman and both TLS certificates
+# from GitHub, i.e. from off the VPS: scripts/dentvideo-uptime.mjs. Every other
+# alarm (worker alerts, synthetic monitor, host watchdog) runs on the one VPS and
+# mails through one Resend key, so a dead server or a refused key would be silent.
+#
+# A failed run means something stayed down across 3 tries ~45 s apart. GitHub
+# emails the failure to the account that last changed the schedule below (merge
+# this with the owner's account; check Settings -> Notifications -> Actions
+# "Send notifications for failed workflows only" is on). Read-only GETs, no
+# secrets. Scheduled runs can start a few minutes late on GitHub's side.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: dentvideo-uptime
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probe logic tests
+        run: node --test scripts/dentvideo-uptime.test.mjs
+      - name: Probe production
+        run: node scripts/dentvideo-uptime.mjs

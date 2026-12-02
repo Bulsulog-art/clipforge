@@ -1,6 +1,6 @@
 import { cleanError, type OpsStore } from "./ops-alert.js";
 import { providerRefused } from "./retry.js";
-import { ELEVEN_BASE } from "../dental/elevenlabs.js";
+import { CHARS_PER_VIDEO_ESTIMATE, ELEVEN_BASE } from "../dental/elevenlabs.js";
 import { llmProvider } from "../lib/text-llm.js";
 import { isAnthropicError } from "../lib/claude-chat.js";
 
@@ -127,6 +127,63 @@ export async function probeElevenLabs(env: Env = process.env, fetchImpl: Fetch =
   return { state: "ok" };
 }
 
+/** The ElevenLabs plan's characters this period (GET /v1/user/subscription, free). */
+export type ElevenQuota = { used: number; limit: number; resetsAt: Date | null };
+
+/** The plan's character count and limit, or null when the key is missing or the answer unusable. */
+export async function elevenQuota(env: Env = process.env, fetchImpl: Fetch = fetch): Promise<ElevenQuota | null> {
+  const key = env.ELEVENLABS_API_KEY?.trim();
+  if (!key) return null;
+  const r = await getJson(fetchImpl, `${ELEVEN_BASE}/user/subscription`, { "xi-api-key": key });
+  if ("error" in r || r.status < 200 || r.status >= 300) return null;
+  const b = (r.body ?? {}) as { character_count?: unknown; character_limit?: unknown; next_character_count_reset_unix?: unknown };
+  const used = Number(b.character_count);
+  const limit = Number(b.character_limit);
+  if (!Number.isFinite(used) || !Number.isFinite(limit) || limit <= 0) return null;
+  const reset = Number(b.next_character_count_reset_unix);
+  return { used, limit, resetsAt: Number.isFinite(reset) && reset > 0 ? new Date(reset * 1000) : null };
+}
+
+const WEEK_MS = 7 * 86_400_000;
+/** Mondays in a month, on average (52 / 12). */
+export const WEEKS_PER_MONTH = 52 / 12;
+
+export type TtsShortfall = {
+  /** Characters left on the plan now. */
+  left: number;
+  /** Characters the paying clinics' weeks need until the plan resets. */
+  need: number;
+  /** Weekly batches before the reset (at least the next one). */
+  weeks: number;
+  /** Characters one weekly batch needs (every paying clinic's five narrations). */
+  perBatch: number;
+  /** Paying clinics the plan's full monthly limit carries (every week of a month). */
+  clinicsPerMonth: number;
+  /** The characters left do not cover even the next weekly batch: weeks will fail. */
+  urgent: boolean;
+};
+
+/**
+ * Will the ElevenLabs characters last? Narration has no fallback provider
+ * (docs/TTS.md): when the plan's characters run out, every week video fails
+ * until the reset, and the free check (probeElevenLabs) only says so once
+ * the quota is already used up. This looks ahead: the paying clinics' weekly
+ * batches until the plan resets, at `charsPerVideo` per narration
+ * (DENTVID_TTS_CHARS_PER_VIDEO, the spend guard's estimate). Null when the
+ * characters left cover them, or when there is nothing to judge.
+ */
+export function ttsShortfall(q: ElevenQuota, payingClinics: number, now: Date, charsPerVideo: number, videosPerWeek: number): TtsShortfall | null {
+  if (!(payingClinics > 0) || !(charsPerVideo > 0) || !(videosPerWeek > 0)) return null;
+  const left = Math.max(0, q.limit - q.used);
+  const untilReset = q.resetsAt ? q.resetsAt.getTime() - now.getTime() : 0;
+  const weeks = Math.max(1, Math.ceil(untilReset / WEEK_MS));
+  const perBatch = payingClinics * videosPerWeek * charsPerVideo;
+  const need = perBatch * weeks;
+  const clinicsPerMonth = Math.floor(q.limit / (videosPerWeek * charsPerVideo * WEEKS_PER_MONTH));
+  if (left >= need && clinicsPerMonth >= payingClinics) return null;
+  return { left, need, weeks, perBatch, clinicsPerMonth, urgent: left < perBatch };
+}
+
 export type Preflight = { ok: true } | { ok: false; provider: Provider; reason: string };
 
 /**
@@ -160,4 +217,23 @@ export async function dailyProviderCheck(store: OpsStore | null, env: Env = proc
     if (!one.ok) out.push({ provider, reason: one.reason, fallback: false });
   }
   return out;
+}
+
+/**
+ * The daily look-ahead (worker index.ts, with the digest): the plan's
+ * characters against the paying clinics' weeks until it resets. The alert's
+ * fields when short, null when fine or when either number is unknown (a
+ * failed count or check is not a shortage; probeElevenLabs still reports a
+ * quota already used up).
+ */
+export async function dailyTtsQuotaCheck(deps: { payingClinics: () => Promise<number>; videosPerWeek: number; env?: Env; fetchImpl?: Fetch; now?: Date }) {
+  const env = deps.env ?? process.env;
+  const q = await elevenQuota(env, deps.fetchImpl ?? fetch);
+  if (!q) return null;
+  const payingClinics = await deps.payingClinics();
+  const perVideo = Number(env.DENTVID_TTS_CHARS_PER_VIDEO);
+  const charsPerVideo = Number.isFinite(perVideo) && perVideo > 0 ? perVideo : CHARS_PER_VIDEO_ESTIMATE;
+  const s = ttsShortfall(q, payingClinics, deps.now ?? new Date(), charsPerVideo, deps.videosPerWeek);
+  if (!s) return null;
+  return { ...s, limit: q.limit, payingClinics, resetsAt: q.resetsAt ? q.resetsAt.toISOString().slice(0, 10) : null };
 }

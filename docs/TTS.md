@@ -10,9 +10,42 @@ the OpenAI Whisper fallback for transcription.
 | ClipForge narration (prompt-to-video, avatars) | ElevenLabs, the English Sarah / Max voices mapped from the plan's voice label | `worker/src/steps/tts.ts` |
 | Transcription (DentVideo recordings, ClipForge) | local faster-whisper (`WHISPER_LOCAL_URL`), else ElevenLabs Speech-to-Text (Scribe) | `worker/src/steps/transcribe.ts` |
 
-Every clinic picks its narrator in **Settings → Narrator voice: Female / Male**
-(`profile.narratorVoice`, default female). The choice applies to new weekly
-videos, changes and restyles.
+Every clinic picks its narrator in **Settings → Narrator voice** and in the
+sign-up's preview step ("Choose the voice"): two cards, Female voice and Male
+voice, each with a **Listen** button for a short sample of that voice in the
+videos' language. The app stores `profile.narratorVoice` (female/male, default
+female) and `profile.narratorVoiceId` (the voice heard, one of the language's
+two in `ELEVEN_VOICES`; migration `0030_dentvid_narrator_voice_id.sql`, the
+app works before it is applied). The choice applies to new weekly videos and
+to changes; a video already made keeps its voice until the clinic asks for an
+update (restyle), which re-voices it with the current choice. Unset: exactly
+as before (female, the language default).
+
+Resolution (`worker/src/dental/voice.ts clinicVoice`): the owner's
+`DENTVID_ELEVEN_VOICE_<LANG>_<F|M>` override, then the clinic's voice when it
+is allowed for its language (`elevenlabs.ts allowedClinicVoice`), then the
+language default. A voice that is not allowed (another language's after a
+language change, a voice since removed from the map) falls back to the
+language default with the log `dentvid: narrator voice not allowed for the
+language, used the language default`; the week is never failed for it.
+
+### Voice samples
+
+16 static files, `web/public/dentvideo/voices/<lang>-<female|male>.mp3`, one
+neutral brushing sentence per language (`web/src/lib/dentvid/voices.ts
+VOICE_SAMPLE_TEXT`, shown under the cards as the transcript). Made once on
+2026-12-01 with `worker/scripts/dentvid-voice-samples.ts` (owner-approved
+spend: 1,644 characters of TTS plus about two minutes of Speech-to-Text),
+with the production voice, model (Japanese on `eleven_v3`) and settings, then
+mastered like a video's narration (-14 LUFS). Each was transcribed back with
+Scribe: all 16 came back word for word; the only differences were spellings
+("gum line", "2 minutos", 優しく / 磨く for やさしく / みがく). Nothing is generated
+when a page loads; the browser downloads a sample only when Listen is tapped.
+Italian and Portuguese have no native voice yet, so no sample (the cards say
+so). **If a voice in `ELEVEN_VOICES` changes, remake its two samples** (delete
+the files, run the script: it makes only missing files) and update
+`voices.ts`; `voices.test.ts` fails while the web list and the worker map
+differ.
 
 ## Setting it up (owner)
 
@@ -206,9 +239,23 @@ cost per video ≈ characters × plan rate per character
 | Pro: $99 / 500k credits | ~$0.20 / 1k | ~$0.08 | ~$0.40 |
 | OpenAI `tts-1-hd` (no longer used, for comparison) | $0.03 / 1k | ~$0.012 | ~$0.06 |
 
-100k credits cover about 250 videos, i.e. about 50 clinic weeks a month. Size
-the plan to the number of active clinics × ~4.5 weeks × 5 videos × ~400
-characters, plus restyles.
+100k credits cover about 250 videos, i.e. about 50 clinic weeks a month:
+**about 11 paying clinics** (4.3 Mondays a month each), not 50. Size the plan to
+the number of active clinics × ~4.3 weeks × 5 videos × ~400 characters, plus
+top-ups and restyles. Measured 2026-12-02: Creator plan, 129,774 characters a
+month (with rollover), usage-based billing off, so about 13 paying clinics at
+the spend guard's 450 characters per narration; Pro (500k) carries ~50.
+
+**Look-ahead alert (2026-12-02).** Once a day, with the digest, the worker reads
+the plan's count, limit and reset date (free `GET /v1/user/subscription`) and
+the number of paying clinics, and emails the owner (`ttsQuotaLow`, one a day)
+when the characters left will not cover every paying clinic's weekly batch
+until the reset, or when the plan's monthly limit carries fewer clinics than
+are paying: *urgent* when even the next batch is not covered, else a
+*warning* (`worker/src/dentvid/provider-health.ts` `dailyTtsQuotaCheck`,
+tests `tts-quota.test.ts`). Before this, the only signal was the refusal
+once the quota was already used up, i.e. after week videos had started
+failing.
 
 ### Metering and spend guard
 

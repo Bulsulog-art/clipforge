@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { clinicProfileSchema } from "@/lib/dentvid/profile";
+import { clinicProfileSchema, type NarratorVoice } from "@/lib/dentvid/profile";
+import { allowedVoice } from "@/lib/dentvid/voices";
 import { closingLineMessage } from "@/lib/dentvid/closing-line-message";
 import type { DvActor } from "@/lib/dentvid/handlers/item-patch";
 import { dvErrors, dvLocale } from "@/lib/dentvid/locale-server";
@@ -73,8 +74,20 @@ export async function saveClinic({ db, user }: DvActor, req: Request): Promise<N
   }
 
   // The logo replaced by this save (deleted once the new path is stored).
-  const { data: before } = await db.from("dentvid_clinics").select("logo_path").eq("owner_id", user.id).maybeSingle();
+  const { data: before } = await db.from("dentvid_clinics").select("logo_path, profile").eq("owner_id", user.id).maybeSingle();
   const previousLogo = (before?.logo_path as string | null | undefined) ?? null;
+
+  // The narrator voice is kept when a save says nothing about it: the
+  // iPhone app's clinic form does not carry it, and the web form sends it
+  // only once it means something. A save that does carry it replaces it. A
+  // stored voice is kept only if it is still one of the (new) language's two.
+  const stored = (before?.profile ?? null) as { narratorVoice?: unknown; narratorVoiceId?: unknown } | null;
+  if (stored && body.profile.narratorVoice === undefined && !("narratorVoiceId" in body.profile)) {
+    const gender: NarratorVoice | undefined = stored.narratorVoice === "male" || stored.narratorVoice === "female" ? stored.narratorVoice : undefined;
+    const id = typeof stored.narratorVoiceId === "string" ? stored.narratorVoiceId : undefined;
+    if (gender) body.profile.narratorVoice = gender;
+    if (id && allowedVoice(body.profile.language, id) === (gender ?? "female")) body.profile.narratorVoiceId = id;
+  }
   const newLogo = body.logoPath && body.logoPath !== previousLogo ? body.logoPath : null;
 
   // From a demo link: the demo it came from (any state — the credit stays), and its logo for a clinic without one.
@@ -116,12 +129,14 @@ export async function saveClinic({ db, user }: DvActor, req: Request): Promise<N
   let data = first.data;
   let error: { message: string; code?: string } | null = first.error;
   // Before migration 0021 the 0007 profile guard does not know "closingLine",
-  // and before 0022 it does not know "narratorVoice": either refuses the whole
-  // owner write (23514). Both were checked above (shape, and market rules for
-  // the line), so the rest is saved as the owner and those keys added with the
-  // service role, as the logo path is below.
-  const { closingLine, narratorVoice, ...rest } = body.profile;
-  if (error?.code === "23514" && (closingLine || narratorVoice)) {
+  // before 0022 it does not know "narratorVoice", and before 0030
+  // "narratorVoiceId": any of them refuses the whole owner write (23514). All
+  // were checked above (shape, market rules for the line, the language's
+  // voice list for the id), so the rest is saved as the owner and those keys
+  // added with the service role, as the logo path is below.
+  const { closingLine, narratorVoice, ...withId } = body.profile;
+  const { narratorVoiceId, ...rest } = withId;
+  if (error?.code === "23514" && (closingLine || narratorVoice || narratorVoiceId)) {
     const retry = await db.from("dentvid_clinics").upsert({ ...row, profile: rest }, { onConflict: "owner_id" }).select("id, logo_path").single();
     data = retry.data;
     error = retry.error;

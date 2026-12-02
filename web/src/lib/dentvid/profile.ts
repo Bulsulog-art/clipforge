@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CLOSING_LINE_MAX } from "./closing-line";
+import { allowedVoice } from "./voices";
 
 /**
  * The clinic profile the content agents read. Mirrors
@@ -22,6 +23,9 @@ export const LANGUAGES = [
 /** The narrator choices in clinic settings (worker/src/dental/profile.ts narratorVoice). */
 export const NARRATOR_VOICES = ["female", "male"] as const;
 export type NarratorVoice = (typeof NARRATOR_VOICES)[number];
+
+/** An ElevenLabs voice id, the shape the database guard (0030) and the worker accept. */
+export const VOICE_ID = /^[A-Za-z0-9]{8,64}$/;
 
 /** Free text the agents read: no control characters, nothing that looks like a URL or a file path. */
 const NO_URL = /(:\/\/|^\s*(file|data|javascript):|^\s*[/~\\]|\.\.[/\\])/i;
@@ -93,6 +97,19 @@ export const clinicProfileSchema = z.object({
    * worker (dental/voice.ts narratorOf). 0022 adds it to the database guard.
    */
   narratorVoice: z.enum(NARRATOR_VOICES).optional(),
+  /**
+   * The voice the clinic picked after hearing its sample (voices.ts). Only
+   * one of its language's two voices is kept: an id from another language
+   * (the language just changed), a voice since removed or one that does not
+   * match narratorVoice is dropped here rather than refusing the save (an
+   * older app may send back what it read). A malformed id is refused (400).
+   * The worker checks the same list again (dental/voice.ts narratorChoice).
+   * 0030 adds it to the database guard.
+   */
+  narratorVoiceId: z.string().regex(VOICE_ID).optional(),
+}).transform(({ narratorVoiceId, ...p }): typeof p & { narratorVoiceId?: string } => {
+  const keep = narratorVoiceId && allowedVoice(p.language, narratorVoiceId) === (p.narratorVoice ?? "female");
+  return keep ? { ...p, narratorVoiceId } : p;
 });
 
 export type ClinicProfile = z.infer<typeof clinicProfileSchema>;

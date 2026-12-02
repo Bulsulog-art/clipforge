@@ -151,7 +151,7 @@ export const es: HelpContent = {
     },
     "narrator-voice": {
       q: "¿Podemos elegir la voz de la narración?",
-      a: "Sí. En Ajustes, en «Voz de la narración», elige una voz femenina o masculina. La narración es una voz sintética en el idioma de tus vídeos, y lo decimos abiertamente.\n\nLa elección se aplica a los vídeos nuevos; los ya creados conservan su voz. Si quieres tu propia voz, el plan Practice convierte tus grabaciones en clips.",
+      a: "Sí. En Ajustes, en «Voz de la narración», elige una voz femenina o masculina. Con «Escuchar» en cada tarjeta oyes antes una breve muestra en el idioma de tus vídeos. La narración es una voz sintética en el idioma de tus vídeos, y lo decimos abiertamente.\n\nLa elección se aplica a los vídeos nuevos; los ya creados conservan su voz. Si quieres tu propia voz, el plan Practice convierte tus grabaciones en clips.",
     },
     "closing-line": {
       q: "¿Qué es la frase de cierre y por qué no se aceptó la mía?",

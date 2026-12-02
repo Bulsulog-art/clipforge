@@ -35,7 +35,7 @@ vi.mock("@/lib/dentvid/auth", () => ({
             const prof = upsert?.profile as Record<string, unknown> | undefined;
             // 0021's guard counts code points (dentvid_plain_text char_length): a closing line under 4 is refused.
             const shortLine = typeof prof?.closingLine === "string" && [...prof.closingLine].length < 4;
-            if (shortLine || (oldGuard && (prof?.closingLine !== undefined || prof?.narratorVoice !== undefined)))
+            if (shortLine || (oldGuard && (prof?.closingLine !== undefined || prof?.narratorVoice !== undefined || prof?.narratorVoiceId !== undefined)))
               return { data: null, error: { code: "23514", message: "dentvid: clinic profile rejected (unknown key or invalid value)" } };
             const next = { ...(row ?? { id: "c1" }), ...upsert! };
             if (oldTrigger && typeof next.logo_path === "string" && !LEGACY.test(next.logo_path)) next.logo_path = row?.logo_path ?? null;
@@ -215,6 +215,50 @@ describe("POST /api/dentvideo/clinic — the clinic's own closing line", () => {
     expect((row!.profile as Record<string, unknown>).narratorVoice).toBe("female");
     const bad = await save({ profile: { ...profile, narratorVoice: "robot" } });
     expect(bad.status).toBe(400);
+  });
+});
+
+describe("POST /api/dentvideo/clinic — the clinic's own narrator voice (0030)", () => {
+  const SARAH = "Nhs7eitvQWFTQBsf0yiT";
+  const MAX = "Gfpl8Yo74Is0W6cPUWWT";
+  const BURCU = "ZgndNiUCwSn9oAFrs6rJ";
+  const stored = () => row!.profile as Record<string, unknown>;
+
+  it("stores the picked voice as the owner once 0030 is applied", async () => {
+    const r = await save({ profile: { ...profile, narratorVoice: "male", narratorVoiceId: MAX } });
+    expect(r.status).toBe(200);
+    expect(adminUpdates).toHaveLength(0);
+    expect(stored()).toMatchObject({ narratorVoice: "male", narratorVoiceId: MAX });
+  });
+
+  it("works before 0030: the pick is added with the service role, on this owner's row only", async () => {
+    oldGuard = true;
+    const r = await save({ profile: { ...profile, narratorVoice: "male", narratorVoiceId: MAX } });
+    expect(r.status).toBe(200);
+    expect(adminFilters).toEqual([["owner_id", OWNER]]);
+    expect(stored()).toMatchObject({ narratorVoice: "male", narratorVoiceId: MAX });
+  });
+
+  it("never stores another language's voice (dropped, the save goes on) and refuses a malformed id", async () => {
+    const r = await save({ profile: { ...profile, narratorVoiceId: BURCU } });
+    expect(r.status).toBe(200);
+    expect(stored()).not.toHaveProperty("narratorVoiceId");
+    expect((await save({ profile: { ...profile, narratorVoiceId: "<img src=x>" } })).status).toBe(400);
+  });
+
+  it("a save that says nothing about the voice keeps it (the iPhone app's form); one that does replaces it", async () => {
+    await save({ profile: { ...profile, narratorVoice: "male", narratorVoiceId: MAX } });
+    expect((await save({})).status).toBe(200);
+    expect(stored()).toMatchObject({ narratorVoice: "male", narratorVoiceId: MAX });
+    await save({ profile: { ...profile, narratorVoice: "female", narratorVoiceId: SARAH } });
+    expect(stored()).toMatchObject({ narratorVoice: "female", narratorVoiceId: SARAH });
+  });
+
+  it("a language change keeps the narrator but drops the old language's voice (the worker would use the default anyway)", async () => {
+    await save({ profile: { ...profile, narratorVoice: "male", narratorVoiceId: MAX } });
+    await save({ profile: { ...profile, language: "tr", country: "TR" } });
+    expect(stored()).toMatchObject({ language: "tr", narratorVoice: "male" });
+    expect(stored()).not.toHaveProperty("narratorVoiceId");
   });
 });
 
