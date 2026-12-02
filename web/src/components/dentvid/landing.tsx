@@ -648,7 +648,8 @@ function Pricing({ locale }: { locale: Locale }) {
                     <TaxSuffix locale={locale} />
                   </span>
                 </p>
-                <ul className="mt-6 space-y-3 border-t border-dv-line pt-6">
+                {/* dv-keep-words: short feature lines break between words only ("5 Vi-deos" in German). */}
+                <ul className="dv-keep-words mt-6 space-y-3 border-t border-dv-line pt-6">
                   {tier.features.map((f) => (
                     <li key={f} className="flex items-start gap-2.5 text-[0.9375rem] leading-snug text-dv-body">
                       <Tick />

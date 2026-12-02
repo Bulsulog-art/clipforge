@@ -5,7 +5,7 @@ import { Check, Copy, ExternalLink } from "lucide-react";
 import { dirOf, type Locale } from "@/content/dentvideo-locales";
 import { postingText } from "@/content/dentvideo-posting";
 import { trackDv } from "@/lib/dentvid/events-client";
-import { videoFileName } from "@/lib/dentvid/app-ui";
+import { downloadBase } from "@/lib/dentvid/download-name";
 import { sharePayload, shareMethod, type PostTexts, type ShareMethod } from "@/lib/dentvid/posting";
 import { currentInAppBrowser, type InAppBrowser } from "@/lib/dentvid/in-app-browser";
 import { IN_APP_NAMES, inAppText } from "@/content/dentvideo-in-app";
@@ -33,7 +33,20 @@ import { IN_APP_NAMES, inAppText } from "@/content/dentvideo-in-app";
  */
 export type ShareOutcome = "share" | "download" | null;
 
-export function useSaveAndCopy(args: { videoUrl?: string; title: string; /** A second-language version's language, in the file name. */ lang?: string; text: string; prefetch?: boolean; track?: boolean; labels: { sharedHint: string; downloadedHint: string; failed: string } }) {
+export function useSaveAndCopy(args: {
+  videoUrl?: string;
+  title: string;
+  /** A second-language version's language, in the file name. */
+  lang?: string;
+  /** The download name without ".mp4", as the server worked it out (clinic, week, number: lib/dentvid/download-name.ts). */
+  file?: string;
+  /** The video's id: keeps a name worked out here (no `file`) unique. */
+  id?: string;
+  text: string;
+  prefetch?: boolean;
+  track?: boolean;
+  labels: { sharedHint: string; downloadedHint: string; failed: string };
+}) {
   const track = args.track !== false;
   const [method, setMethod] = useState<ShareMethod>("download");
   const [busy, setBusy] = useState(false);
@@ -44,7 +57,7 @@ export function useSaveAndCopy(args: { videoUrl?: string; title: string; /** A s
   const file = useRef<File | null>(null);
   const loading = useRef<Promise<File> | null>(null);
   const timer = useRef<number | null>(null);
-  const name = videoFileName(args.title, args.lang);
+  const name = `${args.file || downloadBase({ title: args.title, lang: args.lang, id: args.id })}.mp4`;
 
   useEffect(() => {
     setMethod(shareMethod(typeof navigator === "undefined" ? undefined : navigator, () => new File([new Blob()], "x.mp4", { type: "video/mp4" })));

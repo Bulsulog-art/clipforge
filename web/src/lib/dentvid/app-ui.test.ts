@@ -15,7 +15,6 @@ import {
   nextAction,
   postingStreak,
   quote,
-  videoFileName,
   weekLabelDate,
   weekSummary,
   weeksAgo,
@@ -160,11 +159,6 @@ describe("text helpers", () => {
   it("builds a mailto link", () => {
     expect(mailtoHref("Plan ändern", "Praxis: Demo Zahnarztpraxis")).toBe("mailto:hello@dentvideo.com?subject=Plan%20%C3%A4ndern&body=Praxis%3A%20Demo%20Zahnarztpraxis");
     expect(mailtoHref("Hi")).toBe("mailto:hello@dentvideo.com?subject=Hi");
-  });
-  it("names downloads readably, Turkish and German letters included", () => {
-    expect(videoFileName("Diş taşı temizliği neden önemli?")).toBe("dentvideo-dis-tasi-temizligi-neden-onemli.mp4");
-    expect(videoFileName("Große Füllung")).toBe("dentvideo-grosse-fullung.mp4");
-    expect(videoFileName("???")).toBe("dentvideo.mp4");
   });
   it("finds the app tab from the address", () => {
     expect(appTab("/app")).toBe("videos");

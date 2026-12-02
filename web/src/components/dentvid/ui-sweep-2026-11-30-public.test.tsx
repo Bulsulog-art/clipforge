@@ -63,9 +63,11 @@ describe("UI sweep 2026-11-30 (public pages)", () => {
     expect(cls).not.toMatch(/(^|\s)(\w+:)?[hw]-(8|9|10)(\s|$)/);
   });
 
-  it("brand-colour swatches take a 44px tap on touch (32px dots, the design system's dv-hit box)", () => {
+  it("brand-colour swatches take a 44px tap on touch (32px dots in 44px buttons: polish 2026-12-02)", () => {
     const teaser = read("teaser.tsx");
-    expect(teaser).toMatch(/className=\{`dv-hit h-8 w-8 rounded-full/);
+    // dv-hit around dots 40px apart overlapped its neighbours by 4px; each dot is now its own 44px button.
+    expect(teaser).toMatch(/className="dv-hit group flex h-11 w-11 items-center justify-center rounded-full"/);
+    expect(teaser).toMatch(/<label className="dv-hit flex h-11 w-11 cursor-pointer/);
   });
 
   it.each(LOCALES)("%s: the landing's legal links are at least 44px wide on touch (返金, Terms were 28-40px)", (l) => {

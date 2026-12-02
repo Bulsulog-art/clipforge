@@ -1,6 +1,7 @@
 "use client";
 
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { arabicStack } from "./font-ar-stack";
 
 /**
  * IBM Plex Sans Arabic for pages that are Arabic only sometimes (a guide, the
@@ -18,5 +19,5 @@ const ar = IBM_Plex_Sans_Arabic({
 });
 
 export default function ArabicFace() {
-  return <style>{`body .dv{--dv-font-ar:${ar.style.fontFamily};}`}</style>;
+  return <style>{`body .dv{--dv-font-ar:${arabicStack(ar.style.fontFamily)};}`}</style>;
 }

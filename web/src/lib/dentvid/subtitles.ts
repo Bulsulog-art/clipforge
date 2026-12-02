@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { videoFileName } from "./app-ui";
+import { attachmentHeader, downloadBase, downloadBaseUnicode, filePlaces, type DownloadParts, type PlaceRow } from "./download-name";
 
 /**
  * The subtitle file of a video: SRT (what "Download subtitles (.srt)" gives,
@@ -70,9 +70,35 @@ export function toVtt(cues: Cue[], language?: string): string {
   return [head, ...cues.map((c, i) => `${i + 1}\n${stamp(c.start, ".")} --> ${stamp(c.end, ".")}\n${c.text}\n`)].join("\n");
 }
 
-/** "how-long-does-sensitivity-last.srt" — the same slug as the video's download name. */
-export function subtitleFileName(title: string, format: SubtitleFormat): string {
-  return videoFileName(title).replace(/\.mp4$/i, "") + `.${format}`;
+/** The subtitle file's names: the video's download name with .srt / .vtt (ASCII, and in the clinic's script). */
+export function subtitleFileNames(parts: DownloadParts, format: SubtitleFormat): { ascii: string; unicode: string } {
+  return { ascii: `${downloadBase(parts)}.${format}`, unicode: `${downloadBaseUnicode(parts)}.${format}` };
+}
+
+/**
+ * The name parts for one of the owner's videos: its clinic's name and its number in its week, read
+ * from the owner's own rows only. Either read failing only costs the name its clinic or number.
+ */
+async function nameParts(db: SupabaseClient, ownerId: string, row: PlaceRow & { title?: string; plan?: { language?: string } | null }): Promise<DownloadParts> {
+  const [clinic, week] = await Promise.all([
+    Promise.resolve(db.from("dentvid_clinics").select("profile").eq("owner_id", ownerId).maybeSingle()).then(
+      (r) => (r as { data: { profile?: { name?: unknown; language?: unknown } | null } | null }).data?.profile ?? null,
+      () => null,
+    ),
+    Promise.resolve(db.from("dentvid_items").select("id, kind, week_of, created_at, topic").eq("owner_id", ownerId).eq("week_of", row.week_of).limit(200)).then(
+      (r) => ((r as { data: PlaceRow[] | null; error: unknown }).error ? null : ((r as { data: PlaceRow[] | null }).data ?? null)),
+      () => null,
+    ),
+  ]);
+  const language = row.kind === "translation" && typeof row.topic?.language === "string" ? row.topic.language : typeof clinic?.language === "string" ? clinic.language : null;
+  return {
+    clinic: typeof clinic?.name === "string" ? clinic.name : null,
+    place: week ? filePlaces(week.some((r) => r.id === row.id) ? week : [...week, row]).get(row.id) : null,
+    title: row.title ?? null,
+    language,
+    lang: row.kind === "translation" && typeof row.topic?.language === "string" ? row.topic.language : null,
+    id: row.id,
+  };
 }
 
 /**
@@ -84,16 +110,16 @@ export async function subtitleResponse(db: SupabaseClient, ownerId: string, item
   if (!/^[0-9a-f-]{36}$/i.test(itemId)) return NextResponse.json({ error: "not found" }, { status: 404 });
   // "*": the subtitles column (0025) may not exist on a given database; then there is nothing to give.
   const { data } = await db.from("dentvid_items").select("*").eq("id", itemId).eq("owner_id", ownerId).maybeSingle();
-  const row = data as { title?: string; subtitles?: unknown; plan?: { language?: string } | null } | null;
+  const row = data as (PlaceRow & { title?: string; subtitles?: unknown; plan?: { language?: string } | null }) | null;
   const cues = storedCues(row?.subtitles);
   if (!row || !cues.length) return NextResponse.json({ error: "not found" }, { status: 404 });
   const body = format === "srt" ? toSrt(cues) : toVtt(cues, row.plan?.language);
-  const name = subtitleFileName(row.title ?? "video", format);
+  const name = subtitleFileNames(await nameParts(db, ownerId, row), format);
   return new Response(body, {
     status: 200,
     headers: {
       "content-type": format === "srt" ? "application/x-subrip; charset=utf-8" : "text/vtt; charset=utf-8",
-      "content-disposition": `attachment; filename="${name}"`,
+      "content-disposition": attachmentHeader(name.ascii, name.unicode),
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
     },
