@@ -211,11 +211,49 @@ export function firstSentence(text: string, max = 120): string {
  * dropped rather than doubled — unless it carries a link (the clinic's
  * booking URL), or the caption is Japanese (where the last paragraph is the
  * 自由診療 note the rules require).
+ *
+ * KM-76 (US week review 2026-12-01): every one of five US captions still
+ * ended with two or three invitations, because the copywriter put the booking
+ * link in its closing ("…or book a visit using the link in our bio:
+ * https://…/book") and the kit added its own line under it ("If this raised a
+ * question for you, send us a message…"); one caption had its invitation
+ * second to last, above the warning-sign line, where the old trim never
+ * looked. So, outside Türkiye and Japan, when the kit knows the clinic's
+ * booking link (it adds that link itself), every sentence after the first
+ * paragraph that invites the viewer (book, ask us, message us, the link, "at
+ * your next check-up") is dropped, with a question that only leads into it
+ * ("Curious which kind would suit you?"). A warning-sign sentence ("have it
+ * looked at soon, without waiting…") always stays. A paragraph left empty
+ * goes; the first paragraph is never touched.
  */
 const BOOKING = /\b(book|appointment|check-?up|randevu|kontrol|termin|cita|revisión|rendez-vous|rdv|wizyt|umów)|موعد|زيارت|زيارة/iu;
-export function trimClosing(caption: string, language?: string): string {
+/** An invitation to the practice (KM-76), on top of BOOKING. */
+const INVITE =
+  /\b(link in (our|the) bio|ask us|message us|send us|dm us|call us|contact us|reach out|get in touch|feel free|happy to (talk|help|answer)|next (visit|cleaning|appointment)|schedule)\b|kontaktieren sie|schreiben sie uns|escríbenos|contáctanos|contactez|écrivez-nous|napisz|zadzwoń|اتصل|راسلونا/iu;
+/** A warning-sign sentence: safety advice, never dropped (copywriter.ts, KM-61). */
+const KEEP_SOON = /\b(soon|without waiting|rather than waiting|instead of waiting|don'?t wait|right away)\b|\b(bald|zeitnah|ohne zu warten|pronto|sin esperar|rapidement|sans attendre|wkrótce|nie czekając|bez czekania)\b/iu;
+/** Sentences end at . ! ? before a space (a URL's dots do not end one). */
+const sentencesIn = (para: string) => para.trim().split(/(?<=[.!?。！？])\s+/u).filter(Boolean);
+
+export function trimClosing(caption: string, language?: string, bookingUrl?: string): string {
   const paras = caption.trim().split(/\n\s*\n/);
   if (langOf(language) === "ja" || paras.length < 2) return caption.trim();
+  if (bookingUrl && langOf(language) !== "tr") {
+    const invites = (x: string) => !KEEP_SOON.test(x) && (x.includes(bookingUrl) || BOOKING.test(x) || INVITE.test(x));
+    const kept = [paras[0]];
+    for (const para of paras.slice(1)) {
+      const ss = sentencesIn(para);
+      const drop = ss.map(invites);
+      // A question that only leads into a dropped invitation goes with it.
+      for (let i = ss.length - 2; i >= 0; i--) if (drop[i + 1] && /[?？]\s*$/.test(ss[i]) && !KEEP_SOON.test(ss[i])) drop[i] = true;
+      // An emoji left on its own belongs to the sentence before it.
+      for (let i = 1; i < ss.length; i++) if (!/[\p{L}\p{N}]/u.test(ss[i])) drop[i] = drop[i - 1];
+      const left = ss.filter((_, i) => !drop[i]);
+      // Nothing but an emoji or punctuation left over is no paragraph.
+      if (left.length && /[\p{L}\p{N}]/u.test(left.join(" "))) kept.push(left.join(" "));
+    }
+    return kept.join("\n\n").trim();
+  }
   const last = paras[paras.length - 1];
   if (/https?:\/\//i.test(last) || !BOOKING.test(last) || last.length > 220) return caption.trim();
   return paras.slice(0, -1).join("\n\n").trim();
@@ -229,7 +267,7 @@ export function buildPostKit(
   const hashtags = postHashtags(copy.hashtags, profile);
   // A required warning is a fixed line of the kit, never cut with the body.
   const notice = captionNotice(profile.country);
-  const body = trimClosing(notice ? withoutNotice(copy.caption, notice) : copy.caption, profile.language);
+  const body = trimClosing(notice ? withoutNotice(copy.caption, notice) : copy.caption, profile.language, profile.bookingUrl);
   const place = [profile.name, profile.city].map((s) => s?.replace(/\s+/g, " ").trim()).filter(Boolean).join(" · ");
   const tags = (list: string[]) => list.map((h) => `#${h}`).join(" ");
   // Instagram allows 2,200 characters; the body gives way, never the closing lines.

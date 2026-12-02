@@ -126,7 +126,77 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     why: "asks for water only with aligners in but gives staining as the only reason — misses the main one: sugar or acid held under the tray against the teeth (decay, erosion)",
     fix: "add the reason in one short line: sugary or acidic drinks stay under the tray against the teeth and raise the risk of decay (put it on screen too)",
   },
+  {
+    id: "KM-78",
+    code: "en_orphan_clause",
+    languages: ["en"],
+    where: ["narration"],
+    // "If something broke, a filling feels loose, or your bite's off, call
+    // your dentist soon. Even if it doesn't hurt. Call sooner if there's pain
+    // or swelling." (US week review 2026-12-01, cracked-tooth video). Heard
+    // once, the dangling clause joins the next sentence: the transcription
+    // came back "Even if it doesn't hurt, call sooner if there's pain or
+    // swelling", which contradicts itself. A sentence that is only an
+    // "even if / unless / although" clause has no main clause of its own.
+    all: [/^(?:even if|even though|unless|although)\s[^,;:]{0,60}[.!…]?$/iu],
+    why: "a sentence that is only an \"even if / unless / although\" clause: heard once, it attaches to the next sentence and changes its meaning",
+    fix: "join it to the sentence it belongs to (\"…call your dentist soon, even if it doesn't hurt.\")",
+  },
+  {
+    id: "KM-79",
+    code: "en_calmly_in_instruction",
+    languages: ["en"],
+    where: ["narration", "caption", "screen"],
+    // "If any sensitivity gets worse, have your own dentist take a look soon,
+    // calmly, without waiting for a routine visit." (US caption, week review
+    // 2026-12-01): the prompt's "say it calmly" copied into the text. Nobody
+    // tells a patient to have a tooth looked at "calmly"; it reads translated.
+    all: [re("calmly")],
+    why: "\"calmly\" is an instruction to the writer about tone, copied into the text; it reads translated",
+    fix: "drop \"calmly\"; a plain sentence already sounds calm (\"have it checked soon, without waiting for your next checkup\")",
+  },
+  {
+    id: "KM-83",
+    code: "en_dentists_own",
+    languages: ["en"],
+    where: ALL,
+    // "Follow your dentist's own aftercare instructions first." (US whitening
+    // card, week review 2026-12-01, with "dentist's own" as the highlighted
+    // phrase): the Türkiye-only "their own dentist" bent into English. On a
+    // practice's own post it reads as if the instructions came from someone else.
+    all: [re("dentist['’]s own")],
+    why: "\"your dentist's own …\" on the practice's own video reads as if someone else gave the instructions",
+    fix: "say \"the aftercare instructions you were given\" (or \"your dentist's instructions\")",
+  },
 ];
+
+/**
+ * Brand names a clinic may only use for what it offers (KM-77, US week review
+ * 2026-12-01). A US family practice whose services say "Clear aligners" got a
+ * video titled "Invisalign vs. clear aligners" with "Everyone calls them
+ * Invisalign. Are they, though?" as its hook and #invisalign as a tag.
+ * Invisalign, Sensodyne, Waterpik and the rest are registered trademarks: a
+ * practice that does not offer or name the product implies it does, and brand
+ * owners restrict how their marks appear in practice advertising (Align's
+ * Invisalign provider rules). A clinic that lists the brand in its services
+ * may use it. "Crest" and "Zoom" are left out: both are ordinary words too
+ * (the bone crest, to zoom in).
+ */
+const BRANDS = re(
+  "invisalign|clearcorrect|smiledirect\\p{L}*|sensodyne|colgate|oral-?b|sonicare|waterpik|opalescence|lumineers|philips",
+);
+
+/** Every brand name in the text that none of the clinic's services names. */
+export function brandsNotOffered(text: string, services: readonly string[] = []): string[] {
+  const all = new RegExp(BRANDS.source, "giu");
+  const offered = services.join(" ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const found = new Set<string>();
+  for (const m of text.matchAll(all)) {
+    const name = m[0].toLowerCase();
+    if (!offered.includes(name.replace(/[^\p{L}\p{N}]+/gu, ""))) found.add(m[0]);
+  }
+  return [...found];
+}
 
 const lang2 = (l: string | undefined) => (l ?? "").toLowerCase().slice(0, 2);
 
