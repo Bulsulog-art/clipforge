@@ -160,8 +160,16 @@ export function weeksAgo(week: string, current: string): number {
   return Math.round((b - a) / (7 * 86_400_000));
 }
 
-/** A download name a phone's gallery shows sensibly: "dentvideo-dis-tasi-temizligi.mp4". */
-export function videoFileName(title: string): string {
+/**
+ * A download name a phone's gallery shows sensibly: "dentvideo-dis-tasi-temizligi.mp4". A
+ * second-language version (Practice) carries its language: "dentvideo-encias-que-sangran-es.mp4".
+ */
+export function videoFileName(title: string, lang?: string): string {
+  const base = videoFileNameBase(title);
+  return lang && /^[a-z]{2}$/.test(lang) ? base.replace(/\.mp4$/, `-${lang}.mp4`) : base;
+}
+
+function videoFileNameBase(title: string): string {
   const slug = title
     .replace(/ı/g, "i")
     .replace(/İ/g, "I")

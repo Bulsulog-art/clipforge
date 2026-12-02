@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CLOSING_LINE_MAX } from "./closing-line";
 import { allowedVoice } from "./voices";
+import { allowedSecondLanguage } from "./entitlements";
 
 /**
  * The clinic profile the content agents read. Mirrors
@@ -107,9 +108,21 @@ export const clinicProfileSchema = z.object({
    * 0030 adds it to the database guard.
    */
   narratorVoiceId: z.string().regex(VOICE_ID).optional(),
-}).transform(({ narratorVoiceId, ...p }): typeof p & { narratorVoiceId?: string } => {
+  /**
+   * Practice: the second language every weekly video is also made in
+   * (entitlements.ts). A profile language code; one that is not offered
+   * (no native voice) or equals the videos' own language is dropped here
+   * rather than refusing the save (the clinic may just have changed its
+   * language). Whether the plan includes it is the worker's decision when a
+   * week runs. 0031 adds it to the database guard.
+   */
+  secondLanguage: z.enum(["en", "de", "es", "fr", "it", "pt", "tr", "ja", "ar", "pl"]).optional(),
+}).transform(({ narratorVoiceId, secondLanguage, ...p }): typeof p & { narratorVoiceId?: string; secondLanguage?: SecondLanguage } => {
   const keep = narratorVoiceId && allowedVoice(p.language, narratorVoiceId) === (p.narratorVoice ?? "female");
-  return keep ? { ...p, narratorVoiceId } : p;
+  const second = secondLanguage && allowedSecondLanguage(p.language, secondLanguage) ? { secondLanguage } : {};
+  return keep ? { ...p, narratorVoiceId, ...second } : { ...p, ...second };
 });
+
+type SecondLanguage = "en" | "de" | "es" | "fr" | "it" | "pt" | "tr" | "ja" | "ar" | "pl";
 
 export type ClinicProfile = z.infer<typeof clinicProfileSchema>;

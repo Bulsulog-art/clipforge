@@ -415,6 +415,7 @@ function PlanStep({
           state="trial"
           options={plans}
           country={country}
+          language={preview.language}
           bare
           resume={resume}
           onNeedsVerification={

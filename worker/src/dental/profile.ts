@@ -102,6 +102,14 @@ export const clinicProfileSchema = z.object({
    * Owner writes need supabase/liman/0030_dentvid_narrator_voice_id.sql.
    */
   narratorVoiceId: z.string().trim().regex(/^[A-Za-z0-9]{8,64}$/).optional().catch(undefined),
+  /**
+   * Practice: the second language every weekly video is also made in
+   * (dentvid/entitlements.ts). Only the shape is checked here; whether the
+   * pair is allowed and the plan includes it is decided when the week runs
+   * (weekSecondLanguage), so a pick left over after a downgrade does nothing.
+   * Owner writes need supabase/liman/0031_dentvid_practice_second_language.sql.
+   */
+  secondLanguage: z.enum(PROFILE_LANGUAGES).optional().catch(undefined),
   /** Where a viewer books. Goes in the caption, never on screen, never fetched. */
   bookingUrl: z.string().trim().regex(BOOKING_URL).optional().catch(undefined),
 });

@@ -165,6 +165,8 @@ function demoProfile(locale: Locale) {
     tone: "warm" as const,
     address: "formal" as const,
     brandColor: "0f5c5c",
+    // Practice: every video also in a second language (lib/dentvid/entitlements.ts).
+    secondLanguage: (locale === "en" ? "es" : "en") as "es" | "en",
   };
 }
 
@@ -275,6 +277,8 @@ function demoItems(locale: Locale, thisWeek: string, lastWeek: string): LibraryI
   });
   return [
     { ...base("t1", 0, thisWeek) },
+    // Practice: t1's second-language version (worker dental/translate.ts), its own item with its language.
+    { ...base("t1v", 0, thisWeek), kind: "translation", lang: locale === "en" ? "es" : "en", photos: undefined },
     { ...base("t2", 1, thisWeek), status: "flagged", reasons: ["wording"] },
     { ...base("t3", 2, thisWeek) },
     { ...base("t4", 3, thisWeek), status: "working", videoUrl: undefined, thumbUrl: undefined, photos: undefined },

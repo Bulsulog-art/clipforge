@@ -168,7 +168,7 @@ export const pl: HelpContent = {
     },
     plans: {
       q: "Czym różnią się Starter i Practice i jak zmienić plan?",
-      a: "Oba plany obejmują pięć filmów z lektorem i napisami w każdy poniedziałek, kontrolę programową oraz Państwa logo i kolory. Practice dodaje klipy z własnych nagrań oraz karty, które podpowiadają, co nagrać. Aktualne ceny są na ekranie planów w aplikacji.\n\nAby zmienić plan, należy otworzyć Ustawienia → Plan i płatności → „Zmiana planu”. Różnica za resztę okresu rozliczeniowego jest pobierana lub zwracana tego samego dnia. Jeśli widać tam tylko kartę „Napisz do nas”, prosimy o wiadomość, a zmienimy plan za Państwa.",
+      a: "Oba plany obejmują filmy z lektorem i napisami w każdy poniedziałek, kontrolę programową oraz Państwa logo i kolory. Starter to pięć filmów tygodniowo. Practice to siedem, a każdy z nich także w wybranym drugim języku (Ustawienia → Drugi język), z lektorem i napisami w tym języku i z taką samą kontrolą; każda wersja to osobny film w bibliotece. Practice dodaje też klipy z własnych nagrań oraz karty, które podpowiadają, co nagrać. Po zmianie na Starter dodatkowe filmy i drugi język kończą się od następnego tygodnia. Aktualne ceny są na ekranie planów w aplikacji.\n\nAby zmienić plan, należy otworzyć Ustawienia → Plan i płatności → „Zmiana planu”. Różnica za resztę okresu rozliczeniowego jest pobierana lub zwracana tego samego dnia. Jeśli widać tam tylko kartę „Napisz do nas”, prosimy o wiadomość, a zmienimy plan za Państwa.",
     },
     invoices: {
       q: "Gdzie znajdę faktury i potwierdzenia płatności?",

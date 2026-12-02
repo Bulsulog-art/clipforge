@@ -6,7 +6,7 @@ import { supabase } from "./supabase.js";
 import { runVideoPipeline } from "./pipeline.js";
 import { configureClipSpend } from "./steps/clip-spend.js";
 import { runGenerate } from "./generate.js";
-import { configureSpend, countActiveClinics, dentvidDb, runDentvidChange, runDentvidRecording, runDentvidRestyle, runDentvidWeek, SpendRefusedError, WEEK_VIDEOS } from "./dentvid/jobs.js";
+import { configureSpend, countActiveClinics, countWeeklyNarrations, dentvidDb, runDentvidChange, runDentvidRecording, runDentvidRestyle, runDentvidWeek, SpendRefusedError, WEEK_VIDEOS } from "./dentvid/jobs.js";
 import { RedisGuardStore, SpendGuard } from "./dentvid/spend-guard.js";
 import { RedisParkStore, resumeParked } from "./dentvid/park.js";
 import { DISPATCH_SCHEDULE, dispatchWeeks } from "./dentvid/schedule.js";
@@ -259,7 +259,7 @@ const dentvidMailWorker = new Worker(
       }
       // Will the ElevenLabs characters last until the plan resets, at today's paying clinics? (look-ahead, free endpoint)
       if (process.env.DENTVID_SUPABASE_URL) {
-        const low = await dailyTtsQuotaCheck({ payingClinics: countActiveClinics, videosPerWeek: WEEK_VIDEOS }).catch(() => null);
+        const low = await dailyTtsQuotaCheck({ payingClinics: countActiveClinics, videosPerWeek: WEEK_VIDEOS, narrationsPerWeek: countWeeklyNarrations }).catch(() => null);
         if (low) await ownerAlert(alerts.ttsQuotaLow(low)).catch(() => "failed");
       }
       return assertRunOk("digest", await runDigest());

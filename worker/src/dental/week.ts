@@ -417,14 +417,14 @@ function fixesOf(r: Review): string[] {
 }
 
 export type Checks = { compliance: ComplianceResult; accuracy: AccuracyResult };
-type Outcome<T> = ({ ok: true; checks: Checks } & T) | { ok: false; rejected: string[] };
+export type Outcome<T> = ({ ok: true; checks: Checks } & T) | { ok: false; rejected: string[] };
 
 /**
  * Write, then pass both reviewers. Compliance first (cheap, and a hard-rule
  * hit makes the accuracy review moot), then clinical accuracy. Either one's
  * fixes feed the next rewrite; three attempts in all.
  */
-async function reviewed<T>(
+export async function reviewed<T>(
   deps: WeekDeps,
   label: string,
   topic: Topic,

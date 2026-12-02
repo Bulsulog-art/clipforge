@@ -102,7 +102,7 @@ beforeEach(() => {
   liman.tables.clear();
   liman.files.clear();
   liman.opts.missingTables = ["dentvid_topic_requests"];
-  liman.tables.set("dentvid_clinics", [{ id: CLINIC, owner_id: OWNER, plan: "active", plan_tier: "practice", profile: PROFILE, logo_path: LOGO }]);
+  liman.tables.set("dentvid_clinics", [{ id: CLINIC, owner_id: OWNER, plan: "active", plan_tier: "starter", profile: PROFILE, logo_path: LOGO }]);
   liman.tables.set("dentvid_items", [
     { id: "item-a", clinic_id: CLINIC, owner_id: OWNER, kind: "generated", status: "ready", approval: "approved", topic: TOPIC, findings: [], plan: { title: "Old", aspect: "9:16", theme: "editorial", scenes: [{ kind: "hook", text: "Old", seconds: 3 }, { kind: "statement", text: "Ask us how", seconds: 4 }], voiceover: { text: "Old narration.", voice: "nova" } }, video_path: `${OWNER}/old.mp4`, thumb_path: `${OWNER}/old.jpg`, restyle_status: "queued" },
   ]);
@@ -344,6 +344,8 @@ describe("re-renders keep the video that has the logo", () => {
 describe("a recording for a clinic with a logo", () => {
   it("storage will not give the logo: nothing transcribed, the budget goes back, retried as transient", async () => {
     answers = ["empty", "empty", "empty"];
+    // Own recordings are a Practice feature (jobs.ts recordingsIncluded).
+    liman.tables.set("dentvid_clinics", [{ id: CLINIC, owner_id: OWNER, plan: "active", plan_tier: "practice", profile: PROFILE, logo_path: LOGO }]);
     const err = await runDentvidRecording({ clinicId: CLINIC, sourcePath: `${OWNER}/recordings/1.mp4` }, { jobId: "rec:1" }).catch((e) => e);
     expect(err).toBeInstanceOf(LogoUnavailableError);
     expect(classifyFailure(err)).toBe("transient");

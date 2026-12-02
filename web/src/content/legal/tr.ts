@@ -94,8 +94,8 @@ export const TR: LegalText = {
             "DentVideo peşin ödenir; ücretsiz deneme yoktur. Ödemeden önce kliniğinizin adı, renkleri ve logosuyla videoların canlı ön izlemesini görürsünüz. Güncel aylık liste fiyatları (vergiler hariç). Fatura ülkenizin para birimiyle ödersiniz: Türkiye'de Türk lirası, Euro Bölgesi'nde avro, diğer tüm ülkelerde ABD doları:",
             {
               list: [
-                "Starter: aylık {starter}.",
-                "Practice: aylık {practice}.",
+                "Starter: aylık {starter}. Haftada beş video.",
+                "Practice: aylık {practice}. Haftada yedi video; her biri seçtiğiniz ikinci bir dilde de hazırlanır (o dilde seslendirilir, altyazılanır ve aynı otomatik kontrollerden geçer). Ayrıca yüklediğiniz kayıtlardan klipler. Başka bir plana geçerseniz bu ek hizmetler bir sonraki haftalık teslimattan itibaren sona erer.",
                 "Group (klinik grupları ve çok şubeli muayenehaneler): anlaşmaya göre özel koşullar (iletişim: {email}). Group web sitesinden satın alınamaz.",
               ],
             },

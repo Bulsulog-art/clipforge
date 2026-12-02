@@ -39,6 +39,9 @@ import { subtitleCues, type Subtitles } from "../dental/subtitles.js";
 import { loadPendingRequests, requestOutcomes, saveOutcomes } from "./topic-requests.js";
 import { downloadLogo, LogoMissingError, LogoMissingForNowError, logoMissingAlert, LogoUnavailableError, logoUnavailableAlert, type LogoJob } from "./logo-fetch.js";
 import { topicSchema, type RequestRefusal, type Topic } from "../dental/strategist.js";
+import { weeklyNarrations, STARTER_WEEK_VIDEOS, weekSecondLanguage, weekVideosFor } from "./entitlements.js";
+import { produceTranslation, secondProfile } from "../dental/translate.js";
+import type { PostCopy } from "../dental/copywriter.js";
 import { gatedClient, isVoiceDownSkip, VoiceDownError, voiceDown as runVoiceDown, type VoiceTally } from "./voice-down.js";
 
 /**
@@ -144,6 +147,21 @@ export async function countActiveClinics(): Promise<number> {
   if (typeof count !== "number") throw new Error("count active clinics: no count returned");
   return count;
 }
+
+/**
+ * Narrations the paying clinics' weekly batch needs, by plan (entitlements.ts narrationsPerWeekFor:
+ * Starter and Group 5, Practice 14), for the ElevenLabs quota look-ahead. Throws on error.
+ */
+export async function countWeeklyNarrations(): Promise<number> {
+  const db = dentvidDb();
+  const all = await db.from("dentvid_clinics").select("id", { count: "exact", head: true }).eq("plan", "active");
+  const practice = await db.from("dentvid_clinics").select("id", { count: "exact", head: true }).eq("plan", "active").eq("plan_tier", "practice");
+  const error = all.error ?? practice.error;
+  if (error) throw new Error(`count weekly narrations: ${error.message}`);
+  if (typeof all.count !== "number" || typeof practice.count !== "number") throw new Error("count weekly narrations: no count returned");
+  return weeklyNarrations(all.count, practice.count);
+}
+
 
 /**
  * week: the Monday the videos are for (YYYY-MM-DD) — a batch week is made on
@@ -371,6 +389,15 @@ export function narrationSubtitles(voice: { plan: ScenePlan; voiceSeconds?: numb
  * clinics, and the worker checks again before calling any model.
  */
 async function paying(db: SupabaseClient, clinicId: string, kind: string): Promise<boolean> {
+  return (await payingTier(db, clinicId, kind)) !== false;
+}
+
+/**
+ * As `paying`, with the clinic's plan tier when it may run (null: no tier stored, treated
+ * as Starter by entitlements.ts), or false when it may not. The week reads its size and
+ * the second language from it at run time, so a downgrade counts from the next week.
+ */
+async function payingTier(db: SupabaseClient, clinicId: string, kind: string): Promise<string | null | false> {
   // "*": admin_paused_at (0010_dentvid_admin.sql) may not exist yet on a given database.
   const { data, error } = await db.from("dentvid_clinics").select("*").eq("id", clinicId).maybeSingle();
   // Liman unreachable is not "not paying": skipping here would complete the job
@@ -390,7 +417,7 @@ async function paying(db: SupabaseClient, clinicId: string, kind: string): Promi
     logger.warn({ clinicId, tier: row.plan_tier }, "dentvid: recording skipped — the clinic's plan has no own recordings (Starter)");
     return false;
   }
-  if (row && shouldRun({ plan: row.plan ?? "", admin_paused_at: row.admin_paused_at })) return true;
+  if (row && shouldRun({ plan: row.plan ?? "", admin_paused_at: row.admin_paused_at })) return row.plan_tier ?? null;
   logger.warn({ clinicId, plan: row?.plan ?? null, adminPaused: !!row?.admin_paused_at, kind }, "dentvid: skipped — clinic has no active plan or is paused by the owner");
   return false;
 }
@@ -422,10 +449,10 @@ export type WeekCtx = {
    */
   failedHandlerAlerts?: boolean;
 };
-export type WeekResult = { ready: number; flagged: number; rejected: number; toppedUp?: number; already?: number };
+export type WeekResult = { ready: number; flagged: number; rejected: number; toppedUp?: number; already?: number; translated?: number };
 
-/** Videos promised per week (web/src/lib/dentvid/week-job.ts WEEK_VIDEOS). */
-export const WEEK_VIDEOS = 5;
+/** Videos a Starter week promises (web/src/lib/dentvid/week-job.ts WEEK_VIDEOS); a Practice week promises 7 (entitlements.ts). */
+export const WEEK_VIDEOS = STARTER_WEEK_VIDEOS;
 
 /** Usable generated videos the clinic already has for this week. Throws (transient) when it cannot be read. */
 async function usableInWeek(db: SupabaseClient, clinicId: string, week: string): Promise<number> {
@@ -448,8 +475,11 @@ async function usableInWeek(db: SupabaseClient, clinicId: string, week: string):
  * run already made — only makes what is missing, so a clinic never gets (and we never
  * pay for) the same week twice. A top-up (count = the missing ones) is unchanged.
  */
-export function videosToMake(requested: number | undefined, already: number): number {
-  return Math.min(requested ?? WEEK_VIDEOS, Math.max(0, WEEK_VIDEOS - Math.max(0, already)));
+export function videosToMake(requested: number | undefined, already: number, weekSize: number = WEEK_VIDEOS): number {
+  // A job asking for a whole week (every dispatcher sends 5, Starter's week, and jobs queued before
+  // Practice grew to 7 do too) means the clinic's whole week; fewer is a top-up of that many.
+  const asked = requested === undefined || requested >= WEEK_VIDEOS ? weekSize : requested;
+  return Math.min(asked, Math.max(0, weekSize - Math.max(0, already)));
 }
 
 const usableRow = (r: ItemRow) => (r.status === "ready" || r.status === "flagged") && !!r.video_path;
@@ -640,9 +670,12 @@ async function discardUploads(db: SupabaseClient, ownerId: string, keys: Iterabl
 
 async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekResult> {
   const db = dentvidDb();
-  if (!(await paying(db, job.clinicId, "week"))) return { ready: 0, flagged: 0, rejected: 0 };
+  const tier = await payingTier(db, job.clinicId, "week");
+  if (tier === false) return { ready: 0, flagged: 0, rejected: 0 };
+  // The plan decides the week's size (entitlements.ts): read now, so a downgrade counts from the next week.
+  let weekSize = weekVideosFor(tier);
   const already = await usableInWeek(db, job.clinicId, week);
-  const want = videosToMake(job.count, already);
+  let want = videosToMake(job.count, already, weekSize);
   if (want === 0) {
     logger.info({ clinicId: job.clinicId, week, already }, "dentvid: week already delivered — nothing to make");
     return { ready: 0, flagged: 0, rejected: 0, already };
@@ -657,15 +690,37 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
   // Budget first: nothing below may call a paid API before this passes. Counted against the
   // Monday this week delivers, not the week the job runs in (the batch runs the Saturday before).
   await reserveOrPark("week", { ...job }, ctx.jobId, week);
+  // Practice: its two extra videos and the second-language versions are budgeted on top. Refused,
+  // the week is still made at Starter's size, with no second language (never parked for the extras).
+  let extras = weekSize > WEEK_VIDEOS || tier === "practice";
+  if (extras) {
+    const d = await spend.guard.reserve("practice", job.clinicId);
+    if (!d.ok) {
+      extras = false;
+      weekSize = WEEK_VIDEOS;
+      want = videosToMake(job.count, already, weekSize);
+      logger.warn({ clinicId: job.clinicId, reason: d.reason }, "dentvid: Practice extras refused by the spend guard; making a Starter-size week");
+      await alertRefusal(spend.guard, { op: "practice", clinicId: job.clinicId, reason: d.reason, detail: d.detail, parked: false }, spend.alert).catch(() => false);
+      if (want === 0) {
+        logger.info({ clinicId: job.clinicId, week, already }, "dentvid: week already has a Starter week's videos — nothing to make");
+        return { ready: 0, flagged: 0, rejected: 0, already };
+      }
+    }
+  }
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "dentvid-week-"));
   try {
     // A logo file reported missing stops the week as transient until its last attempt (LoadClinicOpts.retryMissing).
     const lastTry = isLastAttempt(ctx.attemptsMade ?? 0, ctx.attempts ?? 1);
     const { ownerId, profile, logoPath, logoStyle } = await loadClinic(db, job.clinicId, workDir, { alertAs: "week", retryMissing: !lastTry }).catch(async (e) => {
       // The logo could not be had: nothing was spent, the budget goes back, the queue retries the week.
-      if (isLogoStop(e)) await spend.guard.release("week", job.clinicId, { week }).catch(() => false);
+      if (isLogoStop(e)) {
+        await spend.guard.release("week", job.clinicId, { week }).catch(() => false);
+        if (extras) await spend.guard.release("practice", job.clinicId).catch(() => false);
+      }
       throw e;
     });
+    // Practice: every usable video of this run is made again in the clinic's second language (entitlements.ts).
+    const second = extras ? weekSecondLanguage(tier, profile) : null;
     // The clinic's last 200 items, newest weeks first: titles for the repeat
     // filter, and topic + week for the strategist's memory (services covered
     // lately, recent hooks and their shapes — dental/memory.ts). Before, only
@@ -841,6 +896,8 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
 
     // Stamped with the week the job was queued for, not the day it happens to run (a Sunday job finishing Monday).
     for (const r of rows) r.week_of = week;
+    // A second-language version points to its video: the videos get their ids now.
+    if (second) for (const r of rows) if (usableRow(r)) r.id ??= randomUUID();
     try {
       await insert(db, rows);
     } catch (e) {
@@ -862,12 +919,30 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
       if (outcomes.length) await saveOutcomes(db, job.clinicId, outcomes);
       logger.info({ clinicId: job.clinicId, suggestions: requests.length, outcomes: outcomes.map((o) => o.status) }, "dentvid: topic suggestions");
     }
+    // The first-language videos are stored: only now the second-language versions, so none of their
+    // failures (a review refusal, the voice, a render, a database without 0031) can cost the week.
+    let translated: number | undefined;
+    if (second) {
+      translated = await makeTranslations({
+        db,
+        clinicId: job.clinicId,
+        ownerId,
+        week,
+        profile,
+        language: second,
+        sources: rows.filter((r) => usableRow(r) && r.kind === "generated"),
+        renderWith: { workDir, logoPath, logoStyle },
+      }).catch((e) => {
+        logger.error({ clinicId: job.clinicId, week, err: (e as Error).message }, "dentvid: second-language versions failed");
+        return 0;
+      });
+    }
     const count = (s: ItemRow["status"]) => rows.filter((r) => r.status === s).length;
-    const result = { ready: count("ready"), flagged: count("flagged"), rejected: count("rejected"), toppedUp };
-    // The promise is five a week: count what the library now holds for the week (earlier runs included).
+    const result = { ready: count("ready"), flagged: count("flagged"), rejected: count("rejected"), toppedUp, ...(translated !== undefined ? { translated } : {}) };
+    // The promise is the plan's week (five, seven on Practice): count what the library now holds for the week (earlier runs included).
     const delivered = already + usable();
-    if (delivered < WEEK_VIDEOS) {
-      const missing = WEEK_VIDEOS - delivered;
+    if (delivered < weekSize) {
+      const missing = weekSize - delivered;
       const reasons = rows
         .filter((r) => !usableRow(r))
         .map((r) => `${r.title ?? "untitled"}: ${r.error ? cleanError(r.error) : r.findings.map(reasonText).join("; ") || "rejected by review"}`);
@@ -876,7 +951,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
       await ownerAlertOnce(
         SHORT_WEEK_ALERT_KEY(job.clinicId, week),
         14 * 86_400,
-        alerts.thinWeek({ clinic: await clinicRef(db, job.clinicId), week, usable: delivered, wanted: WEEK_VIDEOS, reasons }),
+        alerts.thinWeek({ clinic: await clinicRef(db, job.clinicId), week, usable: delivered, wanted: weekSize, reasons }),
       ).catch(() => "failed");
     }
     // The dentist hears about it — they should not have to keep checking —
@@ -892,6 +967,110 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
   } finally {
     void fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
   }
+}
+
+/** The text client the second-language versions use (replaceable in tests, which never reach the network). */
+let translationClient: () => ReturnType<typeof textClient> = () => textClient();
+export function _setTranslationClient(fn: () => ReturnType<typeof textClient>): void {
+  translationClient = fn;
+}
+
+/**
+ * Practice: each usable first-language video of this run, made again in the clinic's
+ * second language (dental/translate.ts), stored as its own item (kind "translation",
+ * topic.translationOf = the video's id, topic.language = the language) in the same week.
+ * Each version stands alone: a review refusal, a voice or render failure, a failed
+ * upload or insert costs that version only, and leaves no file behind. The owner hears
+ * of the ones not made (one email per clinic and week). Resolves to how many were stored.
+ */
+async function makeTranslations(a: {
+  db: SupabaseClient;
+  clinicId: string;
+  ownerId: string;
+  week: string;
+  profile: ClinicProfile;
+  language: string;
+  sources: ItemRow[];
+  renderWith: { workDir: string; logoPath?: string; logoStyle?: LogoStyle };
+}): Promise<number> {
+  const { db, clinicId, ownerId, week, profile, language } = a;
+  if (!a.sources.length) return 0;
+  const ids = { clinicId, ownerId };
+  const voiced = secondProfile(profile, language);
+  // Its own voice-down breaker: two versions that could not be voiced stop the rest before they pay for text.
+  const tally: NarrationTally = { ok: 0, failed: 0, failedTopics: new Set() };
+  const down = () => runVoiceDown(tally);
+  const notMade: string[] = [];
+  let made = 0;
+  for (const src of a.sources) {
+    const topic = src.topic as Topic;
+    const plan = src.plan as Parameters<typeof produceTranslation>[3]["plan"] | undefined;
+    const copy = src.copy as (PostCopy & { post?: unknown }) | undefined;
+    if (!src.id || !plan || !copy?.caption) continue;
+    const uploaded: string[] = [];
+    let subs: Subtitles | undefined;
+    try {
+      if (down()) throw new VoiceDownError();
+      const pkg = await produceTranslation(
+        {
+          client: gatedClient(translationClient(), down),
+          log: (msg, extra) => logger.info({ clinicId, language, ...extra }, `dentvid: ${msg}`),
+          render: async (p, t) => {
+            if (down()) throw new VoiceDownError();
+            const dir = await fs.mkdtemp(path.join(a.renderWith.workDir, "t-"));
+            const voice = await narrateWeekVideo(p, dir, voiced, t, clinicId, tally);
+            const res = await renderPlan({
+              plan: voice.plan,
+              voiceoverSrc: voice.voiceoverPath,
+              workDir: dir,
+              outputPath: path.join(dir, "video.mp4"),
+              pexelsApiKey: process.env.PEXELS_API_KEY,
+              concurrency: renderConcurrency(),
+              logoSrc: a.renderWith.logoPath,
+              logoStyle: a.renderWith.logoStyle,
+            });
+            subs = narrationSubtitles(voice, language);
+            return res.outputPath;
+          },
+        },
+        profile,
+        language,
+        { topic, plan, copy: { caption: copy.caption, hashtags: copy.hashtags ?? [] } },
+      );
+      if (pkg.status !== "ready") {
+        notMade.push(`${src.title}: turned down by review (${pkg.reasons.slice(0, 2).join("; ") || "no reason given"})`);
+        continue;
+      }
+      if (!pkg.videoPath) throw new Error("the version was not rendered");
+      const stored = await storeWithRetry(db, ownerId, pkg.videoPath);
+      if (!stored) throw new Error("could not store the video file");
+      uploaded.push(stored.videoPath, ...(stored.thumbPath ? [stored.thumbPath] : []));
+      const row: ItemRow = withPostKit(rowFromPackage(pkg, ids, stored), voiced);
+      // A render rows.ts turned away (silent despite a voice) is not a version the clinic can post.
+      if (row.status === "rejected" || !row.video_path) throw new Error(row.error ?? "the render was turned away by the quality check");
+      row.kind = "translation";
+      row.week_of = week;
+      row.topic = { ...topic, translationOf: src.id, language };
+      if (subs) row.subtitles = subs;
+      await insert(db, [row]);
+      made++;
+    } catch (e) {
+      const msg = isVoiceDownSkip(e) ? "skipped: the voice could not be made for two versions in this run" : cleanError(e);
+      notMade.push(`${src.title}: ${msg}`);
+      logger.warn({ clinicId, week, language, title: src.title, err: (e as Error).message }, "dentvid: second-language version not made");
+      if (!isVoiceDownSkip(e)) await noteRenderFailure(e).catch(() => {});
+      await discardUploads(db, ownerId, uploaded, clinicId, "a second-language version was not stored");
+    }
+  }
+  logger.info({ clinicId, week, language, made, wanted: a.sources.length }, "dentvid: second-language versions");
+  if (notMade.length) {
+    await ownerAlertOnce(
+      `dv:ops:second-language-short:${clinicId}:${week}`,
+      14 * 86_400,
+      alerts.secondLanguageShort({ clinic: await clinicRef(db, clinicId), week, language, made, wanted: a.sources.length, reasons: notMade }),
+    ).catch(() => "failed");
+  }
+  return made;
 }
 
 /** Upload a finished video, once more if the first try fails (storage blips). Undefined when both fail. */

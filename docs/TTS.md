@@ -246,9 +246,21 @@ top-ups and restyles. Measured 2026-12-02: Creator plan, 129,774 characters a
 month (with rollover), usage-based billing off, so about 13 paying clinics at
 the spend guard's 450 characters per narration; Pro (500k) carries ~50.
 
+**Practice (2026-12-02): 14 narrations a week, not 5.** Practice makes 7 videos a week and every
+one again in the clinic's second language, narrated by that language's voice of the clinic's
+narrator (female/male, `ELEVEN_VOICES`; the first language's voice pick decides the gender). Only
+the 8 languages with a native voice pair are offered as a second language (not Italian or
+Portuguese). Per Practice clinic: ~5,070 characters a week at the measured 362 a narration, 6,300
+at the guard's 450; ~22,000 / **27,300 a month**. The Creator plan (129,774) therefore carries
+**4 Practice clinics** (5 at the measured length) or 13 Starter clinics; Pro (500k) about 18 Practice
+clinics. Cost per Practice clinic-week ≈ $1.11–1.39 on Creator. Details and the mix rule:
+docs/CAPACITY.md "the new Practice plan". A second-language narration that fails is tried twice in
+place like any week video's; two that fail stop the run's other versions before they pay for text
+(their own voice-down breaker), and the first-language week is never affected.
+
 **Look-ahead alert (2026-12-02).** Once a day, with the digest, the worker reads
 the plan's count, limit and reset date (free `GET /v1/user/subscription`) and
-the number of paying clinics, and emails the owner (`ttsQuotaLow`, one a day)
+the paying clinics' narrations a week by plan (Starter 5, Practice 14), and emails the owner (`ttsQuotaLow`, one a day)
 when the characters left will not cover every paying clinic's weekly batch
 until the reset, or when the plan's monthly limit carries fewer clinics than
 are paying: *urgent* when even the next batch is not covered, else a

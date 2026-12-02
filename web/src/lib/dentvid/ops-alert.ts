@@ -530,7 +530,20 @@ export const alerts = {
     };
   },
 
-  ttsQuotaLow(a: { left: number; limit: number; need: number; weeks: number; perBatch: number; payingClinics: number; clinicsPerMonth: number; resetsAt: string | null; urgent: boolean }): OwnerAlert {
+  ttsQuotaLow(a: {
+    left: number;
+    limit: number;
+    need: number;
+    weeks: number;
+    perBatch: number;
+    payingClinics: number;
+    clinicsPerMonth: number;
+    /** Practice clinics (14 narrations a week) the plan carries; absent from older callers. */
+    practiceClinicsPerMonth?: number;
+    narrationsPerWeek?: number;
+    resetsAt: string | null;
+    urgent: boolean;
+  }): OwnerAlert {
     const n = (x: number) => x.toLocaleString("en-US");
     return {
       key: "tts_quota_low",
@@ -541,7 +554,9 @@ export const alerts = {
         a.urgent
           ? `${n(a.left)} narration characters are left on the ElevenLabs plan; the next weekly batch for ${a.payingClinics} paying clinic(s) needs about ${n(a.perBatch)}. Narration has no fallback: when the characters run out, week videos fail.`
           : `${n(a.left)} narration characters are left on the ElevenLabs plan; ${a.payingClinics} paying clinic(s) need about ${n(a.need)} for the ${a.weeks} weekly batch(es) before it resets.`,
-        `The plan's ${n(a.limit)} characters a month carry about ${a.clinicsPerMonth} paying clinic(s) every week.`,
+        a.practiceClinicsPerMonth !== undefined
+          ? `The plan's ${n(a.limit)} characters a month carry about ${a.clinicsPerMonth} Starter clinic(s) (5 narrations a week) or ${a.practiceClinicsPerMonth} Practice clinic(s) (14 a week: 7 videos, each also in a second language).`
+          : `The plan's ${n(a.limit)} characters a month carry about ${a.clinicsPerMonth} paying clinic(s) every week.`,
       ],
       facts: [
         ["Characters left", n(a.left)],
@@ -549,6 +564,7 @@ export const alerts = {
         ["Needed until reset", n(a.need)],
         ["Plan resets", a.resetsAt ?? "unknown"],
         ["Paying clinics", String(a.payingClinics)],
+        ...(a.narrationsPerWeek !== undefined ? [["Narrations a week", n(a.narrationsPerWeek)] as [string, string]] : []),
       ],
       done: ["Nothing yet: this is a look-ahead from the free subscription check. Weeks still run while characters are left."],
       todo: [
@@ -592,6 +608,24 @@ export const alerts = {
       facts: [["Week", a.week], ["Delivered", `${a.usable} of ${a.wanted}`], ...a.reasons.slice(0, 8).map((r, i) => [`Missing ${i + 1}`, r] as [string, string])],
       done: ["Each failed video was re-attempted once, and extra topics were tried to fill the week.", "The usable videos are in the clinic's library; the clinic got the usual email.", "Nothing more is made on its own: no automatic top-up after this."],
       todo: ["Look at the reasons. If it is the profile (an unusual service, language), check it in /dentvideo/admin.", "Requeue the week in /dentvideo/admin (it makes only the missing videos), or write to the clinic."],
+    };
+  },
+
+  /** Practice: some of a week's second-language versions were not made (entitlements.ts, jobs.ts makeTranslations). */
+  secondLanguageShort(a: { clinic: ClinicRef; week: string; language: string; made: number; wanted: number; reasons: string[] }): OwnerAlert {
+    return {
+      key: `second_language_short:${a.clinic.id}:${a.week}`,
+      severity: "warning",
+      titleTr: "İkinci dil sürümlerinin bir kısmı yapılamadı",
+      titleEn: "Some second-language versions were not made",
+      clinic: a.clinic,
+      what: [`${a.made} of ${a.wanted} ${a.language} versions of the week of ${a.week} are in the library (Practice plan).`],
+      facts: [["Week", a.week], ["Language", a.language], ["Made", `${a.made} of ${a.wanted}`], ...a.reasons.slice(0, 8).map((r, i) => [`Not made ${i + 1}`, r] as [string, string])],
+      done: [
+        "The clinic's first-language videos are all stored and announced as usual; a failed version never stops them.",
+        "A version the compliance or accuracy review turned down is not stored (it never reaches the clinic).",
+      ],
+      todo: ["Look at the reasons. A review refusal needs nothing; a technical one may be worth a word to the clinic."],
     };
   },
 

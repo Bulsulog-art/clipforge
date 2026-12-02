@@ -33,7 +33,7 @@ import { IN_APP_NAMES, inAppText } from "@/content/dentvideo-in-app";
  */
 export type ShareOutcome = "share" | "download" | null;
 
-export function useSaveAndCopy(args: { videoUrl?: string; title: string; text: string; prefetch?: boolean; track?: boolean; labels: { sharedHint: string; downloadedHint: string; failed: string } }) {
+export function useSaveAndCopy(args: { videoUrl?: string; title: string; /** A second-language version's language, in the file name. */ lang?: string; text: string; prefetch?: boolean; track?: boolean; labels: { sharedHint: string; downloadedHint: string; failed: string } }) {
   const track = args.track !== false;
   const [method, setMethod] = useState<ShareMethod>("download");
   const [busy, setBusy] = useState(false);
@@ -44,7 +44,7 @@ export function useSaveAndCopy(args: { videoUrl?: string; title: string; text: s
   const file = useRef<File | null>(null);
   const loading = useRef<Promise<File> | null>(null);
   const timer = useRef<number | null>(null);
-  const name = videoFileName(args.title);
+  const name = videoFileName(args.title, args.lang);
 
   useEffect(() => {
     setMethod(shareMethod(typeof navigator === "undefined" ? undefined : navigator, () => new File([new Blob()], "x.mp4", { type: "video/mp4" })));

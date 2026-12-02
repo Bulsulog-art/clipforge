@@ -168,7 +168,7 @@ export const en: HelpContent = {
     },
     plans: {
       q: "What is the difference between Starter and Practice, and how do we switch?",
-      a: "Both include five narrated, captioned videos every Monday, the software check, and your logo and colors. Practice adds clips made from your own recordings, with filming cards that tell you what to record. Current prices are on the plan screen in the app.\n\nTo switch, open Settings → Plan and billing → “Change plan”. The difference for the rest of the billing period is charged or credited the same day. If you only see an “Email us” card there, write to us and we'll switch it for you.",
+      a: "Both include narrated, captioned videos every Monday, the software check, and your logo and colors. Starter brings five videos a week. Practice brings seven, and every one of them also in a second language you choose (Settings → Second language), narrated and captioned in that language and checked the same way; each version is its own video in your library. Practice also turns your own recordings into clips, with filming cards that tell you what to record. If you move to Starter, the extra videos and the second language stop from the next week. Current prices are on the plan screen in the app.\n\nTo switch, open Settings → Plan and billing → “Change plan”. The difference for the rest of the billing period is charged or credited the same day. If you only see an “Email us” card there, write to us and we'll switch it for you.",
     },
     invoices: {
       q: "Where do I find invoices and receipts?",

@@ -168,7 +168,7 @@ export const tr: HelpContent = {
     },
     plans: {
       q: "Starter ile Practice arasındaki fark ne, plan nasıl değiştirilir?",
-      a: "İkisinde de her pazartesi beş seslendirilmiş, altyazılı video, yazılım kontrolü ve logonuzla renkleriniz vardır. Practice buna kendi kayıtlarınızdan hazırlanan klipleri ve ne çekeceğinizi söyleyen çekim kartlarını ekler. Güncel fiyatlar uygulamadaki plan ekranındadır.\n\nDeğiştirmek için Ayarlar → Plan ve faturalandırma → “Planı değiştir”i açın. Dönemin kalanı için fark aynı gün tahsil edilir ya da iade olarak hesabınıza yansır. Orada yalnızca “Bize e-posta gönderin” kartını görüyorsanız bize yazın, planınızı biz değiştirelim.",
+      a: "İkisinde de her pazartesi seslendirilmiş, altyazılı videolar, yazılım kontrolü ve logonuzla renkleriniz vardır. Starter haftada beş video getirir. Practice yedi video getirir ve her biri seçtiğiniz ikinci bir dilde de hazırlanır (Ayarlar → İkinci dil): o dilde seslendirilir, altyazılanır ve aynı şekilde kontrol edilir; her sürüm kütüphanenizde ayrı bir videodur. Practice ayrıca kendi kayıtlarınızdan klipler ve ne çekeceğinizi söyleyen çekim kartları sunar. Starter'a geçerseniz ek videolar ve ikinci dil bir sonraki haftadan itibaren durur. Güncel fiyatlar uygulamadaki plan ekranındadır.\n\nDeğiştirmek için Ayarlar → Plan ve faturalandırma → “Planı değiştir”i açın. Dönemin kalanı için fark aynı gün tahsil edilir ya da iade olarak hesabınıza yansır. Orada yalnızca “Bize e-posta gönderin” kartını görüyorsanız bize yazın, planınızı biz değiştirelim.",
     },
     invoices: {
       q: "Faturaları ve makbuzları nerede bulurum?",

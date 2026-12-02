@@ -94,8 +94,8 @@ export const PL: LegalText = {
             "DentVideo jest płatne z góry; nie ma darmowego okresu próbnego. Przed płatnością widzą Państwo podgląd na żywo filmów z nazwą, kolorami i logo gabinetu. Aktualne miesięczne ceny katalogowe, bez podatków. Płacą Państwo w walucie kraju rozliczenia: w euro w strefie euro, w lirach tureckich w Turcji, w dolarach amerykańskich w pozostałych krajach:",
             {
               list: [
-                "Starter: {starter} miesięcznie.",
-                "Practice: {practice} miesięcznie.",
+                "Starter: {starter} miesięcznie. Pięć filmów tygodniowo.",
+                "Practice: {practice} miesięcznie. Siedem filmów tygodniowo, każdy także w wybranym drugim języku (z lektorem i napisami w tym języku oraz tymi samymi automatycznymi kontrolami), oraz klipy z przesłanych nagrań. Po zmianie planu te dodatki kończą się od następnej cotygodniowej dostawy.",
                 "Group (grupy i gabinety z wieloma lokalizacjami): indywidualne warunki po uzgodnieniu (kontakt: {email}). Planu Group nie można kupić na stronie.",
               ],
             },

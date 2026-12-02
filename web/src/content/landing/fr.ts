@@ -132,7 +132,7 @@ export const fr: LandingContent = {
   },
   pricing: {
     heading: "Un prix mensuel. Une semaine prête, chaque semaine.",
-    text: "Chaque formule comprend cinq vidéos prêtes chaque lundi, écrites pour les règles de communication de votre pays et vérifiées par logiciel avant de vous parvenir. Mensuel, sans engagement, sans frais de mise en service.",
+    text: "Chaque formule comprend au moins cinq vidéos prêtes chaque lundi (avec Practice, sept, chacune aussi dans une deuxième langue de votre choix), écrites pour les règles de communication de votre pays et vérifiées par logiciel avant de vous parvenir. Mensuel, sans engagement, sans frais de mise en service.",
     cta: "Continuer vers votre aperçu",
     perMonth: "/mois",
     from: "À partir de {price}/mois",
@@ -153,13 +153,13 @@ export const fr: LandingContent = {
       },
       {
         name: "Practice",
-        blurb: "Pour les cabinets où les patients doivent aussi voir le praticien.",
+        blurb: "Pour les cabinets qui veulent davantage chaque semaine, en deux langues, avec le praticien à l'écran.",
         features: [
-          "Tout Starter",
-          "Vos propres enregistrements au téléphone, transformés en clips sous-titrés à votre image",
-          "Vos mots ne sont jamais modifiés ; ce qui mérite un second regard est signalé",
-          "Des fiches de tournage qui vous disent quoi enregistrer",
-          "Envoi direct depuis le téléphone, jusqu'à 500 Mo par enregistrement",
+          "Tout Starter, avec sept vidéos chaque lundi au lieu de cinq : 28 ou plus par mois",
+          "Chaque vidéo aussi dans une deuxième langue de votre choix, commentée et sous-titrée dans cette langue",
+          "Chaque version dans la deuxième langue passe les mêmes contrôles logiciels : règles de communication de votre pays et exactitude clinique",
+          "Vos propres enregistrements au téléphone, transformés en clips sous-titrés à votre image ; vos mots ne sont jamais modifiés",
+          "Des fiches de tournage qui vous disent quoi enregistrer ; envoi depuis le téléphone, jusqu'à 500 Mo",
         ],
       },
     ],
@@ -175,7 +175,7 @@ export const fr: LandingContent = {
       "Cinq vidéos prêtes et commentées chaque lundi, 20 ou plus par mois",
       "Un texte de publication avec hashtags pour chacune",
       "Deux vérifications logicielles avant que vous ne voyiez quoi que ce soit",
-      "Avec Practice : des clips tirés de vos propres enregistrements",
+      "Avec Practice : sept vidéos par semaine, chacune aussi dans une deuxième langue, et des clips tirés de vos propres enregistrements",
     ],
     excludedHeading: "Non inclus",
     excluded: [

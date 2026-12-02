@@ -94,8 +94,8 @@ export const FR: LegalText = {
             "DentVideo se paie d'avance ; il n'y a pas d'essai gratuit. Avant de payer, vous voyez un aperçu en direct de vidéos aux nom, couleurs et logo de votre cabinet. Prix catalogue mensuels actuels, hors taxes. Vous payez dans la devise de votre pays de facturation : en euros dans la zone euro, en livres turques en Turquie, en dollars américains partout ailleurs :",
             {
               list: [
-                "Starter : {starter} par mois.",
-                "Practice : {practice} par mois.",
+                "Starter : {starter} par mois. Cinq vidéos par semaine.",
+                "Practice : {practice} par mois. Sept vidéos par semaine, chacune aussi réalisée dans une deuxième langue de votre choix (commentée et sous-titrée dans cette langue, avec les mêmes contrôles automatisés), et des clips tirés des enregistrements que vous envoyez. Si vous changez de formule, ces éléments s'arrêtent dès la livraison hebdomadaire suivante.",
                 "Group (groupes et cabinets multisites) : conditions sur mesure par accord (contact : {email}). Group ne peut pas être acheté sur le site.",
               ],
             },

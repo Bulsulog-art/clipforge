@@ -17,6 +17,7 @@ export type { WeekJobData };
  * Priorities (job-options.ts, identical in the worker): a first week and the
  * button run before the weekend batch — someone is waiting for them.
  */
+/** Starter's week (and every whole-week job's count); a Practice week is 7 (entitlements.ts weekVideosFor). */
 export const WEEK_VIDEOS = 5;
 /**
  * Same numbers as the worker's retry.ts (WEEK_JOB_OPTS): 4 attempts, 2 → 4 → 8
@@ -54,9 +55,9 @@ export function weekDelivered(items: { kind: string; week_of: string; status: st
  *   running  waiting or being made → nothing new
  */
 export type WeekRun = "queue" | "requeue" | "topup" | "made" | "running";
-export function weekRunFor(state: string | null | undefined, usableThisWeek: number): WeekRun {
+export function weekRunFor(state: string | null | undefined, usableThisWeek: number, weekSize: number = WEEK_VIDEOS): WeekRun {
   const over = !state || state === "completed" || state === "failed";
-  if (usableThisWeek >= WEEK_VIDEOS && over) return "made";
+  if (usableThisWeek >= weekSize && over) return "made";
   if (usableThisWeek > 0 && over) return "topup";
   if (!state) return "queue";
   if (state === "failed" || state === "completed") return "requeue";
@@ -78,8 +79,8 @@ export type KeptJob = {
 };
 
 /** How many videos a top-up run makes: the ones missing from the promised week. */
-export function missingVideos(usableThisWeek: number): number {
-  return Math.max(0, WEEK_VIDEOS - Math.max(0, usableThisWeek));
+export function missingVideos(usableThisWeek: number, weekSize: number = WEEK_VIDEOS): number {
+  return Math.max(0, weekSize - Math.max(0, usableThisWeek));
 }
 
 export type FirstWeekResult = "queued" | "made";

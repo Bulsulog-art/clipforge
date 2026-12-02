@@ -1,3 +1,4 @@
+import { narrationsPerWeekFor } from "./entitlements.js";
 import { cleanError, type OpsStore } from "./ops-alert.js";
 import { providerRefused } from "./retry.js";
 import { CHARS_PER_VIDEO_ESTIMATE, ELEVEN_BASE } from "../dental/elevenlabs.js";
@@ -157,8 +158,12 @@ export type TtsShortfall = {
   weeks: number;
   /** Characters one weekly batch needs (every paying clinic's five narrations). */
   perBatch: number;
-  /** Paying clinics the plan's full monthly limit carries (every week of a month). */
+  /** Starter clinics (5 narrations a week) the plan's full monthly limit carries (every week of a month). */
   clinicsPerMonth: number;
+  /** Practice clinics (14 narrations a week: 7 videos, each also in a second language) the limit carries. */
+  practiceClinicsPerMonth: number;
+  /** Narrations one weekly batch needs (every paying clinic's, by plan). */
+  narrationsPerWeek: number;
   /** The characters left do not cover even the next weekly batch: weeks will fail. */
   urgent: boolean;
 };
@@ -172,16 +177,31 @@ export type TtsShortfall = {
  * (DENTVID_TTS_CHARS_PER_VIDEO, the spend guard's estimate). Null when the
  * characters left cover them, or when there is nothing to judge.
  */
-export function ttsShortfall(q: ElevenQuota, payingClinics: number, now: Date, charsPerVideo: number, videosPerWeek: number): TtsShortfall | null {
+export function ttsShortfall(
+  q: ElevenQuota,
+  payingClinics: number,
+  now: Date,
+  charsPerVideo: number,
+  videosPerWeek: number,
+  /**
+   * Narrations the paying clinics' weekly batch needs, by plan (Starter 5, Practice 14:
+   * entitlements.ts narrationsPerWeekFor). Unset: every clinic at `videosPerWeek`, as before.
+   */
+  narrationsPerWeek?: number,
+): TtsShortfall | null {
   if (!(payingClinics > 0) || !(charsPerVideo > 0) || !(videosPerWeek > 0)) return null;
+  const narrations = narrationsPerWeek !== undefined && narrationsPerWeek > 0 ? narrationsPerWeek : payingClinics * videosPerWeek;
   const left = Math.max(0, q.limit - q.used);
   const untilReset = q.resetsAt ? q.resetsAt.getTime() - now.getTime() : 0;
   const weeks = Math.max(1, Math.ceil(untilReset / WEEK_MS));
-  const perBatch = payingClinics * videosPerWeek * charsPerVideo;
+  const perBatch = narrations * charsPerVideo;
   const need = perBatch * weeks;
   const clinicsPerMonth = Math.floor(q.limit / (videosPerWeek * charsPerVideo * WEEKS_PER_MONTH));
-  if (left >= need && clinicsPerMonth >= payingClinics) return null;
-  return { left, need, weeks, perBatch, clinicsPerMonth, urgent: left < perBatch };
+  const practiceClinicsPerMonth = Math.floor(q.limit / (narrationsPerWeekFor("practice") * charsPerVideo * WEEKS_PER_MONTH));
+  // The plan's monthly limit must carry the whole weekly batch, every week of a month.
+  const carried = Math.floor(q.limit / (charsPerVideo * WEEKS_PER_MONTH));
+  if (left >= need && carried >= narrations) return null;
+  return { left, need, weeks, perBatch, clinicsPerMonth, practiceClinicsPerMonth, narrationsPerWeek: narrations, urgent: left < perBatch };
 }
 
 export type Preflight = { ok: true } | { ok: false; provider: Provider; reason: string };
@@ -226,14 +246,23 @@ export async function dailyProviderCheck(store: OpsStore | null, env: Env = proc
  * failed count or check is not a shortage; probeElevenLabs still reports a
  * quota already used up).
  */
-export async function dailyTtsQuotaCheck(deps: { payingClinics: () => Promise<number>; videosPerWeek: number; env?: Env; fetchImpl?: Fetch; now?: Date }) {
+export async function dailyTtsQuotaCheck(deps: {
+  payingClinics: () => Promise<number>;
+  videosPerWeek: number;
+  /** The weekly batch's narrations by plan (jobs.ts countWeeklyNarrations). Unset or failing: clinics × videosPerWeek. */
+  narrationsPerWeek?: () => Promise<number>;
+  env?: Env;
+  fetchImpl?: Fetch;
+  now?: Date;
+}) {
   const env = deps.env ?? process.env;
   const q = await elevenQuota(env, deps.fetchImpl ?? fetch);
   if (!q) return null;
   const payingClinics = await deps.payingClinics();
   const perVideo = Number(env.DENTVID_TTS_CHARS_PER_VIDEO);
   const charsPerVideo = Number.isFinite(perVideo) && perVideo > 0 ? perVideo : CHARS_PER_VIDEO_ESTIMATE;
-  const s = ttsShortfall(q, payingClinics, deps.now ?? new Date(), charsPerVideo, deps.videosPerWeek);
+  const narrations = deps.narrationsPerWeek ? await deps.narrationsPerWeek().catch(() => undefined) : undefined;
+  const s = ttsShortfall(q, payingClinics, deps.now ?? new Date(), charsPerVideo, deps.videosPerWeek, narrations);
   if (!s) return null;
   return { ...s, limit: q.limit, payingClinics, resetsAt: q.resetsAt ? q.resetsAt.toISOString().slice(0, 10) : null };
 }

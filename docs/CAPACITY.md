@@ -42,6 +42,53 @@ The numbers below this section were measured on the 2-core box with the old Open
 - **Anthropic** costs ~$0.60 per clinic-week (above); no balance endpoint exists, so a used-up
   credit balance shows only as a refused call (preflight and `providerDown`). Keep auto-reload on.
 
+## 2026-12-02: the new Practice plan (7 videos a week, each also in a second language)
+
+Owner decision 2026-12-02, prices unchanged: Starter stays 5 videos a week; **Practice makes 7, and
+every one again in a second language the clinic picks** (`worker/src/dentvid/entitlements.ts`). A
+second-language version is a translation of the approved script (texts only; scenes, photos and
+clips are kept), the same compliance + accuracy reviews in that language for the clinic's market,
+one narration and one render. The numbers below are **estimates from the measured per-video figures
+above** (13.3 min, 62 Claude calls / $0.60 and 1,809 narration characters for a 5-video US week); no
+Practice week has run yet.
+
+| Per clinic-week | Starter (5) | Practice (7 + 7 versions) |
+|---|---|---|
+| Claude | ~$0.60 (measured: 62 calls ≈ $0.0097 each, $0.12 a video) | 7 × $0.12 + 7 versions × ~6 calls (≈ $0.06–0.10) ≈ **$1.26–1.54** |
+| ElevenLabs narrations | 5 | **14** |
+| ElevenLabs characters | 1,809 measured (2,250 at the guard's 450) | ~5,070 at the measured 362 a narration (**6,300** at 450) |
+| ElevenLabs cost (Creator, $0.22 / 1k) | ~$0.40–0.50 | ~$1.11–1.39 |
+| Render-box time | 13.3 min | 7 × 2.66 + 7 × ~1.9 (render ≈ 1.2 + ~6 Claude calls + 1 narration) ≈ **32 min = 2.4 Starter weeks** |
+
+Per clinic-month (52/12 = 4.33 weeks): **Starter ≈ $4.3–4.8** (Claude $2.60, ElevenLabs $1.7–2.1);
+**Practice ≈ $10.3–12.7** (Claude $5.5–6.7, ElevenLabs $4.8–6.0) against $79 of revenue. ElevenLabs
+characters a month: Starter ~7,800 (9,750 at 450), Practice ~22,000 (**27,300** at 450).
+
+**What the current ElevenLabs Creator plan (129,774 characters a month) covers**, at the spend guard's
+450 characters a narration (the planning number; the measured 362 gives the figure in brackets):
+
+| Clinics on Creator | Starter only | Practice only | Mix |
+|---|---|---|---|
+| per month | **13** (16) | **4** (5) | each Practice clinic uses the characters of 2.8 Starter clinics |
+
+So the 5th Practice clinic (or 3 Practice + 5 Starter) is past the Creator plan. **Move to Pro (500k:
+≈ 18 Practice or 51 Starter clinics at 450) before the 3rd Practice clinic pays**, or turn on
+usage-based billing. The daily look-ahead (`ttsQuotaLow`) now sizes the batch by plan (Starter 5,
+Practice 14 narrations: `countWeeklyNarrations` in `jobs.ts`) and names both capacities in the email.
+
+**Render box.** The dispatch now weights each week by plan (`weekWeightFor`: Practice 2.4) in
+`projectedLate`, and a measured Practice week is recorded in Starter-week minutes (its minutes / 2.4)
+so the median stays one unit. In clinics that fit before their Monday deadline at 75 % load (table
+below, 13 min a Starter week): Türkiye 117 Starter or **48 Practice**, central Europe 124 or **51**,
+US East 145 or **60**. Replace 2.4 with the measured ratio once Practice weeks have run (the
+`dentvid: second-language versions` log line and `dv:ops:weekdur`).
+
+**Spend guard.** A Practice week reserves its own `practice` operation on top of its `week`
+(Claude default $1.80 plus 9 narrations' ElevenLabs surcharge; `DENTVID_COST_PRACTICE_USD` overrides).
+Refused (a cap reached), the week is made at Starter's size with no versions and the owner gets the
+usual spend-guard email; it is never parked for the extras. The per-clinic daily cap and the
+per-active-clinic global allowances now include the Practice extras.
+
 ## TL;DR
 
 - **One week (5 videos) renders in 6.0 minutes on two cores** and uses **0.5 of a core on average**

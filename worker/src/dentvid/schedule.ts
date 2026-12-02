@@ -1,3 +1,4 @@
+import { weekWeightFor } from "./entitlements.js";
 import type { Queue } from "bullmq";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { logger } from "../logger.js";
@@ -68,6 +69,8 @@ export type ClinicRow = {
   admin_paused_at?: string | null;
   /** The App Review demo clinic (0024_dentvid_review_demo.sql): active by hand, never paid, so no automatic weeks. */
   review_demo?: boolean | null;
+  /** starter / practice / group (0002); a Practice week takes longer (entitlements.ts weekWeightFor). */
+  plan_tier?: string | null;
 };
 
 /** Only a paying clinic has videos made (no API spend before payment). */
@@ -97,7 +100,15 @@ export const weekJobId = (clinicId: string, week: string) => `week:${clinicId}:$
 /** Written when the weekly dispatch ran; the dispatch watchdog (watchdog.ts) looks for it. */
 export const dispatchKey = (week: string) => `dv:ops:dispatch:${week}`;
 
-export type BatchEntry = { clinicId: string; tz: string; deadline: Date; hoursToDeadline: number; priority: number };
+export type BatchEntry = {
+  clinicId: string;
+  tz: string;
+  deadline: Date;
+  hoursToDeadline: number;
+  priority: number;
+  /** Render-box time of this clinic's week in Starter weeks (entitlements.ts weekWeightFor); absent: 1. */
+  weight?: number;
+};
 
 /**
  * The batch in the order it should run: earliest Monday-07:00-local first.
@@ -110,7 +121,7 @@ export function planBatch(clinics: ClinicRow[], week: string, now: Date): BatchE
       const tz = clinicTimeZone(c.profile?.country, c.profile?.timezone);
       const deadline = mondayMorning(week, tz);
       const hoursToDeadline = (deadline.getTime() - now.getTime()) / HOUR;
-      return { i, entry: { clinicId: c.id, tz, deadline, hoursToDeadline, priority: batchWeekJobOpts(hoursToDeadline).priority } };
+      return { i, entry: { clinicId: c.id, tz, deadline, hoursToDeadline, priority: batchWeekJobOpts(hoursToDeadline).priority, weight: weekWeightFor(c.plan_tier) } };
     })
     .sort((a, b) => a.entry.deadline.getTime() - b.entry.deadline.getTime() || a.i - b.i)
     .map((x) => x.entry);
@@ -139,8 +150,11 @@ export function waves(batch: BatchEntry[]): Wave[] {
  */
 export function projectedLate(batch: BatchEntry[], minutesPerWeek: number, now: Date, workers = 1): string[] {
   const late: string[] = [];
-  batch.forEach((b, n) => {
-    const done = now.getTime() + Math.ceil((n + 1) / Math.max(1, workers)) * minutesPerWeek * 60_000;
+  // Weeks in Starter-week units: a Practice week counts PRACTICE_WEEK_WEIGHT (entitlements.ts).
+  let units = 0;
+  batch.forEach((b) => {
+    units += b.weight ?? 1;
+    const done = now.getTime() + Math.ceil(units / Math.max(1, workers)) * minutesPerWeek * 60_000;
     if (done > b.deadline.getTime()) late.push(b.clinicId);
   });
   return late;

@@ -1,3 +1,4 @@
+import { PRACTICE_WEEK_VIDEOS, PRACTICE_WEEK_WEIGHT } from "./entitlements.js";
 import type { OpsStore, OwnerAlert } from "./ops-alert.js";
 
 /**
@@ -45,11 +46,14 @@ export type CompletedWeekJob = { name: string; processedOn?: number | null; fini
  */
 export function weekDurationSample(job: CompletedWeekJob, result: unknown, fullWeek: number): number | null {
   if (job.name !== "week") return null;
-  const r = (result ?? {}) as { ready?: unknown; flagged?: unknown };
+  const r = (result ?? {}) as { ready?: unknown; flagged?: unknown; translated?: unknown };
   const usable = (typeof r.ready === "number" ? r.ready : 0) + (typeof r.flagged === "number" ? r.flagged : 0);
   if (usable < fullWeek) return null;
   if (typeof job.processedOn !== "number" || typeof job.finishedOn !== "number") return null;
-  const minutes = (job.finishedOn - job.processedOn) / 60_000;
+  // A Practice week (seven videos, or second-language versions) is recorded as Starter-week
+  // minutes, so the median stays one unit the dispatch weights by plan (entitlements.ts).
+  const practice = usable >= PRACTICE_WEEK_VIDEOS || typeof r.translated === "number";
+  const minutes = (job.finishedOn - job.processedOn) / 60_000 / (practice ? PRACTICE_WEEK_WEIGHT : 1);
   return Number.isFinite(minutes) && minutes > 0 && minutes <= MAX_SAMPLE_MIN ? Math.round(minutes * 100) / 100 : null;
 }
 

@@ -490,6 +490,7 @@ export function ReviewPanel({
   const share = useSaveAndCopy({
     videoUrl: item.videoUrl,
     title: item.title,
+    lang: item.lang,
     text: postText(item),
     prefetch: !changing && (state === "review" || state === "approved"),
     labels: { sharedHint: p.sharedHint, downloadedHint: p.downloadedHint, failed: t.shareFailed },
@@ -893,6 +894,7 @@ export function PostPanel({
   const own = useSaveAndCopy({
     videoUrl: item.videoUrl,
     title: item.title,
+    lang: item.lang,
     text: postText(item),
     prefetch: !given,
     labels: { sharedHint: ps.sharedHint, downloadedHint: ps.downloadedHint, failed: t.shareFailed },

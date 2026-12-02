@@ -43,8 +43,12 @@ import { llmProvider } from "../lib/text-llm.js";
  * money only, no count of its own (it belongs to a week already counted).
  * change: one video re-made from a clinic's "Ask for a change" (change.ts) —
  * money, and a count per clinic per ISO week (DENTVID_MAX_CHANGES_PER_CLINIC_WEEK).
+ * practice: what a Practice week makes on top of a Starter week (entitlements.ts):
+ * two more videos and every video again in the clinic's second language —
+ * money only, reserved by the same week run right after its "week" (jobs.ts),
+ * so a Practice clinic's week is capped at what it really costs.
  */
-export type SpendOp = "week" | "restyle" | "recording" | "topup" | "change";
+export type SpendOp = "week" | "restyle" | "recording" | "topup" | "change" | "practice";
 
 export type GuardConfig = {
   paused: boolean;
@@ -79,7 +83,7 @@ export type GuardConfig = {
  * Override with DENTVID_COST_WEEK_USD / _RESTYLE_USD / _RECORDING_USD when
  * models or prices change.
  */
-export const COST_DEFAULTS_OPENAI: Record<SpendOp, number> = { week: 0.5, restyle: 0.03, recording: 0.5, topup: 0.3, change: 0.15 };
+export const COST_DEFAULTS_OPENAI: Record<SpendOp, number> = { week: 0.5, restyle: 0.03, recording: 0.5, topup: 0.3, change: 0.15, practice: 0.5 };
 
 /**
  * The same with text on Claude (the default), again about 2× what was
@@ -98,8 +102,13 @@ export const COST_DEFAULTS_OPENAI: Record<SpendOp, number> = { week: 0.5, restyl
  *    ≈ $0.20 → $0.75. Raise DENTVID_COST_RECORDING_USD if the ElevenLabs
  *    plan prices transcription higher.
  *  - restyle: TTS only, unchanged → $0.03.
+ *  - practice: 2 more week videos (2 × $0.32 = $0.64) and 7 second-language
+ *    versions. A version is one translation call and the same compliance and
+ *    accuracy reviews of script and caption (about 6 calls, ≈ $0.06 at the
+ *    measured $0.0097 a call, docs/CAPACITY.md) plus TTS $0.02 ≈ $0.08, 2× →
+ *    $0.16 each, $1.12 for 7 → $1.76 in all, budgeted $1.80.
  */
-export const COST_DEFAULTS_CLAUDE: Record<SpendOp, number> = { week: 1.6, restyle: 0.03, recording: 0.75, topup: 1.0, change: 0.4 };
+export const COST_DEFAULTS_CLAUDE: Record<SpendOp, number> = { week: 1.6, restyle: 0.03, recording: 0.75, topup: 1.0, change: 0.4, practice: 1.8 };
 
 /** How many clinics' Monday weeks the default global daily cap covers. */
 export const DAILY_CAP_WEEKS = 40;
@@ -120,9 +129,10 @@ function num(v: string | undefined, fallback: number): number {
 /**
  * Narrations each operation synthesises, for the ElevenLabs surcharge: a week
  * is 5 videos, a top-up up to 3 more, a restyle re-voices one; a recording
- * keeps the dentist's own voice.
+ * keeps the dentist's own voice. A Practice week adds 9 to its week's 5
+ * (2 more videos, 7 second-language versions): 14 narrations in all.
  */
-export const TTS_VIDEOS_PER_OP: Record<SpendOp, number> = { week: 5, restyle: 1, recording: 0, topup: 3, change: 1 };
+export const TTS_VIDEOS_PER_OP: Record<SpendOp, number> = { week: 5, restyle: 1, recording: 0, topup: 3, change: 1, practice: 9 };
 
 export function guardConfig(env: Record<string, string | undefined> = process.env): GuardConfig {
   // An ElevenLabs narration costs more than the narration price in the base
@@ -138,6 +148,7 @@ export function guardConfig(env: Record<string, string | undefined> = process.en
     recording: cost("recording", env.DENTVID_COST_RECORDING_USD),
     topup: cost("topup", env.DENTVID_COST_TOPUP_USD),
     change: cost("change", env.DENTVID_COST_CHANGE_USD),
+    practice: cost("practice", env.DENTVID_COST_PRACTICE_USD),
   };
   const maxChanges = num(env.DENTVID_MAX_CHANGES_PER_CLINIC_WEEK, 3);
   return {
@@ -153,7 +164,8 @@ export function guardConfig(env: Record<string, string | undefined> = process.en
     // estimates (never below $5) so a retrying clinic is not parked for it.
     clinicDailyUsd: num(
       env.DENTVID_CLINIC_DAILY_USD_CAP,
-      Math.max(5, Math.round((4 * (costUsd.week + costUsd.topup) + costUsd.recording + 5 * costUsd.restyle + maxChanges * costUsd.change) * 100) / 100),
+      // A Practice clinic's runs reserve the Practice extras each time too (jobs.ts).
+      Math.max(5, Math.round((4 * (costUsd.week + costUsd.topup + costUsd.practice) + costUsd.recording + 5 * costUsd.restyle + maxChanges * costUsd.change) * 100) / 100),
     ),
     // Runs of one delivery week: its 4 automatic attempts (retry.ts WEEK_ATTEMPTS), the one
     // extra run after a final failure (stalled-week.ts) and a "try again" or requeue by hand.
@@ -165,9 +177,11 @@ export function guardConfig(env: Record<string, string | undefined> = process.en
     costUsd,
     // A clinic's Monday: its week (5 videos), one recording and a few restyles.
     // Defaults: 0.50 + 0.50 + 5 × 0.03 = $1.15.
-    dailyUsdPerActiveClinic: num(env.DENTVID_DAILY_USD_PER_ACTIVE_CLINIC, costUsd.week + costUsd.recording + 5 * costUsd.restyle),
-    // A clinic's month: ≈ 4.5 weeks + 4 recordings + 30 restyles. Defaults: 2.25 + 2.00 + 0.90 = $5.15.
-    monthlyUsdPerActiveClinic: num(env.DENTVID_MONTHLY_USD_PER_ACTIVE_CLINIC, 4.5 * costUsd.week + 4 * costUsd.recording + 30 * costUsd.restyle),
+    // Sized as if every paying clinic were on Practice (the extras included): a ceiling against
+    // runaway bugs, never a cap a mix of Starter and Practice clinics can reach.
+    dailyUsdPerActiveClinic: num(env.DENTVID_DAILY_USD_PER_ACTIVE_CLINIC, costUsd.week + costUsd.practice + costUsd.recording + 5 * costUsd.restyle),
+    // A clinic's month: ≈ 4.5 weeks (Practice extras included) + 4 recordings + 30 restyles.
+    monthlyUsdPerActiveClinic: num(env.DENTVID_MONTHLY_USD_PER_ACTIVE_CLINIC, 4.5 * (costUsd.week + costUsd.practice) + 4 * costUsd.recording + 30 * costUsd.restyle),
   };
 }
 
