@@ -65,14 +65,17 @@ export function weekSecondLanguage(tier: string | null | undefined, profile: { l
 /**
  * How much longer a Practice week takes than a Starter week on the render box, for the
  * dispatch's deadline projection (schedule.ts projectedLate) and to read a measured Practice
- * week as Starter-week minutes (capacity.ts). An estimate from the measured per-video figures
- * (docs/CAPACITY.md, 2026-12-02): a Starter week is 13.3 min for 5 videos (≈ 2.7 min a video:
- * ≈ 1.2 min render, the rest Claude and ElevenLabs wait); a Practice week is 7 such videos
- * (≈ 18.6 min) plus 7 versions of ≈ 1.9 min each (a render, about 6 Claude calls instead of
- * about 12, one narration) ≈ 13.3 min: ≈ 31.9 min, 2.4 × a Starter week. Replace it with the
- * measured ratio once Practice weeks have run (capacity.ts records them divided by it).
+ * week as Starter-week minutes (capacity.ts).
+ *
+ * Measured 2026-12-02 (docs/CAPACITY.md, the first real Practice week through runDentvidWeek on a
+ * shared 4-vCPU sandbox, load average ~15): 45.5 minutes in all, 22.7 for the seven first-language
+ * videos (one more topic turned down by the reviewers) and 22.8 for the seven Spanish versions.
+ * A version is NOT cheaper than a video, as the first estimate (2.4, ≈ 1.9 min a version) assumed:
+ * its Claude calls take ~0.3 min, but its render and mastering take as long as the original's.
+ * A Starter week at the same per-video rate is 22.7 × 5/7 ≈ 16.2 min, so 45.5 / 16.2 ≈ 2.8.
+ * One measurement: replace it with the production median once Practice weeks have run.
  */
-export const PRACTICE_WEEK_WEIGHT = 2.4;
+export const PRACTICE_WEEK_WEIGHT = 2.8;
 
 /** A week's weight in render-box time: 1 for Starter and Group, PRACTICE_WEEK_WEIGHT for Practice. */
 export function weekWeightFor(tier: string | null | undefined): number {

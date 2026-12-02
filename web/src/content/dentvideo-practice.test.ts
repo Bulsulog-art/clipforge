@@ -44,11 +44,25 @@ describe("Practice copy in every language", () => {
       expect(BILLING_CONFIRM_COPY[l].changed.practice, `${l} email`).toMatch(SECOND[l]);
       const terms = JSON.stringify(LEGAL[l].docs.terms);
       expect(terms, `${l} terms`).toMatch(SECOND[l]);
-      // The plan picker's lead says it too (it said five for every plan in ja and ar).
-      expect(APP_TEXT[l].billing.leadTrial, `${l} plan lead`).toMatch(SEVEN[l]);
-      expect(APP_TEXT[l].billing.leadTrial, `${l} plan lead`).toMatch(SECOND[l]);
       // Starter is unchanged: five a week.
       expect(APP_TEXT[l].billing.tiers.starter.features.join(" ")).not.toMatch(SEVEN[l]);
+    }
+  });
+
+  // Sweep 2026-12-02: the plan step's lead sat right above the Practice card and still said "five
+  // every Monday" in six languages, while Japanese and Arabic had the Practice clause on the plan step
+  // but not on Settings' trial lead; the first week's progress said "writing five scripts" to a
+  // Practice clinic that gets seven.
+  it("every lead that names the weekly count also names Practice's seven and the second language", () => {
+    for (const l of LOCALES) {
+      for (const key of ["planLead"] as const) {
+        expect(APP_TEXT[l].onboarding[key], `${l} ${key}`).toMatch(SEVEN[l]);
+        expect(APP_TEXT[l].onboarding[key], `${l} ${key}`).toMatch(SECOND[l]);
+      }
+      expect(APP_TEXT[l].billing.leadTrial, `${l} leadTrial`).toMatch(SEVEN[l]);
+      expect(APP_TEXT[l].billing.leadTrial, `${l} leadTrial`).toMatch(SECOND[l]);
+      // The first week of a Practice clinic is seven videos: the progress step names no number.
+      expect(APP_TEXT[l].onboarding.firstWeekSteps.writing, `${l} writing`).not.toMatch(/five|fünf|cinco|beş|cinq|خمسة|pięć|[57]本|\b[57]\b/i);
     }
   });
 

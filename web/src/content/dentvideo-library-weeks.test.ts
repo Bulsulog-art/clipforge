@@ -26,13 +26,14 @@ describe("library weeks copy in all eight languages", () => {
     });
   }
 
-  it("the next-delivery line names the date and the five videos, in every language", () => {
-    const five: Record<string, RegExp> = { en: /five/, de: /fünf/, es: /cinco/, tr: /beş/, fr: /cinq/, ja: /5本/, ar: /الخمسة/, pl: /pięć/ };
+  // No count: a Starter week brings five, a Practice week seven, and the library line is the same for both.
+  it("the next-delivery line names the date and no count of videos, in every language", () => {
+    const count: Record<string, RegExp> = { en: /five|seven|\d/, de: /fünf|sieben|\d/, es: /cinco|siete|\d/, tr: /beş|yedi|\d/, fr: /cinq|sept|\d/, ja: /\d|本/, ar: /الخمسة|خمسة|السبعة|سبعة/, pl: /pięć|siedem|\d/ };
     const monday: Record<string, RegExp> = { en: /Monday/, de: /Montag/, es: /lunes/, tr: /Pazartesi/, fr: /lundi/, ja: /（月）/, ar: /الاثنين/, pl: /poniedziałek/ };
     for (const lang of LOCALES) {
       const line = LIBRARY_WEEKS_TEXT[lang].nextDelivery;
       expect(line, lang).toContain("{date}");
-      expect(line, lang).toMatch(five[lang]);
+      expect(line, lang).not.toMatch(count[lang]);
       expect(line, lang).toMatch(monday[lang]);
       // Filled in, it reads as one sentence with the date in the clinic's own form.
       const filled = fmt(line, { date: weekLabelDate("2026-12-07", lang) });

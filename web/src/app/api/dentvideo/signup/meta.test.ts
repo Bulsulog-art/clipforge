@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createHash } from "node:crypto";
 import { APP_TEXT } from "@/content/dentvideo-app";
+import { registrationEventId } from "@/lib/dentvid/meta-capi";
 
-// The sign-up's Meta part (docs/ADS_TRACKING.md §9): consent-gated CompleteRegistration to the
-// Conversions API with the browser's event id, the email only as a hash, and never in the way of the sign-up.
+// The sign-up's Meta part (docs/ADS_TRACKING.md §9): with consent, Meta's ids are kept with the new
+// account; nothing goes to Meta until the address is confirmed (security round 2026-12-02 M3a: the address
+// may be someone else's), and the sign-up is never in the way.
 
 const upserts: { table: string; row: Record<string, unknown> }[] = [];
 let upsertError: { message: string; code?: string } | null = null;
@@ -30,7 +31,6 @@ vi.mock("@/lib/dentvid/supabase", () => ({
 }));
 
 const calls: { url: string; body: Record<string, unknown> }[] = [];
-let metaAnswer: () => Promise<Response> = async () => new Response('{"events_received":1}', { status: 200 });
 
 async function signup(extra: Record<string, unknown> = {}, headers: Record<string, string> = {}) {
   const { POST } = await import("./route");
@@ -53,12 +53,11 @@ beforeEach(() => {
   upserts.length = 0;
   upsertError = null;
   calls.length = 0;
-  metaAnswer = async () => new Response('{"events_received":1}', { status: 200 });
   vi.stubEnv("TURNSTILE_SECRET_KEY", "");
   vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "");
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     calls.push({ url: String(url), body: JSON.parse(String(init.body)) });
-    return metaAnswer();
+    return new Response('{"events_received":1}', { status: 200 });
   });
 });
 afterEach(() => {
@@ -71,19 +70,21 @@ const on = () => {
   vi.stubEnv("META_CAPI_TOKEN", "test-token-not-real");
 };
 
-describe("sign-up → Meta Conversions API", () => {
-  it("env unset (production until the ad account exists): nothing stored, nothing sent, even with a consent signal", async () => {
+describe("sign-up → Meta", () => {
+  it("env unset (production until the ad account exists): nothing stored, nothing sent, no event id, even with a consent signal", async () => {
     vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "");
     vi.stubEnv("META_CAPI_TOKEN", "");
-    expect((await signup(consented)).status).toBe(200);
+    const res = await signup(consented);
+    expect(res.status).toBe(200);
+    expect(res.body).not.toHaveProperty("metaEventId");
     expect(upserts).toEqual([]);
     expect(calls).toEqual([]);
   });
 
-  it("consented: stores the consent for the payment event and sends CompleteRegistration with the browser's event id and the hashed email only", async () => {
+  it("consented: keeps the consent and Meta's ids with the account, sends NOTHING to Meta (the address is unproven), answers the event id for the browser's own event", async () => {
     on();
     const res = await signup(consented);
-    expect(res).toMatchObject({ status: 200, body: { ok: true, signedIn: true } });
+    expect(res).toMatchObject({ status: 200, body: { ok: true, signedIn: true, metaEventId: registrationEventId("new-user") } });
     expect(upserts).toEqual([
       {
         table: "dentvid_meta_consents",
@@ -91,51 +92,35 @@ describe("sign-up → Meta Conversions API", () => {
       },
     ]);
     expect(Object.keys(upserts[0].row)).not.toContain("email");
-    expect(calls).toHaveLength(1);
-    expect(calls[0].url).toBe("https://graph.facebook.com/v24.0/123456789012345/events");
-    const [event] = calls[0].body.data as Record<string, unknown>[];
-    const hash = createHash("sha256").update("dr.smile@clinic.example").digest("hex");
-    expect(event).toEqual({
-      event_name: "CompleteRegistration",
-      event_time: expect.any(Number),
-      event_id: consented.metaAds.eventId,
-      action_source: "website",
-      event_source_url: expect.stringMatching(/\/start$/),
-      user_data: { em: [hash], fbc: FBC, fbp: FBP, client_user_agent: expect.stringContaining("iPhone") },
-    });
-    // Never the address itself, the password, or an IP.
-    const sent = JSON.stringify(calls[0].body);
-    expect(sent).not.toMatch(/clinic\.example|longenough|203\.0\.113/i);
+    // No request to Meta at all, so no hashed address of a stranger can go out from here.
+    expect(calls).toEqual([]);
   });
 
-  it("no consent: no signal, a 'denied' signal or a malformed one sends nothing", async () => {
+  it("no consent: no signal, a 'denied' signal or a malformed one keeps nothing and answers no event id", async () => {
     on();
-    await signup();
-    await signup({ metaAds: { ...consented.metaAds, consent: "denied" } });
-    await signup({ metaAds: { consent: "granted", eventId: "<script>" } });
+    expect((await signup()).body).not.toHaveProperty("metaEventId");
+    expect((await signup({ metaAds: { ...consented.metaAds, consent: "denied" } })).body).not.toHaveProperty("metaEventId");
+    expect((await signup({ metaAds: { consent: "granted", eventId: "<script>" } })).body).not.toHaveProperty("metaEventId");
     expect(upserts).toEqual([]);
     expect(calls).toEqual([]);
   });
 
   it("internal traffic (QA address or flagged browser) never reaches Meta", async () => {
     on();
-    await signup({ ...consented, email: "qa+meta@bulsulabs.com" });
-    await signup({ ...consented, internal: true });
+    expect((await signup({ ...consented, email: "qa+meta@bulsulabs.com" })).body).not.toHaveProperty("metaEventId");
+    expect((await signup({ ...consented, internal: true })).body).not.toHaveProperty("metaEventId");
     expect(upserts).toEqual([]);
     expect(calls).toEqual([]);
   });
 
-  it("a Meta API error, a network failure or a missing table never breaks the sign-up", async () => {
+  it("a missing table or a store error never breaks the sign-up", async () => {
     on();
-    metaAnswer = async () => new Response('{"error":{"message":"Invalid OAuth access token"}}', { status: 400 });
-    expect(await signup(consented)).toMatchObject({ status: 200, body: { ok: true, signedIn: true } });
-    metaAnswer = async () => {
-      throw new Error("connect ETIMEDOUT");
-    };
-    expect(await signup(consented)).toMatchObject({ status: 200, body: { ok: true, signedIn: true } });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     upsertError = { message: 'relation "dentvid_meta_consents" does not exist', code: "42P01" };
     expect(await signup(consented)).toMatchObject({ status: 200, body: { ok: true, signedIn: true } });
-    // The event is still sent when only the store failed.
-    expect(calls).toHaveLength(3);
+    upsertError = { message: "connection refused" };
+    expect(await signup(consented)).toMatchObject({ status: 200, body: { ok: true, signedIn: true } });
+    expect(calls).toEqual([]);
+    warn.mockRestore();
   });
 });

@@ -93,6 +93,31 @@ describe("voice map", () => {
     expect(el.elevenVoiceId("tr", "male", env)).toBe("Q2IX97JeHBY3vNGzgM5s");
   });
 
+  it("Spanish in the Americas speaks Latin American Spanish, Spain keeps the Castilian voices (KM-87)", () => {
+    const LYDIA = "SDVJaMLoJa7wc3s2sn7d";
+    const EMILIO = "ZCh4e9eZSUf41K4cmCEL";
+    // The first Practice week: a US clinic, Spanish as the second language, narrated in Castilian.
+    for (const c of ["US", "us", "MX", "CO", "AR", "PR", "CA"]) {
+      expect(el.elevenVoiceId("es", "female", {}, undefined, c)).toBe(el.ELEVEN_VOICES_ES_AMERICAS.female);
+      expect(el.elevenVoiceId("es", "male", {}, undefined, c)).toBe(el.ELEVEN_VOICES_ES_AMERICAS.male);
+    }
+    expect(el.elevenVoiceId("es", "female", {}, undefined, "ES")).toBe(LYDIA);
+    expect(el.elevenVoiceId("es", "male", {}, undefined, "ES")).toBe(EMILIO);
+    expect(el.elevenVoiceId("es", "female", {})).toBe(LYDIA);
+    // Only Spanish: an English US clinic keeps Sarah.
+    expect(el.elevenVoiceId("en", "female", {}, undefined, "US")).toBe(SARAH);
+    expect(el.americasSpanish("es", "DE")).toBe(false);
+    // A Castilian voice the clinic picked itself stays its own choice.
+    expect(el.elevenVoiceId("es", "female", {}, LYDIA, "MX")).toBe(LYDIA);
+    // The owner's overrides: the regional one first, then the language's.
+    expect(el.elevenVoiceId("es", "female", { DENTVID_ELEVEN_VOICE_ES_AMERICAS_F: "LatamVoice123456", DENTVID_ELEVEN_VOICE_ES_F: "SpainVoice123456" }, undefined, "US")).toBe("LatamVoice123456");
+    expect(el.elevenVoiceId("es", "female", { DENTVID_ELEVEN_VOICE_ES_AMERICAS_F: "LatamVoice123456" }, undefined, "ES")).toBe(LYDIA);
+    expect(el.elevenVoiceId("es", "female", { DENTVID_ELEVEN_VOICE_ES_F: "SpainVoice123456" }, undefined, "US")).toBe("SpainVoice123456");
+    // The Latin American voices are their own, never one of the map's.
+    const mapped = Object.values(el.ELEVEN_VOICES).flatMap((v) => Object.values(v));
+    for (const id of Object.values(el.ELEVEN_VOICES_ES_AMERICAS)) expect(mapped).not.toContain(id);
+  });
+
   it("maps the clinic's narrator choice; unset is female", () => {
     expect(narratorOf({})).toBe("female");
     expect(narratorOf({ narratorVoice: "male" })).toBe("male");

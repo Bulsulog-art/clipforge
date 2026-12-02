@@ -123,7 +123,7 @@ export function MetaConsentPrompt({ onAnswer }: { onAnswer: (yes: boolean) => vo
   };
   // Accept and Decline look and weigh the same.
   const btn =
-    "inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-white px-4 text-sm font-semibold text-dv-ink ring-1 ring-dv-edge transition hover:bg-dv-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dv-teal";
+    "inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-white px-4 text-sm font-semibold text-dv-ink ring-1 ring-dv-edge transition hover:bg-dv-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dv-teal";
   const link = "text-dv-teal underline underline-offset-2";
   // A compact bottom bar: at most about a fifth of a 390 × 844 phone screen in every language, so the
   // hero's button stays in view (the full card covered ~40% and hid it in TR and DE). The first layer

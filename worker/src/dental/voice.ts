@@ -148,10 +148,10 @@ export type VoiceConfig = { eleven: ElevenConfig };
 export function resolveVoice(
   language: string | undefined,
   env: Record<string, string | undefined> = process.env,
-  _country?: string,
+  country?: string,
   narrator: NarratorGender = "female",
   voiceId?: string,
 ): VoiceConfig {
   const lang = (language ?? "").toLowerCase();
-  return { eleven: resolveEleven(lang || undefined, narrator, env, voiceId) };
+  return { eleven: resolveEleven(lang || undefined, narrator, env, voiceId, country) };
 }

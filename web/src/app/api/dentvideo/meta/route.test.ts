@@ -5,16 +5,27 @@ vi.mock("@/lib/rate-limit-server", () => ({ limitChecks: async () => ({ ok: !lim
 let sessionUser: { id: string } | null = null;
 vi.mock("@/lib/dentvid/auth", () => ({ dvSession: async () => ({ user: sessionUser, db: {} }) }));
 const deletes: { table: string; col: string; val: string }[] = [];
+const appWrites: { id: string; app_metadata: Record<string, unknown> }[] = [];
+let deleteError: { message: string } | null = null;
+let updateError: { message: string } | null = null;
 vi.mock("@/lib/dentvid/supabase", () => ({
   dvAdmin: () => ({
     from: (table: string) => ({
       delete: () => ({
         eq: async (col: string, val: string) => {
           deletes.push({ table, col, val });
-          return { error: null };
+          return { error: deleteError };
         },
       }),
     }),
+    auth: {
+      admin: {
+        updateUserById: async (id: string, attrs: { app_metadata: Record<string, unknown> }) => {
+          appWrites.push({ id, app_metadata: attrs.app_metadata });
+          return { data: null, error: updateError };
+        },
+      },
+    },
   }),
 }));
 
@@ -34,6 +45,9 @@ beforeEach(() => {
   limited = false;
   sessionUser = null;
   deletes.length = 0;
+  appWrites.length = 0;
+  deleteError = null;
+  updateError = null;
   sent.length = 0;
   answer = async () => new Response("{}", { status: 200 });
   vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "123456789012345");
@@ -99,13 +113,45 @@ describe("POST /api/dentvideo/meta (server copy of the browser Lead)", () => {
   });
 });
 
-describe("DELETE /api/dentvideo/meta (withdrawal on the privacy page)", () => {
-  it("signed out: deletes nothing; signed in: deletes only the caller's own row", async () => {
+describe("DELETE /api/dentvideo/meta (a withdrawal reaches the signed-in account: security round 2026-12-02 M3b)", () => {
+  it("signed out: 401, nothing deleted or recorded (the browser keeps the withdrawal for the next sign-in)", async () => {
     const { DELETE } = await import("./route");
-    expect((await DELETE()).status).toBe(204);
+    expect((await DELETE()).status).toBe(401);
     expect(deletes).toEqual([]);
+    expect(appWrites).toEqual([]);
+  });
+
+  it("signed in: 204, the caller's own row deleted and the withdrawal recorded on the caller's own account only", async () => {
+    const { DELETE } = await import("./route");
     sessionUser = { id: "owner-a" };
     expect((await DELETE()).status).toBe(204);
     expect(deletes).toEqual([{ table: "dentvid_meta_consents", col: "owner_id", val: "owner-a" }]);
+    expect(appWrites).toEqual([{ id: "owner-a", app_metadata: { meta_withdrawn_at: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) } }]);
+  });
+
+  it("cross-clinic: clinic A's withdrawal never touches clinic B (no request field can name another account)", async () => {
+    const { DELETE } = await import("./route");
+    sessionUser = { id: "owner-a" };
+    await DELETE();
+    sessionUser = { id: "owner-b" };
+    await DELETE();
+    expect(deletes.map((d) => d.val)).toEqual(["owner-a", "owner-b"]);
+    expect(appWrites.map((w) => w.id)).toEqual(["owner-a", "owner-b"]);
+    // DELETE takes no request at all: the session is the only input.
+    expect(DELETE.length).toBe(0);
+  });
+
+  it("one of the two steps failing is still a withdrawal (either stops every event); both failing: 503 so the browser tries again", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { DELETE } = await import("./route");
+    sessionUser = { id: "owner-a" };
+    deleteError = { message: "connection reset" };
+    expect((await DELETE()).status).toBe(204);
+    deleteError = null;
+    updateError = { message: "admin API down" };
+    expect((await DELETE()).status).toBe(204);
+    deleteError = { message: "connection reset" };
+    expect((await DELETE()).status).toBe(503);
+    warn.mockRestore();
   });
 });
