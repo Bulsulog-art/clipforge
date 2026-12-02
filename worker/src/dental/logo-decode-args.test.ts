@@ -25,7 +25,7 @@ vi.mock("node:child_process", async (orig) => {
 });
 
 const { execFileSync } = await import("node:child_process");
-const { analyseLogo, readyLogo } = await import("./logo.js");
+const { analyseLogo, checkLogoCap, readyLogo } = await import("./logo.js");
 
 function limitsBeforeInput(c: string[]): boolean {
   const i = c.indexOf("-i");
@@ -37,10 +37,13 @@ function limitsBeforeInput(c: string[]): boolean {
 describe("logo decodes are bounded (spawn arguments)", () => {
   it("readyLogo (upload decode, analysis, pipeline) and analyseLogo (the recording path) pass both limits to every decode", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "logo-args-"));
+    // The once-per-process cap self-check first (its own runs: logo-cap-check.test.ts).
+    await checkLogoCap();
     for (const ext of ["png", "jpg"] as const) {
       const src = path.join(dir, `src.${ext}`);
       execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=white:s=200x80,drawbox=x=40:y=20:w=120:h=40:color=navy:t=fill", "-frames:v", "1", src]);
       calls.length = 0;
+      options.length = 0;
       const work = fs.mkdtempSync(path.join(dir, "w-"));
       const r = await readyLogo(new Uint8Array(fs.readFileSync(src)), work);
       expect(r.ok).toBe(true);

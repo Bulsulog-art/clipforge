@@ -1,8 +1,12 @@
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
+import os from "node:os";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 import path from "node:path";
 import { promisify } from "node:util";
+import { logger } from "../logger.js";
+import { ownerAlert } from "../dentvid/ops.js";
+import { logoCapCalibrationAlert } from "../dentvid/logo-fetch.js";
 import { contrastRatio, hueDistance } from "../remotion/theme.js";
 import type { LogoStyle, LogoTreatment } from "../remotion/logo-style.js";
 import { NORMALISED_SIDE, normaliseLogo, resample, type LogoQuality, type NormalisedLogo, type NormaliseOptions } from "../remotion/logo-normalise.js";
@@ -17,12 +21,21 @@ const run = promisify(execFile);
  * through /bin/sh, which every image has: no dependency on util-linux's
  * prlimit), one decoder and filter thread (thread arenas and stacks would
  * inflate the virtual size, not the work), and a time limit after which the
- * process is killed. Measured (PR #299): the largest accepted decode needs
- * about 420 MB of address space; crafted files that slip past a parser need
- * far more and fail here instead.
+ * process is killed. Measured with ffmpeg 6.1 (PR #299): the largest accepted
+ * decode needs about 980 MB of address space (25 MP 16-bit RGBA PNG, the
+ * ClipForge branding limit; 804 MB at DentVideo's 16 MP); crafted files that
+ * slip past a parser need far more and fail here instead. Another ffmpeg build
+ * may need more: checkLogoCap proves the cap on this machine before the first
+ * logo decode, and raises or lifts it for the process if it is too small.
  */
 export const LOGO_FFMPEG_VM_KB = 1_200_000;
+/** Where the self-check takes the cap when the default is too small for this machine's ffmpeg. */
+export const LOGO_FFMPEG_RAISED_VM_KB = 2_000_000;
 export const LOGO_FFMPEG_TIMEOUT_MS = 20_000;
+
+/** The cap every logo ffmpeg of this process runs under (null: none). Set only by the self-check. */
+let logoCapKb: number | null = LOGO_FFMPEG_VM_KB;
+export const logoFfmpegCapKb = (): number | null => logoCapKb;
 
 /** A logo decode stopped by the machine, not by the file (killed from outside, e.g. out of memory): transient. */
 export class LogoDecodeInterruptedError extends Error {
@@ -35,11 +48,17 @@ export class LogoDecodeInterruptedError extends Error {
 /** A local error (the work folder, the disk): not the file's fault, so never reported as an unusable logo. */
 const isLocalError = (e: unknown) => typeof (e as { code?: unknown })?.code === "string" && /^E[A-Z]+$/.test((e as { code: string }).code) && (e as { code: string }).code !== "ENOMEM";
 
+/** How one logo ffmpeg runs. `selfCheck`/`capKb`: the self-check's own decodes, at the cap it is testing. */
+type LogoRunOptions = { maxBuffer?: number; buffer?: boolean; timeoutMs?: number; selfCheck?: { capKb: number | null } };
+
 /** ffmpeg, for a logo: capped, single-threaded, timed. Failures are sorted into the file's fault and the machine's. */
-export async function runLogoFfmpeg(args: string[], opts: { maxBuffer?: number; buffer?: boolean; timeoutMs?: number } = {}): Promise<{ stdout: Buffer | string }> {
+export async function runLogoFfmpeg(args: string[], opts: LogoRunOptions = {}): Promise<{ stdout: Buffer | string }> {
+  // The first logo ffmpeg of the process waits for the cap to be proven (once; it never throws).
+  if (!opts.selfCheck) await checkLogoCap();
+  const capKb = opts.selfCheck ? opts.selfCheck.capKb : logoCapKb;
   const timeoutMs = opts.timeoutMs ?? LOGO_FFMPEG_TIMEOUT_MS;
   try {
-    return await run("sh", ["-c", `ulimit -v ${LOGO_FFMPEG_VM_KB} && exec ffmpeg -nostdin -threads 1 -filter_threads 1 "$@"`, "ffmpeg", ...args], {
+    return await run("sh", ["-c", `${capKb ? `ulimit -v ${capKb} && ` : ""}exec ffmpeg -nostdin -threads 1 -filter_threads 1 "$@"`, "ffmpeg", ...args], {
       ...(opts.buffer ? { encoding: "buffer" as const } : {}),
       maxBuffer: opts.maxBuffer ?? 1 << 20,
       timeout: timeoutMs,
@@ -48,6 +67,114 @@ export async function runLogoFfmpeg(args: string[], opts: { maxBuffer?: number; 
   } catch (e) {
     throw classifyLogoFfmpegError(e, timeoutMs);
   }
+}
+
+// MARK: - Proving the cap on this machine
+
+/**
+ * The self-check's image: 5000 × 5000 16-bit RGBA, the largest and most
+ * expensive shape any logo decode accepts (ClipForge's branding limit, 25 MP;
+ * DentVideo's is 16 MP). Measured with ffmpeg 6.1: about 1 s to make, 1.1 s to
+ * decode, 980 MB of address space, 551 MB resident.
+ */
+export const LOGO_CAP_CHECK_SIDE = 5000;
+const CHECK_MEGAPIXELS = 25;
+
+export type LogoCapCheck = {
+  /** default: the cap holds. raised: it did not, LOGO_FFMPEG_RAISED_VM_KB does. disabled: neither did, no cap. unchecked: the check could not run, the default is kept. */
+  outcome: "default" | "raised" | "disabled" | "unchecked";
+  capKb: number | null;
+  /** ffmpeg's version line. */
+  ffmpeg: string;
+  ms: number;
+  detail?: string;
+};
+
+let capCheck: Promise<LogoCapCheck> | undefined;
+
+/**
+ * Proves, once per process, that the largest logo this worker accepts decodes
+ * under the cap with this machine's ffmpeg: the cap was measured on one ffmpeg
+ * build, and a build or C library that needs more address space would make
+ * every large, honest logo fail as "unusable", silently. Run lazily before the
+ * first logo ffmpeg (a job that decodes no logo never pays for it), memoised
+ * (concurrent callers wait for the same check), and it never throws: the check
+ * itself can never stop a clinic's week.
+ */
+export function checkLogoCap(): Promise<LogoCapCheck> {
+  return (capCheck ??= selfCheckLogoCap());
+}
+
+/** Tests only: forget the check and its verdict. */
+export function _resetLogoCapCheck(): void {
+  capCheck = undefined;
+  logoCapKb = LOGO_FFMPEG_VM_KB;
+}
+
+const message = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 500);
+
+async function ffmpegVersion(): Promise<string> {
+  try {
+    const { stdout } = await run("ffmpeg", ["-version"], { timeout: 10_000, killSignal: "SIGKILL" });
+    return String(stdout).split("\n")[0].replace(/\s+Copyright.*$/, "").trim() || "unknown";
+  } catch (e) {
+    return `unknown (${message(e)})`;
+  }
+}
+
+async function selfCheckLogoCap(): Promise<LogoCapCheck> {
+  const started = performance.now();
+  const ffmpeg = await ffmpegVersion();
+  let dir: string | undefined;
+  let verdict: Omit<LogoCapCheck, "ffmpeg" | "ms">;
+  try {
+    dir = await fs.mkdtemp(path.join(os.tmpdir(), "logo-cap-check-"));
+    const file = path.join(dir, "largest-logo.png");
+    let made = true;
+    try {
+      // Made without the cap (it is not a logo decode), with a time limit.
+      await run("ffmpeg", ["-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", `testsrc2=s=${LOGO_CAP_CHECK_SIDE}x${LOGO_CAP_CHECK_SIDE}`, "-frames:v", "1", "-pix_fmt", "rgba64be", "-compression_level", "1", file], {
+        timeout: 30_000,
+        killSignal: "SIGKILL",
+      });
+    } catch (e) {
+      made = false;
+      verdict = { outcome: "unchecked", capKb: logoCapKb, detail: `the test image could not be made: ${message(e)}` };
+    }
+    if (made) {
+      // Exactly the production decode (readyLogo's), at the cap under test.
+      const at = (capKb: number | null) =>
+        decodeRgba(file, NORMALISED_SIDE, CHECK_MEGAPIXELS, { capKb }).then(
+          () => null,
+          (e: unknown) => e,
+        );
+      const first = await at(LOGO_FFMPEG_VM_KB);
+      if (!first) verdict = { outcome: "default", capKb: LOGO_FFMPEG_VM_KB };
+      else if (!(first instanceof LogoOverMemoryError)) verdict = { outcome: "unchecked", capKb: logoCapKb, detail: `the test decode failed, not for memory: ${message(first)}` };
+      else {
+        const second = await at(LOGO_FFMPEG_RAISED_VM_KB);
+        verdict = second
+          ? { outcome: "disabled", capKb: null, detail: `failed at ${LOGO_FFMPEG_VM_KB} kB and at ${LOGO_FFMPEG_RAISED_VM_KB} kB: ${message(second)}` }
+          : { outcome: "raised", capKb: LOGO_FFMPEG_RAISED_VM_KB, detail: `failed at ${LOGO_FFMPEG_VM_KB} kB: ${message(first)}` };
+        logoCapKb = verdict.capKb;
+      }
+    }
+  } catch (e) {
+    verdict = { outcome: "unchecked", capKb: logoCapKb, detail: message(e) };
+  } finally {
+    if (dir) await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+  const result: LogoCapCheck = { ...verdict!, ffmpeg, ms: Math.round(performance.now() - started) };
+  const fields = { ffmpeg, outcome: result.outcome, capKb: result.capKb, defaultKb: LOGO_FFMPEG_VM_KB, ms: result.ms, detail: result.detail };
+  if (result.outcome === "default") logger.info(fields, "logo: ffmpeg memory cap proven on this machine");
+  else logger.error(fields, "logo: ffmpeg memory cap self-check did not pass at the default cap");
+  if (result.outcome === "raised" || result.outcome === "disabled") {
+    // One email a day (deliverAlert dedupes per key and day); a failed alert changes nothing here.
+    await ownerAlert(logoCapCalibrationAlert({ outcome: result.outcome, ffmpeg, defaultKb: LOGO_FFMPEG_VM_KB, capKb: result.capKb, detail: result.detail ?? "" })).catch((e: unknown) =>
+      logger.error({ err: message(e) }, "logo: cap calibration alert failed"),
+    );
+  }
+  return result;
 }
 
 /**
@@ -61,8 +188,9 @@ export function classifyLogoFfmpegError(e: unknown, timeoutMs = LOGO_FFMPEG_TIME
   const err = e as { killed?: boolean; signal?: string | null; stderr?: Buffer | string };
   const stderr = String(err?.stderr ?? "");
   if (err?.killed) return new LogoUnsafeError(`the decode took longer than ${Math.round(timeoutMs / 100) / 10} s`);
-  if (/Cannot allocate memory|out of memory|ENOMEM|bad_alloc/i.test(stderr) || err?.signal === "SIGSEGV" || err?.signal === "SIGABRT") {
-    return new LogoUnsafeError("the decode needed more memory than a logo may");
+  // Under the cap: a failed allocation, a library that cannot be mapped, a thread that cannot be made.
+  if (/Cannot allocate memory|out of memory|ENOMEM|bad_alloc|failed to map segment|Resource temporarily unavailable/i.test(stderr) || err?.signal === "SIGSEGV" || err?.signal === "SIGABRT") {
+    return new LogoOverMemoryError();
   }
   if (err?.signal) return new LogoDecodeInterruptedError(`ffmpeg killed by ${err.signal}`);
   return e;
@@ -370,6 +498,14 @@ export class LogoUnsafeError extends Error {
   constructor(why: string) {
     super(`logo refused: ${why}`);
     this.name = "LogoUnsafeError";
+  }
+}
+
+/** The decode ran out of the memory a logo may use (the cap): a LogoUnsafeError for a file, the cap's own test for the self-check. */
+export class LogoOverMemoryError extends LogoUnsafeError {
+  constructor() {
+    super("the decode needed more memory than a logo may");
+    this.name = "LogoOverMemoryError";
   }
 }
 
@@ -720,7 +856,13 @@ export function decodePlan(b: Uint8Array, maxMegapixels = MAX_LOGO_MEGAPIXELS): 
 }
 
 /** Decodes an image to RGBA at most `side` px on its longest edge, turned by its EXIF orientation. */
-export async function decodeRgba(file: string, side = ANALYSIS_SIDE, maxMegapixels = MAX_LOGO_MEGAPIXELS): Promise<Rgba & { sourceWidth: number; sourceHeight: number }> {
+export async function decodeRgba(
+  file: string,
+  side = ANALYSIS_SIDE,
+  maxMegapixels = MAX_LOGO_MEGAPIXELS,
+  /** The cap self-check's own decode, at the cap it tests (checkLogoCap). */
+  selfCheck?: { capKb: number | null },
+): Promise<Rgba & { sourceWidth: number; sourceHeight: number }> {
   assertLocalMedia(file);
   // A logo is at most a few MB (MAX_LOGO_BYTES): its header is read in full, in JS, first.
   const bytes = new Uint8Array(await fs.readFile(file));
@@ -751,7 +893,7 @@ export async function decodeRgba(file: string, side = ANALYSIS_SIDE, maxMegapixe
       ...(lowres ? ["-lowres", String(lowres)] : []), ...safeInputArgs("image"), "-i", assertLocalMedia(file),
       "-frames:v", "1", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1",
     ],
-    { buffer: true, maxBuffer: width * height * 4 + 1024 },
+    { buffer: true, maxBuffer: width * height * 4 + 1024, selfCheck },
   );
   const data = new Uint8Array(stdout as Buffer);
   if (data.length < width * height * 4) throw new Error(`logo decode came back short: ${file}`);

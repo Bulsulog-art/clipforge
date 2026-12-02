@@ -4,7 +4,23 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
-import { LogoDecodeInterruptedError, LogoTooLargeError, LogoUnsafeError, classifyLogoFfmpegError, decodePlan, decodeRgba, firstImage, imageHeader, readyLogo, runLogoFfmpeg } from "./logo.js";
+import {
+  LOGO_FFMPEG_VM_KB,
+  LogoDecodeInterruptedError,
+  LogoOverMemoryError,
+  LogoTooLargeError,
+  LogoUnsafeError,
+  _resetLogoCapCheck,
+  checkLogoCap,
+  classifyLogoFfmpegError,
+  decodePlan,
+  decodeRgba,
+  firstImage,
+  imageHeader,
+  logoFfmpegCapKb,
+  readyLogo,
+  runLogoFfmpeg,
+} from "./logo.js";
 
 /**
  * Review round 3: files crafted so their headers lie, or with bombs inside,
@@ -302,6 +318,25 @@ describe.skipIf(!hasFfmpeg)("the process-level bound, whatever the parser misses
     expect(performance.now() - t).toBeLessThan(15_000);
   }, 30_000);
 
+  it("the cap self-check, with this machine's real ffmpeg: the largest accepted logo decodes at the default cap, and nothing is left behind", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cap-home-"));
+    const was = process.env.TMPDIR;
+    process.env.TMPDIR = tmp;
+    try {
+      _resetLogoCapCheck();
+      const r = await checkLogoCap();
+      expect(r).toMatchObject({ outcome: "default", capKb: LOGO_FFMPEG_VM_KB });
+      expect(r.ffmpeg).toMatch(/^ffmpeg version \S+/);
+      expect(logoFfmpegCapKb()).toBe(LOGO_FFMPEG_VM_KB);
+      expect(r.ms).toBeLessThan(15_000);
+      expect(fs.readdirSync(tmp)).toEqual([]);
+    } finally {
+      if (was === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = was;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 60_000);
+
   it("a decode that runs past its time limit is killed and counts as unusable", async () => {
     // -re: read at its own speed, so this takes a minute unless it is killed.
     await expect(runLogoFfmpeg(["-v", "error", "-re", "-f", "lavfi", "-i", "testsrc=d=60:r=30", "-f", "null", "-"], { timeoutMs: 500 })).rejects.toThrow(/longer than/);
@@ -311,6 +346,9 @@ describe.skipIf(!hasFfmpeg)("the process-level bound, whatever the parser misses
     expect(classifyLogoFfmpegError({ signal: "SIGKILL", killed: false })).toBeInstanceOf(LogoDecodeInterruptedError);
     expect(classifyLogoFfmpegError({ signal: "SIGKILL", killed: true })).toBeInstanceOf(LogoUnsafeError);
     expect(classifyLogoFfmpegError({ code: 1, stderr: "Cannot allocate memory" })).toBeInstanceOf(LogoUnsafeError);
+    // What a cap that is too small looks like before any allocation: a library or a thread it cannot map.
+    expect(classifyLogoFfmpegError({ code: 127, stderr: "ffmpeg: error while loading shared libraries: libzimg.so.2: failed to map segment from shared object" })).toBeInstanceOf(LogoOverMemoryError);
+    expect(classifyLogoFfmpegError({ code: 1, stderr: "Error opening output files: Resource temporarily unavailable" })).toBeInstanceOf(LogoOverMemoryError);
     const plain = new Error("Invalid data found when processing input");
     expect(classifyLogoFfmpegError(plain)).toBe(plain);
   });

@@ -233,6 +233,41 @@ export function logoUnusableAlert(a: { clinic: ClinicRef; key: string; detail: s
   };
 }
 
+const mb = (kb: number | null) => (kb ? `${Math.round(kb / 1000)} MB` : "none");
+
+/**
+ * The worker's self-check (dental/logo.ts checkLogoCap) found the logo memory cap too small for
+ * this machine's ffmpeg and raised it, or switched it off, for the worker process. Logos are still
+ * decoded. One email a day (key logo_cap_calibration), whichever worker raised it.
+ */
+export function logoCapCalibrationAlert(a: { outcome: "raised" | "disabled"; ffmpeg: string; defaultKb: number; capKb: number | null; detail: string }): OwnerAlert {
+  const raised = a.outcome === "raised";
+  return {
+    key: "logo_cap_calibration",
+    severity: "warning",
+    titleTr: raised ? "Logo bellek sınırı otomatik olarak yükseltildi" : "Logo bellek sınırı bu işçide kapatıldı",
+    titleEn: raised ? "The logo memory cap was raised automatically" : "The logo memory cap was switched off on a worker",
+    what: [
+      `Before its first logo, the worker checks that the largest logo it accepts (a 25-megapixel 16-bit PNG) decodes under its memory cap of ${mb(a.defaultKb)} with this machine's ffmpeg (${a.ffmpeg}). It did not: this ffmpeg needs more address space than the one the cap was measured on.`,
+    ],
+    facts: [
+      ["ffmpeg", a.ffmpeg],
+      ["Default cap", mb(a.defaultKb)],
+      ["Cap now", mb(a.capKb)],
+      ["Check said", shortDetail(a.detail)],
+    ],
+    done: raised
+      ? [`The cap was raised automatically to ${mb(a.capKb)} for this worker process, and the check passed there. Clinics' logos are decoded as usual.`, "Every worker start checks again."]
+      : [
+          "It failed at 2,000 MB too, so the cap is off for this worker process. Logos are still decoded, with the pixel and allocation limits and the 20-second time limit, so a crafted file still cannot run for long, but its memory is no longer bounded.",
+          "No clinic's week was stopped. Every worker start checks again.",
+        ],
+    todo: raised
+      ? ["Nothing urgent. Tell the developer, so LOGO_FFMPEG_VM_KB in worker/src/dental/logo.ts is set to fit this ffmpeg and the check passes at the default again."]
+      : ["Tell the developer: needing more than 2 GB for one logo is not expected from any ffmpeg build. Until it is looked at, logos are decoded without the memory cap."],
+  };
+}
+
 /** What the decoder said, for an email: no command line or path soup, at most 300 characters. */
 function shortDetail(detail: string): string {
   const clean = cleanError(detail);
