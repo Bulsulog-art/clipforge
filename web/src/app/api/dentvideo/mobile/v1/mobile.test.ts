@@ -33,6 +33,10 @@ let revoked: string[];
 let queued: unknown[];
 let deleteCalls: { id: string }[];
 let limitedKeys: string[];
+/** Emulates Liman before migration 0031: an owner's profile write carrying secondLanguage is refused with 23514. */
+let oldGuard = false;
+/** Every update: whose client made it (null = service role) and how many filters it carried. */
+const writes: { owner: string | null; filters: number }[] = [];
 /** The auth admin API behind password-reset: working, failing (500), unreachable, or answering without a token. */
 let resetProvider: "ok" | "down" | "throw" | "no-token";
 let resetLinks: string[];
@@ -76,7 +80,9 @@ function query(table: keyof Db, owner: string | null) {
       return { data: single ? (m[0] ?? null) : m.map((r) => ({ ...r })), error: null };
     }
     if (op === "update") {
+      if (owner !== null && oldGuard && patch.profile && typeof patch.profile === "object" && "secondLanguage" in (patch.profile as Row)) return { data: null, error: { code: "23514", message: "dentvid: clinic profile rejected" } };
       const m = match();
+      writes.push({ owner, filters: filters.length });
       m.forEach((r) => Object.assign(r, patch));
       return { data: returning ? m.map((r) => ({ ...r })) : null, error: null };
     }
@@ -186,7 +192,7 @@ vi.mock("@/lib/dentvid/events-server", () => ({ recordEvent: vi.fn() }));
 vi.mock("@/lib/dentvid/email", async (orig) => ({ ...(await orig<typeof import("@/lib/dentvid/email")>()), sendEmail: vi.fn(async () => true) }));
 vi.mock("@/lib/dentvid/hot-leads-server", () => ({ raiseHotLead: vi.fn(async () => "duplicate") }));
 vi.mock("@/lib/queue", () => ({ dentvidQueue: { add: async (...a: unknown[]) => (queued.push(a), {}) } }));
-vi.mock("@/lib/dentvid/ops-server", () => ({ noteEnqueueFailure: async () => {} }));
+vi.mock("@/lib/dentvid/ops-server", () => ({ noteEnqueueFailure: async () => {}, clinicRefFor: async () => null, raiseOwnerAlert: async () => {} }));
 vi.mock("@/lib/dentvid/account", () => ({
   listOwnerFiles: async () => [],
   deleteDentvideoAccount: async (args: { user: { id: string } }) => (deleteCalls.push({ id: args.user.id }), { ok: true }),
@@ -216,6 +222,8 @@ beforeEach(() => {
   queued = [];
   deleteCalls = [];
   limitedKeys = [];
+  oldGuard = false;
+  writes.length = 0;
   resetProvider = "ok";
   resetLinks = [];
   devicesTableExists = true;
@@ -1022,5 +1030,33 @@ describe("POST password-reset (forgot password, no session)", () => {
     expect((await reset("a@clinic-a.example")).status).toBe(429);
     expect(resetLinks).toEqual([]);
     expect(await mailer()).not.toHaveBeenCalled();
+  });
+});
+
+/* ------------------------------------------------------------------ second-language before 0031 (review of PR #296) */
+describe("POST second-language on a Liman without migration 0031", () => {
+  const profileOf = (owner: string) => db.dentvid_clinics.find((c) => c.owner_id === owner)!.profile as Record<string, unknown>;
+  const post = async (token: string, body: unknown) => {
+    const { POST } = await import("./second-language/route");
+    return POST(req("second-language", { method: "POST", token, body }));
+  };
+
+  it("the service-role fallback writes only the token's own clinic, once, with the owner filter", async () => {
+    oldGuard = true;
+    Object.assign(profileOf(B), { secondLanguage: "en" });
+    const beforeB = JSON.stringify(db.dentvid_clinics.find((c) => c.owner_id === B));
+    const res = await post(TOKEN_A, { language: "es" });
+    expect(res.status).toBe(200);
+    expect(profileOf(A).secondLanguage).toBe("es");
+    expect(JSON.stringify(db.dentvid_clinics.find((c) => c.owner_id === B))).toBe(beforeB);
+    expect(writes.filter((w) => w.owner === null)).toEqual([{ owner: null, filters: 1 }]);
+  });
+
+  it("removing the language (null) never takes the service-role path", async () => {
+    oldGuard = true;
+    Object.assign(profileOf(A), { secondLanguage: "en" });
+    const res = await post(TOKEN_A, { language: null });
+    expect(res.status).toBe(200);
+    expect(writes.filter((w) => w.owner === null)).toEqual([]);
   });
 });

@@ -176,6 +176,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Store-size screens of this run
         uses: actions/download-artifact@v4
