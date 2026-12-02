@@ -3,6 +3,7 @@ import { agentJson, AGENT_MODEL } from "./llm.js";
 import { reviewAccuracy } from "./accuracy.js";
 import { finalHashtags, type PostCopy } from "./copywriter.js";
 import { addressRule, type ClinicProfile } from "./profile.js";
+import { variantRule } from "./locale.js";
 import { narratorOf, openaiVoiceFor } from "./voice.js";
 import { captionNotice, withCaptionNotice, withoutNotice } from "./mandatory-notice.js";
 import { captionProblems, narrationProblems, planText, reviewed, scriptProblems, type VideoPackage, type WeekDeps } from "./week.js";
@@ -173,6 +174,8 @@ function translatorSystem(from: string | undefined, to: ClinicProfile): string {
     "- Add nothing and leave nothing out: no new claims, numbers, promises, prices or offers; keep every hedge (can, may, often) as cautious as the original.",
     `- ${addressRule(to)}`,
     `- The clinic is in ${to.country}: keep within that country's health-advertising rules (information only; no guarantees, superlatives or steering to book).`,
+    // The language as it is spoken where the clinic is (KM-87: a US clinic's Spanish, not Spain's).
+    ...(variantRule(to) ? [`- ${variantRule(to)}`] : []),
     "- Use the standard dental terms of the language. Keep the clinic's name and handle exactly as written.",
     "- Every text must fit in its character limit. Keep each line short enough to read on a phone.",
     '- Reply with JSON only: { "texts": { "<id>": "<translation>", ... } } with exactly the ids you were given.',
@@ -269,8 +272,12 @@ export async function produceTranslation(
     language: to.language,
     ...(translated.voiceover ? { voiceover: { ...translated.voiceover, voice: openaiVoiceFor(to.language, narratorOf(to)) } } : {}),
   };
+  // Painted in the clinic's colours exactly as its week video (week.ts produceVideo): the stored plan
+  // carries no brand colour (the week adds it at render time), so a version rendered from it came out
+  // on the light default look with the default accent, next to a video in the clinic's teal (KM-91).
+  const toRender: typeof plan = profile.brandColor ? { ...plan, brandColor: profile.brandColor, ...(profile.brandAccent ? { brandAccent: profile.brandAccent } : {}) } : plan;
   // The same clips as the first-language video (its footageIds), so the two versions match.
-  const videoPath = deps.render ? await deps.render(plan, topic) : undefined;
+  const videoPath = deps.render ? await deps.render(toRender, topic) : undefined;
   const stored = withShownClips(plan, takeFootage(videoPath));
   const qa = videoPath ? await inspectVideo(videoPath, { width: 1080, height: 1920, minSec: 8, maxSec: 90, expectAudio: true }).catch(() => undefined) : undefined;
   return {

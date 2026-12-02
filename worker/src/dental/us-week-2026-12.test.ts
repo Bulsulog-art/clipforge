@@ -184,7 +184,7 @@ describe("KM-79: 'calmly' copied from the prompt", () => {
     expect(systems[0]).not.toMatch(/soft, calm invitation/);
     expect(systems[0]).toMatch(/Do not end with an invitation to book/);
     expect(systems[0]).toMatch(/have it checked soon/);
-    expect(systems[0]).toMatch(/never write the word "calmly"/);
+    expect(systems[0]).toMatch(/never write the words "calm" or "calmly"/); // KM-79, and KM-89 ("staying calm")
     expect(users[0]).not.toContain(BOOK);
     // Türkiye keeps its own wording.
     await writePostCopy(client, clinicProfileSchema.parse({ ...US, country: "TR", language: "tr" }), topic);
