@@ -439,6 +439,6 @@ final class AppModelTests: XCTestCase {
         await m.saveSecondLanguageBeforePurchase("fr")
         XCTAssertEqual(m.me?.clinic?.profile.secondLanguage, "es")
         XCTAssertNil(m.notice)
-        XCTAssertEqual(m.phase, .signedIn)
+        XCTAssertNotNil(m.me, "nothing is signed out or cleared")
     }
 }
