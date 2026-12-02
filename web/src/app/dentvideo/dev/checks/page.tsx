@@ -8,6 +8,7 @@ import { dvAvailablePlans } from "@/lib/dentvid/billing";
 import { samplePostTexts } from "@/lib/dentvid/posting-samples";
 import type { LibraryItem } from "@/components/dentvid/library";
 import { AppHomeView } from "@/components/dentvid/app-screens";
+import { suggestBackgrounds } from "@/lib/dentvid/backgrounds/suggest";
 import type { ScriptLine } from "@/components/dentvid/video-checks";
 
 export const dynamic = "force-dynamic";
@@ -88,7 +89,7 @@ function demoItems(locale: Locale, week: string): LibraryItem[] {
   const s = SAMPLE[locale] ?? SAMPLE.en!;
   const lang = SAMPLE[locale] ? locale : "en";
   const media = (n: number) => ({ videoUrl: `/dentvideo/samples/${lang}/${s[n % 3]}.mp4`, thumbUrl: `/dentvideo/samples/${lang}/${s[n % 3]}.jpg` });
-  const photos = { suggested: ["whitening-03", "whitening-07", "implants-02", "implants-06", "aligners-04"], chosen: [] };
+  const photos = { suggested: suggestBackgrounds({ topic: "Teeth whitening and enamel", service: "Teeth whitening", language: "en" }).slice(0, 5), chosen: [] };
   // Times as the worker's subtitles give them: each sentence where its first cue starts.
   const at = [0, 3.4, 6.8, 11.9, 16.2, 21.5];
   const timed: ScriptLine[] = c.script.map((text, n) => ({ text, at: at[n] ?? n * 4 }));

@@ -380,7 +380,7 @@ export function scriptBrief(
     variantRule(profile),
     `Sound: say it the way a dentist would say it across the chair, not a leaflet. Never generic filler ("for more information", "your smile deserves…", "we're here to help", "don't hesitate to") in any language.`,
     `Write every on-screen word in ${profile.language}. Tone: ${profile.tone}. ${addressRule(profile)}`,
-    `Accurate, mainstream dental guidance only, hedged where outcomes vary ("can", "usually") — and the on-screen line keeps the same qualifier as the narration: if the voice says "usually", the card says it too. One qualifier per claim; instructions and plain facts are said plainly, not hedged.`,
+    `Accurate, mainstream dental guidance only, hedged where outcomes vary ("can", "usually") — and the on-screen line keeps the same qualifier as the narration: if the voice says "usually", the card says it too, before the claim ("Often: …"), never tacked on at the end (", often"). One qualifier per claim; instructions and plain facts are said plainly, not hedged. This rule is for you: never write "mainstream guidance" into the script — say the advice itself.`,
     hedgingRule(profile.language),
     practiceFactsRule(profile),
     `Every word on screen is in ${profile.language}: never an English "Not quite." or "Here's why", or any other language's words, on a ${profile.language} card.`,

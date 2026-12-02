@@ -1,0 +1,404 @@
+{
+ "date": "2026-12-02",
+ "method": "Every file in web/public/dentvideo/backgrounds looked at at full size (1080x1920), 100% crops where a detail decided the verdict, and the 24 published samples watched as 12-frame contact sheets. Second pass the same day after the ad gate review: fused or impossible objects (bristles fused to a cap, a shadow of brushes that are not there, a split handle, a ribbon growing out of toothpaste) are retired, and a material error (a cut-crystal tray) is no longer approved.",
+ "verdicts": {
+  "approved": "Recognisably dental and nothing in it is wrong at the size a video shows it. DENTAL_PHOTOS is exactly this list: the only photos a new video starts with, and the only ones an ad creative may use.",
+  "ambiguous": "Dental-looking but with a visible flaw or a misleading detail. Stays in the library for a clinic to pick by hand; never a default, never in an ad.",
+  "mood": "Not dental (food, drinks, plants, light, objects). Stays in the library for a clinic to pick by hand (KM-01); never a default, never in an ad.",
+  "retired": "AI-wrong (wrong equipment, malformed objects, pseudo-text, impossible physics), generic furniture posing as a clinic, spa pebbles, or a home remedy dentists advise against. Out of the library, files deleted, never drawn even from a plan stored before (RETIRED_BACKGROUNDS, isRetiredBackground)."
+ },
+ "photos": {
+  "aligners-02": {
+   "verdict": "approved",
+   "reason": "Plain white case on a bedside table. Reads as an aligner case only in an aligner video (could pass for an earbud case); aligner topics only."
+  },
+  "aligners-03": {
+   "verdict": "approved",
+   "reason": "White case beside a glass of water. Same as aligners-02; aligner topics only."
+  },
+  "aligners-04": {
+   "verdict": "mood",
+   "reason": "Clear glass blobs on a sand backdrop."
+  },
+  "aligners-05": {
+   "verdict": "mood",
+   "reason": "White cups and vases on a shelf."
+  },
+  "aligners-08": {
+   "verdict": "mood",
+   "reason": "A glass of water."
+  },
+  "aligners-11": {
+   "verdict": "mood",
+   "reason": "A glass bowl of water."
+  },
+  "aligners-14": {
+   "verdict": "mood",
+   "reason": "Ice cubes in a row on a stone slab."
+  },
+  "breath-02": {
+   "verdict": "mood",
+   "reason": "A glass of water with mint and ice."
+  },
+  "breath-03": {
+   "verdict": "mood",
+   "reason": "Sheer curtains at a window."
+  },
+  "breath-07": {
+   "verdict": "mood",
+   "reason": "Eucalyptus in a bathroom window."
+  },
+  "breath-09": {
+   "verdict": "mood",
+   "reason": "Mint tea."
+  },
+  "breath-15": {
+   "verdict": "mood",
+   "reason": "Rosemary in a glass of water."
+  },
+  "breath-18": {
+   "verdict": "mood",
+   "reason": "Mint leaves on a white block (reads as a sugar cube)."
+  },
+  "calm-01": {
+   "verdict": "mood",
+   "reason": "Ivory linen."
+  },
+  "calm-03": {
+   "verdict": "retired",
+   "reason": "A single stone on raked sand: zen/spa imagery."
+  },
+  "calm-05": {
+   "verdict": "mood",
+   "reason": "Ripples on water."
+  },
+  "calm-08": {
+   "verdict": "mood",
+   "reason": "Palm-leaf shadows on a wall."
+  },
+  "calm-10": {
+   "verdict": "mood",
+   "reason": "Sand dunes."
+  },
+  "calm-16": {
+   "verdict": "mood",
+   "reason": "Light on a plaster wall and step."
+  },
+  "cleaning-02": {
+   "verdict": "retired",
+   "reason": "Re-checked at full size: a plastic vanity hand mirror (about 6 cm face, white rim, mint grip) beside a leaf-tipped spatula. Neither is a mouth mirror nor an explorer. In many published samples (ad gate review 2026-12-02 asked for the re-check)."
+  },
+  "cleaning-05": {
+   "verdict": "mood",
+   "reason": "A bathroom sink with running water (KM-01: read as filler)."
+  },
+  "cleaning-06": {
+   "verdict": "mood",
+   "reason": "Towels on a stool (KM-01)."
+  },
+  "cleaning-08": {
+   "verdict": "mood",
+   "reason": "Two jars on a shelf (KM-56)."
+  },
+  "cleaning-09": {
+   "verdict": "retired",
+   "reason": "Soap bubbles over a soap bar with embossed letter-like marks (pseudo-text)."
+  },
+  "cleaning-12": {
+   "verdict": "retired",
+   "reason": "Wet river pebbles: spa imagery, KM-56 class (ad review 2026-12-02)."
+  },
+  "cleaning-14": {
+   "verdict": "mood",
+   "reason": "A bowl of water with a leaf."
+  },
+  "clinic-01": {
+   "verdict": "approved",
+   "reason": "Complete treatment room: dental chair with leg rest on a pedestal base, ceiling-mounted operatory light, delivery unit with handpiece hoses, cuspidor post, assistant stool. Slightly soft, nothing wrong. First fallback."
+  },
+  "clinic-04": {
+   "verdict": "retired",
+   "reason": "Two lounge armchairs and a plant: generic furniture, not a clinic (ad review 2026-12-02)."
+  },
+  "clinic-06": {
+   "verdict": "retired",
+   "reason": "Office corridor with a drop ceiling and frosted doors: a generic interior tagged as a dental clinic."
+  },
+  "clinic-07": {
+   "verdict": "retired",
+   "reason": "Not a dental chair: office-chair armrests, no leg rest, and the 'operatory light' is a camera lens. Was in DENTAL_PHOTOS and the any-topic fallback (US week 2026-12-01 opened on it; de/bleaching-zahnschmelz shows it)."
+  },
+  "clinic-13": {
+   "verdict": "approved",
+   "reason": "Treatment chair with headrest and armrest, a patient bib, a rinse glass and a napkin on a small tray. Reads as a dental chair made ready."
+  },
+  "clinic-14": {
+   "verdict": "retired",
+   "reason": "A wooden door and a plant: a generic interior tagged as a dental clinic."
+  },
+  "clinic-17": {
+   "verdict": "retired",
+   "reason": "An upholstered bench in an empty room: generic furniture, same class as clinic-04."
+  },
+  "food-01": {
+   "verdict": "mood",
+   "reason": "Black coffee."
+  },
+  "food-02": {
+   "verdict": "mood",
+   "reason": "Tea in a glass pot."
+  },
+  "food-03": {
+   "verdict": "mood",
+   "reason": "Red wine."
+  },
+  "food-04": {
+   "verdict": "mood",
+   "reason": "Sugar cubes."
+  },
+  "food-05": {
+   "verdict": "mood",
+   "reason": "Lemons and a lime."
+  },
+  "food-07": {
+   "verdict": "mood",
+   "reason": "Carrots and celery."
+  },
+  "food-12": {
+   "verdict": "mood",
+   "reason": "Red apples."
+  },
+  "hygiene-01": {
+   "verdict": "approved",
+   "reason": "Bamboo toothbrush in a ceramic cup on a bathroom counter. Correct."
+  },
+  "hygiene-04": {
+   "verdict": "retired",
+   "reason": "Sold as interdental brushes, shows stubby paint-brush-like tufts on long handles and a comb-tipped rod: no real interdental brush looks like this. In 7 published samples."
+  },
+  "hygiene-05": {
+   "verdict": "retired",
+   "reason": "Toothpaste rendered as cotton-like foam with a satin ribbon growing out of it (the prompt's 'ribbon' taken literally): an impossible object, prominent behind text (US week 2026-12-01, 11 s). In es/cuidado-encias, fr/detartrage, fr/gencives-qui-saignent, tr/dis-tasi-temizligi."
+  },
+  "hygiene-08": {
+   "verdict": "retired",
+   "reason": "Three toothbrushes in a glass, but the wall shadow is two crossed brushes that match none of them: impossible shadow (ad gate review 2026-12-02, 'Which toothbrush?'). In en/proper-brushing-technique."
+  },
+  "hygiene-13": {
+   "verdict": "approved",
+   "reason": "Three bamboo toothbrushes in a stone cup; heads correct at 200%. Tiny illegible print on the handles, not visible at video size: the weakest approved photo."
+  },
+  "hygiene-17": {
+   "verdict": "ambiguous",
+   "reason": "Mint on a dish; the brush lies bristles-down, mostly cropped, and reads as a scrubbing brush."
+  },
+  "implants-01": {
+   "verdict": "mood",
+   "reason": "A metal cylinder and a ceramic cube."
+  },
+  "implants-02": {
+   "verdict": "retired",
+   "reason": "Pebbles on linen: spa imagery (KM-56 'pebbles')."
+  },
+  "implants-03": {
+   "verdict": "retired",
+   "reason": "Mangled instruments (fused scissor rings) beside a jar of milky drink on an instrument tray. Behind the hook of tr/implant-asamalari."
+  },
+  "implants-04": {
+   "verdict": "retired",
+   "reason": "A hardware screw with a flange head and a needle tip, not a dental implant."
+  },
+  "implants-05": {
+   "verdict": "mood",
+   "reason": "A white vase on a plinth."
+  },
+  "implants-06": {
+   "verdict": "retired",
+   "reason": "An arch of balanced pebbles: physically impossible, and the 'stone arch' of KM-01."
+  },
+  "implants-07": {
+   "verdict": "mood",
+   "reason": "A sprout from cracked stone."
+  },
+  "implants-09": {
+   "verdict": "mood",
+   "reason": "A metal cylinder against a wall."
+  },
+  "implants-10": {
+   "verdict": "mood",
+   "reason": "A bowl and a spoon (KM-56)."
+  },
+  "implants-11": {
+   "verdict": "mood",
+   "reason": "A green apple (KM-01)."
+  },
+  "implants-14": {
+   "verdict": "retired",
+   "reason": "A floating jigsaw piece with six knobs: an impossible object."
+  },
+  "implants-15": {
+   "verdict": "mood",
+   "reason": "Tiles with a small square knob."
+  },
+  "implants-16": {
+   "verdict": "retired",
+   "reason": "Stacked stones on raked sand: zen/spa imagery."
+  },
+  "implants-17": {
+   "verdict": "mood",
+   "reason": "A glass cloche over a cup."
+  },
+  "implants-18": {
+   "verdict": "retired",
+   "reason": "Bread (KM-01) with pseudo-handwriting in the wall shadows. In ja/ha-ga-nuketa-mama."
+  },
+  "kids-01": {
+   "verdict": "approved",
+   "reason": "Two children's toothbrushes in a cup. Correct."
+  },
+  "kids-02": {
+   "verdict": "retired",
+   "reason": "The toothbrush in the cup has a forked handle; the wooden toy reads as an apple (KM-56 note); the front brush reads as a clothes brush. Behind the hook of de/kinder-zahnarztangst and pl/pierwsza-wizyta-dziecka."
+  },
+  "kids-03": {
+   "verdict": "mood",
+   "reason": "Wooden building blocks on a rug."
+  },
+  "kids-09": {
+   "verdict": "mood",
+   "reason": "A sand timer and a small vase (the toothbrush of the prompt is missing)."
+  },
+  "kids-12": {
+   "verdict": "mood",
+   "reason": "Wooden toy animals on a windowsill."
+  },
+  "kids-13": {
+   "verdict": "mood",
+   "reason": "Strawberries and banana slices."
+  },
+  "kids-18": {
+   "verdict": "retired",
+   "reason": "Toothpaste tube standing on its cap with the toothbrush bristles fused against the cap; the 'pea-sized amount' is a brown bead. Fused object (ad gate review 2026-12-02, 'Toothpaste for kids'). In es/primer-diente."
+  },
+  "rootcanal-01": {
+   "verdict": "mood",
+   "reason": "Folded towels and a cup."
+  },
+  "rootcanal-02": {
+   "verdict": "mood",
+   "reason": "Chamomile tea and daisies at a window."
+  },
+  "rootcanal-03": {
+   "verdict": "mood",
+   "reason": "A glass of water and a bowl."
+  },
+  "rootcanal-06": {
+   "verdict": "mood",
+   "reason": "Plant roots in a jar of water."
+  },
+  "rootcanal-08": {
+   "verdict": "mood",
+   "reason": "Ice cubes in a bowl."
+  },
+  "rootcanal-12": {
+   "verdict": "retired",
+   "reason": "A hot-water bottle behind toothache and swelling topics: dentists advise against heat on a dental swelling."
+  },
+  "rootcanal-16": {
+   "verdict": "retired",
+   "reason": "Warm water with honey behind toothache topics (a sugar home remedy), with an odd white shape behind the mug."
+  },
+  "sensitivity-01": {
+   "verdict": "mood",
+   "reason": "An iced drink."
+  },
+  "sensitivity-02": {
+   "verdict": "mood",
+   "reason": "A scoop of ice cream (KM-56)."
+  },
+  "sensitivity-03": {
+   "verdict": "mood",
+   "reason": "A frosted window (KM-56)."
+  },
+  "sensitivity-05": {
+   "verdict": "mood",
+   "reason": "Crushed ice with mint."
+  },
+  "sensitivity-08": {
+   "verdict": "mood",
+   "reason": "A glass of cold water."
+  },
+  "sensitivity-10": {
+   "verdict": "mood",
+   "reason": "An eggshell."
+  },
+  "whitening-01": {
+   "verdict": "ambiguous",
+   "reason": "A clear tray on a marble slab, rendered as cut crystal with prismatic facets: a real bleaching tray is thin, smooth vacuum-formed plastic. Reads as a tray at a glance; hand-pick only, not a default, not an ad. Behind the hook of seven published whitening and aligner samples."
+  },
+  "whitening-02": {
+   "verdict": "retired",
+   "reason": "A cup of tea and white pebbles: a staining drink plus spa pebbles behind whitening (KM-56). In ar/qahwa-baad-altabyid and pl/wybielanie-przed-slubem."
+  },
+  "whitening-03": {
+   "verdict": "mood",
+   "reason": "White seashells."
+  },
+  "whitening-04": {
+   "verdict": "retired",
+   "reason": "Orchid whose wall shadow is a different plant: an AI shadow artefact."
+  },
+  "whitening-05": {
+   "verdict": "retired",
+   "reason": "A stack of river stones on a shelf: spa imagery."
+  },
+  "whitening-07": {
+   "verdict": "mood",
+   "reason": "Crushed ice in a bowl."
+  },
+  "whitening-08": {
+   "verdict": "mood",
+   "reason": "A pearl necklace on silk."
+  },
+  "whitening-09": {
+   "verdict": "mood",
+   "reason": "Sugar-coated almonds."
+  },
+  "whitening-10": {
+   "verdict": "mood",
+   "reason": "A white sphere against a wall."
+  },
+  "whitening-11": {
+   "verdict": "mood",
+   "reason": "Sparkling water with lemon."
+  },
+  "whitening-12": {
+   "verdict": "mood",
+   "reason": "White tulips."
+  },
+  "whitening-13": {
+   "verdict": "mood",
+   "reason": "A folded paper fan (meant as a shade guide; it is not one)."
+  },
+  "whitening-14": {
+   "verdict": "retired",
+   "reason": "Towels and a mug; the toothbrush in the mug has a split handle (two shafts merging into one head): an impossible object."
+  },
+  "whitening-15": {
+   "verdict": "mood",
+   "reason": "A coffee cup (KM-56)."
+  },
+  "whitening-16": {
+   "verdict": "mood",
+   "reason": "White vases."
+  },
+  "whitening-17": {
+   "verdict": "mood",
+   "reason": "Cotton flowers in a jar."
+  },
+  "whitening-18": {
+   "verdict": "mood",
+   "reason": "A feather on paper."
+  }
+ }
+}

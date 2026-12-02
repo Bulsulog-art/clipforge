@@ -28,19 +28,20 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options (web co
   const brushing = { topic: "How to brush and floss properly", language: "en" };
 
   it("without options: the live preview's list, unchanged", () => {
-    expect(startingBackgrounds(brushing, 60)).toEqual(["hygiene-01", "hygiene-04", "hygiene-05", "hygiene-08"]);
-    expect(defaultBackgrounds([], 30)).toEqual(["clinic-13", "cleaning-02", "hygiene-13"]);
+    expect(startingBackgrounds(brushing, 60)).toEqual(["hygiene-01", "hygiene-13", "clinic-01", "clinic-13"]);
+    // The treatment room first (KM-85: clinic-07, an office chair under a camera lens, is retired).
+    expect(defaultBackgrounds([], 30)).toEqual(["clinic-01", "hygiene-13", "clinic-13"]);
   });
 
   it("avoids recent photos softly and rotates by the seed, exactly as the worker does", () => {
-    expect(startingBackgrounds(brushing, 60, undefined, { avoid: new Set(["hygiene-01", "hygiene-04"]), seed: "x" })).toEqual(["hygiene-05", "hygiene-08", "hygiene-13", "hygiene-17"]);
-    expect(startingBackgrounds(implant, 30, undefined, { avoid: new Set(["implants-03", "clinic-01", "implants-04"]), seed: "Sample Dental|2026-11-23" })).toEqual([
-      "implants-03",
-      "hygiene-05",
-      "kids-18",
+    expect(startingBackgrounds(brushing, 60, undefined, { avoid: new Set(["hygiene-01", "hygiene-13"]), seed: "x" })).toEqual(["hygiene-01", "clinic-01", "clinic-13", "kids-01"]);
+    expect(startingBackgrounds(implant, 30, undefined, { avoid: new Set(["clinic-01", "hygiene-13"]), seed: "Sample Dental|2026-11-23" })).toEqual([
+      "kids-01",
+      "clinic-13",
+      "hygiene-01",
     ]);
-    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-11-23" })).toEqual(["hygiene-05", "clinic-01", "kids-18"]);
-    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-11-30" })).toEqual(["clinic-07", "hygiene-05", "clinic-01"]);
+    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-11-23" })).toEqual(["kids-01", "clinic-01", "hygiene-13"]);
+    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-12-07" })).toEqual(["clinic-01", "hygiene-13", "clinic-13"]);
   });
 });
 

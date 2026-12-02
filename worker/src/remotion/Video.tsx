@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { z } from "zod";
-import { scenePlanSchema, sceneFrames, sceneOffsets } from "./scene-plan.js";
+import { isRetiredBackground, scenePlanSchema, sceneFrames, sceneOffsets } from "./scene-plan.js";
 import type { ScenePlan } from "./scene-plan.js";
 import { brandTheme, localizeTheme, safeFrame, theme as resolveTheme } from "./theme.js";
 import { isRtl } from "./script.js";
@@ -45,6 +45,15 @@ export const videoPropsSchema = z.object({
 export type VideoProps = z.infer<typeof videoPropsSchema>;
 
 /**
+ * The photos the composition draws: the files the renderer staged, else the
+ * plan's library paths, and never a photo retired after the background audit
+ * (KM-85), so a plan stored before it renders without the office chair.
+ */
+export function shownPhotos(plan: Pick<ScenePlan, "backgrounds">, backgroundSrcs?: string[]): string[] {
+  return (backgroundSrcs?.length ? backgroundSrcs : plan.backgrounds ?? []).filter((src) => !isRetiredBackground(src));
+}
+
+/**
  * The whole video.
  *
  * Each scene is its own Sequence, so a scene component only ever sees frames
@@ -67,7 +76,7 @@ export const ClipForgeVideo: React.FC<VideoProps> = ({
   // The language's fonts and script rules (Japanese, Arabic), then the clinic's colours.
   const t = localizeTheme(brandTheme(resolveTheme(plan.theme), plan.brandColor, plan.brandAccent), plan.language);
   const rtl = isRtl(plan.language);
-  const photos = backgroundSrcs?.length ? backgroundSrcs : plan.backgrounds ?? [];
+  const photos = shownPhotos(plan, backgroundSrcs);
   // Over photos, muted and accent text are lifted just enough to stay readable (photo-overlay.ts).
   const sceneTheme = photos.length ? photoTheme(t) : t;
   const offsets = sceneOffsets(plan);

@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { BACKGROUND_PATH } from "./scene-plan.js";
+import { BACKGROUND_PATH, isRetiredBackground } from "./scene-plan.js";
 
 /**
  * Where the renderer gets a plan's background photos.
@@ -72,6 +72,11 @@ export async function stageBackgrounds(
 ): Promise<string[]> {
   const staged: string[] = [];
   for (const webPath of webPaths ?? []) {
+    // Retired after the audit (KM-85): skipped like a photo that cannot be had, never fetched.
+    if (isRetiredBackground(webPath)) {
+      opts.onWarn?.(`background ${webPath} skipped: retired from the library`);
+      continue;
+    }
     try {
       const file = await backgroundFile(webPath, opts);
       const name = path.basename(file);
