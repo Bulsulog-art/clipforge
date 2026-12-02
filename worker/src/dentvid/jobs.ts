@@ -39,7 +39,7 @@ import { subtitleCues, type Subtitles } from "../dental/subtitles.js";
 import { loadPendingRequests, requestOutcomes, saveOutcomes } from "./topic-requests.js";
 import { downloadLogo, LogoMissingError, LogoMissingForNowError, logoMissingAlert, LogoUnavailableError, logoUnavailableAlert, type LogoJob } from "./logo-fetch.js";
 import { topicSchema, type RequestRefusal, type Topic } from "../dental/strategist.js";
-import { weeklyNarrations, STARTER_WEEK_VIDEOS, weekSecondLanguage, weekVideosFor } from "./entitlements.js";
+import { secondLanguageIncluded, weeklyNarrations, STARTER_WEEK_VIDEOS, weekSecondLanguage, weekVideosFor } from "./entitlements.js";
 import { produceTranslation, secondProfile } from "../dental/translate.js";
 import type { PostCopy } from "../dental/copywriter.js";
 import { gatedClient, isVoiceDownSkip, VoiceDownError, voiceDown as runVoiceDown, type VoiceTally } from "./voice-down.js";
@@ -668,6 +668,119 @@ async function discardUploads(db: SupabaseClient, ownerId: string, keys: Iterabl
   return own.length;
 }
 
+/**
+ * The week's "your videos are ready" email is OWED from just before its videos are stored until it
+ * went out, was held for the clinic's morning, was handed to the mail queue, or was refused for
+ * good (no address, a test account, nothing ready). makeWeek sends it after the second-language
+ * versions, so a run that stopped in between (worker restart, a stalled job) stored the week and
+ * never told the dentist: the next run of the week found it delivered (want 0) and returned. The
+ * mark is what that run reads: it sends the email once (resumeReadyEmail). A week stored before
+ * this mark existed has none, so an old week is never announced again.
+ */
+export const READY_OWED_KEY = (clinicId: string, week: string) => `dv:ready:owed:${clinicId}:${week}`;
+/** Held by the one run that sends an owed email, so two runs of the week at once never send two. */
+export const READY_RESUME_KEY = (clinicId: string, week: string) => `dv:ready:resume:${clinicId}:${week}`;
+const READY_OWED_TTL_SEC = 14 * 86_400;
+const READY_RESUME_TTL_SEC = 3_600;
+type ReadyOwed = { batch?: boolean };
+type ReadyOutcome = { sent: boolean; held: boolean; retryQueued?: boolean; retry?: boolean } | undefined;
+
+/** Done with the email: sent, held, queued for a retry, or refused for good (never sent, never will be). */
+const readySettled = (r: ReadyOutcome) => !!r && (r.sent || r.held || r.retryQueued === true || r.retry === false);
+
+/**
+ * Mark the week's ready email as owed, just before its videos are stored. Resolves to whether an
+ * earlier run of the week left it owed already (its videos were stored and never announced).
+ * Never throws: without the store (tests, CLI, Redis down) nothing is marked, as before.
+ */
+async function markReadyOwed(clinicId: string, week: string, batch: boolean): Promise<boolean> {
+  const store = opsStore();
+  if (!store) return false;
+  try {
+    const earlier = await store.get(READY_OWED_KEY(clinicId, week));
+    await store.set(READY_OWED_KEY(clinicId, week), JSON.stringify({ batch } satisfies ReadyOwed), READY_OWED_TTL_SEC);
+    return !!earlier;
+  } catch (e) {
+    logger.warn({ clinicId, week, err: (e as Error).message }, "dentvid: the ready email could not be marked as owed");
+    return false;
+  }
+}
+
+/** The email is done (settled): the mark goes. Otherwise it stays, and a later run of the week sends it. */
+async function settleReadyOwed(clinicId: string, week: string, outcome: ReadyOutcome): Promise<void> {
+  if (!readySettled(outcome)) {
+    logger.warn({ clinicId, week }, "dentvid: the ready email did not go out and was not queued; a later run of the week sends it");
+    return;
+  }
+  await opsStore()?.del(READY_OWED_KEY(clinicId, week)).catch(() => {});
+}
+
+/** The week's usable generated videos by status: what the ready email announces for the whole week. */
+async function weekReadyCounts(db: SupabaseClient, clinicId: string, week: string): Promise<{ ready: number; flagged: number }> {
+  const { data, error } = await db.from("dentvid_items").select("status").eq("clinic_id", clinicId).eq("kind", "generated").eq("week_of", week).in("status", ["ready", "flagged"]);
+  if (error) throw new Error(`the week's videos could not be counted: ${error.message}`);
+  const rows = (data ?? []) as { status?: string }[];
+  return { ready: rows.filter((r) => r.status === "ready").length, flagged: rows.filter((r) => r.status === "flagged").length };
+}
+
+/**
+ * A run of the week that found nothing to make: if an earlier run stored the week and stopped
+ * before its "videos ready" email, send it now, exactly once. Only the run that claims the week
+ * (READY_RESUME_KEY) sends; the mark goes once the email is settled (readySettled), and stays for
+ * a later run when it is not (the web app or the email provider down and no mail queue).
+ * Resolves to what happened, for the log and the tests. Never throws.
+ */
+export async function resumeReadyEmail(
+  db: SupabaseClient,
+  clinicId: string,
+  week: string,
+  batch: boolean,
+): Promise<"none" | "busy" | "sent" | "kept" | "nothing ready"> {
+  const store = opsStore();
+  if (!store) return "none";
+  let claimed = false;
+  try {
+    if (!(await store.get(READY_OWED_KEY(clinicId, week)))) return "none";
+    if (!(await store.setNx(READY_RESUME_KEY(clinicId, week), READY_RESUME_TTL_SEC))) return "busy";
+    claimed = true;
+    // Read again under the claim: a run that sent it meanwhile has cleared it.
+    const raw = await store.get(READY_OWED_KEY(clinicId, week));
+    if (!raw) return "none";
+    let owed: ReadyOwed = {};
+    try {
+      owed = JSON.parse(raw) as ReadyOwed;
+    } catch {
+      owed = {};
+    }
+    const counts = await weekReadyCounts(db, clinicId, week);
+    if (counts.ready + counts.flagged === 0) {
+      await store.del(READY_OWED_KEY(clinicId, week));
+      return "nothing ready";
+    }
+    const { data: clinic } = await db.from("dentvid_clinics").select("profile").eq("id", clinicId).maybeSingle();
+    const profile = ((clinic as { profile?: { country?: string; timezone?: string } } | null)?.profile ?? {}) as { country?: string; timezone?: string };
+    const out = await sendReadyAtCivilHour({
+      clinicId,
+      week,
+      tz: clinicTimeZone(profile.country ?? "", profile.timezone),
+      batch: typeof owed.batch === "boolean" ? owed.batch : batch,
+      counts,
+    });
+    if (readySettled(out)) {
+      await store.del(READY_OWED_KEY(clinicId, week));
+      logger.info({ clinicId, week, ...counts, held: out?.held === true }, "dentvid: the ready email an earlier run of the week owed was sent");
+      return "sent";
+    }
+    // Not settled: give the claim back so a later run of the week tries again.
+    await store.del(READY_RESUME_KEY(clinicId, week)).catch(() => {});
+    return "kept";
+  } catch (e) {
+    if (claimed) await store.del(READY_RESUME_KEY(clinicId, week)).catch(() => {});
+    logger.warn({ clinicId, week, err: (e as Error).message }, "dentvid: the owed ready email could not be sent; a later run of the week tries again");
+    return "kept";
+  }
+}
+
 async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekResult> {
   const db = dentvidDb();
   const tier = await payingTier(db, job.clinicId, "week");
@@ -678,7 +791,15 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
   let want = videosToMake(job.count, already, weekSize);
   if (want === 0) {
     logger.info({ clinicId: job.clinicId, week, already }, "dentvid: week already delivered — nothing to make");
-    return { ready: 0, flagged: 0, rejected: 0, already };
+    // Practice: a run that stopped after storing the week's videos and before their second-language
+    // versions left those owed. Only the missing ones are made now; a complete week makes nothing.
+    const translated = await resumeVersions(db, job.clinicId, week, tier).catch((e) => {
+      logger.error({ clinicId: job.clinicId, week, err: (e as Error).message }, "dentvid: owed second-language versions could not be made");
+      return 0;
+    });
+    // A run that stopped after storing the week also never sent its "videos ready" email: send it now, once.
+    await resumeReadyEmail(db, job.clinicId, week, job.batch === true);
+    return { ready: 0, flagged: 0, rejected: 0, already, ...(translated !== undefined ? { translated } : {}) };
   }
   // Fail fast, before the budget and before any paid call, when the provider is known to refuse
   // (out of credit, bad key): the clinic sees "taking a little longer", the owner gets one urgent alert.
@@ -703,6 +824,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
       await alertRefusal(spend.guard, { op: "practice", clinicId: job.clinicId, reason: d.reason, detail: d.detail, parked: false }, spend.alert).catch(() => false);
       if (want === 0) {
         logger.info({ clinicId: job.clinicId, week, already }, "dentvid: week already has a Starter week's videos — nothing to make");
+        await resumeReadyEmail(db, job.clinicId, week, job.batch === true);
         return { ready: 0, flagged: 0, rejected: 0, already };
       }
     }
@@ -896,8 +1018,18 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
 
     // Stamped with the week the job was queued for, not the day it happens to run (a Sunday job finishing Monday).
     for (const r of rows) r.week_of = week;
-    // A second-language version points to its video: the videos get their ids now.
-    if (second) for (const r of rows) if (usableRow(r)) r.id ??= randomUUID();
+    // A second-language version points to its video: the videos get their ids now, and each one
+    // records that it is owed a version in this language, in the same insert. A run that stops
+    // before the versions (worker restart, stalled job) leaves them owed, and the next run of the
+    // week makes exactly those (owedVersions), never one twice.
+    if (second)
+      for (const r of rows)
+        if (usableRow(r) && r.kind === "generated") {
+          r.id ??= randomUUID();
+          r.topic = { ...(r.topic as Record<string, unknown>), secondLanguage: second };
+        }
+    // From here the dentist is owed the "videos ready" email until it is settled (resumeReadyEmail).
+    const earlierOwed = await markReadyOwed(job.clinicId, week, job.batch === true);
     try {
       await insert(db, rows);
     } catch (e) {
@@ -906,6 +1038,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
       // uploaded (also a silent render's, which no video_path names), make nothing.
       if (await clinicGone(db, job.clinicId).catch(() => false)) {
         const removed = await discardUploads(db, ownerId, uploaded, job.clinicId, "the clinic was deleted during its week");
+        await opsStore()?.del(READY_OWED_KEY(job.clinicId, week)).catch(() => {});
         logger.warn({ clinicId: job.clinicId, removed }, "dentvid: clinic deleted during its week — uploaded files removed, nothing stored");
         return { ready: 0, flagged: 0, rejected: 0 };
       }
@@ -922,6 +1055,8 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
     // The first-language videos are stored: only now the second-language versions, so none of their
     // failures (a review refusal, the voice, a render, a database without 0031) can cost the week.
     let translated: number | undefined;
+    // This run's videos, and any an earlier run of the week stored but did not make a version of.
+    const thisRun = rows.filter((r) => usableRow(r) && r.kind === "generated");
     if (second) {
       translated = await makeTranslations({
         db,
@@ -930,7 +1065,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
         week,
         profile,
         language: second,
-        sources: rows.filter((r) => usableRow(r) && r.kind === "generated"),
+        sources: await owedVersions(db, job.clinicId, week, second, thisRun).catch(() => thisRun),
         renderWith: { workDir, logoPath, logoStyle },
       }).catch((e) => {
         logger.error({ clinicId: job.clinicId, week, err: (e as Error).message }, "dentvid: second-language versions failed");
@@ -955,18 +1090,108 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
       ).catch(() => "failed");
     }
     // The dentist hears about it — they should not have to keep checking —
-    // at a civil hour of their own morning (notify.ts).
-    await sendReadyAtCivilHour({
+    // at a civil hour of their own morning (notify.ts). When an earlier run of the week stored
+    // videos and stopped before telling the dentist, the email counts the whole week, not this run.
+    const counts = earlierOwed
+      ? await weekReadyCounts(db, job.clinicId, week).catch(() => ({ ready: result.ready, flagged: result.flagged }))
+      : { ready: result.ready, flagged: result.flagged };
+    const mailed = await sendReadyAtCivilHour({
       clinicId: job.clinicId,
       week,
       tz: clinicTimeZone(profile.country, (profile as { timezone?: string }).timezone),
       batch: job.batch === true,
-      counts: { ready: result.ready, flagged: result.flagged },
+      counts,
     });
+    await settleReadyOwed(job.clinicId, week, mailed);
     return result;
   } finally {
     void fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
   }
+}
+
+/** A version the reviewers turned down: not made again by a later run of the same week (it would be paid for twice). */
+const DECLINED_VERSION_KEY = (clinicId: string, week: string, sourceId: string) => `dv:practice:declined:${clinicId}:${week}:${sourceId}`;
+
+/**
+ * The week's videos that are owed a second-language version in `language` and have none:
+ * every usable generated video of the week stored with `topic.secondLanguage` = the language
+ * (makeWeek marks them in the insert), plus `thisRun` (just stored), minus those that already
+ * have a stored version in that language and those whose version the reviewers turned down.
+ * Unreadable (Liman down): only `thisRun`, as before; the next run of the week tries again.
+ */
+export async function owedVersions(db: SupabaseClient, clinicId: string, week: string, language: string, thisRun: ItemRow[] = []): Promise<ItemRow[]> {
+  const { data, error } = await db
+    .from("dentvid_items")
+    .select("id, title, topic, plan, copy, status, video_path, kind")
+    .eq("clinic_id", clinicId)
+    .eq("week_of", week)
+    .in("kind", ["generated", "translation"]);
+  if (error) logger.warn({ clinicId, week, err: error.message }, "dentvid: the week's versions could not be read; only this run's videos get one");
+  const stored = (error ? [] : ((data ?? []) as ItemRow[])).filter((r) => r && typeof r.id === "string");
+  const topicOf = (r: ItemRow) => (r.topic ?? {}) as { secondLanguage?: unknown; translationOf?: unknown; language?: unknown };
+  const made = new Set(stored.filter((r) => r.kind === "translation" && topicOf(r).language === language).map((r) => topicOf(r).translationOf));
+  const owed = new Map<string, ItemRow>();
+  for (const r of [...thisRun, ...stored.filter((r) => r.kind === "generated" && usableRow(r) && topicOf(r).secondLanguage === language)])
+    if (r.id && !made.has(r.id) && !owed.has(r.id)) owed.set(r.id, r);
+  const store = opsStore();
+  const out: ItemRow[] = [];
+  for (const r of owed.values()) {
+    const declined = store ? await store.get(DECLINED_VERSION_KEY(clinicId, week, r.id!)).catch(() => null) : null;
+    if (!declined) out.push(r);
+  }
+  return out;
+}
+
+/**
+ * A Practice week whose videos are all stored (want 0): make the second-language versions an
+ * earlier run of the week left owed, and nothing else. Starter, a clinic without a second
+ * language and a complete week return at once, before any paid call or budget. The spend guard
+ * reserves the Practice extras as for a full run; refused, nothing is made.
+ * Resolves to how many versions were stored (undefined: none were owed).
+ */
+async function resumeVersions(db: SupabaseClient, clinicId: string, week: string, tier: string | null): Promise<number | undefined> {
+  if (!secondLanguageIncluded(tier)) return undefined;
+  // Owed in any language first (no profile needed): a complete week stops here, having read one query.
+  const marked = await owedVersionsAnyLanguage(db, clinicId, week);
+  if (!marked) return undefined;
+  const pre = await preflightCheck().catch(() => ({ ok: true }) as Preflight);
+  if (!pre.ok) {
+    logger.warn({ clinicId, week, provider: pre.provider }, "dentvid: owed second-language versions wait: the provider refuses");
+    return 0;
+  }
+  const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "dentvid-versions-"));
+  try {
+    const { ownerId, profile, logoPath, logoStyle } = await loadClinic(db, clinicId, workDir, { alertAs: "week" });
+    const language = weekSecondLanguage(tier, profile);
+    if (!language) return undefined;
+    const sources = await owedVersions(db, clinicId, week, language);
+    if (!sources.length) return undefined;
+    const d = await spend.guard.reserve("practice", clinicId);
+    if (!d.ok) {
+      logger.warn({ clinicId, week, reason: d.reason, owed: sources.length }, "dentvid: owed second-language versions refused by the spend guard");
+      await alertRefusal(spend.guard, { op: "practice", clinicId, reason: d.reason, detail: d.detail, parked: false }, spend.alert).catch(() => false);
+      return 0;
+    }
+    logger.info({ clinicId, week, language, owed: sources.length }, "dentvid: making the second-language versions an earlier run left owed");
+    return await makeTranslations({ db, clinicId, ownerId, week, profile, language, sources, renderWith: { workDir, logoPath, logoStyle } });
+  } finally {
+    void fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+/** Whether any stored video of the week is owed a version in the language it was marked with. */
+async function owedVersionsAnyLanguage(db: SupabaseClient, clinicId: string, week: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("dentvid_items")
+    .select("id, topic, status, video_path, kind")
+    .eq("clinic_id", clinicId)
+    .eq("week_of", week)
+    .in("kind", ["generated", "translation"]);
+  if (error) throw new Error(`the week's versions could not be read: ${error.message}`);
+  const rows = ((data ?? []) as ItemRow[]).filter((r) => r && typeof r.id === "string");
+  const topicOf = (r: ItemRow) => (r.topic ?? {}) as { secondLanguage?: unknown; translationOf?: unknown; language?: unknown };
+  const made = new Set(rows.filter((r) => r.kind === "translation").map((r) => `${topicOf(r).translationOf}:${topicOf(r).language}`));
+  return rows.some((r) => r.kind === "generated" && usableRow(r) && typeof topicOf(r).secondLanguage === "string" && !made.has(`${r.id}:${topicOf(r).secondLanguage}`));
 }
 
 /** The text client the second-language versions use (replaceable in tests, which never reach the network). */
@@ -1003,7 +1228,8 @@ async function makeTranslations(a: {
   const notMade: string[] = [];
   let made = 0;
   for (const src of a.sources) {
-    const topic = src.topic as Topic;
+    // The "owed a version" mark belongs to the first-language video, not to its version.
+    const { secondLanguage: _owed, ...topic } = src.topic as Topic & { secondLanguage?: string };
     const plan = src.plan as Parameters<typeof produceTranslation>[3]["plan"] | undefined;
     const copy = src.copy as (PostCopy & { post?: unknown }) | undefined;
     if (!src.id || !plan || !copy?.caption) continue;
@@ -1039,6 +1265,8 @@ async function makeTranslations(a: {
       );
       if (pkg.status !== "ready") {
         notMade.push(`${src.title}: turned down by review (${pkg.reasons.slice(0, 2).join("; ") || "no reason given"})`);
+        // Not owed any more: a later run of the week does not pay for it again.
+        await opsStore()?.set(DECLINED_VERSION_KEY(clinicId, week, src.id), "1", 14 * 86_400).catch(() => {});
         continue;
       }
       if (!pkg.videoPath) throw new Error("the version was not rendered");

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DV_APP_METADATA_KEYS, isDentvideoOnly, isDentvideoUser, joinDentvideoPatch, signupAppMetadata, withoutDentvideo } from "./membership";
 import { verifiedAppMetadata } from "./verify-email";
+import { metaWithdrawnAppMetadata } from "./meta-server";
 
 const dv = (extra: Record<string, unknown> = {}, user_metadata: Record<string, unknown> = {}) => ({
   email: "dr@clinic.example",
@@ -36,9 +37,12 @@ describe("isDentvideoOnly (may account deletion remove the shared login?)", () =
       ...Object.keys(signupAppMetadata(false)),
       ...Object.keys(signupAppMetadata(true)),
       ...Object.keys(verifiedAppMetadata("dr@clinic.example", "code")),
+      ...Object.keys(metaWithdrawnAppMetadata()),
     ];
     for (const k of written) expect(DV_APP_METADATA_KEYS as readonly string[]).toContain(k);
     expect(isDentvideoOnly({ ...dv(), app_metadata: { provider: "email", providers: ["email"], ...signupAppMetadata(true), ...verifiedAppMetadata("dr@clinic.example", "code") } })).toBe(true);
+    // A Meta withdrawal recorded on the account (security round 2026-12-02 M3b) keeps it DentVideo's own.
+    expect(isDentvideoOnly({ ...dv(), app_metadata: { provider: "email", providers: ["email"], ...signupAppMetadata(false), ...metaWithdrawnAppMetadata() } })).toBe(true);
   });
 
   it("no when anything says another app uses the login", () => {

@@ -131,6 +131,12 @@ export function marketLanguage(country: string | undefined, language?: string): 
   return own && langs.includes(own) ? own : langs[0];
 }
 
+/** Countries whose Spanish-speaking patients hear Latin American Spanish (the US and Canada included). */
+export const AMERICAS_SPANISH = new Set([
+  "US", "CA", "MX", "GT", "SV", "HN", "NI", "CR", "PA", "CU", "DO", "PR",
+  "CO", "VE", "EC", "PE", "BO", "CL", "AR", "UY", "PY",
+]);
+
 /**
  * Which variety of the language this market writes. A UK practice's video
  * in American English ("color", "checkup", "pediatric") reads as imported
@@ -146,6 +152,9 @@ export function variantRule(p: { language?: string; country?: string }): string 
     if (["AU", "NZ"].includes(c)) return `Write ${c === "AU" ? "Australian" : "New Zealand"} English: British spelling (colour, realise, paediatric) and local words (check-up, mum).`;
     if (["US", "CA"].includes(c)) return `Write ${c === "CA" ? "Canadian" : "American"} English${c === "CA" ? " (colour, centre; check-up)" : " (color, center, checkup, pediatric)"}.`;
   }
+  // KM-87: a US or Mexican practice's Spanish written (and, before, voiced) as in Spain sounds imported.
+  if (lang === "es" && AMERICAS_SPANISH.has(c))
+    return `Write Latin American Spanish as Spanish-speaking patients in ${c === "US" ? "the United States" : c} speak it: "ustedes" for more than one person (never "vosotros", "os", "vuestro" or -áis/-éis verb forms), and Latin American words (lentes, celular, jugo, carro) — never words only Spain uses (gafas, móvil, zumo, coche, coger).`;
   if (lang === "pt") return c === "BR" ? "Write Brazilian Portuguese (você, ônibus, registro)." : "Write European Portuguese (tu/você as Portugal uses them, facto, registo) — never Brazilian forms.";
   if (lang === "de" && c === "CH") return `Write Swiss Standard German: "ss" instead of "ß" everywhere (Grüsse, gross), Swiss words where natural (Zahnarztpraxis, Dentalhygienikerin).`;
   return "";

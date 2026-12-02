@@ -4,6 +4,8 @@ import { applyFields, overLimit, planFields, produceTranslation, secondProfile }
 import { clinicProfileSchema } from "./profile.js";
 import type { ScenePlan } from "../remotion/scene-plan.js";
 import { TR_MANDATORY_NOTICE } from "./mandatory-notice.js";
+import { clinicVoice } from "./voice.js";
+import { ELEVEN_VOICES, ELEVEN_VOICES_ES_AMERICAS } from "./elevenlabs.js";
 
 /**
  * Practice's second-language version (dental/translate.ts): only the texts change, the
@@ -126,6 +128,47 @@ describe("secondProfile", () => {
     expect(p).not.toHaveProperty("narratorVoiceId");
     expect(p).not.toHaveProperty("closingLine");
     expect(p).not.toHaveProperty("secondLanguage");
+  });
+});
+
+describe("a US clinic's Spanish version is Latin American Spanish (KM-87)", () => {
+  it("the version's narrator is the Latin American voice of the clinic's gender, not Spain's", () => {
+    // The first Practice week (2026-12-02) was narrated in Castilian by Lydia.
+    expect(clinicVoice(secondProfile(PROFILE, "es"), {}).eleven.voiceId).toBe(ELEVEN_VOICES_ES_AMERICAS.male);
+    expect(clinicVoice(secondProfile({ ...PROFILE, narratorVoice: "female", narratorVoiceId: undefined }, "es"), {}).eleven.voiceId).toBe(ELEVEN_VOICES_ES_AMERICAS.female);
+    // A clinic in Spain keeps the Castilian voice.
+    expect(clinicVoice(secondProfile({ ...PROFILE, country: "ES", narratorVoiceId: undefined }, "es"), {}).eleven.voiceId).toBe(ELEVEN_VOICES.es.male);
+  });
+
+  it("the translator is told to write the Spanish US patients speak", async () => {
+    const { client, calls } = fakeClient({});
+    await produceTranslation({ client }, PROFILE, "es", { topic: TOPIC, plan: SOURCE, copy: { caption: "Bleeding gums are often about plaque.", hashtags: ["#gums", "#dentist", "#smile"] } });
+    const systems = calls.filter((c) => c.system.startsWith("You translate")).map((c) => c.system);
+    expect(systems.length).toBeGreaterThanOrEqual(2); // the texts and the caption
+    for (const sys of systems) expect(sys).toMatch(/Latin American Spanish as Spanish-speaking patients in the United States speak it/);
+    expect(systems[0]).toMatch(/never "vosotros"/);
+  });
+});
+
+describe("a version is painted in the clinic's colours, like its video (KM-91)", () => {
+  it("the render gets the clinic's brand colour and accent; the stored plan stays unbranded, as a week video's", async () => {
+    // First Practice week, 2026-12-02: every Spanish version rendered on the light default look with the
+    // default accent, beside English videos in the clinic's teal, because the stored plan has no colour.
+    const { client } = fakeClient({});
+    const rendered: ScenePlan[] = [];
+    const branded = { ...PROFILE, brandColor: "1F6F8B", brandAccent: "E8A85C" };
+    const pkg = await produceTranslation({ client, render: async (p) => (rendered.push(p), "") }, branded, "es", { topic: TOPIC, plan: SOURCE, copy: { caption: "Bleeding gums are often about plaque.", hashtags: ["#gums", "#dentist", "#smile"] } });
+    if (pkg.status !== "ready") throw new Error(`rejected: ${pkg.reasons.join("; ")}`);
+    expect(rendered[0]).toMatchObject({ brandColor: "1F6F8B", brandAccent: "E8A85C" });
+    expect(pkg.plan).not.toHaveProperty("brandColor");
+    expect(pkg.plan).not.toHaveProperty("brandAccent");
+  });
+
+  it("a clinic without a colour renders as before", async () => {
+    const { client } = fakeClient({});
+    const rendered: ScenePlan[] = [];
+    await produceTranslation({ client, render: async (p) => (rendered.push(p), "") }, PROFILE, "es", { topic: TOPIC, plan: SOURCE, copy: { caption: "Bleeding gums are often about plaque.", hashtags: ["#gums", "#dentist", "#smile"] } });
+    expect(rendered[0]).not.toHaveProperty("brandColor");
   });
 });
 

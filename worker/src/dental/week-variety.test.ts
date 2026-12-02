@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type OpenAI from "openai";
-import { DENTAL_PHOTOS, backgroundId, backgroundSrc, startingBackgrounds, type SuggestInput } from "../dentvid/backgrounds/suggest.js";
+import { DENTAL_PHOTOS, RETIRED_BACKGROUNDS, backgroundId, backgroundSrc, startingBackgrounds, type SuggestInput } from "../dentvid/backgrounds/suggest.js";
 import type { ScenePlan } from "../remotion/scene-plan.js";
 import { closingMove, closingMoves, ctaGuide, repeatedScreen } from "./style.js";
 import { HOUSE_THEME, keptLook, keptPhotos, produceVideo, produceWeek, recentBackgrounds, rememberPhotos, scriptBrief, targetWeek, type WeekVisuals } from "./week.js";
@@ -82,29 +82,38 @@ describe("background photos over a month", () => {
   const after = runMonth(true);
   const before = runMonth(false);
 
-  it("a 4-week month of 20 videos uses at least 14 distinct photos", () => {
+  // Since the audit of 2026-12-02 (KM-85) only seven photos are approved for a video's start, five
+  // of them for any topic. Fifteen photo slots a week then share five general photos, so the bar is
+  // lower than it was with eighteen (14 distinct a month, two uses a week): every approved photo is
+  // used in the month, no photo more than four times a week, and still no repeated set in a week,
+  // where the fixed lists had five uses and a repeated set in every week.
+  // More variety needs more approved photos, not looser approval.
+  it("a 4-week month of 20 videos uses every approved photo", () => {
     expect(MONTH.flat()).toHaveLength(20);
-    expect(after.distinct).toBeGreaterThanOrEqual(14);
-    expect(after.distinct).toBeGreaterThan(before.distinct);
+    expect(after.distinct).toBe(DENTAL_PHOTOS.size);
+    expect(after.distinct).toBeGreaterThanOrEqual(before.distinct);
   });
 
-  it("no photo appears more than twice in a week, and no two videos of a week share the same set", () => {
+  it("no photo appears more than four times in a week, and no two videos of a week share the same set", () => {
     after.weeks.forEach((week, w) => {
-      expect(maxPerWeek(week), `week ${w + 1}`).toBeLessThanOrEqual(2);
+      expect(maxPerWeek(week), `week ${w + 1}`).toBeLessThanOrEqual(4);
       expect(identicalSets(week), `week ${w + 1}`).toBe(0);
     });
-    // The fixed lists failed both: the same three toothbrush photos behind every brushing and gum video.
-    expect(before.weeks.some((week) => maxPerWeek(week) > 2)).toBe(true);
-    expect(before.weeks.some((week) => identicalSets(week) > 0)).toBe(true);
+    // The fixed lists did worse: five uses of one photo in a week, a repeated set in every week.
+    expect(before.weeks.some((week) => maxPerWeek(week) > 4)).toBe(true);
+    expect(before.weeks.every((week) => identicalSets(week) > 0)).toBe(true);
   });
 
   it("every video still opens on its own topic's photo and shows only dental photos", () => {
-    const opener: Record<string, RegExp> = { implant: /^implants-/, beyazlatma: /^whitening-/, bleaching: /^whitening-/, wybielanie: /^whitening-/, aligner: /^aligners-/, plak: /^aligners-/, kinder: /^kids-/, brushing: /^hygiene-/ };
+    // Implant and whitening videos have no photo of their own since the audit (KM-85): the screw and
+    // the instrument tray were AI-wrong, the whitening tray is cut crystal and no longer a default.
+    const opener: Record<string, RegExp> = { aligner: /^aligners-/, plak: /^aligners-/, kinder: /^kids-/, brushing: /^hygiene-/ };
     MONTH.forEach((ids, w) =>
       ids.forEach((id, i) => {
         const photos = after.weeks[w][i];
         expect(photos, id).toHaveLength(3);
         for (const p of photos) expect(DENTAL_PHOTOS.has(p), `${id}: ${p}`).toBe(true);
+        for (const p of photos) expect(RETIRED_BACKGROUNDS.has(p), `${id}: ${p}`).toBe(false);
         const want = Object.entries(opener).find(([k]) => id.includes(k))?.[1];
         if (want) expect(photos[0], id).toMatch(want);
       }),
@@ -112,32 +121,38 @@ describe("background photos over a month", () => {
   });
 });
 
-/** startingBackgrounds(input, seconds) on origin/main (9d12158), before weeks were varied. */
+/**
+ * startingBackgrounds(input, seconds) without a week's options, as of the
+ * audit of 2026-12-02 (KM-85). Before it, these lists opened the TR implant
+ * video on implants-03 (mangled instruments beside a milky drink), put
+ * hygiene-04 and the vanity mirror cleaning-02 behind every cleaning and gum
+ * video, and clinic-07 behind the Polish whitening video.
+ */
 const BEFORE: Record<string, [string[], string[]]> = {
-  "tr/implant-asamalari": [["implants-03", "clinic-01", "implants-04"], ["implants-03", "clinic-01", "implants-04", "cleaning-02"]],
-  "tr/beyazlatma-hassasiyet": [["whitening-01", "clinic-13", "cleaning-02"], ["whitening-01", "clinic-13", "cleaning-02", "hygiene-13"]],
-  "tr/dis-tasi-temizligi": [["hygiene-01", "cleaning-02", "hygiene-04"], ["hygiene-01", "cleaning-02", "hygiene-04", "hygiene-05"]],
-  "tr-preview/implant-implant-sonrasi-bakim": [["implants-03", "implants-04", "hygiene-01"], ["implants-03", "implants-04", "hygiene-01", "hygiene-04"]],
-  "tr-preview/aligners-seffaf-plak-ve-icecekler": [["aligners-02", "aligners-03", "clinic-13"], ["aligners-02", "aligners-03", "clinic-13", "cleaning-02"]],
-  "en/caring-for-clear-aligners": [["aligners-02", "aligners-03", "hygiene-01"], ["aligners-02", "aligners-03", "hygiene-01", "hygiene-04"]],
-  "en/proper-brushing-technique": [["hygiene-08", "hygiene-01", "hygiene-04"], ["hygiene-08", "hygiene-01", "hygiene-04", "hygiene-05"]],
-  "en/whitening-myths-debunked": [["whitening-01", "clinic-13", "cleaning-02"], ["whitening-01", "clinic-13", "cleaning-02", "hygiene-13"]],
-  "de/aligner-verfaerbung": [["aligners-02", "aligners-03", "whitening-01"], ["aligners-02", "aligners-03", "whitening-01", "clinic-13"]],
-  "de/bleaching-zahnschmelz": [["whitening-01", "clinic-13", "cleaning-02"], ["whitening-01", "clinic-13", "cleaning-02", "hygiene-13"]],
-  "de/kinder-zahnarztangst": [["kids-02", "kids-01", "clinic-01"], ["kids-02", "kids-01", "clinic-01", "kids-18"]],
-  "pl/wybielanie-przed-slubem": [["whitening-01", "clinic-01", "clinic-07"], ["whitening-01", "clinic-01", "clinic-07", "clinic-13"]],
-  "es/limpieza-dental": [["hygiene-01", "cleaning-02", "hygiene-04"], ["hygiene-01", "cleaning-02", "hygiene-04", "hygiene-05"]],
-  "es/primer-diente": [["hygiene-01", "kids-18", "hygiene-04"], ["hygiene-01", "kids-18", "hygiene-04", "kids-01"]],
-  "es/cuidado-encias": [["hygiene-01", "hygiene-04", "hygiene-05"], ["hygiene-01", "hygiene-04", "hygiene-05", "hygiene-08"]],
-  "fr/gencives-qui-saignent": [["hygiene-01", "hygiene-04", "hygiene-05"], ["hygiene-01", "hygiene-04", "hygiene-05", "hygiene-08"]],
-  "fr/blanchiment-email": [["whitening-01", "clinic-13", "cleaning-02"], ["whitening-01", "clinic-13", "cleaning-02", "hygiene-13"]],
-  "fr/detartrage": [["hygiene-01", "hygiene-04", "hygiene-05"], ["hygiene-01", "hygiene-04", "hygiene-05", "cleaning-02"]],
-  "discarded/en-brushing-v1": [["hygiene-01", "hygiene-04", "hygiene-05"], ["hygiene-01", "hygiene-04", "hygiene-05", "hygiene-08"]],
-  "discarded/tr-children-compare": [["kids-18", "kids-01", "kids-02"], ["kids-18", "kids-01", "kids-02", "hygiene-08"]],
+  "tr/implant-asamalari": [["clinic-01", "clinic-13", "hygiene-13"], ["clinic-01", "clinic-13", "hygiene-13", "hygiene-01"]],
+  "tr/beyazlatma-hassasiyet": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
+  "tr/dis-tasi-temizligi": [["hygiene-01", "hygiene-13", "clinic-01"], ["hygiene-01", "hygiene-13", "clinic-01", "clinic-13"]],
+  "tr-preview/implant-implant-sonrasi-bakim": [["hygiene-01", "hygiene-13", "clinic-01"], ["hygiene-01", "hygiene-13", "clinic-01", "clinic-13"]],
+  "tr-preview/aligners-seffaf-plak-ve-icecekler": [["aligners-02", "aligners-03", "clinic-01"], ["aligners-02", "aligners-03", "clinic-01", "hygiene-13"]],
+  "en/caring-for-clear-aligners": [["aligners-02", "aligners-03", "hygiene-01"], ["aligners-02", "aligners-03", "hygiene-01", "hygiene-13"]],
+  "en/proper-brushing-technique": [["hygiene-01", "hygiene-13", "clinic-01"], ["hygiene-01", "hygiene-13", "clinic-01", "clinic-13"]],
+  "en/whitening-myths-debunked": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
+  "de/aligner-verfaerbung": [["aligners-02", "aligners-03", "clinic-01"], ["aligners-02", "aligners-03", "clinic-01", "hygiene-13"]],
+  "de/bleaching-zahnschmelz": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
+  "de/kinder-zahnarztangst": [["kids-01", "clinic-01", "clinic-13"], ["kids-01", "clinic-01", "clinic-13", "hygiene-13"]],
+  "pl/wybielanie-przed-slubem": [["clinic-01", "clinic-13", "hygiene-13"], ["clinic-01", "clinic-13", "hygiene-13", "hygiene-01"]],
+  "es/limpieza-dental": [["hygiene-01", "hygiene-13", "clinic-01"], ["hygiene-01", "hygiene-13", "clinic-01", "clinic-13"]],
+  "es/primer-diente": [["hygiene-01", "kids-01", "hygiene-13"], ["hygiene-01", "kids-01", "hygiene-13", "clinic-01"]],
+  "es/cuidado-encias": [["hygiene-01", "hygiene-13", "clinic-01"], ["hygiene-01", "hygiene-13", "clinic-01", "clinic-13"]],
+  "fr/gencives-qui-saignent": [["hygiene-01", "hygiene-13", "clinic-01"], ["hygiene-01", "hygiene-13", "clinic-01", "clinic-13"]],
+  "fr/blanchiment-email": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
+  "fr/detartrage": [["hygiene-01", "hygiene-13", "clinic-01"], ["hygiene-01", "hygiene-13", "clinic-01", "clinic-13"]],
+  "discarded/en-brushing-v1": [["hygiene-01", "hygiene-13", "clinic-01"], ["hygiene-01", "hygiene-13", "clinic-01", "clinic-13"]],
+  "discarded/tr-children-compare": [["kids-01", "hygiene-01", "hygiene-13"], ["kids-01", "hygiene-01", "hygiene-13", "clinic-01"]],
 };
 
 describe("without a week's options nothing changes", () => {
-  it("startingBackgrounds without opts gives exactly the lists it gave before", () => {
+  it("startingBackgrounds without opts gives one fixed list per topic", () => {
     for (const [id, [short, long]] of Object.entries(BEFORE)) {
       expect(startingBackgrounds(inputOf(id), 30), id).toEqual(short);
       expect(startingBackgrounds(inputOf(id), 60), id).toEqual(long);
@@ -146,30 +161,30 @@ describe("without a week's options nothing changes", () => {
 });
 
 describe("the avoid set is soft", () => {
-  const implant = inputOf("tr/implant-asamalari");
+  const aligner = inputOf("en/caring-for-clear-aligners");
 
-  it("an implant video whose implant photos were all used lately still opens on one of them", () => {
-    const avoid = new Set(["implants-04", "implants-03"]);
-    const photos = startingBackgrounds(implant, 30, undefined, { avoid, seed: "s" });
+  it("an aligner video whose aligner cases were both used lately still opens on one of them", () => {
+    const avoid = new Set(["aligners-03", "aligners-02"]);
+    const photos = startingBackgrounds(aligner, 30, undefined, { avoid, seed: "s" });
     expect(photos).toHaveLength(3);
     // The one used longest ago (first in the set) comes back; the rest are fresh.
-    expect(photos[0]).toBe("implants-04");
+    expect(photos[0]).toBe("aligners-03");
     expect(photos.slice(1).some((p) => avoid.has(p))).toBe(false);
   });
 
   it("with every dental photo avoided, a video still gets a full set, least recently used first", () => {
     const avoid = new Set(DENTAL_PHOTOS);
-    const photos = startingBackgrounds(implant, 30, undefined, { avoid, seed: "s" });
+    const photos = startingBackgrounds(aligner, 30, undefined, { avoid, seed: "s" });
     expect(photos).toHaveLength(3);
-    expect(photos[0]).toMatch(/^implants-/);
+    expect(photos[0]).toMatch(/^aligners-/);
     for (const p of photos) expect(DENTAL_PHOTOS.has(p)).toBe(true);
   });
 
-  it("another topic's treatment photo never fills a gap (no implant screw behind a children's video)", () => {
+  it("another topic's treatment photo never fills a gap (no aligner case behind a children's video), and no retired photo ever does", () => {
     for (const id of MONTH.flat()) {
       const photos = startingBackgrounds(inputOf(id), 60, undefined, { avoid: new Set(DENTAL_PHOTOS), seed: id });
-      if (!/implant/.test(id)) expect(photos, id).not.toContain("implants-04");
       if (!/aligner|plak/.test(id)) expect(photos.filter((p) => p.startsWith("aligners-")), id).toEqual([]);
+      for (const p of photos) expect(RETIRED_BACKGROUNDS.has(p), `${id}: ${p}`).toBe(false);
     }
   });
 });
@@ -181,14 +196,16 @@ describe("photo memory from the clinic's history", () => {
   it("reads the last two weeks' plan photos, oldest first, and ignores anything else", () => {
     const history = [
       { title: "a", weekOf: "2026-11-16", backgrounds: [src("hygiene-01"), src("clinic-13")] },
-      { title: "b", weekOf: "2026-11-09", backgrounds: [src("implants-03"), "kids-18"] },
+      { title: "b", weekOf: "2026-11-09", backgrounds: [src("whitening-01"), "kids-03"] },
+      // A photo retired after the audit (KM-85) is not a library photo any more: ignored, never "recent".
+      { title: "retired", weekOf: "2026-11-09", backgrounds: ["/dentvideo/backgrounds/clinic-07.jpg", "hygiene-04"] },
       { title: "old", weekOf: "2026-10-26", backgrounds: [src("whitening-01")] },
       { title: "undated", backgrounds: [src("aligners-02")] },
       { title: "junk", weekOf: "2026-11-16", backgrounds: ["https://evil.example/x.jpg", "/dentvideo/backgrounds/nope-99.jpg", 7, null, "../../etc/passwd"] },
       { title: "not a list", weekOf: "2026-11-16", backgrounds: src("hygiene-05") },
       { title: "no photos", weekOf: "2026-11-16" },
     ] as unknown as PastTopic[];
-    expect([...recentBackgrounds(history, week)]).toEqual(["implants-03", "kids-18", "hygiene-01", "clinic-13"]);
+    expect([...recentBackgrounds(history, week)]).toEqual(["whitening-01", "kids-03", "hygiene-01", "clinic-13"]);
     expect(recentBackgrounds(undefined, week).size).toBe(0);
     expect(recentBackgrounds([{ title: "plain history, as today" }], week).size).toBe(0);
     // A week string that is not a date avoids nothing rather than everything.
@@ -285,11 +302,11 @@ const photoIds = (plan: { backgrounds?: string[] }) => (plan.backgrounds ?? []).
 
 describe("produceWeek: photos, look and closings across a real week", () => {
   const today = new Date("2026-11-23T06:00:00Z");
-  // What a brushing video got every time before (the fixed list).
-  const lastWeek = ["hygiene-08", "hygiene-01", "hygiene-04"];
+  // What a brushing video got last week.
+  const lastWeek = ["hygiene-01", "kids-01"];
   const history = [
     { title: "Last week's brushing video", weekOf: "2026-11-16", backgrounds: lastWeek.map(backgroundSrc) },
-    { title: "A month ago", weekOf: "2026-10-19", backgrounds: ["hygiene-05", "hygiene-13", "hygiene-17"].map(backgroundSrc) },
+    { title: "A month ago", weekOf: "2026-10-19", backgrounds: ["hygiene-13", "clinic-13"].map(backgroundSrc) },
   ] as unknown as PastTopic[];
 
   it("avoids last week's photos, varies the week, and makes every video in the house look", async () => {
@@ -303,8 +320,8 @@ describe("produceWeek: photos, look and closings across a real week", () => {
     // History seeds the avoid set: nothing from last week while fresh toothbrush photos exist;
     // photos from a month ago are free again.
     for (const p of lastWeek) expect(photos[0]).not.toContain(p);
-    expect(photos[0][0]).toMatch(/^hygiene-/);
-    expect(photos[0]).toContain("hygiene-05");
+    // The one toothbrush photo last week did not use, though a month ago did.
+    expect(photos[0][0]).toBe("hygiene-13");
     // Within the week: no identical sets, no photo more than twice.
     expect(identicalSets(photos)).toBe(0);
     expect(maxPerWeek(photos)).toBeLessThanOrEqual(2);
@@ -325,8 +342,10 @@ describe("produceWeek: photos, look and closings across a real week", () => {
     const week = await produceWeek({ client }, US, { count: 3, topics: BRUSHING, today });
     const photos = week.map((v) => (v.status === "ready" ? photoIds(v.plan) : []));
     expect(photos.every((p) => p.length === 3)).toBe(true);
-    expect(identicalSets(photos)).toBe(0);
-    expect(new Set(photos.flat()).size).toBeGreaterThanOrEqual(7);
+    // Three brushing videos share five general photos and two toothbrush photos since the audit (KM-85):
+    // all five are used, and at most one set comes back.
+    expect(identicalSets(photos)).toBeLessThanOrEqual(1);
+    expect(new Set(photos.flat()).size).toBeGreaterThanOrEqual(5);
   });
 });
 
@@ -586,8 +605,8 @@ describe("closing moves follow the videos actually delivered", () => {
 });
 
 describe("the week is the one being made, not the day the job runs", () => {
-  const lastWeekPhotos = ["hygiene-08", "hygiene-01", "hygiene-04"];
-  const threeWeeksAgo = ["hygiene-05", "hygiene-13", "hygiene-17"];
+  const lastWeekPhotos = ["hygiene-01", "kids-01"];
+  const threeWeeksAgo = ["hygiene-13", "clinic-13"];
   // Last week's five delivered videos, and one from three weeks before the coming Monday.
   const history = [
     ...[1, 2, 3, 4, 5].map((i) => ({ title: `Last week ${i}`, weekOf: "2026-11-16", backgrounds: lastWeekPhotos.map(backgroundSrc) })),
@@ -603,7 +622,7 @@ describe("the week is the one being made, not the day the job runs", () => {
     const photos = week.map((v) => (v.status === "ready" ? photoIds(v.plan) : []));
     // Last week's photos are avoided; three weeks back is outside the two-week memory, so free again.
     for (const p of lastWeekPhotos) expect(photos[0]).not.toContain(p);
-    expect(photos[0]).toContain("hygiene-05");
+    expect(photos[0]).toContain("hygiene-13");
   });
 
   it("a job whose main run and top-up straddle Monday 00:00 UTC keeps one seed and continues its moves", async () => {
@@ -667,7 +686,7 @@ describe("the takeaway move", () => {
 
 describe("a change request keeps the video's own look and photos", () => {
   const base = { scenes: brushingPlan(0).scenes, voiceover: brushingPlan(0).voiceover };
-  const picked = ["kids-01", "clinic-07"].map(backgroundSrc);
+  const picked = ["kids-01", "clinic-13"].map(backgroundSrc);
 
   it("keeps the stored theme and photos when the caller passes them", async () => {
     const { client, planner } = fakeClient([brushingPlan(0, "midnight")]);
@@ -697,7 +716,15 @@ describe("a change request keeps the video's own look and photos", () => {
     expect(keptLook({ note: "x", base: { ...base, theme: 3 } })).toBeUndefined();
     expect(keptPhotos({ note: "x", base: { ...base, backgrounds: [...picked, picked[0], "x", null, "/dentvideo/backgrounds/nope-99.jpg"] } })).toEqual(picked);
     expect(keptPhotos({ note: "x", base: { ...base, backgrounds: "kids-01" } })).toEqual([]);
-    const many = ["hygiene-01", "hygiene-04", "hygiene-05", "hygiene-08", "hygiene-13"].map(backgroundSrc);
+    const many = ["hygiene-01", "hygiene-17", "hygiene-13", "clinic-01", "clinic-13"].map(backgroundSrc);
     expect(keptPhotos({ note: "x", base: { ...base, backgrounds: many } })).toHaveLength(4);
+  });
+
+  it("a changed video drops a photo retired after the audit (KM-85) and keeps the rest", () => {
+    // A video made before the audit, with the office chair and the false interdental brushes.
+    const stored = ["clinic-07", "kids-01", "hygiene-04"].map(backgroundSrc);
+    expect(keptPhotos({ note: "x", base: { ...base, backgrounds: stored } })).toEqual([backgroundSrc("kids-01")]);
+    // Nothing left of what it showed: the topic's starting photos, as for any change without photos.
+    expect(keptPhotos({ note: "x", base: { ...base, backgrounds: ["clinic-07", "implants-03"].map(backgroundSrc) } })).toEqual([]);
   });
 });

@@ -13,6 +13,7 @@ import { recordEvent } from "@/lib/dentvid/events-server";
 import { isInternalUser } from "@/lib/dentvid/internal-traffic";
 import { isDentvideoOnly } from "@/lib/dentvid/membership";
 import { requestCountry } from "@/lib/dentvid/geo-ip";
+import { applyMetaWithdrawal, recordMetaRegistration } from "@/lib/dentvid/meta-server";
 
 // The shared body of POST /api/dentvideo/verify-email (web, cookie session) and
 // POST /api/dentvideo/mobile/v1/verify-email (iPhone app, bearer session): the
@@ -22,12 +23,19 @@ import { requestCountry } from "@/lib/dentvid/geo-ip";
 // mail at their account's address (lib/dentvid/verify-email).
 //   { action: "send", onlyIfNone? }   email a new 6-digit code (60 s apart)
 //   { action: "confirm", code }       check it; on a match the account is verified
+//                                     (and, with Meta consent, CompleteRegistration goes to Meta: meta-server.ts)
 //   { action: "change", email }       correct a mistyped address (unverified accounts only), then send
 // Checkout refuses unverified accounts; the plan step shows the code card.
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("send"), onlyIfNone: z.boolean().optional(), locale: z.string().max(8).optional() }),
-  z.object({ action: z.literal("confirm"), code: z.string().max(40), attribution: z.record(z.string().max(80)).optional() }),
+  z.object({
+    action: z.literal("confirm"),
+    code: z.string().max(40),
+    attribution: z.record(z.string().max(80)).optional(),
+    /** This browser holds a Meta withdrawal not yet applied to the account (lib/dentvid/meta-ads metaWithdrawalPending). */
+    metaWithdrawn: z.boolean().optional(),
+  }),
   z.object({ action: z.literal("change"), email: z.string().trim().toLowerCase().email().max(200), locale: z.string().max(8).optional() }),
 ]);
 
@@ -94,6 +102,7 @@ export async function verifyEmail(user: User | null | undefined, req: Request): 
     if (!(await markEmailVerified(user.id, email, "code"))) return json({ error: v.failed }, 503);
     // Funnel: the address was confirmed (no address, no user id stored).
     void recordEvent("code_verified", { locale, props: body.attribution, geo: requestCountry(req.headers), internal: isInternalUser(user) });
+    await metaAfterVerified(user, body.metaWithdrawn === true);
     return json({ ok: true, verified: true, email });
   }
 
@@ -114,4 +123,21 @@ export async function verifyEmail(user: User | null | undefined, req: Request): 
     }
   }
   return sendAnswer(body.email, await sendVerificationCode({ userId: user.id, email: body.email, language: locale, ignoreCooldown: true }));
+}
+
+/**
+ * The address is proven: Meta's CompleteRegistration (server copy, hashed
+ * email) may go now, if this account's browser accepted the Meta prompt at
+ * sign-up (security round 2026-12-02 M3a). A withdrawal this browser still
+ * holds is applied to the caller's own account first (M3b). Bounded by the
+ * Conversions API timeout; never throws, never changes the answer.
+ */
+async function metaAfterVerified(user: User, withdrawn: boolean): Promise<void> {
+  try {
+    const db = dvAdmin();
+    if (withdrawn) await applyMetaWithdrawal(db, user.id);
+    if (!isInternalUser(user)) await recordMetaRegistration(db, user.id);
+  } catch (e) {
+    console.warn("[dentvideo verify] meta step failed", (e as Error).message);
+  }
 }

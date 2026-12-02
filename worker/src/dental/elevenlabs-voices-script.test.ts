@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { ELEVEN_VOICES } from "./elevenlabs.js";
+import { ELEVEN_VOICES, ELEVEN_VOICES_ES_AMERICAS } from "./elevenlabs.js";
 import { CLIPFORGE_VOICES } from "../steps/tts.js";
 // @ts-expect-error plain .mjs script without types
-import { run, VOICES, voicesToCheck } from "../../scripts/elevenlabs-add-voices.mjs";
+import { run, REGIONAL_VOICES, VOICES, voicesToCheck } from "../../scripts/elevenlabs-add-voices.mjs";
 
 type Row = [string, "female" | "male", string, string];
 const rows = VOICES as Row[];
@@ -12,6 +12,15 @@ describe("scripts/elevenlabs-add-voices.mjs (never run in tests against the netw
     const fromCode = new Set([...Object.values(ELEVEN_VOICES).flatMap((v) => Object.values(v)), ...Object.values(CLIPFORGE_VOICES)]);
     expect(new Set(rows.map((r) => r[2]))).toEqual(fromCode);
     for (const [lang, narrator, id] of rows) expect(ELEVEN_VOICES[lang][narrator]).toBe(id);
+  });
+
+  it("checks the regional voices too (Spanish in the Americas, KM-87), and their env overrides", () => {
+    const regional = REGIONAL_VOICES as Row[];
+    expect(Object.fromEntries(regional.map(([, narrator, id]) => [narrator, id]))).toEqual(ELEVEN_VOICES_ES_AMERICAS);
+    const ids = (voicesToCheck({}) as { id: string }[]).map((v) => v.id);
+    for (const id of Object.values(ELEVEN_VOICES_ES_AMERICAS)) expect(ids).toContain(id);
+    const env = voicesToCheck({ DENTVID_ELEVEN_VOICE_ES_AMERICAS_F: "LatamVoice123456" }) as { id: string; uses: string[] }[];
+    expect(env.find((v) => v.id === "LatamVoice123456")?.uses).toEqual(["es-americas/female (env)"]);
   });
 
   it("adds env overrides and skips malformed ones", () => {

@@ -43,6 +43,7 @@ import { addresseeProblems } from "./addressee.js";
 import { topicDrift } from "./topic-drift.js";
 import { mixedAddress, screenLines, type RubricScene } from "./rubric.js";
 import { firstSentence, spreadQuestionKinds, weekVoiceBrief, type PastTopic, type WeekVoice } from "./memory.js";
+import { spreadServiceFamilies } from "./families.js";
 import { droppedHedges, hedgeRatio, notQuite, offRegister, overHedged, practiceClaims, stackedHedges, wrongLanguage } from "./claims.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
 import { brandsNotOffered, scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
@@ -380,7 +381,7 @@ export function scriptBrief(
     variantRule(profile),
     `Sound: say it the way a dentist would say it across the chair, not a leaflet. Never generic filler ("for more information", "your smile deserves…", "we're here to help", "don't hesitate to") in any language.`,
     `Write every on-screen word in ${profile.language}. Tone: ${profile.tone}. ${addressRule(profile)}`,
-    `Accurate, mainstream dental guidance only, hedged where outcomes vary ("can", "usually") — and the on-screen line keeps the same qualifier as the narration: if the voice says "usually", the card says it too. One qualifier per claim; instructions and plain facts are said plainly, not hedged.`,
+    `Accurate, mainstream dental guidance only, hedged where outcomes vary ("can", "usually") — and the on-screen line keeps the same qualifier as the narration: if the voice says "usually", the card says it too, before the claim ("Often: …"), never tacked on at the end (", often"). One qualifier per claim; instructions and plain facts are said plainly, not hedged. This rule is for you: never write "mainstream guidance" into the script — say the advice itself.`,
     hedgingRule(profile.language),
     practiceFactsRule(profile),
     `Every word on screen is in ${profile.language}: never an English "Not quite." or "Here's why", or any other language's words, on a ${profile.language} card.`,
@@ -1033,13 +1034,16 @@ export async function produceWeek(
   const planned = opts.topics?.length
     ? opts.topics
     : await planWeek(deps.client, profile, { ...opts, count: want + 2 + (opts.requests?.length ?? 0), patientSearches, requests: opts.requests, onRefused: opts.onRefused });
-  // Two videos of one formulaic kind ("how long does it take") do not open the same week (KM-80).
-  const topics = spreadQuestionKinds(await sharpenHooks(deps.client, profile, planned, recentHooks));
+  // The Monday these videos are for, not the day the job runs (the batch runs on Saturday evening).
+  const weekMonday = targetWeek(opts.today, opts.weekOf);
+  // Two videos of one formulaic kind ("how long does it take") do not open the same week (KM-80),
+  // nor two of one treatment, under any service (two root-canal videos, KM-92), nor one of a treatment
+  // this week's videos from an earlier run already cover (a top-up): the spares take their place.
+  const thisWeek = (opts.history ?? []).filter((h) => (h.weekOf ?? "") >= weekMonday);
+  const topics = spreadServiceFamilies(spreadQuestionKinds(await sharpenHooks(deps.client, profile, planned, recentHooks)), thisWeek);
   const out: VideoPackage[] = [];
   const usedFootage = new Set<string>();
   const week: WeekVoice = { openers: [], closings: [] };
-  // The Monday these videos are for, not the day the job runs (the batch runs on Saturday evening).
-  const weekMonday = targetWeek(opts.today, opts.weekOf);
   // Photos: the last two weeks' (when the history carries them) and this
   // week's own go last, so five videos do not open on the same chair.
   const usedBackgrounds = recentBackgrounds(opts.history, weekMonday);
@@ -1048,7 +1052,7 @@ export async function produceWeek(
   const usedClips = recentFootage(opts.history, weekMonday);
   const footage = { seed: footageSeed(profile, opts.clinicId), turn: weekNumber(weekMonday), avoid: usedClips };
   // A top-up's history holds this week's videos already made (jobs.ts): its closings continue after theirs.
-  const madeThisWeek = (opts.history ?? []).filter((h) => (h.weekOf ?? "") >= weekMonday).length;
+  const madeThisWeek = thisWeek.length;
   const seed = `${profile.name}|${weekMonday}`;
   const ready = () => out.filter((p) => p.status === "ready").length;
   // Sequential on purpose: renders are CPU-bound and the agents are cheap.

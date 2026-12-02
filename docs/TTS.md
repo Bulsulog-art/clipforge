@@ -31,7 +31,8 @@ language, used the language default`; the week is never failed for it.
 
 ### Voice samples
 
-16 static files, `web/public/dentvideo/voices/<lang>-<female|male>.mp3`, one
+18 static files, `web/public/dentvideo/voices/<lang>-<female|male>.mp3` (16) and
+`es-americas-<female|male>.mp3` (2, below), one
 neutral brushing sentence per language (`web/src/lib/dentvid/voices.ts
 VOICE_SAMPLE_TEXT`, shown under the cards as the transcript). Made once on
 2026-12-01 with `worker/scripts/dentvid-voice-samples.ts` (owner-approved
@@ -46,6 +47,21 @@ so). **If a voice in `ELEVEN_VOICES` changes, remake its two samples** (delete
 the files, run the script: it makes only missing files) and update
 `voices.ts`; `voices.test.ts` fails while the web list and the worker map
 differ.
+
+**The cards follow the clinic's country for Spanish** (KM-87, 2026-12-02). A Spanish clinic
+in the Americas (`AMERICAS_SPANISH`) hears and may pick only Ninoska and Enrique M. Nieto
+(`es-americas-female.mp3`, `es-americas-male.mp3`); Spain, and every other country, Lydia and
+Emilio. The web mirrors the worker's pair and country list (`VOICE_CATALOG_ES_AMERICAS`,
+`AMERICAS_SPANISH` in `web/src/lib/dentvid/voices.ts`; `voices.test.ts` reads both from the
+worker), and both sides allow a Spanish clinic only the pair its country is offered
+(`allowedVoice(language, id, country)` on the web, `allowedClinicVoice(language, id, country)` in
+the worker). The two samples were made once on 2026-12-02 with
+`worker/scripts/dentvid-voice-samples.ts --only es-americas` (owner-approved: 204 characters of
+TTS, the key read from the worker's Coolify environment into the script's process only), the same
+sentence as the Castilian samples (it has nothing only Spain says, `variantRule`), the production
+model and settings, mastered like the others (-14.6 and -14.5 LUFS integrated, -1.8 / -1.9 dBTP;
+the other 16 measure -14.3 to -15.0). Transcribed back with local faster-whisper (small, no
+cost): both word for word ("¡Hola!" for "Hola."). The accent was not judged by ear.
 
 ## Setting it up (owner)
 
@@ -133,6 +149,29 @@ flow "DentVideo narrator voices" for the owner to listen to.
 | ar | Male | Yousef | `ZCXYdzd5Evtsll2EdoCi` | Modern Standard Arabic, calm and reassuring |
 | pl | Female | Arleta | `F9eb9uZYeJuHuO7Uvs1R` | standard Polish, calm instructor |
 | pl | Male | Ryszard | `4JO8nSrlCNlFYx6PlAhC` | standard Polish, e-learning, measured pace |
+
+**Spanish in the Americas** (`ELEVEN_VOICES_ES_AMERICAS`, KM-87). Lydia and Emilio are Castilian
+(labelled "peninsular", es-ES). The first Practice week (2026-12-02, a US clinic with Spanish as its
+second language) was narrated in Castilian, which a US or Mexican practice's patients hear as imported.
+Every Spanish narration of a clinic in the Americas (`AMERICAS_SPANISH` in `dental/locale.ts`: US, CA,
+MX, Central and South America, the Caribbean) now uses:
+
+| Narrator | Voice | Id | Why |
+|---|---|---|---|
+| Female | Ninoska (Spanish Teacher) | `zl1Ut8dvwcVSuQSB9XkG` | neutral Latin American, middle-aged, educational; warm, clear |
+| Male | Enrique M. Nieto | `gbTn1bmCvNgk0QEAVyfM` | Mexican, middle-aged narrator; credible, unhurried |
+
+Picked like the map above (Voice Library, informative/educational, adult, by a year of use) from 12
+female and 12 male Latin American and Mexican voices; four candidates spoke the same dental line
+("Si sus encías sangran al cepillarse, no deje de cepillarse: avísele a su dentista.", 82 characters
+each) and local Whisper heard all four word for word. **Not yet heard by the owner**: swap without a
+deploy with `DENTVID_ELEVEN_VOICE_ES_AMERICAS_<F|M>` (checked before `DENTVID_ELEVEN_VOICE_ES_<F|M>`).
+Library voices speak through the API without being added (tried 2026-12-02); `elevenlabs-add-voices.mjs`
+lists both, so `--dry-run` shows whether they are in the account. Spain, and every country not listed,
+keeps Lydia and Emilio. A Lydia or Emilio id stored by a clinic in the Americas (the cards played the
+Castilian samples to every Spanish clinic until 2026-12-02) is not offered to it any more: it is
+narrated by the Latin American voice of the same narrator, with the usual "narrator voice not allowed"
+log, and its next save stores the voice the cards now play.
 
 Elise (`EST9Ui6982FZPSi7gCHi`, warm natural US) was heard too and is kept only
 as a commented alternative. Italian and Portuguese are profile languages but

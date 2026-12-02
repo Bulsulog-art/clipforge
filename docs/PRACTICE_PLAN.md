@@ -16,6 +16,14 @@ Source of truth: `worker/src/dentvid/entitlements.ts` (mirrored in `web/src/lib/
 - **Read at run time.** The worker reads `plan_tier` when each week job runs: an upgrade counts from the
   next week job (the "make this week" button tops a Practice week up from 5 to 7), a downgrade or a
   cancellation stops the extras from the next week. Starter clinics are made exactly what they were.
+- **Spanish in the Americas** (KM-87, first Practice week 2026-12-02): a clinic in the US, Canada, Mexico,
+  Central or South America or the Caribbean gets its Spanish narrated by the Latin American voices
+  (`ELEVEN_VOICES_ES_AMERICAS`, docs/TTS.md) and written in Latin American Spanish (`variantRule`, also given to
+  the translator now). Spain keeps Lydia and Emilio. The voice cards in Settings and the sign-up play the
+  Latin American samples to such a clinic and allow only those two voices (docs/TTS.md, "Voice samples").
+- **One treatment per week** (KM-92): two topics about the same treatment (a crown after a root canal and
+  root-canal pain) never make the same week unless the clinic asked for both; spares take over
+  (`dental/families.ts spreadServiceFamilies`, 5- and 7-video weeks).
 - **Second language.** One of the 8 languages with a native ElevenLabs voice pair (en, tr, de, es, fr, ja,
   ar, pl), never the videos' own language. Set in Settings → Second language (Practice only) or on the
   Practice card of the sign-up's plan step (saved right before checkout). `POST /api/dentvideo/second-language`
@@ -33,6 +41,19 @@ Source of truth: `worker/src/dentvid/entitlements.ts` (mirrored in `web/src/lib/
   stored first. A version turned down by review is not stored; a technical failure (Claude, voice, render,
   upload, an insert refused before 0031) costs that version only and removes its files. The owner gets one
   `secondLanguageShort` email per clinic and week listing what was not made.
+- **Owed versions are made on the next run** (security round 2026-12-02). Each week video is stored with
+  `topic.secondLanguage` = the language it is owed a version in, in the same insert as the video. A run that
+  stops after storing the videos and before their versions (worker restart, stalled job, every version failing
+  on a provider outage) used to leave them unmade for good: the next run found the week delivered
+  (`want === 0`) and returned. Now that run makes exactly the owed versions that have no stored version in that
+  language (`owedVersions`, `resumeVersions` in `jobs.ts`): a complete week reads one query and makes nothing,
+  reserves nothing and calls no provider; a version the reviewers turned down is remembered for 14 days
+  (`dv:practice:declined:<clinic>:<week>:<video>`) and never paid for twice; a run that makes the rest of a
+  short week also makes the versions an earlier run left owed. The provider pre-flight and the spend guard
+  (`practice`) apply as for a full run; refused, nothing is made. Starter and weeks stored before this change
+  (no mark) are untouched. Tests: `jobs-practice-resume.test.ts` (mutation-tested).
+  The same run sends the week's "videos ready" email if the stopped run never did (J-08): it is marked owed
+  just before the videos are stored and sent exactly once (`resumeReadyEmail`; `jobs-ready-resume.test.ts`).
 - **In the library** a version is its own item (`kind = 'translation'`, `topic.translationOf`,
   `topic.language`): a "Spanish version" label, its own approval, caption, post kit, subtitles and posted
   tick; the download is named `…-es.mp4`. Every query that counts a week's videos filters
@@ -40,14 +61,17 @@ Source of truth: `worker/src/dentvid/entitlements.ts` (mirrored in `web/src/lib/
   approve-by-email link. The iPhone app decodes the new kind as `unknown` and lists it without the label
   (no app release in this change).
 
-Cost and capacity: docs/CAPACITY.md "the new Practice plan" (per clinic ≈ $10.3–12.7 a month; the
-ElevenLabs Creator plan covers 4 Practice clinics) and docs/TTS.md.
+Cost and capacity: docs/CAPACITY.md "the first Practice week, measured" (2026-12-02: 45.5 minutes,
+2.8 Starter weeks; Claude $1.18 and 5,728 ElevenLabs characters a week, ≈ $10.6 a clinic-month; the
+ElevenLabs Creator plan covers 4–5 Practice clinics) and docs/TTS.md.
 
 ## Before release (owner)
 
 1. Apply `supabase/liman/0031_dentvid_practice_second_language.sql` by hand and run its check queries
    (the app and worker work before it, but versions are not stored until it is applied).
 2. ElevenLabs: move to Pro (or usage-based billing) before the 3rd Practice clinic pays.
+   Listen to the two Latin American Spanish narrators (docs/TTS.md, KM-87) before a clinic in the
+   Americas gets Spanish; swap either with `DENTVID_ELEVEN_VOICE_ES_AMERICAS_<F|M>` without a deploy.
 3. Terms of Service and plan copy changed (Practice contents): no new sub-processor (Anthropic and
    ElevenLabs are already listed), prices unchanged. Decide whether existing Practice clinics get an email
    about the added videos (none is sent by this change).

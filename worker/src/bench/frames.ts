@@ -44,12 +44,12 @@ type Sample = { key: string; lang: string; id: string; brand: string; accent?: s
 
 /** Brand colours chosen to stress the theme: deep teal, pale pink, signal yellow, navy with a gold logo. */
 export const SAMPLES: Sample[] = [
-  { key: "en-brush", lang: "en", id: "cleaning-proper-brushing-technique", brand: "#0E7490", photos: ["cleaning-02", "cleaning-05", "cleaning-06"] },
+  { key: "en-brush", lang: "en", id: "cleaning-proper-brushing-technique", brand: "#0E7490", photos: ["cleaning-05", "cleaning-06", "cleaning-08"] },
   { key: "en-aligners", lang: "en", id: "aligners-are-your-clear-aligners-getting-dirty", brand: "#F5C2D0", photos: ["aligners-02", "aligners-03", "aligners-04"] },
   { key: "de-aligners", lang: "de", id: "aligners-aligner-richtig-pflegen", brand: "#F2B705", photos: [] },
-  { key: "tr-implant", lang: "tr", id: "implant-implant-tedavisi-sonrasi-bakim", brand: "#1E3A8A", accent: "#D4A017", photos: ["clinic-01", "clinic-04"] },
+  { key: "tr-implant", lang: "tr", id: "implant-implant-tedavisi-sonrasi-bakim", brand: "#1E3A8A", accent: "#D4A017", photos: ["clinic-01", "clinic-13"] },
   { key: "ar-aligners", lang: "ar", id: "aligners-tabdil-altaqwim-alshaffaf", brand: "#7C3AED", photos: ["aligners-05", "aligners-08"] },
-  { key: "ja-sensitive", lang: "ja", id: "general-tsumetai-mono-de-shimiru", brand: "#059669", photos: ["calm-01", "calm-03"] },
+  { key: "ja-sensitive", lang: "ja", id: "general-tsumetai-mono-de-shimiru", brand: "#059669", photos: ["calm-01", "calm-05"] },
 ];
 
 function arg(argv: string[], name: string): string | undefined {
@@ -83,7 +83,7 @@ const LOGO_STYLE = { treatment: "light" as const, aspect: 660 / 200 };
 /** A real-looking stand-in for a stock clip: a library photo, slowly pushed in, 1080×1920 H.264. */
 function footageClip(dir: string): string {
   const file = path.join(dir, "standin.mp4");
-  const photo = path.join(ROOT, "web/public/dentvideo/backgrounds/clinic-06.jpg");
+  const photo = path.join(ROOT, "web/public/dentvideo/backgrounds/clinic-01.jpg");
   execFileSync("ffmpeg", [
     "-v", "error", "-y", "-loop", "1", "-i", photo, "-t", "8", "-r", "30",
     "-vf", "scale=1300:-2,crop=1300:2310,zoompan=z='1+0.0006*on':d=240:s=1080x1920:fps=30,format=yuv420p",

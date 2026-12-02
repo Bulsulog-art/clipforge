@@ -120,18 +120,18 @@ describe("capacity: a Practice week weighs more on the render box", () => {
     expect(projectedLate(batch, 12, now)).toHaveLength(15);
   });
 
-  it("the same number of Practice clinics fills the box 2.4 × sooner", () => {
+  it("the same number of Practice clinics fills the box PRACTICE_WEEK_WEIGHT (2.8) × sooner", () => {
     expect(weekWeightFor("practice")).toBe(PRACTICE_WEEK_WEIGHT);
     expect(weekWeightFor("starter")).toBe(1);
     const batch = Array.from({ length: 100 }, (_, i) => entry(`p${i}`, PRACTICE_WEEK_WEIGHT));
-    // 185 Starter-week units / 2.4 = 77 Practice weeks fit; 23 late.
-    expect(projectedLate(batch, 12, now)).toHaveLength(23);
+    // 185 Starter-week units / 2.8 = 66 Practice weeks fit; 34 late.
+    expect(projectedLate(batch, 12, now)).toHaveLength(34);
   });
 
   it("a measured Practice week is recorded in Starter-week minutes", () => {
-    const job = { name: "week", processedOn: 0, finishedOn: 24 * 60_000 };
-    expect(weekDurationSample(job, { ready: 5, flagged: 0 }, 5)).toBe(24);
-    expect(weekDurationSample(job, { ready: 7, flagged: 0, translated: 7 }, 5)).toBe(10);
-    expect(weekDurationSample(job, { ready: 5, flagged: 0, translated: 0 }, 5)).toBe(10);
+    const job = { name: "week", processedOn: 0, finishedOn: 28 * 60_000 };
+    expect(weekDurationSample(job, { ready: 5, flagged: 0 }, 5)).toBe(28);
+    expect(weekDurationSample(job, { ready: 7, flagged: 0, translated: 7 }, 5)).toBeCloseTo(10, 6);
+    expect(weekDurationSample(job, { ready: 5, flagged: 0, translated: 0 }, 5)).toBeCloseTo(10, 6);
   });
 });

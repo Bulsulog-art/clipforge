@@ -47,7 +47,7 @@ async function call(body: unknown) {
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 }
 
-const plan = { title: "t", aspect: "9:16", theme: "midnight", scenes: [], backgrounds: ["/dentvideo/backgrounds/whitening-02.jpg"] };
+const plan = { title: "t", aspect: "9:16", theme: "midnight", scenes: [], backgrounds: ["/dentvideo/backgrounds/whitening-03.jpg"] };
 
 beforeEach(() => {
   session = { user: { id: OWNER }, item: { id: ITEM, kind: "generated", plan, restyle_status: null } };
@@ -60,14 +60,14 @@ beforeEach(() => {
 describe("POST /api/dentvideo/items/[id]/backgrounds", () => {
   it("needs a signed-in owner", async () => {
     session.user = null;
-    expect((await call({ backgrounds: ["implants-03"] })).status).toBe(401);
+    expect((await call({ backgrounds: ["implants-05"] })).status).toBe(401);
   });
 
   it("saves the photos into the plan, marks the card updating and queues a re-render", async () => {
-    const res = await call({ backgrounds: ["implants-03", "implants-06"] });
+    const res = await call({ backgrounds: ["implants-05", "implants-07"] });
     expect(res.status).toBe(200);
     expect(filters).toContainEqual(["owner_id", OWNER]);
-    expect(updates[0].plan).toMatchObject({ backgrounds: ["/dentvideo/backgrounds/implants-03.jpg", "/dentvideo/backgrounds/implants-06.jpg"] });
+    expect(updates[0].plan).toMatchObject({ backgrounds: ["/dentvideo/backgrounds/implants-05.jpg", "/dentvideo/backgrounds/implants-07.jpg"] });
     expect(updates[0].restyle_status).toBe("queued");
     expect(added[0][0]).toBe("restyle");
     expect(added[0][1]).toEqual({ itemId: ITEM });
@@ -76,34 +76,42 @@ describe("POST /api/dentvideo/items/[id]/backgrounds", () => {
   });
 
   it("refuses unknown ids, URLs, none and more than four", async () => {
-    for (const backgrounds of [["nope-01"], ["https://evil.test/x.jpg"], [], ["whitening-01", "whitening-02", "whitening-03", "whitening-04", "whitening-05"]]) {
+    for (const backgrounds of [["nope-01"], ["https://evil.test/x.jpg"], [], ["whitening-01", "whitening-03", "whitening-07", "whitening-08", "whitening-09"]]) {
       expect((await call({ backgrounds })).status).toBe(400);
     }
     expect(updates).toHaveLength(0);
   });
 
+  it("refuses a photo retired after the audit (KM-85): a bad request, nothing saved or queued", async () => {
+    for (const backgrounds of [["clinic-07"], ["clinic-01", "hygiene-04"], ["implants-03"]]) {
+      expect((await call({ backgrounds })).status).toBe(400);
+    }
+    expect(updates).toHaveLength(0);
+    expect(added).toHaveLength(0);
+  });
+
   it("only for the owner's own generated videos", async () => {
     session.item = null;
-    expect((await call({ backgrounds: ["implants-03"] })).status).toBe(404);
+    expect((await call({ backgrounds: ["implants-05"] })).status).toBe(404);
     session.item = { id: ITEM, kind: "recording", plan: null };
-    expect((await call({ backgrounds: ["implants-03"] })).status).toBe(404);
+    expect((await call({ backgrounds: ["implants-05"] })).status).toBe(404);
   });
 
   it("does not queue twice while an update is running", async () => {
     session.item = { ...session.item!, restyle_status: "queued", restyle_requested_at: new Date().toISOString() };
-    expect((await call({ backgrounds: ["implants-03"] })).status).toBe(409);
+    expect((await call({ backgrounds: ["implants-05"] })).status).toBe(409);
     expect(added).toHaveLength(0);
   });
 
   it("a re-render stuck in the queue for over 30 minutes no longer blocks a retry", async () => {
     session.item = { ...session.item!, restyle_status: "queued", restyle_requested_at: new Date(Date.now() - 31 * 60_000).toISOString() };
-    expect((await call({ backgrounds: ["implants-03"] })).status).toBe(200);
+    expect((await call({ backgrounds: ["implants-05"] })).status).toBe(200);
     expect(added).toHaveLength(1);
   });
 
   it("marks the update failed when the queue is down", async () => {
     queueFails = true;
-    expect((await call({ backgrounds: ["implants-03"] })).status).toBe(503);
+    expect((await call({ backgrounds: ["implants-05"] })).status).toBe(503);
     expect(updates.at(-1)).toEqual({ restyle_status: "failed" });
   });
 });
