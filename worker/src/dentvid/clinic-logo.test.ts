@@ -18,8 +18,18 @@ vi.mock("openai", () => ({ default: class {} }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({}) }));
 const warn = vi.fn();
 vi.mock("../logger.js", () => ({ logger: { warn, info: vi.fn(), error: vi.fn() } }));
+const { alerts } = vi.hoisted(() => ({ alerts: [] as { key: string }[] }));
+vi.mock("./ops.js", async (orig) => ({
+  ...(await orig<typeof import("./ops.js")>()),
+  ownerAlert: async (a: { key: string }) => (alerts.push(a), "sent"),
+  clinicRef: async (_db: unknown, id: string) => ({ id, name: "Sample Dental Practice" }),
+}));
+let qualityWrites = 0;
 
 const { loadClinic, isOwnerLogoKey } = await import("./jobs.js");
+const { _assumeLogoCapProven } = await import("../dental/logo.js");
+// The cap self-check is assumed proven here (logo-cap-check.test.ts covers it; logo-crafted.test.ts runs it for real).
+_assumeLogoCapProven();
 
 const CLINIC = "0b8a3c6e-1d2f-4a5b-9c8d-7e6f5a4b3c2d";
 const OWNER = "1c9b4d7f-2e3a-4b6c-8d9e-0f1a2b3c4d5e";
@@ -43,6 +53,10 @@ function fakeDb(logoPath: string | null, bytes: Uint8Array | null) {
       const q: Record<string, unknown> = {};
       q.select = () => q;
       q.eq = () => q;
+      // The logo quality (0032): none stored; the worker's measurement is written.
+      q.maybeSingle = async () => ({ data: { logo_quality: null }, error: null });
+      q.update = () => (qualityWrites++, q);
+      q.or = async () => ({ error: null });
       q.single = async () => ({
         data: { id: CLINIC, owner_id: OWNER, profile: { name: "Sample Dental Practice", country: "GB", language: "en", services: ["implants"] }, logo_path: logoPath },
         error: null,
@@ -103,9 +117,26 @@ describe("loadClinic — the logo", () => {
     execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x14286E:s=300x100", "-frames:v", "1", src]);
     const { db } = fakeDb(`${OWNER}/logo-1731081600000.png`, fs.readFileSync(src));
     const c = await loadClinic(db, CLINIC, work);
-    expect(c.logoPath).toBe(path.join(work, "logo.png"));
+    // The original is written as logo.png; a small logo is drawn from its smooth 2× normalised copy.
+    expect(fs.existsSync(path.join(work, "logo.png"))).toBe(true);
+    expect(["logo.png", "logo-normalised.png"]).toContain(path.basename(c.logoPath!));
     expect(c.logoStyle?.aspect).toBeCloseTo(3, 2);
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("a logo over 40 megapixels: made without it, the owner alerted (logo_too_large), no quality recorded", async () => {
+    // A PNG whose header says 7000 × 7000 at 16 bits: refused from the header, never decoded.
+    const ihdr = Buffer.from([0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0x1b, 0x58, 0, 0, 0x1b, 0x58, 16, 6, 0, 0, 0, 0, 0, 0, 0]);
+    const bytes = new Uint8Array(Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), ihdr, Buffer.alloc(64)]));
+    const { db } = fakeDb(`${OWNER}/logo-1731081600000.png`, bytes);
+    alerts.length = 0;
+    qualityWrites = 0;
+    const c = await loadClinic(db, CLINIC, work, { alertAs: "week" });
+    expect(c.logoPath).toBeUndefined();
+    expect(alerts.map((a) => a.key)).toEqual([`logo_too_large:${CLINIC}`]);
+    expect(qualityWrites).toBe(0);
+    expect(warn).toHaveBeenCalledWith(expect.objectContaining({ reason: "too-large" }), expect.any(String));
+    expect(fs.readdirSync(work)).toEqual([]);
   });
 
   it.skipIf(!hasFfmpeg)("a PNG header on a broken body: no logo, a warning", async () => {

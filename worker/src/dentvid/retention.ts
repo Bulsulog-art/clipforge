@@ -60,6 +60,8 @@ export type RetentionClinic = {
   owner_id: string;
   plan: string;
   logo_path: string | null;
+  /** The original the logo was cleaned from (0032); absent before that migration. */
+  logo_original_path?: string | null;
   plan_ended_at: string | null;
   library_delete_after: string | null;
   library_deleted_at: string | null;
@@ -152,12 +154,16 @@ export type RetentionResult = {
   stopped?: "off" | "migration missing";
 };
 
-/** A file this clinic may lose: inside its own folder, no traversal, not its current logo. */
-export function deletableFile(path: string, c: Pick<RetentionClinic, "owner_id" | "logo_path">): boolean {
+/**
+ * A file this clinic may lose: inside its own folder, no traversal, not its
+ * current logo, nor the original that logo was cleaned from
+ * (logo_original_path, 0032: the clinic can go back to it).
+ */
+export function deletableFile(path: string, c: Pick<RetentionClinic, "owner_id" | "logo_path" | "logo_original_path">): boolean {
   const owner = c.owner_id.toLowerCase();
   if (!path.toLowerCase().startsWith(`${owner}/`)) return false;
   if (path.split("/").some((seg) => seg === "" || seg === "." || seg === "..")) return false;
-  return path !== c.logo_path;
+  return path !== c.logo_path && path !== c.logo_original_path;
 }
 
 export async function runRetention(deps: { db: RetentionDb; notify: NoticeSender; mode?: RetentionMode; now?: Date }): Promise<RetentionResult> {
@@ -255,19 +261,24 @@ async function deleteOne(db: RetentionDb, c: RetentionClinic, now: Date, res: Re
 /* -------------------------------------------------------------- Liman (Supabase) */
 
 const BUCKET = "dentvid";
-const COLS = "id, owner_id, plan, logo_path, plan_ended_at, library_delete_after, library_deleted_at";
+const COLS = "id, owner_id, plan, logo_path, logo_original_path, plan_ended_at, library_delete_after, library_deleted_at";
+/** Before migration 0032 there is no logo_original_path: the same read without it. */
+const COLS_BEFORE_0032 = COLS.replace(" logo_original_path,", "");
+const noOriginalColumn = (e: { message?: string } | null) => !!e && /logo_original_path/.test(e.message ?? "");
 const missing = (e: { code?: string; message?: string } | null) =>
   !!e && (e.code === "42703" || e.code === "42P01" || e.code === "PGRST204" || /column .* does not exist|Could not find the .* column/i.test(e.message ?? ""));
 
 export function supabaseRetentionDb(db: SupabaseClient): RetentionDb {
   return {
     async clinics() {
-      const { data, error } = await db.from("dentvid_clinics").select(COLS).or("plan.eq.cancelled,plan_ended_at.not.is.null,library_delete_after.not.is.null").limit(5000);
+      const list = (cols: string) => db.from("dentvid_clinics").select(cols).or("plan.eq.cancelled,plan_ended_at.not.is.null,library_delete_after.not.is.null").limit(5000);
+      let { data, error } = await list(COLS);
+      if (noOriginalColumn(error)) ({ data, error } = await list(COLS_BEFORE_0032));
       if (error) {
         if (missing(error)) return null;
         throw new Error(`retention: clinics: ${error.message}`);
       }
-      return (data ?? []) as RetentionClinic[];
+      return (data ?? []) as unknown as RetentionClinic[];
     },
     async sentNotices(ids) {
       const out = new Map<string, Set<string>>();
@@ -279,9 +290,11 @@ export function supabaseRetentionDb(db: SupabaseClient): RetentionDb {
       return out;
     },
     async clinic(id) {
-      const { data, error } = await db.from("dentvid_clinics").select(COLS).eq("id", id).maybeSingle();
+      const one = (cols: string) => db.from("dentvid_clinics").select(cols).eq("id", id).maybeSingle();
+      let { data, error } = await one(COLS);
+      if (noOriginalColumn(error)) ({ data, error } = await one(COLS_BEFORE_0032));
       if (error) throw new Error(`retention: clinic: ${error.message}`);
-      return (data as RetentionClinic | null) ?? null;
+      return (data as unknown as RetentionClinic | null) ?? null;
     },
     async stamp(id, at) {
       const { data, error } = await db.from("dentvid_clinics").update({ plan_ended_at: at.toISOString() }).eq("id", id).eq("plan", "cancelled").is("plan_ended_at", null).select("id");

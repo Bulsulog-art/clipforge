@@ -1,5 +1,7 @@
 "use client";
 
+import type { LogoQuality } from "@/remotion/logo-normalise";
+import { logoChipBackground } from "@/lib/dentvid/logo-chip";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowLeft, ArrowRight, Pencil } from "lucide-react";
@@ -53,6 +55,10 @@ type Props = {
   initial?: Partial<ClinicProfile>;
   /** Signed URL of the saved logo. */
   logoUrl?: string | null;
+  /** Migration 0032 is live: the clinic can keep its original logo file. */
+  canKeepOriginal?: boolean;
+  /** The saved logo's quality and plate decision (0032): its chip in the summary, its score. */
+  logoQuality?: LogoQuality | null;
   plans: PlanOption[];
   /** Back from Dodo without paying. */
   checkoutCancelled?: boolean;
@@ -77,7 +83,7 @@ type Props = {
  * is kept in the URL (?step=) and the furthest one in a cookie, so a
  * returning visitor lands where they left off (lib/dentvid/onboarding.ts).
  */
-export function Onboarding({ locale, step: initialStep, initial, logoUrl, plans, checkoutCancelled, paymentFailed, account, autoSendCode = true, demo }: Props) {
+export function Onboarding({ locale, step: initialStep, initial, logoUrl, canKeepOriginal, logoQuality, plans, checkoutCancelled, paymentFailed, account, autoSendCode = true, demo }: Props) {
   const t = appText(locale).onboarding;
   // A demo fills only a clinic that has no name yet; what the clinic saved always wins.
   const fromDemo = demo && !initial?.name ? demo : undefined;
@@ -85,6 +91,8 @@ export function Onboarding({ locale, step: initialStep, initial, logoUrl, plans,
     locale,
     initial: fromDemo ? { ...fromDemo.profile, ...initial } : initial,
     logoUrl: logoUrl ?? fromDemo?.logoUrl ?? null,
+    canKeepOriginal,
+    logoQuality,
     demoToken: demo?.token,
   });
   const [step, setStep] = useState(initialStep);
@@ -371,7 +379,7 @@ function PlanStep({
         <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl" style={{ background: preview.brandColor }}>
           {preview.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- object URL or signed URL
-            <img src={preview.logoUrl} alt="" className="max-h-9 max-w-9 rounded bg-white/90 object-contain p-0.5" />
+            <img src={preview.logoUrl} alt="" className="max-h-9 max-w-9 rounded object-contain p-0.5" style={{ background: logoChipBackground(preview.logoFixed) }} />
           ) : null}
         </span>
         <span className="min-w-0 flex-1">

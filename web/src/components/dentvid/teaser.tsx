@@ -132,7 +132,7 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
   }, [logoUrl]);
 
   /** Shows a version of the logo; reads its colours. */
-  async function showLogo(file: File) {
+  async function showLogo(file: File, fallbackBrand?: string) {
     latest.current = file;
     setLogo(file);
     setSwatches([]);
@@ -150,7 +150,9 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
     const found = await analyseLogoFile(file);
     if (!found || latest.current !== file) return;
     setSwatches(found.swatches.slice(0, 4));
-    if (found.suggested) setColor(found.suggested);
+    // A removed box colour: the pipeline's suggestion.
+    const suggested = found.suggested ?? fallbackBrand?.toLowerCase();
+    if (suggested) setColor(suggested);
   }
 
   async function chooseLogo(file: File | null) {
@@ -158,11 +160,11 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
     if (!file) return;
     latest.current = file;
     setSt({ reading: true });
-    const r = await (await import("./logo-status")).readLogo(file, locale);
+    const r = await (await import("./logo-status")).readLogo(file, locale, color);
     if (latest.current !== file) return;
     if (r.error) latest.current = logo;
     setSt(r);
-    if (r.prepared) showLogo(r.prepared.file);
+    if (r.prepared) showLogo(r.prepared.file, r.prepared.quality.brand);
   }
 
   /** Hand the choices to the wizard. Best effort: without storage the wizard simply starts empty. */
@@ -311,6 +313,8 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
                   services: exampleServices(locale),
                   brandColor: color,
                   logoUrl: logoUrl ?? undefined,
+                  // The logo's own box colour, removed when it was cleaned up, is its plate in the videos.
+                  ...(st.prepared ? { logoFixed: st.keep ? st.prepared.measureOriginal().style : st.prepared.style, logoOriginal: !!st.keep } : {}),
                 }}
                 track="landing"
               />

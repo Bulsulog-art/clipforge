@@ -34,10 +34,13 @@ export function LogoPreview({
   label,
   name,
   handle,
+  decision,
 }: {
   src: string;
   brandColor: string;
   colors: Pick<LogoColors, "treatment" | "aspect" | "crop">;
+  /** The logo's stored plate decision (a cleaned logo's box colour, its chip): wins over the colours read from the file. */
+  decision?: { treatment?: "light" | "dark" | "none"; plate?: string } | null;
   /** A logo colour to use for emphasis (see accentFor); otherwise a lift of the brand colour. */
   accent?: string;
   label: string;
@@ -48,13 +51,14 @@ export function LogoPreview({
   const deep = mix(brand, "#05080a", 0.78);
   const lighter = mix(brand, "#05080a", 0.6);
   const emphasis = accent ?? mix(brand, "#ffffff", 0.45);
-  const { treatment, crop } = colors;
+  const treatment = decision?.treatment ?? colors.treatment;
+  const { crop } = colors;
   const size = box(colors.aspect);
   const chip =
     treatment === "light"
-      ? { background: "#ffffff", padding: "6px 9px", border: "1px solid rgba(255,255,255,0.6)" }
+      ? { background: decision?.plate ?? "#ffffff", padding: "6px 9px", border: "1px solid rgba(255,255,255,0.6)" }
       : treatment === "dark"
-        ? { background: deep, padding: "6px 9px", border: "1px solid rgba(255,255,255,0.22)" }
+        ? { background: decision?.plate ?? deep, padding: "6px 9px", border: "1px solid rgba(255,255,255,0.22)" }
         : { background: "transparent", padding: "0", border: "none" };
   return (
     <figure className="sm:col-span-2">

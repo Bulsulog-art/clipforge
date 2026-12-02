@@ -6,12 +6,16 @@
  * box around the mark, an SVG from their designer, an iPhone HEIC, an
  * animated GIF, a CMYK print file, a 64 px favicon. The videos only ever
  * need a clean, reasonably sized PNG. So every logo is decoded once,
- * scaled to at most {@link MAX_SIDE} px, a plain white background is
- * knocked out (only the white connected to the border: the white inside an
- * emblem stays), transparent margins are trimmed, and the result is saved as
- * PNG. That file is what the preview shows AND what is uploaded, so the
- * worker renders exactly what the clinic saw (worker/src/dental/logo.ts reads
- * the same file).
+ * scaled to at most {@link MAX_SIDE} px and run through the logo pipeline
+ * shared with the worker (remotion/logo-normalise.ts, mirrored from
+ * worker/src/remotion): a solid or near-solid background of any colour is
+ * removed (only what is connected to the border: the white inside an emblem
+ * stays), a photo of a sign is cropped to the sign or made a badge, margins
+ * are trimmed, the plate is chosen for contrast, and the logo is scored
+ * 0–100 with its reasons. The clinic sees the before and after and can keep
+ * its original instead. The chosen file is what the preview shows AND what
+ * is uploaded (with the original kept beside it), so the worker renders
+ * exactly what the clinic saw (worker/src/dental/logo.ts reads the same file).
  *
  * SVG is never stored or put in a video: it is rasterised here, through an
  * <img> (where browsers run no script and fetch nothing), after a
@@ -21,7 +25,8 @@
  * logo-prepare.test.ts; only {@link prepareLogo} needs a browser.
  */
 
-import { logoColors } from "./logo-colors";
+import type { LogoQuality } from "@/remotion/logo-normalise";
+import type { LogoStyle } from "@/remotion/logo-style";
 
 /** Longest side of the prepared logo. The sign-off draws it at most 600 px wide at 1080, so 1024 stays sharp on retina. */
 export const MAX_SIDE = 1024;
@@ -31,6 +36,8 @@ export const MAX_INPUT_BYTES = 25 * 1024 * 1024;
 export const SMALL_SIDE = 200;
 /** What the server accepts (storage-quota LOGO_MAX_BYTES). */
 const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
+/** Room left under the limit for the decision written into the PNG (logo-marker.ts adds about 90 bytes). */
+const MARKER_ROOM = 256;
 
 export type SniffedType = "png" | "jpeg" | "webp" | "gif" | "svg" | "heic" | "avif" | "bmp" | "pdf" | "unknown";
 
@@ -220,161 +227,6 @@ export function sizeSvg(svg: string, side = MAX_SIDE): { svg: string; width: num
 
 // MARK: - Pixels
 
-type Rgba = Uint8ClampedArray | Uint8Array;
-
-/** Near-white: every channel at least this, which also catches off-white paper and light JPEG noise. */
-const PAPER = 228;
-
-/**
- * Removes a plain white (or off-white) background: the pixels of paper
- * colour connected to the image's border, plus the soft edge around the
- * mark (so its anti-aliasing is kept, unblended from white). White inside
- * the mark — the tooth in a blue circle — is not connected to the border and
- * stays. Only for opaque images whose border is almost all paper; a logo on
- * a coloured block keeps its block (it is part of the brand).
- *
- * Changes `data` in place. Returns whether it did anything; it refuses (and
- * changes nothing) when the result would leave almost nothing visible.
- */
-export function knockOutWhite(data: Rgba, width: number, height: number): boolean {
-  const n = width * height;
-  if (n < 4) return false;
-  for (let i = 3; i < data.length; i += 4) if (data[i] < 250) return false; // has its own transparency
-  const isPaper = (p: number) => data[p * 4] >= PAPER && data[p * 4 + 1] >= PAPER && data[p * 4 + 2] >= PAPER;
-  // The border must be paper almost all the way round.
-  let border = 0;
-  let paper = 0;
-  const visit = (x: number, y: number) => {
-    border++;
-    if (isPaper(y * width + x)) paper++;
-  };
-  for (let x = 0; x < width; x++) {
-    visit(x, 0);
-    if (height > 1) visit(x, height - 1);
-  }
-  for (let y = 1; y < height - 1; y++) {
-    visit(0, y);
-    if (width > 1) visit(width - 1, y);
-  }
-  if (paper < border * 0.9) return false;
-
-  // Flood the paper from the border (4-connected, iterative).
-  const bg = new Uint8Array(n);
-  const stack: number[] = [];
-  const seed = (p: number) => {
-    if (!bg[p] && isPaper(p)) {
-      bg[p] = 1;
-      stack.push(p);
-    }
-  };
-  for (let x = 0; x < width; x++) {
-    seed(x);
-    seed((height - 1) * width + x);
-  }
-  for (let y = 0; y < height; y++) {
-    seed(y * width);
-    seed(y * width + width - 1);
-  }
-  let filled = 0;
-  while (stack.length) {
-    const p = stack.pop()!;
-    filled++;
-    const x = p % width;
-    if (x > 0) seed(p - 1);
-    if (x < width - 1) seed(p + 1);
-    if (p >= width) seed(p - width);
-    if (p < n - width) seed(p + width);
-  }
-  // Nearly everything is paper: a white logo on white, or a blank image. Leave it alone.
-  if (filled > n * 0.985) return false;
-
-  // The soft edge: up to 2 px into the mark from the background.
-  const edge = new Uint8Array(n);
-  let ring = bg.slice();
-  for (let step = 0; step < 2; step++) {
-    const next = ring.slice();
-    for (let p = 0; p < n; p++) {
-      if (!ring[p]) continue;
-      const x = p % width;
-      const around = [x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1, p - width, p + width];
-      for (const q of around) if (q >= 0 && q < n && !ring[q]) {
-        next[q] = 1;
-        edge[q] = 1;
-      }
-    }
-    ring = next;
-  }
-
-  // The paper goes. The soft edge is un-blended from white, relative to the
-  // mark it borders: a half-grey pixel next to black is half-transparent
-  // black, but a solid blue pixel next to blue stays solid blue.
-  const dark = (p: number) => Math.max(255 - data[p * 4], 255 - data[p * 4 + 1], 255 - data[p * 4 + 2]) / 255;
-  for (let p = 0; p < n; p++) {
-    const i = p * 4;
-    if (bg[p]) {
-      data[i + 3] = 0;
-      continue;
-    }
-    if (!edge[p]) continue;
-    const x = p % width;
-    const y = (p - x) / width;
-    // Thin strokes have no interior within reach: then the darkest of the edge itself.
-    let ref = 0;
-    let near = 0;
-    for (let dy = -2; dy <= 2; dy++)
-      for (let dx = -2; dx <= 2; dx++) {
-        const xx = x + dx;
-        const yy = y + dy;
-        if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
-        const q = yy * width + xx;
-        if (bg[q]) continue;
-        if (!edge[q]) ref = Math.max(ref, dark(q));
-        else near = Math.max(near, dark(q));
-      }
-    const a = Math.min(1, dark(p) / (ref || near || 1));
-    if (a >= 0.999) continue;
-    if (a < 0.06) {
-      data[i + 3] = 0;
-      continue;
-    }
-    const un = (c: number) => Math.round(Math.max(0, Math.min(255, (c - 255 * (1 - a)) / a)));
-    data[i] = un(data[i]);
-    data[i + 1] = un(data[i + 1]);
-    data[i + 2] = un(data[i + 2]);
-    data[i + 3] = Math.round(a * 255);
-  }
-  return true;
-}
-
-/**
- * The visible part of an image with transparency, plus a little breathing
- * room, in pixels. Null when nothing is visible; the whole image when there
- * is nothing worth trimming.
- */
-export function visibleBounds(data: Rgba, width: number, height: number, alphaMin = 16): { x: number; y: number; w: number; h: number } | null {
-  let [x0, y0, x1, y1] = [width, height, -1, -1];
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++)
-      if (data[(y * width + x) * 4 + 3] >= alphaMin) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
-      }
-  if (x1 < 0) return null;
-  const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.03);
-  const x = Math.max(0, x0 - pad);
-  const y = Math.max(0, y0 - pad);
-  return { x, y, w: Math.min(width, x1 + 1 + pad) - x, h: Math.min(height, y1 + 1 + pad) - y };
-}
-
-/** Fraction of pixels that are visible (alpha at least `alphaMin`). */
-export function visibleShare(data: Rgba, alphaMin = 16): number {
-  let v = 0;
-  for (let i = 3; i < data.length; i += 4) if (data[i] >= alphaMin) v++;
-  return v / Math.max(1, data.length / 4);
-}
-
 /** The size a source is drawn at: longest side at most `side`, never enlarged. */
 export function fitSize(width: number, height: number, side = MAX_SIDE): { width: number; height: number } {
   const k = Math.min(1, side / Math.max(width, height));
@@ -387,22 +239,31 @@ export type LogoProblem = "too-big" | "heic" | "not-an-image" | "unreadable" | "
 
 export type PreparedLogo = {
   ok: true;
-  /** The PNG to preview and upload. */
+  /** The PNG to preview and upload: the cleaned logo (or the file as it was, when nothing needed doing). */
   file: File;
-  /** The same logo with its original background kept, when the background was removed (the clinic can choose it). Encoded on request. */
+  /** The clinic's own file as decoded, when the cleaned one differs (it can choose it). Encoded on request. */
   original?: () => Promise<File | null>;
   width: number;
   height: number;
   /** The source's own size, before scaling. */
   sourceWidth: number;
   sourceHeight: number;
-  /** A white background was removed. */
+  /** The pipeline changed what is drawn (background removed, cropped, trimmed). */
   cleaned: boolean;
   /** Small source: it will look soft. */
   small: boolean;
   /** An animation: its first frame is used. */
   animated: boolean;
   type: SniffedType;
+  /** Score, reasons, fixes and the plate decision of the cleaned logo (mode "cleaned"): stored with it, final. */
+  quality: LogoQuality;
+  /** How the videos draw the cleaned logo. */
+  style: LogoStyle;
+  /**
+   * The same measured on the original as it is (mode "original"), stored if the clinic keeps it.
+   * Measured on request (the clinic chose "Use my original file"): one pipeline pass at choice time.
+   */
+  measureOriginal: () => { quality: LogoQuality; style: LogoStyle };
 };
 
 export type LogoRefusal = { ok: false; problem: LogoProblem; type?: SniffedType };
@@ -478,39 +339,18 @@ async function encode(data: ImageData, name: string): Promise<{ file: File; widt
     }
     const blob = await toPng(out);
     if (!blob) return null;
-    if (blob.size <= UPLOAD_MAX_BYTES) return { file: new File([blob], name, { type: "image/png" }), width: box.width, height: box.height };
+    if (blob.size <= UPLOAD_MAX_BYTES - MARKER_ROOM) return { file: new File([blob], name, { type: "image/png" }), width: box.width, height: box.height };
   }
   return null;
 }
 
-/** The chip the videos would draw this logo on: the same reading the preview and the worker do, at 160 px. */
-function chipFor(img: ImageData): string {
-  const box = fitSize(img.width, img.height, 160);
-  const full = canvas(img.width, img.height);
-  const small = canvas(box.width, box.height);
-  if (!full || !small) return "light";
-  full.ctx.putImageData(img, 0, 0);
-  small.ctx.drawImage(full.c, 0, 0, box.width, box.height);
-  return logoColors(small.ctx.getImageData(0, 0, box.width, box.height).data, box.width, box.height).treatment;
-}
-
 const FILE_TYPES: Partial<Record<SniffedType, [string, string]>> = { png: ["image/png", "png"], jpeg: ["image/jpeg", "jpg"], webp: ["image/webp", "webp"] };
-
-/** Crops ImageData to its visible part (when it has transparency worth trimming). */
-function trim(img: ImageData): ImageData {
-  const b = visibleBounds(img.data, img.width, img.height);
-  if (!b || (b.w === img.width && b.h === img.height)) return img;
-  const c = canvas(b.w, b.h);
-  if (!c) return img;
-  c.ctx.putImageData(img, -b.x, -b.y);
-  return c.ctx.getImageData(0, 0, b.w, b.h);
-}
 
 /**
  * Decodes, scales, cleans and re-encodes a chosen logo (see the module
  * comment). Resolves a refusal with the reason, never throws.
  */
-export async function prepareLogo(file: Blob & { name?: string }): Promise<PreparedLogo | LogoRefusal> {
+export async function prepareLogo(file: Blob & { name?: string }, opts: { brandColor?: string } = {}): Promise<PreparedLogo | LogoRefusal> {
   if (file.size > MAX_INPUT_BYTES) return { ok: false, problem: "too-big" };
   if (file.size === 0) return { ok: false, problem: "empty" };
   let type: SniffedType = "unknown";
@@ -539,30 +379,57 @@ export async function prepareLogo(file: Blob & { name?: string }): Promise<Prepa
       return { ok: false, problem: "unreadable", type }; // a tainted canvas
     }
     const base = (file.name ?? "logo").replace(/\.[^.]+$/, "").slice(0, 60) || "logo";
-    const originalPixels = new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
-    let cleaned = knockOutWhite(img.data, img.width, img.height);
-    // A mark drawn for white paper must still sit on the videos' light chip once its paper is
-    // gone. If the videos would read it as a pale mark (a large white area inside the emblem),
-    // they would put it on a dark chip and the coloured lettering would sink: keep the white box.
-    if (cleaned && chipFor(trim(img)) !== "light") {
-      img = new ImageData(new Uint8ClampedArray(originalPixels.data), img.width, img.height);
-      cleaned = false;
-    }
-    if (visibleShare(img.data) < 0.002) return { ok: false, problem: "empty", type };
     const [srcW, srcH] = known ? [known.width, known.height] : [source.width, source.height];
     const animated = isAnimated(head, type);
-    // Already right (a PNG, JPEG or WebP of a sensible size, nothing removed): kept byte for byte.
-    // The videos crop transparent margins themselves (logo-style crop), so there is nothing to gain
-    // from re-encoding, and the preview appears sooner.
-    const asIs = !cleaned && !animated && FILE_TYPES[type] && Math.max(srcW, srcH) <= MAX_SIDE && file.size <= UPLOAD_MAX_BYTES;
+    // The pipeline (its own chunk, fetched on the first logo) takes a few hundred ms on a phone:
+    // let the spinner paint first.
+    const [{ normaliseLogo }, { withLogoDecision }] = await Promise.all([import("@/remotion/logo-normalise"), import("@/remotion/logo-marker")]);
+    await new Promise((r) => setTimeout(r, 0));
+    const rgba = { width: img.width, height: img.height, data: img.data };
+    /**
+     * The decision written into the PNG (remotion/logo-marker.ts): the file is self-describing, so the
+     * worker draws it exactly so even when the database's copy of the decision is missing.
+     */
+    const mark = async (f: File, mode: "cleaned" | "original", st: LogoStyle): Promise<File> => {
+      if (f.type !== "image/png") return f;
+      const bytes = withLogoDecision(new Uint8Array(await f.arrayBuffer()), { v: 1, mode, treatment: st.treatment, ...(st.plate ? { plate: st.plate } : {}) });
+      return new File([new Uint8Array(bytes)], f.name, { type: "image/png" });
+    };
+    // The brand colour decides which dark chip the videos draw, so the contrast is measured against it (as the worker does).
+    const base0 = { sourceWidth: srcW, sourceHeight: srcH, by: "web" as const, brandColor: opts.brandColor };
+    const n = normaliseLogo(rgba, base0);
+    if (n.report.coverage < 0.002) return { ok: false, problem: "empty", type };
+    let measured: { quality: LogoQuality; style: LogoStyle } | undefined;
+    const measureOriginal = () => {
+      if (!measured) {
+        const m = normaliseLogo(rgba, { ...base0, keepOriginal: true });
+        measured = { quality: m.quality, style: m.style };
+      }
+      return measured;
+    };
+    // What the clinic would notice: the background, the crop, the margins (scaling alone is not "cleaning").
+    const cleaned = n.quality.fixes.some((f) => f === "background-removed" || f === "cropped-to-sign" || f === "badge" || f === "trimmed");
+    // Already right (a PNG, JPEG or WebP of a sensible size, nothing changed): kept byte for byte.
+    const asIs = !cleaned && !animated && FILE_TYPES[type] && Math.max(srcW, srcH) <= MAX_SIDE && file.size <= UPLOAD_MAX_BYTES - MARKER_ROOM;
     const main = asIs
       ? { file: new File([file], `${base}.${FILE_TYPES[type]![1]}`, { type: FILE_TYPES[type]![0] }), width: srcW, height: srcH }
-      : await encode(trim(img), `${base}.png`);
+      : await encode(cleaned ? new ImageData(new Uint8ClampedArray(n.image.data), n.image.width, n.image.height) : img, `${base}.png`);
     if (!main) return { ok: false, problem: "unreadable", type };
+    const mainFile = await mark(main.file, "cleaned", n.style);
+    const originalPixels = new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
     return {
       ok: true,
-      file: main.file,
-      ...(cleaned ? { original: async () => (await encode(originalPixels, `${base}.png`))?.file ?? null } : {}),
+      file: mainFile,
+      ...(cleaned
+        ? {
+            // The clinic's file as decoded here (turned, flattened, at most 1024 px), as a PNG that says
+            // it is the original and how it is drawn: kept beside the logo, or drawn if the clinic chooses it.
+            original: async () => {
+              const enc = (await encode(originalPixels, `${base}-original.png`))?.file;
+              return enc ? mark(enc, "original", measureOriginal().style) : null;
+            },
+          }
+        : {}),
       width: main.width,
       height: main.height,
       sourceWidth: srcW,
@@ -571,8 +438,54 @@ export async function prepareLogo(file: Blob & { name?: string }): Promise<Prepa
       small: Math.max(srcW, srcH) < SMALL_SIDE,
       animated,
       type,
+      quality: n.quality,
+      style: n.style,
+      measureOriginal,
     };
   } finally {
     source.close();
+  }
+}
+
+/**
+ * The logo the videos will draw, for the live preview: a saved or chosen logo
+ * read by URL (an object URL, or an https one served with CORS) and run
+ * through the same pipeline as the worker, so a logo stored before it existed
+ * (or sent by the iPhone app) is previewed cleaned up, exactly as the next
+ * render will draw it. A logo already cleaned (`fixed`: its stored plate
+ * decision) or kept as the clinic chose it (`keepOriginal`) is only measured,
+ * as the worker does (dental/logo.ts readyLogo). `url` is a new object URL only when a pixel changed
+ * (call `revoke` when done); undefined when the pixels cannot be read.
+ */
+export async function normaliseLogoUrl(
+  url: string,
+  opts: { fixed?: { treatment: LogoStyle["treatment"]; plate?: string }; keepOriginal?: boolean; brandColor?: string } = {},
+): Promise<{ url: string; style: LogoStyle; quality: LogoQuality; revoke?: () => void } | undefined> {
+  try {
+    const img = new Image();
+    if (/^https?:/.test(url)) img.crossOrigin = "anonymous";
+    img.src = url;
+    await img.decode();
+    const [iw, ih] = [img.naturalWidth || 300, img.naturalHeight || 150];
+    const size = fitSize(iw, ih);
+    const c = canvas(size.width, size.height);
+    if (!c) return undefined;
+    c.ctx.imageSmoothingQuality = "high";
+    c.ctx.drawImage(img, 0, 0, size.width, size.height);
+    const data = c.ctx.getImageData(0, 0, size.width, size.height);
+    const { normaliseLogo } = await import("@/remotion/logo-normalise");
+    await new Promise((r) => setTimeout(r, 0));
+    const n = normaliseLogo({ width: data.width, height: data.height, data: data.data }, { sourceWidth: iw, sourceHeight: ih, fixed: opts.fixed, keepOriginal: opts.keepOriginal || !!opts.fixed, brandColor: opts.brandColor, by: "web" });
+    const changed = n.quality.fixes.some((f) => f === "background-removed" || f === "cropped-to-sign" || f === "badge" || f === "trimmed");
+    if (!changed) return { url, style: n.style, quality: n.quality };
+    const out = canvas(n.image.width, n.image.height);
+    if (!out) return undefined;
+    out.ctx.putImageData(new ImageData(new Uint8ClampedArray(n.image.data), n.image.width, n.image.height), 0, 0);
+    const blob = await toPng(out.c);
+    if (!blob) return undefined;
+    const u = URL.createObjectURL(blob);
+    return { url: u, style: n.style, quality: n.quality, revoke: () => URL.revokeObjectURL(u) };
+  } catch {
+    return undefined;
   }
 }

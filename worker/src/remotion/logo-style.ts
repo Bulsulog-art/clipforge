@@ -18,6 +18,13 @@ export type LogoTreatment = z.infer<typeof logoTreatmentSchema>;
 
 const fraction = z.number().min(0).max(1);
 
+/** The logo's shape (logo-normalise.ts layoutOf): a wordmark, a landscape lockup, an icon, a stacked lockup. */
+export const logoLayoutSchema = z.enum(["wide", "landscape", "square", "tall"]);
+export type LogoLayout = z.infer<typeof logoLayoutSchema>;
+
+/** A logo is never drawn larger than this many times its own pixels (logo-normalise.ts MAX_UPSCALE). */
+export const LOGO_MAX_UPSCALE = 2;
+
 export const logoStyleSchema = z.object({
   treatment: logoTreatmentSchema,
   /** width / height of what is drawn: the visible logo, after `crop`. */
@@ -28,6 +35,19 @@ export const logoStyleSchema = z.object({
    * they sit off-centre on their chip and come out smaller than they should.
    */
   crop: z.object({ x: fraction, y: fraction, w: fraction.positive(), h: fraction.positive() }).optional(),
+  /**
+   * The chip's colour, when the logo came on a background of its own colour
+   * (a white wordmark in a red box): the box is removed and redrawn as a clean
+   * rounded plate in the same colour, so the brand looks as designed.
+   */
+  plate: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  layout: logoLayoutSchema.optional(),
+  /**
+   * The visible logo's own pixels. It is drawn at most LOGO_MAX_UPSCALE times
+   * that size, so a 64 px favicon stays small and crisp instead of blown up
+   * and soft.
+   */
+  pixels: z.object({ width: z.number().int().positive().max(20_000), height: z.number().int().positive().max(20_000) }).optional(),
 });
 export type LogoStyle = z.infer<typeof logoStyleSchema>;
 
@@ -42,6 +62,7 @@ export type LogoStyle = z.infer<typeof logoStyleSchema>;
 export function logoBox(
   aspect: number,
   opts: { area: number; maxWidth: number; maxHeight: number },
+  pixels?: { width: number; height: number },
 ): { width: number; height: number } {
   const a = Math.min(40, Math.max(0.05, aspect || 1));
   let width = Math.sqrt(opts.area * a);
@@ -54,7 +75,12 @@ export function logoBox(
     height = opts.maxHeight;
     width = height * a;
   }
-  return { width: Math.round(width), height: Math.round(height) };
+  // No larger than its own pixels allow (a favicon is drawn small and sharp, on its plate).
+  if (pixels && width > pixels.width * LOGO_MAX_UPSCALE) {
+    width = pixels.width * LOGO_MAX_UPSCALE;
+    height = width / a;
+  }
+  return { width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)) };
 }
 
 /** The corner mark: about the weight of a 110px square. */
@@ -84,16 +110,22 @@ export type ChipLook = {
  * The chip a logo sits on. Padding follows the logo's own height so a slim
  * wordmark is not swimming in white and a tall emblem is not cramped.
  */
-export function chipLook(treatment: LogoTreatment | "bare", theme: Theme, logoHeight: number): ChipLook {
+export function chipLook(
+  treatment: LogoTreatment | "bare",
+  theme: Theme,
+  logoHeight: number,
+  opts: { plate?: string; layout?: LogoLayout } = {},
+): ChipLook {
   const padY = Math.round(Math.min(30, Math.max(12, logoHeight * 0.24)));
-  const padX = Math.round(padY * 1.4);
+  // Lockup rules: a wordmark gets more air at its ends; an icon or a stacked lockup sits in an even frame.
+  const padX = Math.round(padY * (opts.layout === "square" || opts.layout === "tall" ? 1.1 : 1.4));
   const radius = Math.round(Math.min(32, (logoHeight + padY * 2) * 0.28));
   switch (treatment) {
     case "bare":
       return { background: "transparent", border: "none", shadow: "none", padY: 0, padX: 0, radius: 0 };
     case "light":
       return {
-        background: "#FFFFFF",
+        background: opts.plate ?? "#FFFFFF",
         border: "1px solid rgba(255,255,255,0.6)",
         shadow: "0 10px 30px rgba(0,0,0,0.22), 0 2px 6px rgba(0,0,0,0.12)",
         padY,
@@ -105,7 +137,7 @@ export function chipLook(treatment: LogoTreatment | "bare", theme: Theme, logoHe
         // The deepest brand stop, so a white mark reads at full strength and
         // the chip still belongs to the frame; the hairline separates it from
         // a background of the same hue.
-        background: theme.background[0],
+        background: opts.plate ?? theme.background[0],
         border: "1.5px solid rgba(255,255,255,0.22)",
         shadow: "0 10px 30px rgba(0,0,0,0.32)",
         padY,
@@ -132,4 +164,15 @@ export function chipLook(treatment: LogoTreatment | "bare", theme: Theme, logoHe
  */
 export function signOffTreatment(treatment: LogoTreatment, theme: Theme): LogoTreatment | "bare" {
   return treatment === "dark" && contrastRatio("#FFFFFF", worstBackground(theme)) >= 4.5 ? "bare" : treatment;
+}
+
+/**
+ * The treatment a LogoMark draws: its own, except on the sign-off where a
+ * white mark may go bare (signOffTreatment). A plate in the logo's own box
+ * colour is part of its look and stays there too: drawn bare, the box colour
+ * would be lost and its letter counters would show it.
+ */
+export function markTreatment(style: Pick<LogoStyle, "treatment" | "plate"> | undefined, theme: Theme, signOff?: boolean): LogoTreatment | "bare" {
+  const base = style?.treatment ?? "light";
+  return signOff && !style?.plate ? signOffTreatment(base, theme) : base;
 }

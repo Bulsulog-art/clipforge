@@ -12,6 +12,7 @@ import { reviewAccuracy, type AccuracyResult } from "./accuracy.js";
 import { writePostCopy, type PostCopy } from "./copywriter.js";
 import type { ClinicProfile } from "./profile.js";
 import { analyseLogo, logoStyleOf } from "./logo.js";
+import type { LogoStyle } from "../remotion/logo-style.js";
 import type { Topic } from "./strategist.js";
 import { screenNotice, withCaptionNotice } from "./mandatory-notice.js";
 
@@ -53,6 +54,8 @@ export type RecordingDeps = {
    * owner's logo key) into its work dir. Never a URL or a profile value.
    */
   logoPath?: string;
+  /** How the (normalised) logo is drawn, from the job's loadClinic; read from the file when absent. */
+  logoStyle?: LogoStyle;
   log?: (msg: string, extra?: Record<string, unknown>) => void;
 };
 
@@ -94,7 +97,7 @@ export async function clipsFromRecording(
   const logoPath = deps.logoPath;
   // Same chip and size as the generated videos; an unreadable logo is drawn
   // the way it always was.
-  const logoStyle = logoPath && deps.render ? await analyseLogo(logoPath).then(logoStyleOf).catch(() => undefined) : undefined;
+  const logoStyle = deps.logoStyle ?? (logoPath && deps.render ? await analyseLogo(logoPath).then(logoStyleOf).catch(() => undefined) : undefined);
   const audio = await extractAudio(videoPath, deps.workDir);
   const transcript = await transcribe(audio, profile.language);
   deps.log?.("transcribed", { words: transcript.words.length });

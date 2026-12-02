@@ -166,7 +166,10 @@ describe("DentVideo public pages: browser bundle", () => {
       // 176: Meta ad measurement (docs/ADS_TRACKING.md §9): the layout's shell and the landing's two event
       // hooks, ~1.2 KB; the pixel, the prompt and the consent rules are separate chunks fetched only when
       // NEXT_PUBLIC_META_PIXEL_ID was set at build (never in production until the owner sets it).
-      expect(kb(g.client)).toBeLessThan(176);
+      // 177: the logo step (score and hint, before and after, the way back to the original) in the
+      // landing's teaser, ~0.1 KB over 176 once merged with the 2026-12-02 polish (#303); the pipeline
+      // itself and its marker are chunks fetched only when a logo is chosen.
+      expect(kb(g.client)).toBeLessThan(177);
     });
   }
 
@@ -230,6 +233,9 @@ describe("DentVideo signed-in app: browser bundle", () => {
 
   it("client source stays within budget", () => {
     // The app's own screens and their interface text in every language: ~985 KB of source (2,250 KB before).
-    expect(kb(g.client)).toBeLessThan(1100);
+    // 1110: the logo quality UI in Settings and the wizard (score, hint and fixes in every language,
+    // before/after, "Use my original file", logos on their chip): ~7 KB of source. The pipeline
+    // (remotion/logo-normalise.ts, ~60 KB) and its marker stay out of it, fetched when a logo is chosen.
+    expect(kb(g.client)).toBeLessThan(1110);
   });
 });

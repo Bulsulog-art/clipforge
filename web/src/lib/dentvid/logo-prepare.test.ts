@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { fitSize, imageSize, isAnimated, knockOutWhite, MAX_SIDE, prepareLogo, sanitizeSvg, sizeSvg, sniffImage, visibleBounds, visibleShare } from "./logo-prepare";
-import { LOGO_TEXT, logoNotes, logoProblemText } from "@/content/dentvideo-logo";
+import { fitSize, imageSize, isAnimated, MAX_SIDE, prepareLogo, sanitizeSvg, sizeSvg, sniffImage } from "./logo-prepare";
+import { LOGO_TEXT, logoNotes, logoProblemText, logoQualityText } from "@/content/dentvideo-logo";
+import { normaliseLogo, removeBackground, visibleRect, visibleShare } from "@/remotion/logo-normalise";
 import { LOCALES } from "@/content/dentvideo-locales";
 
 type Px = [number, number, number, number];
@@ -100,9 +101,15 @@ describe("sanitizeSvg (security): nothing in an SVG logo can run or reach out", 
   });
 });
 
-describe("knockOutWhite: a JPEG logo on white paper", () => {
+/**
+ * The background removal the browser and the worker share
+ * (remotion/logo-normalise.ts, mirrored from the worker), on the cases the
+ * old white-only knock-out was tested on, plus colours other than white.
+ */
+describe("removeBackground: a JPEG logo on paper or a coloured box", () => {
   const W: Px = [255, 255, 255, 255];
   const BLUE: Px = [11, 94, 168, 255];
+  const rgba = (data: Uint8ClampedArray, w: number, h: number) => ({ width: w, height: h, data });
 
   it("removes the white connected to the border and keeps the white inside the mark", () => {
     // A blue ring with a white centre, on white paper.
@@ -110,51 +117,71 @@ describe("knockOutWhite: a JPEG logo on white paper", () => {
       { x: 10, y: 10, w: 20, h: 20, c: BLUE },
       { x: 17, y: 17, w: 6, h: 6, c: W },
     ]);
-    expect(knockOutWhite(d, 40, 40)).toBe(true);
+    expect(removeBackground(rgba(d, 40, 40), [255, 255, 255], 0)).toBeGreaterThan(0);
     expect(alphaAt(d, 40, 0, 0)).toBe(0);
     expect(alphaAt(d, 40, 5, 30)).toBe(0);
     expect(alphaAt(d, 40, 12, 12)).toBe(255); // the mark
     expect(alphaAt(d, 40, 20, 20)).toBe(255); // the white inside it stays
-    expect(visibleBounds(d, 40, 40)).toEqual({ x: 9, y: 9, w: 22, h: 22 });
+    expect(visibleRect(rgba(d, 40, 40))).toEqual({ x: 10, y: 10, w: 20, h: 20 });
   });
 
   it("treats off-white paper and JPEG noise as background", () => {
     const d = image(30, 30, [246, 244, 241, 255], [{ x: 10, y: 10, w: 10, h: 10, c: BLUE }]);
     d.set([236, 240, 233, 255], (2 * 30 + 3) * 4);
-    expect(knockOutWhite(d, 30, 30)).toBe(true);
+    expect(removeBackground(rgba(d, 30, 30), [246, 244, 241], 2)).toBeGreaterThan(0);
     expect(alphaAt(d, 30, 3, 2)).toBe(0);
     expect(alphaAt(d, 30, 0, 0)).toBe(0);
   });
 
-  it("keeps an anti-aliased edge soft, un-blended from white", () => {
+  it("keeps an anti-aliased edge soft, un-blended from the background", () => {
     const d = image(20, 20, W, [
       { x: 5, y: 5, w: 10, h: 10, c: [0, 0, 0, 255] },
       { x: 4, y: 5, w: 1, h: 10, c: [128, 128, 128, 255] },
     ]);
-    knockOutWhite(d, 20, 20);
+    removeBackground(rgba(d, 20, 20), [255, 255, 255], 0);
     const i = (5 * 20 + 4) * 4;
     expect(d[i + 3]).toBeGreaterThan(110);
     expect(d[i + 3]).toBeLessThan(145);
     expect(d[i]).toBeLessThan(10); // its colour is the black of the mark, half transparent
   });
 
-  it("leaves a logo on a coloured block, a transparent logo and a white-on-white image alone", () => {
-    const block = image(20, 20, [15, 92, 92, 255], [{ x: 5, y: 5, w: 10, h: 10, c: W }]);
-    expect(knockOutWhite(block, 20, 20)).toBe(false);
-    const clear = image(20, 20, [0, 0, 0, 0], [{ x: 5, y: 5, w: 10, h: 10, c: BLUE }]);
-    expect(knockOutWhite(clear, 20, 20)).toBe(false);
+  it("removes a coloured box too, without a halo of its colour", () => {
+    const TEAL: Px = [15, 92, 92, 255];
+    const d = image(20, 20, TEAL, [
+      { x: 5, y: 5, w: 10, h: 10, c: W },
+      { x: 4, y: 5, w: 1, h: 10, c: [135, 173, 173, 255] }, // half teal, half white
+    ]);
+    expect(removeBackground(rgba(d, 20, 20), [15, 92, 92], 0)).toBeGreaterThan(0);
+    const i = (5 * 20 + 4) * 4;
+    expect(d[i + 3]).toBeGreaterThan(110);
+    expect(d[i + 3]).toBeLessThan(145);
+    expect(d[i + 1]).toBeGreaterThan(240); // white, half transparent: not teal-tinted
+    expect(alphaAt(d, 20, 0, 0)).toBe(0);
+  });
+
+  it("refuses a white-on-white image (nothing would be left)", () => {
     const blank = image(20, 20, W);
     const before = blank.slice();
-    expect(knockOutWhite(blank, 20, 20)).toBe(false);
+    expect(removeBackground(rgba(blank, 20, 20), [255, 255, 255], 0)).toBe(0);
     expect(blank).toEqual(before);
   });
 
   it("does not flood through a mark that touches the border only partly", () => {
-    // A frame logo: border mostly white (>90%), a dark bar along one edge.
+    // A frame logo: border mostly white, a dark bar along one edge.
     const d = image(50, 50, W, [{ x: 0, y: 20, w: 50, h: 3, c: BLUE }]);
-    expect(knockOutWhite(d, 50, 50)).toBe(true);
+    expect(removeBackground(rgba(d, 50, 50), [255, 255, 255], 0)).toBeGreaterThan(0);
     expect(alphaAt(d, 50, 25, 21)).toBe(255);
-    expect(visibleShare(d)).toBeGreaterThan(0.05);
+    expect(visibleShare(rgba(d, 50, 50))).toBeGreaterThan(0.05);
+  });
+
+  it("the whole pipeline leaves a transparent logo's pixels and a blue-on-white logo's mark intact", () => {
+    const clear = image(60, 30, [0, 0, 0, 0], [{ x: 5, y: 5, w: 50, h: 20, c: BLUE }]);
+    const r = normaliseLogo(rgba(clear, 60, 30));
+    expect(r.quality.fixes).not.toContain("background-removed");
+    const paper = image(60, 30, W, [{ x: 5, y: 5, w: 50, h: 20, c: BLUE }]);
+    const p = normaliseLogo(rgba(paper, 60, 30));
+    expect(p.quality.fixes).toContain("background-removed");
+    expect(p.style.treatment).toBe("light");
   });
 });
 
@@ -205,9 +232,25 @@ describe("logo messages in every language", () => {
       expect(logoNotes(t, { small: false, animated: false, sourceWidth: 900, sourceHeight: 900 })).toEqual([]);
     }
   });
+  it("words a logo's score with one hint and its fixes, in every language", () => {
+    for (const l of LOCALES) {
+      const t = LOGO_TEXT[l];
+      const great = logoQualityText(t, { score: 96, grade: "great", reasons: [], fixes: ["trimmed"] });
+      expect(great.score).toContain("96");
+      expect(great.hint).toBe(t.great);
+      expect(great.fixes).toEqual([t.fixTrim]);
+      const photo = logoQualityText(t, { score: 38, grade: "poor", reasons: ["photo", "blurry"], fixes: ["badge", "plate"] });
+      expect(photo.hint).toBe(`${t.poor} ${t.photo}`);
+      expect(photo.fixes).toEqual([t.fixBadge, t.fixPlate]);
+      const soft = logoQualityText(t, { score: 60, grade: "fair", reasons: ["low-resolution", "blurry"], fixes: ["background-removed", "trimmed"] });
+      expect(soft.hint).toBe(`${t.fair} ${t.lowRes}`);
+      expect(soft.fixes).toEqual([t.fixBackground]);
+    }
+  });
   it("is not English in the other languages", () => {
     for (const l of LOCALES.filter((x) => x !== "en")) {
-      expect(LOGO_TEXT[l].cleaned, l).not.toBe(LOGO_TEXT.en.cleaned);
+      for (const k of ["cleaned", "useOriginal", "useCleaned", "great", "fair", "poor", "photo", "blurry", "lowRes", "fixBackground"] as const)
+        expect(LOGO_TEXT[l][k], `${l}.${k}`).not.toBe(LOGO_TEXT.en[k]);
       expect(LOGO_TEXT[l].retry, l).not.toBe(LOGO_TEXT.en.retry);
     }
   });

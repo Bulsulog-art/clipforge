@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { chipLook, logoBox, CORNER_LOGO, CTA_LOGO, logoStyleSchema, signOffTreatment } from "./logo-style.js";
+import { chipLook, logoBox, markTreatment, CORNER_LOGO, CTA_LOGO, logoStyleSchema, signOffTreatment } from "./logo-style.js";
 import { brandTheme, theme } from "./theme.js";
 
 describe("logoBox", () => {
@@ -68,5 +68,26 @@ describe("logoStyleSchema", () => {
     expect(logoStyleSchema.parse({ treatment: "dark", aspect: 3.5 })).toEqual({ treatment: "dark", aspect: 3.5 });
     expect(() => logoStyleSchema.parse({ treatment: "glow", aspect: 1 })).toThrow();
     expect(() => logoStyleSchema.parse({ treatment: "light", aspect: 0 })).toThrow();
+  });
+});
+
+describe("markTreatment, plate and pixel cap", () => {
+  const t = brandTheme(theme("midnight"), "#0E7490");
+  it("a white mark goes bare on the sign-off, unless it has a plate of its own box colour", () => {
+    expect(markTreatment({ treatment: "dark" }, t, true)).toBe("bare");
+    expect(markTreatment({ treatment: "dark", plate: "#C62828" }, t, true)).toBe("dark");
+    expect(markTreatment({ treatment: "dark", plate: "#C62828" }, t, false)).toBe("dark");
+    expect(markTreatment(undefined, t, true)).toBe("light");
+  });
+  it("the plate colours the chip; an icon gets an even frame, a wordmark more air at its ends", () => {
+    expect(chipLook("dark", t, 80, { plate: "#C62828" }).background).toBe("#C62828");
+    expect(chipLook("light", t, 80, { plate: "#F5E6C8" }).background).toBe("#F5E6C8");
+    const icon = chipLook("light", t, 80, { layout: "square" });
+    const word = chipLook("light", t, 80, { layout: "wide" });
+    expect(icon.padX).toBeLessThan(word.padX);
+  });
+  it("never draws a logo above twice its own pixels", () => {
+    expect(logoBox(1, CTA_LOGO, { width: 64, height: 64 })).toEqual({ width: 128, height: 128 });
+    expect(logoBox(1, CTA_LOGO, { width: 2000, height: 2000 })).toEqual(logoBox(1, CTA_LOGO));
   });
 });

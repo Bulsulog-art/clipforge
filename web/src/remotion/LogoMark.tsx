@@ -3,7 +3,7 @@
 import React from "react";
 import { Img } from "remotion";
 import type { Theme } from "./theme";
-import { chipLook, logoBox, signOffTreatment, type LogoStyle } from "./logo-style";
+import { chipLook, logoBox, markTreatment, type LogoStyle } from "./logo-style";
 
 /**
  * A clinic's logo on the chip its analysis asked for (logo-style.ts), sized
@@ -24,10 +24,9 @@ export const LogoMark: React.FC<{
   /** Drawn on the sign-off's own background rather than over arbitrary footage. */
   signOff?: boolean;
 }> = ({ src, theme, style, size, signOff }) => {
-  const base = style?.treatment ?? "light";
-  const treatment = signOff ? signOffTreatment(base, theme) : base;
-  const box = style ? logoBox(style.aspect, size) : undefined;
-  const chip = chipLook(treatment, theme, box?.height ?? Math.round(size.maxHeight * 0.75));
+  const treatment = markTreatment(style, theme, signOff);
+  const box = style ? logoBox(style.aspect, size, style.pixels) : undefined;
+  const chip = chipLook(treatment, theme, box?.height ?? Math.round(size.maxHeight * 0.75), { plate: style?.plate, layout: style?.layout });
   const crop = style?.crop;
   return (
     <div
