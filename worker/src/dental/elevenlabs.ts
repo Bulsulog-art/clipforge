@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { AMERICAS_SPANISH } from "./locale.js";
 
 /**
  * ElevenLabs narration for DentVideo and ClipForge (docs/TTS.md).
@@ -109,6 +110,28 @@ export const ELEVEN_VOICES: Record<string, Record<NarratorGender, string>> = {
 export const VOICE_ID = /^[A-Za-z0-9]{8,64}$/;
 
 /**
+ * Spanish in the Americas (KM-87). Lydia and Emilio speak Castilian (labelled
+ * "peninsular", es-ES): the θ of "encía", "cepillarse" and "hacer" in a US or
+ * Mexican practice's video sounds imported to every patient who hears it. The
+ * first real Practice week (2026-12-02, a US clinic with Spanish as its second
+ * language) was narrated by Lydia. Clinics in these countries get neutral
+ * Latin American voices instead, picked from the Voice Library like the map
+ * above (informative/educational, adult, calm; a sample line transcribed back
+ * word for word with local Whisper):
+ *   Ninoska (Spanish Teacher)   zl1Ut8dvwcVSuQSB9XkG  female, neutral Latin American, warm
+ *   Enrique M. Nieto            gbTn1bmCvNgk0QEAVyfM  male, Mexican, credible narrator
+ * Not yet heard by the owner: swap either without a deploy with
+ * DENTVID_ELEVEN_VOICE_ES_AMERICAS_<F|M>. Spain, and any country not listed,
+ * keep Lydia and Emilio.
+ */
+export const ELEVEN_VOICES_ES_AMERICAS: Record<NarratorGender, string> = { female: "zl1Ut8dvwcVSuQSB9XkG", male: "gbTn1bmCvNgk0QEAVyfM" };
+
+/** Does this clinic's Spanish narration use the Latin American voices? */
+export function americasSpanish(language: string | undefined, country: string | undefined): boolean {
+  return (language ?? "").toLowerCase().slice(0, 2) === "es" && AMERICAS_SPANISH.has((country ?? "").trim().toUpperCase());
+}
+
+/**
  * The voices a clinic may pick for its language (profile.narratorVoiceId,
  * clinic settings and the sign-up's voice cards): exactly the voices of
  * ELEVEN_VOICES for that language, so a clinic can only ever be narrated by
@@ -141,11 +164,19 @@ export function elevenVoiceId(
   gender: NarratorGender = "female",
   env: Record<string, string | undefined> = process.env,
   chosen?: string,
+  /** The clinic's country: Spanish in the Americas has its own voices (ELEVEN_VOICES_ES_AMERICAS). */
+  country?: string,
 ): string {
   const lang = (language ?? "en").toLowerCase().slice(0, 2);
-  const override = env[`DENTVID_ELEVEN_VOICE_${lang.toUpperCase()}_${gender === "male" ? "M" : "F"}`]?.trim();
+  const g = gender === "male" ? "M" : "F";
+  const americas = americasSpanish(lang, country);
+  // The owner's overrides first: the regional one, then the language's (docs/TTS.md).
+  const regional = americas ? env[`DENTVID_ELEVEN_VOICE_ES_AMERICAS_${g}`]?.trim() : undefined;
+  if (regional && VOICE_ID.test(regional)) return regional;
+  const override = env[`DENTVID_ELEVEN_VOICE_${lang.toUpperCase()}_${g}`]?.trim();
   if (override && VOICE_ID.test(override)) return override;
   if (chosen && allowedClinicVoice(lang, chosen) === gender) return chosen;
+  if (americas) return ELEVEN_VOICES_ES_AMERICAS[gender];
   return (ELEVEN_VOICES[lang] ?? ELEVEN_VOICES.en)[gender];
 }
 
@@ -174,6 +205,7 @@ export function resolveEleven(
   gender: NarratorGender = "female",
   env: Record<string, string | undefined> = process.env,
   chosenVoiceId?: string,
+  country?: string,
 ): ElevenConfig {
   const lang = (language ?? "").toLowerCase().slice(0, 2);
   // Per-language env, then the global env, then the language's own model (KM-69), then the default.
@@ -183,7 +215,7 @@ export function resolveEleven(
     ELEVEN_MODEL_BY_LANGUAGE[lang] ||
     DEFAULT_ELEVEN_MODEL;
   return {
-    voiceId: elevenVoiceId(lang || "en", gender, env, chosenVoiceId),
+    voiceId: elevenVoiceId(lang || "en", gender, env, chosenVoiceId, country),
     model,
     ...(lang && elevenSupportsLanguageCode(model) ? { languageCode: lang } : {}),
   };
