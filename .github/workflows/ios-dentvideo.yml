@@ -165,6 +165,59 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # The App Store set: the store-size screens above in a drawn device frame under a headline, in
+  # every language (ios/DentVideo/scripts/appstore_shots.py), checked against the listing's sizes
+  # and captions (full set only). Linux: Pillow with libraqm (Arabic shaping), Noto CJK and Naskh
+  # for the Japanese and Arabic headlines; Instrument Serif comes from the repository.
+  store-frames:
+    needs: screens
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.screens != 'none' && needs.screens.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Store-size screens of this run
+        uses: actions/download-artifact@v4
+        with:
+          name: dentvideo-screens-store
+          path: build/store
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fonts and Pillow
+        run: |
+          # The runner image's package lists usually suffice; "apt-get update" once took 17 minutes.
+          PKGS="fontconfig fonts-noto-cjk fonts-noto-core libraqm0 libfribidi0"
+          sudo apt-get install -y -qq --no-install-recommends $PKGS || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends $PKGS; }
+          python -m pip install --quiet "pillow>=11,<13"
+          fc-match "Noto Serif CJK JP"
+          fc-match "Noto Naskh Arabic"
+          python -c "from PIL import features; assert features.check('raqm'), 'Pillow without libraqm'; print('raqm ok')"
+
+      - name: Composer self-test
+        run: python ios/DentVideo/scripts/test_appstore_shots.py
+
+      - name: Compose the App Store screenshots
+        run: python ios/DentVideo/scripts/appstore_shots.py build/store build/appstore --sheets
+
+      - name: Check sizes and captions against the listing
+        if: inputs.screens == 'full'
+        run: python scripts/dentvideo-appstore-listing-check.py docs/APP_STORE_LISTING_DENTVIDEO.md --shots-dir build/appstore --shots-script ios/DentVideo/scripts/appstore_shots.py
+
+      - name: Upload the App Store set
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dentvideo-appstore-screenshots
+          path: build/appstore
+          retention-days: 30
+          if-no-files-found: ignore
+
   # Unit tests of the app's models and end-to-end UI journeys (demo flow mode: in-process fake
   # API), on the newest iPhone and iPad (iOS 26) and on the smallest iPhone with the oldest supported
   # iOS (iPhone SE 3rd gen, iOS 18; the app needs iOS 18). Only on demand.

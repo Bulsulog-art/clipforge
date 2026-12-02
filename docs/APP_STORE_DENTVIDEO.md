@@ -81,7 +81,8 @@ cd ios/DentVideo && xcodegen generate && open DentVideo.xcodeproj
   `com.bulsulabs.dentvideo`, SKU `dentvideo-ios`, full access.
 - **Pricing**: Free download. The plans are **In-App Purchases**: one subscription group
   "DentVideo" with two auto-renewable monthly subscriptions, Starter (`dentvideo_starter_monthly`,
-  level 2) and Practice (`dentvideo_practice_monthly`, level 1, adds the dentist's own recordings).
+  level 2, five videos a week) and Practice (`dentvideo_practice_monthly`, level 1: seven videos a week,
+  each also in a second language, plus the dentist's own recordings).
   No free trial, no introductory, promotional or offer-code offers, Family Sharing off. Group
   (multi-location) is not sold in the app. Prices per storefront, the RevenueCat set-up and the
   order of the steps: `docs/DENTVIDEO_IAP_PLAN.md` §1, §2 and §10. Each subscription needs a review
@@ -235,271 +236,17 @@ password placeholder in App Store Connect, never in a file.
 
 ## 3. Metadata in eight languages
 
-Limits: name 30, subtitle 30, keywords 100 characters (commas between), promotional text
-170, description 4000. Name is "DentVideo" in every language.
-
-### English (en-US, primary)
-
-- **Subtitle**: Weekly videos for your clinic
-- **Keywords**: dentist,dental,clinic,practice,video,reels,patient education,social media,captions,approve
-- **Promotional text**: Your week's patient-education videos on your phone: watch, approve, and post to Instagram or TikTok in a few taps.
-- **Description**:
-
-  DentVideo is the companion app for dental clinics that use DentVideo.
-
-  Every Monday your clinic receives short, narrated and captioned patient-education videos in your
-  language, with your clinic's name, colours and logo. Each script is software-checked for clinical
-  accuracy and your country's health-advertising rules before you see it. Nothing is published
-  without your approval, and you post from your own accounts.
-
-  This app makes the weekly routine quick:
-
-  • THIS WEEK — watch each video full screen, read the check notes, approve or decline, or approve
-  all ready videos at once.
-  • POST — save the video to Photos and copy the caption and hashtags in one tap, then open
-  Instagram, TikTok or any app you post with. Each video comes with a suggested day and time, and
-  optional reminders.
-  • RECORD — film yourself with the talking points on screen. Your clip uploads in the background;
-  we edit it, add captions and your logo.
-  • OFFLINE — approved videos stay on your phone, ready to post without waiting.
-  • SETTINGS — clinic details, video language, narrator voice, tone and closing line.
-
-  A notification on Monday morning tells you when your week is ready.
-
-  Sign in with your clinic's DentVideo account. Available in English, German, Spanish, Turkish,
-  French, Japanese, Arabic and Polish.
-
-- **What's new (1.0)**: First release: review, approve and post your weekly videos, record with filming cards, and get notified when your week is ready.
-
-### Deutsch (de-DE)
-
-- **Subtitle**: Wochenvideos für Ihre Praxis
-- **Keywords**: zahnarzt,zahnarztpraxis,praxis,video,reels,patientenaufklärung,social media,untertitel,freigabe
-- **Promotional text**: Die Patientenvideos Ihrer Woche auf dem Telefon: ansehen, freigeben und mit wenigen Tippern auf Instagram oder TikTok posten.
-- **Description**:
-
-  DentVideo ist die Begleit-App für Zahnarztpraxen, die DentVideo nutzen.
-
-  Jeden Montag erhält Ihre Praxis kurze, vertonte und untertitelte Patientenvideos in Ihrer
-  Sprache, mit Name, Farben und Logo Ihrer Praxis. Jedes Skript wird vorher softwaregestützt auf
-  fachliche Richtigkeit und die Werberegeln Ihres Landes geprüft. Nichts wird ohne Ihre Freigabe
-  veröffentlicht, und Sie posten von Ihren eigenen Konten.
-
-  Mit der App geht die Woche schnell:
-
-  • DIESE WOCHE – jedes Video im Vollbild ansehen, Prüfhinweise lesen, freigeben oder ablehnen,
-  oder alle fertigen Videos auf einmal freigeben.
-  • POSTEN – Video in Fotos sichern und Text samt Hashtags mit einem Tipp kopieren, dann Instagram,
-  TikTok oder eine andere App öffnen. Zu jedem Video gibt es einen Vorschlag für Tag und Uhrzeit,
-  auf Wunsch mit Erinnerung.
-  • AUFNEHMEN – sich selbst filmen, mit den Stichpunkten im Bild. Der Clip wird im Hintergrund
-  hochgeladen; wir schneiden ihn und fügen Untertitel und Ihr Logo hinzu.
-  • OFFLINE – freigegebene Videos bleiben auf dem Telefon, bereit zum Posten.
-  • EINSTELLUNGEN – Praxisdaten, Videosprache, Sprecherstimme, Tonfall und Schlusssatz.
-
-  Am Montagmorgen sagt Ihnen eine Mitteilung, dass Ihre Woche fertig ist.
-
-  Melden Sie sich mit dem DentVideo-Konto Ihrer Praxis an. Verfügbar auf Deutsch, Englisch,
-  Spanisch, Türkisch, Französisch, Japanisch, Arabisch und Polnisch.
-
-- **What's new**: Erste Version: Wochenvideos prüfen, freigeben und posten, mit Drehkarten aufnehmen und benachrichtigt werden, sobald die Woche fertig ist.
-
-### Español (es-ES)
-
-- **Subtitle**: Vídeos semanales de tu clínica
-- **Keywords**: dentista,clínica dental,odontología,vídeo,reels,educación del paciente,redes sociales,subtítulos
-- **Promotional text**: Los vídeos de la semana para tus pacientes, en tu teléfono: míralos, apruébalos y publícalos en Instagram o TikTok en pocos toques.
-- **Description**:
-
-  DentVideo es la app complementaria para clínicas dentales que usan DentVideo.
-
-  Cada lunes tu clínica recibe vídeos cortos de educación para pacientes, narrados y subtitulados
-  en tu idioma, con el nombre, los colores y el logo de tu clínica. Cada guion se revisa por
-  software en cuanto a exactitud clínica y normas de publicidad sanitaria de tu país antes de que
-  lo veas. Nada se publica sin tu aprobación y publicas desde tus propias cuentas.
-
-  La app agiliza tu semana:
-
-  • ESTA SEMANA: mira cada vídeo a pantalla completa, lee las notas de la revisión, apruébalo o
-  recházalo, o aprueba de una vez todos los que están listos.
-  • PUBLICAR: guarda el vídeo en Fotos y copia el texto con los hashtags en un toque; después abre
-  Instagram, TikTok o la app que uses. Cada vídeo trae un día y una hora sugeridos y recordatorios
-  opcionales.
-  • GRABAR: grábate con los puntos clave en pantalla. El clip se sube en segundo plano; lo editamos
-  y añadimos subtítulos y tu logo.
-  • SIN CONEXIÓN: los vídeos aprobados se quedan en el teléfono, listos para publicar.
-  • AJUSTES: datos de la clínica, idioma de los vídeos, voz del narrador, tono y frase de cierre.
-
-  El lunes por la mañana un aviso te dice que tu semana está lista.
-
-  Inicia sesión con la cuenta de DentVideo de tu clínica. Disponible en español, inglés, alemán,
-  turco, francés, japonés, árabe y polaco.
-
-- **What's new**: Primera versión: revisa, aprueba y publica tus vídeos semanales, graba con tarjetas y recibe un aviso cuando tu semana esté lista.
-
-### Türkçe (tr)
-
-- **Subtitle**: Kliniğinize haftalık videolar
-- **Keywords**: diş hekimi,diş kliniği,muayenehane,video,reels,hasta bilgilendirme,sosyal medya,altyazı
-- **Promotional text**: Haftanın hasta bilgilendirme videoları telefonunuzda: izleyin, onaylayın ve birkaç dokunuşla Instagram'da ya da TikTok'ta paylaşın.
-- **Description**:
-
-  DentVideo, DentVideo kullanan diş klinikleri için yardımcı uygulamadır.
-
-  Her pazartesi kliniğinize kendi dilinizde, seslendirmeli ve altyazılı, kliniğinizin adı, renkleri
-  ve logosuyla kısa hasta bilgilendirme videoları gelir. Her senaryo, siz görmeden önce klinik
-  doğruluk ve ülkenizin sağlık reklamı kuralları açısından yazılımla kontrol edilir. Onayınız
-  olmadan hiçbir şey yayınlanmaz; paylaşımı kendi hesaplarınızdan yaparsınız.
-
-  Uygulama haftalık işi kısaltır:
-
-  • BU HAFTA: her videoyu tam ekran izleyin, kontrol notlarını okuyun, onaylayın ya da reddedin;
-  dilerseniz hazır olanların hepsini tek seferde onaylayın.
-  • PAYLAŞ: videoyu Fotoğraflar'a kaydedin, açıklama ve etiketleri tek dokunuşla kopyalayın, sonra
-  Instagram'ı, TikTok'u ya da kullandığınız uygulamayı açın. Her video için önerilen gün ve saat
-  vardır; isterseniz hatırlatma da alırsınız.
-  • KAYDET: konuşma maddeleri ekrandayken kendinizi çekin. Klip arka planda yüklenir; düzenler,
-  altyazı ve logonuzu ekleriz.
-  • ÇEVRİMDIŞI: onaylanan videolar telefonunuzda kalır, paylaşmaya hazırdır.
-  • AYARLAR: klinik bilgileri, video dili, anlatıcı sesi, üslup ve kapanış cümlesi.
-
-  Haftanız hazır olduğunda pazartesi sabahı bir bildirim gelir.
-
-  Kliniğinizin DentVideo hesabıyla giriş yapın. Türkçe, İngilizce, Almanca, İspanyolca, Fransızca,
-  Japonca, Arapça ve Lehçe olarak kullanılabilir.
-
-- **What's new**: İlk sürüm: haftalık videolarınızı inceleyin, onaylayın ve paylaşın, çekim kartlarıyla kayıt yapın, haftanız hazır olduğunda bildirim alın.
-
-### Français (fr-FR)
-
-- **Subtitle**: Les vidéos de votre cabinet
-- **Keywords**: dentiste,cabinet dentaire,chirurgien-dentiste,vidéo,reels,information patient,réseaux sociaux
-- **Promotional text**: Les vidéos patients de votre semaine sur votre téléphone : regardez, validez et publiez sur Instagram ou TikTok en quelques gestes.
-- **Description**:
-
-  DentVideo est l'application compagnon des cabinets dentaires qui utilisent DentVideo.
-
-  Chaque lundi, votre cabinet reçoit de courtes vidéos d'information patient, narrées et
-  sous-titrées dans votre langue, aux nom, couleurs et logo de votre cabinet. Chaque script est
-  vérifié par logiciel pour l'exactitude clinique et les règles de publicité de santé de votre pays
-  avant que vous ne le voyiez. Rien n'est publié sans votre validation, et vous publiez depuis vos
-  propres comptes.
-
-  L'app rend la semaine rapide :
-
-  • CETTE SEMAINE – regardez chaque vidéo en plein écran, lisez les notes de vérification, validez
-  ou refusez, ou validez d'un coup toutes les vidéos prêtes.
-  • PUBLIER – enregistrez la vidéo dans Photos et copiez la légende et les hashtags d'un geste, puis
-  ouvrez Instagram, TikTok ou l'app de votre choix. Chaque vidéo a un jour et une heure suggérés,
-  avec rappels facultatifs.
-  • FILMER – filmez-vous avec les points clés à l'écran. Le clip s'envoie en arrière-plan ; nous le
-  montons et ajoutons sous-titres et logo.
-  • HORS LIGNE – les vidéos validées restent sur le téléphone, prêtes à publier.
-  • RÉGLAGES – informations du cabinet, langue des vidéos, voix off, ton et phrase de fin.
-
-  Le lundi matin, une notification vous prévient que votre semaine est prête.
-
-  Connectez-vous avec le compte DentVideo de votre cabinet. Disponible en français, anglais,
-  allemand, espagnol, turc, japonais, arabe et polonais.
-
-- **What's new**: Première version : vérifiez, validez et publiez vos vidéos de la semaine, filmez avec des fiches et soyez prévenu quand votre semaine est prête.
-
-### 日本語 (ja)
-
-- **Subtitle**: 歯科医院の毎週の動画
-- **Keywords**: 歯科,歯医者,歯科医院,クリニック,動画,リール,患者説明,SNS,字幕,インスタ
-- **Promotional text**: 今週の患者さん向け動画をスマホで。確認して承認し、数回のタップでInstagramやTikTokに投稿できます。
-- **Description**:
-
-  DentVideoは、DentVideoをご利用の歯科医院のためのアプリです。
-
-  毎週月曜日、医院の名前・色・ロゴが入った、ナレーションと字幕付きの短い患者さん向け動画が、
-  ご希望の言語で届きます。すべての台本は、臨床的な正確さと国の医療広告ルールについて、
-  事前にソフトウェアでチェックされます。承認なしに公開されることはなく、投稿は医院ご自身の
-  アカウントから行います。
-
-  アプリで毎週の作業がすぐに終わります。
-
-  • 今週 ― 動画を全画面で再生し、チェックのメモを読んで、承認または見送り。準備できた動画を
-  まとめて承認することもできます。
-  • 投稿 ― ワンタップで動画を「写真」に保存し、キャプションとハッシュタグをコピー。あとは
-  InstagramやTikTokなど投稿に使うアプリを開くだけです。動画ごとにおすすめの曜日と時間があり、
-  リマインダーも設定できます。
-  • 撮影 ― 話すポイントを画面に表示したまま撮影。動画はバックグラウンドでアップロードされ、
-  編集・字幕・ロゴ入れを行います。
-  • オフライン ― 承認した動画は端末に保存され、すぐに投稿できます。
-  • 設定 ― 医院の情報、動画の言語、ナレーションの声、トーン、締めのひと言。
-
-  動画ができた月曜の朝に通知でお知らせします。
-
-  医院のDentVideoアカウントでサインインしてください。日本語、英語、ドイツ語、スペイン語、
-  トルコ語、フランス語、アラビア語、ポーランド語に対応しています。
-
-- **What's new**: 最初のリリース：毎週の動画の確認・承認・投稿、撮影カードを使った撮影、準備完了のお知らせに対応しました。
-
-### العربية (ar-SA)
-
-- **Subtitle**: فيديوهات أسبوعية لعيادتك
-- **Keywords**: طبيب أسنان,عيادة أسنان,عيادة,فيديو,ريلز,توعية المرضى,تواصل اجتماعي,ترجمة
-- **Promotional text**: فيديوهات توعية المرضى لهذا الأسبوع على هاتفك: شاهدها ووافق عليها وانشرها على Instagram أو TikTok ببضع لمسات.
-- **Description**:
-
-  DentVideo هو التطبيق المرافق لعيادات الأسنان التي تستخدم DentVideo.
-
-  كل يوم اثنين تتلقى عيادتك فيديوهات قصيرة لتوعية المرضى بلغتك، مع تعليق صوتي وترجمة، وتحمل اسم
-  عيادتك وألوانها وشعارها. يُراجَع كل نص آليًا من حيث الدقة السريرية وقواعد الإعلان الصحي في بلدك
-  قبل أن تراه. لا يُنشر شيء دون موافقتك، وتنشر من حساباتك الخاصة.
-
-  يجعل التطبيق عمل الأسبوع سريعًا:
-
-  • هذا الأسبوع: شاهد كل فيديو بملء الشاشة، واقرأ ملاحظات المراجعة، ووافق أو ارفض، أو وافق على كل
-  الفيديوهات الجاهزة دفعة واحدة.
-  • النشر: احفظ الفيديو في الصور وانسخ النص والوسوم بلمسة واحدة، ثم افتح Instagram أو TikTok أو
-  التطبيق الذي تنشر منه. لكل فيديو يوم ووقت مقترحان مع تذكيرات اختيارية.
-  • التسجيل: صوّر نفسك والنقاط الرئيسية على الشاشة. يُرفع المقطع في الخلفية، ثم نحرره ونضيف
-  الترجمة وشعارك.
-  • دون اتصال: تبقى الفيديوهات المعتمدة على هاتفك جاهزة للنشر.
-  • الإعدادات: بيانات العيادة ولغة الفيديوهات وصوت الراوي والنبرة وجملة الختام.
-
-  يصلك إشعار صباح الاثنين عندما يصبح أسبوعك جاهزًا.
-
-  سجّل الدخول بحساب DentVideo الخاص بعيادتك. متوفر بالعربية والإنجليزية والألمانية والإسبانية
-  والتركية والفرنسية واليابانية والبولندية.
-
-- **What's new**: الإصدار الأول: راجع فيديوهاتك الأسبوعية ووافق عليها وانشرها، وسجّل باستخدام بطاقات التصوير، واحصل على إشعار عندما يصبح أسبوعك جاهزًا.
-
-### Polski (pl)
-
-- **Subtitle**: Cotygodniowe filmy gabinetu
-- **Keywords**: dentysta,stomatolog,gabinet stomatologiczny,wideo,rolki,edukacja pacjenta,social media,napisy
-- **Promotional text**: Filmy dla pacjentów z tego tygodnia w telefonie: obejrzyj, zaakceptuj i opublikuj na Instagramie lub TikToku kilkoma dotknięciami.
-- **Description**:
-
-  DentVideo to aplikacja towarzysząca dla gabinetów stomatologicznych korzystających z DentVideo.
-
-  W każdy poniedziałek gabinet otrzymuje krótkie filmy edukacyjne dla pacjentów, z narracją i
-  napisami w Twoim języku, z nazwą, kolorami i logo gabinetu. Każdy scenariusz jest wcześniej
-  sprawdzany przez oprogramowanie pod kątem poprawności klinicznej i zasad reklamy usług zdrowotnych
-  w Twoim kraju. Nic nie zostanie opublikowane bez Twojej akceptacji, a publikujesz z własnych kont.
-
-  Aplikacja skraca cotygodniową pracę:
-
-  • TEN TYDZIEŃ – oglądaj każdy film na pełnym ekranie, czytaj uwagi ze sprawdzenia, akceptuj lub
-  odrzucaj, albo zaakceptuj od razu wszystkie gotowe.
-  • PUBLIKACJA – zapisz film w Zdjęciach i jednym dotknięciem skopiuj opis z hashtagami, potem
-  otwórz Instagram, TikTok lub inną aplikację. Każdy film ma sugerowany dzień i godzinę oraz
-  opcjonalne przypomnienia.
-  • NAGRYWANIE – nagraj siebie z punktami wypowiedzi na ekranie. Klip przesyła się w tle; montujemy
-  go i dodajemy napisy oraz logo.
-  • OFFLINE – zaakceptowane filmy zostają w telefonie, gotowe do publikacji.
-  • USTAWIENIA – dane gabinetu, język filmów, głos lektora, ton i zdanie końcowe.
-
-  W poniedziałek rano powiadomienie informuje, że tydzień jest gotowy.
-
-  Zaloguj się kontem DentVideo swojego gabinetu. Dostępna po polsku, angielsku, niemiecku,
-  hiszpańsku, turecku, francusku, japońsku i arabsku.
-
-- **What's new**: Pierwsza wersja: przeglądaj, akceptuj i publikuj cotygodniowe filmy, nagrywaj z kartami i otrzymuj powiadomienie, gdy tydzień jest gotowy.
+The paste-ready texts (name, subtitle, promotional text, description, keywords, What's New, URLs,
+in-app purchase names and descriptions, review notes, screenshot captions) live in one place only:
+`docs/APP_STORE_LISTING_DENTVIDEO.md`, checked by `scripts/dentvideo-appstore-listing-check.py`
+(limits in bytes and characters, banned words, digits, links, captions = the images). The copy that
+stood here until 2026-12-02 was older than that file (it described Practice as "adds your own
+recordings" and had no keyword research) and was removed so the two cannot disagree.
+
+Facts every text there follows: Starter five videos a week; Practice seven, each also in a second
+language the clinic chooses, plus its own recordings (`docs/PRACTICE_PLAN.md`); both narrator voices
+can be heard before choosing; no prices in metadata (StoreKit shows them); no "best", no outcome
+claims, no free or discounted anything.
 
 ---
 
@@ -550,57 +297,28 @@ RevenueCat. Suggested English paragraph for section 2 ("What we collect"), as in
 
 ## 6. Screenshots
 
-Taken from the simulator with the demo clinic (or the `#Preview` sample data), light mode, English
-first, then each language from the same screens. No device frames with invented reviews, no prices,
-no claims in captions.
+Made on CI, never by hand: Actions → "iOS DentVideo" → Run workflow (screens `full`). Three
+artifacts per run:
 
-| # | Screen | Caption (EN) |
+| Artifact | What | Use |
 |---|---|---|
-| 1 | This week (progress bar, five cards, "Approve all ready") | Your week's videos, ready on Monday |
-| 2 | Video detail (player, "Software-checked…", Approve / Decline) | Watch, then approve or decline |
-| 3 | Post sheet after "Save video and copy text" | Saved and copied, ready to post |
-| 4 | Record: camera with the filming card overlay | Record with your talking points on screen |
-| 5 | Record tab (filming cards) | A filming card for every topic |
-| 6 | Video settings (video language, narrator, closing line) | Your language, your voice, your closing line |
+| `dentvideo-screens-review` | every screen and state, iPhone 6.9" in eight languages, light and dark, largest text size, iPad 13" (half-size JPEGs) | a person looks at all of it before each TestFlight build (checklist gate 1) |
+| `dentvideo-screens-store` | the store screens and the paywall at full size, straight from the simulator | input of the next row; `phone/en/paywall.png` (and `tr`) is each subscription's **review screenshot** |
+| `dentvideo-appstore-screenshots` | the seven store screenshots per language in a drawn device frame under a headline (`ios/DentVideo/scripts/appstore_shots.py`, job `store-frames`), 1320 × 2868 for eight languages and 2064 × 2752 for iPad in English, plus `_sheets/` strips for review | upload to App Store Connect as they are |
 
-**Why the sign-up and paywall screens are not among the six** (decided 2026-11-18): the store
-screenshots are what a dentist sees before installing, and the six slots go to what the app does
-for the clinic every week (review, post, record). A plan screen there would spend a slot on
-prices, which these texts avoid, and would make the listing look like a consumer subscription
-app. App Review still sees the paywall: it is in the app (the reviewer reaches it with a new
-account), and App Store Connect asks for it separately as the **review screenshot of each
-in-app purchase** (Subscriptions → the product → Review Information → Screenshot), which is where
-it belongs. That image is the `paywall.png` the `screens` job keeps at full size
-(`dentvideo-screens-store` → `phone/en/paywall.png`, also `phone/tr/`).
+The set, its captions and why it is built this way: `docs/APP_STORE_LISTING_DENTVIDEO.md` §6 and
+§8. The demo clinic is fictional in every language ("Sample Dental Practice", "Örnek Diş Kliniği",
+"Demo Zahnarztpraxis", "Clínica Dental Ejemplo", "Cabinet Dentaire Exemple", "サンプル歯科",
+"عيادة أسنان تجريبية", "Przykładowy Gabinet Stomatologiczny"), with no social handle; the Core test
+`DemoNamesTests` fails if a retired name comes back. Locally on a Mac: `scripts/screens.sh`, then
+`python3 ios/DentVideo/scripts/appstore_shots.py build/screens/store out --sheets` (needs Pillow with
+libraqm, Noto Serif CJK JP and Noto Naskh Arabic; Instrument Serif is taken from `web/assets/fonts`).
 
-Sizes: **iPhone 6.9"** 1320 × 2868 (required); App Store Connect scales it down for smaller
-iPhones. Because the app also runs on iPad (`TARGETED_DEVICE_FAMILY 1,2`), **iPad 13"**
-2064 × 2752 screenshots are required too (same screens, iPad simulator). If the owner prefers not
-to make iPad screenshots, set `TARGETED_DEVICE_FAMILY: "1"` in `project.yml` (iPhone only).
-
-How the set is made (repeatable, no hand editing):
-
-1. Actions → "iOS DentVideo" → Run workflow (screens `full`). The `screens` job captures the six
-   store screens on iPhone 17 Pro Max (1320 × 2868) in all eight languages and on iPad Pro 13"
-   (2064 × 2752) in English, status bar at 9:41, from demo mode (the fictional "Sample Dental
-   Practice" clinic, named plainly as a sample in each language: "Örnek Diş Kliniği", "Demo
-   Zahnarztpraxis", "Clínica Dental Ejemplo", "Cabinet Dentaire Exemple", "サンプル歯科",
-   "عيادة أسنان تجريبية", "Przykładowy Gabinet Stomatologiczny"; no social handle; its dentist and
-   texts are invented). The same names as the web's demo data; the Core test
-   `DemoNamesTests` fails if a retired name such as "Riverside Dental" comes back.
-2. Download the `dentvideo-screens-store` artifact, then
-   `python3 ios/DentVideo/scripts/appstore_shots.py <artifact-dir> <out> --fonts <dir with InstrumentSerif-Regular.ttf>`
-   (Instrument Serif is OFL, from google/fonts `ofl/instrumentserif`). It adds the caption band
-   (paper background, the site's serif, a teal rule) and writes `<out>/<lang>/1-week-full.png` …
-   `6-videos.png` and `<out>/ipad-en/…` at exactly the accepted sizes.
-3. Upload per language in App Store Connect (6.9" display, and 13" iPad for English; App Store
-   Connect scales them for smaller devices).
-
-Store screens and captions: 1 This week ("Your week's videos, ready on Monday"), 2 Video
-("Watch, then approve or decline"), 3 Post sheet after saving ("Saved and copied, ready to post"),
-4 Camera with the filming card ("Record with your talking points on screen"), 5 Record tab ("A
-filming card for every topic"), 6 Video settings ("Your language, your voice, your closing
-line"). The caption texts of all eight languages are in `appstore_shots.py`.
+Sizes: App Store Connect requires one iPhone set ("iPhone with Dynamic Island, large display":
+1320 × 2868 accepted, it scales it down for smaller iPhones) and, because the app runs on iPad
+(`TARGETED_DEVICE_FAMILY 1,2`), one iPad 13" set (2064 × 2752). Up to ten per size; we use seven.
+Apple has announced screenshots for a new display class ("iPhone Duo") as required from April 2027
+for apps built with the iOS 27.1 SDK; nothing to do until the app is built with that SDK.
 
 ## 7. Universal links and deep links
 
@@ -624,3 +342,39 @@ line"). The caption texts of all eight languages are in `appstore_shots.py`.
 - [ ] No price or purchase wording outside the plan screen; prices only from StoreKit on the paywall
       (the Core localisation test enforces it for strings; check screenshots by eye).
 - [ ] Version and build number raised in `project.yml`.
+
+## 9. Status, IDs and history
+
+| Item | State (2026-12-02) |
+|---|---|
+| Bundle id / SKU / team | `com.bulsulabs.dentvideo` / `dentvideo-ios` / `YA6Y85MSY6` |
+| Version in `project.yml` | 1.0.0 (build 1); CI release builds use a `yyMMddHHmm` build number |
+| App Store Connect app record | not confirmed from here (no App Store Connect access from an agent session; the owner checks My Apps) |
+| Subscription group / products | planned: group "DentVideo", `dentvideo_practice_monthly` (level 1), `dentvideo_starter_monthly` (level 2); steps in `docs/IOS_RELEASE_CHECKLIST.md` (Turkish section) |
+| RevenueCat | the RevenueCat API credential available to agent sessions sees **one project only, "Clearial"** (another app of the owner; read-only calls `GET /v2/projects` and its app list on 2026-12-02: "Clearial (App Store)" `com.bulsulabs.clearial` and RevenueCat's Test Store, nothing for `com.bulsulabs.dentvideo`; nothing touched): no DentVideo project is visible, so the DentVideo project, app, products, entitlements and offering are still to be created by the owner (exact values below). Nothing was created or changed in RevenueCat. |
+| Submissions to App Review | none |
+| TestFlight | internal builds only, through "iOS DentVideo release (TestFlight)" when the owner runs it; no external testers |
+
+RevenueCat configuration the code expects (`ios/DentVideo/App/Sources/Billing/RevenueCatPurchases.swift`,
+`web/src/lib/dentvid/apple-billing.ts`):
+
+| Thing | Value |
+|---|---|
+| Project | "DentVideo" (its own project, not ClipForge's or Clearial's) |
+| App | App Store, bundle id `com.bulsulabs.dentvideo`; its public SDK key `appl_…` goes into the GitHub secret `REVENUECAT_PUBLIC_KEY` |
+| Products | `dentvideo_starter_monthly`, `dentvideo_practice_monthly` (imported from App Store Connect) |
+| Entitlements | `starter` → `dentvideo_starter_monthly`; `practice` → `dentvideo_practice_monthly` (Restore Purchases looks for these names; the server decides the plan from the product id, never from the entitlement) |
+| Offering | `default`, marked **current**, two packages with custom identifiers `starter_monthly` and `practice_monthly` (the app finds a package by its product id, so the package names are free; two monthly products cannot both use `$rc_monthly`) |
+| Webhook | `https://dentvideo.com/api/dentvideo/revenuecat/webhook`, Authorization = the value of `DENTVID_REVENUECAT_WEBHOOK_AUTH` on the web app, production and sandbox, all events |
+| Transfer behaviour | Keep with original App User ID |
+| Reconcile (optional) | a secret v1 key of this project as `DENTVID_REVENUECAT_API_KEY` on the worker, `DENTVID_REVENUECAT_RECONCILE=on` |
+
+History
+
+- 2026-11-17: listing, age rating, privacy answers and demo account prepared (`APP_STORE_LISTING_DENTVIDEO.md`).
+- 2026-11-18 to 2026-12-01: in-app purchase build (#189), CI on three simulators, logo preview, requests.
+- 2026-12-02: app parity with Practice (second-language versions, second language in Settings,
+  narrator voice cards with samples), store screenshots in a device frame with headlines (seven per
+  language, CI job `store-frames`), subtitles and keywords researched, IAP descriptions updated for
+  Practice, owner steps in Turkish. Branch `claude/ios-dec02`. Nothing submitted.
+

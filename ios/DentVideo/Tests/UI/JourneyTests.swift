@@ -86,8 +86,10 @@ final class SessionJourneyTests: DVTestCase {
 final class WeekJourneyTests: DVTestCase {
     func testWeekWithReadyFlaggedApprovedAndMaking() {
         launch()
-        for id in ["d1", "d2", "d3"] { wait(el("card.\(id)"), 12) }
+        // The first card waits for the week; versions and later cards may need a scroll on small screens.
+        wait(el("card.d1"), 12)
         XCTAssertEqual(el("week.approveAll").label.contains("(1)"), true)
+        for id in ["v1", "d2", "d3"] { card(id) }
     }
 
     func testFreshWeekOffersApproveAll() {

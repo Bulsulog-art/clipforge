@@ -3,6 +3,25 @@ import UIKit
 import DentVideoCore
 
 /// The coloured chip on a video card: what state it is in, in words (never colour alone).
+/// "Spanish version": a Practice clinic's second-language version of a week video, as the web's
+/// library labels it. Its own video, with its own approval and post kit.
+struct VersionChip: View {
+    let language: String
+
+    var body: some View {
+        Label(L10n.versionLabel(language), systemImage: "translate")
+            .font(.caption.weight(.semibold))
+            .labelStyle(.titleAndIcon)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .foregroundStyle(Theme.teal)
+            .background(Theme.teal.opacity(0.1), in: Capsule())
+            .overlay(Capsule().strokeBorder(Theme.teal.opacity(0.25), lineWidth: 1))
+            .accessibilityElement(children: .combine)
+    }
+}
+
 struct StateChip: View {
     let state: WeekBoard.CardState
 

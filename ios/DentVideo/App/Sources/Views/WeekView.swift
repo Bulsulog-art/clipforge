@@ -192,7 +192,11 @@ struct VideoCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous).strokeBorder(Theme.line.opacity(0.6)))
             VStack(alignment: .leading, spacing: Theme.s2) {
-                StateChip(state: state)
+                // The state, and for Practice's second-language version its language ("Spanish version").
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.s2) { chips(state) }
+                    VStack(alignment: .leading, spacing: Theme.s2) { chips(state) }
+                }
                 Text(item.title)
                     .font(compact ? .subheadline.weight(.semibold) : .headline)
                     .foregroundStyle(Theme.ink)
@@ -230,6 +234,11 @@ struct VideoCard: View {
         .contentShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityHint(L("video.open.hint"))
+    }
+
+    @ViewBuilder private func chips(_ state: WeekBoard.CardState) -> some View {
+        StateChip(state: state)
+        if let lang = item.versionLanguage { VersionChip(language: lang) }
     }
 }
 

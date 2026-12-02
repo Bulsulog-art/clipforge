@@ -85,6 +85,26 @@ final class PurchaseJourneyTests: DVTestCase {
         wait(el("paywall.buy.starter"), 12, "paywall after the code")
     }
 
+    /// Practice's card offers the second language (as the web's Practice card): saved right before
+    /// the purchase, so the first week already comes in both languages.
+    func testPracticeCardSecondLanguageIsSavedBeforeThePurchase() {
+        launch(["Plan": "noplan", "Billing": "none"])
+        wait(el("paywall.buy.starter"), 12)
+        XCTAssertFalse(el("paywall.secondLanguage").frame.minY < el("paywall.buy.starter").frame.minY, "only on the Practice card")
+        let picker = el("paywall.secondLanguage")
+        scrollTo(picker)
+        XCTAssertTrue(picker.label.contains(Strings.value("paywall.secondLanguage.later")) || picker.value as? String == Strings.value("paywall.secondLanguage.later"), "nothing chosen for the clinic")
+        picker.tap()
+        wait(text("French"), 5, "the language menu").tap()
+        let buy = el("paywall.buy.practice")
+        scrollTo(buy)
+        buy.tap()
+        wait(el("paywall.activating"), 8, "activating")
+        wait(el("card.d1"), 20, "the week after activation")
+        tab("tab.settings").tap()
+        XCTAssertTrue(wait(el("settings.secondLanguage")).label.contains("French"))
+    }
+
     func testRestorePurchasesOpensTheWeek() {
         launch(["Plan": "noplan", "Billing": "none", "Restore": "found"])
         let restore = el("paywall.restore")

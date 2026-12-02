@@ -59,20 +59,40 @@ export async function mobileMe(db: SupabaseClient, user: Pick<User, "id" | "emai
   };
 }
 
-export type MobileItem = LibraryItem & { slot: { date: string; time: string } | null; shootCard: ShootCard | null };
+export type MobileItem = LibraryItem & {
+  slot: { date: string; time: string } | null;
+  shootCard: ShootCard | null;
+  /** A second-language version's original (Practice, 0031): the app lists it right under that video. */
+  versionOf?: string;
+};
 
-/** The clinic's library (same rows as the web), each with its suggested posting slot and filming card. */
+/**
+ * The clinic's library (same rows as the web), each with its suggested posting slot and filming card.
+ * Slots are spread over the week's generated videos only, as the web library and the Monday email
+ * schedule them: a recording or a second-language version gets none, and never shifts the others.
+ */
 export async function mobileItems(db: SupabaseClient, userId: string, clinic: OwnClinic | null, now = new Date()): Promise<{ currentWeek: string; items: MobileItem[] }> {
   const { items, rows } = await loadItems(db, userId, { clinicName: str(clinic?.profile.name, 120), language: str(clinic?.profile.language, 8) });
   const locale = (asLocale(clinic?.profile.language) ?? "en") as Locale;
   const place = { country: (clinic?.profile.country as string | undefined) ?? null, locale };
-  const weeks = [...new Set(items.map((i) => i.week_of))];
+  const made = items.filter((i) => i.kind === "generated");
+  const weeks = [...new Set(made.map((i) => i.week_of))];
   const slots = new Map<string, { date: string; time: string }>();
-  for (const w of weeks) for (const [id, s] of weekSchedule(items, w, place)) slots.set(id, { date: s.date, time: s.time });
+  for (const w of weeks) for (const [id, s] of weekSchedule(made, w, place)) slots.set(id, { date: s.date, time: s.time });
   const cards = new Map(rows.map((r) => [r.id, cleanShootCard(r.shoot_card)]));
+  // Only an id of the same owner's own week videos: never an id from elsewhere.
+  const ownIds = new Set(made.map((i) => i.id));
+  const originals = new Map<string, string>();
+  for (const r of rows) {
+    const of: unknown = r.kind === "translation" ? r.topic?.translationOf : undefined;
+    if (typeof of === "string" && ownIds.has(of)) originals.set(r.id, of);
+  }
   return {
     currentWeek: deliveryWeek(now),
-    items: items.map((i) => ({ ...i, slot: slots.get(i.id) ?? null, shootCard: cards.get(i.id) ?? null })),
+    items: items.map((i) => {
+      const of = originals.get(i.id);
+      return { ...i, slot: slots.get(i.id) ?? null, shootCard: cards.get(i.id) ?? null, ...(of ? { versionOf: of } : {}) };
+    }),
   };
 }
 

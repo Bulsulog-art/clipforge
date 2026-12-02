@@ -5413,49 +5413,49 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every Monday, five short narrated videos in your clinic's language and colors. Nothing is published without your approval."
+            "value": "Every Monday, five short narrated videos in your clinic's language and colors; seven on Practice, each also in a second language. Nothing is published without your approval."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeden Montag fünf kurze, vertonte Videos in der Sprache und den Farben Ihrer Praxis. Nichts wird ohne Ihre Freigabe veröffentlicht."
+            "value": "Jeden Montag fünf kurze, vertonte Videos in der Sprache und den Farben Ihrer Praxis, bei Practice sieben, jedes auch in einer zweiten Sprache. Nichts wird ohne Ihre Freigabe veröffentlicht."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada lunes, cinco vídeos cortos con locución en el idioma y los colores de tu clínica. Nada se publica sin tu aprobación."
+            "value": "Cada lunes, cinco vídeos cortos con locución en el idioma y los colores de tu clínica; siete con Practice, cada uno también en un segundo idioma. Nada se publica sin tu aprobación."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Her pazartesi kliniğinizin dilinde ve renklerinde beş kısa, seslendirilmiş video. Onayınız olmadan hiçbir şey yayımlanmaz."
+            "value": "Her pazartesi kliniğinizin dilinde ve renklerinde beş kısa, seslendirilmiş video; Practice'te yedi, her biri ikinci bir dilde de. Onayınız olmadan hiçbir şey yayımlanmaz."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque lundi, cinq courtes vidéos commentées dans la langue et aux couleurs de votre cabinet. Rien n'est publié sans votre validation."
+            "value": "Chaque lundi, cinq courtes vidéos commentées dans la langue et aux couleurs de votre cabinet ; sept avec Practice, chacune aussi dans une deuxième langue. Rien n'est publié sans votre validation."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "毎週月曜日、医院の言語とカラーでナレーション付きの短い動画を5本お届けします。ご承認なしに公開されることはありません。"
+            "value": "毎週月曜日、医院の言語とカラーでナレーション付きの短い動画を5本お届けします（Practiceでは7本、それぞれ2つ目の言語版も）。ご承認なしに公開されることはありません。"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "كل يوم اثنين، خمسة فيديوهات قصيرة بتعليق صوتي بلغة عيادتكم وألوانها. لا يُنشر شيء دون موافقتكم."
+            "value": "كل يوم اثنين، خمسة فيديوهات قصيرة بتعليق صوتي بلغة عيادتكم وألوانها، وسبعة في Practice مع نسخة من كل فيديو بلغة ثانية. لا يُنشر شيء دون موافقتكم."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Co poniedziałek pięć krótkich filmów z lektorem w języku i barwach gabinetu. Nic nie zostanie opublikowane bez Państwa zgody."
+            "value": "Co poniedziałek pięć krótkich filmów z lektorem w języku i barwach gabinetu, w planie Practice siedem, każdy także w drugim języku. Nic nie zostanie opublikowane bez Państwa zgody."
           }
         }
       }
@@ -5880,6 +5880,112 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie znaleziono subskrypcji DentVideo dla tego Apple ID."
+          }
+        }
+      }
+    },
+    "paywall.secondLanguage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Second language for your videos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zweite Sprache Ihrer Videos"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segundo idioma de tus vídeos"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videolarınızın ikinci dili"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deuxième langue de vos vidéos"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動画の2つ目の言語"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اللغة الثانية لفيديوهاتكم"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drugi język filmów"
+          }
+        }
+      }
+    },
+    "paywall.secondLanguage.later": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose later in Settings"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später in den Einstellungen wählen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir más tarde en Ajustes"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha sonra Ayarlar'dan seçin"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir plus tard dans les Réglages"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あとで設定から選ぶ"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختاروا لاحقاً من الإعدادات"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz później w Ustawieniach"
           }
         }
       }
@@ -10442,6 +10548,165 @@
         }
       }
     },
+    "secondLanguage.lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every weekly video is also made in this language: narrated with that language's voice and captioned, with the same software checks for your country's rules. Each version is a separate video in your week, to approve and post on its own."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Wochenvideo entsteht zusätzlich in dieser Sprache: vertont mit der Stimme dieser Sprache und untertitelt, mit denselben Software-Prüfungen für die Regeln Ihres Landes. Jede Fassung ist ein eigenes Video in Ihrer Woche, das Sie einzeln freigeben und posten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada vídeo semanal se crea también en este idioma: con la voz de ese idioma y subtítulos, y con las mismas revisiones por software según las normas de tu país. Cada versión es un vídeo aparte en tu semana, que apruebas y publicas por separado."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her haftalık video bu dilde de hazırlanır: o dilin sesiyle seslendirilir ve altyazılanır, ülkenizin kurallarına göre aynı yazılım kontrollerinden geçer. Her sürüm haftanızda ayrı bir videodur; ayrıca onaylar ve paylaşırsınız."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque vidéo de la semaine est aussi réalisée dans cette langue : commentée avec la voix de cette langue et sous-titrée, avec les mêmes contrôles logiciels selon les règles de votre pays. Chaque version est une vidéo à part dans votre semaine, à valider et publier séparément."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "毎週の動画を、この言語でも制作します。その言語のナレーションと字幕付きで、国のルールに沿った同じソフトウェアチェックを行います。各言語版は今週の一覧に別の動画として届き、個別に承認・投稿できます。"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يُعدّ كل فيديو أسبوعي بهذه اللغة أيضًا: بتعليق صوتي بصوت تلك اللغة ونص على الشاشة، ومع الفحوص البرمجية نفسها وفق قواعد بلدك. كل نسخة فيديو مستقل في أسبوعك، توافق عليه وتنشره وحده."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każdy cotygodniowy film powstaje także w tym języku: z lektorem w tym języku i napisami, z tymi samymi kontrolami programowymi według zasad Twojego kraju. Każda wersja to osobny film w Twoim tygodniu, do osobnej akceptacji i publikacji."
+          }
+        }
+      }
+    },
+    "secondLanguage.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yok"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "なし"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا شيء"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak"
+          }
+        }
+      }
+    },
+    "secondLanguage.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved. It applies from the next videos we make."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert. Gilt ab den nächsten Videos, die wir erstellen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado. Se aplica a los próximos vídeos que hagamos."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedildi. Hazırlayacağımız sonraki videolardan itibaren geçerli."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré. S'applique aux prochaines vidéos que nous réalisons."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存しました。次に制作する動画から反映されます。"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم الحفظ. يسري على الفيديوهات التالية التي نعدّها."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisano. Obowiązuje od kolejnych filmów, które przygotujemy."
+          }
+        }
+      }
+    },
     "settings.account": {
       "extractionState": "manual",
       "localizations": {
@@ -11445,6 +11710,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zapisano. Filmy z kolejnego tygodnia to uwzględnią."
+          }
+        }
+      }
+    },
+    "settings.secondLanguage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Second language"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zweite Sprache"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segundo idioma"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İkinci dil"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deuxième langue"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2つ目の言語"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اللغة الثانية"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drugi język"
           }
         }
       }
@@ -15530,6 +15848,59 @@
         }
       }
     },
+    "version.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ version"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fassung auf %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión en %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sürüm"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version en %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@版"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النسخة %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wersja: %@"
+          }
+        }
+      }
+    },
     "video.approve": {
       "extractionState": "manual",
       "localizations": {
@@ -16855,112 +17226,6 @@
         }
       }
     },
-    "videos.narrator.female": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Female"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weiblich"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Femenina"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kadın"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Féminine"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "女性"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أنثى"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kobiecy"
-          }
-        }
-      }
-    },
-    "videos.narrator.male": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Male"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Männlich"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Masculina"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erkek"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Masculine"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "男性"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ذكر"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Męski"
-          }
-        }
-      }
-    },
     "videos.tone": {
       "extractionState": "manual",
       "localizations": {
@@ -17222,6 +17487,377 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ciepły"
+          }
+        }
+      }
+    },
+    "voice.chosen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chosen"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewählt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegida"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçili"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisie"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択中"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المختار"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrany"
+          }
+        }
+      }
+    },
+    "voice.draftsNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New videos use this voice. Videos you already have keep theirs."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Videos verwenden diese Stimme. Vorhandene Videos behalten ihre."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los vídeos nuevos usan esta voz. Los que ya tienes mantienen la suya."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni videolar bu sesle hazırlanır. Elinizdeki videolar kendi seslerini korur."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les nouvelles vidéos utilisent cette voix. Vos vidéos existantes gardent la leur."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい動画はこの声で作られます。お手元の動画は元の声のままです。"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُسجَّل الفيديوهات الجديدة بهذا الصوت، وتحتفظ فيديوهاتك الحالية بصوتها."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowe filmy będą czytane tym głosem. Filmy, które już masz, zachowują swój głos."
+          }
+        }
+      }
+    },
+    "voice.female": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Female voice"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weibliche Stimme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz femenina"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadın sesi"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voix féminine"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "女性の声"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صوت نسائي"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Głos kobiecy"
+          }
+        }
+      }
+    },
+    "voice.listen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anhören"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escuchar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dinle"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écouter"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聞く"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استمع"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odsłuchaj"
+          }
+        }
+      }
+    },
+    "voice.male": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Male voice"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Männliche Stimme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz masculina"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erkek sesi"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voix masculine"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "男性の声"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صوت رجالي"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Głos męski"
+          }
+        }
+      }
+    },
+    "voice.noSample": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sample in this language yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diese Sprache gibt es noch keine Hörprobe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay muestra en este idioma."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dilde henüz örnek ses yok."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore d'extrait dans cette langue."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この言語のサンプルはまだありません。"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد عيّنة بهذه اللغة بعد."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dla tego języka nie ma jeszcze próbki."
+          }
+        }
+      }
+    },
+    "voice.stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopp"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durdur"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatrzymaj"
           }
         }
       }

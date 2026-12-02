@@ -17,6 +17,8 @@ enum Demo {
         "video-review", "video-look", "video-approved", "video-posted", "video-declined", "decline", "post", "post-ready",
         "record", "record-locked", "camera-live", "camera-denied",
         "settings", "settings-bottom", "clinic", "videos", "delete", "signout",
+        // Practice: a second-language version of a week video, the second language, the voice cards.
+        "video-version", "second-language", "voices",
         // In-app purchase (Billing/, Views/PaywallView.swift); "noclinic" is the new clinic form.
         "signup", "signup-code", "verify", "paywall", "paywall-unavailable", "activating", "confirming", "settings-appstore",
         // "See it with your logo" before the plans, and the clinic's own requests.
@@ -46,7 +48,7 @@ enum Demo {
         let lang = L10n.languageCode
         let c = DemoContent.of(lang)
         let user = DemoServer.user
-        let profile = ClinicProfile(name: c.clinic, city: c.city, country: c.country, language: lang, services: c.services, tone: "warm", address: "formal", handle: nil, bookingUrl: "https://sample.example/book", closingLine: c.closing, narratorVoice: "female")
+        let profile = ClinicProfile(name: c.clinic, city: c.city, country: c.country, language: lang, services: c.services, tone: "warm", address: "formal", handle: nil, bookingUrl: "https://sample.example/book", closingLine: c.closing, narratorVoice: "female", secondLanguage: DemoContent.secondLanguage(for: lang))
         let plan: PlanInfo
         switch screen {
         case "noplan", "verify", "paywall", "paywall-unavailable", "activating", "confirming", "preview-start", "preview", "preview-failed": plan = PlanInfo(state: .cancelled, tier: nil, canMake: false, adminPaused: false, recordings: false, renewsAt: nil)
@@ -105,9 +107,10 @@ enum Demo {
         }
         if screen == "primer" { m.showNotificationPrimer = true }
         if screen.hasPrefix("record") || screen.hasPrefix("camera") { m.tab = .record }
-        if ["settings", "settings-bottom", "clinic", "videos", "delete", "signout", "settings-appstore"].contains(screen) { m.tab = .settings }
+        if ["settings", "settings-bottom", "clinic", "videos", "delete", "signout", "settings-appstore", "second-language", "voices"].contains(screen) { m.tab = .settings }
         switch screen {
         case "video-review", "video-declined", "decline", "change", "change-sent": m.weekPath = ["d1"]
+        case "video-version": m.weekPath = ["v1"]
         case "video-look": m.weekPath = ["d2"]
         case "video-approved", "post", "post-ready": m.weekPath = ["d3"]
         case "video-posted": m.weekPath = ["d4"]
@@ -132,6 +135,12 @@ enum Demo {
         var i5 = VideoItem(id: "d5", status: .working, approval: .pending, title: c.titles[4], weekOf: week, slot: Slot(date: "2026-11-20", time: "19:00"))
         let i6 = VideoItem(id: "d6", status: .ready, approval: .approved, title: c.titles[5], weekOf: lastWeek, caption: c.captions[3], hashtags: c.tags, thumbUrl: thumb("d6"), postedAt: "2026-11-10T11:00:00Z", slot: Slot(date: "2026-11-10", time: "12:30"))
         let r1 = VideoItem(id: "d7", kind: .recording, status: .ready, approval: .approved, title: c.titles[6], weekOf: lastWeek, caption: c.captions[0], thumbUrl: thumb("d7"), postedAt: "2026-11-12T09:00:00Z", slot: Slot(date: "2026-11-12", time: "09:00"))
+        // Practice: the second-language versions of the first and third videos, in that language's own
+        // words (the sample clinic's texts in it), with no posting slot of their own (as the server sends them).
+        let second = DemoContent.secondLanguage(for: L10n.languageCode)
+        let s2 = DemoContent.of(second)
+        let v1 = VideoItem(id: "v1", kind: .translation, status: .ready, approval: .approved, title: s2.titles[0], weekOf: week, caption: s2.captions[0], hashtags: s2.tags, thumbUrl: thumb("v1"), lang: second, versionOf: "d1")
+        let v3 = VideoItem(id: "v3", kind: .translation, status: .ready, approval: .approved, title: s2.titles[2], weekOf: week, caption: s2.captions[2], hashtags: s2.tags, thumbUrl: thumb("v3"), subtitles: true, lang: second, versionOf: "d3")
 
         switch screen {
         case "week-full", "approve-all":
@@ -165,7 +174,9 @@ enum Demo {
             i1.change = ChangeView(status: .queued, at: ISO8601DateFormatter().string(from: Date()))
         default: break
         }
-        return [i1, i2, i3, i4, i5, i6, r1]
+        // Versions are made after the week's videos: none yet in a week still being made or late.
+        if ["week-generating", "week-delayed"].contains(screen) { return [i1, i2, i3, i4, i5, i6, r1] }
+        return [i1, i2, i3, i4, i5, i6, r1, v1, v3]
     }
 
     // MARK: Flow mode (UI tests)
@@ -226,7 +237,8 @@ enum Demo {
     static func renderPosters(_ items: [VideoItem], _ c: DemoContent) {
         let rtl = L10n.languageCode == "ar"
         for (n, item) in items.enumerated() where item.thumbUrl != nil {
-            let index = Int(item.id.dropFirst()).map { $0 - 1 } ?? n
+            // "v3" (a version of "d3") gets d3's colours: the same video in another language.
+        let index = Int(item.id.dropFirst()).map { $0 - 1 } ?? n
             let art = DemoPosterArt(title: item.title, clinic: c.clinic, colors: palettes[index % palettes.count])
                 .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
             let r = ImageRenderer(content: art)
@@ -310,6 +322,8 @@ enum DemoFlags {
     static var change: String { str("DVChange", "ok") }
     /// Topic suggestions: ok | unavailable (the server has nowhere to keep them yet)
     static var topics: String { str("DVTopics", "ok") }
+    /// POST second-language: ok | fail (the server answers 500)
+    static var secondLanguage: String { str("DVSecondLanguage", "ok") }
 }
 
 /// An in-process stand-in for /api/dentvideo/mobile/v1 with the same shapes and status codes.
@@ -348,7 +362,7 @@ final class DemoServer: @unchecked Sendable {
             ["id": "8b1c9d2e-0000-4000-8000-000000000002", "text": c.topics[1], "status": "pending", "reason": NSNull(), "week_of": NSNull()],
             ["id": "8b1c9d2e-0000-4000-8000-000000000001", "text": c.topics[0], "status": "used", "reason": NSNull(), "week_of": Demo.lastWeek],
         ]
-        self.profile = ClinicProfile(name: c.clinic, city: c.city, country: c.country, language: lang, services: c.services, tone: "warm", address: "formal", handle: nil, bookingUrl: "https://sample.example/book", closingLine: c.closing, narratorVoice: "female")
+        self.profile = ClinicProfile(name: c.clinic, city: c.city, country: c.country, language: lang, services: c.services, tone: "warm", address: "formal", handle: nil, bookingUrl: "https://sample.example/book", closingLine: c.closing, narratorVoice: "female", secondLanguage: DemoContent.secondLanguage(for: lang))
     }
 
     private var hasClinic: Bool { plan != "noclinic" }
@@ -514,10 +528,27 @@ final class DemoServer: @unchecked Sendable {
             if DemoFlags.clinicReject {
                 return (400, Self.json(["error": "This closing line cannot be used under your country's health advertising rules.", "code": "closing_line"]), [:])
             }
-            if let p = body["profile"], let d = try? JSONSerialization.data(withJSONObject: p), let np = try? JSONDecoder().decode(ClinicProfile.self, from: d) { profile = np }
+            if let p = body["profile"], let d = try? JSONSerialization.data(withJSONObject: p), var np = try? JSONDecoder().decode(ClinicProfile.self, from: d) {
+                // As handlers/clinic-save.ts: a form without the second language keeps the stored one,
+                // unless the videos now use that language.
+                if np.secondLanguage == nil, ClinicProfile.allowsSecondLanguage(profile.secondLanguage, primary: np.language) { np.secondLanguage = profile.secondLanguage }
+                profile = np
+            }
             // A new account's first clinic form creates the clinic (no plan yet).
             if plan == "noclinic" { plan = "trial" }
             return (200, Self.json(["id": "demo-clinic"]), [:])
+        }
+        if path.hasSuffix("/second-language"), r.httpMethod == "POST" {
+            // As handlers/second-language.ts: the caller's own clinic, a code on the allow-list or null.
+            if DemoFlags.secondLanguage == "fail" { return (500, Data(), [:]) }
+            guard plan != "noclinic" else { return (400, Self.json(["error": "Set up your clinic first."]), [:]) }
+            let code = body["language"] as? String
+            let isNull = body["language"] is NSNull
+            if (code == nil && !isNull) || (code != nil && !ClinicProfile.allowsSecondLanguage(code, primary: profile.language)) {
+                return (400, Self.json(["error": "Please check the details.", "field": "secondLanguage"]), [:])
+            }
+            profile.secondLanguage = code
+            return (200, Self.json(["ok": true, "secondLanguage": code.map { $0 as Any } ?? NSNull()] as [String: Any]), [:])
         }
         if path.hasSuffix("/account/delete") {
             deleted = true

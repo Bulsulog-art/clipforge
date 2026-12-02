@@ -45,3 +45,5 @@ web/src/lib/dentvid/_e2e_cookie.mts
 
 # Outbound lead data (personal data, never commit)
 outreach-runs/
+
+__pycache__/

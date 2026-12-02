@@ -27,6 +27,10 @@ struct DemoContent {
     var sample2: [String]
     var card: ShootCard
 
+    /// The sample clinic's second language (Practice): Spanish for an English clinic, English for
+    /// every other one; its versions use that language's sample texts.
+    static func secondLanguage(for lang: String) -> String { lang == "en" ? "es" : "en" }
+
     static func of(_ lang: String) -> DemoContent {
         switch lang {
         case "tr": return tr

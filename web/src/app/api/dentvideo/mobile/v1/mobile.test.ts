@@ -33,6 +33,10 @@ let revoked: string[];
 let queued: unknown[];
 let deleteCalls: { id: string }[];
 let limitedKeys: string[];
+/** Emulates Liman before migration 0031: an owner's profile write carrying secondLanguage is refused with 23514. */
+let oldGuard = false;
+/** Every update: whose client made it (null = service role) and how many filters it carried. */
+const writes: { owner: string | null; filters: number }[] = [];
 /** The auth admin API behind password-reset: working, failing (500), unreachable, or answering without a token. */
 let resetProvider: "ok" | "down" | "throw" | "no-token";
 let resetLinks: string[];
@@ -76,7 +80,9 @@ function query(table: keyof Db, owner: string | null) {
       return { data: single ? (m[0] ?? null) : m.map((r) => ({ ...r })), error: null };
     }
     if (op === "update") {
+      if (owner !== null && oldGuard && patch.profile && typeof patch.profile === "object" && "secondLanguage" in (patch.profile as Row)) return { data: null, error: { code: "23514", message: "dentvid: clinic profile rejected" } };
       const m = match();
+      writes.push({ owner, filters: filters.length });
       m.forEach((r) => Object.assign(r, patch));
       return { data: returning ? m.map((r) => ({ ...r })) : null, error: null };
     }
@@ -186,7 +192,7 @@ vi.mock("@/lib/dentvid/events-server", () => ({ recordEvent: vi.fn() }));
 vi.mock("@/lib/dentvid/email", async (orig) => ({ ...(await orig<typeof import("@/lib/dentvid/email")>()), sendEmail: vi.fn(async () => true) }));
 vi.mock("@/lib/dentvid/hot-leads-server", () => ({ raiseHotLead: vi.fn(async () => "duplicate") }));
 vi.mock("@/lib/queue", () => ({ dentvidQueue: { add: async (...a: unknown[]) => (queued.push(a), {}) } }));
-vi.mock("@/lib/dentvid/ops-server", () => ({ noteEnqueueFailure: async () => {} }));
+vi.mock("@/lib/dentvid/ops-server", () => ({ noteEnqueueFailure: async () => {}, clinicRefFor: async () => null, raiseOwnerAlert: async () => {} }));
 vi.mock("@/lib/dentvid/account", () => ({
   listOwnerFiles: async () => [],
   deleteDentvideoAccount: async (args: { user: { id: string } }) => (deleteCalls.push({ id: args.user.id }), { ok: true }),
@@ -216,6 +222,8 @@ beforeEach(() => {
   queued = [];
   deleteCalls = [];
   limitedKeys = [];
+  oldGuard = false;
+  writes.length = 0;
   resetProvider = "ok";
   resetLinks = [];
   devicesTableExists = true;
@@ -271,6 +279,7 @@ describe("every authenticated mobile route refuses requests without a valid Dent
     ["GET", "preview", () => import("./preview/route") as never],
     ["POST", "logo", () => import("./logo/route") as never, {}],
     ["POST", "verify-email", () => import("./verify-email/route") as never, { action: "confirm", code: "123456" }],
+    ["POST", "second-language", () => import("./second-language/route") as never, { language: "es" }],
   ];
   const attempts: [string, { token?: string; cookie?: string; auth?: string }][] = [
     ["no header", {}],
@@ -442,7 +451,141 @@ describe("GET items", () => {
   });
 });
 
+describe("GET items: Practice's second-language versions", () => {
+  const VERSION = "7e6d5c4b-3a2f-4e1d-9c0b-8a7f6e5d4c3b";
+  const REC = "6d5c4b3a-2f1e-4d0c-8b9a-7f6e5d4c3b2a";
+  const version = (id: string, of: string, extra: Row = {}) => ({
+    id,
+    owner_id: A,
+    clinic_id: "clinic-a",
+    kind: "translation",
+    status: "ready",
+    approval: "pending",
+    title: "¿Cuánto dura el blanqueamiento?",
+    week_of: WEEK,
+    copy: { caption: "El blanqueamiento se desvanece con el tiempo.", hashtags: ["dentista"] },
+    findings: [],
+    video_path: `${A}/videos/${id}.mp4`,
+    thumb_path: `${A}/videos/${id}.jpg`,
+    shoot_card: null,
+    topic: { title: "¿Cuánto dura?", language: "es", translationOf: of },
+    created_at: "2026-11-15T21:00:00Z",
+    ...extra,
+  });
+  const get = async (token = TOKEN_A) => {
+    const { GET } = await import("./items/route");
+    const r = await json(await GET(req("items", { token })));
+    expect(r.status).toBe(200);
+    return r.body.items as Record<string, unknown>[];
+  };
+
+  it("labels a version with its language and its original, gives it no slot, and leaves the week's slots as they were", async () => {
+    const before = await get();
+    const slotA = before.find((i) => i.id === ITEM_A)!.slot;
+    const slotA2 = before.find((i) => i.id === ITEM_A2)!.slot;
+    db.dentvid_items.push(version(VERSION, ITEM_A));
+    // A recording of the same week: no slot either (the web library and the email schedule week videos only).
+    db.dentvid_items.push({ ...version(REC, ITEM_A), kind: "recording", topic: null, title: "Welcome" });
+    const items = await get();
+    const v = items.find((i) => i.id === VERSION)!;
+    expect(v).toMatchObject({ kind: "translation", lang: "es", versionOf: ITEM_A, slot: null });
+    expect(items.find((i) => i.id === REC)!.slot).toBeNull();
+    expect(items.find((i) => i.id === REC)).not.toHaveProperty("versionOf");
+    expect(items.find((i) => i.id === ITEM_A)!.slot).toEqual(slotA);
+    expect(items.find((i) => i.id === ITEM_A2)!.slot).toEqual(slotA2);
+    expect(items.find((i) => i.id === ITEM_A)).not.toHaveProperty("versionOf");
+    // The stored topic itself never leaves the server.
+    expect(JSON.stringify(items)).not.toContain("translationOf");
+  });
+
+  it("never names another clinic's video as the original, nor an id that is not a week video of this clinic", async () => {
+    db.dentvid_items.push(version(VERSION, ITEM_B));
+    db.dentvid_items.push(version("5c4b3a2f-1e0d-4c9b-8a7f-6e5d4c3b2a19", "not-an-item"));
+    const items = await get();
+    expect(items.find((i) => i.id === VERSION)).not.toHaveProperty("versionOf");
+    expect(items.find((i) => i.id === "5c4b3a2f-1e0d-4c9b-8a7f-6e5d4c3b2a19")).not.toHaveProperty("versionOf");
+    expect(JSON.stringify(items)).not.toContain(ITEM_B);
+  });
+
+  it("clinic B never sees clinic A's versions", async () => {
+    db.dentvid_items.push(version(VERSION, ITEM_A));
+    const items = await get(TOKEN_B);
+    expect(items.map((i) => i.id)).toEqual([ITEM_B]);
+  });
+});
+
 /* ------------------------------------------------------------------ writes */
+
+describe("POST second-language (Practice, from the app's Settings)", () => {
+  const profile = (owner: string) => db.dentvid_clinics.find((c) => c.owner_id === owner)!.profile as Record<string, unknown>;
+  const post = async (token: string | null, body: unknown) => {
+    const { POST } = await import("./second-language/route");
+    return json(await POST(req("second-language", { method: "POST", token, body })));
+  };
+
+  it("sets and removes the caller's own second language, keeping every other profile field", async () => {
+    const r = await post(TOKEN_A, { language: "es" });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ ok: true, secondLanguage: "es" });
+    expect(r.headers.get("cache-control")).toBe("no-store");
+    expect(profile(A)).toEqual({ name: "Clinic A", language: "de", country: "DE", services: ["implants"], secondLanguage: "es" });
+    const off = await post(TOKEN_A, { language: null });
+    expect(off.body).toEqual({ ok: true, secondLanguage: null });
+    expect(profile(A)).not.toHaveProperty("secondLanguage");
+  });
+
+  it("refuses the videos' own language, a language without a native voice, and a malformed body", async () => {
+    for (const language of ["de", "it", "pt", "xx", "ES"]) {
+      expect((await post(TOKEN_A, { language })).status, language).toBe(400);
+    }
+    expect((await post(TOKEN_A, {})).status).toBe(400);
+    expect((await post(TOKEN_A, { language: 3 })).status).toBe(400);
+    expect(profile(A)).not.toHaveProperty("secondLanguage");
+  });
+
+  it("cross-clinic: A's token never writes B, whatever the body names; B's writes B only", async () => {
+    Object.assign(profile(B), { secondLanguage: "en" });
+    const before = JSON.stringify(db.dentvid_clinics.find((c) => c.owner_id === B));
+    // The body is exactly { language }: naming another clinic is refused before anything is read.
+    for (const body of [{ language: "ja", clinicId: "clinic-b" }, { language: "ja", owner_id: B }, { language: "ja", id: "clinic-b" }]) {
+      expect((await post(TOKEN_A, body)).status).toBe(400);
+    }
+    expect((await post(TOKEN_A, { language: "ja" })).status).toBe(200);
+    expect(JSON.stringify(db.dentvid_clinics.find((c) => c.owner_id === B))).toBe(before);
+    expect(profile(A).secondLanguage).toBe("ja");
+    expect((await post(TOKEN_B, { language: "de" })).status).toBe(200);
+    expect(profile(B).secondLanguage).toBe("de");
+    expect(profile(A).secondLanguage).toBe("ja");
+    // B cannot read A's choice either.
+    const { GET } = await import("./me/route");
+    expect(JSON.stringify((await json(await GET(req("me", { token: TOKEN_B })))).body)).not.toContain("Clinic A");
+  });
+
+  it("a login without a clinic yet: 400, nothing created", async () => {
+    const count = db.dentvid_clinics.length;
+    const r = await post(TOKEN_NEW, { language: "es" });
+    expect(r.status).toBe(400);
+    expect(r.body.error).toBe(APP_TEXT.en.errors.setupFirst);
+    expect(db.dentvid_clinics.length).toBe(count);
+  });
+
+  it("rate limited per user: 429, nothing written", async () => {
+    limitedKeys = ["rl:clinic:user:"];
+    expect((await post(TOKEN_A, { language: "es" })).status).toBe(429);
+    expect(profile(A)).not.toHaveProperty("secondLanguage");
+  });
+
+  it("a clinic form saved from the app afterwards keeps it (the form never carries it)", async () => {
+    await post(TOKEN_A, { language: "fr" });
+    const { POST } = await import("./clinic/route");
+    const r = await POST(req("clinic", { method: "POST", token: TOKEN_A, body: { profile: { name: "Clinic A", country: "DE", language: "de", services: ["implants"], narratorVoice: "male" } } }));
+    expect(r.status).toBe(200);
+    expect(profile(A)).toMatchObject({ narratorVoice: "male", secondLanguage: "fr" });
+    // Switching the videos to French drops French as the second language.
+    await POST(req("clinic", { method: "POST", token: TOKEN_A, body: { profile: { name: "Clinic A", country: "DE", language: "fr", services: ["implants"] } } }));
+    expect(profile(A)).not.toHaveProperty("secondLanguage");
+  });
+});
 
 describe("PATCH items/{id}", () => {
   const patch = async (id: string, token: string, body: unknown) => {
@@ -887,5 +1030,33 @@ describe("POST password-reset (forgot password, no session)", () => {
     expect((await reset("a@clinic-a.example")).status).toBe(429);
     expect(resetLinks).toEqual([]);
     expect(await mailer()).not.toHaveBeenCalled();
+  });
+});
+
+/* ------------------------------------------------------------------ second-language before 0031 (review of PR #296) */
+describe("POST second-language on a Liman without migration 0031", () => {
+  const profileOf = (owner: string) => db.dentvid_clinics.find((c) => c.owner_id === owner)!.profile as Record<string, unknown>;
+  const post = async (token: string, body: unknown) => {
+    const { POST } = await import("./second-language/route");
+    return POST(req("second-language", { method: "POST", token, body }));
+  };
+
+  it("the service-role fallback writes only the token's own clinic, once, with the owner filter", async () => {
+    oldGuard = true;
+    Object.assign(profileOf(B), { secondLanguage: "en" });
+    const beforeB = JSON.stringify(db.dentvid_clinics.find((c) => c.owner_id === B));
+    const res = await post(TOKEN_A, { language: "es" });
+    expect(res.status).toBe(200);
+    expect(profileOf(A).secondLanguage).toBe("es");
+    expect(JSON.stringify(db.dentvid_clinics.find((c) => c.owner_id === B))).toBe(beforeB);
+    expect(writes.filter((w) => w.owner === null)).toEqual([{ owner: null, filters: 1 }]);
+  });
+
+  it("removing the language (null) never takes the service-role path", async () => {
+    oldGuard = true;
+    Object.assign(profileOf(A), { secondLanguage: "en" });
+    const res = await post(TOKEN_A, { language: null });
+    expect(res.status).toBe(200);
+    expect(writes.filter((w) => w.owner === null)).toEqual([]);
   });
 });
