@@ -3,6 +3,7 @@ import { modelParams } from "../lib/model-params.js";
 import { supabase } from "../supabase.js";
 import { logger } from "../logger.js";
 import { sendPush } from "../push.js";
+import { nichesDue } from "./trend-due.js";
 
 
 const NICHES = [
@@ -64,8 +65,31 @@ export async function buildTrendSnapshot(niche: string) {
   logger.info({ niche, count: items.length }, "trend snapshot ready");
 }
 
-export async function buildAllSnapshots() {
+/** Newest snapshot time per niche; an error reads as "unknown" (due). */
+async function latestSnapshotTimes(): Promise<Map<string, string | null>> {
+  const out = new Map<string, string | null>();
   for (const niche of NICHES) {
+    const { data, error } = await supabase
+      .from("trend_snapshots")
+      .select("created_at")
+      .eq("niche", niche)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    out.set(niche, error ? null : ((data?.created_at as string | undefined) ?? null));
+  }
+  return out;
+}
+
+export async function buildAllSnapshots() {
+  // The cron fires on every worker start; skip niches that already have a
+  // snapshot from the last 20 h so deploys and restarts cost nothing.
+  const due = nichesDue(NICHES, await latestSnapshotTimes(), Date.now());
+  if (due.length === 0) {
+    logger.info({ niches: NICHES.length }, "trend snapshots fresh, nothing to build");
+    return;
+  }
+  for (const niche of due) {
     try {
       await buildTrendSnapshot(niche);
     } catch (e) {
