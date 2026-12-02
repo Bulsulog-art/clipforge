@@ -208,6 +208,12 @@ export type LoadClinicOpts = {
    * last attempt, a recording): it goes ahead without the logo, and the owner is told.
    */
   willRetry?: boolean;
+  /**
+   * Only a logo decode the machine interrupted (an OOM kill, a full disk) stops the run as transient
+   * (LogoUnavailableError); a missing logo file still goes ahead without it. A recording before its
+   * last attempt, and the resumed versions of a week (retried with the week).
+   */
+  retryInterruptedDecode?: boolean;
 };
 
 /**
@@ -301,7 +307,7 @@ async function readyLogoOrRetry(key: string, bytes: Uint8Array, workDir: string,
     return await readyLogo(bytes, workDir, undefined, opts);
   } catch (e) {
     const why = cleanError(e);
-    if (load.rerender || load.willRetry === true) throw new LogoUnavailableError(key, why);
+    if (load.rerender || load.willRetry === true || load.retryInterruptedDecode === true) throw new LogoUnavailableError(key, why);
     logger.error({ key, err: why }, "dentvid: logo decode interrupted on a run that is not retried; made without the logo");
     return { ok: false, reason: "undecodable", detail: `the decode was interrupted by the machine (not the file) on the run's last attempt: ${why}` };
   }
@@ -1202,7 +1208,7 @@ async function resumeVersions(db: SupabaseClient, clinicId: string, week: string
   }
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "dentvid-versions-"));
   try {
-    const { ownerId, profile, logoPath, logoStyle } = await loadClinic(db, clinicId, workDir, { alertAs: "week" });
+    const { ownerId, profile, logoPath, logoStyle } = await loadClinic(db, clinicId, workDir, { alertAs: "week", retryInterruptedDecode: true });
     const language = weekSecondLanguage(tier, profile);
     if (!language) return undefined;
     const sources = await owedVersions(db, clinicId, week, language);
@@ -1364,13 +1370,13 @@ export function _setStoreRetryMs(ms: number) {
   narrationRetryMs = ms;
 }
 
-export async function runDentvidRecording(job: RecordingJob, ctx: { jobId?: string } = {}): Promise<{ clips: number }> {
+export async function runDentvidRecording(job: RecordingJob, ctx: { jobId?: string; attemptsMade?: number; attempts?: number } = {}): Promise<{ clips: number }> {
   const db = dentvidDb();
   if (!(await paying(db, job.clinicId, "recording"))) return { clips: 0 };
   await reserveOrPark("recording", { ...job }, ctx.jobId);
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "dentvid-rec-"));
   try {
-    const { ownerId, profile, logoPath, logoStyle } = await loadClinic(db, job.clinicId, workDir, { alertAs: "recording" }).catch(async (e) => {
+    const { ownerId, profile, logoPath, logoStyle } = await loadClinic(db, job.clinicId, workDir, { alertAs: "recording", retryInterruptedDecode: !isLastAttempt(ctx.attemptsMade ?? 0, ctx.attempts ?? 1) }).catch(async (e) => {
       // The logo could not be had: nothing was spent, the budget goes back, the queue retries it.
       if (isLogoStop(e)) await spend.guard.release("recording", job.clinicId).catch(() => false);
       throw e;

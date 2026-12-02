@@ -137,6 +137,12 @@ async function ffmpegVersion(): Promise<string> {
   }
 }
 
+/** A plain non-zero exit that points at the cap itself: the shell's exit 2, or its words about ulimit. */
+function pointsAtCap(e: unknown): boolean {
+  const err = e as { code?: unknown; stderr?: unknown };
+  return err?.code === 2 || /ulimit/i.test(String(err?.stderr ?? ""));
+}
+
 async function selfCheckLogoCap(): Promise<LogoCapCheck> {
   const started = performance.now();
   const ffmpeg = await ffmpegVersion();
@@ -173,9 +179,13 @@ async function selfCheckLogoCap(): Promise<LogoCapCheck> {
         else if (second instanceof LogoOverMemoryError) verdict = { outcome: "disabled", capKb: null, cause: "memory", detail: `out of memory at ${LOGO_FFMPEG_VM_KB} kB and at ${LOGO_FFMPEG_RAISED_VM_KB} kB: ${said(second)}` };
         // Something else at the larger cap (a slow machine's time limit): the larger cap, still a bound.
         else verdict = { outcome: "raised", capKb: LOGO_FFMPEG_RAISED_VM_KB, cause: "memory", detail: `out of memory at ${LOGO_FFMPEG_VM_KB} kB; at ${LOGO_FFMPEG_RAISED_VM_KB} kB it failed for another reason: ${said(second)}` };
+      } else if (first instanceof LogoUnsafeError || first instanceof LogoDecodeInterruptedError || !pointsAtCap(first)) {
+        // A time-limit kill, a kill from outside, or an ordinary decoder error: a hiccup or the file,
+        // not the cap. Kept, and logged; the next worker start checks again.
+        verdict = { outcome: "unchecked", capKb: logoCapKb, detail: `the test decode failed, not because of the cap: ${said(first)}` };
       } else {
-        // Not for memory: the cap itself may be what breaks ffmpeg here (`ulimit -v` refused by the
-        // shell, sh exits 2: every logo would fail). The same decode without it tells.
+        // The cap itself may be what breaks ffmpeg here (`ulimit -v` refused by the shell, sh exits 2:
+        // every logo would fail). The same decode without it tells.
         const bare = await at(null);
         verdict = bare
           ? { outcome: "unchecked", capKb: logoCapKb, detail: `the test decode failed with and without the cap, so not because of it: ${said(first)}` }
@@ -838,8 +848,8 @@ const COLOUR_CHUNK_SIZE: Record<string, number> = { sRGB: 1, gAMA: 4, cHRM: 32 }
  * The colour chunks of a source, as fresh PNG chunks for the re-encoded logo,
  * so a browser draws its pixels as it drew the upload's: its ICC profile
  * (from a PNG's first iCCP or a JPEG's APP2 parts, inflated under a 64 kB
- * bound, RGB only: the logo is RGBA) as ONE new iCCP chunk, and from a PNG at
- * most one each of sRGB, gAMA and cHRM, of their fixed sizes. ffmpeg decodes
+ * bound, RGB only: the logo is RGBA) as ONE new iCCP chunk of at most 64 kB;
+ * without one, from a PNG at most one each of sRGB, gAMA and cHRM, of their fixed sizes. ffmpeg decodes
  * the raw values and does not convert them, so the metadata must travel with
  * them; nothing else does (every overlay decode would inflate what is carried).
  */
@@ -850,9 +860,12 @@ export function colourChunks(b: Uint8Array): Uint8Array[] {
     const out: Uint8Array[] = [];
     const p = iccProfile(b);
     if (p && p.length >= 128 && p.length <= MAX_ICC_PROFILE && String.fromCharCode(p[16], p[17], p[18], p[19]) === "RGB ") {
-      out.push(pngChunk("iCCP", Buffer.concat([Buffer.from("ICC Profile\0\0", "latin1"), deflateSync(p)])));
+      const data = Buffer.concat([Buffer.from("ICC Profile\0\0", "latin1"), deflateSync(p)]);
+      // Within the limit our own header check puts on an iCCP (an incompressible 64 kB profile is not).
+      if (data.length <= MAX_PNG_COMPRESSED_CHUNK) out.push(pngChunk("iCCP", data));
     }
-    if (format === "png") {
+    // With an ICC profile, the PNG spec leaves out sRGB, gAMA and cHRM (the profile says it all).
+    if (format === "png" && !out.length) {
       const seen = new Set<string>();
       let i = 8;
       while (i + 12 <= b.length) {

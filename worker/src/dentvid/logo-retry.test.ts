@@ -366,6 +366,25 @@ describe("a recording for a clinic with a logo", () => {
     expect(clipsFromRecording).not.toHaveBeenCalled();
     expect(nothingReserved()).toBe(true);
   });
+
+  it("a logo decode the machine interrupts: retried before the recording's last attempt, made without the logo on it (review round 6, L4)", async () => {
+    const { readyLogo } = await import("../dental/logo.js");
+    liman.tables.set("dentvid_clinics", [{ id: CLINIC, owner_id: OWNER, plan: "active", plan_tier: "practice", profile: PROFILE, logo_path: LOGO }]);
+    const kill = new Error("logo decode interrupted: ffmpeg killed by SIGKILL");
+    vi.mocked(readyLogo).mockRejectedValueOnce(kill).mockRejectedValueOnce(kill);
+    const job = { clinicId: CLINIC, sourcePath: `${OWNER}/recordings/1.mp4` };
+    const err = await runDentvidRecording(job, { jobId: "rec:1", attemptsMade: 0, attempts: 2 }).catch((e) => e);
+    expect(err).toBeInstanceOf(LogoUnavailableError);
+    expect(classifyFailure(err)).toBe("transient");
+    expect(clipsFromRecording).not.toHaveBeenCalled();
+    expect(nothingReserved()).toBe(true);
+    // The last attempt goes on past the logo (it stops later, at this fake recording file, not at the logo).
+    liman.files.set(job.sourcePath, { size: 1, created_at: "" });
+    const last = await runDentvidRecording(job, { jobId: "rec:1", attemptsMade: 1, attempts: 2 }).catch((e) => e);
+    expect(last).not.toBeInstanceOf(LogoUnavailableError);
+    expect(String(last?.message)).toMatch(/not a readable/);
+    expect(mails.some((m) => /logo file could not be used/i.test(m.subject))).toBe(true);
+  });
 });
 
 describe("loadClinic", () => {

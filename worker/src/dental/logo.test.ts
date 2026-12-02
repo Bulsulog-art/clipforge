@@ -4,7 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
-import { _assumeLogoCapProven, analyseLogo, analyseLogoPixels, brandFromLogo, colourChunks, dominantColours, iccProfile, logoStyleOf, readyLogo, sniffLogo, type Rgba } from "./logo.js";
+import { createHash } from "node:crypto";
+import { _assumeLogoCapProven, imageHeader, analyseLogo, analyseLogoPixels, brandFromLogo, colourChunks, dominantColours, iccProfile, logoStyleOf, readyLogo, sniffLogo, type Rgba } from "./logo.js";
 import { hueDistance } from "../remotion/theme.js";
 
 // The cap self-check is assumed proven here (logo-cap-check.test.ts covers it; logo-crafted.test.ts runs it for real).
@@ -383,6 +384,20 @@ describe("colour profiles and gamma travel with the re-encoded logo (review roun
     return new Uint8Array(Buffer.concat([Buffer.from([0xff, 0xd8]), app2, Buffer.from([0xff, 0xd9])]));
   }
 
+  /** A real small JPEG with the profile split over APP2 ICC_PROFILE parts (each at most 65 519 bytes). */
+  function jpegWithProfileParts(p: Uint8Array): Uint8Array {
+    const src = path.join(os.tmpdir(), `iccparts-${process.pid}.jpg`);
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=40x20", "-frames:v", "1", src]);
+    const jpg = fs.readFileSync(src);
+    fs.rmSync(src);
+    const parts: Buffer[] = [];
+    for (let o = 0, n = Math.ceil(p.length / 65_000); o < p.length; o += 65_000) {
+      const seg = Buffer.concat([Buffer.from("ICC_PROFILE\0", "latin1"), Buffer.from([parts.length + 1, n]), Buffer.from(p.subarray(o, o + 65_000))]);
+      parts.push(Buffer.concat([Buffer.from([0xff, 0xe2, (seg.length + 2) >> 8, (seg.length + 2) & 255]), seg]));
+    }
+    return new Uint8Array(Buffer.concat([jpg.subarray(0, 2), ...parts, jpg.subarray(2)]));
+  }
+
   /** The chunks of a PNG, by type, in order. */
   const chunksOf = (b: Uint8Array) => {
     const out: { type: string; data: Buffer }[] = [];
@@ -546,6 +561,29 @@ describe("colour profiles and gamma travel with the re-encoded logo (review roun
     expect(parsed.find((c) => c.type === "sRGB")!.data[0]).toBe(0);
     expect(parsed.find((c) => c.type === "gAMA")!.data.readUInt32BE(0)).toBe(45455);
     expect(parsed.find((c) => c.type === "cHRM")!.data[0]).toBe(1);
+  });
+
+  it.skipIf(!hasFfmpeg)("an incompressible RGB profile near 64 kB: its rebuilt iCCP would pass our own chunk limit, so it is left out and logo.png reads back (review round 6, L1)", async () => {
+    // 64 kB of noise with just an RGB profile's size and colour-space fields: the most a profile may be, incompressible.
+    const p = Buffer.concat(Array.from({ length: 2048 }, (_, k) => createHash("sha256").update(String(k)).digest()));
+    p.writeUInt32BE(p.length, 0);
+    p.write("RGB ", 16, "latin1");
+    expect(p.length).toBeLessThanOrEqual(64 * 1024);
+    expect(zlib.deflateSync(p).length + 13).toBeGreaterThan(64 * 1024);
+    const upload = jpegWithProfileParts(p);
+    expect(colourChunks(upload)).toEqual([]);
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), "iccbig-"));
+    const r = await readyLogo(upload, work, undefined, { normalise: null });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(() => imageHeader(new Uint8Array(fs.readFileSync(r.file)))).not.toThrow();
+    fs.rmSync(work, { recursive: true, force: true });
+  });
+
+  it.skipIf(!hasFfmpeg)("with an RGB profile carried, no sRGB, gAMA or cHRM besides it (the PNG spec) (review round 6, L3)", () => {
+    const gama = Buffer.alloc(4);
+    gama.writeUInt32BE(45455, 0);
+    const upload = pngWithChunks([["iCCP", iccp(profile("Display P3", true))], ["sRGB", Buffer.from([0])], ["gAMA", gama], ["cHRM", Buffer.alloc(32, 1)]]);
+    expect(typesOf(colourChunks(upload))).toEqual(["iCCP"]);
   });
 
   it("a CMYK or oversized profile is not carried (a PNG may only hold an RGB or grey one)", () => {

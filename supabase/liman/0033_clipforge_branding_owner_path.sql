@@ -23,6 +23,8 @@
 -- before deleting it.
 -- ============================================================
 
+-- Give up rather than queue behind a long transaction (and block the table's readers behind us).
+set lock_timeout = '5s';
 alter table clipforge.clip_branding drop constraint if exists clip_branding_logo_path_own;
 alter table clipforge.clip_branding
   add constraint clip_branding_logo_path_own
@@ -38,16 +40,22 @@ alter table clipforge.clip_branding
 -- select conname, pg_get_constraintdef(oid) from pg_constraint
 --   where conrelid = 'clipforge.clip_branding'::regclass and conname = 'clip_branding_logo_path_own';
 --
--- It refuses another user's path and accepts the user's own (run in a transaction and roll back;
--- replace <uid> with an existing clip_branding user_id):
+-- It refuses another user's path and accepts the user's own. INSERTs for an existing profile
+-- without a branding row (the table may hold no rows at all), each in a transaction that is rolled back:
 -- begin;
---   update clipforge.clip_branding set logo_path = '00000000-0000-0000-0000-000000000000/faces/x.jpg' where user_id = '<uid>';  -- ERROR 23514
+--   insert into clipforge.clip_branding (user_id, logo_path)
+--     select id, '00000000-0000-0000-0000-000000000000/faces/x.jpg' from clipforge.profiles
+--     where id not in (select user_id from clipforge.clip_branding) limit 1;            -- ERROR 23514
 -- rollback;
 -- begin;
---   update clipforge.clip_branding set logo_path = '<uid>/branding/../x.png' where user_id = '<uid>';  -- ERROR 23514
+--   insert into clipforge.clip_branding (user_id, logo_path)
+--     select id, id::text || '/branding/../x.png' from clipforge.profiles
+--     where id not in (select user_id from clipforge.clip_branding) limit 1;            -- ERROR 23514
 -- rollback;
 -- begin;
---   update clipforge.clip_branding set logo_path = '<uid>/branding/logo.png' where user_id = '<uid>';  -- UPDATE 1
+--   insert into clipforge.clip_branding (user_id, logo_path)
+--     select id, id::text || '/branding/logo.png' from clipforge.profiles
+--     where id not in (select user_id from clipforge.clip_branding) limit 1;            -- INSERT 0 1
 -- rollback;
 --
 -- When the first check returns no rows:

@@ -64,6 +64,7 @@ vi.mock("node:child_process", async (orig) => {
         // A decode takes a moment: two callers at once overlap.
         await new Promise((r) => setTimeout(r, 30));
         const stderr = checkDecode.get(capOf(args[1]));
+        if (stderr === "outside") throw Object.assign(new Error("Command failed: sh"), { killed: false, signal: "SIGKILL", stderr: Buffer.alloc(0) });
         if (stderr === "timeout") throw Object.assign(new Error("Command failed: sh"), { killed: true, signal: "SIGKILL", stderr: Buffer.alloc(0) });
         if (stderr) throw Object.assign(new Error(`Command failed: sh -c ${args[1]} ${args.slice(3).join(" ")}\n${stderr}`), { code: stderr.includes("ulimit") ? 2 : 1, stderr: Buffer.from(stderr) });
         return { stdout: Buffer.alloc(1024 * 1024 * 4), stderr: Buffer.alloc(0) };
@@ -207,17 +208,28 @@ describe("the logo memory cap, proven on this machine before the first logo (rev
     for (const s of logoScripts()) expect(capOf(s)).toBe(LOGO_FFMPEG_VM_KB);
   });
 
-  it("the test decode fails for another reason, with and without the cap: not the cap's doing, the default kept and logged, no alert", async () => {
+  it("the test decode fails with an ordinary decoder error: not the cap's doing, the default kept and logged, no alert, no run without the cap", async () => {
     checkDecode.set(LOGO_FFMPEG_VM_KB, "[png @ 0x1] Invalid PNG signature");
-    checkDecode.set(null, "[png @ 0x1] Invalid PNG signature");
     const r = await checkLogoCap();
     expect(r).toMatchObject({ outcome: "unchecked", capKb: LOGO_FFMPEG_VM_KB });
     expect(r.detail).toMatch(/Invalid PNG signature/);
     expect(r.detail).not.toMatch(/Command failed/);
-    expect(calls.filter(isCheckDecode).map((c) => capOf(c.args[1]))).toEqual([LOGO_FFMPEG_VM_KB, null]);
+    expect(calls.filter(isCheckDecode).map((c) => capOf(c.args[1]))).toEqual([LOGO_FFMPEG_VM_KB]);
     expect(alerts).toEqual([]);
     expect(error).toHaveBeenCalled();
   });
+
+  for (const hiccup of ["timeout", "outside"] as const) {
+    it(`a one-off ${hiccup === "timeout" ? "time-limit kill" : "kill from outside"} of the first decode: the default cap is kept (never switched off), no alert (review round 6, M1)`, async () => {
+      checkDecode.set(LOGO_FFMPEG_VM_KB, hiccup);
+      const r = await checkLogoCap();
+      expect(r).toMatchObject({ outcome: "unchecked", capKb: LOGO_FFMPEG_VM_KB });
+      expect(logoFfmpegCapKb()).toBe(LOGO_FFMPEG_VM_KB);
+      expect(calls.filter(isCheckDecode).map((c) => capOf(c.args[1]))).toEqual([LOGO_FFMPEG_VM_KB]);
+      expect(alerts).toEqual([]);
+      expect(error).toHaveBeenCalledWith(expect.objectContaining({ outcome: "unchecked" }), expect.any(String));
+    });
+  }
 
   it("`ulimit -v` itself refused by the shell (sh exits 2): the decode passes without the cap, so the cap is off and the owner alerted; logos are made (review round 5, L4)", async () => {
     checkDecode.set(LOGO_FFMPEG_VM_KB, "sh: 1: ulimit: error setting limit (Operation not permitted)");

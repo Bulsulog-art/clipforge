@@ -4,7 +4,7 @@
  * (policy "branding self all"), and logo_path is signed and deleted with the service role: without
  * this check a user could point it at any object in the private clipforge-faces bucket (other
  * users' face images among them) and read or delete it. One file name, no "..", no leading slash.
- * The worker has the same rule (worker/src/steps/branding-logo.ts isOwnBrandingLogoPath).
+ * The worker has the same rule (worker/src/lib/branding-path.ts isOwnBrandingLogoPath).
  */
 export function isOwnBrandingLogoPath(userId: string, logoPath: unknown): logoPath is string {
   if (typeof logoPath !== "string" || !/^[A-Za-z0-9-]{1,64}$/.test(userId)) return false;

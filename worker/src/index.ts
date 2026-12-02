@@ -147,7 +147,7 @@ const dentvidWorker = new Worker(
         const run = () => runDentvidWeek(job.data, weekRunCtx(job));
         return isBatchPriority(job.opts.priority) ? await withNicedChildren(BATCH_NICE, run) : await run();
       }
-      if (job.name === "recording") return await runDentvidRecording(job.data, { jobId: job.id });
+      if (job.name === "recording") return await runDentvidRecording(job.data, { jobId: job.id, attemptsMade: job.attemptsMade, attempts: job.opts.attempts });
       if (job.name === "restyle") return await runDentvidRestyle(job.data);
       // "Ask for a change" on one video (dentvid/jobs.ts runDentvidChange): one attempt, within the spend guard.
       if (job.name === "change") return await runDentvidChange(job.data);
