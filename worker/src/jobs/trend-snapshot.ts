@@ -55,12 +55,13 @@ export async function buildTrendSnapshot(niche: string) {
     throw new Error("empty items from gpt");
   }
 
-  await supabase.from("trend_snapshots").insert({
+  const { error: insertError } = await supabase.from("trend_snapshots").insert({
     niche,
     source: "gpt",
     items,
     meta: { model },
   });
+  if (insertError) throw new Error(`trend snapshot not stored: ${insertError.message}`);
 
   logger.info({ niche, count: items.length }, "trend snapshot ready");
 }
@@ -71,12 +72,13 @@ async function latestSnapshotTimes(): Promise<Map<string, string | null>> {
   for (const niche of NICHES) {
     const { data, error } = await supabase
       .from("trend_snapshots")
-      .select("created_at")
+      .select("generated_at")
       .eq("niche", niche)
-      .order("created_at", { ascending: false })
+      .order("generated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    out.set(niche, error ? null : ((data?.created_at as string | undefined) ?? null));
+    if (error) logger.warn({ niche, err: error.message }, "trend snapshot age unreadable");
+    out.set(niche, error ? null : ((data?.generated_at as string | undefined) ?? null));
   }
   return out;
 }
@@ -124,9 +126,9 @@ async function pushTrendMatches() {
   for (const niche of NICHES) {
     const { data: latest } = await supabase
       .from("trend_snapshots")
-      .select("items, created_at")
+      .select("items, generated_at")
       .eq("niche", niche)
-      .order("created_at", { ascending: false })
+      .order("generated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
     if (!latest) continue;
