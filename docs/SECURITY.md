@@ -817,3 +817,16 @@ Checked and found safe (do not redo):
 Owner actions (round 2026-12-02): merge and deploy the web app as usual (no migration, no worker deploy);
 M2 (Meta optimisation event: see `docs/ADS_TRACKING.md` §9, never `Lead`). M3 is fixed on
 `claude/meta-consent-m3` (web only, no migration).
+
+### Round 2026-12-02 (PR #299 logo pipeline, fourth review: ClipForge branding path, logo colour chunks)
+
+Branch `claude/logo-pipeline`. Migration `supabase/liman/0033_clipforge_branding_owner_path.sql` (and the
+cloud copy `supabase/migrations/00033_clip_branding_owner_path.sql`) written for review, **not applied**.
+
+| ID | Sev | Where | Finding | Status / test |
+|---|---|---|---|---|
+| M2 | Medium (predates the PR) | `clipforge.clip_branding` (policy "branding self all" + UPDATE grant to `authenticated`, `supabase/liman/0017_clipforge_schema.sql`, cloud `00016`); worker `pipeline.ts` branding; web `GET`/`DELETE /api/branding` | The branding row is writable by its user, and its `logo_path` is used with the service role three times: the worker signs it and draws the image on the user's clips, `GET /api/branding` signs it and returns the URL (5 min), `DELETE /api/branding` removes the object. A user could point it at any object in the private `clipforge-faces` bucket (other users' face images) and see it on their clips, download it, or delete it. | **Fixed in code** (shipped on its own as PR #308, 58722f6): the path must be `<user id>/branding/<name>.<png\|jpg\|jpeg\|webp>` (one file name: no `..`, no leading slash, no other folder), checked in the worker (`lib/branding-path.ts isOwnBrandingLogoPath`, used by `steps/branding-logo.ts loadBranding`) and the web (`lib/branding-path.ts`, used by GET and DELETE); anything else is ignored (no signing, no download, no removal; the clip is rendered without the logo). Tests: `worker/src/lib/branding-path.test.ts`, `worker/src/pipeline-branding.test.ts` (the pipeline runs to its render: the own file is drawn, eight other paths are never signed and the clip has no logo), `web/src/app/api/branding/route.test.ts` (cross-account GET and DELETE). **DB guard** (0033, not applied): a `NOT VALID` check constraint that `logo_path` matches `^<user_id>/branding/<name>.<ext>$`; check for old rows, then `VALIDATE`. |
+| M1 | Medium (this PR) | `worker/src/dental/logo.ts colourChunks` | The re-encoded logo copied every iCCP chunk of a PNG verbatim, without inflating it under a limit or checking its colour space: a 64 kB iCCP that inflates to 67 MB went into `logo.png` and made the (uncapped) overlay decode take 180 MB instead of 52 MB for every clip; 31 of them made it 2.85 s per decode; grey and CMYK profiles were attached to RGBA output. | **Fixed**: one fresh iCCP from `iccProfile` (inflated under 64 kB, RGB only), and at most one each of sRGB, gAMA and cHRM of their fixed sizes, with fresh CRCs. Tests in `logo.test.ts` ("31 iCCP chunks…", "an iCCP under 64 kB that inflates…", "a grey or CMYK profile…", "at most one each…"). |
+
+Owner actions: review and apply 0033 on Liman (and the cloud project if it is still used) by hand, run its
+checks, then validate the constraint. The code fix does not depend on it.

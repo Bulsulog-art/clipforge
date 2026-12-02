@@ -39,6 +39,39 @@ export function safeInputArgs(kind: MediaKind): string[] {
   return ["-protocol_whitelist", PROTOCOL_WHITELIST, "-format_whitelist", FORMATS[kind]];
 }
 
+/**
+ * ffmpeg -max_alloc: the largest single allocation the WHOLE ffmpeg process may make (every input and
+ * filter, not only the logo). 256 MB was measured safe for the recording overlay's 1080×1920 and 4K
+ * 10-bit sources too.
+ */
+export const LOGO_MAX_ALLOC = 256 * 1024 * 1024;
+/**
+ * The overlay's logo input: the worker's own re-encoded PNG of at most 1024 px (dental/logo.ts readyLogo
+ * for DentVideo, steps/branding-logo.ts for ClipForge), with generous slack.
+ */
+export const OVERLAY_LOGO_MAX_PIXELS = 16_000_000;
+
+/**
+ * Input options for every ffmpeg decode of a logo: a pixel ceiling the
+ * decoder checks against the frame size it is about to allocate (whatever a
+ * header elsewhere in the file claimed) and a cap on any single allocation
+ * (a zlib bomb in a PNG text or ICC chunk is inflated by ffmpeg itself).
+ */
+export function logoDecodeArgs(maxPixels: number): string[] {
+  return ["-max_pixels", String(Math.max(1, Math.floor(maxPixels))), "-max_alloc", String(LOGO_MAX_ALLOC)];
+}
+
+/**
+ * The pixel ceiling for a logo whose header says width × height: decoders
+ * allocate aligned buffers (a 300 px wide PNG asks for 320), so each side gets
+ * its 64-pixel alignment plus a margin. A file that decodes to anything larger
+ * than its header promised is refused by the decoder itself.
+ */
+export function logoPixelCeiling(width: number, height: number): number {
+  const side = (n: number) => Math.ceil(n / 64) * 64 + 64;
+  return side(width) * side(height);
+}
+
 /** The directories user-influenced media may be read from: the OS temp dir (job work dirs live there) plus any given. */
 export function mediaRoots(extra: (string | undefined)[] = []): string[] {
   return [os.tmpdir(), ...extra].filter((d): d is string => !!d).map((d) => realOrResolved(d));

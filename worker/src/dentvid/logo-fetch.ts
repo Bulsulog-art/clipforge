@@ -1,5 +1,5 @@
 import { TransientWeekError } from "./retry.js";
-import type { ClinicRef, OwnerAlert } from "./ops-alert.js";
+import { cleanError, type ClinicRef, type OwnerAlert } from "./ops-alert.js";
 
 /**
  * The clinic's logo, downloaded from storage for a render, with retries.
@@ -187,4 +187,99 @@ export function logoMissingAlert(a: { clinic: ClinicRef; key: string; error: str
       "If several clinics' logos are reported missing at the same time, storage itself is the likelier cause: check Liman's storage service first.",
     ],
   };
+}
+
+/**
+ * The clinic's logo is too large to decode safely (over 16 megapixels, and not a JPEG the decoder
+ * can read at a fraction of its size): the videos are made without it. Once a day per clinic
+ * (key logo_too_large:<clinic>), as the other logo alerts.
+ */
+export function logoTooLargeAlert(a: { clinic: ClinicRef; key: string; detail: string; job: LogoJob }): OwnerAlert {
+  return {
+    key: `logo_too_large:${a.clinic.id}`,
+    severity: "warning",
+    titleTr: "Klinik logosu çok büyük, videolar logosuz yapıldı",
+    titleEn: "A clinic's logo is too large to use",
+    clinic: a.clinic,
+    what: ["The clinic's logo file is larger than a logo may be (over 16 megapixels, or a side over 16384 px) and is not a baseline JPEG that can be read at a fraction of its size, so it was not decoded (a file like this can exhaust the worker's memory)."],
+    facts: [
+      ["Logo file", a.key],
+      ["Decoder said", shortDetail(a.detail)],
+    ],
+    done: [`The ${a.job} was made without the logo: the clinic's name is shown in the corner instead.`, "No email went to the clinic."],
+    todo: ["Ask the clinic to upload its logo again from Settings: the web app scales any logo down to 1024 px before it is stored, so a new upload fixes it."],
+  };
+}
+
+/**
+ * The clinic's logo file could not be used (damaged, or crafted: two frame headers, a bomb in a text
+ * chunk, a WebP whose frame is not its canvas): the videos are made without it. Once a day per clinic
+ * (key logo_unusable:<clinic>), as the other logo alerts.
+ */
+export function logoUnusableAlert(a: { clinic: ClinicRef; key: string; detail: string; job: LogoJob }): OwnerAlert {
+  return {
+    key: `logo_unusable:${a.clinic.id}`,
+    severity: "warning",
+    titleTr: "Klinik logosu kullanılamadı, videolar logosuz yapıldı",
+    titleEn: "A clinic's logo file could not be used",
+    clinic: a.clinic,
+    what: ["The clinic's logo file could not be decoded safely, so the videos were made without it."],
+    facts: [
+      ["Logo file", a.key],
+      ["Decoder said", shortDetail(a.detail)],
+    ],
+    done: [`The ${a.job} was made without the logo: the clinic's name is shown in the corner instead.`, "No email went to the clinic."],
+    todo: ["Ask the clinic to upload its logo again from Settings (the web app re-encodes any logo it accepts)."],
+  };
+}
+
+const mb = (kb: number | null) => (kb ? `${Math.round(kb / 1000)} MB` : "none");
+
+/**
+ * The worker's self-check (dental/logo.ts checkLogoCap) found the logo memory cap too small for
+ * this machine's ffmpeg and raised it, or switched it off, for the worker process. Logos are still
+ * decoded. One email a day (key logo_cap_calibration), whichever worker raised it.
+ */
+export function logoCapCalibrationAlert(a: { outcome: "raised" | "disabled"; cause: "memory" | "cap"; ffmpeg: string; defaultKb: number; capKb: number | null; detail: string }): OwnerAlert {
+  const raised = a.outcome === "raised";
+  const capBroken = a.cause === "cap";
+  return {
+    key: "logo_cap_calibration",
+    severity: "warning",
+    titleTr: raised ? "Logo bellek sınırı otomatik olarak yükseltildi" : "Logo bellek sınırı bu işçide kapatıldı",
+    titleEn: raised ? "The logo memory cap was raised automatically" : "The logo memory cap was switched off on a worker",
+    what: [
+      `Before its first logo, the worker checks that the largest logo it accepts (a 25-megapixel 16-bit PNG) decodes under its memory cap of ${mb(a.defaultKb)} with this machine's ffmpeg (${a.ffmpeg}). ` +
+        (capBroken
+          ? "It did not, and the same decode without the cap did: the cap itself cannot be set or used on this machine, so every logo would have failed under it."
+          : "It did not: this ffmpeg needs more address space than the one the cap was measured on."),
+    ],
+    facts: [
+      ["ffmpeg", a.ffmpeg],
+      ["Default cap", mb(a.defaultKb)],
+      ["Cap now", mb(a.capKb)],
+      ["Check said", shortDetail(a.detail)],
+    ],
+    done: raised
+      ? [`The cap was raised automatically to ${mb(a.capKb)} for this worker process, and the check passed there. Clinics' logos are decoded as usual.`, "Every worker start checks again."]
+      : [
+          `${capBroken ? "So" : "It ran out of memory at 2,000 MB too, so"} the cap is off for this worker process. Logos are still decoded, with the pixel and allocation limits and the 20-second time limit, so a crafted file still cannot run for long, but its memory is no longer bounded.`,
+          "No clinic's week was stopped. Every worker start checks again.",
+        ],
+    todo: raised
+      ? ["Nothing urgent. Tell the developer, so LOGO_FFMPEG_VM_KB in worker/src/dental/logo.ts is set to fit this ffmpeg and the check passes at the default again."]
+      : [
+          capBroken
+            ? "Tell the developer: `ulimit -v` does not work in the worker's container (\"Check said\" has the shell's words). Until it is looked at, logos are decoded without the memory cap."
+            : "Tell the developer: needing more than 2 GB for one logo is not expected from any ffmpeg build. Until it is looked at, logos are decoded without the memory cap.",
+        ],
+  };
+}
+
+/** What the decoder said, for an email: its last words (the error), cleaned, at most 240 characters. */
+function shortDetail(detail: string): string {
+  // The decoder's last words are its error: keep the end (cleanError keeps the start, 240 characters),
+  // starting at a whole word so a cut never leaves half a secret that the cleaning cannot recognise.
+  const flat = detail.replace(/\s+/g, " ").trim();
+  return cleanError(flat.length > 230 ? `…${flat.slice(-230).replace(/^\S*\s/, "")}` : flat);
 }

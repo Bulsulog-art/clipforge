@@ -128,6 +128,8 @@ export type ClinicDetail = {
   clinic: AdminClinic & { owner_id: string; logo_path?: string | null; updated_at?: string; email_opt_out_at?: string | null; plan_renews_at?: string | null; admin_pause_note?: string | null };
   ownerEmail: string | null;
   logoUrl?: string;
+  /** The logo's stored plate decision (0032), so a white mark is shown on its chip. */
+  logoDecision?: { treatment?: "light" | "dark" | "none"; plate?: string } | null;
   items: DetailItem[];
   events: AdminEvent[];
   emailLog: EmailLogRow[];
@@ -169,6 +171,11 @@ export async function loadClinicDetail(id: string, now = new Date()): Promise<Cl
     clinic: clinic as ClinicDetail["clinic"],
     ownerEmail: (owner as { data?: { user?: { email?: string } | null } }).data?.user?.email ?? null,
     logoUrl: clinic.logo_path ? urls.get(clinic.logo_path as string) : undefined,
+    logoDecision: (() => {
+      const q = (clinic as { logo_quality?: { treatment?: unknown; plate?: unknown; path?: unknown } | null }).logo_quality;
+      if (!q || q.path !== clinic.logo_path || (q.treatment !== "light" && q.treatment !== "dark" && q.treatment !== "none")) return null;
+      return { treatment: q.treatment, plate: typeof q.plate === "string" ? q.plate : undefined };
+    })(),
     items: items.rows.map((i) => ({ ...i, videoUrl: i.video_path ? urls.get(i.video_path) : undefined, thumbUrl: i.thumb_path ? urls.get(i.thumb_path) : undefined })),
     events: events.rows,
     emailLog: emailLog.rows,

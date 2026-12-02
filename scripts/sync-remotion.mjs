@@ -30,6 +30,8 @@ const FILES = [
   "Disclaimer.tsx",
   "animation.ts",
   "logo-style.ts",
+  "logo-normalise.ts",
+  "logo-marker.ts",
   "scene-plan.ts",
   "theme.ts",
   "scenes/index.tsx",

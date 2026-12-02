@@ -48,25 +48,31 @@ export function logoOverlayFilters(o: LogoOverlay): string[] {
     ];
   }
 
-  const box = logoBox(o.style.aspect, CORNER_LOGO);
+  const box = logoBox(o.style.aspect, CORNER_LOGO, o.style.pixels);
   const w = even(box.width);
   const h = even(box.height);
   const c = o.style.crop;
   const trim = c ? `crop=iw*${c.w}:ih*${c.h}:iw*${c.x}:ih*${c.y},` : "";
-  const fitted = `[${o.input}:v]format=rgba,${trim}scale=${w}:${h}:flags=lanczos`;
+  // Fitted, never stretched: a banner wider than the 40:1 the style allows keeps its own shape,
+  // centred on transparency in the box.
+  const scaled = `[${o.input}:v]format=rgba,${trim}scale=${w}:${h}:flags=lanczos:force_original_aspect_ratio=decrease`;
+  const pad = `pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black@0`;
+  const fitted = `${scaled},${pad}`;
 
   if (o.style.treatment === "none") {
     // The logo is its own chip: just round its corners.
     const r = chipLook("none", theme("midnight"), h).radius;
     return [
-      `${fitted},geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*${roundedMask(r)}',colorchannelmixer=aa=${opacity}[logo]`,
+      // Rounded on the logo itself, before it is padded into its box.
+      `${scaled},geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*${roundedMask(r)}',${pad},colorchannelmixer=aa=${opacity}[logo]`,
       `[v_base][logo]overlay=${o.position}[v]`,
     ];
   }
 
   const t = brandTheme(theme("midnight"), o.brandHex);
-  const look = chipLook(o.style.treatment, t, h);
-  const fill = o.style.treatment === "light" ? "FFFFFF" : (o.brandHex ? t.background[0] : "#0D1A1E").replace("#", "");
+  const look = chipLook(o.style.treatment, t, h, { plate: o.style.plate, layout: o.style.layout });
+  // The chip's colour as the videos draw it: the logo's own plate (a box colour it came on) first.
+  const fill = (o.style.plate ?? (o.style.treatment === "light" ? "#FFFFFF" : o.brandHex ? t.background[0] : "#0D1A1E")).replace("#", "");
   const cw = even(w + look.padX * 2);
   const ch = even(h + look.padY * 2);
   return [

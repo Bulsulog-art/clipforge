@@ -35,6 +35,16 @@ export function isOwnLogoPath(path: string, userId: string): boolean {
   return !!m && m[1] === userId.toLowerCase();
 }
 
+/**
+ * A versioned logo file of an allowed image type in the owner's folder: the
+ * shape migration 0032 requires of logo_original_path (no legacy
+ * "<uid>/logo.<ext>", no other extension).
+ */
+export function isOwnVersionedLogoPath(path: string, userId: string): boolean {
+  const m = new RegExp(`^(${UUID})/logo-\\d{10,16}\\.(png|jpg|jpeg|webp)$`).exec(path);
+  return !!m && m[1] === userId.toLowerCase();
+}
+
 /** "Logo.PNG" → "png"; null when it is not an allowed type. */
 export function fileExt(name: string, allowed: readonly string[]): string | null {
   const ext = (name.split(".").pop() ?? "").toLowerCase();

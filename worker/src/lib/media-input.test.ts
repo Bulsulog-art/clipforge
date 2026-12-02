@@ -4,9 +4,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { assertLocalMedia, isInside, mediaRoots, probeDuration, safeInputArgs, UnsafeMediaInputError } from "./media-input.js";
-import { analyseLogo } from "../dental/logo.js";
+import { _assumeLogoCapProven, analyseLogo } from "../dental/logo.js";
 import { stageLocalAsset } from "../remotion/render-plan.js";
 import { clinicProfileSchema } from "../dental/profile.js";
+
+// The cap self-check is assumed proven here (logo-cap-check.test.ts covers it; logo-crafted.test.ts runs it for real).
+_assumeLogoCapProven();
 
 const hasFfmpeg = (() => {
   try {

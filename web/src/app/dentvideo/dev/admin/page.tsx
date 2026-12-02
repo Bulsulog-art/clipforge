@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DEV_LOGOS, devLogoUrl, type DevLogo, type DevLogoEntry } from "../logo-fixtures";
 import { devPreviewMeta } from "@/lib/dentvid/private-meta";
 import { notFound } from "next/navigation";
 import { AdminDashboard } from "@/components/dentvid/admin-dashboard";
@@ -80,7 +81,16 @@ export default async function AdminPreview({ searchParams }: { searchParams: Pro
       const id = one(sp.id);
       const clinic = data.clinics.find((c) => c.id === id) ?? data.clinics.find((c) => c.plan === "active" && data.items.some((i) => i.clinic_id === c.id && i.status === "flagged"));
       if (!clinic) notFound();
-      return <AdminClinicDetail d={fixtureDetail(now, data, clinic)} {...common} back={links.clinic(clinic.id)} />;
+      // &logo=red|white|tooth: the clinic with a cleaned logo, drawn on its stored chip.
+      const devLogo = Object.hasOwn(DEV_LOGOS, one(sp.logo) ?? "") ? (DEV_LOGOS[one(sp.logo) as DevLogo] as DevLogoEntry) : undefined;
+      const d = fixtureDetail(now, data, clinic);
+      return (
+        <AdminClinicDetail
+          d={devLogo ? { ...d, logoUrl: devLogoUrl(one(sp.logo) as DevLogo), logoDecision: { treatment: devLogo.treatment, plate: devLogo.plate } } : d}
+          {...common}
+          back={links.clinic(clinic.id)}
+        />
+      );
     }
     case "videos": {
       const filter = parseVideoFilter(sp);

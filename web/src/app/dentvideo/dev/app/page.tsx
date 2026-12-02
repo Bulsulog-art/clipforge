@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { DEV_LOGOS, devLogoUrl, type DevLogo, type DevLogoEntry } from "../logo-fixtures";
+import { Onboarding } from "@/components/dentvid/onboarding";
+import type { LogoQuality } from "@/remotion/logo-normalise";
 import { devPreviewMeta } from "@/lib/dentvid/private-meta";
 import { notFound } from "next/navigation";
 import type { Locale } from "@/content/dentvideo";
@@ -41,7 +44,7 @@ export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
  *   &country=MX puts the demo clinic in another country (e.g. a Spanish clinic in the Americas,
  *   whose voice cards play the Latin American samples)
  */
-export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string }> }) {
+export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string }> }) {
   if (process.env.DENTVIDEO_DEV_PREVIEW !== "1") notFound();
   const sp = await searchParams;
   const locale = asLocale(sp.lang) ?? "en";
@@ -49,14 +52,54 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
   const state = sp.state ?? "";
   const plans = dvAvailablePlans();
 
+  // &logo=red|white|tooth: a saved, cleaned logo with its stored quality (Settings, wizard).
+  const devLogo = sp.logo && Object.hasOwn(DEV_LOGOS, sp.logo) ? (DEV_LOGOS[sp.logo as DevLogo] as DevLogoEntry) : undefined;
+  const devLogoPath = "00000000-0000-4000-8000-000000000001/logo-1733100000000.png";
+  const devQuality: LogoQuality | null = devLogo
+    ? {
+        v: 1,
+        score: 92,
+        grade: "great",
+        reasons: [],
+        fixes: ["background-removed", "trimmed"],
+        mode: "cleaned",
+        background: "solid",
+        source: { width: 640, height: 220 },
+        legibility: 5.6,
+        edgeWidth: 1.1,
+        layout: "wide",
+        treatment: devLogo.treatment,
+        ...(devLogo.plate ? { plate: devLogo.plate } : {}),
+        path: devLogoPath,
+        by: "web",
+      }
+    : null;
+
+  if (screen === "wizard") {
+    return (
+      <Onboarding
+        locale={locale}
+        step="plan"
+        initial={demoProfile(locale)}
+        logoUrl={devLogo ? devLogoUrl(sp.logo as DevLogo) : null}
+        logoQuality={devQuality}
+        canKeepOriginal
+        plans={plans}
+        account={{ email: "dr@clinic.example", verified: true }}
+      />
+    );
+  }
+
   if (screen === "settings") {
     const planState = state === "paused" || state === "trial" ? state : "active";
     return (
       <SettingsView
         locale={locale}
         profile={{ ...demoProfile(locale), ...(/^[A-Z]{2}$/.test(sp.country ?? "") ? { country: sp.country! } : {}) }}
-        logoPath={null}
-        logoUrl={null}
+        logoPath={devLogo ? devLogoPath : null}
+        logoUrl={devLogo ? devLogoUrl(sp.logo as DevLogo) : null}
+        logoQuality={devQuality}
+        canKeepOriginal
         plan={demoPlan(planState)}
         plans={plans}
         selfServe={sp.billing !== "email"}

@@ -321,6 +321,9 @@ describe("rules", () => {
   it("files: only inside the clinic's own folder, never its current logo, never a traversal", () => {
     expect(deletableFile(`${c.owner_id}/v.mp4`, c)).toBe(true);
     expect(deletableFile(c.logo_path!, c)).toBe(false);
+    // The original a logo was cleaned from is kept too (the clinic can go back to it); an old logo is not.
+    expect(deletableFile(`${c.owner_id}/logo-1733100000000.jpg`, { ...c, logo_original_path: `${c.owner_id}/logo-1733100000000.jpg` })).toBe(false);
+    expect(deletableFile(`${c.owner_id}/logo-1733100000000.jpg`, c)).toBe(true);
     expect(deletableFile("bbbbbbbb-0000-4000-8000-000000000009/v.mp4", c)).toBe(false);
     expect(deletableFile(`${c.owner_id}/../other/v.mp4`, c)).toBe(false);
     expect(deletableFile(`${c.owner_id}//v.mp4`, c)).toBe(false);

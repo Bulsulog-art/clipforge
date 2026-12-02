@@ -7,6 +7,8 @@ import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX } from "lucide
 import { ClipForgeVideo } from "@/remotion/Video";
 import { FPS, totalFrames, type ScenePlan } from "@/remotion/scene-plan";
 import { analyseLogoUrl, accentFor, type LogoColors } from "@/lib/dentvid/logo-colors";
+import { normaliseLogoUrl } from "@/lib/dentvid/logo-prepare";
+import type { LogoStyle } from "@/remotion/logo-style";
 import { libraryLanguage, pickPreviews, previewControlsEdge, previewControlsSide, previewPlan, servicesWithoutSample, type PreviewEntry } from "@/lib/dentvid/preview-library";
 import { fmt, type AppText } from "@/content/dentvideo-app";
 import { PhoneFrame } from "./phone";
@@ -193,16 +195,31 @@ export default function LivePreviewPlayer({
   const brandInput = useDebounced(profile.brandColor && HEX.test(profile.brandColor) ? profile.brandColor : undefined, 180);
   // A logo changes once per choice, not continuously: no wait, it is drawn as soon as it is read.
   const logoUrl = profile.logoUrl || undefined;
-  const [logo, setLogo] = useState<{ url: string; colors?: LogoColors; drawable: boolean } | undefined>();
+  const [logo, setLogo] = useState<{ url: string; colors?: LogoColors; drawable: boolean; drawUrl?: string; style?: LogoStyle } | undefined>();
+  const fixedKey = profile.logoFixed ? `${profile.logoFixed.treatment}|${profile.logoFixed.plate ?? ""}` : "";
+  const logoOriginal = profile.logoOriginal;
+  // The brand colour only matters to a logo cleaned here (the dark chip it is measured against).
+  const brandForLogo = !fixedKey && profile.brandColor && HEX.test(profile.brandColor) ? `#${profile.brandColor.replace("#", "")}` : undefined;
   useEffect(() => {
     if (!logoUrl) return setLogo(undefined);
     let live = true;
-    // Same reading the clinic form does (and the worker mirrors): chip, crop, colours.
-    void Promise.all([canDraw(logoUrl), analyseLogoUrl(logoUrl)]).then(([drawable, colors]) => live && setLogo({ url: logoUrl, colors, drawable }));
+    let revoke: (() => void) | undefined;
+    // Same reading the clinic form does (colours), and the worker's own logo pipeline
+    // (remotion/logo-normalise.ts): the preview draws the logo the render will draw.
+    void Promise.all([canDraw(logoUrl), analyseLogoUrl(logoUrl), normaliseLogoUrl(logoUrl, {
+        fixed: fixedKey ? { treatment: fixedKey.split("|")[0] as "light" | "dark" | "none", plate: fixedKey.split("|")[1] || undefined } : undefined,
+        keepOriginal: logoOriginal,
+        brandColor: brandForLogo,
+      })]).then(([drawable, colors, norm]) => {
+      if (!live) return norm?.revoke?.();
+      revoke = norm?.revoke;
+      setLogo({ url: logoUrl, colors, drawable, drawUrl: norm?.url, style: norm?.style });
+    });
     return () => {
       live = false;
+      revoke?.();
     };
-  }, [logoUrl]);
+  }, [logoUrl, fixedKey, logoOriginal, brandForLogo]);
 
   // As the worker does (dentvid/jobs.ts brandFromLogo): the clinic's colour
   // wins, an empty one is filled from the logo, and the logo's colour most
@@ -243,8 +260,13 @@ export default function LivePreviewPlayer({
             // A public-folder path: the composition's staticFile() makes it /dentvideo/preview/…
             // A silent library video (narrated: false) has no narration file.
             ...(entry.narrated === false ? {} : { voiceoverSrc: `${BASE.slice(1)}/${lang}/${entry.id}.mp3` }),
-            logoSrc: logo?.url === logoUrl && logo?.drawable ? logoUrl : undefined,
-            logoStyle: colors ? { treatment: colors.treatment, aspect: colors.aspect, ...(colors.crop ? { crop: colors.crop } : {}) } : undefined,
+            logoSrc: logo?.url === logoUrl && logo?.drawable ? (logo.drawUrl ?? logoUrl) : undefined,
+            logoStyle:
+              logo && logo.url === logoUrl && logo.style
+                ? logo.style
+                : colors
+                  ? { treatment: colors.treatment, aspect: colors.aspect, ...(colors.crop ? { crop: colors.crop } : {}) }
+                  : undefined,
           }
         : undefined,
     [plan, entry, lang, logo, logoUrl, colors],
@@ -252,7 +274,7 @@ export default function LivePreviewPlayer({
 
   // A soft ring in the new colour when the look changes: the "that's mine" moment.
   const [glow, setGlow] = useState(0);
-  const look = `${brand}|${accent}|${logo?.url ?? ""}|${colors?.treatment ?? ""}`;
+  const look = `${brand}|${accent}|${logo?.url ?? ""}|${logo?.drawUrl ?? ""}|${logo?.style?.treatment ?? colors?.treatment ?? ""}|${logo?.style?.plate ?? ""}`;
   const firstLook = useRef(true);
   useEffect(() => {
     if (firstLook.current) {

@@ -26,6 +26,13 @@ export type PreviewProfile = {
   services: string[];
   brandColor?: string /* "#rrggbb" */;
   logoUrl?: string /* object URL or https */;
+  /**
+   * The logo is already cleaned (or the clinic's original, as it chose): drawn
+   * with this plate decision, measured only, as the worker renders it.
+   */
+  logoFixed?: { treatment: "light" | "dark" | "none"; plate?: string };
+  /** The clinic chose its logo file as it is: previewed without cleaning, as the worker renders it. */
+  logoOriginal?: boolean;
   handle?: string;
   tone?: string;
 };

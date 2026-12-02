@@ -1,10 +1,10 @@
 import path from "node:path";
+import { loadBranding } from "./steps/branding-logo.js";
 import { MAX_CLIP_SEC, isWholeVideoSource, processWindowSec, tooShortError, wholeVideoMoment } from "./source-limits.js";
 import fs from "node:fs/promises";
 import os from "node:os";
 import { logger } from "./logger.js";
 import { supabase } from "./supabase.js";
-import { isOwnBrandingLogoPath } from "./lib/branding-path.js";
 import { downloadSource, SourceBlockedError, SourceDownloadError } from "./steps/download.js";
 import { transcribe } from "./steps/transcribe.js";
 import { extractAudio } from "./steps/extract-audio.js";
@@ -22,7 +22,6 @@ import { getWinningHooks } from "./jobs/winning-patterns.js";
 import { sendPush } from "./push.js";
 import { outOfCreditsMessage } from "./credits-copy.js";
 import { clipJobCredits, longSourceCreditsMessage } from "./credit-pricing.js";
-import { sniffLogo } from "./dental/logo.js";
 
 type Payload = {
   jobId: string;
@@ -126,43 +125,8 @@ export async function runVideoPipeline(p: Payload) {
     // Resolve custom branding (Plus only). If the user set a logo, download
     // it once for the whole job and pass it to every renderClip call —
     // overlays as a corner watermark instead of the default outro.
-    let brandingArgs: { localLogoPath: string; position: string; opacity: number } | undefined;
-    if (profile.tier !== "free") {
-      const { data: brandingRow } = await supabase
-        .from("clip_branding")
-        .select("logo_path, position, opacity")
-        .eq("user_id", p.userId)
-        .maybeSingle();
-      if (brandingRow?.logo_path && !isOwnBrandingLogoPath(p.userId, brandingRow.logo_path)) {
-        // The row is user-writable and the path is signed with the service role: only the user's own branding file.
-        logger.warn({ jobId: p.jobId }, "branding logo_path is not the user's own branding file — ignored, rendering without logo");
-      } else if (brandingRow?.logo_path) {
-        try {
-          const { data: signed } = await supabase.storage
-            .from("clipforge-faces")
-            .createSignedUrl(brandingRow.logo_path as string, 60 * 60);
-          if (signed?.signedUrl) {
-            const ext = (brandingRow.logo_path as string).split(".").pop() ?? "png";
-            const localLogoPath = path.join(work, `branding-logo.${ext}`);
-            const dl = await fetch(signed.signedUrl);
-            const bytes = dl.ok ? new Uint8Array(await dl.arrayBuffer()) : null;
-            // Not a PNG/JPEG/WebP whatever its name says: ffmpeg would fail the whole clip on it.
-            if (bytes && !sniffLogo(bytes)) logger.warn({ jobId: p.jobId }, "branding logo is not an image — rendering without logo");
-            else if (bytes) {
-              await fs.writeFile(localLogoPath, bytes);
-              brandingArgs = {
-                localLogoPath,
-                position: (brandingRow.position as string) ?? "bottom-right",
-                opacity: Number(brandingRow.opacity ?? 0.85),
-              };
-              logger.info({ jobId: p.jobId, position: brandingArgs.position }, "custom branding loaded");
-            }
-          }
-        } catch (e) {
-          logger.warn({ jobId: p.jobId, err: (e as Error).message }, "branding load failed — rendering without logo");
-        }
-      }
-    }
+    // The logo must be the user's own branding file (lib/branding-path.ts isOwnBrandingLogoPath, checked in steps/branding-logo.ts loadBranding).
+    const brandingArgs = profile.tier !== "free" ? await loadBranding(supabase, p, work) : undefined;
 
     await setProgress(p.jobId, "transcribing", 0);
     const local = await downloadSource(p, work);

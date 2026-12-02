@@ -69,6 +69,14 @@ describe("planOwnerCleanup (orphaned storage of unpaid accounts)", () => {
     expect(p).toMatchObject({ reason: "unpaid", remove: [`${U}/logo-1.png`, `${U}/recordings/1.mp4`], bytes: 5100, keep: 3 });
   });
 
+  it("keeps the original a logo was cleaned from (logo_original_path), unless it is oversized", () => {
+    const p = planOwnerCleanup({ ownerId: U, clinic: { plan: "trial", logo_path: `${U}/logo-2.png`, logo_original_path: `${U}/logo-1.png` }, userExists: true, files }, now);
+    expect(p.remove).toEqual([`${U}/recordings/1.mp4`]);
+    const huge = [{ path: `${U}/logo-1733100000000.png`, size: 50 * 1024 * 1024, contentType: "image/png", createdAt: recent }];
+    const q = planOwnerCleanup({ ownerId: U, clinic: { plan: "trial", logo_path: null, logo_original_path: `${U}/logo-1733100000000.png` }, userExists: true, files: huge }, now);
+    expect(q.remove).toEqual([`${U}/logo-1733100000000.png`]);
+  });
+
   it("removes old files of a folder whose account is gone; never touches a paying clinic", () => {
     expect(planOwnerCleanup({ ownerId: U, clinic: null, userExists: false, files }, now)).toMatchObject({ reason: "no account", remove: [`${U}/logo-1.png`, `${U}/logo-2.png`, `${U}/recordings/1.mp4`] });
     for (const plan of ["active", "paused", "cancelled"]) {

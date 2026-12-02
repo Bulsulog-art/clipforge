@@ -32,6 +32,19 @@ vi.mock("../dental/translate.js", () => ({
   },
 }));
 vi.mock("../dental/recording.js", () => ({ clipsFromRecording: vi.fn() }));
+// The logo decode, real unless a test interrupts it (as the machine would: an OOM kill).
+const readyLogoOverride = vi.hoisted(() => ({ fail: null as Error | null, calls: 0 }));
+vi.mock("../dental/logo.js", async (orig) => {
+  const real = await orig<typeof import("../dental/logo.js")>();
+  return {
+    ...real,
+    readyLogo: async (...a: Parameters<typeof real.readyLogo>) => {
+      readyLogoOverride.calls++;
+      if (readyLogoOverride.fail) throw readyLogoOverride.fail;
+      return { ok: true, file: `${a[1]}/logo.png`, analysis: { treatment: "plain" } } as never;
+    },
+  };
+});
 vi.mock("../remotion/voiceover.js", () => ({ prepareVoiceover: vi.fn() }));
 const renderPlan = vi.fn();
 vi.mock("../remotion/render-plan.js", () => ({ renderPlan }));
@@ -61,6 +74,7 @@ let items: Row[] = [];
 let tier: string | null = "practice";
 let profileExtra: Record<string, unknown> = {};
 let itemsReadFails = false;
+let logoPath: string | null = null;
 
 /** A PostgREST-shaped query over `items`: eq / in filters, select with count, insert. */
 function fakeDb() {
@@ -81,7 +95,7 @@ function fakeDb() {
     q.then = (res: (v: unknown) => void, rej?: (e: unknown) => void) => Promise.resolve(result()).then(res, rej);
     q.maybeSingle = async () => ({ data: table === "dentvid_clinics" ? { id: CLINIC, plan: "active", plan_tier: tier, profile: { name: "Sample Dental Practice", country: "US" } } : null, error: null });
     q.single = async () => ({
-      data: { id: CLINIC, owner_id: OWNER, profile: { name: "Sample Dental Practice", country: "US", language: "en", services: ["cleanings", "whitening"], ...profileExtra }, logo_path: null },
+      data: { id: CLINIC, owner_id: OWNER, profile: { name: "Sample Dental Practice", country: "US", language: "en", services: ["cleanings", "whitening"], ...profileExtra }, logo_path: logoPath },
       error: null,
     });
     q.insert = async (rs: Row[]) => {
@@ -97,6 +111,7 @@ function fakeDb() {
       from: () => ({
         upload: async () => ({ error: null }),
         remove: async () => ({ error: null }),
+        download: async () => ({ data: new Blob([Buffer.from("89504e470d0a1a0a", "hex")]), error: null }),
       }),
     },
   };
@@ -213,6 +228,27 @@ describe("a Practice week's run that stopped before the second-language versions
     expect(spent() - before).toBe(50);
     // Every version narrated in the second language.
     expect(prepareNarration.mock.calls.every((c) => c[2] === "es")).toBe(true);
+  });
+
+  it("owed versions whose logo decode the machine interrupts: left owed (never made without the logo), made with it by the next run (review round 6, L4)", async () => {
+    items = [1, 2, 3, 4, 5, 6, 7].map((n) => storedVideo(n));
+    logoPath = `${OWNER}/logo-1731081600000.png`;
+    readyLogoOverride.fail = new Error("logo decode interrupted: ffmpeg killed by SIGKILL");
+    readyLogoOverride.calls = 0;
+    try {
+      const r = await run("retry");
+      expect(readyLogoOverride.calls).toBe(1);
+      expect(r).toMatchObject({ already: 7, translated: 0 });
+      expect(produceTranslation).not.toHaveBeenCalled();
+      expect(translations()).toHaveLength(0);
+      readyLogoOverride.fail = null;
+      const again = await run("retry-2");
+      expect(again).toMatchObject({ already: 7, translated: 7 });
+      expect(renderPlan.mock.calls.every(([o]) => typeof (o as { logoSrc?: string }).logoSrc === "string")).toBe(true);
+    } finally {
+      logoPath = null;
+      readyLogoOverride.fail = null;
+    }
   });
 
   it("interrupted part-way (three versions stored): the retry makes only the four missing ones, never a duplicate", async () => {
