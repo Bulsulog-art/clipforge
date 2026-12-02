@@ -89,7 +89,7 @@ final class PracticeJourneyTests: DVTestCase {
         wait(textContaining(Strings.value("error.generic")), 8, "the error")
         XCTAssertTrue(el("secondLanguage.save").exists, "stays on the form")
         // Back in Settings, the old choice is still shown.
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack(to: Strings.value("tab.settings"))
         XCTAssertTrue(wait(el("settings.secondLanguage")).label.contains("Spanish"))
     }
 

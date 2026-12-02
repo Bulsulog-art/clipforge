@@ -69,7 +69,7 @@ Fitness**: the app does not diagnose, treat or advise anyone about their health,
 categories would set the wrong expectation and bring the medical-app checks (guideline 1.4.1) that
 do not apply.
 
-### URLs (all answered 200 on 2026-11-17)
+### URLs (all answered 200 on 2026-11-17 and again on 2026-12-02, with the 16 voice samples the app plays)
 
 | Language | Support URL | Marketing URL | Privacy Policy URL |
 |---|---|---|---|

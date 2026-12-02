@@ -134,6 +134,18 @@ class DVTestCase: XCTestCase {
         return wait(element, 4, "card \(id)", file: file, line: line)
     }
 
+    /// The navigation bar's back button to the screen titled `title`: on iOS 26 it is not always the
+    /// bar's first button, so it is found by its identifier or label, the first button only as a last resort.
+    func goBack(to title: String) {
+        let bar = app.navigationBars.firstMatch
+        let back = bar.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == %@ OR label == 'Back'", title)).firstMatch
+        if back.waitForExistence(timeout: 3) {
+            back.tap()
+        } else {
+            bar.buttons.element(boundBy: 0).tap()
+        }
+    }
+
     /// Scroll a Form until an element is on screen.
     func scrollTo(_ e: XCUIElement, max: Int = 6) {
         var n = 0
