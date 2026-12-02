@@ -90,17 +90,18 @@ describe("background photos over a month", () => {
   // More variety needs more approved photos, not looser approval.
   it("a 4-week month of 20 videos uses every approved photo", () => {
     expect(MONTH.flat()).toHaveLength(20);
-    // 12 approved photos, 7 of them for any topic (round 2, 2026-12-02): a month reaches the any-topic ones, the
-    // treatment-only ones (other aligner cases, children's and whitening brushes) only on their own topic.
-    expect(after.distinct).toBeGreaterThanOrEqual(6);
+    // 12 approved photos, 7 of them for any topic, after round 2 (2026-12-02): 12 distinct a month. Round 3 added 17 stock
+    // photos (29 approved, 16 for any topic): 27 distinct. The treatment-only ones (other aligner cases, children's and
+    // whitening brushes, the stock room) only come on their own topic.
+    expect(after.distinct).toBeGreaterThanOrEqual(20);
     expect(after.distinct).toBeGreaterThanOrEqual(before.distinct);
   });
 
   it("no photo appears more than four times in a week, and no two videos of a week share the same set", () => {
     after.weeks.forEach((week, w) => {
-      expect(maxPerWeek(week), `week ${w + 1}`).toBeLessThanOrEqual(4);
-      // Seven any-topic photos (round 2 kept 5 of 23): one repeated pair a week can happen.
-      expect(identicalSets(week), `week ${w + 1}`).toBeLessThanOrEqual(1);
+      // Sixteen any-topic photos since round 3 (seven before, when four uses a week and one repeated set were allowed).
+      expect(maxPerWeek(week), `week ${w + 1}`).toBeLessThanOrEqual(2);
+      expect(identicalSets(week), `week ${w + 1}`).toBe(0);
     });
     // The fixed lists did worse: five uses of one photo in a week, a repeated set in every week.
     expect(Math.max(...before.weeks.map(maxPerWeek))).toBeGreaterThanOrEqual(Math.max(...after.weeks.map(maxPerWeek)));
@@ -132,24 +133,24 @@ describe("background photos over a month", () => {
  * video, and clinic-07 behind the Polish whitening video.
  */
 const BEFORE: Record<string, [string[], string[]]> = {
-  "tr/implant-asamalari": [["clinic-01", "clinic-13", "hygiene-13"], ["clinic-01", "clinic-13", "hygiene-13", "hygiene-01"]],
+  "tr/implant-asamalari": [["clinic-01", "clinic-40", "cleaning-40"], ["clinic-01", "clinic-40", "cleaning-40", "cleaning-41"]],
   "tr/beyazlatma-hassasiyet": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
-  "tr/dis-tasi-temizligi": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]],
-  "tr-preview/implant-implant-sonrasi-bakim": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "clinic-01"]],
+  "tr/dis-tasi-temizligi": [["cleaning-40", "hygiene-01", "cleaning-41"], ["cleaning-40", "hygiene-01", "cleaning-41", "hygiene-13"]],
+  "tr-preview/implant-implant-sonrasi-bakim": [["hygiene-01", "hygiene-13", "cleaning-40"], ["hygiene-01", "hygiene-13", "cleaning-40", "cleaning-41"]],
   "tr-preview/aligners-seffaf-plak-ve-icecekler": [["aligners-02", "aligners-03", "aligners-29"], ["aligners-02", "aligners-03", "aligners-29", "clinic-01"]],
   "en/caring-for-clear-aligners": [["aligners-02", "aligners-03", "hygiene-01"], ["aligners-02", "aligners-03", "hygiene-01", "hygiene-13"]],
   "en/proper-brushing-technique": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]],
   "en/whitening-myths-debunked": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
   "de/aligner-verfaerbung": [["aligners-02", "aligners-03", "clinic-01"], ["aligners-02", "aligners-03", "clinic-01", "hygiene-13"]],
   "de/bleaching-zahnschmelz": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
-  "de/kinder-zahnarztangst": [["kids-01", "clinic-01", "kids-26"], ["kids-01", "clinic-01", "kids-26", "clinic-13"]],
-  "pl/wybielanie-przed-slubem": [["clinic-01", "clinic-13", "whitening-24"], ["clinic-01", "clinic-13", "whitening-24", "hygiene-13"]],
-  "es/limpieza-dental": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]],
+  "de/kinder-zahnarztangst": [["kids-01", "clinic-01", "kids-26"], ["kids-01", "clinic-01", "kids-26", "clinic-40"]],
+  "pl/wybielanie-przed-slubem": [["clinic-01", "clinic-40", "clinic-44"], ["clinic-01", "clinic-40", "clinic-44", "clinic-45"]],
+  "es/limpieza-dental": [["cleaning-40", "cleaning-41", "cleaning-42"], ["cleaning-40", "cleaning-41", "cleaning-42", "hygiene-01"]],
   "es/primer-diente": [["hygiene-01", "kids-01", "hygiene-13"], ["hygiene-01", "kids-01", "hygiene-13", "hygiene-26"]],
   "es/cuidado-encias": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]],
   "fr/gencives-qui-saignent": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]],
   "fr/blanchiment-email": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
-  "fr/detartrage": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]],
+  "fr/detartrage": [["hygiene-01", "hygiene-13", "cleaning-40"], ["hygiene-01", "hygiene-13", "cleaning-40", "cleaning-41"]],
   "discarded/en-brushing-v1": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]],
   "discarded/tr-children-compare": [["kids-01", "kids-26", "hygiene-01"], ["kids-01", "kids-26", "hygiene-01", "hygiene-13"]],
 };

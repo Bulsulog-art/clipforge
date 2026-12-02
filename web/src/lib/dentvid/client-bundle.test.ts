@@ -230,6 +230,8 @@ describe("DentVideo signed-in app: browser bundle", () => {
 
   it("client source stays within budget", () => {
     // The app's own screens and their interface text in every language: ~985 KB of source (2,250 KB before).
-    expect(kb(g.client)).toBeLessThan(1100);
+    // 1110 (2026-12-02): background library round 3, 17 photo entries (library.ts) and the photo-set and
+    // opening rules (suggest.ts), ~8 KB of source that ships with the photo picker; 1100.3 with both.
+    expect(kb(g.client)).toBeLessThan(1110);
   });
 });

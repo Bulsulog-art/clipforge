@@ -31,7 +31,7 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
   const library = BACKGROUND_LIBRARY.map((i) => i.id).sort();
 
   it("every shipped photo has a verdict and a reason, and the library is exactly the files that are not retired", () => {
-    expect(Object.keys(audit)).toHaveLength(103);
+    expect(Object.keys(audit)).toHaveLength(120);
     for (const [id, v] of Object.entries(audit)) {
       expect(["approved", "ambiguous", "mood", "retired"], id).toContain(v.verdict);
       expect(v.reason.length, id).toBeGreaterThan(5);
@@ -71,6 +71,53 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
       expect(audit[id]?.verdict, id).not.toBe("approved");
       expect(fs.existsSync(path.join(PHOTOS_DIR, `${id}.jpg`)) && !withVerdict("approved").includes(id), id).toBe(false);
     }
+  });
+
+  it("round 3 (2026-12-02): the 17 Pexels photos are approved, shipped, and carry their provenance in the record, the manifest and the spec", () => {
+    const review = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/dentvideo-backgrounds/review.v1.json"), "utf8")).round4 as {
+      source: string; licence: string; candidates: number; approved: Record<string, number>; notApproved: number;
+    };
+    const spec = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/dentvideo-backgrounds/pexels.v3.json"), "utf8")) as {
+      source: string; licence: string; photos: { id: string; pexelsId: number; photographer: string; url: string; xCentre: number; keepTop?: number; note: string }[];
+    };
+    const manifest = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/dentvideo-backgrounds/manifest.json"), "utf8")) as {
+      images: { id: string; source?: string; pexelsId?: number; photographer?: string; url?: string; licence?: string; width: number; height: number; bytes: number }[];
+    };
+    const full = JSON.parse(fs.readFileSync(AUDIT, "utf8")).photos as Record<string, { verdict: Verdict; source?: string; pexelsId?: number; photographer?: string; url?: string; licence?: string }>;
+    expect(review.source).toBe("pexels");
+    expect(review.licence).toBe("Pexels License");
+    expect(Object.keys(review.approved)).toHaveLength(17);
+    expect(review.candidates).toBe(Object.keys(review.approved).length + review.notApproved);
+    expect(spec.photos.map((p) => p.id).sort()).toEqual(Object.keys(review.approved).sort());
+    for (const p of spec.photos) {
+      const id = p.id;
+      expect(review.approved[id], id).toBe(p.pexelsId);
+      expect(p.xCentre, id).toBeGreaterThanOrEqual(0.42); // a 2:3 photo's 9:16 window can only be centred here
+      expect(p.xCentre, id).toBeLessThanOrEqual(0.58);
+      expect(p.url, id).toMatch(new RegExp(`^https://www\\.pexels\\.com/photo/[a-z0-9-]+-${p.pexelsId}/$`));
+      expect(p.photographer.length, id).toBeGreaterThan(2);
+      for (const rec of [full[id], manifest.images.find((i) => i.id === id)]) {
+        expect(rec, id).toBeDefined();
+        expect(rec!.source, id).toBe("pexels");
+        expect(rec!.pexelsId, id).toBe(p.pexelsId);
+        expect(rec!.photographer, id).toBe(p.photographer);
+        expect(rec!.url, id).toBe(p.url);
+        expect(rec!.licence, id).toBe("Pexels License");
+      }
+      expect(audit[id].verdict, id).toBe("approved");
+      expect(audit[id].reason, id).toContain(`Pexels ${p.pexelsId}`);
+      if (p.note) expect(audit[id].reason, id).toContain(p.note);
+      expect(files, id).toContain(id);
+      expect(library, id).toContain(id);
+      expect(DENTAL_PHOTOS.has(id), id).toBe(true);
+      // Processed like every library photo: 1080x1920, at most 90 KB.
+      const m = manifest.images.find((i) => i.id === id)!;
+      expect([m.width, m.height], id).toEqual([1080, 1920]);
+      expect(fs.statSync(path.join(PHOTOS_DIR, `${id}.jpg`)).size, id).toBe(m.bytes);
+      expect(m.bytes, id).toBeLessThanOrEqual(90 * 1024);
+    }
+    // The probe's tarnished end cap (about 89 % of the photo's height) is cut off.
+    expect(spec.photos.find((p) => p.id === "cleaning-41")!.keepTop).toBeLessThan(0.89);
   });
 
   it("DENTAL_PHOTOS is exactly the approved list; the fallback and the any-topic rotation hold nothing else", () => {

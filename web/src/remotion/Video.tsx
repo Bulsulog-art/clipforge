@@ -3,7 +3,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { z } from "zod";
-import { isRetiredBackground, scenePlanSchema, sceneFrames, sceneOffsets } from "./scene-plan";
+import { isNotOpeningBackground, isRetiredBackground, scenePlanSchema, sceneFrames, sceneOffsets } from "./scene-plan";
 import type { ScenePlan } from "./scene-plan";
 import { brandTheme, localizeTheme, safeFrame, theme as resolveTheme } from "./theme";
 import { isRtl } from "./script";
@@ -50,9 +50,14 @@ export type VideoProps = z.infer<typeof videoPropsSchema>;
  * The photos the composition draws: the files the renderer staged, else the
  * plan's library paths, and never a photo retired after the background audit
  * (KM-85), so a plan stored before it renders without the office chair.
+ * A photo that must not open a video (isNotOpeningBackground: frame 0, the
+ * poster) moves behind the first one that may; alone, it is not drawn.
  */
 export function shownPhotos(plan: Pick<ScenePlan, "backgrounds">, backgroundSrcs?: string[]): string[] {
-  return (backgroundSrcs?.length ? backgroundSrcs : plan.backgrounds ?? []).filter((src) => !isRetiredBackground(src));
+  const photos = (backgroundSrcs?.length ? backgroundSrcs : plan.backgrounds ?? []).filter((src) => !isRetiredBackground(src));
+  const first = photos.findIndex((src) => !isNotOpeningBackground(src));
+  if (first < 0) return [];
+  return first === 0 ? photos : [photos[first], ...photos.filter((_, i) => i !== first)];
 }
 
 /**

@@ -160,6 +160,22 @@ export function isRetiredBackground(src: string): boolean {
   return !!m && RETIRED_BACKGROUND_IDS.has(m[1]);
 }
 
+/**
+ * Library photos that never open a video: never on frame 0, never on the
+ * poster or thumbnail (both are taken inside the first photo's slot).
+ * cleaning-42 is a low-key stock photo, instruments on black (independent
+ * review, 2026-12-02). The suggestion engine never puts it first
+ * (dentvid/backgrounds/suggest.ts NEVER_OPENS, kept equal to this list by a
+ * test); this also covers a clinic's own order and a stored plan.
+ */
+export const NOT_OPENING_BACKGROUND_IDS: ReadonlySet<string> = new Set(["cleaning-42"]);
+
+/** True for a photo that must not open a video, as a web path or a staged name. */
+export function isNotOpeningBackground(src: string): boolean {
+  const m = /(?:^|\/)([a-z]+-\d{2})\.jpg$/.exec(src);
+  return !!m && NOT_OPENING_BACKGROUND_IDS.has(m[1]);
+}
+
 export const scenePlanSchema = z.object({
   /** Shown in the library. Not drawn on screen. */
   title: z.string().min(1).max(80),

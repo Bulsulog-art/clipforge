@@ -367,3 +367,30 @@ is not enough: 18 of the 23 failed a second look (lens-like lights, pseudo-glyph
 block pedestals). What fails most: pseudo-lettering or logos on objects, brushes that stand on nothing, peg or comb
 bristles, whitening trays and aligners, camera-lens operatory lights, odd chair bases. Rule for the next round: two
 independent reviews, both at full size, before an id joins `DENTAL_PHOTOS`.
+
+## Background library round 3 (02.12.2026): real stock photos
+
+Generated stills kept failing a second look (5 of 23 in round 2), so round 3 used real photos: 76 Pexels candidates
+(public CDN, no API key, free licence; photographer and page recorded per photo), 17 approved by an independent
+full-size review (`pexels.v3.json`, `review.v1.json` `round4`). `DENTAL_PHOTOS` 12 → 29, `ANY_TOPIC_PHOTOS` 7 → 16; a
+4-week test month now uses 27 distinct photos with no photo more than twice a week (was 12, and up to four times).
+Cleaning, check-up and clinic topics finally have instruments and real treatment rooms; brushing has six more
+brush photos. Still no approved photo for aligners beyond the cases, whitening beyond `whitening-24`, implants,
+root canal, sensitivity, or children beyond `kids-01` and `kids-26`.
+
+The reviewer's notes became rules in `suggest.ts` (both mirrors, tested): one room shot four ways and one brush set
+three ways (at most one of each per video, `PHOTO_SETS`); the room shots never sit under words that speak for the
+clinic's own premises (`STOCK_ROOMS`, KM-67) and the wide ones open a video only when nothing else can
+(`WIDE_ROOMS`); the dark `cleaning-42` never opens a video (also enforced by the renderer for any order a clinic
+picks, `NOT_OPENING_BACKGROUND_IDS`) and comes at most once a week (`ONCE_A_WEEK`).
+
+**Stock photo checklist** (before an id joins the library, at full size, not from a contact sheet):
+- [ ] Lettering, logos and brand marks on every object: chairs, units, kits, cards, handles, tubes (KM-94). The alt
+      text and the page slug never mention them: Invisalign, "lark", GNATUS, NEODENT and Woodpecker were all
+      found only by looking.
+- [ ] No jar of powder or paste next to brushes (reads as tooth powder or a home remedy, KM-95), no food or drink
+      that a dentist would object to.
+- [ ] No people, hands, faces or reflections; no screen showing an image (an X-ray on a monitor).
+- [ ] Look at the 9:16 window, not the whole photo: what lands at the edges after the crop (a power strip, an LED,
+      a tarnished end cap). Record the crop centre (and a top cut, if needed) with the photo.
+- [ ] Note what the photo must never do (open a video, sit under "our clinic", share a video with a near-twin).

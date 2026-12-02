@@ -143,5 +143,33 @@
    "whitening-28": "retainer-like clear wire piece in a case"
   },
   "independentReview": "2026-12-02: a second, independent full-size review kept 5 of the 23 self-approved photos."
+ },
+ "round4": {
+  "date": "2026-12-02",
+  "source": "pexels",
+  "spec": "pexels.v3.json",
+  "licence": "Pexels License",
+  "candidates": 76,
+  "approved": {
+   "clinic-40": 4269265,
+   "clinic-41": 4269361,
+   "clinic-42": 4269272,
+   "clinic-43": 4269276,
+   "clinic-44": 6502336,
+   "clinic-45": 6502549,
+   "clinic-46": 13209056,
+   "cleaning-40": 6627660,
+   "cleaning-41": 7800570,
+   "cleaning-42": 15613757,
+   "hygiene-40": 4202937,
+   "hygiene-41": 5478208,
+   "hygiene-42": 6690825,
+   "hygiene-43": 6691478,
+   "hygiene-44": 6690926,
+   "hygiene-45": 4202927,
+   "hygiene-46": 4465126
+  },
+  "notApproved": 59,
+  "independentReview": "2026-12-02: an independent reviewer approved these 17 at full size (2400 px), with notes recorded per photo in audit-2026-12-02.json. The other 59 candidates were not approved and none of them is in the repo; seen among them on the candidate sheet: people or faces, treatments in progress, brand marks inside otherwise clean photos (an Invisalign card, a \"lark\" engraving, GNATUS, NEODENT, Woodpecker; KM-94) and an open glass jar of white powder beside bamboo toothbrushes (Pexels 4202501, 4202889; KM-95)."
  }
 }

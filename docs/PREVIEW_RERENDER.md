@@ -451,3 +451,58 @@ No LLM, no TTS, no stock footage: spend was fal.ai only (about $4.44 for 85 stil
   (scene kinds and texts are in `worker/src/dental/fixtures/published-samples.json`, durations from the narration's pauses),
   render with the command above and the photos `startingBackgrounds` gives for that topic. Or re-voice: the 13 narrations
   are roughly 4,500 to 5,000 characters in total.
+
+## Twelfth pass (02.12.2026): background library round 3 (Pexels), the last 13 samples with a retired photo
+
+No LLM, no TTS, no stock footage, no paid call: $0. The 17 photos are Pexels originals from the public
+CDN (no API key).
+
+- **Library:** 17 real stock photos approved by an independent full-size review, added with
+  `add-photos.py --pexels pexels.v3.json` (crop centre per photo, the top 86 % of `cleaning-41`),
+  provenance (photographer, page, Pexels License) in the manifest and the audit record. 29 photos in
+  `DENTAL_PHOTOS`, 16 for any topic. Rules from the review in `suggest.ts` (see `docs/QUALITY.md`).
+- **Every published sample was checked by machine, not only the known list:** each 0.5 s frame of the
+  24 files was matched against all 103 photos ever shipped (the 27 retired ones restored from git),
+  by correlation of the lower part of the frame (0.82 to 0.99 on a real match). Exactly the 13 known
+  samples showed a retired photo; no other sample does.
+- **Plans rebuilt, because none of the 13 had a saved render plan:**
+  - six were the same render as a live preview plan (`web/public/dentvideo/preview/<lang>/*.json`:
+    the plan as rendered, timed to the narration; same scene texts, emphasis and frame count):
+    `tr/implant-asamalari`, `tr/dis-tasi-temizligi`, `tr/beyazlatma-hassasiyet`, `ja/ha-ga-nuketa-mama`,
+    `ar/qahwa-baad-altabyid`, `pl/pierwsza-wizyta-dziecka`. Their theme as published (git history of the
+    preview files: `sunrise` for AR and PL until the house look of 24.11), the cta `handle` removed;
+  - seven (`es/*`, `fr/*`, `pl/wybielanie-przed-slubem`) from `published-samples.json` (texts) with each
+    scene's start measured on the published file: a first estimate from text-edge changes, then a render
+    of the rebuilt plan without photos, whose white text was aligned with the published frames around
+    every cut (validated on `tr/dis-tasi-temizligi`, whose timing is known: every cut within one frame).
+- **Narration:** the published file's own audio track (`ffmpeg -i x.mp4 -vn -c:a pcm_s16le`), so text and
+  voice keep their timing; total frames equal the published file's, so the hero loop skips hold.
+- **Look:** clinic name, brand colour and logo as published: "Demo Diş Kliniği" #0F5C5C "DK",
+  "Clínica Dental Demo" #2F5D8A "CD", "Cabinet Dentaire Démo" #5B3F6B "CD" (the logos regenerated
+  exactly: a brand circle with white DejaVu Sans Bold initials at 150 px on 400x400, as the saved
+  DS/DZ logos are). JA, AR and PL have no logo or name, as published; their brand colours were never
+  recorded, so the hue was read off the published frames (JA #2F658E, AR #196661, PL #81313C). The
+  current renderer draws photos brighter than the 17.11 renders did (light wash, a plate under each
+  text block), so the 13 now look like today's production videos and like the round-2 re-renders.
+- **Photos:** chosen from what `startingBackgrounds` ranks for each topic, by hand where the plain list
+  would put two different treatment rooms or the two near-identical mirror-and-probe photos in one
+  video, or repeat a photo across a language's three samples; `whitening-24` (approved, ranked below
+  the top 16 by the suggestion list) opens the whitening samples.
+- **Result:** same frame count as each published file (885, 783, 726, 714, 825, 717, 630, 822, 813, 705, 960,
+  921, 1113 frames), -14.0 to -14.5 LUFS, -1.2 to -3.7 dBTP, posters regenerated (frame 0.9 s); the frame-0 mean
+  brightness went from 0.31-0.34 to 0.36-0.47. Every re-rendered file watched as a contact sheet of one frame per
+  0.5 s: approved photos only (matched again by machine), text on its plate over every photo, no dark opener.
+  The first render of `fr/detartrage` opened on `hygiene-42` (white brushes on white marble), which washed out under
+  the lilac tint; it now opens on `hygiene-45` (toothpaste on a bamboo brush). Photo lists per sample (now and
+  before): `docs/KNOWN_MISTAKES.md`, "Update 02.12.2026, round 3".
+- **Landing app shots** (`web/public/dentvideo/landing/<locale>/{card,review,week}.webp`, all eight locales):
+  re-captured from the dev harness (`/dentvideo/dev/app?lang=…`, `DENTVIDEO_DEV_PREVIEW=1`) with Playwright at a
+  390x694 viewport and device scale 540/390, which reproduces the 15.11 shots' 540x960 framing (the untouched
+  `setup.webp` matched within a mean of 2.9 levels); `card` = the week's first card under the sticky tabs, `review`
+  = the player opened with "Watch and approve", `week` = the top of the library. WebP quality 70, 540 KB for the
+  24 files (535 KB before). `setup.webp` has no photo and was left as it was.
+- Everything needed to redo this pass (rebuilt plans, `render.mts`, `align.py`, `build-plans.py`, the logos,
+  `landing-shots` notes) is in `/home/user/dv-preview-sources/bg-audit-2026-12-02/rerender-round3/`. Render:
+  `cd worker && TMPDIR=<dir> npx tsx render.mts <plan.json> <narration.wav> <logo.png|-> <outDir>` (the output
+  directory must be inside `TMPDIR`: `lib/media-input.ts` only reads media under the OS temp dir), then
+  `npx tsx ../scripts/compress-dentvideo-sample.mts <render> <sample.mp4> --poster <sample.jpg>`.

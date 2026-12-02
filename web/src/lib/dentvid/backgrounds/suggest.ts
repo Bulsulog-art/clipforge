@@ -265,7 +265,88 @@ function usable(library: LibraryImage[]): LibraryImage[] {
 export const DENTAL_PHOTOS: ReadonlySet<string> = new Set([
   "aligners-02", "aligners-03", "aligners-29", "clinic-01", "clinic-13", "hygiene-01", "hygiene-13", "hygiene-26",
   "hygiene-29", "kids-01", "kids-26", "whitening-24",
+  // Round 3 (2026-12-02): 17 real stock photos (Pexels, scripts/dentvideo-backgrounds/pexels.v3.json),
+  // approved by an independent full-size review. The rules the reviewer added are below (PHOTO_SETS…).
+  "cleaning-40", "cleaning-41", "cleaning-42", "clinic-40", "clinic-41", "clinic-42", "clinic-43", "clinic-44",
+  "clinic-45", "clinic-46", "hygiene-40", "hygiene-41", "hygiene-42", "hygiene-43", "hygiene-44", "hygiene-45",
+  "hygiene-46",
 ]);
+
+/**
+ * Photos of one place or one set: a video shows at most one of each, or it
+ * reads as the same shot twice (independent review, 2026-12-02).
+ * clinic-40 to -43 are one treatment room photographed four ways;
+ * hygiene-42 to -44 one set of white brushes.
+ */
+export const PHOTO_SETS: readonly (readonly string[])[] = [
+  ["clinic-40", "clinic-41", "clinic-42", "clinic-43"],
+  ["hygiene-42", "hygiene-43", "hygiene-44"],
+];
+const SET_OF = new Map(PHOTO_SETS.flatMap((set, i) => set.map((id) => [id, i] as const)));
+const sameSet = (a: string, b: string) => SET_OF.has(a) && SET_OF.get(a) === SET_OF.get(b);
+
+/**
+ * A real practice's treatment room (stock): never behind words that present
+ * the room as the clinic's own ("our clinic", "kliniğimiz", "unsere Praxis"),
+ * which would pass someone else's practice off as theirs (KM-67). The wide
+ * shots among them do not open a video when another photo can: a close-up
+ * (the chair, a handpiece) makes the hook, a whole room reads as "this clinic".
+ */
+export const STOCK_ROOMS: ReadonlySet<string> = new Set(PHOTO_SETS[0]);
+export const WIDE_ROOMS: ReadonlySet<string> = new Set(["clinic-40", "clinic-41", "clinic-43"]);
+
+/**
+ * Never frame 0 or the poster: cleaning-42 is a low-key photo (instruments
+ * on black), dark behind a hook and as a thumbnail. The renderer holds the
+ * same list (remotion/scene-plan.ts NOT_OPENING_BACKGROUND_IDS, kept equal
+ * by a test) and moves such a photo off the opening slot whoever chose it.
+ */
+export const NEVER_OPENS: ReadonlySet<string> = new Set(["cleaning-42"]);
+
+/**
+ * At most once a week: once one of the clinic's recent videos (BackgroundOptions.avoid:
+ * this week's and the two weeks before) used it, no other video gets it, rather than
+ * getting it last. Stricter than once a week, never looser.
+ */
+export const ONCE_A_WEEK: ReadonlySet<string> = new Set(["cleaning-42"]);
+
+/** Words that speak for the clinic's own premises, in every pipeline language (folded, matched at a word start). */
+const OWN_PREMISES = [
+  "our clinic", "our practice", "our office", "our surgery", "our treatment room", "our dental clinic", "our dental office",
+  "our dental practice", "at our", "here at", "visit us", "come see us", "come and see us",
+  "klinigimiz", "muayenehanemiz", "poliklinigimiz", "merkezimiz",
+  "unsere praxis", "unserer praxis", "unsere klinik", "unserer klinik", "bei uns",
+  "nuestra clinica", "nuestro consultorio", "nuestra consulta", "nuestro centro", "visitanos",
+  "notre cabinet", "notre clinique", "notre centre", "chez nous",
+  "nostro studio", "nostra clinica", "da noi", "nossa clinica", "nosso consultorio",
+  "nasz gabinet", "naszym gabinecie", "naszego gabinetu", "naszej klinice", "u nas",
+  "当院", "当クリニック", "عيادتنا", "مركزنا",
+];
+
+/** True when the video's words speak for the clinic's own rooms (see STOCK_ROOMS). */
+export function speaksForPremises(input: SuggestInput): boolean {
+  const text = [input.topic ?? "", input.plan?.title ?? "", ...strings(input.plan?.scenes ?? []), input.plan?.voiceover?.text ?? ""].join(" . ");
+  const hay = ` ${fold(text)} `;
+  return OWN_PREMISES.some((stem) => countStem(hay, stem) > 0);
+}
+
+/** How readily a photo opens a video (frame 0, the poster): 0 freely, 1 only when nothing else can, 2 never. */
+function openRank(id: string): number {
+  return NEVER_OPENS.has(id) ? 2 : WIDE_ROOMS.has(id) ? 1 : 0;
+}
+
+/** The first of `ids` that opens most readily (undefined for an empty list). */
+function opener(ids: string[]): string | undefined {
+  return ids.reduce<string | undefined>((best, id) => (best === undefined || openRank(id) < openRank(best) ? id : best), undefined);
+}
+
+/** The list with the photo that opens most readily first, and without never-opening photos when nothing else can open. */
+function opening(ids: string[]): string[] {
+  const first = opener(ids);
+  if (first === undefined) return ids;
+  if (openRank(first) === 2) return ids.filter((id) => !NEVER_OPENS.has(id));
+  return [first, ...ids.filter((id) => id !== first)];
+}
 
 /**
  * When nothing dental matches the topic: the treatment room, toothbrushes, a
@@ -284,8 +365,9 @@ export const DENTAL_FALLBACK: readonly string[] = ["clinic-01", "hygiene-13", "c
  * did. The order mixes the looks (a room, brushes, a chair…) so a run of
  * three from a rotated start is not three toothbrushes, and it starts with
  * DENTAL_FALLBACK so an unrotated list tops up exactly as the fallback does.
- * Seven photos (since round 2 of the library, 2026-12-02; five before): a week reuses
- * them less (week-variety.test.ts); more variety needs more approved photos, not a looser approval.
+ * Sixteen photos since round 3 of the library (2026-12-02; seven after round 2, five before):
+ * a week reuses them less (week-variety.test.ts); more variety needs more approved photos,
+ * not a looser approval.
  */
 export const ANY_TOPIC_PHOTOS: readonly string[] = [
   ...DENTAL_FALLBACK,
@@ -293,6 +375,9 @@ export const ANY_TOPIC_PHOTOS: readonly string[] = [
   // Round 2 (2026-12-02): two plain toothbrush stills that passed an independent full-size review (5 of 23 did).
   // The aligner case, the children's and whitening photos stay behind their own topic.
   "hygiene-26", "hygiene-29",
+  // Round 3 (2026-12-02): the nine stock photos the reviewer marked "any topic", instruments and brushes
+  // in turn. The room shots, the floss, the toothpaste tube and one of the brush set stay behind their own topic.
+  "clinic-44", "hygiene-40", "cleaning-41", "hygiene-45", "clinic-46", "hygiene-42", "cleaning-40", "hygiene-44", "cleaning-42",
 ];
 
 /** Categories whose dental photos suit every topic: a topic owns them only when no treatment photo leads. */
@@ -343,6 +428,11 @@ function seedHash(seed: string): number {
  * audit (KM-85) and open on a general dental photo. Without `opts` the result is exactly
  * what it was before weeks were varied: one fixed list per topic, so a
  * clinic's weeks kept showing the same few photos.
+ *
+ * Always (round 3, 2026-12-02): at most one photo of each PHOTO_SETS set; the
+ * opening photo is one that may open (never NEVER_OPENS, a wide stock room
+ * only when nothing else can); with `opts`, a ONCE_A_WEEK photo in `avoid` is
+ * left out altogether.
  */
 export function defaultBackgrounds(
   suggested: string[],
@@ -353,23 +443,27 @@ export function defaultBackgrounds(
   const n = totalSeconds >= 45 ? 4 : 3;
   const known = new Set(usable(library).map((i) => i.id));
   const onTopic = suggested.filter((s) => DENTAL_PHOTOS.has(s));
+  // At most one photo of a set (PHOTO_SETS) per video.
   const take = (candidates: string[], out: string[] = []) => {
     for (const id of candidates) {
       if (out.length >= n) break;
-      if (known.has(id) && !out.includes(id)) out.push(id);
+      if (known.has(id) && !out.includes(id) && !out.some((o) => sameSet(o, id))) out.push(id);
     }
     return out;
   };
-  if (!opts) return take([...onTopic, ...DENTAL_FALLBACK]);
+  if (!opts) return opening(take([...onTopic, ...DENTAL_FALLBACK]));
 
   const avoid = opts.avoid ?? new Set<string>();
   const free = (id: string) => !avoid.has(id);
+  // A once-a-week photo the clinic used lately is out, not only last.
+  const allowed = (id: string) => free(id) || !ONCE_A_WEEK.has(id);
   const shift = opts.seed ? seedHash(opts.seed) % ANY_TOPIC_PHOTOS.length : 0;
   const anyTopic = [...ANY_TOPIC_PHOTOS.slice(shift), ...ANY_TOPIC_PHOTOS.slice(0, shift)];
   const candidates = new Set([...onTopic, ...anyTopic]);
   // Least recently used first: the order the caller put them in the set.
-  const avoided = [...avoid].filter((id) => candidates.has(id));
-  const out = take([...onTopic.filter(free), ...anyTopic.filter(free), ...avoided, ...DENTAL_FALLBACK]);
+  const avoided = [...avoid].filter((id) => candidates.has(id) && allowed(id));
+  const order = [...onTopic.filter(free), ...anyTopic.filter(free), ...avoided, ...DENTAL_FALLBACK];
+  const out = take(order);
 
   // The topic's own photos: the dental photos whose category leads the
   // ranking, a treatment's (aligner, children) before the general looks when
@@ -388,19 +482,23 @@ export function defaultBackgrounds(
   const firstDental = onTopic.find((id) => known.has(id));
   const treatment = firstDental && !isGeneral(firstDental) ? inLeading.filter((id) => !isGeneral(id)) : [];
   const general = inLeading.filter(isGeneral);
-  const own = treatment.length ? treatment : general.length ? general : inLeading;
-  if (!own.length) return out;
-  // It leads, so the hook already shows what the video is about.
-  const anchor = out.find((id) => own.includes(id)) ?? own.find(free) ?? avoided.find((id) => own.includes(id)) ?? own[0];
-  return [anchor, ...out.filter((id) => id !== anchor)].slice(0, n);
+  const own = (treatment.length ? treatment : general.length ? general : inLeading).filter(allowed);
+  if (!own.length) return opening(out);
+  // It leads, so the hook already shows what the video is about: the one that opens most readily
+  // (a close-up before a wide room, never the dark cleaning-42).
+  const anchor =
+    opener(out.filter((id) => own.includes(id))) ?? opener(own.filter(free)) ?? opener(avoided.filter((id) => own.includes(id))) ?? own[0];
+  return opening(take([anchor, ...out.filter((id) => id !== anchor), ...order]));
 }
 
 /**
  * The photos a new video starts with (worker dental/week.ts): the ranked
  * on-topic suggestions through defaultBackgrounds. Deterministic; `opts`
- * varies a week (see defaultBackgrounds).
+ * varies a week (see defaultBackgrounds). A video whose words speak for the
+ * clinic's own premises never starts with a stock room (STOCK_ROOMS, KM-67).
  */
 export function startingBackgrounds(input: SuggestInput, totalSeconds = 30, library: LibraryImage[] = BACKGROUND_LIBRARY, opts?: BackgroundOptions): string[] {
-  const relevant = matchingBackgrounds(input, library);
-  return defaultBackgrounds(suggestBackgrounds(input, undefined, library).filter((id) => relevant.has(id)), totalSeconds, library, opts);
+  const lib = speaksForPremises(input) ? library.filter((img) => !STOCK_ROOMS.has(img.id)) : library;
+  const relevant = matchingBackgrounds(input, lib);
+  return defaultBackgrounds(suggestBackgrounds(input, undefined, lib).filter((id) => relevant.has(id)), totalSeconds, lib, opts);
 }

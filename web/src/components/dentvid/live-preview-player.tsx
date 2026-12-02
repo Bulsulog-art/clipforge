@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { backgroundSrc, defaultBackgrounds, matchingBackgrounds, suggestBackgrounds, type SuggestInput } from "@/lib/dentvid/backgrounds/suggest";
+import { backgroundSrc, startingBackgrounds, type SuggestInput } from "@/lib/dentvid/backgrounds/suggest";
 import { Player, Thumbnail, type PlayerRef } from "@remotion/player";
 import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { ClipForgeVideo } from "@/remotion/Video";
@@ -218,9 +218,9 @@ export default function LivePreviewPlayer({
   const autoBackgrounds = useMemo(() => {
     if (!raw || !entry) return [];
     const input = { plan: raw as unknown as SuggestInput["plan"], topic: entry.title, service: entry.service, language: lang };
-    const relevant = matchingBackgrounds(input);
     const seconds = (raw.scenes as { seconds?: number }[]).reduce((t, sc) => t + (sc.seconds ?? 0), 0);
-    return defaultBackgrounds(suggestBackgrounds(input).filter((id) => relevant.has(id)), seconds).map(backgroundSrc);
+    // startingBackgrounds = defaultBackgrounds over the on-topic ranking, plus the stock-room rule (KM-67).
+    return startingBackgrounds(input, seconds).map(backgroundSrc);
   }, [raw, entry, lang]);
   const bgKey = (backgrounds ?? autoBackgrounds).join("\u0000");
   // The visitor's name signs the video as a real week does: in the corner

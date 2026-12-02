@@ -1,12 +1,17 @@
 import { describe, it, expect } from "vitest";
 import fixtures from "./fixtures.json" with { type: "json" };
 import { BACKGROUND_LIBRARY } from "./library.js";
-import { RETIRED_BACKGROUND_IDS, isRetiredBackground } from "../../remotion/scene-plan.js";
+import { NOT_OPENING_BACKGROUND_IDS, RETIRED_BACKGROUND_IDS, isRetiredBackground } from "../../remotion/scene-plan.js";
 import {
   ANY_TOPIC_PHOTOS,
   DENTAL_FALLBACK,
   DENTAL_PHOTOS,
+  NEVER_OPENS,
+  ONCE_A_WEEK,
+  PHOTO_SETS,
   RETIRED_BACKGROUNDS,
+  STOCK_ROOMS,
+  WIDE_ROOMS,
   SUGGEST_MAX,
   SUGGEST_MIN,
   backgroundId,
@@ -14,6 +19,7 @@ import {
   defaultBackgrounds,
   fold,
   matchingBackgrounds,
+  speaksForPremises,
   startingBackgrounds,
   suggestBackgrounds,
 } from "./suggest.js";
@@ -114,7 +120,8 @@ describe("helpers", () => {
     ];
     for (const input of inputs) {
       const relevant = matchingBackgrounds(input);
-      // live-preview-player.tsx: defaultBackgrounds(suggestBackgrounds(input).filter(relevant), seconds)
+      // live-preview-player.tsx calls startingBackgrounds(input, seconds) since round 3 (the stock-room rule lives
+      // there); for words that do not speak for the clinic's premises that is this, as before:
       const preview = defaultBackgrounds(suggestBackgrounds(input).filter((id) => relevant.has(id)), 30);
       expect(preview, input.topic).toEqual(startingBackgrounds(input, 30));
       expect(preview.every((id) => DENTAL_PHOTOS.has(id)), input.topic).toBe(true);
@@ -245,7 +252,7 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options", () =>
     expect(startingBackgrounds(brushing, 60)).toEqual(["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]);
     // Both toothbrush photos used lately: the oldest still opens, the rest are fresh.
     const avoid = new Set(["hygiene-01", "hygiene-13"]);
-    expect(startingBackgrounds(brushing, 60, undefined, { avoid, seed: "x" })).toEqual(["hygiene-26", "hygiene-29", "kids-01", "clinic-01"]);
+    expect(startingBackgrounds(brushing, 60, undefined, { avoid, seed: "x" })).toEqual(["hygiene-26", "hygiene-29", "hygiene-40", "hygiene-41"]);
   });
 
   it("is soft: avoided photos come back last, the least recently used first, and the count never drops", () => {
@@ -262,7 +269,7 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options", () =>
 
   it("an aligner video keeps an aligner case even when both were used lately", () => {
     const avoid = new Set(["aligners-02", "clinic-01", "aligners-03", "aligners-29"]);
-    expect(startingBackgrounds(aligner, 30, undefined, { avoid, seed: "Sample Dental|2026-11-23" })).toEqual(["aligners-02", "hygiene-26", "hygiene-29"]);
+    expect(startingBackgrounds(aligner, 30, undefined, { avoid, seed: "Sample Dental|2026-11-23" })).toEqual(["aligners-02", "hygiene-29", "clinic-44"]);
     expect(startingBackgrounds(aligner, 30, undefined, { avoid: new Set(["aligners-02"]), seed: "s" })[0]).toBe("aligners-03");
   });
 
@@ -278,10 +285,10 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options", () =>
 
   it("rotates the general photos by the seed: stable for one seed, different across weeks, never another topic's treatment photo", () => {
     const pick = (seed: string) => startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed });
-    expect(pick("Sample Dental|2026-11-23")).toEqual(["hygiene-26", "hygiene-29", "clinic-01"]);
+    expect(pick("Sample Dental|2026-11-23")).toEqual(["hygiene-29", "clinic-44", "hygiene-40"]);
     // This seed opened an any-topic video on clinic-07 (an office chair under a camera lens) until the audit.
-    expect(pick("Sample Dental|2026-11-30")).toEqual(["clinic-01", "hygiene-13", "clinic-13"]);
-    expect(pick("Sample Dental|2026-12-07")).toEqual(["hygiene-13", "clinic-13", "hygiene-01"]);
+    expect(pick("Sample Dental|2026-11-30")).toEqual(["hygiene-45", "clinic-46", "hygiene-42"]);
+    expect(pick("Sample Dental|2026-12-07")).toEqual(["hygiene-01", "kids-01", "hygiene-26"]);
     expect(pick("Sample Dental|2026-11-23")).toEqual(pick("Sample Dental|2026-11-23"));
     const seen = new Set<string>();
     for (let i = 0; i < 200; i++) pick(`seed ${i}`).forEach((id) => seen.add(id));
@@ -366,5 +373,123 @@ describe("the dental list and the fallback hold approved photos only", () => {
       const ids = startingBackgrounds(input, 30, undefined, { avoid: new Set(["hygiene-01", "hygiene-13"]), seed });
       expect(ids[0], seed).toMatch(/^hygiene-/);
     }
+  });
+});
+
+/**
+ * Round 3 (2026-12-02): 17 real stock photos (Pexels), approved by an
+ * independent full-size review with rules of its own: one room and one brush
+ * set photographed several ways (at most one of each per video), a dark photo
+ * that never opens a video and comes at most once a week, and a real
+ * practice's room that must never sit under words presenting it as the
+ * clinic's own (KM-67).
+ */
+describe("round 3 stock photos: sets, the opening photo, once a week, stock rooms (KM-67)", () => {
+  const SEEDS = Array.from({ length: 60 }, (_, i) => `Sample Dental|week ${i}`);
+  const clinicTopic = { topic: "What happens at your dental appointment", service: "Check-ups", language: "en" };
+  const cleaningTopic = { topic: "Professional cleaning: how often should tartar be removed?", service: "Hygienist cleaning", language: "en" };
+  const brushing = { topic: "How to brush and floss properly", language: "en" };
+  const INPUTS = [clinicTopic, cleaningTopic, brushing, { topic: "xyzzy" }, ...fixtures.map((f) => f.input)];
+  const runs = () =>
+    INPUTS.flatMap((input) => [
+      startingBackgrounds(input, 30),
+      startingBackgrounds(input, 60),
+      ...SEEDS.map((seed) => startingBackgrounds(input, 30, undefined, { seed })),
+      ...SEEDS.map((seed) => startingBackgrounds(input, 60, undefined, { seed, avoid: new Set(["clinic-01", "hygiene-01", "hygiene-13"]) })),
+    ]);
+
+  it("the rules name approved library photos only, and the renderer's never-open list is the engine's", () => {
+    for (const id of [...PHOTO_SETS.flat(), ...STOCK_ROOMS, ...WIDE_ROOMS, ...NEVER_OPENS, ...ONCE_A_WEEK]) {
+      expect(DENTAL_PHOTOS.has(id), id).toBe(true);
+      expect(category(id), id).toBeDefined();
+    }
+    expect([...NOT_OPENING_BACKGROUND_IDS].sort()).toEqual([...NEVER_OPENS].sort());
+    for (const id of WIDE_ROOMS) expect(STOCK_ROOMS.has(id), id).toBe(true);
+    expect([...STOCK_ROOMS].sort()).toEqual(["clinic-40", "clinic-41", "clinic-42", "clinic-43"]);
+    expect(PHOTO_SETS[1]).toEqual(["hygiene-42", "hygiene-43", "hygiene-44"]);
+  });
+
+  it("a video shows at most one photo of each set (one room, one brush set)", () => {
+    // A ranked list full of one room and one brush set: one of each, topped up from the fallback.
+    expect(defaultBackgrounds(["clinic-40", "clinic-41", "clinic-42", "hygiene-42", "hygiene-43", "clinic-13"], 60)).toEqual(["hygiene-42", "clinic-40", "clinic-13", "clinic-01"]);
+    for (const ids of runs()) for (const set of PHOTO_SETS) expect(ids.filter((id) => set.includes(id)).length, ids.join(" ")).toBeLessThanOrEqual(1);
+  });
+
+  it("cleaning-42 (dark) never opens a video, and alone it is not used at all", () => {
+    expect(defaultBackgrounds(["cleaning-42", "cleaning-41"], 30)).toEqual(["cleaning-41", "cleaning-42", "clinic-01"]);
+    const lib = [{ id: "cleaning-42", category: "cleaning", tags: [], luminance: 0.09 }];
+    expect(defaultBackgrounds(["cleaning-42"], 30, lib)).toEqual([]);
+    let seen = 0;
+    for (const ids of runs()) {
+      expect(NEVER_OPENS.has(ids[0]), ids.join(" ")).toBe(false);
+      if (ids.includes("cleaning-42")) seen++;
+    }
+    expect(seen).toBeGreaterThan(0); // it is used, just never first
+  });
+
+  it("cleaning-42 comes at most once a week: once in the clinic's recent photos it is left out, not only put last", () => {
+    for (const input of INPUTS)
+      for (const seed of SEEDS) {
+        const ids = startingBackgrounds(input, 60, undefined, { seed, avoid: new Set(["cleaning-42"]) });
+        expect(ids, `${input.topic} ${seed}`).not.toContain("cleaning-42");
+        expect(ids).toHaveLength(4);
+      }
+    // Everything else avoided too: the count holds without it.
+    const all = new Set([...DENTAL_PHOTOS]);
+    expect(startingBackgrounds(cleaningTopic, 30, undefined, { seed: "s", avoid: all })).not.toContain("cleaning-42");
+    expect(startingBackgrounds(cleaningTopic, 30, undefined, { seed: "s", avoid: all })).toHaveLength(3);
+  });
+
+  it("a wide stock room opens a video only when nothing else can: a close-up makes the hook", () => {
+    expect(defaultBackgrounds(["clinic-41", "clinic-44", "hygiene-13"], 30)).toEqual(["clinic-44", "clinic-41", "hygiene-13"]);
+    // clinic-42 is the same room as clinic-41: the set rule keeps one of them, and a toothbrush opens.
+    expect(defaultBackgrounds(["clinic-41", "clinic-42", "hygiene-13"], 30)).toEqual(["hygiene-13", "clinic-41", "clinic-01"]);
+    // Nothing else to open with: the room opens.
+    expect(defaultBackgrounds(["clinic-41"], 30, [{ id: "clinic-41", category: "clinic", tags: [], luminance: 0.7 }])).toEqual(["clinic-41"]);
+    expect(defaultBackgrounds(["clinic-43", "clinic-13"], 30)).toEqual(["clinic-13", "clinic-43", "clinic-01"]);
+    for (const ids of runs()) expect(WIDE_ROOMS.has(ids[0]), ids.join(" ")).toBe(false);
+  });
+
+  it("KM-67: words that speak for the clinic's own premises are recognised in every pipeline language", () => {
+    const own = [
+      "Come and see us at our clinic.",
+      "In our practice the hygienist does it.",
+      "Kliniğimizde ilk muayene ücretsiz değildir.",
+      "In unserer Praxis dauert das 30 Minuten.",
+      "En nuestra clínica lo hacemos así.",
+      "Au cabinet, notre cabinet vous reçoit.",
+      "Nel nostro studio lo facciamo così.",
+      "Na nossa clínica fazemos assim.",
+      "W naszym gabinecie robimy to tak.",
+      "当院では対応しています。",
+      "في عيادتنا نفعل ذلك.",
+    ];
+    for (const topic of own) expect(speaksForPremises({ topic }), topic).toBe(true);
+    const plain = ["Ask your dentist at your next check-up.", "What happens at your dental appointment", "Diş hekiminize sorun.", "Fragen Sie Ihre Zahnärztin.", "hour", "tour of the mouth"];
+    for (const topic of plain) expect(speaksForPremises({ topic }), topic).toBe(false);
+    // The scenes and the narration count too, not only the topic.
+    expect(speaksForPremises({ topic: "Check-ups", plan: { scenes: [{ kind: "cta", text: "Visit us for a check-up." }] } })).toBe(true);
+    expect(speaksForPremises({ topic: "Check-ups", plan: { voiceover: { text: "Bei uns geht das schnell." } } })).toBe(true);
+  });
+
+  it("KM-67: a video that speaks for the clinic's premises never starts with a stock room; one that does not may", () => {
+    const ours = { ...clinicTopic, plan: { scenes: [{ kind: "cta", text: "Come and see us at our clinic." }] } };
+    expect(startingBackgrounds(clinicTopic, 60).some((id) => STOCK_ROOMS.has(id))).toBe(true);
+    for (const seconds of [30, 60]) {
+      expect(startingBackgrounds(ours, seconds).some((id) => STOCK_ROOMS.has(id))).toBe(false);
+      for (const seed of SEEDS) {
+        const ids = startingBackgrounds(ours, seconds, undefined, { seed, avoid: new Set(["clinic-01", "clinic-13"]) });
+        expect(ids.some((id) => STOCK_ROOMS.has(id)), ids.join(" ")).toBe(false);
+        expect(ids).toHaveLength(seconds >= 45 ? 4 : 3);
+      }
+    }
+  });
+
+  it("the reviewer's topics: instruments open a cleaning video, the room shots stay behind clinic topics", () => {
+    expect(category(startingBackgrounds(cleaningTopic, 30)[0])).toBe("cleaning");
+    for (const id of STOCK_ROOMS) expect(ANY_TOPIC_PHOTOS).not.toContain(id);
+    for (const id of ["clinic-45", "hygiene-41", "hygiene-43", "hygiene-46"]) expect(ANY_TOPIC_PHOTOS).not.toContain(id);
+    for (const id of ["clinic-44", "clinic-46", "cleaning-40", "cleaning-41", "cleaning-42", "hygiene-40", "hygiene-42", "hygiene-44", "hygiene-45"])
+      expect(ANY_TOPIC_PHOTOS).toContain(id);
   });
 });
