@@ -179,8 +179,8 @@ export const de: HelpContent = {
       a: "Öffnen Sie Einstellungen → Tarif und Abrechnung und tippen Sie auf „Abrechnung verwalten“. Die Karte ändern Sie im sicheren Portal unseres Zahlungsanbieters; Ihre vollständigen Kartendaten sehen wir nie.\n\nFehlt die Schaltfläche, schreiben Sie uns, wir schicken Ihnen einen sicheren Link. Senden Sie Kartendaten nie per E-Mail.",
     },
     "payment-failed": {
-      q: "Die Zahlung ist fehlgeschlagen und die Videos sind pausiert. Was nun?",
-      a: "Ihre Videos bleiben in Ihrer Bibliothek, und Sie können sie weiter teilen. Nur neue Wochenvideos pausieren, bis eine Zahlung durchgeht.\n\nTippen Sie auf der Seite „Videos“ oder in den Einstellungen auf „Zahlungsdaten aktualisieren“ oder auf „Sicheren Link per E-Mail anfordern“. Bitte kaufen Sie keinen neuen Tarif, sonst zahlen Sie doppelt. Sobald die Karte funktioniert, kommen Ihre Wochenvideos wieder.",
+      q: "Die Zahlung ist nicht durchgegangen. Was nun?",
+      a: "Zunächst läuft Ihr Tarif weiter, während die Zahlung erneut versucht wird. Geht sie weiterhin nicht durch, pausieren nur neue Wochenvideos, bis eine Zahlung durchgeht. Ihre Videos bleiben in jedem Fall in Ihrer Bibliothek, und Sie können sie weiter teilen.\n\nTippen Sie auf der Seite „Videos“ oder in den Einstellungen auf „Zahlungsdaten aktualisieren“ oder auf „Sicheren Link per E-Mail anfordern“. Bitte kaufen Sie keinen neuen Tarif, sonst zahlen Sie doppelt. Sobald die Karte funktioniert, kommen Ihre Wochenvideos wieder.",
     },
     cancel: {
       q: "Wie kündigen wir?",

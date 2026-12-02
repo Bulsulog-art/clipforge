@@ -179,8 +179,8 @@ export const pl: HelpContent = {
       a: "Należy otworzyć Ustawienia → Plan i płatności i dotknąć „Zarządzaj płatnościami”. Kartę zmienia się w bezpiecznym portalu naszego operatora płatności; nigdy nie widzimy pełnych danych karty.\n\nJeśli przycisku nie ma, prosimy o wiadomość, a wyślemy bezpieczny link. Prosimy nigdy nie wysyłać danych karty e-mailem.",
     },
     "payment-failed": {
-      q: "Płatność się nie udała i filmy są wstrzymane. Co teraz?",
-      a: "Filmy zostają w bibliotece i nadal można je udostępniać. Do czasu udanej płatności wstrzymane są tylko nowe filmy tygodniowe.\n\nNa stronie Filmy lub w Ustawieniach wystarczy dotknąć „Zaktualizuj dane płatności” albo „Poproś o bezpieczny link e-mailem”. Prosimy nie kupować nowego planu, bo opłata zostałaby pobrana dwa razy. Gdy karta zadziała, filmy tygodniowe wrócą.",
+      q: "Płatność nie przeszła. Co teraz?",
+      a: "Na początku plan działa dalej, a płatność jest ponawiana. Jeśli nadal się nie uda, do czasu udanej płatności wstrzymane są tylko nowe filmy tygodniowe. W każdym przypadku filmy zostają w bibliotece i nadal można je udostępniać.\n\nNa stronie Filmy lub w Ustawieniach wystarczy dotknąć „Zaktualizuj dane płatności” albo „Poproś o bezpieczny link e-mailem”. Prosimy nie kupować nowego planu, bo opłata zostałaby pobrana dwa razy. Gdy karta zadziała, filmy tygodniowe wrócą.",
     },
     cancel: {
       q: "Jak zrezygnować?",

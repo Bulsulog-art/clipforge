@@ -179,8 +179,8 @@ export const es: HelpContent = {
       a: "Abre Ajustes → Plan y facturación y toca «Gestionar facturación». La tarjeta se cambia en el portal seguro de nuestro proveedor de pagos; nunca vemos los datos completos de tu tarjeta.\n\nSi no ves el botón, escríbenos y te enviamos un enlace seguro. No envíes nunca datos de tarjeta por email.",
     },
     "payment-failed": {
-      q: "El pago ha fallado y los vídeos están en pausa. ¿Y ahora?",
-      a: "Tus vídeos siguen en tu biblioteca y puedes seguir compartiéndolos. Solo se pausan los vídeos semanales nuevos hasta que se complete un pago.\n\nToca «Actualizar datos de pago» en la página Vídeos o en Ajustes, o «Pídenos un enlace seguro por email». Por favor, no compres un plan nuevo: se te cobraría dos veces. En cuanto la tarjeta funcione, vuelven tus vídeos semanales.",
+      q: "El pago no se ha completado. ¿Y ahora?",
+      a: "Al principio tu plan sigue activo mientras se vuelve a intentar el cobro. Si aun así no se completa, solo se pausan los vídeos semanales nuevos hasta que se complete un pago. En cualquier caso, tus vídeos siguen en tu biblioteca y puedes seguir compartiéndolos.\n\nToca «Actualizar datos de pago» en la página Vídeos o en Ajustes, o «Pídenos un enlace seguro por email». Por favor, no compres un plan nuevo: se te cobraría dos veces. En cuanto la tarjeta funcione, vuelven tus vídeos semanales.",
     },
     cancel: {
       q: "¿Cómo cancelamos?",

@@ -179,8 +179,8 @@ export const tr: HelpContent = {
       a: "Ayarlar → Plan ve faturalandırma'yı açın ve “Ödemeleri yönet”e dokunun. Kartı ödeme sağlayıcımızın güvenli portalında değiştirirsiniz; kart bilgilerinizin tamamını hiçbir zaman görmeyiz.\n\nDüğme görünmüyorsa bize yazın, size güvenli bir bağlantı gönderelim. Kart bilgilerini asla e-postayla göndermeyin.",
     },
     "payment-failed": {
-      q: "Ödememiz başarısız oldu ve videolar duraklatıldı. Şimdi ne olacak?",
-      a: "Videolarınız kütüphanenizde kalır ve paylaşmaya devam edebilirsiniz. Bir ödeme geçene kadar yalnızca yeni haftalık videolar durur.\n\nVideolar sayfasında ya da Ayarlar'da “Ödeme bilgilerini güncelle”ye veya “Güvenli bağlantı için bize yazın”a dokunun. Lütfen yeni plan satın almayın, iki kez ücretlendirilirsiniz. Kartınız çalıştığında haftalık videolarınız yeniden başlar.",
+      q: "Ödememiz gerçekleşmedi. Şimdi ne olacak?",
+      a: "Önce ödeme yeniden denenirken planınız devam eder. Ödeme yine geçmezse, bir ödeme geçene kadar yalnızca yeni haftalık videolar durur. Her durumda videolarınız kütüphanenizde kalır ve paylaşmaya devam edebilirsiniz.\n\nVideolar sayfasında ya da Ayarlar'da “Ödeme bilgilerini güncelle”ye veya “Güvenli bağlantı için bize yazın”a dokunun. Lütfen yeni plan satın almayın, iki kez ücretlendirilirsiniz. Kartınız çalıştığında haftalık videolarınız yeniden başlar.",
     },
     cancel: {
       q: "Nasıl iptal ederiz?",

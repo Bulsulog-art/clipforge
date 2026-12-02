@@ -304,6 +304,64 @@ describe("checkout: the plan cards", () => {
   });
 });
 
+describe("checkout: the session ran out (401) on the plan step", () => {
+  const options = DV_SELF_SERVE_TIERS.map((tier) => ({ tier, interval: "month" as const, prices: { USD: 49, EUR: 49, TRY: 1490 } }));
+  async function choose(status: number, extra: Record<string, unknown> = {}, locale: "en" | "tr" = "en") {
+    const { PlanPanel } = await import("./plan-panel");
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status, json: async () => ({ error: appText(locale).errors[status === 401 ? "signIn" : "checkoutFailed"] }) })));
+    const props = { locale, state: "trial" as const, options: options as never, country: "US", ...extra };
+    let tree = render(PlanPanel, props);
+    const button = find(tree, (e) => e.type === "button" && typeof e.props.onClick === "function")!;
+    await (button.props.onClick as () => Promise<void>)();
+    tree = render(PlanPanel, props);
+    return tree;
+  }
+  const signInLink = (tree: React.ReactNode) => find(tree, (e) => e.type === "a" && "data-sign-in-again" in e.props);
+
+  it("the onboarding plan step: 'Please sign in again.' with a sign-in link that comes back to the plan step", async () => {
+    const tree = await choose(401, { bare: true }, "tr");
+    expect(alertText(tree)).toBe(appText("tr").errors.signIn);
+    const a = signInLink(tree)!;
+    expect(a.props.href).toBe("/dentvideo/start?mode=signin&step=plan");
+    expect(JSON.stringify(a.props.children)).toContain("Giriş yap");
+    // The sign-in form reads it back as the plan step, and as nothing else.
+    const { signedOutMode, stepAfterSignIn, appAfterSignIn } = await import("@/lib/dentvid/start-mode");
+    const q = new URL(String(a.props.href), "https://dentvideo.com").searchParams;
+    expect(signedOutMode(q)).toBe("signin");
+    expect(stepAfterSignIn(q)).toBe("plan");
+    expect(appAfterSignIn(q, "")).toBeNull();
+  });
+
+  it("Settings' plan cards: back to Plan and billing, with its anchor", async () => {
+    const a = signInLink(await choose(401))!;
+    expect(a.props.href).toBe("/dentvideo/start?mode=signin&next=settings#billing-title");
+    const { appAfterSignIn } = await import("@/lib/dentvid/start-mode");
+    const u = new URL(String(a.props.href), "https://dentvideo.com");
+    expect(appAfterSignIn(u.searchParams, u.hash)).toBe("/dentvideo/app/settings#billing-title");
+  });
+
+  it("the library's plan cards: plain sign-in (it lands in the library)", async () => {
+    expect(signInLink(await choose(401, { signInAgain: "app" }))!.props.href).toBe("/dentvideo/start?mode=signin");
+  });
+
+  it("any other refusal shows no sign-in link", async () => {
+    const tree = await choose(502, { bare: true });
+    expect(alertText(tree)).toBe(appText("en").errors.checkoutFailed);
+    expect(signInLink(tree)).toBeNull();
+  });
+
+  it("a 401 without the server's sentence still says to sign in again", async () => {
+    const { PlanPanel } = await import("./plan-panel");
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 401, json: async () => { throw new Error("not json"); } })));
+    const props = { locale: "en" as const, state: "trial" as const, options: options as never, country: "US", bare: true };
+    let tree = render(PlanPanel, props);
+    await (find(tree, (e) => e.type === "button" && typeof e.props.onClick === "function")!.props.onClick as () => Promise<void>)();
+    tree = render(PlanPanel, props);
+    expect(alertText(tree)).toBe(appText("en").errors.signIn);
+    expect(signInLink(tree)).not.toBeNull();
+  });
+});
+
 /* ------------------------------------------------------------------ billing */
 
 describe("settings: the billing portal", () => {

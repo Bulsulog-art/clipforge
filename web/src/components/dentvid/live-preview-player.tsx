@@ -582,12 +582,12 @@ export default function LivePreviewPlayer({
 
       <p className="mt-4 text-center text-sm font-semibold text-dv-ink">{text.caption}</p>
       {entry ? (
-        <p className="mt-0.5 min-h-8 text-center text-xs text-dv-muted" aria-live="polite">
+        <p className="mt-0.5 min-h-8 text-center text-xs text-dv-body" aria-live="polite">
           {entry.title} · {fmt(text.videoOf, { n: index + 1, total: entries.length })}
         </p>
       ) : null}
       {missing.length ? (
-        <p className="mx-auto mt-1 max-w-[18rem] text-center text-xs leading-relaxed text-dv-muted" data-testid="dv-preview-no-sample">
+        <p className="mx-auto mt-1 max-w-[18rem] text-center text-xs leading-relaxed text-dv-body" data-testid="dv-preview-no-sample">
           {fmt(funnelNote(NO_SAMPLE, profile.language), { services: missing.map((m) => quote(lang, m)).join(", ") })}
         </p>
       ) : null}

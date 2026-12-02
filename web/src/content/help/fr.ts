@@ -179,8 +179,8 @@ export const fr: HelpContent = {
       a: "Ouvrez Réglages → Formule et facturation et touchez « Gérer la facturation ». Vous changez la carte dans le portail sécurisé de notre prestataire de paiement ; nous ne voyons jamais vos données de carte complètes.\n\nSi le bouton n'apparaît pas, écrivez-nous et nous vous enverrons un lien sécurisé. N'envoyez jamais vos données de carte par e-mail.",
     },
     "payment-failed": {
-      q: "Notre paiement a échoué et les vidéos sont en pause. Et maintenant ?",
-      a: "Vos vidéos restent dans votre bibliothèque, et vous pouvez toujours les partager. Seules les nouvelles vidéos hebdomadaires sont en pause jusqu'à ce qu'un paiement passe.\n\nTouchez « Mettre à jour le paiement » sur la page Vidéos ou dans les Réglages, ou « Demander un lien sécurisé par e-mail ». N'achetez pas de nouvelle formule : vous seriez débité deux fois. Dès que la carte fonctionne, vos vidéos hebdomadaires reprennent.",
+      q: "Notre paiement n'est pas passé. Et maintenant ?",
+      a: "Dans un premier temps, votre formule continue pendant que le paiement est retenté. S'il ne passe toujours pas, seules les nouvelles vidéos hebdomadaires sont mises en pause jusqu'à ce qu'un paiement passe. Dans tous les cas, vos vidéos restent dans votre bibliothèque, et vous pouvez toujours les partager.\n\nTouchez « Mettre à jour le paiement » sur la page Vidéos ou dans les Réglages, ou « Demander un lien sécurisé par e-mail ». N'achetez pas de nouvelle formule : vous seriez débité deux fois. Dès que la carte fonctionne, vos vidéos hebdomadaires reprennent.",
     },
     cancel: {
       q: "Comment résilier ?",

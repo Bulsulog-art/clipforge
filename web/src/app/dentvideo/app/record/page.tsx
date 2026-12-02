@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { dvHref } from "@/lib/dentvid/host";
+import { signInFor } from "@/lib/dentvid/app-next";
 import { dvSession } from "@/lib/dentvid/auth";
 import { loadShootCards } from "@/lib/dentvid/items";
 import { clinicLocale, dvLocale } from "@/lib/dentvid/locale-server";
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RecordPage() {
   const { db, user } = await dvSession();
-  if (!user) redirect(dvHref("/dentvideo/start?mode=signin"));
+  if (!user) redirect(dvHref(signInFor("record")));
   // Only the newest filming cards (title + card): the page shows text, so it loads no videos and signs no URLs.
   const [shootCards, { data: clinic }] = await Promise.all([
     loadShootCards(db, user.id),

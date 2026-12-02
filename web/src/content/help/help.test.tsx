@@ -26,7 +26,7 @@ import { CLINICAL_SOURCE_LIST } from "@/lib/dentvid/clinical-sources";
 const SRC = join(__dirname, "../..");
 const decode = (h: string) =>
   h
-    .replace(/&#x27;/g, "'")
+    .replace(/&#x27;|&#39;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")

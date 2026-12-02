@@ -385,7 +385,7 @@ const buttonExactly = (tree: React.ReactNode, name: string) => buttonsIn(tree).f
  * A fake share (useSaveAndCopy) in a given state: an "ok" note is what a successful save or share leaves.
  * `run` and `download` are bare mocks so the fake fits whatever they resolve to.
  */
-const shareIn = (note: { kind: "ok" | "error"; text: string } | null) => ({ method: "download" as const, busy: false, again: false, note, run: vi.fn(), download: vi.fn() });
+const shareIn = (note: { kind: "ok" | "error"; text: string } | null) => ({ method: "download" as const, busy: false, again: false, note, inApp: null, run: vi.fn(), download: vi.fn() });
 
 const photos = { suggested: ["a", "b"], chosen: [] as string[] };
 
@@ -589,7 +589,8 @@ describe("the post sheet: the posted tick in reach", () => {
 });
 
 describe("while a change is asked for or being made, the old version is not decided on or posted", () => {
-  const at = "2026-11-24T08:00:00.000Z";
+  // Recent: a change note older than CHANGE_NOTE_DAYS is hidden (a fixed date here expired on 2026-12-01).
+  const at = new Date(Date.now() - 3_600_000).toISOString();
   const t = APP_TEXT.en.library;
   const ps = POSTING_TEXT.en;
   const rq = REQUESTS_TEXT.en.change;

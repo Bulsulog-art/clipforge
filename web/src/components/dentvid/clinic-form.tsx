@@ -17,15 +17,58 @@ import type { PreviewProfile } from "./live-preview";
 import { SERVICE_HINTS, exampleServices, hasService, joinServices, splitServices, suggestedServices, toggleService } from "@/lib/dentvid/service-hints";
 import { uploadLogo } from "@/lib/dentvid/upload-client";
 import { readAttribution } from "@/lib/dentvid/attribution";
+import { fetchDvGeo } from "@/lib/dentvid/geo-client";
+import { COUNTRY_TEXT } from "@/content/dentvideo-country";
+import { ruleCountry } from "@/lib/dentvid/rule-countries";
+import { dvPriceContext } from "@/lib/dentvid/price-region";
 import { CLOSING_LINE_MAX } from "@/lib/dentvid/closing-line";
 import { closingLineMessage, closingLineNote } from "@/lib/dentvid/closing-line-message";
 import { VOICE_SAMPLE_TEXT, catalogVoice, voiceSampleUrl } from "@/lib/dentvid/voices";
 import { voiceText } from "@/content/dentvideo-voice";
 
-const COUNTRIES = ["US", "GB", "DE", "AT", "CH", "ES", "MX", "FR", "IT", "PT", "BR", "TR", "NL", "PL", "JP", "SG", "AE", "SA", "QA", "KW", "BH", "OM", "CA", "AU"];
+/**
+ * The countries a clinic can pick. Ireland and New Zealand (English, with the
+ * worker's own spelling rule: locale.ts variantRule), Belgium and Luxembourg
+ * (French or German videos) were missing, so their clinics had to pick another
+ * country and got its rules and currency. A country with no rules of its own
+ * in the reviewer gets the general ones (lib/dentvid/rule-countries), and the
+ * line under the field says so.
+ */
+export const COUNTRIES = ["US", "GB", "IE", "CA", "AU", "NZ", "DE", "AT", "CH", "ES", "MX", "FR", "BE", "LU", "IT", "PT", "BR", "TR", "NL", "PL", "JP", "SG", "AE", "SA", "QA", "KW", "BH", "OM"];
 
-/** A new clinic starts in the country and language the visitor came in with. */
-const DEFAULT_COUNTRY: Record<Locale, string> = { en: "US", de: "DE", es: "ES", tr: "TR", fr: "FR", ja: "JP", ar: "AE", pl: "PL" };
+/**
+ * Until the visitor's country is known, a new clinic starts in its page
+ * language's country, except English: an English page is read from the US,
+ * the UK, Ireland, India… and "United States" was a silent guess that gave a
+ * clinic elsewhere US rules and USD. It starts empty and must be picked.
+ */
+const DEFAULT_COUNTRY: Record<Locale, string> = { en: "", de: "DE", es: "ES", tr: "TR", fr: "FR", ja: "JP", ar: "AE", pl: "PL" };
+
+/**
+ * A new clinic's country once the visitor's (GET /api/dentvideo/geo) is in:
+ * that country when the form offers it; empty (the clinic must pick) when the
+ * visitor is somewhere the form does not offer, never another country's
+ * rules and currency in its place; the language's default when the location
+ * is unknown.
+ */
+export function newClinicCountry(geo: string | null | undefined, locale: Locale): string {
+  const known = (geo ?? "").trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(known) || known === "XX" || known === "T1") return DEFAULT_COUNTRY[locale] ?? "";
+  return clinicCountryFromGeo(known) ?? "";
+}
+
+/**
+ * A new clinic's country from where the visitor is (GET /api/dentvideo/geo),
+ * when it is one the form offers. The page's language alone guessed it before:
+ * every English visitor started as "United States", so a clinic in the UK,
+ * Ireland or Australia that did not notice the field had its scripts checked
+ * against US advertising rules and was charged in USD instead of the currency
+ * the landing had shown it.
+ */
+export function clinicCountryFromGeo(geo: string | null | undefined): string | null {
+  const c = (geo ?? "").trim().toUpperCase();
+  return COUNTRIES.includes(c) ? c : null;
+}
 
 /** Brand colors to try when the logo gives none (or there is no logo yet). */
 const PRESET_COLOURS = ["#0f5c5c", "#1f4e79", "#2e7d6b", "#b6774f", "#8a3b4a", "#24303a"];
@@ -97,7 +140,7 @@ export function useClinicDraft({
   const [p, setP] = useState<DraftFields>({
     name: initial?.name ?? "",
     city: initial?.city ?? "",
-    country: initial?.country ?? DEFAULT_COUNTRY[locale],
+    country: initial?.country ?? DEFAULT_COUNTRY[locale] ?? "",
     language: initial?.language ?? locale,
     services: joinServices(initial?.services ?? [], initial?.language ?? locale),
     tone: initial?.tone ?? "warm",
@@ -137,9 +180,25 @@ export function useClinicDraft({
     };
   }, [savedLogoUrl]);
 
+  // A new clinic: the country the visitor is in, unless they already picked one.
+  const countryPicked = useRef(!!initial?.country);
+  useEffect(() => {
+    if (countryPicked.current) return;
+    let live = true;
+    void fetchDvGeo().then((g) => {
+      if (!g || !live || countryPicked.current) return;
+      const c = newClinicCountry(g.country, locale);
+      setP((prev) => ({ ...prev, country: c }));
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
   /** The clinic tapped a voice card in this session (sent even when it kept the default female voice). */
   const voicePicked = useRef(false);
   const update = useCallback(<K extends keyof DraftFields>(k: K, v: DraftFields[K]) => {
+    if (k === "country") countryPicked.current = true;
     if (k === "narratorVoice") voicePicked.current = true;
     setP((prev) => ({ ...prev, [k]: v }));
     setDirty(true);
@@ -207,6 +266,8 @@ export function useClinicDraft({
   /** Upload a new logo (if any) and save the profile. Throws with a message for the clinic. */
   async function save(): Promise<void> {
     // Checked before any upload: the server refuses the same line with the same words.
+    // No country, no save: the server would refuse it, and no country is assumed in its place.
+    if (!p.country) throw new Error(COUNTRY_TEXT[locale].choose);
     const refused = p.closingLine.trim() ? closingLineMessage(p.closingLine, p.country, locale) : null;
     if (refused) throw new Error(refused);
     let newLogo: string | undefined;
@@ -297,16 +358,7 @@ export function ClinicDetailsFields({ draft, locale, moreLabel }: { draft: Clini
       <input value={p.city} onChange={set("city")} autoComplete="address-level2" className="dv-field" />
     </label>
   );
-  const country = (
-    <label className={label}>
-      {t.country}
-      <select value={p.country} onChange={set("country")} className="dv-field">
-        {COUNTRIES.map((code) => (
-          <option key={code} value={code} suppressHydrationWarning>{countryName(code, locale)}</option>
-        ))}
-      </select>
-    </label>
-  );
+  const country = <CountryField draft={draft} locale={locale} label={t.country} />;
   // English has no formal/informal "you": the choice (labelled "Sie / du") only puzzled English clinics, and the
   // videos read the same either way. The stored value is kept, so switching the language back shows it again.
   const address = p.language === "en" ? null : (
@@ -757,5 +809,48 @@ export function ClinicForm({ locale, initial, logoUrl, submitLabel }: Props) {
         </div>
       </div>
     </ValidatingForm>
+  );
+}
+
+/**
+ * The clinic's country: required, with no country assumed. Empty, it says
+ * what the country decides and where to write when it is not listed; chosen,
+ * which advertising rules the scripts are checked against and the currency.
+ */
+export function CountryField({ draft, locale, label: name }: { draft: ClinicDraft; locale: Locale; label: string }) {
+  const { p, set } = draft;
+  const c = COUNTRY_TEXT[locale];
+  // A saved country the list does not offer (an older profile) stays as it is, never replaced silently.
+  const codes = p.country && !COUNTRIES.includes(p.country) ? [p.country, ...COUNTRIES] : COUNTRIES;
+  const noteId = `dv-country-note`;
+  const currency = dvPriceContext(p.country).currency;
+  return (
+    <label className={label}>
+      {name}
+      <select required data-field="country" value={p.country} onChange={set("country")} aria-describedby={noteId} className={`dv-field ${p.country ? "" : "text-dv-muted"}`}>
+        {!p.country && (
+          <option value="" disabled>
+            {c.choose}
+          </option>
+        )}
+        {codes.map((code) => (
+          <option key={code} value={code} suppressHydrationWarning>
+            {countryName(code, locale)}
+          </option>
+        ))}
+      </select>
+      <FieldError name="country" />
+      <span id={noteId} data-country-note className="mt-1.5 block text-xs font-normal leading-relaxed text-dv-muted">
+        {p.country ? (
+          <>
+            {fmt(ruleCountry(p.country) ? c.rules : c.generalRules, { country: countryName(p.country, locale) })}
+            {locale === "ja" ? "" : " "}
+            {fmt(c.currency, { currency: currency === "TRY" ? "TL" : currency })}
+          </>
+        ) : (
+          c.prompt
+        )}
+      </span>
+    </label>
   );
 }

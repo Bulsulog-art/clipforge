@@ -34,12 +34,12 @@ export function fieldError(f: FieldState, t: ValidationText): string | null {
 }
 
 /** The FieldState of a form control, read from the DOM. */
-export function fieldState(el: HTMLInputElement | HTMLTextAreaElement): FieldState {
+export function fieldState(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement): FieldState {
   return {
     value: el.value,
     required: el.required,
-    type: el instanceof HTMLInputElement ? el.type : "textarea",
-    minLength: el.minLength > 0 ? el.minLength : undefined,
+    type: el.type,
+    minLength: "minLength" in el && el.minLength > 0 ? el.minLength : undefined,
     pattern: el instanceof HTMLInputElement ? el.pattern || undefined : undefined,
     typeMismatch: el.validity.typeMismatch,
     patternMismatch: el.validity.patternMismatch,

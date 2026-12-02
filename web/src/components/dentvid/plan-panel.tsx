@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { dateLocale } from "@/lib/dentvid/app-ui";
-import { ArrowRight, Check, Loader2, Lock, Mail } from "lucide-react";
+import { ArrowRight, Check, LogIn, Loader2, Lock, Mail } from "lucide-react";
+import { dvHref } from "@/lib/dentvid/host";
+import { signInAgainHref, type SignInAgain } from "@/lib/dentvid/app-next";
+import { SIGN_IN_AGAIN } from "@/content/dentvideo-session";
 import type { Locale } from "@/content/dentvideo";
 import { appText, fmt } from "@/content/dentvideo-app";
 import { DV_SELF_SERVE_TIERS, type DvInterval, type DvPlanOption, type DvPlanState, type DvTier } from "@/lib/dentvid/billing";
@@ -56,6 +59,7 @@ export function PlanPanel({
   keepVideos = false,
   onNeedsVerification,
   resume = null,
+  signInAgain,
 }: {
   locale: Locale;
   state: DvPlanState;
@@ -71,6 +75,8 @@ export function PlanPanel({
   onNeedsVerification?: (choice: CheckoutChoice) => void;
   /** The page's own code card confirmed the address: open checkout for the plan that was waiting (lib/dentvid/checkout-resume). */
   resume?: CheckoutResume | null;
+  /** Where "Sign in" returns to when the session ran out (401): default the plan step (bare) or Settings' billing. */
+  signInAgain?: SignInAgain;
 }) {
   const text = appText(locale);
   const t = text.billing;
@@ -78,6 +84,8 @@ export function PlanPanel({
   const [error, setError] = useState<string | null>(null);
   /** The reference the support line under the error carries ("checkout-502"). */
   const [errorCode, setErrorCode] = useState("checkout");
+  /** The checkout said the session ran out (401): the error carries a sign-in link back to this screen. */
+  const [signedOut, setSignedOut] = useState(false);
   /** Inline code card (in the app, where the page has none): the address to confirm. */
   const [verifyFor, setVerifyFor] = useState<string | null>(null);
   /** The plan that was chosen when checkout asked for the code: checkout resumes with it once confirmed. */
@@ -98,6 +106,7 @@ export function PlanPanel({
   async function choose(tier: DvTier, chosen: DvInterval) {
     setBusy(tier);
     setError(null);
+    setSignedOut(false);
     trackDv("plan_clicked", { locale, props: { tier, interval: chosen, where: bare ? "onboarding" : "app" } });
     try {
       const res = await fetch("/api/dentvideo/checkout", {
@@ -126,7 +135,8 @@ export function PlanPanel({
         return;
       }
       setErrorCode(`checkout-${res.status}`);
-      setError(body.error ?? text.errors.checkoutFailed);
+      setSignedOut(res.status === 401);
+      setError(body.error ?? (res.status === 401 ? text.errors.signIn : text.errors.checkoutFailed));
     } catch {
       setErrorCode("checkout-network");
       setError(text.errors.checkoutFailed);
@@ -231,6 +241,13 @@ export function PlanPanel({
             <p role="alert" className="mt-5 rounded-xl bg-[#fbeaea] px-4 py-3 text-sm text-[#8a1f1f]">
               {error}
             </p>
+            {signedOut && (
+              // Back to this screen after sign-in: a named target, never a URL (lib/dentvid/app-next).
+              <a href={dvHref(signInAgainHref(signInAgain ?? (bare ? "plan" : "settings")))} data-sign-in-again className="dv-btn dv-btn-primary mt-3 px-5 py-2.5 text-sm">
+                <LogIn className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+                {SIGN_IN_AGAIN[locale]}
+              </a>
+            )}
             {/* Paying is where a dead end costs the most: a person to write to, never just "try again". */}
             <HelpLine locale={locale} code={errorCode} message={error} />
           </>
