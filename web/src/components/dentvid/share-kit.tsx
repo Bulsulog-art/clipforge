@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, ExternalLink } from "lucide-react";
 import { dirOf, type Locale } from "@/content/dentvideo-locales";
 import { postingText } from "@/content/dentvideo-posting";
 import { trackDv } from "@/lib/dentvid/events-client";
 import { videoFileName } from "@/lib/dentvid/app-ui";
 import { sharePayload, shareMethod, type PostTexts, type ShareMethod } from "@/lib/dentvid/posting";
+import { currentInAppBrowser, type InAppBrowser } from "@/lib/dentvid/in-app-browser";
+import { IN_APP_NAMES, inAppText } from "@/content/dentvideo-in-app";
 
 /**
  * "Save video + copy caption" in one tap, shared by the app's post step and
@@ -18,6 +20,11 @@ import { sharePayload, shareMethod, type PostTexts, type ShareMethod } from "@/l
  * tap, so the file is fetched ahead (`prefetch`) while the dentist watches;
  * if it is not in yet, the button asks for one more tap. Elsewhere the MP4
  * downloads and the caption is copied.
+ *
+ * Inside Instagram's, Facebook's, Messenger's or TikTok's own browser
+ * (lib/dentvid/in-app-browser) nothing can be saved: a tap neither downloads
+ * nor shares, and says so (`inApp` is set, and the caller shows
+ * <OpenInBrowser>) instead of reporting a download that never happened.
  *
  * `track` (default true) sends the browser's video_shared event on each tap,
  * as the app always has. The email's post page passes false: it counts the
@@ -32,6 +39,8 @@ export function useSaveAndCopy(args: { videoUrl?: string; title: string; text: s
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(false);
   const [note, setNote] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  /** Set by a tap inside an app's built-in browser: the "open in Safari / Chrome" instruction shows. */
+  const [inApp, setInApp] = useState<{ app: InAppBrowser; ios: boolean } | null>(null);
   const file = useRef<File | null>(null);
   const loading = useRef<Promise<File> | null>(null);
   const timer = useRef<number | null>(null);
@@ -95,6 +104,13 @@ export function useSaveAndCopy(args: { videoUrl?: string; title: string; text: s
   async function run(before?: () => void): Promise<ShareOutcome> {
     if (!args.videoUrl) return null;
     before?.();
+    // An app's own browser: no download, no share sheet. Say how to open the page where saving works.
+    const iab = currentInAppBrowser();
+    if (iab) {
+      setInApp(iab);
+      setNote(null);
+      return null;
+    }
     if (track) trackDv("video_shared", { props: { method: method === "share-file" ? "share" : "download" } });
     // The clipboard first, while the tap still counts — not awaited, so the share sheet can open in the same tap.
     const hasClipboard = !!args.text && typeof navigator.clipboard?.writeText === "function";
@@ -141,6 +157,12 @@ export function useSaveAndCopy(args: { videoUrl?: string; title: string; text: s
   }
 
   async function download() {
+    const iab = currentInAppBrowser();
+    if (iab) {
+      setInApp(iab);
+      setNote(null);
+      return;
+    }
     if (track) trackDv("video_shared", { props: { method: "download" } });
     if (args.text) await navigator.clipboard?.writeText(args.text).catch(() => {});
     try {
@@ -150,7 +172,40 @@ export function useSaveAndCopy(args: { videoUrl?: string; title: string; text: s
     }
   }
 
-  return { method, busy, again, note, run, download };
+  return { method, busy, again, note, inApp, run, download };
+}
+
+/**
+ * In an app's built-in browser, after a save tap: the video was not saved;
+ * open this page in Safari or Chrome (the "…" menu, or paste the copied link).
+ */
+export function OpenInBrowser({ locale, inApp, className = "mt-2" }: { locale: Locale; inApp: { app: InAppBrowser; ios: boolean } | null; className?: string }) {
+  const t = inAppText(locale);
+  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
+  if (!inApp) return null;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied("ok");
+    } catch {
+      setCopied("failed");
+    }
+  }
+  return (
+    <div role="alert" data-in-app={inApp.app} className={`${className} rounded-xl bg-[#fdf1dc] px-3 py-3 text-sm text-[#5c3900] ring-1 ring-inset ring-[#f0dcb5]`}>
+      <p className="flex items-start gap-2 font-semibold">
+        <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+        {t.title}
+      </p>
+      <p className="mt-1">{t.body.replace("{app}", IN_APP_NAMES[inApp.app])}</p>
+      <p className="mt-1">{inApp.ios ? t.ios : t.android}</p>
+      <button type="button" onClick={() => void copy()} className="dv-btn dv-btn-secondary mt-2 px-4 py-2 text-sm">
+        {copied === "ok" ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+        <span aria-live="polite">{copied === "ok" ? t.copied : t.copyLink}</span>
+      </button>
+      {copied === "failed" && <p className="mt-1 text-xs">{t.copyFailed}</p>}
+    </div>
+  );
 }
 
 /** The Instagram caption and the short TikTok / Shorts line, each with its own copy button. */

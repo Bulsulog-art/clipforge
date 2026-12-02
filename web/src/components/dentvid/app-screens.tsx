@@ -123,7 +123,7 @@ export function AppHomeView({
               {billingIssue ? (
                 <BillingIssuePanel locale={locale} issue={billingIssue} clinicName={clinicName} keepVideos={keepVideos} />
               ) : (
-                <PlanPanel locale={locale} state={plan.plan} options={plans} country={country} keepVideos={keepVideos} />
+                <PlanPanel locale={locale} state={plan.plan} options={plans} country={country} keepVideos={keepVideos} signInAgain="app" />
               )}
             </div>
           )}

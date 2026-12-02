@@ -8,7 +8,7 @@ import { appText, fmt } from "@/content/dentvideo-app";
 import type { PostView } from "@/lib/dentvid/post-link";
 import { deviceKind } from "@/lib/dentvid/events-client";
 import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
-import { CaptionTabs, useSaveAndCopy, type ShareOutcome } from "./share-kit";
+import { CaptionTabs, OpenInBrowser, useSaveAndCopy, type ShareOutcome } from "./share-kit";
 import { SubtitlesFileButton } from "./clinic-requests";
 
 /**
@@ -199,6 +199,7 @@ function Ready({ view, token, appUrl, endpoint }: { view: Extract<PostView, { st
           {share.note.text}
         </p>
       )}
+      <OpenInBrowser locale={locale} inApp={share.inApp} />
       {error && (
         <p role="alert" className="mt-2 flex items-start gap-2 rounded-xl bg-[#fbeaea] px-3 py-2 text-sm text-[#8a1f1f]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

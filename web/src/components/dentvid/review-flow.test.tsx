@@ -385,7 +385,7 @@ const buttonExactly = (tree: React.ReactNode, name: string) => buttonsIn(tree).f
  * A fake share (useSaveAndCopy) in a given state: an "ok" note is what a successful save or share leaves.
  * `run` and `download` are bare mocks so the fake fits whatever they resolve to.
  */
-const shareIn = (note: { kind: "ok" | "error"; text: string } | null) => ({ method: "download" as const, busy: false, again: false, note, run: vi.fn(), download: vi.fn() });
+const shareIn = (note: { kind: "ok" | "error"; text: string } | null) => ({ method: "download" as const, busy: false, again: false, note, inApp: null, run: vi.fn(), download: vi.fn() });
 
 const photos = { suggested: ["a", "b"], chosen: [] as string[] };
 

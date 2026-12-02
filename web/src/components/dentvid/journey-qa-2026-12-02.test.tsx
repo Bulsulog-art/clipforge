@@ -14,14 +14,14 @@ describe("a new clinic starts in the country it is in", () => {
   it("keeps the language's default for an unknown or unoffered country", () => {
     expect(clinicCountryFromGeo(null)).toBeNull();
     expect(clinicCountryFromGeo("")).toBeNull();
-    expect(clinicCountryFromGeo("IE")).toBeNull();
+    expect(clinicCountryFromGeo("IN")).toBeNull();
     expect(clinicCountryFromGeo("XX")).toBeNull();
   });
   it("asks only for a clinic with no saved country, and never overrides a pick", () => {
     const s = src("./clinic-form.tsx");
     expect(s).toMatch(/const countryPicked = useRef\(!!initial\?\.country\)/);
     expect(s).toMatch(/if \(k === "country"\) countryPicked\.current = true;/);
-    expect(s).toMatch(/if \(live && c && !countryPicked\.current\) setP/);
+    expect(s).toMatch(/if \(!g \|\| !live \|\| countryPicked\.current\) return;/);
   });
 });
 

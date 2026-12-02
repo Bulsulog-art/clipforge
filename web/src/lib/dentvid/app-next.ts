@@ -17,3 +17,19 @@ export const appNext = (raw: string | null | undefined): AppNext | null => ((APP
 export function signInFor(next?: AppNext): string {
   return next ? `/dentvideo/start?mode=signin&next=${next}` : "/dentvideo/start?mode=signin";
 }
+
+/**
+ * Where "Sign in again" goes when the session ran out on a screen with a plan
+ * to buy (components/dentvid/plan-panel). Named targets only, never a URL:
+ *   plan      the sign-up wizard's plan step (?step=plan: start-mode stepAfterSignIn)
+ *   settings  Plan and billing in Settings (?next=settings, with its #billing-title)
+ *   app       the library (no target: sign-in lands there for a paying clinic)
+ * Before, the plan step only said "Please sign in again." with no way to do
+ * it but finding the sign-in page and then the plan step again.
+ */
+export type SignInAgain = "plan" | "settings" | "app";
+export function signInAgainHref(where: SignInAgain): string {
+  if (where === "plan") return "/dentvideo/start?mode=signin&step=plan";
+  if (where === "settings") return `${signInFor("settings")}#billing-title`;
+  return signInFor();
+}

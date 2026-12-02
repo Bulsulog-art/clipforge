@@ -86,12 +86,12 @@ function unmark(el: Element) {
 }
 
 /** Every participating field's message (by `data-field`), and the first field that has one. */
-function checkForm(form: HTMLFormElement, locale: Locale, base: string): { errors: Errors; first: HTMLInputElement | HTMLTextAreaElement | null } {
+function checkForm(form: HTMLFormElement, locale: Locale, base: string): { errors: Errors; first: HTMLElement | null } {
   const t = validationText(locale);
   const errors: Errors = {};
-  let first: HTMLInputElement | HTMLTextAreaElement | null = null;
+  let first: HTMLElement | null = null;
   for (const el of Array.from(form.elements)) {
-    if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) continue;
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) continue;
     const key = el.dataset.field;
     if (!key) continue;
     const message = el.disabled || !el.willValidate ? null : fieldError(fieldState(el), t);

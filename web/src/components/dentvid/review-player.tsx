@@ -10,7 +10,7 @@ import { reviewText, type ReviewText } from "@/content/dentvideo-review";
 import { reasonText } from "@/content/dentvideo-reasons";
 import { requestsText } from "@/content/dentvideo-requests";
 import { capHashtags, postTexts, type PostTexts } from "@/lib/dentvid/posting";
-import { CaptionTabs, useSaveAndCopy } from "./share-kit";
+import { CaptionTabs, OpenInBrowser, useSaveAndCopy } from "./share-kit";
 import { HelpLink } from "./help-link";
 import {
   cardState,
@@ -991,6 +991,7 @@ export function PostPanel({
           {share.note.text}
         </p>
       )}
+      <OpenInBrowser locale={locale} inApp={share.inApp} />
       {slot && <SlotLine label={fmt(ps.suggested, { slot })} />}
       {change}
 
