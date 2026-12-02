@@ -134,6 +134,26 @@ flow "DentVideo narrator voices" for the owner to listen to.
 | pl | Female | Arleta | `F9eb9uZYeJuHuO7Uvs1R` | standard Polish, calm instructor |
 | pl | Male | Ryszard | `4JO8nSrlCNlFYx6PlAhC` | standard Polish, e-learning, measured pace |
 
+**Spanish in the Americas** (`ELEVEN_VOICES_ES_AMERICAS`, KM-85). Lydia and Emilio are Castilian
+(labelled "peninsular", es-ES). The first Practice week (2026-12-02, a US clinic with Spanish as its
+second language) was narrated in Castilian, which a US or Mexican practice's patients hear as imported.
+Every Spanish narration of a clinic in the Americas (`AMERICAS_SPANISH` in `dental/locale.ts`: US, CA,
+MX, Central and South America, the Caribbean) now uses:
+
+| Narrator | Voice | Id | Why |
+|---|---|---|---|
+| Female | Ninoska (Spanish Teacher) | `zl1Ut8dvwcVSuQSB9XkG` | neutral Latin American, middle-aged, educational; warm, clear |
+| Male | Enrique M. Nieto | `gbTn1bmCvNgk0QEAVyfM` | Mexican, middle-aged narrator; credible, unhurried |
+
+Picked like the map above (Voice Library, informative/educational, adult, by a year of use) from 12
+female and 12 male Latin American and Mexican voices; four candidates spoke the same dental line
+("Si sus encías sangran al cepillarse, no deje de cepillarse: avísele a su dentista.", 82 characters
+each) and local Whisper heard all four word for word. **Not yet heard by the owner**: swap without a
+deploy with `DENTVID_ELEVEN_VOICE_ES_AMERICAS_<F|M>` (checked before `DENTVID_ELEVEN_VOICE_ES_<F|M>`).
+Library voices speak through the API without being added (tried 2026-12-02); `elevenlabs-add-voices.mjs`
+lists both, so `--dry-run` shows whether they are in the account. A clinic that picked Lydia or Emilio
+itself keeps its pick. Spain, and every country not listed, keeps Lydia and Emilio.
+
 Elise (`EST9Ui6982FZPSi7gCHi`, warm natural US) was heard too and is kept only
 as a commented alternative. Italian and Portuguese are profile languages but
 not site languages; they still use Sarah and Max (TODO in the code).

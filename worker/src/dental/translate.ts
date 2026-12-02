@@ -272,8 +272,12 @@ export async function produceTranslation(
     language: to.language,
     ...(translated.voiceover ? { voiceover: { ...translated.voiceover, voice: openaiVoiceFor(to.language, narratorOf(to)) } } : {}),
   };
+  // Painted in the clinic's colours exactly as its week video (week.ts produceVideo): the stored plan
+  // carries no brand colour (the week adds it at render time), so a version rendered from it came out
+  // on the light default look with the default accent, next to a video in the clinic's teal (KM-89).
+  const toRender: typeof plan = profile.brandColor ? { ...plan, brandColor: profile.brandColor, ...(profile.brandAccent ? { brandAccent: profile.brandAccent } : {}) } : plan;
   // The same clips as the first-language video (its footageIds), so the two versions match.
-  const videoPath = deps.render ? await deps.render(plan, topic) : undefined;
+  const videoPath = deps.render ? await deps.render(toRender, topic) : undefined;
   const stored = withShownClips(plan, takeFootage(videoPath));
   const qa = videoPath ? await inspectVideo(videoPath, { width: 1080, height: 1920, minSec: 8, maxSec: 90, expectAudio: true }).catch(() => undefined) : undefined;
   return {

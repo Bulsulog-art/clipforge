@@ -150,6 +150,28 @@ describe("a US clinic's Spanish version is Latin American Spanish (KM-85)", () =
   });
 });
 
+describe("a version is painted in the clinic's colours, like its video (KM-89)", () => {
+  it("the render gets the clinic's brand colour and accent; the stored plan stays unbranded, as a week video's", async () => {
+    // First Practice week, 2026-12-02: every Spanish version rendered on the light default look with the
+    // default accent, beside English videos in the clinic's teal, because the stored plan has no colour.
+    const { client } = fakeClient({});
+    const rendered: ScenePlan[] = [];
+    const branded = { ...PROFILE, brandColor: "1F6F8B", brandAccent: "E8A85C" };
+    const pkg = await produceTranslation({ client, render: async (p) => (rendered.push(p), "") }, branded, "es", { topic: TOPIC, plan: SOURCE, copy: { caption: "Bleeding gums are often about plaque.", hashtags: ["#gums", "#dentist", "#smile"] } });
+    if (pkg.status !== "ready") throw new Error(`rejected: ${pkg.reasons.join("; ")}`);
+    expect(rendered[0]).toMatchObject({ brandColor: "1F6F8B", brandAccent: "E8A85C" });
+    expect(pkg.plan).not.toHaveProperty("brandColor");
+    expect(pkg.plan).not.toHaveProperty("brandAccent");
+  });
+
+  it("a clinic without a colour renders as before", async () => {
+    const { client } = fakeClient({});
+    const rendered: ScenePlan[] = [];
+    await produceTranslation({ client, render: async (p) => (rendered.push(p), "") }, PROFILE, "es", { topic: TOPIC, plan: SOURCE, copy: { caption: "Bleeding gums are often about plaque.", hashtags: ["#gums", "#dentist", "#smile"] } });
+    expect(rendered[0]).not.toHaveProperty("brandColor");
+  });
+});
+
 describe("produceTranslation", () => {
   const source = { topic: TOPIC, plan: SOURCE, copy: { caption: "Bleeding gums are often about plaque.\n\nGentle brushing can help.", hashtags: ["#gums", "#dentist", "#smile"] } };
 

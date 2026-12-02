@@ -76,7 +76,7 @@ So the 5th Practice clinic (or 3 Practice + 5 Starter) is past the Creator plan.
 usage-based billing. The daily look-ahead (`ttsQuotaLow`) now sizes the batch by plan (Starter 5,
 Practice 14 narrations: `countWeeklyNarrations` in `jobs.ts`) and names both capacities in the email.
 
-**Render box.** The dispatch now weights each week by plan (`weekWeightFor`: Practice 2.4) in
+**Render box.** The dispatch now weights each week by plan (`weekWeightFor`: Practice 2.4 at first, **2.8 since the measured week below**) in
 `projectedLate`, and a measured Practice week is recorded in Starter-week minutes (its minutes / 2.4)
 so the median stays one unit. In clinics that fit before their Monday deadline at 75 % load (table
 below, 13 min a Starter week): Türkiye 117 Starter or **48 Practice**, central Europe 124 or **51**,
@@ -88,6 +88,43 @@ US East 145 or **60**. Replace 2.4 with the measured ratio once Practice weeks h
 Refused (a cap reached), the week is made at Starter's size with no versions and the owner gets the
 usual spend-guard email; it is never parked for the extras. The per-clinic daily cap and the
 per-active-clinic global allowances now include the Practice extras.
+
+## 2026-12-02: the first Practice week, measured
+
+One full Practice week through the production worker path (`runDentvidWeek` → `makeWeek` →
+`produceWeek` → `makeTranslations`; real Claude Sonnet 5.5, ElevenLabs, Pexels and Remotion; the
+database a local in-memory stand-in, so nothing touched Liman) for an internal US test clinic
+(English first, Spanish second, logo and brand colour), 2026-12-02 02:35–03:20 UTC, on a 4-vCPU /
+15 GB sandbox shared with other jobs (load average median 15, 7–39).
+
+| | First-language week (7 videos, 1 more topic turned down) | 7 Spanish versions | Practice week |
+|---|---|---|---|
+| Wall time | 22.7 min (3.2 min a video) | 22.8 min (3.3 min a version) | **45.5 min** |
+| of which Claude wait | 9.0 min, 94 calls | 2.1 min, 49 calls (7 a version) | 11.1 min |
+| of which ElevenLabs wait | 0.25 min | 0.26 min | 0.5 min |
+| Claude (at `eval.ts PRICES`, cache counted) | $0.91 ($0.13 a video) | $0.26 ($0.038 a version) | **$1.18** |
+| ElevenLabs characters | 2,546 (337–397 a narration, 364 on average) | 3,182 (396–551, **455** on average) | **5,728** (≈ $1.26 at $0.22/1k) |
+
+- **A version costs a render, not a script.** Its Claude calls are cheap (0.3 min, $0.04), but its
+  narration, mastering and render take as long as the original's, so a version takes about as long
+  as a video, not the estimated 1.9 minutes. At this run's per-video rate a Starter week is
+  22.7 × 5/7 ≈ 16.2 min, so a Practice week is **2.8 Starter weeks, not 2.4**:
+  `PRACTICE_WEEK_WEIGHT` is now 2.8 (one measurement under load; replace it with the production
+  median once Practice weeks have run). In the deadline table above (75 % load, 13 min a Starter
+  week) that is about **41 Practice** clinics for Türkiye's Monday, 44 for central Europe, 51 for US East.
+- **Spanish narrations are 25 % longer** than English (455 against 364 characters): the measured
+  week is 5,728 characters, 13 % over the 5,070 estimated. Per clinic-month (×4.33): ~24,800
+  characters, so the Creator plan (129,774) covers **5 Practice clinics** at measured lengths, 4 at the
+  guard's 450 a narration (whose 450 is now below the Spanish average: it is a planning number, the
+  real characters are metered after each call). The "move to Pro before the 3rd Practice clinic" advice stands.
+- **Cost per Practice week: ≈ $2.44** (Claude $1.18 + ElevenLabs $1.26), **≈ $10.6 a clinic-month**
+  (Claude $5.1, ElevenLabs $5.5), inside the estimate's $10.3–12.7, against $79. Claude came in under
+  the estimate ($1.26–1.54) because versions need only 7 calls; ElevenLabs over it (Spanish length).
+- **Failure isolation held**: one first-language topic was turned down by the accuracy reviewer
+  (a card telling patients with bleeding gums to wait for their next checkup) and a spare took its
+  place; the first version needed one translator round (a text over its limit and an English line
+  left in), none was turned down. The interrupted-run case found by the security round is fixed and
+  tested in `jobs-practice-resume.test.ts` (docs/PRACTICE_PLAN.md).
 
 ## TL;DR
 

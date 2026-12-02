@@ -168,6 +168,48 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     why: "\"your dentist's own …\" on the practice's own video reads as if someone else gave the instructions",
     fix: "say \"the aftercare instructions you were given\" (or \"your dentist's instructions\")",
   },
+  {
+    id: "KM-86",
+    code: "en_mainstream_guidance",
+    languages: ["en"],
+    where: ALL,
+    // "Mainstream guidance is a first visit when it appears, and no later than
+    // the first birthday." (US baby-tooth narration, Practice week 2026-12-02):
+    // the writer's brief ("accurate, mainstream dental guidance only") read
+    // aloud. A dentist says what to do, not which body of guidance says it.
+    all: [re("mainstream (?:dental |clinical |current |patient )?(?:guidance|advice|guidelines|consensus)")],
+    why: "\"mainstream guidance\" is the writer's brief, copied into what the patient hears; it reads like a disclaimer",
+    fix: "say the advice itself (\"Plan the first visit when the first tooth appears, and no later than the first birthday.\"), or \"dentists usually recommend…\"",
+  },
+  {
+    id: "KM-87",
+    code: "calm_in_caption",
+    languages: ["en", "es"],
+    where: ["caption", "narration"],
+    // "If your pain gets worse, have it checked soon rather than waiting for your
+    // routine checkup. Staying calm and acting early is the best approach."
+    // (US root-canal caption, Practice week 2026-12-02): KM-79's "calmly" came
+    // back as "staying calm" — the copywriter's "in a calm tone" again, plus a
+    // "best" that says nothing.
+    // Its Spanish version: "Mantener la calma y actuar a tiempo es lo más recomendable."
+    all: [re("stay(?:ing)? calm|keep(?:ing)? calm|mantener la calma|mantenga la calma")],
+    why: "\"staying calm\" is the writer's tone instruction turned into advice; next to a warning sign it reads as a platitude",
+    fix: "drop the sentence; the line before it (\"have it checked soon\") is the advice",
+  },
+  {
+    id: "KM-88",
+    code: "trailing_hedge_on_card",
+    languages: ["en", "es"],
+    where: ["screen", "hook"],
+    // List item "Teeth with big fillings, often" (US crown-after-root-canal
+    // video, Practice week 2026-12-02): the reviewers' "keep the qualifier on
+    // screen" (KM-07) glued onto the end of a card. Nobody writes a card like
+    // that; the hedge belongs before the claim.
+    // The Spanish version carried it over word for word: "Dientes con empastes grandes, a menudo".
+    all: [/,\s*(?:often|usually|sometimes|typically|generally|mostly|a menudo|por lo general|normalmente|generalmente|a veces|casi siempre)\s*[.!]?$/iu],
+    why: "a hedge tacked onto the end of a card (\", often\", \", a menudo\") reads as an afterthought, not as the language",
+    fix: "put the qualifier where English puts it (\"Often: teeth with big fillings\", or a heading \"Crowns are often advised for\" and the item \"Teeth with big fillings\")",
+  },
 ];
 
 /**
