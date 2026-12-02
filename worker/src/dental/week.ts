@@ -42,10 +42,10 @@ import {
 import { addresseeProblems } from "./addressee.js";
 import { topicDrift } from "./topic-drift.js";
 import { mixedAddress, screenLines, type RubricScene } from "./rubric.js";
-import { firstSentence, weekVoiceBrief, type PastTopic, type WeekVoice } from "./memory.js";
+import { firstSentence, spreadQuestionKinds, weekVoiceBrief, type PastTopic, type WeekVoice } from "./memory.js";
 import { droppedHedges, hedgeRatio, notQuite, offRegister, overHedged, practiceClaims, stackedHedges, wrongLanguage } from "./claims.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
-import { scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
+import { brandsNotOffered, scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
 
 /**
  * The orchestrator: one clinic profile in, a week of ready-to-post videos out.
@@ -576,6 +576,8 @@ export function scriptProblems(
   for (const k of known) if (!(k.code === "clickbait" && k.where === "hook")) out.push(knownMistakeFix(k));
   // The register's rules that are not mirrored to the web yet (known-mistakes-worker.ts).
   for (const k of scanWorkerKnownMistakes({ hook, screen: lines.filter((l) => l !== hook), narration }, profile.language)) out.push(knownMistakeFix(k));
+  for (const b of brandsNotOffered(`${screen}\n${narration}`, profile.services))
+    out.push(`"${b}" is a brand name the practice does not list among its services — say what the treatment or product is ("clear aligners", "a sensitivity toothpaste"), never the brand (known mistake KM-77)`);
   return out;
 }
 
@@ -788,6 +790,8 @@ export function captionProblems(
     for (const k of scanKnownMistakes({ caption }, profile.language)) out.push(knownMistakeFix(k));
     // The approved script's reasons count: a caption that says "only water" after a script that gave the decay reason is fine.
     for (const k of scanWorkerKnownMistakes({ caption }, profile.language, narration)) out.push(knownMistakeFix(k));
+    for (const b of brandsNotOffered(caption, profile.services))
+      out.push(`"${b}" is a brand name the practice does not list among its services — name the treatment or product, not the brand (known mistake KM-77)`);
   }
   if ((country ?? "").toUpperCase() === "TR") {
     const s = trSteering(caption);
@@ -1029,7 +1033,8 @@ export async function produceWeek(
   const planned = opts.topics?.length
     ? opts.topics
     : await planWeek(deps.client, profile, { ...opts, count: want + 2 + (opts.requests?.length ?? 0), patientSearches, requests: opts.requests, onRefused: opts.onRefused });
-  const topics = await sharpenHooks(deps.client, profile, planned, recentHooks);
+  // Two videos of one formulaic kind ("how long does it take") do not open the same week (KM-80).
+  const topics = spreadQuestionKinds(await sharpenHooks(deps.client, profile, planned, recentHooks));
   const out: VideoPackage[] = [];
   const usedFootage = new Set<string>();
   const week: WeekVoice = { openers: [], closings: [] };
