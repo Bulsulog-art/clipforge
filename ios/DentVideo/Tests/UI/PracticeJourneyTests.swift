@@ -88,7 +88,9 @@ final class PracticeJourneyTests: DVTestCase {
         wait(el("secondLanguage.save")).tap()
         wait(textContaining(Strings.value("error.generic")), 8, "the error")
         XCTAssertTrue(el("secondLanguage.save").exists, "stays on the form")
-        // Back in Settings, the old choice is still shown.
+        // Back in Settings, the old choice is still shown. The error banner covers the navigation
+        // bar for a few seconds (a tap there closes the banner), so it goes first.
+        waitGone(textContaining(Strings.value("error.generic")), 10)
         goBack(to: Strings.value("tab.settings"))
         XCTAssertTrue(wait(el("settings.secondLanguage")).label.contains("Spanish"))
     }
