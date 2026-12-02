@@ -486,6 +486,26 @@ const DECLINE_REASON_LABEL: Record<DeclineReasonTag, string> = {
   other: "Something else",
 };
 
+/**
+ * Why a provider refuses, read from the reason its free check or a refused call gave
+ * (provider-health.ts probeAnthropic / probeElevenLabs, retry.ts providerRefused):
+ *   quota    the balance, credit, plan quota or spend limit is used up (402, a 429 or 400 that
+ *            names credit, billing or quota, ElevenLabs' used-up characters): top up.
+ *   auth     the key itself is refused (401, 403, invalid or revoked key, missing permission,
+ *            a deactivated account): a new key, not a top-up.
+ *   missing  the worker has no key at all.
+ *   other    none of these words: the reason is shown as it is.
+ * Before 2026-12-02 every refusal was titled "balance or quota", so a rejected key sent the owner
+ * to the billing page.
+ */
+export type RefusalKind = "quota" | "auth" | "missing" | "other";
+export function refusalKind(reason: string): RefusalKind {
+  if (/_API_KEY is not set/i.test(reason)) return "missing";
+  if (/\b402\b|payment required|insufficient[_ ]quota|quota[_ ]exceeded|exceeded your current quota|quota used up|credit balance|\bcredits?\b|billing|spend[_ ]limit|organization_on_hold/i.test(reason)) return "quota";
+  if (/\b40[13]\b|authentication_error|permission_error|invalid[_ ]api[_ ]key|invalid x-api-key|incorrect api key|\bapi key\b|unauthori[sz]ed|forbidden|account_deactivated/i.test(reason)) return "auth";
+  return "other";
+}
+
 export const alerts = {
   cancelRequested(a: { clinic: ClinicRef; plan: string; subscriptionId: string | null; renewsAt: string | null; email: string | null }): OwnerAlert {
     return {
@@ -507,11 +527,27 @@ export const alerts = {
   },
 
   providerDown(a: { provider: "Anthropic" | "OpenAI" | "ElevenLabs"; reason: string; when: "preflight" | "daily"; clinic?: ClinicRef; week?: string; fallback?: boolean }): OwnerAlert {
+    const kind = refusalKind(a.reason);
+    const envName = `${a.provider === "ElevenLabs" ? "ELEVENLABS" : a.provider.toUpperCase()}_API_KEY`;
+    const retry = "then retry the failed week jobs (BullMQ queue dentvid → failed → retry, or requeue in /dentvideo/admin).";
+    const title = {
+      auth: { tr: `${a.provider} API anahtarını reddediyor`, en: `${a.provider} is refusing: API key rejected` },
+      missing: { tr: `${a.provider} API anahtarı tanımlı değil`, en: `${a.provider}: API key not set` },
+      quota: { tr: `${a.provider} hesabı reddediyor: bakiye/kota`, en: `${a.provider} is refusing: balance or quota` },
+      other: { tr: `${a.provider} istekleri reddediyor`, en: `${a.provider} is refusing requests` },
+    }[kind];
+    const todo = {
+      auth: `Replace the ${a.provider} API key: it is wrong, revoked, or lacks a permission it needs. Create a new key in the ${a.provider} console, paste it only into ${envName} on the worker in Coolify, redeploy the worker, ${retry} Topping up does not fix this.`,
+      missing: `Set ${envName} on the worker in Coolify (paste it only there), redeploy the worker, ${retry}`,
+      quota: `Top up or raise the ${a.provider} plan (billing, credit, quota), ${retry}`,
+      other: `Check the ${a.provider} account (billing, quota, API key) against the reason above, ${retry}`,
+    }[kind];
     return {
-      key: `provider_down:${a.provider.toLowerCase()}`,
+      // One per provider and kind of refusal: a bad key and an empty balance on the same day are two alerts.
+      key: `provider_down:${a.provider.toLowerCase()}${kind === "quota" ? "" : `:${kind}`}`,
       severity: "urgent",
-      titleTr: `${a.provider} hesabı reddediyor: bakiye/kota`,
-      titleEn: `${a.provider} is refusing: balance or quota`,
+      titleTr: title.tr,
+      titleEn: title.en,
       ...(a.clinic ? { clinic: a.clinic } : {}),
       what: [
         a.when === "preflight"
@@ -524,9 +560,7 @@ export const alerts = {
           ? "Work that does not need this provider goes on while this lasts."
           : "Week jobs stop before spending and are retried with growing waits; the clinic's library shows the calm “taking longer” note. No email went to the clinic.",
       ],
-      todo: [
-        `Top up or fix the ${a.provider} account (billing, quota, API key), then retry the failed week jobs (BullMQ queue dentvid → failed → retry, or requeue in /dentvideo/admin).`,
-      ],
+      todo: [todo],
     };
   },
 
