@@ -51,13 +51,16 @@ final class PracticeJourneyTests: DVTestCase {
         XCTAssertTrue(row.label.contains("Spanish"), row.label)
         row.tap()
         let save = wait(el("secondLanguage.save"))
-        XCTAssertFalse(save.isEnabled, "nothing to save until the choice changes")
+        // Nothing to save until the choice changes: Save does nothing (a toolbar button's enabled
+        // state is not reported reliably to XCUITest, so the behaviour is checked).
+        save.tap()
+        XCTAssertFalse(textContaining(Strings.value("secondLanguage.saved")).waitForExistence(timeout: 2))
+        XCTAssertTrue(el("secondLanguage.save").exists, "still on the form")
         // The videos' own language is never offered.
         XCTAssertFalse(text("English").exists)
         let french = text("French")
         scrollTo(french)
         french.tap()
-        XCTAssertTrue(save.isEnabled)
         save.tap()
         wait(textContaining(Strings.value("secondLanguage.saved")), 8, "saved notice")
         let after = wait(el("settings.secondLanguage"))
