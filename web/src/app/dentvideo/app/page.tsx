@@ -44,7 +44,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   // The library shows the newest 12 weeks; "Show earlier weeks" asks for 12 more each time (?weeks=24, 36, … up to 520),
   // or jumps past a pause. The posted weeks before them keep the posting streak whole.
   // Settled (see settle): a failed read is thrown when the page awaits it, never left unhandled meanwhile.
-  const itemsRead = settle(loadItems(db, user.id, { weeks: clampWeeks(sp.weeks), clinicId: clinic.id, streak: true }));
+  const itemsRead = settle(loadItems(db, user.id, { weeks: clampWeeks(sp.weeks), clinicId: clinic.id, streak: true, clinicName: profile.name, language: profile.language }));
   // "Suggest a topic for next week" (0025): read with the rest, shown only while videos are being made; null = not available yet.
   const topicsRead = supabaseRequestStore(db, () => null).topics(user.id, 30).catch(() => null);
   const [plan, admin] = await Promise.all([loadClinicPlan(db, clinic.id), adminOrNull()]);

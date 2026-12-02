@@ -57,6 +57,6 @@ const proxyFetch = (env: Env) => (env.NODE_USE_ENV_PROXY ? (globalThis.fetch as 
 export function textClient(opts: { env?: Env; fetch?: typeof fetch } = {}): OpenAI {
   const env = opts.env ?? process.env;
   const f = opts.fetch ?? proxyFetch(env);
-  if (llmProvider(env) === "anthropic") return claudeChatClient(anthropicApi({ fetch: f }));
+  if (llmProvider(env) === "anthropic") return claudeChatClient(anthropicApi({ fetch: f, ...(env.ANTHROPIC_API_KEY?.trim() ? { apiKey: env.ANTHROPIC_API_KEY } : {}) }));
   return new OpenAI({ apiKey: env.OPENAI_API_KEY, ...(f ? { fetch: f as unknown as NonNullable<ConstructorParameters<typeof OpenAI>[0]>["fetch"] } : {}) });
 }

@@ -13,6 +13,13 @@ import type { ClinicProfile, NarratorVoice } from "./profile";
  * served from public/dentvideo/voices/. Nothing is generated when a page
  * loads. Italian and Portuguese are profile languages without a native voice
  * yet (they use the English voices) and without a sample.
+ *
+ * Spanish has two pairs (KM-87): a clinic in the Americas (AMERICAS_SPANISH:
+ * the US, Canada, Mexico, Central and South America, the Caribbean) is
+ * narrated by the Latin American voices and hears their samples
+ * (es-americas-<female|male>.mp3); Spain, and every other country, by the
+ * Castilian ones. Every function below that takes a language also takes the
+ * clinic's country for that reason.
  */
 export type VoiceLanguage = ClinicProfile["language"];
 
@@ -35,6 +42,32 @@ export const VOICE_CATALOG: Record<VoiceLanguage, Record<NarratorVoice, CatalogV
 };
 
 /**
+ * Spanish in the Americas (KM-87). Mirrors worker/src/dental/elevenlabs.ts
+ * ELEVEN_VOICES_ES_AMERICAS and dental/locale.ts AMERICAS_SPANISH (voices.test.ts
+ * reads both). Ninoska is neutral Latin American, Enrique M. Nieto Mexican.
+ */
+export const VOICE_CATALOG_ES_AMERICAS: Record<NarratorVoice, CatalogVoice> = {
+  female: { id: "zl1Ut8dvwcVSuQSB9XkG", name: "Ninoska" },
+  male: { id: "gbTn1bmCvNgk0QEAVyfM", name: "Enrique" },
+};
+
+/** The countries whose Spanish is narrated by the Latin American voices (worker dental/locale.ts AMERICAS_SPANISH). */
+export const AMERICAS_SPANISH: ReadonlySet<string> = new Set([
+  "US", "CA", "MX", "GT", "SV", "HN", "NI", "CR", "PA", "CU", "DO", "PR",
+  "CO", "VE", "EC", "PE", "BO", "CL", "AR", "UY", "PY",
+]);
+
+/** Is this clinic's Spanish narrated by the Latin American voices? (worker elevenlabs.ts americasSpanish) */
+export function americasSpanish(language: string | undefined | null, country: string | undefined | null): boolean {
+  return (language ?? "").toLowerCase().slice(0, 2) === "es" && AMERICAS_SPANISH.has((country ?? "").trim().toUpperCase());
+}
+
+/** The voice pair a clinic chooses from: its language's, or Latin American Spanish's for a Spanish clinic in the Americas. */
+function voicePair(language: string, country?: string | null): Record<NarratorVoice, CatalogVoice> | undefined {
+  return americasSpanish(language, country) ? VOICE_CATALOG_ES_AMERICAS : VOICE_CATALOG[language as VoiceLanguage];
+}
+
+/**
  * The sentence each sample speaks, in the language's own words: a short,
  * neutral line about brushing, no claim, no price, no clinic. Shown under
  * the play button too, as the sample's transcript.
@@ -50,27 +83,46 @@ export const VOICE_SAMPLE_TEXT: Partial<Record<VoiceLanguage, string>> = {
   pl: "Dzień dobry. Dziś pokażemy, jak delikatnie szczotkować zęby wzdłuż linii dziąseł, dwa razy dziennie przez dwie minuty.",
 };
 
+/**
+ * The Latin American Spanish samples speak the same sentence: it has nothing
+ * only Spain says (no vosotros, no Spain-only words; dental/locale.ts
+ * variantRule), and "cepillarte" is how Mexico and most of Latin America
+ * address one person, so the transcript under the cards stays the same.
+ */
+export const VOICE_SAMPLE_TEXT_ES_AMERICAS: string = VOICE_SAMPLE_TEXT.es!;
+
 /** The 8 languages with a native voice pair and a sample of each. */
 export const SAMPLE_LANGUAGES = Object.keys(VOICE_SAMPLE_TEXT) as VoiceLanguage[];
 
-/** The sample a clinic hears for a language and narrator, or null when there is none (it, pt). */
-export function voiceSampleUrl(language: string, narrator: NarratorVoice): string | null {
-  if (!(language in VOICE_SAMPLE_TEXT)) return null;
-  return `/dentvideo/voices/${language}-${narrator}.mp3`;
-}
-
-/** The voice that narrates a language for a narrator (the id the app stores as profile.narratorVoiceId). */
-export function catalogVoice(language: string, narrator: NarratorVoice): CatalogVoice | null {
-  return VOICE_CATALOG[language as VoiceLanguage]?.[narrator] ?? null;
+/** The sentence under the cards for this clinic, or undefined when its language has no sample (it, pt). */
+export function voiceSampleText(language: string, country?: string | null): string | undefined {
+  return americasSpanish(language, country) ? VOICE_SAMPLE_TEXT_ES_AMERICAS : VOICE_SAMPLE_TEXT[language as VoiceLanguage];
 }
 
 /**
- * Which narrator a voice id is for this language, or null when the voice is
- * not one of the language's two (another language's voice, a removed one,
- * anything else). Same rule as the worker's allowedClinicVoice.
+ * The sample a clinic hears for its language, country and narrator, or null
+ * when there is none (it, pt). A Spanish clinic in the Americas hears the
+ * Latin American voices (es-americas-<narrator>.mp3), every other one its
+ * language's (<lang>-<narrator>.mp3).
  */
-export function allowedVoice(language: string, voiceId: string | undefined | null): NarratorVoice | null {
-  const pair = VOICE_CATALOG[language as VoiceLanguage];
+export function voiceSampleUrl(language: string, narrator: NarratorVoice, country?: string | null): string | null {
+  if (!(language in VOICE_SAMPLE_TEXT)) return null;
+  return `/dentvideo/voices/${americasSpanish(language, country) ? "es-americas" : language}-${narrator}.mp3`;
+}
+
+/** The voice that narrates a clinic's videos for a narrator (the id the app stores as profile.narratorVoiceId). */
+export function catalogVoice(language: string, narrator: NarratorVoice, country?: string | null): CatalogVoice | null {
+  return voicePair(language, country)?.[narrator] ?? null;
+}
+
+/**
+ * Which narrator a voice id is for this clinic, or null when the voice is
+ * not one of the two its language and country are offered (another
+ * language's voice, Castilian on a clinic in the Americas or the reverse, a
+ * removed one, anything else). Same rule as the worker's allowedClinicVoice.
+ */
+export function allowedVoice(language: string, voiceId: string | undefined | null, country?: string | null): NarratorVoice | null {
+  const pair = voicePair(language, country);
   if (!pair || !voiceId) return null;
   if (pair.female.id === voiceId) return "female";
   if (pair.male.id === voiceId) return "male";

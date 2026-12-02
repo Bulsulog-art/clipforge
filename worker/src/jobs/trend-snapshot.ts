@@ -3,6 +3,7 @@ import { modelParams } from "../lib/model-params.js";
 import { supabase } from "../supabase.js";
 import { logger } from "../logger.js";
 import { sendPush } from "../push.js";
+import { nichesDue } from "./trend-due.js";
 
 
 const NICHES = [
@@ -54,18 +55,43 @@ export async function buildTrendSnapshot(niche: string) {
     throw new Error("empty items from gpt");
   }
 
-  await supabase.from("trend_snapshots").insert({
+  const { error: insertError } = await supabase.from("trend_snapshots").insert({
     niche,
     source: "gpt",
     items,
     meta: { model },
   });
+  if (insertError) throw new Error(`trend snapshot not stored: ${insertError.message}`);
 
   logger.info({ niche, count: items.length }, "trend snapshot ready");
 }
 
-export async function buildAllSnapshots() {
+/** Newest snapshot time per niche; an error reads as "unknown" (due). */
+async function latestSnapshotTimes(): Promise<Map<string, string | null>> {
+  const out = new Map<string, string | null>();
   for (const niche of NICHES) {
+    const { data, error } = await supabase
+      .from("trend_snapshots")
+      .select("generated_at")
+      .eq("niche", niche)
+      .order("generated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) logger.warn({ niche, err: error.message }, "trend snapshot age unreadable");
+    out.set(niche, error ? null : ((data?.generated_at as string | undefined) ?? null));
+  }
+  return out;
+}
+
+export async function buildAllSnapshots() {
+  // The cron fires on every worker start; skip niches that already have a
+  // snapshot from the last 20 h so deploys and restarts cost nothing.
+  const due = nichesDue(NICHES, await latestSnapshotTimes(), Date.now());
+  if (due.length === 0) {
+    logger.info({ niches: NICHES.length }, "trend snapshots fresh, nothing to build");
+    return;
+  }
+  for (const niche of due) {
     try {
       await buildTrendSnapshot(niche);
     } catch (e) {
@@ -100,9 +126,9 @@ async function pushTrendMatches() {
   for (const niche of NICHES) {
     const { data: latest } = await supabase
       .from("trend_snapshots")
-      .select("items, created_at")
+      .select("items, generated_at")
       .eq("niche", niche)
-      .order("created_at", { ascending: false })
+      .order("generated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
     if (!latest) continue;

@@ -208,7 +208,8 @@ export function PlanPanel({
                 <span className="text-[0.9375rem] font-medium text-dv-muted">{t.perMonth}</span>
                 <span className="text-xs font-medium text-dv-muted" data-tax>{planTax(locale, country)}</span>
               </p>
-              <ul className="mt-6 space-y-3 border-t border-dv-line pt-6">
+              {/* dv-keep-words: short feature lines break between words only ("5 Vi-deos" in German). */}
+              <ul className="dv-keep-words mt-6 space-y-3 border-t border-dv-line pt-6">
                 {copy.features.map((f) => (
                   <li key={f} className="flex items-start gap-2.5 text-[0.9375rem] leading-snug text-dv-body">
                     <span aria-hidden="true" className="mt-[0.2rem] flex h-[1.125rem] w-[1.125rem] shrink-0 items-center justify-center rounded-full bg-dv-teal-50 text-dv-teal ring-1 ring-inset ring-dv-teal/20">

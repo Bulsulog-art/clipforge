@@ -72,7 +72,7 @@ export type MobileItem = LibraryItem & {
  * schedule them: a recording or a second-language version gets none, and never shifts the others.
  */
 export async function mobileItems(db: SupabaseClient, userId: string, clinic: OwnClinic | null, now = new Date()): Promise<{ currentWeek: string; items: MobileItem[] }> {
-  const { items, rows } = await loadItems(db, userId);
+  const { items, rows } = await loadItems(db, userId, { clinicName: str(clinic?.profile.name, 120), language: str(clinic?.profile.language, 8) });
   const locale = (asLocale(clinic?.profile.language) ?? "en") as Locale;
   const place = { country: (clinic?.profile.country as string | undefined) ?? null, locale };
   const made = items.filter((i) => i.kind === "generated");

@@ -100,8 +100,10 @@ export const clinicProfileSchema = z.object({
   narratorVoice: z.enum(NARRATOR_VOICES).optional(),
   /**
    * The voice the clinic picked after hearing its sample (voices.ts). Only
-   * one of its language's two voices is kept: an id from another language
-   * (the language just changed), a voice since removed or one that does not
+   * one of the two voices its language and country are offered is kept
+   * (Spanish in the Americas has its own pair): an id from another language
+   * (the language just changed), a Castilian voice on a clinic in the
+   * Americas or the reverse, a voice since removed or one that does not
    * match narratorVoice is dropped here rather than refusing the save (an
    * older app may send back what it read). A malformed id is refused (400).
    * The worker checks the same list again (dental/voice.ts narratorChoice).
@@ -118,7 +120,8 @@ export const clinicProfileSchema = z.object({
    */
   secondLanguage: z.enum(["en", "de", "es", "fr", "it", "pt", "tr", "ja", "ar", "pl"]).optional(),
 }).transform(({ narratorVoiceId, secondLanguage, ...p }): typeof p & { narratorVoiceId?: string; secondLanguage?: SecondLanguage } => {
-  const keep = narratorVoiceId && allowedVoice(p.language, narratorVoiceId) === (p.narratorVoice ?? "female");
+  // The country matters for Spanish: a clinic in the Americas keeps only a Latin American voice (KM-87).
+  const keep = narratorVoiceId && allowedVoice(p.language, narratorVoiceId, p.country) === (p.narratorVoice ?? "female");
   const second = secondLanguage && allowedSecondLanguage(p.language, secondLanguage) ? { secondLanguage } : {};
   return keep ? { ...p, narratorVoiceId, ...second } : { ...p, ...second };
 });

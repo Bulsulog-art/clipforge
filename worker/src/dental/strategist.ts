@@ -122,7 +122,7 @@ Rules:
 - Educational and accurate, mainstream dental guidance only. No prices, discounts, guarantees, superlatives, before/after promises or testimonials.
 - Make the week useful to THIS clinic's patients, now: build it on the real searches below when given, on what is happening this week in the market (season, awareness days), and on the situations a patient of a practice in the clinic's city brings to the chair (a twinge, a child's first visit, a question after a treatment). Never a definition topic ("What is pediatric dentistry?"): pick the concrete situation behind it. Never invent local facts about the city (statistics, water, events, regulations).
 - Mix the pillars across the week (${PILLARS.join(", ")}); never more than two of the same pillar.
-- Spread the week across the clinic's services: at most two videos about the same service, and never two that answer the same question in different words.
+- Spread the week across the clinic's services: one video per treatment where the services allow it, at most two about the same service, and never two that answer the same question in different words. A topic belongs to every treatment it is about: "Why a crown often follows a root canal" and "Is a root canal painful?" are two root-canal videos even under two services, so plan one of them.
 - Hooks decide whether anyone watches. ${hookLimit(profile.language).text.replace(/^u/, "U")}, specific, and built on one of these:
   * a myth stated, then challenged: "Whitening thins your enamel? Not really."
   * a common mistake: "You're brushing too hard. Here's the sign."

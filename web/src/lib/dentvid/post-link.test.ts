@@ -25,7 +25,7 @@ function makeStore(over: Partial<{ plan: string; items: PostItem[]; postedMissin
     return true;
   });
   const store: PostLinkStore = {
-    clinic: async (c) => (c === CLINIC ? { plan: over.plan ?? "active", language: "tr" } : null),
+    clinic: async (c) => (c === CLINIC ? { plan: over.plan ?? "active", language: "tr", name: "Örnek Diş Kliniği" } : null),
     week: async (c, w) => (c === CLINIC && w === WEEK ? items : []),
     approve,
     posted: async (_c, _w, i, on) => {
@@ -61,6 +61,12 @@ describe("post link", () => {
     expect(v.item.texts?.instagram).toContain("#teeth");
     expect(v.item.slot).toMatch(/^Pzt 20:00$/);
     expect(approve).not.toHaveBeenCalled();
+  });
+
+  it("names the download as the app's library does: clinic, week, the video's number among the week's videos", async () => {
+    const { store } = makeStore();
+    const v = await loadPostView(tok(), id(3), { store, secret: SECRET, now: NOW });
+    expect(v.state === "ready" && v.item.file).toBe("ornek-dis-klinigi-2026-11-09-3-aligners");
   });
 
   it("never shows a flagged, declined, unknown or other clinic's video, or one of a paused clinic", async () => {

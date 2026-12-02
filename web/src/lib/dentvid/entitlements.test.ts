@@ -65,11 +65,16 @@ describe("plan entitlements (mirror of the worker's entitlements.ts)", () => {
 
 describe("a second-language version in the library and its download", () => {
   it("the file name carries the language, so the two versions never overwrite each other", async () => {
-    const { videoFileName } = await import("./app-ui");
-    expect(videoFileName("Encías que sangran", "es")).toBe("dentvideo-encias-que-sangran-es.mp4");
-    expect(videoFileName("Bleeding gums")).toBe("dentvideo-bleeding-gums.mp4");
-    expect(videoFileName("歯ぐきの出血", "ja")).toBe("dentvideo-ja.mp4");
-    expect(videoFileName("Bleeding gums", "../x")).toBe("dentvideo-bleeding-gums.mp4");
+    const { downloadBase, filePlaces } = await import("./download-name");
+    const places = filePlaces([
+      { id: "a", kind: "generated", week_of: "2026-11-30", created_at: "2026-11-28T18:00:00Z" },
+      { id: "b", kind: "translation", week_of: "2026-11-30", created_at: "2026-11-28T18:30:00Z", topic: { translationOf: "a", language: "es" } },
+    ]);
+    expect(downloadBase({ clinic: "Sample", place: places.get("a"), title: "Bleeding gums" })).toBe("sample-2026-11-30-1-bleeding-gums");
+    expect(downloadBase({ clinic: "Sample", place: places.get("b"), title: "Encías que sangran" })).toBe("sample-2026-11-30-1-encias-que-sangran-es");
+    expect(downloadBase({ clinic: "Sample", place: places.get("b"), title: "歯ぐきの出血" })).toBe("sample-2026-11-30-1-es");
+    // Worked out in the browser without a place: the language only when it is one.
+    expect(downloadBase({ title: "Bleeding gums", lang: "../x" })).toBe("dentvideo-bleeding-gums");
   });
 
   it("loadItems labels a version with its language and offers it no photo picker", async () => {

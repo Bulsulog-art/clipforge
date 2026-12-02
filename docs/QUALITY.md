@@ -358,3 +358,12 @@ Fixed in code (no hard rule, honesty rule or market rule changed): stock clips m
 Week 2 (same clinic and week, with the fixes): 5 of 6 planned topics ready (the root-canal topic was rejected by the accuracy reviewer for telling a throbbing tooth to wait for a check-up: the check doing its job), five different services, one invitation and one link per caption. Two videos needed a fix before delivery: the cleaning video's stock clip showed a mother and child brushing (now refused, KM-75), re-rendered from the saved plan at no API cost; the whitening video's "dentist's own" card and "If they stay sensitive" ("they" = the instructions, KM-84), fixed from the saved plan with one re-voice (349 characters). Scores for a picky US dentist (1-5): cleaning 4, cracked tooth 4.5, whitening 4, night guard 4, aligner timeline 4.
 
 Still open (reviewer only, not blocking): the "keep it for later" closing move can land on a topic with no later moment (KM-81); highlight boxes sometimes cut a phrase oddly ("how / far"); scene cuts land on a comma pause rather than a sentence end in about a third of cuts; two of five topics come out in both weeks for a clinic with no history (cracked tooth on holiday treats, coffee after whitening), so a clinic's first two weeks rely on the history the job passes.
+
+## Background library round 2 (02.12.2026)
+
+Seven approved photos repeated heavily over a clinic's month. 84 new candidates (`prompts.v2.json`, `prompts.v2b.json`)
+were judged at full size and in 200 % crops; I kept 23, an independent full-size review kept 5 (keep rate 6 %). One reviewer
+is not enough: 18 of the 23 failed a second look (lens-like lights, pseudo-glyphs, orphan shadows, armrests through seats,
+block pedestals). What fails most: pseudo-lettering or logos on objects, brushes that stand on nothing, peg or comb
+bristles, whitening trays and aligners, camera-lens operatory lights, odd chair bases. Rule for the next round: two
+independent reviews, both at full size, before an id joins `DENTAL_PHOTOS`.

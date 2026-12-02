@@ -107,8 +107,15 @@ describe("voice map", () => {
     // Only Spanish: an English US clinic keeps Sarah.
     expect(el.elevenVoiceId("en", "female", {}, undefined, "US")).toBe(SARAH);
     expect(el.americasSpanish("es", "DE")).toBe(false);
-    // A Castilian voice the clinic picked itself stays its own choice.
-    expect(el.elevenVoiceId("es", "female", {}, LYDIA, "MX")).toBe(LYDIA);
+    // A Castilian id stored by a clinic in the Americas (the cards played Lydia before they knew the
+    // country) is not offered to it any more: the Latin American voice of the same narrator speaks.
+    expect(el.elevenVoiceId("es", "female", {}, LYDIA, "MX")).toBe(el.ELEVEN_VOICES_ES_AMERICAS.female);
+    expect(el.elevenVoiceId("es", "male", {}, EMILIO, "US")).toBe(el.ELEVEN_VOICES_ES_AMERICAS.male);
+    // Its own Latin American pick, and a Spain clinic's Castilian one, are kept.
+    expect(el.elevenVoiceId("es", "male", {}, el.ELEVEN_VOICES_ES_AMERICAS.male, "MX")).toBe(el.ELEVEN_VOICES_ES_AMERICAS.male);
+    expect(el.elevenVoiceId("es", "male", {}, EMILIO, "ES")).toBe(EMILIO);
+    // A Latin American id on a clinic in Spain (moved country): Spain's voice of that narrator.
+    expect(el.elevenVoiceId("es", "female", {}, el.ELEVEN_VOICES_ES_AMERICAS.female, "ES")).toBe(LYDIA);
     // The owner's overrides: the regional one first, then the language's.
     expect(el.elevenVoiceId("es", "female", { DENTVID_ELEVEN_VOICE_ES_AMERICAS_F: "LatamVoice123456", DENTVID_ELEVEN_VOICE_ES_F: "SpainVoice123456" }, undefined, "US")).toBe("LatamVoice123456");
     expect(el.elevenVoiceId("es", "female", { DENTVID_ELEVEN_VOICE_ES_AMERICAS_F: "LatamVoice123456" }, undefined, "ES")).toBe(LYDIA);
@@ -303,6 +310,28 @@ describe("the clinic's own voice (profile.narratorVoiceId)", () => {
       expect(el.allowedClinicVoice(lang, v.female)).toBe("female");
       expect(el.allowedClinicVoice(lang, v.male)).toBe("male");
     }
+  });
+
+  it("Spanish: a clinic in the Americas may pick only the Latin American pair, Spain only the Castilian one (KM-87)", () => {
+    const { female: NINOSKA, male: ENRIQUE } = el.ELEVEN_VOICES_ES_AMERICAS;
+    const LYDIA = el.ELEVEN_VOICES.es.female;
+    for (const c of ["US", "MX", "co", " AR "]) {
+      expect(el.allowedClinicVoice("es", NINOSKA, c)).toBe("female");
+      expect(el.allowedClinicVoice("es", ENRIQUE, c)).toBe("male");
+      expect(el.allowedClinicVoice("es", LYDIA, c)).toBeNull();
+    }
+    expect(el.allowedClinicVoice("es", LYDIA, "ES")).toBe("female");
+    expect(el.allowedClinicVoice("es", NINOSKA, "ES")).toBeNull();
+    expect(el.allowedClinicVoice("es", NINOSKA)).toBeNull();
+    expect(el.allowedClinicVoice("en", NINOSKA, "US")).toBeNull();
+    // The narrator a US clinic's pick decides, and where a stored Castilian id goes.
+    expect(narratorChoice({ language: "es", country: "US", narratorVoiceId: ENRIQUE })).toEqual({ gender: "male", voiceId: ENRIQUE });
+    const warn = vi.fn();
+    const cfg = clinicVoice({ language: "es", country: "MX", narratorVoice: "female", narratorVoiceId: LYDIA }, {}, warn);
+    expect(cfg.eleven.voiceId).toBe(NINOSKA);
+    expect(warn).toHaveBeenCalledWith({ language: "es", rejected: LYDIA, used: NINOSKA, gender: "female" });
+    // An English US clinic is untouched by any of it.
+    expect(clinicVoice({ language: "en", country: "US", narratorVoiceId: el.ELEVEN_VOICES.en.male }, {}).eleven.voiceId).toBe(el.ELEVEN_VOICES.en.male);
   });
 
   it("unset: exactly as before voice choice (female, the language default)", () => {

@@ -47,7 +47,7 @@ def main():
 
     jobs = []
     for cat, c in spec["categories"].items():
-        for i, p in enumerate(c["prompts"], 1):
+        for i, p in enumerate(c["prompts"], c.get("start", 1)):
             image_id = f"{cat}-{i:02d}"
             if only and image_id not in only:
                 continue
