@@ -40,7 +40,7 @@
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Five narrated videos every week, plus your own recordings as clips.",
+              "description" : "Seven weekly videos, in two languages",
               "displayName" : "Practice",
               "locale" : "en_US"
             }
@@ -68,7 +68,7 @@
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Five narrated videos every week in your clinic's colors.",
+              "description" : "Five weekly videos for your clinic",
               "displayName" : "Starter",
               "locale" : "en_US"
             }

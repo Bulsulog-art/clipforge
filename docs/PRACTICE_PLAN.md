@@ -37,8 +37,9 @@ Source of truth: `worker/src/dentvid/entitlements.ts` (mirrored in `web/src/lib/
   `topic.language`): a "Spanish version" label, its own approval, caption, post kit, subtitles and posted
   tick; the download is named `…-es.mp4`. Every query that counts a week's videos filters
   `kind = 'generated'`, so versions never count as week videos, get no change request, restyle or
-  approve-by-email link. The iPhone app decodes the new kind as `unknown` and lists it without the label
-  (no app release in this change).
+  approve-by-email link. The iPhone app (branch `claude/ios-dec02`) shows the
+  same label in its own language, right under the original (`versionOf`, sent by
+  `mobile/v1/items` for the clinic's own week videos only), with its own approval and post kit.
 
 Cost and capacity: docs/CAPACITY.md "the new Practice plan" (per clinic ≈ $10.3–12.7 a month; the
 ElevenLabs Creator plan covers 4 Practice clinics) and docs/TTS.md.
@@ -52,8 +53,10 @@ ElevenLabs Creator plan covers 4 Practice clinics) and docs/TTS.md.
    ElevenLabs are already listed), prices unchanged. Decide whether existing Practice clinics get an email
    about the added videos (none is sent by this change).
 4. Update the two Dodo product descriptions by hand in the Dodo dashboard (text below). The API was not called.
-5. App Store: the in-app paywall strings (Localizable.xcstrings) now carry the new Practice copy; the App
-   Store product descriptions are unchanged and need the owner's edit with the next submission.
+5. App Store: the in-app paywall strings (Localizable.xcstrings) carry the new Practice copy (pinned to
+   the web's by the Core `WebParityTests`); the App Store product descriptions and the listing were
+   updated on 2026-12-02 (`docs/APP_STORE_LISTING_DENTVIDEO.md` §2, §4) and go in with the next
+   submission. The app's Settings has "Second language" for Practice (`POST mobile/v1/second-language`).
 
 ## Dodo product descriptions (proposal, to paste by hand)
 
