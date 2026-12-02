@@ -4,6 +4,7 @@ import { agentJson } from "./llm.js";
 import { addressRule, type ClinicProfile } from "./profile.js";
 import { captionRules, marketRules, variantRule } from "./locale.js";
 import type { Topic } from "./strategist.js";
+import { brandsNotOffered } from "./known-mistakes-worker.js";
 import { capHashtags, INSTAGRAM_MAX_HASHTAGS } from "../lib/hashtags.js";
 
 /** The copywriter agent: the post text that goes under the video. */
@@ -31,9 +32,13 @@ export async function writePostCopy(
 - ${
       profile.country.toUpperCase() === "TR"
         ? `End by pointing the viewer to their own dentist (hekiminiz) for what applies to them. Türkiye's rules (RG 33075) allow information only: never invite them to book, plan an appointment or examination, or contact this clinic ("randevu alın/planlayın", "muayene planlayın", "bize yazın/ulaşın").`
-        : `End with a soft, calm invitation to ask at the next check-up or book one${profile.bookingUrl ? " using the booking link" : ""} — no urgency.`
+        : `Do not end with an invitation to book, ask or message the practice, and do not write a link or "link in bio": the post adds the clinic's own closing line and booking link under your caption, so yours would be the second or third (KM-76). End on the takeaway or one practical point.`
     }
-- When the video names a warning sign (pain or swelling that gets worse, bleeding that keeps coming back, a cracked or loose tooth), the caption ends the way the video does: have it looked at by their own dentist soon, calmly, without waiting for the routine check-up — never "at your next check-up" for that sign, never "book as soon as possible", never this clinic's name.${variantRule(profile) ? `\n- ${variantRule(profile)}` : ""}
+- When the video names a warning sign (pain or swelling that gets worse, bleeding that keeps coming back, a cracked or loose tooth), the caption ends the way the video does: ${
+      profile.country.toUpperCase() === "TR"
+        ? "have it looked at by their own dentist soon, without waiting for the routine check-up"
+        : "have it checked soon, without waiting for the routine check-up (not \"your own dentist\": the practice is the one posting)"
+    }, in a calm tone (never write the word "calmly") — never "at your next check-up" for that sign, never "book as soon as possible", never this clinic's name.${variantRule(profile) ? `\n- ${variantRule(profile)}` : ""}
 - No prices, discounts, guarantees, superlatives, before/after promises, testimonials or cure claims. Hedge medical statements ("can", "usually", "ask your dentist") — once per claim, not in every sentence.
 - Every sentence in ${profile.language}, including the first: never open in another language or mix in English words the clinic's patients would not use.
 - About the practice you know ONLY its name, city and services. Never claim it has anything else (an after-hours or emergency line, opening hours, equipment, a child-friendly room, games, rewards, languages, parking, payment plans).
@@ -43,8 +48,6 @@ Return JSON: { "caption", "hashtags": [] }`,
     user:
       `Clinic: ${profile.name}${profile.city ? `, ${profile.city}` : ""}. Language: ${profile.language}. Tone: ${profile.tone}. ${addressRule(profile)}\n` +
       `Video: "${topic.title}" — answers: ${topic.question}\n` +
-      // No booking link in Türkiye: a link to book under an "informative" video is the steering RG 33075 forbids.
-      (profile.bookingUrl && profile.country.toUpperCase() !== "TR" ? `Booking link: ${profile.bookingUrl}\n` : "") +
       (facts ? `The video says exactly this — state only facts that appear here, add no new numbers, ages, timings or medical claims:\n${facts}\n` : "") +
       (fixes.length ? `A reviewer required these changes: ${fixes.join(" | ")}\n` : ""),
     schema: postCopySchema,
@@ -59,7 +62,7 @@ Return JSON: { "caption", "hashtags": [] }`,
  * a clinic that spots a made-up tag for itself stops trusting the tool.
  * At most INSTAGRAM_MAX_HASHTAGS (Instagram's cap), in the model's order.
  */
-export function finalHashtags(raw: string[], profile: Pick<ClinicProfile, "name" | "handle">): string[] {
+export function finalHashtags(raw: string[], profile: Pick<ClinicProfile, "name" | "handle"> & { services?: string[] }): string[] {
   const norm = (h: string) => h.replace(/^#/, "").toLowerCase().replace(/[\s.]+/g, "");
   // Accents folded for the comparison only: "#korfezdispoliklinigi" is the
   // clinic's name ("Körfez Diş Polikliniği") whatever the model did with ö/ş.
@@ -70,6 +73,8 @@ export function finalHashtags(raw: string[], profile: Pick<ClinicProfile, "name"
     .map(norm)
     .filter((h) => h.length >= 2 && /^[\p{L}\p{N}_]+$/u.test(h))
     // Drop the model's own attempts at the clinic's tag.
-    .filter((h) => h !== own && !nameWords.some((w) => fold(h).includes(w.replace(/[^\p{L}\p{N}]/gu, ""))));
+    .filter((h) => h !== own && !nameWords.some((w) => fold(h).includes(w.replace(/[^\p{L}\p{N}]/gu, ""))))
+    // A brand the practice does not offer is not its tag either (KM-77: #invisalign under a "Clear aligners" practice's video).
+    .filter((h) => brandsNotOffered(h, profile.services ?? []).length === 0);
   return capHashtags([own, ...cleaned], INSTAGRAM_MAX_HASHTAGS);
 }

@@ -59,8 +59,12 @@ export type PexelsVideo = {
  * tooth-sensitivity video and an English children's-sweets video the same day.
  * 7250661 ("wooden toothbrushes and toothpaste powder") is a shop jar with a
  * price label ("0.99 THB"), what the Arabic re-render got once hands were refused.
+ * 33590009 ("modern dental tools in a clinical setting") puts a syringe with a
+ * needle in the middle of the frame; it played behind "Freshly whitened teeth
+ * can pick up color more easily." in a US whitening video (KM-75, US week
+ * review 2026-12-01).
  */
-export const BLOCKED_CLIPS: ReadonlySet<number> = new Set([7803310, 7250661]);
+export const BLOCKED_CLIPS: ReadonlySet<number> = new Set([7803310, 7250661, 33590009]);
 
 /**
  * What a Pexels slug must not name (KM-67): a person (a stranger's face, or
@@ -71,13 +75,32 @@ export const BLOCKED_CLIPS: ReadonlySet<number> = new Set([7803310, 7250661]);
  * cast, and the last of these was shown in a German render.
  */
 const NOT_SHOWABLE =
-  /(?:^|-)(?:person|people|man|men|woman|women|girl|boy|child|children|kid|kids|baby|guy|lady|patient|patients|dentist|dentists|doctor|doctors|nurse|orthodontist|hygienist|surgeon|face|portrait|mouth|lips|smil\w*|eating|eats|dessert|food|drink\w*|coffee|tea|wine|reading|book|waiting|clinic|hospital|surgery|operation|syringe|injection|needle|forceps|extraction|blood)(?:-|$)/i;
+  /(?:^|-)(?:person|people|man|men|woman|women|girl|boy|child|children|kid|kids|baby|guy|lady|mother|mothers|mom|moms|father|fathers|dad|dads|son|sons|daughters?|family|families|grand\w*|elderly|seniors?|teens?|teenagers?|toddlers?|infants?|students?|couple|friends?|his|her|him|she|he|someone|somebody|patient|patients|dentist|dentists|doctor|doctors|nurse|orthodontist|hygienist|surgeon|face|portrait|mouth|lips|smil\w*|eating|eats|dessert|food|drink\w*|coffee|tea|wine|reading|book|waiting|clinic|clinical|hospital|surgery|operation|procedure|procedures|treatment|checkup|examination|syringe|injection|needle|forceps|extraction|blood)(?:-|$)/i;
 
-/** Whether a search result may be shown in a clinic's video (KM-67). A result without a page url is judged by its id only. */
+/**
+ * What a Pexels slug MUST name (KM-75): a dental object. Refusing people and
+ * food was not enough, because Pexels fills a thin result list with anything:
+ * "clear aligner case" returned "compact camera in protective case revealed"
+ * (a camera bag on someone's lap), and it played behind "Invisalign is a brand
+ * name." in a US aligner video. "electric toothbrush close up" also returns a
+ * plasma ball, string lights and a charging port. A clip whose page does not
+ * say it shows teeth or a dental object is not shown; the scene falls back to
+ * the clinic's dental photo, as for an empty search.
+ */
+const DENTAL_SLUG =
+  /(?:^|-)(?:tooth\w*|teeth|dental\w*|dentur\w*|floss\w*|aligners?|braces|orthodont\w*|mouthwash\w*|mouth-?rinse|enamel|molars?|incisors?|retainers?|implants?|veneers?|interdental)(?:-|$)/i;
+
+/**
+ * Whether a search result may be shown in a clinic's video (KM-67, KM-75): its
+ * page names a dental object and no person, clinic scene or food. A result
+ * without a page url is judged by its id only (stored results, older tests).
+ */
 export function showableClip(video: Pick<PexelsVideo, "id" | "url">): boolean {
   if (BLOCKED_CLIPS.has(video.id)) return false;
   const slug = (video.url ?? "").replace(/\/+$/, "").split("/").pop() ?? "";
-  return !NOT_SHOWABLE.test(slug.replace(/-\d+$/, ""));
+  if (!slug) return true;
+  const words = slug.replace(/-\d+$/, "");
+  return DENTAL_SLUG.test(words) && !NOT_SHOWABLE.test(words);
 }
 
 export type StockClip = {
@@ -321,7 +344,7 @@ export async function resolveStockClip(
   const found = videos.length;
   videos = videos.filter(showableClip);
   if (videos.length === 0) {
-    warn(`stock search for "${query}": none of its ${found} clips can be shown (people, clinic scenes or food)`);
+    warn(`stock search for "${query}": none of its ${found} clips can be shown (not a dental object, or people, clinic scenes or food)`);
     return undefined;
   }
 

@@ -146,6 +146,48 @@ export function dropRepeats<T extends { title: string; question?: string; hook?:
 }
 
 /**
+ * The kind of question a topic answers, where two of a kind in one week read
+ * as the same video twice (KM-80, US week review 2026-12-01: "How long does a
+ * dental cleaning and exam take…?" and "How long do kids' dentist
+ * appointments take…?" were videos 1 and 2 of the same week, one "45 to 60
+ * minutes", the other "30 to 45 minutes"). Only kinds that are this
+ * formulaic are named; anything else has no kind.
+ */
+const QUESTION_KINDS: [string, RegExp][] = [
+  ["duration", /\b(how long|wie lange?|cuánto (tiempo|dura)|combien de temps|jak długo|quanto tempo|quanto dura)\b|ne kadar sür|ne kadar zaman|どのくらい(時間|かか)|كم (من الوقت|يستغرق|تستغرق)/iu],
+  ["frequency", /\b(how often|wie oft|wie häufig|cada cuánto|con qué frecuencia|à quelle fréquence|tous les combien|jak często|ogni quanto)\b|ne sıklıkla|kaç ayda bir|kaç kez|どのくらいの頻度|كم مرة/iu],
+];
+
+export function questionKind(question: string | undefined): string | undefined {
+  if (!question) return undefined;
+  // The question's first clause: "…after teeth whitening, and how long do results last?" is not a duration video.
+  const head = question.split(/[,;]|\s(?:and|und|y|et|i|e|ve)\s/u)[0];
+  return QUESTION_KINDS.find(([, re]) => re.test(head))?.[0];
+}
+
+/**
+ * Topics in the strategist's order, except that a topic asking the same kind
+ * of question as an earlier one (questionKind) moves behind every other
+ * topic: a spare takes its place, and it is still made when the spares run
+ * out. A clinic's own suggestion (`request`) never moves. Free and
+ * deterministic; the strategist is also told (strategist.ts).
+ */
+export function spreadQuestionKinds<T extends { question?: string; request?: unknown }>(topics: T[]): T[] {
+  const seen = new Set<string>();
+  const first: T[] = [];
+  const later: T[] = [];
+  for (const t of topics) {
+    const kind = questionKind(t.question);
+    if (kind && seen.has(kind) && t.request === undefined) later.push(t);
+    else {
+      if (kind) seen.add(kind);
+      first.push(t);
+    }
+  }
+  return [...first, ...later];
+}
+
+/**
  * What the week's earlier videos already said first and last, so the next
  * one opens and closes differently (the baseline repeated "Wissen Sie was?"
  * and "Daha fazla bilgi için…" across a whole week).
