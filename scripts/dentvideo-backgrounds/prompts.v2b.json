@@ -1,0 +1,423 @@
+{
+ "version": 2,
+ "model": "fal-ai/flux/dev",
+ "size": {
+  "width": 1088,
+  "height": 1920
+ },
+ "steps": 28,
+ "guidance": 3.5,
+ "style": "Editorial still-life photograph for a premium dental clinic, soft natural window light, calm clinical-minimal aesthetic, consistent warm-neutral colour grade (ivory, sand, warm stone, a hint of muted sage), shallow depth of field, subject small and placed in the lower third of the frame, large clean uncluttered empty space in the upper and middle of the frame, no people, no faces, no text, no lettering, no labels, no logos, magazine-quality 35mm film look, gentle grain.",
+ "rules": [
+  "No identifiable people or faces; hands only when unavoidable, prefer objects.",
+  "No before/after implications; no brand logos, trademarks, text or lettering.",
+  "No blood, gore or needles in skin; no macro tooth or gum close-ups (AI anatomy fails).",
+  "No children; kids' dentistry is shown through objects only.",
+  "v2 (2026-12-02): no dental instruments (AI mangles mirrors, probes, scissors: the test render came out a vegetable peeler), no tubes or boxes with printing, no hourglass-like glass sculptures."
+ ],
+ "round": 2,
+ "categories": {
+  "clinic": {
+   "label": "Treatment room (round 2)",
+   "start": 28,
+   "tags": [
+    "clinic",
+    "dentist",
+    "appointment",
+    "practice",
+    "check-up",
+    "visit",
+    "treatment",
+    "consultation"
+   ],
+   "prompts": [
+    {
+     "subject": "a pale dental treatment chair and a rolling clinician stool with a round cushioned seat in a bright empty treatment room, wide shot, light wood floor, large window",
+     "tags": [
+      "chair",
+      "treatment room"
+     ]
+    },
+    {
+     "subject": "a reclined pale dental treatment chair seen from the foot end in a bright quiet room, daylight",
+     "tags": [
+      "chair"
+     ]
+    },
+    {
+     "subject": "side view of a reclined pale dental chair with headrest, armrest and leg rest on a single pedestal base, plain white wall, daylight",
+     "tags": [
+      "chair"
+     ]
+    },
+    {
+     "subject": "a pale dental chair in front of a window with a white curtain, a delivery unit arm with hoses beside it, light wood floor",
+     "tags": [
+      "chair",
+      "treatment room"
+     ]
+    },
+    {
+     "subject": "a bright treatment room corner with a pale chair and a white cabinet, soft focus, daylight",
+     "tags": [
+      "clinic"
+     ]
+    },
+    {
+     "subject": "a rolling clinician stool with a round cushioned seat beside a pale dental chair, bright room, soft focus",
+     "tags": [
+      "stool",
+      "chair"
+     ]
+    }
+   ]
+  },
+  "hygiene": {
+   "label": "Hygiene (round 2)",
+   "start": 27,
+   "tags": [
+    "brushing",
+    "toothbrush",
+    "floss",
+    "interdental",
+    "toothpaste",
+    "routine",
+    "hygiene",
+    "mouthwash",
+    "electric toothbrush"
+   ],
+   "prompts": [
+    {
+     "subject": "a single toothbrush with a pale blue handle standing in a white ceramic cup on a marble shelf, plain wall",
+     "tags": [
+      "toothbrush"
+     ]
+    },
+    {
+     "subject": "a toothbrush with a white handle lying across a small round white dish on a bathroom counter",
+     "tags": [
+      "toothbrush"
+     ]
+    },
+    {
+     "subject": "a toothbrush with a coral handle standing in a speckled stone cup, plain wall",
+     "tags": [
+      "toothbrush"
+     ]
+    },
+    {
+     "subject": "a single toothbrush with a charcoal grey handle lying flat on a folded white towel",
+     "tags": [
+      "toothbrush"
+     ]
+    },
+    {
+     "subject": "two toothbrushes, one navy and one white, standing in a plain white ceramic cup, bathroom shelf",
+     "tags": [
+      "toothbrush",
+      "family"
+     ]
+    },
+    {
+     "subject": "a toothbrush lying flat on a white tray beside a glass of water, window light",
+     "tags": [
+      "toothbrush",
+      "water"
+     ]
+    },
+    {
+     "subject": "a manual toothbrush standing in a clear glass tumbler on a window shelf, morning light",
+     "tags": [
+      "toothbrush"
+     ]
+    }
+   ]
+  },
+  "kids": {
+   "label": "Kids (round 2)",
+   "start": 24,
+   "tags": [
+    "children",
+    "kids",
+    "child",
+    "baby teeth",
+    "first visit",
+    "milk teeth",
+    "family"
+   ],
+   "prompts": [
+    {
+     "subject": "a small child's toothbrush with a pastel blue handle standing in a cream ceramic cup on a shelf",
+     "tags": [
+      "child",
+      "toothbrush"
+     ]
+    },
+    {
+     "subject": "a small child's toothbrush with a yellow handle standing in a pastel mint cup on a bathroom shelf",
+     "tags": [
+      "child",
+      "toothbrush"
+     ]
+    },
+    {
+     "subject": "a small child's toothbrush in a cup on a small white step stool next to a low white sink, soft light",
+     "tags": [
+      "child",
+      "stool"
+     ]
+    },
+    {
+     "subject": "a small child's toothbrush in a cup next to a small plain plastic tumbler of water on a shelf",
+     "tags": [
+      "child",
+      "water"
+     ]
+    },
+    {
+     "subject": "two small child's toothbrushes, one pink and one mint, standing in a cream cup, bathroom shelf",
+     "tags": [
+      "child",
+      "toothbrush"
+     ]
+    }
+   ]
+  },
+  "whitening": {
+   "label": "Whitening (round 2)",
+   "start": 24,
+   "tags": [
+    "whitening",
+    "white",
+    "bright",
+    "stain",
+    "bleaching",
+    "colour",
+    "shade"
+   ],
+   "prompts": [
+    {
+     "subject": "a white toothbrush standing in a white ceramic cup, bright airy bathroom with white tiles, high key",
+     "tags": [
+      "white",
+      "bright"
+     ]
+    },
+    {
+     "subject": "a small closed white round case beside a white toothbrush on a white shelf, high key light",
+     "tags": [
+      "case",
+      "white"
+     ]
+    },
+    {
+     "subject": "a white toothbrush lying on a folded white towel, bright airy light",
+     "tags": [
+      "white",
+      "bright"
+     ]
+    },
+    {
+     "subject": "a glass of water beside a white toothbrush in a white cup on a white shelf, bright airy light",
+     "tags": [
+      "white",
+      "water"
+     ]
+    },
+    {
+     "subject": "a small open white case holding a thin transparent flexible whitening tray, on a white shelf",
+     "tags": [
+      "tray",
+      "case"
+     ]
+    }
+   ]
+  },
+  "aligners": {
+   "label": "Aligners (round 2)",
+   "start": 25,
+   "tags": [
+    "aligner",
+    "invisible braces",
+    "orthodontics",
+    "straight",
+    "braces",
+    "crooked"
+   ],
+   "prompts": [
+    {
+     "subject": "a closed slim grey-blue aligner case beside a glass of water on a light oak bedside table",
+     "tags": [
+      "case",
+      "water"
+     ]
+    },
+    {
+     "subject": "a closed slim white aligner case next to a toothbrush in a white cup on a bathroom shelf",
+     "tags": [
+      "case",
+      "routine"
+     ]
+    },
+    {
+     "subject": "a closed slim white aligner case on a folded white towel, soft daylight",
+     "tags": [
+      "case"
+     ]
+    },
+    {
+     "subject": "a closed slim white aligner case beside a glass of water on a sunny windowsill",
+     "tags": [
+      "case",
+      "water"
+     ]
+    },
+    {
+     "subject": "a closed slim pale pink aligner case on a white marble counter, soft light",
+     "tags": [
+      "case"
+     ]
+    },
+    {
+     "subject": "a closed slim grey aligner case beside a small folded napkin on a wooden table, morning",
+     "tags": [
+      "case",
+      "travel"
+     ]
+    }
+   ]
+  },
+  "implants": {
+   "label": "Implants (round 2)",
+   "start": 22,
+   "tags": [
+    "implant",
+    "titanium",
+    "missing tooth",
+    "replacement",
+    "crown",
+    "bone",
+    "permanent"
+   ],
+   "prompts": [
+    {
+     "subject": "a pale dental chair and a rolling clinician stool in a bright treatment room, wide shot, window light",
+     "tags": [
+      "chair",
+      "treatment"
+     ]
+    },
+    {
+     "subject": "a reclined pale dental chair with headrest and armrest on a pedestal base, side view, plain wall",
+     "tags": [
+      "chair"
+     ]
+    },
+    {
+     "subject": "a pale dental chair with a delivery unit arm and hoses beside it, bright room, curtain at window",
+     "tags": [
+      "chair"
+     ]
+    }
+   ]
+  },
+  "rootcanal": {
+   "label": "Root canal (round 2)",
+   "start": 22,
+   "tags": [
+    "root canal",
+    "pain",
+    "toothache",
+    "nerve",
+    "infection",
+    "endodontics",
+    "abscess",
+    "relief"
+   ],
+   "prompts": [
+    {
+     "subject": "a reclined pale dental chair seen from the foot end in a bright quiet room, daylight",
+     "tags": [
+      "chair"
+     ]
+    },
+    {
+     "subject": "a pale dental chair in front of a window with a white curtain, light wood floor, calm",
+     "tags": [
+      "chair"
+     ]
+    },
+    {
+     "subject": "side view of a reclined pale dental chair on a pedestal base, white wall, soft daylight",
+     "tags": [
+      "chair"
+     ]
+    }
+   ]
+  },
+  "cleaning": {
+   "label": "Cleaning (round 2)",
+   "start": 22,
+   "tags": [
+    "cleaning",
+    "scaling",
+    "tartar",
+    "plaque",
+    "polish",
+    "check-up",
+    "hygienist",
+    "gum"
+   ],
+   "prompts": [
+    {
+     "subject": "a pale dental chair and a rolling clinician stool in a bright treatment room, light wood floor",
+     "tags": [
+      "chair"
+     ]
+    },
+    {
+     "subject": "a reclined pale dental chair with a delivery unit arm beside it, bright room, window with curtain",
+     "tags": [
+      "chair"
+     ]
+    },
+    {
+     "subject": "a single toothbrush lying flat on a white tray beside a glass of water, window light",
+     "tags": [
+      "toothbrush"
+     ]
+    }
+   ]
+  },
+  "sensitivity": {
+   "label": "Sensitivity (round 2)",
+   "start": 21,
+   "tags": [
+    "sensitive",
+    "sensitivity",
+    "cold",
+    "ice",
+    "hot",
+    "enamel",
+    "zing",
+    "temperature"
+   ],
+   "prompts": [
+    {
+     "subject": "a single soft toothbrush with a pale sage handle standing in a white ceramic cup on a marble shelf, plain wall, no other objects",
+     "tags": [
+      "soft brush",
+      "toothbrush"
+     ]
+    },
+    {
+     "subject": "a glass of room temperature water and a single toothbrush lying on a small white dish, soft light",
+     "tags": [
+      "water",
+      "toothbrush"
+     ]
+    }
+   ]
+  }
+ }
+}

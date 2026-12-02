@@ -31,7 +31,7 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
   const library = BACKGROUND_LIBRARY.map((i) => i.id).sort();
 
   it("every shipped photo has a verdict and a reason, and the library is exactly the files that are not retired", () => {
-    expect(Object.keys(audit)).toHaveLength(98);
+    expect(Object.keys(audit)).toHaveLength(103);
     for (const [id, v] of Object.entries(audit)) {
       expect(["approved", "ambiguous", "mood", "retired"], id).toContain(v.verdict);
       expect(v.reason.length, id).toBeGreaterThan(5);
@@ -54,6 +54,23 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
     }
     // The office chair under a camera lens that opened any-topic videos, and the stills the ad gate refused.
     for (const id of ["clinic-07", "kids-18", "hygiene-08", "cleaning-02"]) expect(retired).toContain(id);
+  });
+
+  it("round 2 (2026-12-02): the 5 added photos are approved with files; the 79 rejected candidates left no file, no library entry and no verdict", () => {
+    const review = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/dentvideo-backgrounds/review.v1.json"), "utf8")).round3 as { generated: number; approved: string[]; rejected: Record<string, string> };
+    expect(review.approved).toHaveLength(5);
+    expect(Object.keys(review.rejected)).toHaveLength(79);
+    expect(review.generated).toBe(review.approved.length + Object.keys(review.rejected).length);
+    for (const id of review.approved) {
+      expect(audit[id]?.verdict, id).toBe("approved");
+      expect(files, id).toContain(id);
+      expect(library, id).toContain(id);
+    }
+    for (const [id, why] of Object.entries(review.rejected)) {
+      expect(why.length, id).toBeGreaterThan(10);
+      expect(audit[id]?.verdict, id).not.toBe("approved");
+      expect(fs.existsSync(path.join(PHOTOS_DIR, `${id}.jpg`)) && !withVerdict("approved").includes(id), id).toBe(false);
+    }
   });
 
   it("DENTAL_PHOTOS is exactly the approved list; the fallback and the any-topic rotation hold nothing else", () => {

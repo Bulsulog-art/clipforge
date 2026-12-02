@@ -188,6 +188,32 @@
    "src": "/dentvideo/backgrounds/aligners-14.jpg"
   },
   {
+   "id": "aligners-29",
+   "category": "aligners",
+   "tags": [
+    "aligner",
+    "braces",
+    "case",
+    "crooked",
+    "invisible braces",
+    "orthodontics",
+    "straight"
+   ],
+   "subject": "a closed slim pale pink aligner case on a white marble counter, soft light",
+   "prompt": "A closed slim pale pink aligner case on a white marble counter, soft light. Editorial still-life photograph for a premium dental clinic, soft natural window light, calm clinical-minimal aesthetic, consistent warm-neutral colour grade (ivory, sand, warm stone, a hint of muted sage), shallow depth of field, subject small and placed in the lower third of the frame, large clean uncluttered empty space in the upper and middle of the frame, no people, no faces, no text, no lettering, no labels, no logos, magazine-quality 35mm film look, gentle grain.",
+   "seed": 1422615292,
+   "model": "fal-ai/flux/dev",
+   "promptsVersion": 2,
+   "width": 1080,
+   "height": 1920,
+   "bytes": 83739,
+   "quality": 86,
+   "luminance": 0.71,
+   "luminanceP95": 0.89,
+   "approved": true,
+   "src": "/dentvideo/backgrounds/aligners-29.jpg"
+  },
+  {
    "id": "breath-02",
    "category": "breath",
    "tags": [
@@ -969,6 +995,63 @@
    "src": "/dentvideo/backgrounds/hygiene-17.jpg"
   },
   {
+   "id": "hygiene-26",
+   "category": "hygiene",
+   "tags": [
+    "brushing",
+    "electric toothbrush",
+    "floss",
+    "hygiene",
+    "interdental",
+    "mouthwash",
+    "routine",
+    "toothbrush",
+    "toothpaste",
+    "water"
+   ],
+   "subject": "a glass cup of clear water beside a folded white hand towel and a toothbrush resting on a stone dish",
+   "prompt": "A glass cup of clear water beside a folded white hand towel and a toothbrush resting on a stone dish. Editorial still-life photograph for a premium dental clinic, soft natural window light, calm clinical-minimal aesthetic, consistent warm-neutral colour grade (ivory, sand, warm stone, a hint of muted sage), shallow depth of field, subject small and placed in the lower third of the frame, large clean uncluttered empty space in the upper and middle of the frame, no people, no faces, no text, no lettering, no labels, no logos, magazine-quality 35mm film look, gentle grain.",
+   "seed": 148465714,
+   "model": "fal-ai/flux/dev",
+   "promptsVersion": 2,
+   "width": 1080,
+   "height": 1920,
+   "bytes": 88990,
+   "quality": 82,
+   "luminance": 0.72,
+   "luminanceP95": 0.886,
+   "approved": true,
+   "src": "/dentvideo/backgrounds/hygiene-26.jpg"
+  },
+  {
+   "id": "hygiene-29",
+   "category": "hygiene",
+   "tags": [
+    "brushing",
+    "electric toothbrush",
+    "floss",
+    "hygiene",
+    "interdental",
+    "mouthwash",
+    "routine",
+    "toothbrush",
+    "toothpaste"
+   ],
+   "subject": "a toothbrush with a coral handle standing in a speckled stone cup, plain wall",
+   "prompt": "A toothbrush with a coral handle standing in a speckled stone cup, plain wall. Editorial still-life photograph for a premium dental clinic, soft natural window light, calm clinical-minimal aesthetic, consistent warm-neutral colour grade (ivory, sand, warm stone, a hint of muted sage), shallow depth of field, subject small and placed in the lower third of the frame, large clean uncluttered empty space in the upper and middle of the frame, no people, no faces, no text, no lettering, no labels, no logos, magazine-quality 35mm film look, gentle grain.",
+   "seed": 1908227987,
+   "model": "fal-ai/flux/dev",
+   "promptsVersion": 2,
+   "width": 1080,
+   "height": 1920,
+   "bytes": 87350,
+   "quality": 82,
+   "luminance": 0.727,
+   "luminanceP95": 0.882,
+   "approved": true,
+   "src": "/dentvideo/backgrounds/hygiene-29.jpg"
+  },
+  {
    "id": "implants-01",
    "category": "implants",
    "tags": [
@@ -1327,6 +1410,33 @@
    "luminanceP95": 0.863,
    "approved": true,
    "src": "/dentvideo/backgrounds/kids-13.jpg"
+  },
+  {
+   "id": "kids-26",
+   "category": "kids",
+   "tags": [
+    "baby teeth",
+    "child",
+    "children",
+    "family",
+    "first visit",
+    "kids",
+    "milk teeth",
+    "stool"
+   ],
+   "subject": "a small child's toothbrush in a cup on a small white step stool next to a low white sink, soft light",
+   "prompt": "A small child's toothbrush in a cup on a small white step stool next to a low white sink, soft light. Editorial still-life photograph for a premium dental clinic, soft natural window light, calm clinical-minimal aesthetic, consistent warm-neutral colour grade (ivory, sand, warm stone, a hint of muted sage), shallow depth of field, subject small and placed in the lower third of the frame, large clean uncluttered empty space in the upper and middle of the frame, no people, no faces, no text, no lettering, no labels, no logos, magazine-quality 35mm film look, gentle grain.",
+   "seed": 22899020,
+   "model": "fal-ai/flux/dev",
+   "promptsVersion": 2,
+   "width": 1080,
+   "height": 1920,
+   "bytes": 87010,
+   "quality": 84,
+   "luminance": 0.681,
+   "luminanceP95": 0.945,
+   "approved": true,
+   "src": "/dentvideo/backgrounds/kids-26.jpg"
   },
   {
    "id": "rootcanal-01",
@@ -1979,6 +2089,32 @@
    "luminanceP95": 0.941,
    "approved": true,
    "src": "/dentvideo/backgrounds/whitening-18.jpg"
+  },
+  {
+   "id": "whitening-24",
+   "category": "whitening",
+   "tags": [
+    "bleaching",
+    "bright",
+    "colour",
+    "shade",
+    "stain",
+    "white",
+    "whitening"
+   ],
+   "subject": "a white toothbrush standing in a white ceramic cup, bright airy bathroom with white tiles, high key",
+   "prompt": "A white toothbrush standing in a white ceramic cup, bright airy bathroom with white tiles, high key. Editorial still-life photograph for a premium dental clinic, soft natural window light, calm clinical-minimal aesthetic, consistent warm-neutral colour grade (ivory, sand, warm stone, a hint of muted sage), shallow depth of field, subject small and placed in the lower third of the frame, large clean uncluttered empty space in the upper and middle of the frame, no people, no faces, no text, no lettering, no labels, no logos, magazine-quality 35mm film look, gentle grain.",
+   "seed": 176571635,
+   "model": "fal-ai/flux/dev",
+   "promptsVersion": 2,
+   "width": 1080,
+   "height": 1920,
+   "bytes": 87626,
+   "quality": 84,
+   "luminance": 0.761,
+   "luminanceP95": 0.925,
+   "approved": true,
+   "src": "/dentvideo/backgrounds/whitening-24.jpg"
   }
  ]
 }
