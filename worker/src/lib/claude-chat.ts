@@ -243,10 +243,24 @@ export function claudeChatClient(api: MessagesApi): OpenAI {
   return { chat: { completions: { create } } } as unknown as OpenAI;
 }
 
-/** The real Anthropic client, with the worker's timeout and retries. Reads ANTHROPIC_API_KEY. */
+/**
+ * The real Anthropic client, with the worker's timeout and retries. Reads ANTHROPIC_API_KEY
+ * unless a key is passed.
+ *
+ * The key goes out in `x-api-key`, never as `Authorization: Bearer`. From @anthropic-ai/sdk 1.0.0
+ * (API version 2026-10-21) the SDK sends an API key as `Authorization: Bearer <key>` by default;
+ * the Claude API accepts a key in either header (docs: "Migrating to API version 2026-10-21", "API
+ * keys are sent as Authorization: Bearer"). The worker's free pre-flight and daily check
+ * (dentvid/provider-health.ts probeAnthropic) and the web's deep health check send the key in
+ * `x-api-key`, so the real calls send it the same way: what those checks prove about the key is
+ * then exactly what a week's scripts use. `Authorization: null` keeps the SDK's bearer header off
+ * (the SDK's documented setting for this; claude-chat.test.ts pins the headers on the wire).
+ * Without a key the SDK's own credential chain applies, as before.
+ */
 export function anthropicApi(opts: { apiKey?: string; fetch?: typeof fetch } = {}): MessagesApi {
+  const key = (opts.apiKey ?? process.env.ANTHROPIC_API_KEY)?.trim();
   return new Anthropic({
-    ...(opts.apiKey ? { apiKey: opts.apiKey } : {}),
+    ...(key ? { apiKey: key, defaultHeaders: { "X-Api-Key": key, Authorization: null } } : {}),
     ...(opts.fetch ? { fetch: opts.fetch } : {}),
     // A reviewer at high effort can think for a minute; 429/5xx/529 are retried by the SDK.
     timeout: 240_000,

@@ -75,23 +75,24 @@ const VOICE_SWAP: Record<string, Record<string, "shimmer" | "echo">> = {
 export const OPENAI_NARRATOR: Record<NarratorGender, "nova" | "onyx"> = { female: "nova", male: "onyx" };
 
 /** What the clinic chose in settings (worker/src/dental/profile.ts). */
-export type NarratorProfile = { language?: string; narratorVoice?: NarratorGender; narratorVoiceId?: string };
+export type NarratorProfile = { language?: string; narratorVoice?: NarratorGender; narratorVoiceId?: string; country?: string };
 
 /**
  * The clinic's narrator and, when it picked one, its voice.
  *
  * - No choice: female, the language's default voice (as before voice choice).
  * - narratorVoice only: that narrator, the language's default voice.
- * - narratorVoiceId allowed for the clinic's language (elevenlabs.ts
- *   allowedClinicVoice): that voice, and its narrator wins over narratorVoice
- *   (the app saves both together, so they agree).
+ * - narratorVoiceId allowed for the clinic's language and country
+ *   (elevenlabs.ts allowedClinicVoice): that voice, and its narrator wins over
+ *   narratorVoice (the app saves both together, so they agree).
  * - narratorVoiceId NOT allowed (another language's voice after a language
- *   change, a voice since removed from the map): `rejected` carries the id,
+ *   change, a Castilian voice on a Spanish clinic in the Americas or the
+ *   reverse, a voice since removed from the map): `rejected` carries the id,
  *   the narrator falls back to narratorVoice and the language's default
  *   voice. The week is made all the same; clinicVoice logs it.
  */
 export function narratorChoice(profile: NarratorProfile): { gender: NarratorGender; voiceId?: string; rejected?: string } {
-  const picked = profile.narratorVoiceId ? allowedClinicVoice(profile.language, profile.narratorVoiceId) : null;
+  const picked = profile.narratorVoiceId ? allowedClinicVoice(profile.language, profile.narratorVoiceId, profile.country) : null;
   if (picked) return { gender: picked, voiceId: profile.narratorVoiceId };
   const gender: NarratorGender = profile.narratorVoice === "male" ? "male" : "female";
   return profile.narratorVoiceId ? { gender, rejected: profile.narratorVoiceId } : { gender };
