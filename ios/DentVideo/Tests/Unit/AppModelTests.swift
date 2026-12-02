@@ -419,4 +419,26 @@ final class AppModelTests: XCTestCase {
         _ = await m.saveProfile(p)
         XCTAssertNil(m.me?.clinic?.profile.secondLanguage, "videos now in Spanish: no Spanish second language")
     }
+
+    func testThePlanCardsSecondLanguageIsSavedQuietlyBeforeThePurchase() async {
+        let t = practiceServer { r in
+            let body = try JSONSerialization.jsonObject(with: r.httpBody ?? Data()) as? [String: Any] ?? [:]
+            return (200, ["ok": true, "secondLanguage": body["language"] ?? NSNull()] as [String: Any])
+        }
+        let m = model(t)
+        await m.refresh()
+        await m.saveSecondLanguageBeforePurchase("fr")
+        XCTAssertEqual(m.me?.clinic?.profile.secondLanguage, "fr")
+        XCTAssertNil(m.notice, "no banner on the plans")
+        XCTAssertNotNil(t.last("/second-language"))
+    }
+
+    func testAFailedPlanCardSaveNeitherStopsNorShowsAnything() async {
+        let m = model(practiceServer { _ in (500, Data()) })
+        await m.refresh()
+        await m.saveSecondLanguageBeforePurchase("fr")
+        XCTAssertEqual(m.me?.clinic?.profile.secondLanguage, "es")
+        XCTAssertNil(m.notice)
+        XCTAssertEqual(m.phase, .signedIn)
+    }
 }

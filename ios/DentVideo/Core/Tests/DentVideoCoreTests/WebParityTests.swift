@@ -57,13 +57,18 @@ final class WebParityTests: XCTestCase {
         XCTAssertTrue(cat["paywall.lead"]?["en"]?.contains("seven on Practice") == true)
     }
 
-    func testTheVersionLabelIsTheWebs() throws {
+    func testTheVersionLabelAndThePlanCardPickerAreTheWebs() throws {
         let practice = try web("content/dentvideo-practice.ts")
         let cat = try strings()
         for l in LocalizationTests.languages {
             let v = try XCTUnwrap(cat["version.label"]?[l])
             let template = v.replacingOccurrences(of: "%@", with: "{language}")
             XCTAssertTrue(practice.contains("version: \"\(template)\""), "\(l): \(template)")
+            // The second-language picker on the Practice plan card (web plan-panel.tsx).
+            let card = try XCTUnwrap(cat["paywall.secondLanguage"]?[l])
+            let later = try XCTUnwrap(cat["paywall.secondLanguage.later"]?[l])
+            XCTAssertTrue(practice.contains("planCard: \"\(card)\""), "\(l) planCard: \(card)")
+            XCTAssertTrue(practice.contains("planCardNone: \"\(later)\""), "\(l) planCardNone: \(later)")
         }
     }
 

@@ -271,6 +271,14 @@ final class AppModel {
         }
     }
 
+    /// The second language picked on the Practice plan card: saved quietly before the purchase, as
+    /// the web's plan card does. Nothing is shown either way; a failure never stops the purchase.
+    func saveSecondLanguageBeforePurchase(_ code: String) async {
+        guard let stored = try? await api.saveSecondLanguage(code) else { return }
+        me?.clinic?.profile.secondLanguage = stored
+        saveSnapshot()
+    }
+
     /// Answers nil on success, else the sentence to show in the delete sheet.
     func deleteAccount(confirm: String) async -> String? {
         do {
