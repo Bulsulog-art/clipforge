@@ -1,5 +1,10 @@
 # DentVideo: App Store and Google Play metadata (ASO pack)
 
+> **For the iPhone app, the current listing is `docs/APP_STORE_LISTING_DENTVIDEO.md`** (paste-ready,
+> checked by `scripts/dentvideo-appstore-listing-check.py`, keyword research of 2026-12-02 in its §8,
+> screenshots from CI). This file is the earlier pack (2026-11-08) and stays for Google Play and as
+> background; where the two differ, the listing file wins.
+
 The ClipForge iOS listing is at the end of this file ("ClipForge (iOS)"). The rest was written 2026-11-08 for a future native "DentVideo" app (iOS and Android). No app exists yet. This file is ready-to-paste
 store metadata for 10 locales, plus the rules it was written to. Counts were produced by a script, not by hand.
 

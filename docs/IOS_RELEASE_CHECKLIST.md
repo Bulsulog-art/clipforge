@@ -21,6 +21,8 @@ Raising the minimum again needs the same evidence on the new oldest version.
 | End-to-end UI journeys | `ios/DentVideo/Tests/UI` (CI job `tests`) | every journey against the in-process fake API: sign-in (ok, wrong password, other product, forgot), expired and revoked session, no plan, paused, week states, approve/decline/undo, approve all, post sheet (Photos allowed/denied, share sheet), record (camera allowed/denied, upload ok/failed/retry/remove, resume after the app was closed), settings save, validation and server refusal, account deletion confirm/cancel, sign out, offline start with the saved week, deep links, 8 languages, right to left, largest text size, 44 pt targets; a crash fails the test |
 | Devices in CI | CI job `tests` | iPhone 17 Pro Max and iPad Pro 13" on iOS 26, iPhone SE (3rd generation) on iOS 18 (smallest screen, oldest supported iOS) |
 | Screenshots of every screen | CI job `screens` | all screens and states, 8 languages, light/dark, AX5, iPad, for a human to look at |
+| App Store set | CI job `store-frames` (needs `screens`, Linux) | the seven store screenshots per language in a drawn device frame under a headline (artifact `dentvideo-appstore-screenshots`), checked for size and that the printed captions are the listing's |
+| App ↔ web copy | Core `WebParityTests` | the paywall's plan copy, the "Spanish version" label, the voice cards and samples and the second-language rule are read from `web/src` and must match |
 
 Not covered by CI, because a simulator cannot do it: the real camera and microphone, real APNs
 pushes, the real Photos library on a device, Instagram and TikTok being installed, a real
@@ -43,12 +45,17 @@ Automated
 - [ ] Release binary check green ("Release build has no demo data").
 - [ ] Screenshots of this run looked at by a person: every screen in English light and dark,
       Arabic, German and Japanese key screens, AX5, iPad. Nothing clipped, overlapping,
-      untranslated or misaligned.
+      untranslated or misaligned. Includes the Practice screens: `video-version` (the "Spanish
+      version" label), `second-language`, `voices` (both voice cards, Listen / Stop).
 
 Server
 
 - [ ] Web deployed with the mobile API (`/api/dentvideo/mobile/v1/*`) and its tests green.
 - [ ] `supabase/liman/0023_dentvid_devices.sql` applied; its check queries pass.
+- [ ] Web deployed with `POST /api/dentvideo/mobile/v1/second-language` (#this branch) and
+      `supabase/liman/0031_dentvid_practice_second_language.sql` applied; without the route the
+      app's "Second language" save says "Something went wrong" (nothing breaks), without 0031 no
+      second-language version is stored.
 - [ ] APNs variables set on the web app (`APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_KEY_P8`,
       `DENTVID_APNS_BUNDLE_ID`).
 - [ ] `https://dentvideo.com/.well-known/apple-app-site-association` answers the DentVideo app id
@@ -137,7 +144,15 @@ Write "ok" or what happened next to each step.
 27. **Dark mode.** Switch to dark: every screen readable, no white flashes.
 28. **Sign out.** Settings → Sign out → confirm: back to sign-in; signing in again works and no
     previous clinic data shows before it.
-29. **Delete account** (only on a throwaway test account): Settings → Delete account → the
+29. **Voices.** Settings → Videos: both cards show; "Listen" plays a short sample (sound on, also
+    with the silent switch on), "Stop" ends it, the other card's Listen stops the first. Choose
+    the other voice, Save: "Saved". Change the video language: the sample sentence changes; for
+    Italian or Portuguese the cards have no Listen and say there is no sample yet.
+30. **Second language** (Practice account). Settings → Second language → pick one, Save: "Saved…";
+    the web shows the same choice. Pick "None", Save: removed. On a Starter account the row is not
+    there. After the next week is made: each video's version is listed right under it with
+    "<Language> version", plays, approves and posts on its own.
+31. **Delete account** (only on a throwaway test account): Settings → Delete account → the
     button stays off until the clinic name is typed; Cancel works; delete → signed out; the
     account is gone on the web.
 
@@ -167,8 +182,9 @@ Everything in gates 1 and 2, plus:
       ready and one "needs a look" video, recording included.
 - [ ] Metadata in eight languages from `docs/APP_STORE_DENTVIDEO.md` §3; no "best", "#1",
       prices or outcome claims; Support, Marketing and Privacy URLs open.
-- [ ] Screenshots: the set generated from the final CI run (`scripts/appstore_shots.py`), iPhone
-      6.9" in eight languages and iPad 13" in English, each looked at; demo clinic only.
+- [ ] Screenshots: the artifact `dentvideo-appstore-screenshots` of the final CI run (job
+      `store-frames`, seven per language), iPhone 6.9" in eight languages and iPad 13" in English,
+      each looked at (`_sheets/` shows a whole language at once); demo clinic only.
 - [ ] App Privacy answers match `PrivacyInfo.xcprivacy` and §5 of the App Store doc; the privacy
       policy mentions the push token.
 - [ ] Age rating questionnaire answered as in §4.
@@ -183,3 +199,134 @@ After approval
 - [ ] Install from the App Store on a clean phone, sign in, open a video, post one test video to
       the clinic's own test account. Then release.
 - [ ] Watch App Store Connect crashes and the support inbox daily for the first week.
+
+---
+
+## Sahibin App Store Connect ve RevenueCat adımları (Türkçe)
+
+Bu bölüm yalnızca sizin (sahibin) tarayıcıda, iki adımlı doğrulamayla yapacağınız tıklamalardır.
+Hiçbir ajan App Store Connect'e ya da RevenueCat'e bir şey göndermez; incelemeye gönderme kararı
+yalnızca sizindir. Metinlerin hepsi `docs/APP_STORE_LISTING_DENTVIDEO.md` içindedir (her kod
+bloğunun sağ üstünde kopyalama düğmesi var). Sırayla yapın; bir adım olmadan sonraki çalışmaz.
+
+**Durum (2026-12-02):** Ajanların kullanabildiği RevenueCat anahtarı yalnızca "Clearial" projesini
+görüyor; DentVideo projesi yok ya da bu anahtara kapalı. Clearial'a dokunulmadı. App Store
+Connect kaydının durumunu buradan göremiyoruz; aşağıdaki A1'de siz kontrol edin.
+
+### A. App Store Connect (appstoreconnect.apple.com)
+
+1. **Sözleşmeler.** Business (İş) → Agreements → "Paid Apps" sözleşmesi **Active** olmalı. Değilse
+   vergi ve banka bilgilerini doldurun; son "Accept / Kabul" tıklaması sizindir.
+2. **Uygulama kaydı.** Apps → **+** → New App. Platform: iOS · Name: `DentVideo` · Primary
+   Language: English (U.S.) · Bundle ID: `com.bulsulabs.dentvideo` · SKU: `dentvideo-ios` · User
+   Access: Full Access. (Kayıt zaten varsa bu adımı atlayın; başka bir uygulamanın kaydına dokunmayın.)
+3. **App Information** (sol menü):
+   - Category: Primary **Business**, Secondary **Photo & Video**.
+   - Content Rights: "Does not contain, show, or access third-party content".
+   - Age Rating → Edit: `APP_STORE_LISTING_DENTVIDEO.md` §1 tablosundaki cevaplar (Medical or
+     Treatment Information: **Frequent**; Unrestricted Web Access, User-Generated Content,
+     Messaging, Advertising: **No**). Regulated Medical Device sorusu: **No** (ABD, AB/AEA, BK).
+   - Her dil için (Localization menüsünden dil ekleyin: Turkish, German, Spanish (Spain), French,
+     Japanese, Arabic, Polish): Name `DentVideo`, Subtitle = §2'deki `subtitle` bloğu,
+     Privacy Policy URL = §1 URL tablosu.
+4. **Fiyat:** Pricing and Availability → Price: **Free** (uygulamanın kendisi ücretsiz; planlar
+   abonelik). Availability: DentVideo'nun hizmet verdiği ülkeler.
+5. **Abonelik grubu.** Monetization → Subscriptions → Subscription Groups **+** → Reference Name
+   `DentVideo`. Grubun "App Store Localization" kısmına her dilde Display Name `DentVideo`,
+   "App Name Display Options": Use App Name.
+6. **İki abonelik** (grubun içinde **+** Create):
+
+   | Alan | Practice | Starter |
+   |---|---|---|
+   | Reference Name | Practice monthly | Starter monthly |
+   | Product ID | `dentvideo_practice_monthly` | `dentvideo_starter_monthly` |
+   | Subscription Duration | 1 Month | 1 Month |
+   | Grup içi seviye (Level) | **1** (üstte) | **2** |
+   | Family Sharing | Kapalı | Kapalı |
+   | Display Name / Description (her dil) | §4 `iap.practice.name` / `iap.practice.desc` | §4 `iap.starter.name` / `iap.starter.desc` |
+   | Review Information → Screenshot | CI artifact `dentvideo-screens-store` → `phone/en/paywall.png` | aynı görsel |
+   | Review Notes | "Same review notes as the app version." | aynı |
+
+   Introductory Offer, Promotional Offer, Offer Codes, Win-back: **hiçbiri** (indirim ve deneme yok).
+   Product ID'ler kodla birebir aynı olmalı (`web/src/lib/dentvid/apple-billing.ts`); bir harf
+   farkı satın almayı bozar.
+7. **Fiyatlar** (her abonelik → Subscription Prices → Add Subscription Price). Kaynak
+   `web/src/lib/dentvid/pricing.ts`; karar (2026-11-17): **aynı rakam**, Apple'ın en yakın fiyat
+   noktası, vergi dahil. Önce temel ülke ABD seçilir, Apple diğerlerini doldurur; sonra aşağıdaki
+   ülkeleri **elle** düzeltin. Kaydetmeden önce seçtiğiniz kesin rakamları bu tabloya yazın:
+
+   | Mağaza | Web fiyatı | Seçilecek Apple noktası (sırayla) | Seçilen (siz yazın) |
+   |---|---|---|---|
+   | ABD (temel) | Starter $49 · Practice $79 | $49.00 / $79.00 listede varsa o; yoksa $48.99 / $78.99 | |
+   | Euro ülkeleri (DE, FR, ES, IT, NL, BE, AT, IE, PT, FI, GR, LU, SK, SI, EE, LV, LT, MT, CY, HR) | €49 · €79 | €49.00 / €79.00 varsa o; yoksa €48.99 / €78.99. Her ülkede ayrı ayrı; ABD'den otomatik çevrimi kabul etmeyin | |
+   | Türkiye | 1.490 TL · 2.490 TL | 1.490,00 / 2.490,00 TL varsa o; yoksa en yakın (ör. 1.499,99 / 2.499,99 TL) | |
+   | Diğer tüm ülkeler | (USD liste) | Apple'ın ABD fiyatından otomatik eşitlemesi | |
+
+   Not: App Store fiyatı AB'de ve Türkiye'de KDV dahildir, web fiyatı KDV hariçtir; aynı rakam
+   seçildiği için uygulama oralarda webden biraz ucuz olur (bilerek kabul edildi). Apple'ın
+   komisyonu fiyata eklenmez.
+8. **Billing Grace Period:** Subscriptions sayfasında **On** (aylık plan için Apple'ın sunduğu süre).
+9. **In-App Purchase anahtarı (RevenueCat için):** Users and Access → Integrations → In-App
+   Purchase → **+** → anahtarı indirin (.p8 yalnızca bir kez iner). Key ID ve Issuer ID'yi not
+   edin. Dosyayı hiçbir sohbete, e-postaya, depoya koymayın; doğrudan RevenueCat'e yükleyin (B2).
+10. **Sürüm sayfası (iOS App → 1.0 Prepare for Submission)**, her dil için `APP_STORE_LISTING_DENTVIDEO.md` §2:
+    Promotional Text, Description, Keywords, Support URL, Marketing URL; Version `1.0`; Copyright
+    `2026 BLS AI AUTOMATION DOO`. What's New 1.0'da istenmez (TestFlight "What to Test" için kullanın).
+11. **Ekran görüntüleri:** GitHub → Actions → "iOS DentVideo" → son yeşil koşu → Artifacts →
+    `dentvideo-appstore-screenshots` indirin. Her dilde "iPhone 6.9" Display" alanına
+    `<dil>/1-…png` … `7-…png` sırasıyla; "iPad 13" Display" alanına `ipad-en/` (yalnızca English,
+    diğer diller İngilizce iPad setini kullanır). `_sheets/` klasörünü yüklemeyin.
+12. **App Privacy:** `APP_STORE_DENTVIDEO.md` §5 tablosu (Tracking: No; Purchase History ve User ID
+    dahil). Gizlilik politikasına iPhone uygulaması paragrafı eklenmeden göndermeyin (aşağıda D).
+13. **App Review Information:** Sign-in required: `appreview@dentvideo.com` ve parolası (sunucuda
+    `/root/dentvideo-appreview.pw`, `APP_STORE_DENTVIDEO.md` §1.5). Notes: `APP_STORE_LISTING_DENTVIDEO.md`
+    §5 `review.notes` bloğu; içindeki `<PASSWORD 2>` yerine ikinci hesabın parolasını **yalnızca App
+    Store Connect'te** yazın. Contact: adınız, e-postanız, telefonunuz (+ ile).
+14. **Build:** TestFlight'tan bu sürümün build'ini seçin (yalnızca bu kontrol listesinin 1. ve 2.
+    kapısını geçmiş build). "In-App Purchases and Subscriptions" bölümünde iki aboneliği bu sürüme
+    ekleyin (ilk abonelikler bir uygulama sürümüyle birlikte incelenir).
+15. **Version Release:** "Manually release this version".
+16. **Add for Review / Submit:** yalnızca bu listenin 3. kapısı tamamen işaretlendiğinde ve sizin
+    açık kararınızla.
+
+### B. RevenueCat (app.revenuecat.com)
+
+1. **Projects → + New project** → adı `DentVideo` (Clearial'ı ve ClipForge'u kullanmayın, değiştirmeyin).
+2. **Apps & providers → + New → App Store**: App name `DentVideo`, Bundle ID
+   `com.bulsulabs.dentvideo`; A9'daki In-App Purchase anahtarını (.p8, Key ID, Issuer ID) yükleyin;
+   isterse App Store Connect API anahtarı ve App-Specific Shared Secret (App Store Connect →
+   uygulama → App Information → App-Specific Shared Secret).
+3. **Product catalog → Products → Import** (ya da + New): `dentvideo_starter_monthly`,
+   `dentvideo_practice_monthly`.
+4. **Entitlements → + New**: identifier `starter` → Attach `dentvideo_starter_monthly`;
+   identifier `practice` → Attach `dentvideo_practice_monthly`. (Bu adlar koddadır; değiştirmeyin.)
+5. **Offerings → + New**: identifier `default`, description "Starter and Practice monthly".
+   İçine iki paket: **Custom** identifier `starter_monthly` → `dentvideo_starter_monthly`;
+   **Custom** identifier `practice_monthly` → `dentvideo_practice_monthly`. `default` offering'i
+   **Current** yapın.
+6. **Integrations → Webhooks → + Add**: URL `https://dentvideo.com/api/dentvideo/revenuecat/webhook`;
+   Authorization header: yeni rastgele bir değer (en az 32 bayt, ör. Mac'te `openssl rand -hex 32`);
+   aynı değeri Coolify'da web uygulamasına `DENTVID_REVENUECAT_WEBHOOK_AUTH` olarak girin; ortam:
+   production + sandbox; olaylar: hepsi. "Send test event" → 200 beklenir.
+7. **Project settings → General → Transfer behavior:** "Keep with original App User ID".
+8. **API keys:** App Store uygulamasının **public** anahtarı (`appl_…`) → GitHub → Bulsulog-art/clipforge →
+   Settings → Secrets and variables → Actions → `REVENUECAT_PUBLIC_KEY`. Gizli anahtar (`sk_…`)
+   asla uygulamaya ya da bu secret'a girmez; yalnızca isterseniz worker'a
+   `DENTVID_REVENUECAT_API_KEY` olarak (gece eşleştirmesi), `DENTVID_REVENUECAT_RECONCILE=on` ile.
+
+### C. Sunucu ve veritabanı (Coolify, Liman)
+
+1. `supabase/liman/0026_dentvid_apple_billing.sql` ve `0031_dentvid_practice_second_language.sql`
+   uygulanmış olmalı (her dosyanın sonundaki kontrol sorguları geçmeli).
+2. Web: `DENTVID_REVENUECAT_WEBHOOK_AUTH` (B6), `DENTVID_IAP_SANDBOX_ALLOW_EMAILS` = ikinci inceleme
+   hesabı (`appreview.purchase@dentvideo.com`; önce uygulamada 6 haneli kodla adresi doğrulayın).
+3. Bu dalın web değişikliği (`POST /api/dentvideo/mobile/v1/second-language`, mobil slot düzeltmesi)
+   canlıya çıkmış olmalı; yoksa uygulamadaki "İkinci dil" kaydı hata der.
+4. İncelemeden bir gün önce demo haftasını güncel haftaya taşıyın (`APP_STORE_DENTVIDEO.md` §1.5'teki SQL).
+
+### D. Web sayfaları (8 dil, göndermeden önce)
+
+1. `/privacy`: iPhone uygulaması paragrafı (bildirim jetonu, Apple ödemesi, RevenueCat):
+   `APP_STORE_LISTING_DENTVIDEO.md` §3'teki İngilizce öneri. Bugün sitede yok.
+2. `/terms`: "App Store abonelikleri" bölümü (Apple faturalar, iptal Apple Hesabı ayarlarından,
+   iade Apple'ın süreciyle). Bugün yalnızca web ödemesi anlatılıyor.

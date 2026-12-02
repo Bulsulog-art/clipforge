@@ -48,6 +48,9 @@ struct VideoDetailView: View {
                 PlayerCard(item: item)
                 VStack(alignment: .leading, spacing: Theme.s3) {
                     StateChip(state: state).accessibilityIdentifier("video.state")
+                    if let lang = item.versionLanguage {
+                        VersionChip(language: lang).accessibilityIdentifier("video.version")
+                    }
                     Text(item.title)
                         .font(Theme.display(.title))
                         .foregroundStyle(Theme.ink)

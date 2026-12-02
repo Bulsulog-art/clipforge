@@ -74,8 +74,12 @@ public struct ClinicProfile: Codable, Sendable, Equatable {
     public var brandColor: String?
     public var closingLine: String?
     public var narratorVoice: String?
+    /// Practice: every weekly video is also made in this language (web lib/dentvid/entitlements.ts).
+    /// Read from the server, set only through its own route (APIClient.saveSecondLanguage): the
+    /// clinic forms never send it, so a save never overwrites a choice made elsewhere.
+    public var secondLanguage: String?
 
-    public init(name: String, city: String? = nil, country: String, language: String, services: [String], tone: String? = nil, address: String? = nil, handle: String? = nil, bookingUrl: String? = nil, brandColor: String? = nil, closingLine: String? = nil, narratorVoice: String? = nil) {
+    public init(name: String, city: String? = nil, country: String, language: String, services: [String], tone: String? = nil, address: String? = nil, handle: String? = nil, bookingUrl: String? = nil, brandColor: String? = nil, closingLine: String? = nil, narratorVoice: String? = nil, secondLanguage: String? = nil) {
         self.name = name
         self.city = city
         self.country = country
@@ -88,11 +92,29 @@ public struct ClinicProfile: Codable, Sendable, Equatable {
         self.brandColor = brandColor
         self.closingLine = closingLine
         self.narratorVoice = narratorVoice
+        self.secondLanguage = secondLanguage
     }
 
     /// The video languages a clinic can choose (the app's interface has eight; videos also come in Italian and Portuguese).
     public static let videoLanguages = ["en", "de", "es", "fr", "it", "pt", "tr", "ja", "ar", "pl"]
     public static let narratorVoices = ["female", "male"]
+
+    /// The eight languages with a native female and male narrator (web lib/dentvid/voices.ts
+    /// SAMPLE_LANGUAGES, in its order): the ones with a voice sample, and the ones Practice's second
+    /// language may be. Italian and Portuguese borrow the English voices, so they are not offered.
+    public static let nativeVoiceLanguages = ["en", "tr", "de", "es", "fr", "ja", "ar", "pl"]
+
+    /// The same allow-list as the server (entitlements.ts allowedSecondLanguage): an offered
+    /// language that is not the videos' own.
+    public static func allowsSecondLanguage(_ code: String?, primary: String) -> Bool {
+        guard let code else { return false }
+        return nativeVoiceLanguages.contains(code) && code != primary
+    }
+
+    /// The second languages a clinic writing its videos in `primary` may pick, in the offered order.
+    public static func secondLanguageChoices(for primary: String) -> [String] {
+        nativeVoiceLanguages.filter { allowsSecondLanguage($0, primary: primary) }
+    }
 
     /// Empty optional text is sent as "absent", never as "" (the server refuses empty strings).
     public func cleaned() -> ClinicProfile {
@@ -107,6 +129,8 @@ public struct ClinicProfile: Codable, Sendable, Equatable {
         p.bookingUrl = opt(bookingUrl)
         p.closingLine = opt(closingLine)
         p.services = services.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        // The server drops a second language that is now the videos' own language (or not offered).
+        if !Self.allowsSecondLanguage(secondLanguage, primary: language) { p.secondLanguage = nil }
         return p
     }
 }
@@ -137,10 +161,16 @@ public struct PlanInfo: Codable, Sendable, Equatable {
         self.recordings = recordings
         self.renewsAt = renewsAt
     }
+
+    /// Practice makes every weekly video also in a second language (web lib/dentvid/entitlements.ts
+    /// secondLanguageIncluded: by tier, as the web's settings show it).
+    public var includesSecondLanguage: Bool { tier == "practice" }
 }
 
+/// `translation`: Practice's second-language version of a week video (web LibraryItem kind, 0031):
+/// its own file, caption and approval, never counted as one of the week's videos.
 public enum ItemKind: String, Codable, Sendable {
-    case generated, recording, unknown
+    case generated, recording, translation, unknown
     public init(from decoder: Decoder) throws {
         self = ItemKind(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
     }
@@ -229,13 +259,18 @@ public struct VideoItem: Codable, Sendable, Equatable, Identifiable {
     public var change: ChangeView?
     /// True when the video has a subtitle file ("Download subtitles (.srt)").
     public var subtitles: Bool
+    /// A second-language version's language ("es"); nil for every other kind.
+    public var lang: String?
+    /// The week video a second-language version was made from (its id), so the week lists it right
+    /// under its original; nil for every other kind, and from a server that does not send it.
+    public var versionOf: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, status, approval, title, caption, hashtags, reasons, videoUrl, thumbUrl, post, postedAt, slot, shootCard, change, subtitles
+        case id, kind, status, approval, title, caption, hashtags, reasons, videoUrl, thumbUrl, post, postedAt, slot, shootCard, change, subtitles, lang, versionOf
         case weekOf = "week_of"
     }
 
-    public init(id: String, kind: ItemKind = .generated, status: ItemStatus, approval: Approval, title: String, weekOf: String, caption: String? = nil, hashtags: [String]? = nil, reasons: [ReviewReason] = [], videoUrl: URL? = nil, thumbUrl: URL? = nil, post: PostTexts? = nil, postedAt: String? = nil, slot: Slot? = nil, shootCard: ShootCard? = nil, change: ChangeView? = nil, subtitles: Bool = false) {
+    public init(id: String, kind: ItemKind = .generated, status: ItemStatus, approval: Approval, title: String, weekOf: String, caption: String? = nil, hashtags: [String]? = nil, reasons: [ReviewReason] = [], videoUrl: URL? = nil, thumbUrl: URL? = nil, post: PostTexts? = nil, postedAt: String? = nil, slot: Slot? = nil, shootCard: ShootCard? = nil, change: ChangeView? = nil, subtitles: Bool = false, lang: String? = nil, versionOf: String? = nil) {
         self.id = id
         self.kind = kind
         self.status = status
@@ -253,6 +288,8 @@ public struct VideoItem: Codable, Sendable, Equatable, Identifiable {
         self.shootCard = shootCard
         self.change = change
         self.subtitles = subtitles
+        self.lang = kind == .translation ? Self.languageCode(lang) : nil
+        self.versionOf = kind == .translation ? versionOf : nil
     }
 
     public init(from decoder: Decoder) throws {
@@ -274,9 +311,23 @@ public struct VideoItem: Codable, Sendable, Equatable, Identifiable {
         shootCard = try? c.decodeIfPresent(ShootCard.self, forKey: .shootCard)
         change = try? c.decodeIfPresent(ChangeView.self, forKey: .change)
         subtitles = (try? c.decodeIfPresent(Bool.self, forKey: .subtitles)) ?? false
+        // Only a second-language version names a language, and only a two-letter code is one.
+        let isVersion = kind == .translation
+        lang = isVersion ? Self.languageCode(try? c.decodeIfPresent(String.self, forKey: .lang)) : nil
+        let of = isVersion ? (try? c.decodeIfPresent(String.self, forKey: .versionOf)) : nil
+        versionOf = of.flatMap { $0.isEmpty ? nil : $0 }
     }
 
     public var isPosted: Bool { postedAt != nil }
+
+    /// The language of a second-language version ("Spanish version"), nil for any other video.
+    public var versionLanguage: String? { kind == .translation ? lang : nil }
+
+    /// "es", never "ES", "spa" or anything else (the server's own /^[a-z]{2}$/).
+    static func languageCode(_ s: String?) -> String? {
+        guard let s, s.count == 2, s.unicodeScalars.allSatisfy({ $0.value >= 97 && $0.value <= 122 }) else { return nil }
+        return s
+    }
 
     /// Only an https address with a host is a media URL; anything else is dropped.
     static func webURL(_ s: String?) -> URL? {

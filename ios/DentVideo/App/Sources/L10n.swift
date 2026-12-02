@@ -28,6 +28,19 @@ enum L10n {
         Locale(identifier: languageCode).localizedString(forLanguageCode: code)?.capitalized(with: locale) ?? code
     }
 
+    /// "Spanish version", "İspanyolca sürüm", "Versión en español": the label of Practice's
+    /// second-language version (web content/dentvideo-practice.ts versionLabel). The language's name
+    /// is the system's, in the app's language; it starts with a capital only where the label starts
+    /// with it, as the web writes it.
+    static func versionLabel(_ code: String) -> String {
+        let template = L("version.label")
+        var name = Locale(identifier: languageCode).localizedString(forLanguageCode: code) ?? code
+        if template.hasPrefix("%@"), let first = name.first {
+            name = String(first).uppercased(with: locale) + name.dropFirst()
+        }
+        return String(format: template, locale: locale, name)
+    }
+
     static func countryName(_ code: String) -> String {
         Locale(identifier: languageCode).localizedString(forRegionCode: code) ?? code
     }

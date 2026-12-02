@@ -202,10 +202,13 @@ struct PreviewCard: View {
     }
 }
 
-/// One plan: name, StoreKit's price per month, what it includes, and its own button.
+/// One plan: name, StoreKit's price per month, what it includes, and its own button. Practice's
+/// card also offers the second language (the web's Practice card does the same), so a clinic's
+/// first week already comes in both languages.
 struct PlanCard: View {
     @Environment(AppModel.self) private var model
     let offer: StoreOffer
+    @State private var secondLanguage = ""
 
     private var name: String { offer.tier == "practice" ? "Practice" : "Starter" }
 
@@ -239,8 +242,32 @@ struct PlanCard: View {
                     }
                 }
             }
+            if offer.tier == "practice", let primary = model.me?.clinic?.profile.language {
+                VStack(alignment: .leading, spacing: Theme.s1) {
+                    Text(L("paywall.secondLanguage"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Picker(L("paywall.secondLanguage"), selection: $secondLanguage) {
+                        Text(L("paywall.secondLanguage.later")).tag("")
+                        ForEach(ClinicProfile.secondLanguageChoices(for: primary), id: \.self) { code in
+                            Text(L10n.languageName(code)).tag(code)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .tint(Theme.teal)
+                    .frame(minHeight: 44)
+                    .disabled(billing.phase != .idle && billing.phase != .pending)
+                    .accessibilityIdentifier("paywall.secondLanguage")
+                }
+            }
             Button {
-                Task { await billing.purchase(offer) }
+                Task {
+                    // Saved right before the purchase, as on the web; a failed save never stops the
+                    // purchase (the second language can be set in Settings at any time).
+                    if offer.tier == "practice", !secondLanguage.isEmpty { await model.saveSecondLanguageBeforePurchase(secondLanguage) }
+                    await billing.purchase(offer)
+                }
             } label: {
                 if buying { ProgressView().tint(Theme.onFill) } else { Text(L("paywall.subscribe", name)) }
             }

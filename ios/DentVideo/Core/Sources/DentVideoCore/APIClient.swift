@@ -134,7 +134,30 @@ public actor APIClient {
 
     public func saveClinic(_ profile: ClinicProfile) async throws {
         struct Body: Encodable { let profile: ClinicProfile }
-        _ = try await sendRaw("clinic", method: "POST", body: Body(profile: profile.cleaned()))
+        var p = profile.cleaned()
+        // Practice's second language has its own route (saveSecondLanguage). Left out here, the
+        // server keeps the stored one (handlers/clinic-save.ts), as the web's clinic form does.
+        p.secondLanguage = nil
+        _ = try await sendRaw("clinic", method: "POST", body: Body(profile: p))
+    }
+
+    /// Practice's second language: `POST second-language { language }` with a code ("es") or null to
+    /// remove it, always the signed-in clinic's own (web handlers/second-language.ts). Answers what
+    /// the server stored. A language the server does not allow is refused (400) with its sentence.
+    @discardableResult
+    public func saveSecondLanguage(_ language: String?) async throws -> String? {
+        struct Body: Encodable {
+            let language: String?
+            enum CodingKeys: String, CodingKey { case language }
+            // `null` is sent, not left out: the route's body is strict and null means "none".
+            func encode(to encoder: Encoder) throws {
+                var c = encoder.container(keyedBy: CodingKeys.self)
+                if let language { try c.encode(language, forKey: .language) } else { try c.encodeNil(forKey: .language) }
+            }
+        }
+        struct Answer: Decodable { let secondLanguage: String? }
+        let a: Answer = try await send("second-language", method: "POST", body: Body(language: language))
+        return a.secondLanguage
     }
 
     public func deleteAccount(confirm: String) async throws {

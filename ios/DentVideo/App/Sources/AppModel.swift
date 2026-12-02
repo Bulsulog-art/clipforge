@@ -240,7 +240,13 @@ final class AppModel {
     func saveProfile(_ profile: ClinicProfile) async -> Bool {
         do {
             try await api.saveClinic(profile)
-            me?.clinic?.profile = profile.cleaned()
+            // The form does not send the second language; the server keeps it unless the videos
+            // now use that very language (cleaned() drops it then, as the server does).
+            var saved = profile.cleaned()
+            if let stored = me?.clinic?.profile.secondLanguage, ClinicProfile.allowsSecondLanguage(stored, primary: saved.language) {
+                saved.secondLanguage = stored
+            }
+            me?.clinic?.profile = saved
             saveSnapshot()
             notice = Notice(text: L("settings.saved"), isError: false)
             return true
@@ -248,6 +254,29 @@ final class AppModel {
             handle(error)
             return false
         }
+    }
+
+    /// Practice's second language ("None" = nil): its own route, the clinic's own row only. The
+    /// Settings row shows what the server stored.
+    func saveSecondLanguage(_ code: String?) async -> Bool {
+        do {
+            let stored = try await api.saveSecondLanguage(code)
+            me?.clinic?.profile.secondLanguage = stored
+            saveSnapshot()
+            notice = Notice(text: L("secondLanguage.saved"), isError: false)
+            return true
+        } catch {
+            handle(error)
+            return false
+        }
+    }
+
+    /// The second language picked on the Practice plan card: saved quietly before the purchase, as
+    /// the web's plan card does. Nothing is shown either way; a failure never stops the purchase.
+    func saveSecondLanguageBeforePurchase(_ code: String) async {
+        guard let stored = try? await api.saveSecondLanguage(code) else { return }
+        me?.clinic?.profile.secondLanguage = stored
+        saveSnapshot()
     }
 
     /// Answers nil on success, else the sentence to show in the delete sheet.
