@@ -46,6 +46,7 @@ function fakeDb(logoPath: string | null, bytes: Uint8Array | null) {
       // The logo quality (0032): none stored; the worker's measurement is written.
       q.maybeSingle = async () => ({ data: { logo_quality: null }, error: null });
       q.update = () => q;
+      q.or = async () => ({ error: null });
       q.single = async () => ({
         data: { id: CLINIC, owner_id: OWNER, profile: { name: "Sample Dental Practice", country: "GB", language: "en", services: ["implants"] }, logo_path: logoPath },
         error: null,

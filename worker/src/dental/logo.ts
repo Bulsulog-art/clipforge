@@ -293,6 +293,9 @@ export function logoStyleOf(a: LogoAnalysis): LogoStyle {
 /** Longest side the analysis works at: plenty for colour, cheap to cluster. */
 const ANALYSIS_SIDE = 160;
 
+/** A logo larger than this is refused before it is decoded (a tiny PNG can claim 20 000 × 20 000 px). */
+export const MAX_LOGO_MEGAPIXELS = 40;
+
 async function probeSize(file: string): Promise<{ width: number; height: number }> {
   // The logo is a customer upload: a local file in the job's temp dir, read as an image only.
   assertLocalMedia(file);
@@ -301,22 +304,73 @@ async function probeSize(file: string): Promise<{ width: number; height: number 
   ]);
   const [width, height] = stdout.trim().split("\n")[0].split("x").map(Number);
   if (!width || !height) throw new Error(`cannot read logo size: ${file}`);
+  if (width * height > MAX_LOGO_MEGAPIXELS * 1_000_000) throw new Error(`logo too large to decode: ${width}x${height}`);
   return { width, height };
 }
 
-/** Decodes an image to RGBA at most `side` px on its longest edge. */
+/**
+ * The EXIF orientation of a JPEG (1–8; 1 when there is none). A phone photo
+ * is stored sideways with a tag saying how to turn it: the browser obeys it,
+ * and so must the worker, or a portrait photo of a sign is drawn squashed.
+ */
+export function jpegOrientation(b: Uint8Array): number {
+  if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return 1;
+  let i = 2;
+  while (i + 4 <= b.length && b[i] === 0xff) {
+    const marker = b[i + 1];
+    const len = (b[i + 2] << 8) | b[i + 3];
+    if (marker === 0xda || len < 2) break; // image data: no more headers
+    if (marker === 0xe1 && len >= 16 && String.fromCharCode(...b.subarray(i + 4, i + 10)) === "Exif\0\0") {
+      const t = i + 10;
+      const le = b[t] === 0x49; // "II"
+      const u16 = (o: number) => (le ? b[t + o] | (b[t + o + 1] << 8) : (b[t + o] << 8) | b[t + o + 1]);
+      const u32 = (o: number) => (le ? (u16(o) | (u16(o + 2) << 16)) >>> 0 : ((u16(o) << 16) | u16(o + 2)) >>> 0);
+      const ifd = u32(4);
+      if (t + ifd + 2 > b.length) return 1;
+      const n = u16(ifd);
+      for (let k = 0; k < n; k++) {
+        const e = ifd + 2 + k * 12;
+        if (t + e + 12 > b.length) return 1;
+        if (u16(e) === 0x0112) {
+          const v = u16(e + 8);
+          return v >= 1 && v <= 8 ? v : 1;
+        }
+      }
+      return 1;
+    }
+    i += 2 + len;
+  }
+  return 1;
+}
+
+/** The ffmpeg filter that turns an image by its EXIF orientation (applied with -noautorotate). */
+const ORIENT_FILTER: Record<number, string> = { 2: "hflip,", 3: "hflip,vflip,", 4: "vflip,", 5: "transpose=0,", 6: "transpose=1,", 7: "transpose=3,", 8: "transpose=2," };
+
+/** Whether the file carries a colour profile other than sRGB (a Display P3 iPhone photo): ffmpeg does not convert it. */
+export function hasWideGamutProfile(b: Uint8Array): boolean {
+  const head = b.subarray(0, Math.min(b.length, 1 << 16));
+  const text = String.fromCharCode(...head.subarray(0, Math.min(head.length, 1 << 16)));
+  return (text.includes("ICC_PROFILE") || text.includes("iCCP")) && /Display P3|P3|Adobe RGB|ProPhoto/i.test(text) && !/sRGB IEC61966/i.test(text);
+}
+
+/** Decodes an image to RGBA at most `side` px on its longest edge, turned by its EXIF orientation. */
 export async function decodeRgba(file: string, side = ANALYSIS_SIDE): Promise<Rgba & { sourceWidth: number; sourceHeight: number }> {
-  const src = await probeSize(file);
+  const raw = await probeSize(file);
+  const head = new Uint8Array(await fs.readFile(file).then((b) => b.subarray(0, 1 << 16)));
+  const orientation = jpegOrientation(head);
+  // Sideways orientations swap the sides: the size the file is shown at.
+  const src = orientation >= 5 ? { width: raw.height, height: raw.width } : raw;
   const k = Math.min(1, side / Math.max(src.width, src.height));
   const width = Math.max(1, Math.round(src.width * k));
   const height = Math.max(1, Math.round(src.height * k));
   // Scaled premultiplied: a plain scale averages a white edge with the
   // (usually black) colour hiding under transparent pixels, inventing greys
-  // the logo does not contain.
-  const vf = `format=rgba,premultiply=inplace=1,scale=${width}:${height}:flags=area,unpremultiply=inplace=1`;
+  // the logo does not contain. The turn is explicit (-noautorotate): ffmpeg's
+  // own would happen before this scale and squash a sideways photo.
+  const vf = `${ORIENT_FILTER[orientation] ?? ""}format=rgba,premultiply=inplace=1,scale=${width}:${height}:flags=area,unpremultiply=inplace=1`;
   const { stdout } = await run(
     "ffmpeg",
-    ["-v", "error", ...safeInputArgs("image"), "-i", assertLocalMedia(file), "-frames:v", "1", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"],
+    ["-v", "error", "-noautorotate", ...safeInputArgs("image"), "-i", assertLocalMedia(file), "-frames:v", "1", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"],
     { encoding: "buffer", maxBuffer: width * height * 4 + 1024 },
   );
   const data = new Uint8Array(stdout as Buffer);
@@ -382,6 +436,10 @@ export async function normaliseLogoFile(
   const result = normaliseLogo(img, { ...opts, sourceWidth: img.sourceWidth, sourceHeight: img.sourceHeight, by: "worker" });
   if (opts.keepOriginal) return { file, result };
   const changed = result.quality.fixes.some((f) => f !== "plate" && f !== "size-capped");
+  // A wide-gamut file (a Display P3 iPhone photo): ffmpeg cannot convert its profile, so it is
+  // rewritten only when a pixel must change (it then loses the profile: its colours flatten a little).
+  const wide = hasWideGamutProfile(new Uint8Array(await fs.readFile(file)));
+  if (wide && !changed) return { file, result };
   let out = result.image;
   // Smoother upscaling for a small logo (still capped at MAX_UPSCALE of its own pixels when drawn).
   if (Math.max(out.width, out.height) < 400) out = resample(out, out.width * 2, out.height * 2);
@@ -412,8 +470,11 @@ export type ReadyLogo =
 export type ReadyLogoOptions = {
   /** The clinic chose its logo as it is (logo_quality.mode = "original"): measured, not changed. */
   mode?: "cleaned" | "original";
-  /** The plate colour stored with the logo (its own background, removed in the browser). */
-  plateHint?: string;
+  /**
+   * How the logo was drawn when it was cleaned (stored with it: logo_quality.treatment and .plate).
+   * The file is then final: measured, not cleaned again, and drawn exactly that way.
+   */
+  fixed?: { treatment: LogoTreatment; plate?: string };
   brandColor?: string;
   normalise?: typeof normaliseLogoFile | null;
 };
@@ -452,7 +513,12 @@ export async function readyLogo(
   if (!normalise) return { ok: true, file, analysis };
   try {
     const original = opts.mode === "original";
-    const n = await normalise(file, workDir, { keepOriginal: original, plateHint: opts.plateHint, brandColor: opts.brandColor });
+    // Decided before (the browser cleaned it, or the clinic chose its original): measured only.
+    if (opts.fixed) {
+      const n = await normalise(file, workDir, { keepOriginal: true, fixed: opts.fixed, brandColor: opts.brandColor });
+      return { ok: true, file, analysis, style: n.result.style, quality: n.result.quality };
+    }
+    const n = await normalise(file, workDir, { keepOriginal: original, brandColor: opts.brandColor });
     // The clinic's own file, as it chose: drawn as before, only never larger than its pixels allow.
     const style: LogoStyle = original ? { ...logoStyleOf(analysis), pixels: n.result.style.pixels, layout: n.result.style.layout } : n.result.style;
     return { ok: true, file: original ? file : n.file, analysis, style, quality: n.result.quality };

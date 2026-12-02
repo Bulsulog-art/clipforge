@@ -14,7 +14,7 @@ import { dvSession } from "@/lib/dentvid/auth";
 import { signedOutMode } from "@/lib/dentvid/start-mode";
 import { STEP_COOKIE, needsPlanHistory, resolveStep } from "@/lib/dentvid/onboarding";
 import { clinicReachedPlan } from "@/lib/dentvid/events-server";
-import { logoSignedUrl } from "@/lib/dentvid/logo-url";
+import { logoChoiceReady, logoSignedUrl } from "@/lib/dentvid/logo-url";
 import { isEmailVerified } from "@/lib/dentvid/verify-email";
 import { legalPagesOn } from "@/lib/dentvid/legal";
 import type { ClinicProfile } from "@/lib/dentvid/profile";
@@ -90,7 +90,7 @@ export default async function StartPage({ searchParams }: Props) {
   const step = where.step === "account" ? "clinic" : where.step;
 
   const locale = fromLink ?? (await dvLocale(profile?.language ?? demo?.language));
-  const logoUrl = await logoSignedUrl(db, clinic?.logo_path as string | null | undefined);
+  const [logoUrl, canKeepOriginal] = await Promise.all([logoSignedUrl(db, clinic?.logo_path as string | null | undefined), logoChoiceReady(db)]);
   return (
     <>
       <RememberLocale locale={locale} />
@@ -102,6 +102,7 @@ export default async function StartPage({ searchParams }: Props) {
         step={step}
         initial={profile}
         logoUrl={logoUrl}
+        canKeepOriginal={canKeepOriginal}
         plans={dvAvailablePlans()}
         checkoutCancelled={sp.billing === "cancelled"}
         paymentFailed={sp.billing === "cancelled" && sp.payment === "failed"}

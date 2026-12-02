@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { analyseLogo, analyseLogoPixels, brandFromLogo, dominantColours, logoStyleOf, readyLogo, sniffLogo, type Rgba } from "./logo.js";
+import { analyseLogo, analyseLogoPixels, brandFromLogo, dominantColours, hasWideGamutProfile, logoStyleOf, readyLogo, sniffLogo, type Rgba } from "./logo.js";
 import { hueDistance } from "../remotion/theme.js";
 
 /** A synthetic logo: a background, and rectangles of colour drawn on it. */
@@ -325,5 +325,16 @@ describe("readyLogo", () => {
     const r = await readyLogo(bytes, dir);
     expect(r).toMatchObject({ ok: false, reason: "undecodable" });
     expect(fs.readdirSync(dir)).toEqual([]);
+  });
+});
+
+describe("hasWideGamutProfile (review L3)", () => {
+  const enc = (t: string) => new TextEncoder().encode(t);
+  it("spots a Display P3 profile (an iPhone photo), which ffmpeg cannot convert", () => {
+    expect(hasWideGamutProfile(enc("\xff\xd8 ICC_PROFILE ... Display P3 ..."))).toBe(true);
+  });
+  it("an sRGB profile, or none, is fine to rewrite", () => {
+    expect(hasWideGamutProfile(enc("ICC_PROFILE sRGB IEC61966-2.1"))).toBe(false);
+    expect(hasWideGamutProfile(enc("\x89PNG no profile"))).toBe(false);
   });
 });

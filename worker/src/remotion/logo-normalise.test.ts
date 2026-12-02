@@ -14,6 +14,12 @@ import {
   type Rgba,
 } from "./logo-normalise.js";
 import { CTA_LOGO, VIDEO_CORNER_LOGO, logoBox } from "./logo-style.js";
+import { deepBrand } from "./theme.js";
+
+/** The outline legibility of an image against a hex colour, as the pipeline measures it (a second, independent run). */
+function legibilityOnHex(img: Rgba, hex: string): number {
+  return normaliseLogo(img, { keepOriginal: true, fixed: { treatment: "dark", plate: hex } }).report.legibility.plate;
+}
 
 const cache = new Map<LogoFixtureName, Rgba>();
 const fixture = (name: LogoFixtureName): Rgba => {
@@ -94,13 +100,14 @@ describe("normaliseLogo: the fixture set", () => {
     expect(r.report.coverage).toBeLessThan(0.7);
     expect(r.style.plate).toBeUndefined();
     expect(r.style.treatment).toBe("light");
-    // The paper inside the letters (their counters) went too: no beige specks on the white plate.
+    // The paper inside the letters (their counters) is painted the plate's white: no beige or speckle left.
     let paper = 0;
     let opaque = 0;
     for (let i = 0; i < r.image.data.length; i += 4) {
       if (r.image.data[i + 3] < 200) continue;
       opaque++;
-      if (Math.min(r.image.data[i], r.image.data[i + 1], r.image.data[i + 2]) > 170) paper++;
+      const lo = Math.min(r.image.data[i], r.image.data[i + 1], r.image.data[i + 2]);
+      if (lo > 170 && lo < 245) paper++;
     }
     expect(paper / opaque).toBeLessThan(0.01);
   });
@@ -143,13 +150,15 @@ describe("normaliseLogo: the fixture set", () => {
     expect(r.report.legibility.plate).toBeGreaterThanOrEqual(MIN_CONTRAST);
   });
 
-  it("white and navy lettering together: no plate suits both, said so; the brand colour is used when it does better", () => {
+  it("white and navy lettering together: no plate suits both, said so; contrast measured against the chip the videos draw", () => {
     const plain = run("mixed");
     expect(plain.quality.reasons).toContain("low-contrast");
     expect(plain.quality.score).toBeLessThanOrEqual(80);
+    // With a brand colour the dark chip is the theme's deepest brand stop (theme.ts), and that is what is measured.
     const branded = run("mixed", { brandColor: "#0E7490" });
-    expect(branded.style.plate).toBe("#0E7490");
-    expect(branded.report.legibility.plate).toBeGreaterThan(Math.max(branded.report.legibility.light, branded.report.legibility.dark));
+    const chip = deepBrand("#0E7490")[0];
+    expect(branded.style.plate).toBeUndefined();
+    expect(branded.report.legibility.dark).toBe(legibilityOnHex(branded.image, chip));
   });
 
   it("blurry screenshot: measured as blurry, capped, and kept on the plate it was designed for", () => {
@@ -209,7 +218,7 @@ describe("normaliseLogo: choices, limits and failures", () => {
 
   it("is idempotent: the normalised logo, run again, stays as it is (and keeps a stored plate)", () => {
     const first = run("coloured-box");
-    const again = normaliseLogo(first.image, { plateHint: first.quality.plate });
+    const again = normaliseLogo(first.image, { keepOriginal: true, fixed: { treatment: first.style.treatment, plate: first.style.plate } });
     expect(again.quality.fixes).not.toContain("background-removed");
     expect(again.style.plate).toBe(first.style.plate);
     expect(again.style.treatment).toBe(first.style.treatment);
@@ -298,5 +307,93 @@ describe("pieces", () => {
     expect(LIGHT_PLATE).toBe("#FFFFFF");
     expect(DARK_PLATE).toMatch(/^#[0-9A-F]{6}$/);
     expect(logoBox(1, VIDEO_CORNER_LOGO, { width: 1000, height: 1000 })).toEqual(logoBox(1, VIDEO_CORNER_LOGO));
+  });
+});
+
+/** Opaque pixels at least this light in every channel. */
+const whiteOpaque = (img: Rgba) => {
+  let n = 0;
+  for (let i = 0; i < img.data.length; i += 4) if (img.data[i + 3] >= 200 && Math.min(img.data[i], img.data[i + 1], img.data[i + 2]) >= 235) n++;
+  return n;
+};
+/** Pixels of the input inside a box that are white. */
+const whiteIn = (img: Rgba, x0: number, y0: number, x1: number, y1: number) => {
+  let n = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * img.width + x) * 4; if (Math.min(img.data[i], img.data[i + 1], img.data[i + 2]) >= 235) n++; }
+  return n;
+};
+/** White pixels of the input inside a circle. */
+const whiteInCircle = (img: Rgba, cx: number, cy: number, r: number) => {
+  let n = 0;
+  for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) { if ((x - cx) ** 2 + (y - cy) ** 2 > r * r) continue; const i = (y * img.width + x) * 4; if (Math.min(img.data[i], img.data[i + 1], img.data[i + 2]) >= 235) n++; }
+  return n;
+};
+/** Opaque pixels near a colour. */
+const near = (img: Rgba, c: number[], tol = 40) => {
+  let n = 0;
+  for (let i = 0; i < img.data.length; i += 4) if (img.data[i + 3] >= 128 && Math.hypot(img.data[i] - c[0], img.data[i + 1] - c[1], img.data[i + 2] - c[2]) < tol) n++;
+  return n;
+};
+
+describe("white parts of the mark are never cut out, and nothing is moved off the background it was designed on (review H1)", () => {
+  for (const name of ["tooth-orange", "tooth-cyan", "tooth-blue"] as const) {
+    it(`${name}: the white tooth inside the circle stays, opaque and white, on the white plate`, () => {
+      const src = fixture(name);
+      const r = run(name);
+      expect(r.quality.fixes).toContain("background-removed");
+      expect(r.style.treatment).toBe("light");
+      expect(r.style.plate).toBeUndefined();
+      // The tooth inside the circle (centre 110,110, radius 90 in the input) is still there.
+      expect(whiteOpaque(r.image)).toBeGreaterThanOrEqual(0.9 * whiteInCircle(src, 110, 110, 88));
+      expect(corners(r.image)).toEqual([0, 0, 0, 0]);
+      // Even with a brand colour that would make a dark chip tempting.
+      const branded = run(name, { brandColor: "#0F172A" });
+      expect(branded.style.treatment).toBe("light");
+      expect(whiteOpaque(branded.image)).toBeGreaterThanOrEqual(0.9 * whiteInCircle(src, 110, 110, 88));
+    });
+  }
+
+  it("thin-line logo: hairline strokes survive the background removal", () => {
+    const src = fixture("thin-line");
+    const r = run("thin-line");
+    expect(r.quality.fixes).toContain("background-removed");
+    expect(near(r.image, [16, 42, 92], 60)).toBeGreaterThanOrEqual(0.85 * near(src, [16, 42, 92], 60));
+    expect(r.style.treatment).toBe("light");
+  });
+
+  it("intentional white elements (a white cross in a navy shield, white letters on a navy band) stay", () => {
+    const src = fixture("white-elements");
+    const r = run("white-elements");
+    expect(r.style.treatment).toBe("light");
+    expect(whiteOpaque(r.image)).toBeGreaterThanOrEqual(0.9 * (whiteIn(src, 60, 45, 150, 155) + whiteIn(src, 210, 75, 490, 145)));
+  });
+
+  it("gradient emblem: the background goes, both ends of the gradient stay", () => {
+    const r = run("gradient");
+    expect(r.quality.fixes).toContain("background-removed");
+    expect(near(r.image, [20, 170, 160], 45)).toBeGreaterThan(200);
+    expect(near(r.image, [30, 80, 220], 45)).toBeGreaterThan(200);
+    expect(corners(r.image)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("drop shadow: kept as part of the mark (grey, not a white halo), on the white plate", () => {
+    const r = run("drop-shadow");
+    expect(r.quality.fixes).toContain("background-removed");
+    expect(r.style.treatment).toBe("light");
+    expect(near(r.image, [120, 120, 120], 50)).toBeGreaterThan(100);
+    expect(haloShare(r.image, [255, 255, 255])).toBeLessThan(0.05);
+  });
+
+  it("light-grey tagline: kept (not taken for paper), low contrast said", () => {
+    const src = fixture("light-grey-text");
+    const r = run("light-grey-text");
+    expect(near(r.image, [189, 189, 189], 30)).toBeGreaterThanOrEqual(0.8 * near(src, [189, 189, 189], 30));
+    expect(r.style.treatment).toBe("light");
+  });
+
+  it("a wide banner past 40:1 is clamped to what the composition accepts", () => {
+    const img = blank(2000, 40);
+    for (let y = 18; y < 22; y++) for (let x = 0; x < 2000; x++) img.data.set([16, 42, 92, 255], (y * 2000 + x) * 4);
+    expect(normaliseLogo(img).style.aspect).toBeLessThanOrEqual(40);
   });
 });

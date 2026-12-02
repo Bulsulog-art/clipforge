@@ -185,7 +185,58 @@ export const LOGO_FIXTURES = {
     };
     return draw(800, 600, scene, mark(220, 220, 1, WHITE, [250, 200, 40, 255]), 2);
   },
+  // The review's cases (2026-12-02): white parts that belong to the mark, and marks a plate change would hurt.
+  "tooth-orange": () => toothLockup([242, 140, 40, 255]),
+  "tooth-cyan": () => toothLockup([43, 181, 200, 255]),
+  "tooth-blue": () => toothLockup([0, 120, 200, 255]),
+  "thin-line": () =>
+    draw(560, 200, WHITE, [
+      { inside: ring(90, 100, 70, 2.2), c: NAVY },
+      { inside: (x, y) => tooth(90, 98, 80)(x, y) && !tooth(90, 98, 74)(x, y), c: NAVY },
+      ...[0, 1, 2, 3, 4, 5].map((i) => ({ inside: (x: number, y: number) => rect(190 + i * 56, 70, 40, 60)(x, y) && !rect(191.6 + i * 56, 71.6, 36.8, 56.8)(x, y), c: NAVY })),
+    ]),
+  "white-elements": () =>
+    draw(520, 220, WHITE, [
+      { inside: (x, y) => rect(30, 20, 150, 180)(x, y) && (y < 140 || Math.abs(x - 105) < (200 - y) * 1.25), c: NAVY },
+      { inside: rect(95, 45, 20, 110), c: WHITE },
+      { inside: rect(60, 85, 90, 20), c: WHITE },
+      { inside: rect(205, 60, 290, 100), c: NAVY },
+      ...letters(220, 80, 60, 4, WHITE),
+    ]),
+  gradient: () => {
+    const img = draw(520, 200, WHITE, [{ inside: circle(100, 100, 80), c: [0, 0, 0, 255] }, ...letters(210, 70, 60, 4, NAVY)]);
+    // The emblem filled with a teal-to-blue gradient, top left to bottom right.
+    for (let y = 0; y < img.height; y++)
+      for (let x = 0; x < 200; x++) {
+        const i = (y * img.width + x) * 4;
+        const k = Math.max(0, Math.min(1, (x + y) / 360));
+        const cover = 255 - img.data[i]; // 255 inside the black disc, 0 on the paper
+        if (!cover) continue;
+        const c = [20 + 10 * k, 170 - 90 * k, 160 + 60 * k];
+        for (let ch = 0; ch < 3; ch++) img.data[i + ch] = Math.round((c[ch] * cover + 255 * (255 - cover)) / 255);
+      }
+    return img;
+  },
+  "drop-shadow": () => {
+    const shadow = blur(draw(600, 200, WHITE, letters(66, 66, 80, 6, [120, 120, 120, 255])), 4);
+    const mark = draw(600, 200, [0, 0, 0, 0], letters(60, 60, 80, 6, NAVY));
+    for (let i = 0; i < mark.data.length; i += 4) {
+      const a = mark.data[i + 3] / 255;
+      for (let c = 0; c < 3; c++) shadow.data[i + c] = Math.round(mark.data[i + c] * a + shadow.data[i + c] * (1 - a));
+    }
+    return shadow;
+  },
+  "light-grey-text": () => draw(600, 200, WHITE, [...letters(40, 40, 70, 7, NAVY), ...letters(42, 130, 30, 14, [189, 189, 189, 255])]),
 } satisfies Record<string, () => Rgba>;
+
+/** A white tooth inside a coloured circle, then a wordmark in the same colour, on white paper. */
+function toothLockup(c: Colour): Rgba {
+  return draw(620, 220, WHITE, [
+    { inside: circle(110, 110, 90), c },
+    { inside: tooth(110, 106, 110), c: WHITE },
+    ...letters(230, 70, 70, 6, c),
+  ]);
+}
 
 export type LogoFixtureName = keyof typeof LOGO_FIXTURES;
 export const LOGO_FIXTURE_NAMES = Object.keys(LOGO_FIXTURES) as LogoFixtureName[];

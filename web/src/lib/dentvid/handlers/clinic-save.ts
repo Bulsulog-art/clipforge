@@ -6,7 +6,7 @@ import { allowedSecondLanguage } from "@/lib/dentvid/entitlements";
 import { closingLineMessage } from "@/lib/dentvid/closing-line-message";
 import type { DvActor } from "@/lib/dentvid/handlers/item-patch";
 import { dvErrors, dvLocale } from "@/lib/dentvid/locale-server";
-import { isOwnLogoPath } from "@/lib/dentvid/paths";
+import { isOwnLogoPath, isOwnVersionedLogoPath } from "@/lib/dentvid/paths";
 import { LIMITS } from "@/lib/rate-limit";
 import { rateLimited } from "@/lib/rate-limit-server";
 import { recordEvent } from "@/lib/dentvid/events-server";
@@ -94,13 +94,15 @@ export async function saveClinic({ db, user }: DvActor, req: Request): Promise<N
   }
 
   // The original beside a new logo: the owner's own logo-shaped file, never the logo itself.
-  if (body.logoOriginalPath && (!body.logoPath || body.logoOriginalPath === body.logoPath || !isOwnLogoPath(body.logoOriginalPath, user.id))) {
+  if (body.logoOriginalPath && (!body.logoPath || body.logoOriginalPath === body.logoPath || !isOwnVersionedLogoPath(body.logoOriginalPath, user.id))) {
     return NextResponse.json({ error: err.invalidLogo }, { status: 400 });
   }
 
   // The logo replaced by this save (deleted once the new path is stored).
   const { data: before } = await db.from("dentvid_clinics").select("logo_path, profile").eq("owner_id", user.id).maybeSingle();
   const previousLogo = (before?.logo_path as string | null | undefined) ?? null;
+  // The logo being replaced is deleted below: it can never be kept as the new logo's original.
+  if (body.logoOriginalPath && body.logoOriginalPath === previousLogo) return NextResponse.json({ error: err.invalidLogo }, { status: 400 });
 
   // The narrator voice is kept when a save says nothing about it: the
   // iPhone app's clinic form does not carry it, and the web form sends it

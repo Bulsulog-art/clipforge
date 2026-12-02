@@ -150,7 +150,7 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
     const found = await analyseLogoFile(file);
     if (!found || latest.current !== file) return;
     setSwatches(found.swatches.slice(0, 4));
-    // A box colour the cleaning removed is no longer in the file: the pipeline's suggestion stands in.
+    // A removed box colour: the pipeline's suggestion.
     const suggested = found.suggested ?? fallbackBrand?.toLowerCase();
     if (suggested) setColor(suggested);
   }
@@ -160,7 +160,7 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
     if (!file) return;
     latest.current = file;
     setSt({ reading: true });
-    const r = await (await import("./logo-status")).readLogo(file, locale);
+    const r = await (await import("./logo-status")).readLogo(file, locale, color);
     if (latest.current !== file) return;
     if (r.error) latest.current = logo;
     setSt(r);
@@ -301,7 +301,7 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
                   brandColor: color,
                   logoUrl: logoUrl ?? undefined,
                   // The logo's own box colour, removed when it was cleaned up, is its plate in the videos.
-                  ...(st.prepared ? { logoPlate: (st.keep ? st.prepared.originalQuality : st.prepared.quality).plate, logoOriginal: !!st.keep } : {}),
+                  ...(st.prepared ? { logoFixed: st.keep ? st.prepared.measureOriginal().style : st.prepared.style, logoOriginal: !!st.keep } : {}),
                 }}
                 track="landing"
               />

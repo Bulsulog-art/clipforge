@@ -66,7 +66,8 @@ export function logoOverlayFilters(o: LogoOverlay): string[] {
 
   const t = brandTheme(theme("midnight"), o.brandHex);
   const look = chipLook(o.style.treatment, t, h, { plate: o.style.plate, layout: o.style.layout });
-  const fill = o.style.treatment === "light" ? "FFFFFF" : (o.brandHex ? t.background[0] : "#0D1A1E").replace("#", "");
+  // The chip's colour as the videos draw it: the logo's own plate (a box colour it came on) first.
+  const fill = (o.style.plate ?? (o.style.treatment === "light" ? "#FFFFFF" : o.brandHex ? t.background[0] : "#0D1A1E")).replace("#", "");
   const cw = even(w + look.padX * 2);
   const ch = even(h + look.padY * 2);
   return [

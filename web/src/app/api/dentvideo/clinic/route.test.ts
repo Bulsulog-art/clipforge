@@ -368,6 +368,12 @@ describe("POST /api/dentvideo/clinic — logo quality and the original (0032)", 
     expect((await save({ logoOriginalPath: ORIGINAL })).status).toBe(400);
     expect((await save({ logoPath: LOGO, logoOriginalPath: LOGO })).status).toBe(400);
     expect((await save({ logoPath: LOGO, logoOriginalPath: `${OWNER}/../x/logo-1731081600001.jpg` })).status).toBe(400);
+    // The shape migration 0032 requires: versioned, PNG/JPEG/WebP; and never the logo this save replaces.
+    expect((await save({ logoPath: LOGO, logoOriginalPath: `${OWNER}/logo.png` })).status).toBe(400);
+    expect((await save({ logoPath: LOGO, logoOriginalPath: `${OWNER}/logo-1731081600001.gif` })).status).toBe(400);
+    row = { ...row!, logo_path: `${OWNER}/logo-1731081600001.jpg` };
+    expect((await save({ logoPath: LOGO, logoOriginalPath: `${OWNER}/logo-1731081600001.jpg` })).status).toBe(400);
+    row = { ...row!, logo_path: `${OWNER}/logo.png` };
     expect(row!.logo_path).toBe(`${OWNER}/logo.png`);
     expect(adminUpdates).toEqual([]);
   });

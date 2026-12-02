@@ -10,7 +10,9 @@
 -- 0–100 with its reasons. Two columns on dentvid_clinics:
 --
 -- 1. logo_quality jsonb: the score, its reasons, what was fixed, whether the
---    clinic chose the cleaned logo or its original file, and which logo_path
+--    clinic chose the cleaned logo or its original file, how it is drawn
+--    (treatment and plate: decided once, when it was cleaned, so the logo
+--    step, the live preview and every render agree), and which logo_path
 --    it describes. Written by the server only: the web app after checking it
 --    against logoQualitySchema (handlers/clinic-save.ts), or the worker when
 --    a logo has none (the iPhone app, older uploads; dentvid/logo-quality.ts).
@@ -105,8 +107,11 @@ alter table public.dentvid_clinics enable row level security;
 -- update public.dentvid_clinics set logo_quality = '{"score":100,"mode":"cleaned"}', logo_original_path = 'x' where owner_id = auth.uid() returning logo_quality, logo_original_path;
 -- rollback;
 --
--- A path in someone else's folder is refused even for the service role (expect: violates check constraint):
+-- A path in someone else's folder is refused even for the service role (expect: violates check constraint;
+-- in a transaction you roll back, so nothing changes even if it were accepted):
+-- begin;
 -- update public.dentvid_clinics set logo_original_path = '00000000-0000-4000-8000-000000000000/logo-1733100000000.png' where id = (select id from public.dentvid_clinics limit 1);
+-- rollback;
 --
 -- Row-level security is on, with the owner-only policies (expect t, then "dentvid clinic self read/insert/update" on auth.uid() = owner_id):
 -- select relrowsecurity from pg_class where oid = 'public.dentvid_clinics'::regclass;

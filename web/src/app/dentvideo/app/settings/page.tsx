@@ -10,7 +10,7 @@ import type { ClinicProfile } from "@/lib/dentvid/profile";
 import { loadClinicPlan } from "@/lib/dentvid/plan";
 import { dvAvailablePlans } from "@/lib/dentvid/billing";
 import { adminOrNull, loadAppBillingPanel, loadPlanEnd } from "@/lib/dentvid/billing-state";
-import { logoSignedUrl, loadLogoQuality } from "@/lib/dentvid/logo-url";
+import { logoSignedUrl, loadLogoQuality, logoChoiceReady } from "@/lib/dentvid/logo-url";
 import { dodoApiKey } from "@/lib/dentvid/dodo-account";
 import { supabaseRequestStore } from "@/lib/dentvid/clinic-requests";
 
@@ -27,10 +27,11 @@ export default async function Settings() {
   if (!clinic) redirect(dvHref("/dentvideo/start?step=clinic"));
   const profile = (clinic?.profile ?? undefined) as Partial<ClinicProfile> | undefined;
   const locale = await dvLocale(profile?.language);
-  const [plan, logoUrl, logoQuality] = await Promise.all([
+  const [plan, logoUrl, logoQuality, canKeepOriginal] = await Promise.all([
     clinic ? loadClinicPlan(db, clinic.id) : null,
     logoSignedUrl(db, clinic?.logo_path as string | null | undefined),
     loadLogoQuality(db, user.id, clinic?.logo_path as string | null | undefined),
+    logoChoiceReady(db),
   ]);
   const admin = await adminOrNull();
   // Asked for together (they depend only on the plan): cancelled but still paid for shows "ends on {date}"
@@ -48,6 +49,7 @@ export default async function Settings() {
       logoPath={clinic?.logo_path as string | null | undefined}
       logoUrl={logoUrl}
       logoQuality={logoQuality}
+      canKeepOriginal={canKeepOriginal}
       plan={plan}
       plans={dvAvailablePlans()}
       billingIssue={panel && panel.kind !== "plans" ? panel : null}

@@ -256,15 +256,20 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
       logger.warn({ clinicId, bytes: got.blob.size }, "dentvid: logo too large, ignored");
     } else {
       const stored = await storedLogoQuality(db, clinicId, key);
+      const q = stored.state === "fresh" ? stored.quality : undefined;
       const ready = await readyLogo(new Uint8Array(await got.blob.arrayBuffer()), workDir, undefined, {
-        mode: stored?.mode,
-        plateHint: stored?.plate,
+        // Not readable (before 0032, an error): the clinic's choice is unknown, so the file is drawn as it is.
+        mode: stored.state === "unknown" ? "original" : q?.mode,
+        // The browser's cleaned file (or the clinic's original) is final: drawn as decided then.
+        // A worker-measured quality describes the raw upload, which is cleaned again (the same way).
+        fixed: q?.treatment && (q.by === "web" || q.mode === "original") ? { treatment: q.treatment, plate: q.plate } : undefined,
         brandColor: profile.brandColor ? `#${profile.brandColor.replace(/^#/, "")}` : undefined,
       });
+      if (stored.state === "unknown") logger.info({ clinicId, reason: stored.reason }, "dentvid: logo quality not readable; logo drawn as stored");
       if (ready.ok) {
         logoPath = ready.file;
         // A box colour removed in the browser is no longer in the file: the stored suggestion stands in.
-        const analysis = ready.analysis.brandColor || !stored?.brand ? ready.analysis : { ...ready.analysis, brandColor: stored.brand };
+        const analysis = ready.analysis.brandColor || !q?.brand ? ready.analysis : { ...ready.analysis, brandColor: q.brand };
         const fallback = brandWithLogo(profile, analysis, clinicId);
         logoStyle = ready.style ?? fallback;
         if (ready.quality) await recordLogoQuality(db, clinicId, key, ready.quality, stored);

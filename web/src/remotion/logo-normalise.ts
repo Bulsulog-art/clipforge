@@ -1,7 +1,7 @@
 // GENERATED from worker/src/remotion/logo-normalise.ts by scripts/sync-remotion.mjs — do not edit here.
 // Edit the worker file and re-run the script; web/src/remotion/sync.test.ts checks they match.
 import { z } from "zod";
-import { luminance as hexLuminance } from "./theme";
+import { deepBrand, luminance as hexLuminance } from "./theme";
 import { LOGO_MAX_UPSCALE, type LogoLayout, type LogoStyle, type LogoTreatment } from "./logo-style";
 
 /**
@@ -80,7 +80,9 @@ export const logoQualitySchema = z
     /** Median edge width in px at about the size the videos draw it (1 = crisp; 4+ = blurry). */
     edgeWidth: z.number().min(0).max(50),
     layout: z.enum(["wide", "landscape", "square", "tall"]),
-    /** The plate colour, when the logo's own background colour became its plate. */
+    /** How it is drawn: light chip, dark chip, or its own background (the full plate decision with `plate`). */
+    treatment: z.enum(["light", "dark", "none"]).optional(),
+    /** The plate colour, when the logo's own background colour became its plate (white is treatment "light" without one). */
     plate: hex6.optional(),
     /** A brand colour suggestion from the logo (for a clinic that has not set one). */
     brand: hex6.optional(),
@@ -91,6 +93,21 @@ export const logoQualitySchema = z
   })
   .strict();
 export type LogoQuality = z.infer<typeof logoQualitySchema>;
+
+/**
+ * A stored quality as read back: the same shape, but tolerant of what a newer
+ * pipeline may have written (reasons and fixes it does not know are dropped,
+ * extra keys ignored), so a deploy order never turns a clinic's stored choice
+ * into "unreadable".
+ */
+export const storedLogoQualitySchema = logoQualitySchema
+  .extend({
+    reasons: z.array(z.string()).max(40).transform((a) => a.filter((x): x is LogoReason => (LOGO_REASONS as readonly string[]).includes(x))),
+    fixes: z.array(z.string()).max(40).transform((a) => a.filter((x): x is LogoFix => (LOGO_FIXES as readonly string[]).includes(x))),
+    background: z.string().max(40),
+    layout: z.string().max(40),
+  })
+  .passthrough();
 
 export type LogoReport = {
   sourceWidth: number;
@@ -136,8 +153,12 @@ export type NormaliseOptions = {
   brandColor?: string;
   /** The clinic chose its file as it is: measure and score, change nothing. */
   keepOriginal?: boolean;
-  /** A plate colour known from an earlier pass (the background removed in the browser). */
-  plateHint?: string;
+  /**
+   * The plate decided when the logo was cleaned (the browser's pass, stored
+   * with it): this pass only measures, and draws it exactly that way, so the
+   * logo step, the live preview and the render agree.
+   */
+  fixed?: { treatment: LogoTreatment; plate?: string };
   by?: "web" | "worker";
 };
 
@@ -548,7 +569,7 @@ export function legibilityOn(outline: Float32Array, plateHex: string): number {
 }
 
 /**
- * Edge sharpness: the median width, in px, over which the mark's strong
+ * Edge sharpness: the typical width (35th percentile), in px, over which the mark's strong
  * edges go from one side to the other (step height / steepest step),
  * measured on the logo composited over its plate at about the size the
  * videos draw it. A crisp, anti-aliased edge is 1–2 px; a blurry
@@ -599,7 +620,9 @@ export function edgeWidth(img: Rgba, plateHex: string): number {
     }
   if (widths.length < 12) return 1.5;
   widths.sort((a, b) => a - b);
-  return Math.round(widths[Math.floor(widths.length / 2)] * 100) / 100;
+  // The 35th percentile, not the median: a crisp mark with a soft drop shadow (half of its edges
+  // soft by design) is not blurry; a blurred logo has no crisp edges at all.
+  return Math.round(widths[Math.floor(widths.length * 0.35)] * 100) / 100;
 }
 
 /** k-means in RGB from the most common coarse colours: deterministic. */
@@ -731,7 +754,7 @@ export function removeBackground(img: Rgba, bg: [number, number, number], noise:
  * background): the edge pixel's colour is moved back toward the mark it
  * belongs to, and its alpha is how much of the mark it holds.
  */
-function cutOut(img: Rgba, mask: Uint8Array, bg: [number, number, number], tol2: number, ringWidth: number, field?: BgField): void {
+function cutOut(img: Rgba, mask: Uint8Array, bg: [number, number, number], tol2: number, ringWidth: number, field?: BgField, fill?: [number, number, number]): void {
   const { width: w, height: h, data } = img;
   const n = w * h;
 
@@ -756,7 +779,11 @@ function cutOut(img: Rgba, mask: Uint8Array, bg: [number, number, number], tol2:
   for (let p = 0; p < n; p++) {
     const i = p * 4;
     if (mask[p]) {
-      data[i + 3] = 0;
+      if (fill) {
+        data[i] = fill[0];
+        data[i + 1] = fill[1];
+        data[i + 2] = fill[2];
+      } else data[i + 3] = 0;
       continue;
     }
     if (!edge[p]) continue;
@@ -789,12 +816,23 @@ function cutOut(img: Rgba, mask: Uint8Array, bg: [number, number, number], tol2:
     const len2 = fb[0] ** 2 + fb[1] ** 2 + fb[2] ** 2;
     if (len2 < 16 * 16) {
       // The mark is (nearly) the background's colour here: background noise left by the flood.
-      if (d2([data[i], data[i + 1], data[i + 2]], B) <= tol2 * 1.5) data[i + 3] = 0;
+      if (d2([data[i], data[i + 1], data[i + 2]], B) <= tol2 * 1.5) {
+        if (fill) for (let c = 0; c < 3; c++) data[i + c] = fill[c];
+        else data[i + 3] = 0;
+      }
       continue;
     }
     const pb = [data[i] - B[0], data[i + 1] - B[1], data[i + 2] - B[2]];
     const a = Math.max(0, Math.min(1, (pb[0] * fb[0] + pb[1] * fb[1] + pb[2] * fb[2]) / len2));
     if (a >= 0.97) continue;
+    if (fill) {
+      // Painted, not cut: the mark's share of the pixel over the plate's exact colour, still opaque.
+      for (let c = 0; c < 3; c++) {
+        const un = a < 0.08 ? 0 : Math.max(0, Math.min(255, (data[i + c] - (1 - a) * B[c]) / a));
+        data[i + c] = Math.round(a * un + (1 - a) * fill[c]);
+      }
+      continue;
+    }
     if (a < 0.08) {
       data[i + 3] = 0;
       continue;
@@ -804,8 +842,14 @@ function cutOut(img: Rgba, mask: Uint8Array, bg: [number, number, number], tol2:
   }
 }
 
-/** Makes enclosed shapes of the background colour transparent (the counters of letters), when the plate will not be that colour. */
-export function clearEnclosed(img: Rgba, bg: [number, number, number], noise: number, maxShare = 0.03, field?: BgField): void {
+/**
+ * Paints the shapes of the background's colour left inside the mark (the
+ * counters of letters, a white tooth inside a teal circle) in the plate's
+ * exact colour, opaque. They are part of the design: never cut out, so the
+ * mark keeps them on any plate, but without the paper's beige, its lighting
+ * or its JPEG speckle.
+ */
+export function paintEnclosed(img: Rgba, bg: [number, number, number], noise: number, fill: [number, number, number], field?: BgField): void {
   const { width: w, height: h, data } = img;
   const n = w * h;
   const tol2 = Math.max(18, Math.min(64, noise * 3.2 + 16)) ** 2;
@@ -827,9 +871,9 @@ export function clearEnclosed(img: Rgba, bg: [number, number, number], noise: nu
           stack.push(q);
         }
     }
-    if (comp.length <= n * maxShare) for (const p of comp) mask[p] = 1;
+    for (const p of comp) mask[p] = 1;
   }
-  cutOut(img, mask, bg, tol2, 2, field);
+  cutOut(img, mask, bg, tol2, 2, field, fill);
 }
 
 /**
@@ -1128,6 +1172,8 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
         img = work;
         removed = true;
         fixes.push("background-removed");
+        // Specks first: a speck left at the edge would stop the trim and skew the aspect.
+        despeckle(img);
       } else if (fixes.includes("cropped-to-sign")) {
         treatment = "none";
         fixes.push("badge");
@@ -1163,33 +1209,37 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
   const nativeHeight = Math.max(1, Math.round(content.h * toNative));
 
   const fieldOf = (im: Rgba): BgField | undefined => (bgGrid && bgGrid.length === im.width * im.height * 3 ? fieldOfGrid(bgGrid) : undefined);
-  // The plate: the logo's own background colour when it was removed and the
-  // mark reads on it, else white, else a near-black (or the deep brand).
+  // The plate. A logo whose background was removed keeps that background as
+  // its plate, always: it was designed on it, and moving it onto another plate
+  // would lose (or need cutting out) the white or coloured shapes inside it.
+  // A logo that came on transparency gets white, else the dark chip.
   const brandHex = isHex(opts.brandColor) ? opts.brandColor.toUpperCase() : undefined;
+  // The dark chip the videos draw (theme.ts brandTheme: the deepest brand stop), else a near-black.
+  const darkHex = brandHex ? deepBrand(brandHex)[0].toUpperCase() : DARK_PLATE;
   const outline = outlineLuminances(img);
   const light = legibilityOn(outline, LIGHT_PLATE);
-  const dark = legibilityOn(outline, DARK_PLATE);
+  const dark = legibilityOn(outline, darkHex);
   // Paper (a light, nearly grey background) becomes the white plate; a colour stays the brand's own.
   const paper = (rgb: [number, number, number]) => {
-    const { s, l } = hsl(...rgb);
-    return l >= 0.75 && s <= 0.2;
+    const { s: sat, l } = hsl(...rgb);
+    return l >= 0.75 && sat <= 0.2;
   };
-  const own = removed && bgRgb ? (paper(bgRgb) ? LIGHT_PLATE : rgbHex(...bgRgb)) : isHex(opts.plateHint) ? opts.plateHint.toUpperCase() : undefined;
+  const own = removed && bgRgb ? (paper(bgRgb) ? LIGHT_PLATE : rgbHex(...bgRgb)) : undefined;
   let plate: string | undefined;
   let plateLeg: number;
-  if (treatment === "none" || (!removed && background !== "transparent" && !outline.length)) {
+  const fixed = opts.fixed;
+  if (fixed) {
+    treatment = fixed.treatment;
+    plate = isHex(fixed.plate) && fixed.plate.toUpperCase() !== LIGHT_PLATE ? fixed.plate.toUpperCase() : undefined;
+    plateLeg = treatment === "none" ? 21 : legibilityOn(outline, plate ?? (treatment === "dark" ? darkHex : LIGHT_PLATE));
+  } else if (treatment === "none" || (!removed && background !== "transparent" && !outline.length)) {
     treatment = "none";
     plateLeg = 21; // it brings its own background
-  } else if (own && (legibilityOn(outline, own) >= MIN_CONTRAST || (legibilityOn(outline, own) >= 2 && legibilityOn(outline, own) >= 0.75 * Math.max(light, dark)))) {
-    // The background it was designed on, as a clean plate. Also when a blurred
-    // logo's thin strokes came out pale: a navy logo is not moved onto a dark
-    // plate because its fuzz reads slightly better there.
+  } else if (own && bgRgb) {
     plate = own === LIGHT_PLATE ? undefined : own;
     plateLeg = legibilityOn(outline, own);
     treatment = hexLuminance(own) > 0.4 ? "light" : "dark";
-    // Paper became the white plate: the paper left inside the letters (their counters) goes too,
-    // or a beige or grey speck would sit in every "o".
-    if (!plate && bgRgb && removed) clearEnclosed(img, bgRgb, noise, 0.03, fieldOf(img));
+    paintEnclosed(img, bgRgb, noise, parseHex(own), fieldOf(img));
   } else if (background !== "transparent" && !removed) {
     // A solid background the clinic kept: drawn as its own badge.
     treatment = "none";
@@ -1197,22 +1247,9 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
   } else {
     treatment = light >= MIN_CONTRAST || light >= dark ? "light" : "dark";
     plateLeg = treatment === "light" ? light : dark;
-    // Neither white nor near-black lets the whole outline read (white and navy lettering
-    // together): the brand colour, when it does better.
-    const onBrand = brandHex ? legibilityOn(outline, brandHex) : 0;
-    if (plateLeg < MIN_CONTRAST && brandHex && onBrand > plateLeg + 0.3) {
-      plate = brandHex;
-      plateLeg = onBrand;
-      treatment = hexLuminance(brandHex) > 0.4 ? "light" : "dark";
-    }
-    if (own && bgRgb && !(own === LIGHT_PLATE && treatment === "light" && !plate)) {
-      // The old background is no longer behind the mark: its enclosed shapes (letter counters) go too.
-      clearEnclosed(img, bgRgb, noise, 0.03, fieldOf(img));
-    }
   }
-  if (removed) despeckle(img);
   if (treatment === "dark" || plate) fixes.push("plate");
-  const plateHex = plate ?? (treatment === "dark" ? DARK_PLATE : LIGHT_PLATE);
+  const plateHex = plate ?? (treatment === "dark" ? darkHex : LIGHT_PLATE);
   const ew = edgeWidth(img, treatment === "none" ? LIGHT_PLATE : plateHex);
 
   // A brand colour suggestion: the most characterful colour of the mark, or of
@@ -1264,7 +1301,8 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
   // pixels (what the render actually scales), at MAX_UPSCALE.
   const style: LogoStyle = {
     treatment,
-    aspect: Math.round(aspect * 1000) / 1000,
+    // The composition's schema allows 1:40 to 40:1 (a stray hairline or an extreme banner).
+    aspect: Math.min(40, Math.max(0.025, Math.round(aspect * 1000) / 1000)),
     ...(v && (v.w < img.width || v.h < img.height) ? { crop: { x: r3(v.x / img.width), y: r3(v.y / img.height), w: r3(v.w / img.width), h: r3(v.h / img.height) } } : {}),
     ...(plate ? { plate } : {}),
     layout,
@@ -1288,6 +1326,7 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
     legibility: Math.max(1, Math.min(21, report.legibility.plate)),
     edgeWidth: Math.max(0, Math.min(50, ew)),
     layout,
+    treatment,
     ...(plate ? { plate } : {}),
     ...(brand ? { brand } : {}),
     by: opts.by ?? "worker",

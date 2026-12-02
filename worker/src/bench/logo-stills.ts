@@ -47,7 +47,7 @@ async function main() {
   // A reviewed sample plan, dressed as a paying clinic's: a brand colour and two library photos.
   const dir = path.join(ROOT, "web/public/dentvideo/preview/en");
   const raw = readFileSync(path.join(dir, "cleaning-brushing-the-spots-most-people-miss.json"), "utf8").replaceAll("{handle}", "@sampledental").replaceAll("{name}", "Sample Dental Practice");
-  const parsed = parseScenePlan({ ...JSON.parse(raw), language: "en", brandColor: brand, backgrounds: ["/dentvideo/backgrounds/cleaning-02.jpg", "/dentvideo/backgrounds/clinic-04.jpg"] });
+  const parsed = parseScenePlan({ ...JSON.parse(raw), language: "en", brandColor: brand, backgrounds: ["/dentvideo/backgrounds/cleaning-05.jpg", "/dentvideo/backgrounds/clinic-01.jpg"] });
   // Text scenes only: the frames are about the logo, not stand-in footage.
   const plan = { ...parsed, scenes: parsed.scenes.filter((s) => s.kind !== "footage") } as typeof parsed;
   const backgroundSrcs = await stageBackgrounds(plan.backgrounds, { assetDir, renderId });

@@ -26,3 +26,28 @@ export async function loadLogoQuality(db: SupabaseClient, ownerId: string, logoP
     return null;
   }
 }
+
+let choiceReady: { at: number; ok: boolean } | undefined;
+
+/**
+ * Whether the clinic's choice of its original logo file can be stored: the
+ * logo_quality column (migration 0032) exists. Until then "Use my original
+ * file" is not offered, so the order of the deploy and the migration does not
+ * matter. Once true it stays true for the process; false is asked again after
+ * five minutes. Never throws.
+ */
+export async function logoChoiceReady(db: SupabaseClient): Promise<boolean> {
+  if (choiceReady && (choiceReady.ok || Date.now() - choiceReady.at < 5 * 60_000)) return choiceReady.ok;
+  try {
+    const { error } = await db.from("dentvid_clinics").select("logo_quality").limit(1);
+    choiceReady = { at: Date.now(), ok: !error };
+  } catch {
+    choiceReady = { at: Date.now(), ok: false };
+  }
+  return choiceReady.ok;
+}
+
+/** For tests: forget the cached answer. */
+export function _resetLogoChoiceReady(): void {
+  choiceReady = undefined;
+}

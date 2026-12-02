@@ -30,6 +30,13 @@ describe("logoOverlayFilters", () => {
     expect(chip).not.toContain("0xFFFFFF");
   });
 
+  it("draws the logo's own plate colour (a box it came on), not white or the brand", () => {
+    const red = logoOverlayFilters({ input: 1, position: XY, opacity: 1, style: { treatment: "dark", aspect: 3, plate: "#C62828" }, brandHex: "1A7F8C" });
+    expect(red.join(";")).toContain("color=c=0xC62828");
+    const cream = logoOverlayFilters({ input: 1, position: XY, opacity: 1, style: { treatment: "light", aspect: 3, plate: "#F5E6C8" } });
+    expect(cream.join(";")).toContain("color=c=0xF5E6C8");
+  });
+
   it("only rounds a logo that brings its own background", () => {
     const f = logoOverlayFilters({ input: 1, position: XY, opacity: 1, style: { treatment: "none", aspect: 1 } });
     expect(f.some((l) => l.startsWith("color="))).toBe(false);

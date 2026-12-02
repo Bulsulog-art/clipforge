@@ -196,15 +196,21 @@ export default function LivePreviewPlayer({
   // A logo changes once per choice, not continuously: no wait, it is drawn as soon as it is read.
   const logoUrl = profile.logoUrl || undefined;
   const [logo, setLogo] = useState<{ url: string; colors?: LogoColors; drawable: boolean; drawUrl?: string; style?: LogoStyle } | undefined>();
-  const logoPlate = profile.logoPlate;
+  const fixedKey = profile.logoFixed ? `${profile.logoFixed.treatment}|${profile.logoFixed.plate ?? ""}` : "";
   const logoOriginal = profile.logoOriginal;
+  // The brand colour only matters to a logo cleaned here (the dark chip it is measured against).
+  const brandForLogo = !fixedKey && profile.brandColor && HEX.test(profile.brandColor) ? `#${profile.brandColor.replace("#", "")}` : undefined;
   useEffect(() => {
     if (!logoUrl) return setLogo(undefined);
     let live = true;
     let revoke: (() => void) | undefined;
     // Same reading the clinic form does (colours), and the worker's own logo pipeline
     // (remotion/logo-normalise.ts): the preview draws the logo the render will draw.
-    void Promise.all([canDraw(logoUrl), analyseLogoUrl(logoUrl), normaliseLogoUrl(logoUrl, { plateHint: logoPlate, keepOriginal: logoOriginal })]).then(([drawable, colors, norm]) => {
+    void Promise.all([canDraw(logoUrl), analyseLogoUrl(logoUrl), normaliseLogoUrl(logoUrl, {
+        fixed: fixedKey ? { treatment: fixedKey.split("|")[0] as "light" | "dark" | "none", plate: fixedKey.split("|")[1] || undefined } : undefined,
+        keepOriginal: logoOriginal,
+        brandColor: brandForLogo,
+      })]).then(([drawable, colors, norm]) => {
       if (!live) return norm?.revoke?.();
       revoke = norm?.revoke;
       setLogo({ url: logoUrl, colors, drawable, drawUrl: norm?.url, style: norm?.style });
@@ -213,7 +219,7 @@ export default function LivePreviewPlayer({
       live = false;
       revoke?.();
     };
-  }, [logoUrl, logoPlate, logoOriginal]);
+  }, [logoUrl, fixedKey, logoOriginal, brandForLogo]);
 
   // As the worker does (dentvid/jobs.ts brandFromLogo): the clinic's colour
   // wins, an empty one is filled from the logo, and the logo's colour most

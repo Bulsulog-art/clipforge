@@ -372,11 +372,15 @@ Clinics upload whatever they have. Every logo now goes through one pipeline, `wo
 | 64 px favicon | never drawn above 2× its pixels | 45 fair |
 | Wide wordmark with huge margins | trims, wordmark lockup (more air at its ends) | 99 great |
 | Dark / white mark on transparency | light / dark plate at ≥ 3:1 for its outline | 96 great |
-| White and navy lettering together | no plate suits both: the brand colour when it does better; "low contrast" | 80 good |
+| White and navy lettering together | no plate suits both: "low contrast" (contrast measured against the dark chip the videos really draw, the deepest brand stop) | 80 good |
+| White tooth in an orange / cyan / blue circle on white | the paper goes, the plate stays white: a logo is never moved off the background it was designed on, and the paper left inside it (the tooth, letter counters) is painted the plate's white, never cut out | ≈80–95 |
+| Hairline logo, white elements in a navy shield, gradient emblem, drop shadow, light-grey tagline | strokes, white parts, both gradient ends, the shadow and the grey tagline all kept | see tests |
 | Blurry screenshot | measured (edge width), kept on the plate it was designed for, drawn smaller (its effective pixels) | 64 fair |
 | Phone photo of a sign | crops to the sign board, removes its paint | 60 fair |
 | Busy photo, no sign to find | a tidy rounded badge | 40 poor |
 
 The score (0–100: resolution 35, background 25, outline contrast 20, sharpness 20, with caps for a favicon, a photo, blur and low contrast) is stored in `dentvid_clinics.logo_quality` (migration 0032, with `logo_original_path`), shown in the logo step and Settings with a hint in the clinic's language, logged per job by the worker (`dentvid: logo quality`), and summarised by `scripts/dentvideo-logo-quality.sql`.
+
+The plate decision is made once, when the logo is cleaned (in the browser for a web upload) and stored with it (`treatment`, `plate`): the worker then only measures that file and draws it the same way, so the logo step's "after", the live preview and every render agree (tested over every fixture, browser pass then worker pass). A logo that came without a stored decision (the iPhone app) is cleaned by the worker at each render, the same way each time; when the stored value cannot be read the logo is drawn as stored and nothing is written. "Use my original file" is offered only once migration 0032 is live. A sideways phone JPEG is turned by its EXIF orientation in the worker as in the browser; a file over 40 megapixels is refused before decoding.
 
 Before/after stills of every fixture: `cd worker && npx tsx src/bench/logo-stills.ts --out DIR` (Remotion renderStill: the corner mark over a photo and the sign-off, before and after). Limits: a photo is recognised by texture and colour count, so a very smooth photo can be taken for flat artwork (it is then shown as a badge, not cropped); a sign is only cropped when a single even, rectangular board with lettering is found.

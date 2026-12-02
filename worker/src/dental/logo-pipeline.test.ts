@@ -3,9 +3,9 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { LOGO_FIXTURES, hugeLogo } from "./logo-fixtures.js";
-import { decodeRgba, encodePng, normaliseLogoFile, readyLogo } from "./logo.js";
-import { logoQualitySchema } from "../remotion/logo-normalise.js";
+import { LOGO_FIXTURES, LOGO_FIXTURE_NAMES, hugeLogo } from "./logo-fixtures.js";
+import { decodeRgba, encodePng, jpegOrientation, normaliseLogoFile, readyLogo } from "./logo.js";
+import { logoQualitySchema, normaliseLogo } from "../remotion/logo-normalise.js";
 
 /**
  * The worker's half of the logo pipeline on real files: decoded by ffmpeg,
@@ -80,11 +80,61 @@ describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", { timeout: 60_000 }
     expect(r.style?.plate).toBeUndefined();
   });
 
-  it("a plate stored with an already-normalised logo is used (its box was removed in the browser)", async () => {
+  it("a plate decided when the logo was cleaned is final: measured, not cleaned again", async () => {
     const png = path.join(dir, "norm.png");
     await encodePng(LOGO_FIXTURES["white-on-clear"](), png, dir);
-    const r = await readyLogo(new Uint8Array(fs.readFileSync(png)), dir, undefined, { plateHint: "#C62828" });
+    const r = await readyLogo(new Uint8Array(fs.readFileSync(png)), dir, undefined, { fixed: { treatment: "dark", plate: "#C62828" } });
     expect(r.ok && r.style?.plate).toBe("#C62828");
+    expect(r.ok && path.basename(r.file)).toBe("logo.png");
+  });
+
+  // Review H2: what the clinic saw in the browser (the "after" and the live preview) is what is rendered.
+  it("browser then worker, every fixture: the worker draws the browser's cleaned file exactly as the browser decided", async () => {
+    for (const name of LOGO_FIXTURE_NAMES) {
+      const browser = normaliseLogo(LOGO_FIXTURES[name](), { by: "web" });
+      const upload = path.join(dir, `${name}-upload.png`);
+      await encodePng(browser.image, upload, dir);
+      const q = browser.quality;
+      // As dentvid/jobs.ts does with a fresh stored quality from the web.
+      const r = await readyLogo(new Uint8Array(fs.readFileSync(upload)), dir, undefined, { mode: q.mode, fixed: { treatment: q.treatment!, plate: q.plate } });
+      expect(r.ok, name).toBe(true);
+      if (!r.ok) continue;
+      expect(path.basename(r.file), name).toBe("logo.png");
+      expect(r.style?.treatment, name).toBe(browser.style.treatment);
+      expect(r.style?.plate, name).toBe(browser.style.plate);
+      expect(Math.abs(r.style!.aspect / browser.style.aspect - 1), name).toBeLessThan(0.05);
+      fs.rmSync(upload);
+    }
+  });
+
+  it("a sideways phone JPEG (EXIF orientation 6) is decoded upright, not squashed", async () => {
+    const src = path.join(dir, "wide.jpg");
+    // 200×100: blue on the left quarter, red elsewhere; stored sideways with "turn 90° clockwise".
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=200x100,drawbox=x=0:y=0:w=50:h=100:color=blue:t=fill", "-frames:v", "1", src]);
+    const plain = fs.readFileSync(src);
+    const tiff = Buffer.from([0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]);
+    const payload = Buffer.concat([Buffer.from("Exif\0\0", "binary"), tiff]);
+    const app1 = Buffer.concat([Buffer.from([0xff, 0xe1, (payload.length + 2) >> 8, (payload.length + 2) & 255]), payload]);
+    const rotated = Buffer.concat([plain.subarray(0, 2), app1, plain.subarray(2)]);
+    expect(jpegOrientation(new Uint8Array(rotated))).toBe(6);
+    const file = path.join(dir, "rot.jpg");
+    fs.writeFileSync(file, rotated);
+    const img = await decodeRgba(file, 4096);
+    expect([img.width, img.height]).toEqual([100, 200]);
+    // Turned clockwise, the blue left quarter is now the top quarter.
+    expect(img.data[2]).toBeGreaterThan(150); // top-left pixel blue
+    expect(img.data[((199 * 100) + 50) * 4]).toBeGreaterThan(150); // bottom middle red
+    fs.rmSync(file);
+    fs.rmSync(src);
+  });
+
+  it("refuses a decompression bomb before decoding it (more than 40 megapixels)", async () => {
+    const big = path.join(dir, "bomb.png");
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=white:s=7000x7000", "-frames:v", "1", big]);
+    await expect(decodeRgba(big)).rejects.toThrow(/too large/);
+    const r = await readyLogo(new Uint8Array(fs.readFileSync(big)), dir);
+    expect(r).toMatchObject({ ok: false, reason: "undecodable" });
+    fs.rmSync(big, { force: true });
   });
 
   it("a 4000 px JPEG export: decoded, normalised and written in under 2 s", async () => {

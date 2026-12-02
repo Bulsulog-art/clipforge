@@ -253,13 +253,15 @@ export type PreparedLogo = {
   /** An animation: its first frame is used. */
   animated: boolean;
   type: SniffedType;
-  /** Score, reasons and fixes of the cleaned logo (mode "cleaned"). */
+  /** Score, reasons, fixes and the plate decision of the cleaned logo (mode "cleaned"): stored with it, final. */
   quality: LogoQuality;
-  /** The same measured on the original as it is (mode "original"), stored if the clinic keeps it. */
-  originalQuality: LogoQuality;
-  /** How the videos draw the cleaned logo (and the original). */
+  /** How the videos draw the cleaned logo. */
   style: LogoStyle;
-  originalStyle: LogoStyle;
+  /**
+   * The same measured on the original as it is (mode "original"), stored if the clinic keeps it.
+   * Measured on request (the clinic chose "Use my original file"): one pipeline pass at choice time.
+   */
+  measureOriginal: () => { quality: LogoQuality; style: LogoStyle };
 };
 
 export type LogoRefusal = { ok: false; problem: LogoProblem; type?: SniffedType };
@@ -346,7 +348,7 @@ const FILE_TYPES: Partial<Record<SniffedType, [string, string]>> = { png: ["imag
  * Decodes, scales, cleans and re-encodes a chosen logo (see the module
  * comment). Resolves a refusal with the reason, never throws.
  */
-export async function prepareLogo(file: Blob & { name?: string }): Promise<PreparedLogo | LogoRefusal> {
+export async function prepareLogo(file: Blob & { name?: string }, opts: { brandColor?: string } = {}): Promise<PreparedLogo | LogoRefusal> {
   if (file.size > MAX_INPUT_BYTES) return { ok: false, problem: "too-big" };
   if (file.size === 0) return { ok: false, problem: "empty" };
   let type: SniffedType = "unknown";
@@ -382,10 +384,18 @@ export async function prepareLogo(file: Blob & { name?: string }): Promise<Prepa
     const { normaliseLogo } = await import("@/remotion/logo-normalise");
     await new Promise((r) => setTimeout(r, 0));
     const rgba = { width: img.width, height: img.height, data: img.data };
-    const n = normaliseLogo(rgba, { sourceWidth: srcW, sourceHeight: srcH, by: "web" });
+    // The brand colour decides which dark chip the videos draw, so the contrast is measured against it (as the worker does).
+    const base0 = { sourceWidth: srcW, sourceHeight: srcH, by: "web" as const, brandColor: opts.brandColor };
+    const n = normaliseLogo(rgba, base0);
     if (n.report.coverage < 0.002) return { ok: false, problem: "empty", type };
-    await new Promise((r) => setTimeout(r, 0));
-    const asIsOriginal = normaliseLogo(rgba, { sourceWidth: srcW, sourceHeight: srcH, by: "web", keepOriginal: true });
+    let measured: { quality: LogoQuality; style: LogoStyle } | undefined;
+    const measureOriginal = () => {
+      if (!measured) {
+        const m = normaliseLogo(rgba, { ...base0, keepOriginal: true });
+        measured = { quality: m.quality, style: m.style };
+      }
+      return measured;
+    };
     // What the clinic would notice: the background, the crop, the margins (scaling alone is not "cleaning").
     const cleaned = n.quality.fixes.some((f) => f === "background-removed" || f === "cropped-to-sign" || f === "badge" || f === "trimmed");
     // Already right (a PNG, JPEG or WebP of a sensible size, nothing changed): kept byte for byte.
@@ -414,9 +424,8 @@ export async function prepareLogo(file: Blob & { name?: string }): Promise<Prepa
       animated,
       type,
       quality: n.quality,
-      originalQuality: cleaned ? asIsOriginal.quality : { ...n.quality, mode: "original" },
-      style: cleaned ? n.style : asIsOriginal.style,
-      originalStyle: asIsOriginal.style,
+      style: n.style,
+      measureOriginal,
     };
   } finally {
     source.close();
@@ -428,12 +437,14 @@ export async function prepareLogo(file: Blob & { name?: string }): Promise<Prepa
  * read by URL (an object URL, or an https one served with CORS) and run
  * through the same pipeline as the worker, so a logo stored before it existed
  * (or sent by the iPhone app) is previewed cleaned up, exactly as the next
- * render will draw it. `url` is a new object URL only when a pixel changed
+ * render will draw it. A logo already cleaned (`fixed`: its stored plate
+ * decision) or kept as the clinic chose it (`keepOriginal`) is only measured,
+ * as the worker does (dental/logo.ts readyLogo). `url` is a new object URL only when a pixel changed
  * (call `revoke` when done); undefined when the pixels cannot be read.
  */
 export async function normaliseLogoUrl(
   url: string,
-  opts: { plateHint?: string; keepOriginal?: boolean } = {},
+  opts: { fixed?: { treatment: LogoStyle["treatment"]; plate?: string }; keepOriginal?: boolean; brandColor?: string } = {},
 ): Promise<{ url: string; style: LogoStyle; quality: LogoQuality; revoke?: () => void } | undefined> {
   try {
     const img = new Image();
@@ -449,7 +460,7 @@ export async function normaliseLogoUrl(
     const data = c.ctx.getImageData(0, 0, size.width, size.height);
     const { normaliseLogo } = await import("@/remotion/logo-normalise");
     await new Promise((r) => setTimeout(r, 0));
-    const n = normaliseLogo({ width: data.width, height: data.height, data: data.data }, { sourceWidth: iw, sourceHeight: ih, plateHint: opts.plateHint, keepOriginal: opts.keepOriginal, by: "web" });
+    const n = normaliseLogo({ width: data.width, height: data.height, data: data.data }, { sourceWidth: iw, sourceHeight: ih, fixed: opts.fixed, keepOriginal: opts.keepOriginal || !!opts.fixed, brandColor: opts.brandColor, by: "web" });
     const changed = n.quality.fixes.some((f) => f === "background-removed" || f === "cropped-to-sign" || f === "badge" || f === "trimmed");
     if (!changed) return { url, style: n.style, quality: n.quality };
     const out = canvas(n.image.width, n.image.height);

@@ -53,6 +53,8 @@ type Props = {
   initial?: Partial<ClinicProfile>;
   /** Signed URL of the saved logo. */
   logoUrl?: string | null;
+  /** Migration 0032 is live: the clinic can keep its original logo file. */
+  canKeepOriginal?: boolean;
   plans: PlanOption[];
   /** Back from Dodo without paying. */
   checkoutCancelled?: boolean;
@@ -77,7 +79,7 @@ type Props = {
  * is kept in the URL (?step=) and the furthest one in a cookie, so a
  * returning visitor lands where they left off (lib/dentvid/onboarding.ts).
  */
-export function Onboarding({ locale, step: initialStep, initial, logoUrl, plans, checkoutCancelled, paymentFailed, account, autoSendCode = true, demo }: Props) {
+export function Onboarding({ locale, step: initialStep, initial, logoUrl, canKeepOriginal, plans, checkoutCancelled, paymentFailed, account, autoSendCode = true, demo }: Props) {
   const t = appText(locale).onboarding;
   // A demo fills only a clinic that has no name yet; what the clinic saved always wins.
   const fromDemo = demo && !initial?.name ? demo : undefined;
@@ -85,6 +87,7 @@ export function Onboarding({ locale, step: initialStep, initial, logoUrl, plans,
     locale,
     initial: fromDemo ? { ...fromDemo.profile, ...initial } : initial,
     logoUrl: logoUrl ?? fromDemo?.logoUrl ?? null,
+    canKeepOriginal,
     demoToken: demo?.token,
   });
   const [step, setStep] = useState(initialStep);

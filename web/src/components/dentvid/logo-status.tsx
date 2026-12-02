@@ -21,7 +21,7 @@ export function TeaserLogoStatus({ st, set, show, locale }: { st: LogoState; set
       notes={st.notes}
       cleaned={!!p?.cleaned && !!st.original}
       keepBackground={!!st.keep}
-      quality={p ? (st.keep ? p.originalQuality : p.quality) : undefined}
+      quality={p ? (st.keep ? p.measureOriginal().quality : p.quality) : undefined}
       before={st.original ?? undefined}
       after={p?.file}
       afterStyle={p?.style}
@@ -36,9 +36,9 @@ export function TeaserLogoStatus({ st, set, show, locale }: { st: LogoState; set
 }
 
 /** Prepares a chosen logo and words the outcome in the visitor's language (the landing loads this lazily). */
-export async function readLogo(file: File, locale: Locale): Promise<{ text: LogoText; error?: string; prepared?: PreparedLogo; original?: File | null; notes: string[] }> {
+export async function readLogo(file: File, locale: Locale, brandColor?: string): Promise<{ text: LogoText; error?: string; prepared?: PreparedLogo; original?: File | null; notes: string[] }> {
   const text = LOGO_TEXT[locale];
-  const r = await prepareLogo(file);
+  const r = await prepareLogo(file, { brandColor });
   if (!r.ok) return { text, error: logoProblemText(text, r.problem), notes: [] };
   const original = r.cleaned ? await r.original?.().catch(() => null) : null;
   return { text, prepared: r, original, notes: logoNotes(text, r) };
@@ -82,6 +82,7 @@ export function LogoStatus({
   before,
   after,
   afterStyle,
+  canRevert = true,
 }: {
   text?: LogoText | null;
   reading?: boolean;
@@ -97,6 +98,8 @@ export function LogoStatus({
   before?: Blob | null;
   after?: Blob | null;
   afterStyle?: Pick<LogoStyle, "treatment" | "plate">;
+  /** The original can be kept (migration 0032 is live): else the way back is not offered, as it could not be stored. */
+  canRevert?: boolean;
 }) {
   const beforeUrl = useObjectUrl(cleaned ? before : null);
   const afterUrl = useObjectUrl(cleaned ? after : null);
@@ -146,7 +149,7 @@ export function LogoStatus({
         </div>
       )}
       {cleaned && !keepBackground && words?.fixes.length ? <p>{[text.cleaned, ...words.fixes].join(" ")}</p> : null}
-      {cleaned && (
+      {cleaned && canRevert && (
         <p>
           <button type="button" onClick={onToggleBackground} className="font-semibold text-dv-teal underline underline-offset-2 hover:no-underline" data-testid="dv-logo-toggle">
             {keepBackground ? text.useCleaned : text.useOriginal}
