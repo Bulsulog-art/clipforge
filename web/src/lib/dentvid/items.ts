@@ -28,7 +28,7 @@ type Row = {
   thumb_path: string | null;
   shoot_card: unknown;
   plan?: { title?: string; scenes?: unknown[]; backgrounds?: unknown; language?: string; voiceover?: { text?: string } } | null;
-  topic?: { title?: string; question?: string; hook?: string; service?: string } | null;
+  topic?: { title?: string; question?: string; hook?: string; service?: string; language?: string; translationOf?: string } | null;
   /** 0003_dentvid_backgrounds.sql; absent on a database without it. */
   suggested_backgrounds?: unknown;
   restyle_status?: "queued" | "failed" | null;
@@ -299,6 +299,8 @@ export async function loadItems(
     return {
       id: r.id,
       kind: r.kind,
+      // A second-language version (Practice, 0031) says which language it is in.
+      ...(r.kind === "translation" && typeof r.topic?.language === "string" && /^[a-z]{2}$/.test(r.topic.language) ? { lang: r.topic.language } : {}),
       status: r.status,
       approval: r.approval,
       title: r.title,

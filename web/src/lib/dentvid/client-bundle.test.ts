@@ -192,7 +192,8 @@ describe("DentVideo public pages: browser bundle", () => {
     for (const p of NOT_ON_LOAD) expect([...g.packages], p).not.toContain(p);
     // The account form still carries the app's and the sign-up's interface text (every language).
     // 401: the Meta shell (layout) and the form's lazy Meta signal, ~0.4 KB (docs/ADS_TRACKING.md §9).
-    expect(kb(g.client)).toBeLessThan(401);
+    // 403: Practice's plan card now says seven videos and the second language, in every language (~0.5 KB of text).
+    expect(kb(g.client)).toBeLessThan(403);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {

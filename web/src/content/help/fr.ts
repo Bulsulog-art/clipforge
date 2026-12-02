@@ -168,7 +168,7 @@ export const fr: HelpContent = {
     },
     plans: {
       q: "Quelle différence entre Starter et Practice, et comment changer ?",
-      a: "Les deux comprennent cinq vidéos commentées et sous-titrées chaque lundi, le contrôle logiciel, votre logo et vos couleurs. Practice ajoute des extraits tirés de vos propres enregistrements, avec des fiches de tournage qui vous disent quoi filmer. Les prix actuels figurent sur l'écran des formules dans l'application.\n\nPour changer, ouvrez Réglages → Formule et facturation → « Changer de formule ». La différence pour le reste de la période est facturée ou créditée le jour même. Si vous n'y voyez qu'une carte « Nous écrire », écrivez-nous et nous ferons le changement.",
+      a: "Les deux comprennent des vidéos commentées et sous-titrées chaque lundi, le contrôle logiciel, votre logo et vos couleurs. Starter apporte cinq vidéos par semaine. Practice en apporte sept, chacune aussi dans une deuxième langue de votre choix (Réglages → Deuxième langue), commentée et sous-titrée dans cette langue et contrôlée de la même façon ; chaque version est une vidéo à part dans votre bibliothèque. Practice transforme aussi vos propres enregistrements en extraits, avec des fiches de tournage qui vous disent quoi filmer. Si vous passez à Starter, les vidéos en plus et la deuxième langue s'arrêtent dès la semaine suivante. Les prix actuels figurent sur l'écran des formules dans l'application.\n\nPour changer, ouvrez Réglages → Formule et facturation → « Changer de formule ». La différence pour le reste de la période est facturée ou créditée le jour même. Si vous n'y voyez qu'une carte « Nous écrire », écrivez-nous et nous ferons le changement.",
     },
     invoices: {
       q: "Où trouver les factures et les reçus ?",

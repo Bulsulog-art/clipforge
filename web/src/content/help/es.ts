@@ -168,7 +168,7 @@ export const es: HelpContent = {
     },
     plans: {
       q: "¿Qué diferencia hay entre Starter y Practice y cómo cambiamos?",
-      a: "Los dos incluyen cinco vídeos narrados y subtitulados cada lunes, la revisión por software y tu logo y tus colores. Practice añade clips hechos con tus propias grabaciones, con fichas que te dicen qué grabar. Los precios actuales están en la pantalla de planes de la app.\n\nPara cambiar, abre Ajustes → Plan y facturación → «Cambiar de plan». La diferencia del resto del periodo se cobra o se abona el mismo día. Si ahí solo ves una tarjeta «Escríbenos», escríbenos y lo cambiamos por ti.",
+      a: "Los dos incluyen vídeos narrados y subtitulados cada lunes, la revisión por software y tu logo y tus colores. Starter trae cinco vídeos a la semana. Practice trae siete, y cada uno también en un segundo idioma que elijas (Ajustes → Segundo idioma), con locución y subtítulos en ese idioma y la misma revisión; cada versión es un vídeo aparte en tu biblioteca. Practice también convierte tus propias grabaciones en clips, con fichas que te dicen qué grabar. Si pasas a Starter, los vídeos extra y el segundo idioma terminan a partir de la semana siguiente. Los precios actuales están en la pantalla de planes de la app.\n\nPara cambiar, abre Ajustes → Plan y facturación → «Cambiar de plan». La diferencia del resto del periodo se cobra o se abona el mismo día. Si ahí solo ves una tarjeta «Escríbenos», escríbenos y lo cambiamos por ti.",
     },
     invoices: {
       q: "¿Dónde encuentro las facturas y los recibos?",

@@ -88,7 +88,7 @@ function fakeDb() {
     q.order = (col: string, o?: { ascending?: boolean }) => (orders.push({ table, col, ascending: o?.ascending !== false }), q);
     q.limit = async () => ({ data: table === "dentvid_items" ? pastItems : [] });
     q.maybeSingle = async () => ({
-      data: table === "dentvid_clinics" && clinicReadsLeft-- !== 0 ? { id: CLINIC, plan: "active", plan_tier: "practice", profile: { name: "Gülüş Dental", country: "TR" }, ...clinicExtra } : null,
+      data: table === "dentvid_clinics" && clinicReadsLeft-- !== 0 ? { id: CLINIC, plan: "active", plan_tier: "starter", profile: { name: "Gülüş Dental", country: "TR" }, ...clinicExtra } : null,
       error: null,
     });
     q.single = async () => ({

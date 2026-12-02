@@ -132,7 +132,7 @@ export const pl: LandingContent = {
   },
   pricing: {
     heading: "Jedna miesięczna cena. Co tydzień gotowy tydzień.",
-    text: "Każdy plan obejmuje pięć gotowych filmów w każdy poniedziałek, pisanych z myślą o zasadach obowiązujących w Państwa kraju i sprawdzanych przez oprogramowanie, zanim Państwo je zobaczą. Miesięcznie, bez umowy, bez opłaty startowej.",
+    text: "Każdy plan obejmuje co najmniej pięć gotowych filmów w każdy poniedziałek (w planie Practice siedem, każdy także w wybranym drugim języku), pisanych z myślą o zasadach obowiązujących w Państwa kraju i sprawdzanych przez oprogramowanie, zanim Państwo je zobaczą. Miesięcznie, bez umowy, bez opłaty startowej.",
     cta: "Dalej do podglądu",
     perMonth: "/mies.",
     from: "Od {price} miesięcznie",
@@ -153,13 +153,13 @@ export const pl: LandingContent = {
       },
       {
         name: "Practice",
-        blurb: "Dla gabinetów, w których pacjenci powinni widzieć także lekarza.",
+        blurb: "Dla gabinetów, które co tydzień chcą więcej, w dwóch językach i z lekarzem w kadrze.",
         features: [
-          "Wszystko z planu Starter",
-          "Państwa nagrania z telefonu zamienione w klipy z napisami i logo",
-          "Państwa słowa nigdy nie są zmieniane; to, co warto sprawdzić, zostaje oznaczone",
-          "Karty nagrań podpowiadające, co nagrać",
-          "Przesyłanie prosto z telefonu, do 500 MB na nagranie",
+          "Wszystko z planu Starter, z siedmioma filmami w każdy poniedziałek zamiast pięciu: 28 lub więcej miesięcznie",
+          "Każdy film także w wybranym drugim języku, z lektorem i napisami w tym języku",
+          "Każda wersja w drugim języku przechodzi te same kontrole programowe: zasady reklamy w Państwa kraju i poprawność kliniczna",
+          "Państwa nagrania z telefonu zamienione w klipy z napisami i logo; Państwa słowa nigdy nie są zmieniane",
+          "Karty nagrań podpowiadające, co nagrać; przesyłanie z telefonu, do 500 MB",
         ],
       },
     ],
@@ -175,7 +175,7 @@ export const pl: LandingContent = {
       "Pięć gotowych filmów z lektorem w każdy poniedziałek, 20 lub więcej miesięcznie",
       "Gotowy opis z hashtagami do każdego",
       "Dwie kontrole oprogramowania, zanim Państwo cokolwiek zobaczą",
-      "W planie Practice: klipy z Państwa własnych nagrań",
+      "W planie Practice: siedem filmów tygodniowo, każdy także w drugim języku, oraz klipy z Państwa własnych nagrań",
     ],
     excludedHeading: "Poza zakresem",
     excluded: [

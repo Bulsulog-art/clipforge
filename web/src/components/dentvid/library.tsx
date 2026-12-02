@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CalendarClock, Check, CheckCheck, ChevronDown, ChevronRight, Circle, CircleCheck, Flame, Loader2, Play, RotateCcw, Send } from "lucide-react";
+import { AlertTriangle, Languages, CalendarClock, Check, CheckCheck, ChevronDown, ChevronRight, Circle, CircleCheck, Flame, Loader2, Play, RotateCcw, Send } from "lucide-react";
 import { BackgroundPicker } from "./background-picker";
 import { canAskChange, changesOverCode, DeclineForm, postText, ReviewPlayer, useChangeHandover, usePosted, type Decide } from "./review-player";
 import type { Locale } from "@/content/dentvideo";
 import { appText, countText, fmt, type AppText } from "@/content/dentvideo-app";
 import { reasonText } from "@/content/dentvideo-reasons";
+import { versionLabel } from "@/content/dentvideo-practice";
 import { libraryWeeksText } from "@/content/dentvideo-library-weeks";
 import type { ClinicReason } from "@/lib/dentvid/reasons";
 import {
@@ -39,7 +40,10 @@ import { CheckedLine, type Checked, type ScriptLine } from "./video-checks";
 
 export type LibraryItem = {
   id: string;
-  kind: "generated" | "recording";
+  /** "translation": Practice's second-language version of a week video (its own file, caption and approval). */
+  kind: "generated" | "recording" | "translation";
+  /** A second-language version's language ("es"); absent otherwise. */
+  lang?: string;
   status: "queued" | "working" | "ready" | "flagged" | "rejected" | "failed";
   approval: "pending" | "approved" | "rejected";
   title: string;
@@ -794,6 +798,14 @@ export function ItemCard({
           </p>
           <h3 dir="auto" className="mt-2.5 text-start text-base font-semibold leading-snug text-dv-ink [overflow-wrap:anywhere]">{item.title}</h3>
           {item.kind === "recording" && <p className="mt-1 text-xs text-dv-muted">{t.fromRecording}</p>}
+          {item.kind === "translation" && item.lang && (
+            <p className="mt-1.5" data-version={item.lang}>
+              <span lang={locale} className="inline-flex items-center gap-1 rounded-full bg-dv-teal-50 px-2.5 py-0.5 text-xs font-semibold text-dv-teal ring-1 ring-inset ring-dv-teal/20">
+                <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+                {versionLabel(locale, item.lang)}
+              </span>
+            </p>
+          )}
           {/* The posting time matters once it is approved, not before. */}
           {slot && state === "approved" && !posted && (
             <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-dv-teal">

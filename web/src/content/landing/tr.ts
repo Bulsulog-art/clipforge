@@ -132,7 +132,7 @@ export const tr: LandingContent = {
   },
   pricing: {
     heading: "Tek aylık ücret. Her hafta hazır bir hafta.",
-    text: "Her plan, her pazartesi beş hazır video içerir: Türkiye'deki sağlık tanıtım kuralları gözetilerek yazılmış ve siz görmeden yazılımla kontrol edilmiş. Aylık ödeme, taahhüt yok, kurulum ücreti yok.",
+    text: "Her plan, her pazartesi en az beş hazır video içerir (Practice'te yedi video, her biri seçtiğiniz ikinci bir dilde de): Türkiye'deki sağlık tanıtım kuralları gözetilerek yazılmış ve siz görmeden yazılımla kontrol edilmiş. Aylık ödeme, taahhüt yok, kurulum ücreti yok.",
     cta: "Önizlemenize devam edin",
     perMonth: "/ay",
     from: "Başlangıç fiyatı aylık {price}",
@@ -153,13 +153,13 @@ export const tr: LandingContent = {
       },
       {
         name: "Practice",
-        blurb: "Hastaların hekimi de görmesini isteyen klinikler için.",
+        blurb: "Her hafta daha fazlasını, iki dilde ve hekimi de ekranda görmek isteyen klinikler için.",
         features: [
-          "Starter'daki her şey",
-          "Telefonla çektiğiniz kayıtlardan markalı, altyazılı klipler",
-          "Sözleriniz asla değiştirilmez; ikinci kez bakılması gereken her şey işaretlenir",
-          "Ne çekeceğinizi anlatan çekim kartları",
-          "Doğrudan telefonunuzdan yükleme; kayıt başına en fazla 500 MB",
+          "Starter'daki her şey; her pazartesi beş yerine yedi video, ayda 28 ve üzeri",
+          "Her video ayrıca seçtiğiniz ikinci bir dilde, o dilde seslendirilmiş ve altyazılı",
+          "İkinci dildeki her sürüm, ülkenizin tanıtım kuralları ve klinik doğruluk için aynı yazılım kontrollerinden geçer",
+          "Telefonla çektiğiniz kayıtlardan markalı, altyazılı klipler; sözleriniz asla değiştirilmez",
+          "Ne çekeceğinizi anlatan çekim kartları; telefondan yükleme, en fazla 500 MB",
         ],
       },
     ],
@@ -175,7 +175,7 @@ export const tr: LandingContent = {
       "Her pazartesi beş hazır, seslendirilmiş video; ayda en az 20",
       "Her videoyla paylaşıma hazır açıklama metni ve hashtag'ler",
       "Siz görmeden önce yazılımla iki kontrol",
-      "Practice planında: kendi kayıtlarınızdan klipler",
+      "Practice planında: haftada yedi video, her biri ikinci bir dilde de, ve kendi kayıtlarınızdan klipler",
     ],
     excludedHeading: "Dahil değil",
     excluded: [

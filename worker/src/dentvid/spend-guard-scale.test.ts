@@ -19,15 +19,17 @@ const MONDAY = new Date("2026-11-09T05:00:00Z");
 const clinics = (n: number) => Array.from({ length: n }, (_, i) => `clinic-${i}`);
 
 describe("global caps scale with active clinics", () => {
-  it("defaults: $1.15/day and $5.15/month per active clinic, never below the env caps", () => {
+  it("defaults: $1.65/day and $7.40/month per active clinic (sized for Practice, extras included), never below the env caps", () => {
     const cfg = guardConfig(BASE);
-    expect(cfg.dailyUsdPerActiveClinic).toBeCloseTo(1.15);
-    expect(cfg.monthlyUsdPerActiveClinic).toBeCloseTo(5.15);
+    // week 0.50 + practice extras 0.50 + recording 0.50 + 5 restyles 0.15
+    expect(cfg.dailyUsdPerActiveClinic).toBeCloseTo(1.65);
+    // 4.5 × (0.50 + 0.50) + 4 × 0.50 + 30 × 0.03
+    expect(cfg.monthlyUsdPerActiveClinic).toBeCloseTo(7.4);
     expect(scaledCaps(cfg, 0)).toEqual({ dailyUsd: 20, monthlyUsd: 300 });
     expect(scaledCaps(cfg, null)).toEqual({ dailyUsd: 20, monthlyUsd: 300 });
     const s = scaledCaps(cfg, 100);
-    expect(s.dailyUsd).toBeCloseTo(115);
-    expect(s.monthlyUsd).toBeCloseTo(515);
+    expect(s.dailyUsd).toBeCloseTo(165);
+    expect(s.monthlyUsd).toBeCloseTo(740);
   });
 
   it("100 active clinics on a Monday: every one gets its week", async () => {

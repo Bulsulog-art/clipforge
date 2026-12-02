@@ -15,6 +15,8 @@ import { VerifyCard } from "./verify-email";
 import { CheckoutConsent } from "./consent-line";
 import { HelpLine } from "./help-line";
 import { trackDv } from "@/lib/dentvid/events-client";
+import { PRACTICE_TEXT } from "@/content/dentvideo-practice";
+import { saveSecondLanguage, SecondLanguageOptions } from "./second-language";
 import { shouldOpenResume, type CheckoutChoice, type CheckoutResume } from "@/lib/dentvid/checkout-resume";
 
 /** A plan on sale, with its list price in every currency (billing.ts dvAvailablePlans). */
@@ -60,6 +62,7 @@ export function PlanPanel({
   onNeedsVerification,
   resume = null,
   signInAgain,
+  language,
 }: {
   locale: Locale;
   state: DvPlanState;
@@ -77,6 +80,8 @@ export function PlanPanel({
   resume?: CheckoutResume | null;
   /** Where "Sign in" returns to when the session ran out (401): default the plan step (bare) or Settings' billing. */
   signInAgain?: SignInAgain;
+  /** The clinic's video language: the Practice card offers a second language (entitlements.ts). Absent: no picker. */
+  language?: string | null;
 }) {
   const text = appText(locale);
   const t = text.billing;
@@ -103,8 +108,14 @@ export function PlanPanel({
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
+  const pt = PRACTICE_TEXT[locale];
+  const [second, setSecond] = useState("");
+
   async function choose(tier: DvTier, chosen: DvInterval) {
     setBusy(tier);
+    // Practice: the second language picked on its card is saved first, so the first week already has it.
+    // A failed save does not stop the checkout: it can be set in Settings any time.
+    if (tier === "practice" && second) await saveSecondLanguage(second).catch(() => {});
     setError(null);
     setSignedOut(false);
     trackDv("plan_clicked", { locale, props: { tier, interval: chosen, where: bare ? "onboarding" : "app" } });
@@ -200,6 +211,14 @@ export function PlanPanel({
                   </li>
                 ))}
               </ul>
+              {tier === "practice" && language && (
+                <label className="mt-6 block text-sm font-medium text-dv-ink">
+                  {pt.planCard}
+                  <select value={second} onChange={(e) => setSecond(e.target.value)} disabled={busy !== null} className="dv-field mt-1.5" data-field="secondLanguage">
+                    <SecondLanguageOptions locale={locale} primary={language} none={pt.planCardNone} />
+                  </select>
+                </label>
+              )}
               <div className="mt-auto pt-8">
                 <button
                   type="button"

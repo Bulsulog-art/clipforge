@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { clinicProfileSchema, type NarratorVoice } from "@/lib/dentvid/profile";
 import { allowedVoice } from "@/lib/dentvid/voices";
+import { allowedSecondLanguage } from "@/lib/dentvid/entitlements";
 import { closingLineMessage } from "@/lib/dentvid/closing-line-message";
 import type { DvActor } from "@/lib/dentvid/handlers/item-patch";
 import { dvErrors, dvLocale } from "@/lib/dentvid/locale-server";
@@ -88,6 +89,12 @@ export async function saveClinic({ db, user }: DvActor, req: Request): Promise<N
     if (gender) body.profile.narratorVoice = gender;
     if (id && allowedVoice(body.profile.language, id) === (gender ?? "female")) body.profile.narratorVoiceId = id;
   }
+  // Practice's second language is set on its own (handlers/second-language.ts), never by this
+  // form: a save keeps it, unless the clinic just switched its videos to that very language.
+  const storedSecond = (before?.profile as { secondLanguage?: unknown } | null | undefined)?.secondLanguage;
+  if (body.profile.secondLanguage === undefined && typeof storedSecond === "string" && allowedSecondLanguage(body.profile.language, storedSecond)) {
+    body.profile.secondLanguage = storedSecond as never;
+  }
   const newLogo = body.logoPath && body.logoPath !== previousLogo ? body.logoPath : null;
 
   // From a demo link: the demo it came from (any state — the credit stays), and its logo for a clinic without one.
@@ -134,9 +141,9 @@ export async function saveClinic({ db, user }: DvActor, req: Request): Promise<N
   // were checked above (shape, market rules for the line, the language's
   // voice list for the id), so the rest is saved as the owner and those keys
   // added with the service role, as the logo path is below.
-  const { closingLine, narratorVoice, ...withId } = body.profile;
+  const { closingLine, narratorVoice, secondLanguage, ...withId } = body.profile;
   const { narratorVoiceId, ...rest } = withId;
-  if (error?.code === "23514" && (closingLine || narratorVoice || narratorVoiceId)) {
+  if (error?.code === "23514" && (closingLine || narratorVoice || narratorVoiceId || secondLanguage)) {
     const retry = await db.from("dentvid_clinics").upsert({ ...row, profile: rest }, { onConflict: "owner_id" }).select("id, logo_path").single();
     data = retry.data;
     error = retry.error;

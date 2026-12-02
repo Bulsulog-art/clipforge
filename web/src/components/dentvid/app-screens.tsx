@@ -15,6 +15,8 @@ import { FirstWeek } from "./first-week";
 import { PlanPanel, PlanStatus, type PlanOption } from "./plan-panel";
 import { BillingIssuePanel, type BillingIssue } from "./billing-issue";
 import { ClinicForm } from "./clinic-form";
+import { SecondLanguageSettings } from "./second-language";
+import { secondLanguageIncluded } from "@/lib/dentvid/entitlements";
 import { AccountPanel, CancelRequest } from "./account-panel";
 import { RecordUpload } from "./record-upload";
 import { HelpContact } from "./help-contact";
@@ -198,6 +200,12 @@ export function SettingsView({
       <div className="mt-8">
         <ClinicForm locale={locale} initial={profile} logoPath={logoPath} logoUrl={logoUrl} submitLabel={t.save} />
       </div>
+      {/* Practice only: every weekly video also in a second language (lib/dentvid/entitlements.ts). */}
+      {profile && secondLanguageIncluded(plan?.tier) && (
+        <div className="mt-14 border-t border-dv-line pt-10">
+          <SecondLanguageSettings locale={locale} primary={profile.language ?? locale} initial={profile.secondLanguage ?? null} />
+        </div>
+      )}
       {topics && (
         <div className="mt-14 border-t border-dv-line pt-10">
           <TopicRequests locale={locale} initial={topics} compact />
@@ -227,7 +235,7 @@ export function SettingsView({
               {billingIssue ? (
                 <BillingIssuePanel locale={locale} issue={billingIssue} clinicName={profile?.name} />
               ) : (
-                <PlanPanel locale={locale} state={plan.plan} options={plans} country={profile?.country} />
+                <PlanPanel locale={locale} state={plan.plan} options={plans} country={profile?.country} language={profile?.language} />
               )}
             </div>
           )}

@@ -132,7 +132,7 @@ export const de: LandingContent = {
   },
   pricing: {
     heading: "Ein Monatspreis. Jede Woche eine fertige Woche.",
-    text: "Jeder Tarif enthält jeden Montag fünf fertige Videos, mit Blick auf das Werberecht Ihres Landes geschrieben und vorab softwaregestützt geprüft. Monatlich, ohne Vertragsbindung, ohne Einrichtungsgebühr.",
+    text: "Jeder Tarif enthält jeden Montag mindestens fünf fertige Videos (Practice: sieben, jedes auch in einer zweiten Sprache Ihrer Wahl), mit Blick auf das Werberecht Ihres Landes geschrieben und vorab softwaregestützt geprüft. Monatlich, ohne Vertragsbindung, ohne Einrichtungsgebühr.",
     cta: "Weiter zu Ihrer Vorschau",
     perMonth: "/Monat",
     from: "Ab {price} im Monat",
@@ -153,13 +153,13 @@ export const de: LandingContent = {
       },
       {
         name: "Practice",
-        blurb: "Für Praxen, in denen Patienten auch die Zahnärztin oder den Zahnarzt sehen sollen.",
+        blurb: "Für Praxen, die jede Woche mehr wollen, in zwei Sprachen und mit der Zahnärztin oder dem Zahnarzt im Bild.",
         features: [
-          "Alles aus Starter",
-          "Ihre eigenen Smartphone-Aufnahmen als gebrandete, untertitelte Clips",
-          "Ihre Worte werden nie verändert; was einen zweiten Blick wert ist, wird markiert",
-          "Drehkarten, die Ihnen sagen, was Sie aufnehmen",
-          "Direkt vom Smartphone hochladen, bis 500 MB pro Aufnahme",
+          "Alles aus Starter, mit sieben statt fünf Videos jeden Montag: 28 oder mehr im Monat",
+          "Jedes Video zusätzlich in einer zweiten Sprache Ihrer Wahl, in dieser Sprache vertont und untertitelt",
+          "Jede Fassung in der zweiten Sprache durchläuft dieselben Software-Prüfungen auf das Werberecht Ihres Landes und fachliche Richtigkeit",
+          "Ihre eigenen Smartphone-Aufnahmen als gebrandete, untertitelte Clips; Ihre Worte werden nie verändert",
+          "Drehkarten, die Ihnen sagen, was Sie aufnehmen; Upload vom Smartphone, bis 500 MB",
         ],
       },
     ],
@@ -175,7 +175,7 @@ export const de: LandingContent = {
       "Jeden Montag fünf fertige, vertonte Videos, mindestens 20 im Monat",
       "Zu jedem Video ein fertiger Beitragstext mit Hashtags",
       "Zwei softwaregestützte Prüfungen, bevor Sie etwas sehen",
-      "Im Tarif Practice: Clips aus Ihren eigenen Aufnahmen",
+      "Im Tarif Practice: sieben Videos pro Woche, jedes auch in einer zweiten Sprache, und Clips aus Ihren eigenen Aufnahmen",
     ],
     excludedHeading: "Nicht enthalten",
     excluded: [

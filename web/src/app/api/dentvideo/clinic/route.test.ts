@@ -297,3 +297,25 @@ describe("POST /api/dentvideo/clinic — the service-role fallback (security rou
     expect((row!.profile as Record<string, unknown>).name).toBe("Sample Bcc: victim@example.com");
   });
 });
+
+describe("POST /api/dentvideo/clinic — Practice's second language (set on its own route)", () => {
+  it("a form save keeps the stored second language (the form never carries it)", async () => {
+    row = { ...row!, profile: { ...profile, secondLanguage: "es" } };
+    expect((await save({})).status).toBe(200);
+    expect((row!.profile as Record<string, unknown>).secondLanguage).toBe("es");
+  });
+
+  it("switching the videos to that very language drops it (a second language is never the first)", async () => {
+    row = { ...row!, profile: { ...profile, secondLanguage: "es" } };
+    expect((await save({ profile: { ...profile, language: "es" } })).status).toBe(200);
+    expect(row!.profile as Record<string, unknown>).not.toHaveProperty("secondLanguage");
+  });
+
+  it("a save that does carry one keeps only an allowed one", async () => {
+    expect((await save({ profile: { ...profile, secondLanguage: "de" } })).status).toBe(200);
+    expect((row!.profile as Record<string, unknown>).secondLanguage).toBe("de");
+    expect((await save({ profile: { ...profile, secondLanguage: "pt" } })).status).toBe(200);
+    // "pt" has no native voice: dropped, and the stored "de" is kept (the save said nothing usable about it).
+    expect((row!.profile as Record<string, unknown>).secondLanguage).toBe("de");
+  });
+});

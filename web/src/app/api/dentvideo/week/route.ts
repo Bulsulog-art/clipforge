@@ -7,6 +7,7 @@ import { dentvidQueue } from "@/lib/queue";
 import { markWeekRetrying, noteEnqueueFailure } from "@/lib/dentvid/ops-server";
 import { adminPausedMessage, loadClinicPlan } from "@/lib/dentvid/plan";
 import { USABLE_STATUSES, WEEK_VIDEOS, missingVideos, weekJobId, weekRunFor } from "@/lib/dentvid/week-job";
+import { weekVideosFor } from "@/lib/dentvid/entitlements";
 import { DENTVID_PRIORITY, FIRST_WEEK_JOB_OPTS } from "@/lib/dentvid/job-options";
 
 // Start this week's videos. One run per clinic per week: the job id is the
@@ -43,7 +44,9 @@ export async function POST() {
     // promising videos that will not come. A failed run may be retried.
     const existing = await dentvidQueue.getJob(jobId);
     const state = existing ? await existing.getState() : null;
-    const run = weekRunFor(state, usable ?? 0);
+    // The plan's week: five, seven on Practice (entitlements.ts). A whole-week job still says 5; the worker makes the plan's week.
+    const size = weekVideosFor(plan.tier);
+    const run = weekRunFor(state, usable ?? 0, size);
     if (run === "made") return NextResponse.json({ error: err.weekMade }, { status: 409 });
     if (run === "running") {
       // Waiting in the weekend batch: the dentist is waiting now, so it goes first.
@@ -53,7 +56,7 @@ export async function POST() {
     if ((run === "requeue" || run === "topup") && existing) await existing.remove();
     // A short week (fewer than five usable) is made up with the missing videos only — the
     // worker avoids every title already made, and its spend guard caps the run like any week.
-    if (run === "topup") topup = missingVideos(usable ?? 0);
+    if (run === "topup") topup = missingVideos(usable ?? 0, size);
     const count = topup || WEEK_VIDEOS;
     await dentvidQueue.add("week", { clinicId: clinic.id, count, week }, { jobId, ...FIRST_WEEK_JOB_OPTS });
     // A week that had failed for good said "delayed": it is being made again now.

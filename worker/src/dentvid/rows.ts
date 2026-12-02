@@ -34,7 +34,7 @@ export type ItemRow = {
   id?: string;
   clinic_id: string;
   owner_id: string;
-  kind: "generated" | "recording";
+  kind: "generated" | "recording" | "translation";
   status: "ready" | "flagged" | "rejected";
   title: string;
   topic?: unknown;

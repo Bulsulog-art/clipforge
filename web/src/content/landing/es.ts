@@ -132,7 +132,7 @@ export const es: LandingContent = {
   },
   pricing: {
     heading: "Un precio mensual. Una semana terminada, cada semana.",
-    text: "Todos los planes incluyen cinco vídeos terminados cada lunes, escritos según las normas de publicidad sanitaria de tu país y revisados por software antes de que los veas. Mensual, sin permanencia, sin cuota de alta.",
+    text: "Todos los planes incluyen al menos cinco vídeos terminados cada lunes (con Practice, siete, cada uno también en un segundo idioma que elijas), escritos según las normas de publicidad sanitaria de tu país y revisados por software antes de que los veas. Mensual, sin permanencia, sin cuota de alta.",
     cta: "Continuar a tu vista previa",
     perMonth: "/mes",
     from: "Desde {price}/mes",
@@ -153,13 +153,13 @@ export const es: LandingContent = {
       },
       {
         name: "Practice",
-        blurb: "Para clínicas en las que los pacientes también deben ver al dentista.",
+        blurb: "Para clínicas que quieren más cada semana, en dos idiomas y con el dentista en pantalla.",
         features: [
-          "Todo lo de Starter",
-          "Tus propias grabaciones con el móvil, convertidas en clips con tu imagen y subtítulos",
-          "Tus palabras nunca se cambian; lo que merece una segunda mirada se marca",
-          "Tarjetas de grabación que te dicen qué grabar",
-          "Sube directamente desde el móvil, hasta 500 MB por grabación",
+          "Todo lo de Starter, con siete vídeos cada lunes en lugar de cinco: 28 o más al mes",
+          "Cada vídeo también en un segundo idioma que elijas, con locución y subtítulos en ese idioma",
+          "Cada versión en el segundo idioma pasa las mismas revisiones por software de las normas de publicidad de tu país y de exactitud clínica",
+          "Tus propias grabaciones con el móvil, convertidas en clips con tu imagen y subtítulos; tus palabras nunca se cambian",
+          "Tarjetas de grabación que te dicen qué grabar; súbelas desde el móvil, hasta 500 MB",
         ],
       },
     ],
@@ -175,7 +175,7 @@ export const es: LandingContent = {
       "Cinco vídeos terminados, con voz, cada lunes: 20 o más al mes",
       "Un texto listo para publicar, con hashtags, en cada uno",
       "Dos revisiones por software antes de que veas nada",
-      "Con Practice: clips hechos con tus propias grabaciones",
+      "Con Practice: siete vídeos a la semana, cada uno también en un segundo idioma, y clips hechos con tus propias grabaciones",
     ],
     excludedHeading: "No incluido",
     excluded: [

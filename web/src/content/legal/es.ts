@@ -94,8 +94,8 @@ export const ES: LegalText = {
             "DentVideo se paga por adelantado; no hay prueba gratuita. Antes de pagar ves una vista previa en directo de vídeos con el nombre, los colores y el logo de tu clínica. Precios de lista mensuales actuales, impuestos no incluidos. Pagas en la moneda de tu país de facturación: euros en la zona euro, liras turcas en Turquía y dólares estadounidenses en el resto:",
             {
               list: [
-                "Starter: {starter} al mes.",
-                "Practice: {practice} al mes.",
+                "Starter: {starter} al mes. Cinco vídeos a la semana.",
+                "Practice: {practice} al mes. Siete vídeos a la semana, cada uno también en un segundo idioma que elijas (con locución y subtítulos en ese idioma y las mismas revisiones automáticas), y clips de las grabaciones que subas. Si cambias a otro plan, estos extras terminan a partir de la siguiente entrega semanal.",
                 "Group (grupos y clínicas con varias sedes): condiciones a medida por acuerdo (contacto: {email}). Group no se puede comprar en la web.",
               ],
             },

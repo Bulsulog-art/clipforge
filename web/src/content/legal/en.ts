@@ -97,8 +97,8 @@ export const EN: LegalText = {
             "DentVideo is paid in advance; there is no free trial. Before you pay, you can see a live preview of videos in your clinic's name, colors and logo. Current monthly list prices, excluding tax. You pay in the currency of your billing country: euros in the euro area, Turkish lira in Türkiye, US dollars everywhere else:",
             {
               list: [
-                "Starter: {starter} per month.",
-                "Practice: {practice} per month.",
+                "Starter: {starter} per month. Five videos a week.",
+                "Practice: {practice} per month. Seven videos a week, each also made in a second language you choose (narrated and captioned in that language, with the same automated checks), and clips from recordings you upload. If you change to another plan, these extras stop from the next weekly delivery.",
                 "Group (groups and multi-location practices): custom terms by agreement (contact {email}). Group cannot be bought on the website.",
               ],
             },

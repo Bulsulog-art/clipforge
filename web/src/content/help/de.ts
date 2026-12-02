@@ -168,7 +168,7 @@ export const de: HelpContent = {
     },
     plans: {
       q: "Was unterscheidet Starter und Practice, und wie wechseln wir?",
-      a: "Beide enthalten jeden Montag fünf vertonte, untertitelte Videos, die Software-Prüfung sowie Ihr Logo und Ihre Farben. Practice macht zusätzlich Clips aus Ihren eigenen Aufnahmen, mit Drehkarten, die sagen, was Sie aufnehmen. Die aktuellen Preise stehen auf der Tarifseite in der App.\n\nZum Wechseln öffnen Sie Einstellungen → Tarif und Abrechnung → „Tarif wechseln“. Die Differenz für den Rest des Abrechnungszeitraums wird am selben Tag berechnet oder gutgeschrieben. Sehen Sie dort nur eine Karte „E-Mail schreiben“, schreiben Sie uns, wir stellen um.",
+      a: "Beide enthalten jeden Montag vertonte, untertitelte Videos, die Software-Prüfung sowie Ihr Logo und Ihre Farben. Starter bringt fünf Videos pro Woche. Practice bringt sieben, und jedes davon zusätzlich in einer zweiten Sprache Ihrer Wahl (Einstellungen → Zweite Sprache), in dieser Sprache vertont, untertitelt und genauso geprüft; jede Fassung ist ein eigenes Video in Ihrer Bibliothek. Practice macht außerdem Clips aus Ihren eigenen Aufnahmen, mit Drehkarten, die sagen, was Sie aufnehmen. Wechseln Sie zu Starter, enden die zusätzlichen Videos und die zweite Sprache ab der nächsten Woche. Die aktuellen Preise stehen auf der Tarifseite in der App.\n\nZum Wechseln öffnen Sie Einstellungen → Tarif und Abrechnung → „Tarif wechseln“. Die Differenz für den Rest des Abrechnungszeitraums wird am selben Tag berechnet oder gutgeschrieben. Sehen Sie dort nur eine Karte „E-Mail schreiben“, schreiben Sie uns, wir stellen um.",
     },
     invoices: {
       q: "Wo finde ich Rechnungen und Belege?",

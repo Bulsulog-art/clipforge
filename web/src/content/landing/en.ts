@@ -133,7 +133,7 @@ export const en: LandingContent = {
   },
   pricing: {
     heading: "One monthly price. A finished week, every week.",
-    text: "DentVideo is a monthly subscription for dental clinics: every Monday, five finished patient-education videos, narrated, captioned and in your colors and logo, written for the advertising rules where you practice and software-checked for clinical accuracy before you approve them. Starter is the weekly videos; Practice adds clips cut from your own phone recordings. Monthly, no contract, no setup fee.",
+    text: "DentVideo is a monthly subscription for dental clinics: every Monday, five finished patient-education videos, narrated, captioned and in your colors and logo, written for the advertising rules where you practice and software-checked for clinical accuracy before you approve them. Starter is the weekly videos; Practice makes seven a week instead of five, each one also in a second language you choose, and adds clips cut from your own phone recordings. Monthly, no contract, no setup fee.",
     cta: "Continue to your preview",
     perMonth: "/month",
     from: "From {price}/month",
@@ -154,13 +154,13 @@ export const en: LandingContent = {
       },
       {
         name: "Practice",
-        blurb: "For clinics where patients should see the dentist, too.",
+        blurb: "For clinics that want more each week, in two languages, and the dentist on screen.",
         features: [
-          "Everything in Starter",
-          "Your own phone recordings turned into branded, captioned clips",
-          "Your words are never changed; anything worth a second look is marked",
-          "Filming cards that tell you what to record",
-          "Upload straight from your phone, up to 500 MB per recording",
+          "Everything in Starter, with seven videos every Monday instead of five: 28 or more a month",
+          "Every video also in a second language you choose, narrated and captioned in that language",
+          "Each second-language version gets the same software checks for your country's advertising rules and clinical accuracy",
+          "Your own phone recordings turned into branded, captioned clips; your words are never changed",
+          "Filming cards that tell you what to record; upload from your phone, up to 500 MB",
         ],
       },
     ],
@@ -176,7 +176,7 @@ export const en: LandingContent = {
       "Five finished, narrated videos every Monday, 20 or more a month",
       "A ready-to-post caption and hashtags with each one",
       "Two software checks before you see anything",
-      "On Practice: clips made from your own recordings",
+      "On Practice: seven videos a week, each also in a second language, and clips made from your own recordings",
     ],
     excludedHeading: "Not included",
     excluded: [

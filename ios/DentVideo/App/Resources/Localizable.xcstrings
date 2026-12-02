@@ -5572,49 +5572,49 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For clinics that want the dentist on screen, too."
+            "value": "For clinics that want more each week, in two languages."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für Praxen, die selbst vor der Kamera stehen wollen."
+            "value": "Für Praxen, die jede Woche mehr wollen, in zwei Sprachen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para clínicas que también quieren al dentista en pantalla."
+            "value": "Para clínicas que quieren más cada semana, en dos idiomas."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hekimin de ekranda olmasını isteyen klinikler için."
+            "value": "Her hafta daha fazlasını, iki dilde isteyen klinikler için."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pour les cabinets qui veulent aussi voir le praticien à l'écran."
+            "value": "Pour les cabinets qui veulent davantage chaque semaine, en deux langues."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "院長先生ご自身も動画に登場したい医院に。"
+            "value": "毎週もっと多くの動画を、2つの言語で届けたい医院に。"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "للعيادات التي تريد أن يظهر الطبيب على الشاشة أيضاً."
+            "value": "للعيادات التي تريد المزيد كل أسبوع، وبلغتين."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dla gabinetów, które chcą, by w kadrze pojawiał się też lekarz."
+            "value": "Dla gabinetów, które co tydzień chcą więcej, w dwóch językach."
           }
         }
       }
@@ -5625,49 +5625,49 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything in Starter"
+            "value": "Everything in Starter, with seven videos every Monday instead of five"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles aus Starter"
+            "value": "Alles aus Starter, mit sieben statt fünf Videos jeden Montag"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todo lo de Starter"
+            "value": "Todo lo de Starter, con siete vídeos cada lunes en lugar de cinco"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starter'daki her şey"
+            "value": "Starter'daki her şey; her pazartesi beş yerine yedi video"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tout ce qu'inclut Starter"
+            "value": "Tout ce qu'inclut Starter, avec sept vidéos chaque lundi au lieu de cinq"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starterのすべての内容"
+            "value": "Starterのすべての内容に加え、毎週月曜日の動画が5本から7本に"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "كل ما في Starter"
+            "value": "كل ما في Starter، مع سبعة فيديوهات كل اثنين بدلاً من خمسة"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wszystko z planu Starter"
+            "value": "Wszystko z planu Starter, z siedmioma filmami w każdy poniedziałek zamiast pięciu"
           }
         }
       }
@@ -5678,49 +5678,49 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your own recordings turned into branded, captioned clips"
+            "value": "Every video also in a second language you choose, narrated and captioned"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ihre eigenen Aufnahmen als gebrandete, untertitelte Clips"
+            "value": "Jedes Video zusätzlich in einer zweiten Sprache Ihrer Wahl, vertont und untertitelt"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus propias grabaciones convertidas en clips subtitulados con tu marca"
+            "value": "Cada vídeo también en un segundo idioma que elijas, con locución y subtítulos"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kendi kayıtlarınızdan markalı, altyazılı klipler"
+            "value": "Her video ayrıca seçtiğiniz ikinci bir dilde, seslendirilmiş ve altyazılı"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos propres enregistrements transformés en clips sous-titrés à vos couleurs"
+            "value": "Chaque vidéo aussi dans une deuxième langue de votre choix, commentée et sous-titrée"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ご自身で撮影した動画を、医院のブランドと字幕入りのクリップに"
+            "value": "すべての動画を、お選びいただく2つ目の言語でもナレーション・字幕付きでお届け"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تسجيلاتكم الخاصة تتحوّل إلى مقاطع بهويتكم مع النص على الشاشة"
+            "value": "كل فيديو أيضاً بلغة ثانية تختارونها، مع تعليق صوتي ونص على الشاشة"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Państwa własne nagrania jako klipy z napisami w barwach gabinetu"
+            "value": "Każdy film także w wybranym drugim języku, z lektorem i napisami"
           }
         }
       }
@@ -5731,49 +5731,49 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Filming cards that tell you what to record"
+            "value": "Your own recordings turned into branded clips, with filming cards"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drehkarten, die Ihnen sagen, was Sie aufnehmen"
+            "value": "Ihre eigenen Aufnahmen als gebrandete Clips, mit Drehkarten"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fichas de grabación que te dicen qué grabar"
+            "value": "Tus propias grabaciones convertidas en clips con tu marca, con fichas de grabación"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ne çekeceğinizi anlatan çekim kartları"
+            "value": "Kendi kayıtlarınızdan markalı klipler ve çekim kartları"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des fiches de tournage qui vous disent quoi filmer"
+            "value": "Vos propres enregistrements transformés en clips à vos couleurs, avec des fiches de tournage"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "何を撮ればよいかがわかる撮影カード"
+            "value": "ご自身で撮影した動画を医院のブランド入りクリップに（撮影カード付き）"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "بطاقات تصوير ترشدكم إلى ما تسجّلونه"
+            "value": "تسجيلاتكم الخاصة تتحوّل إلى مقاطع بهويتكم، مع بطاقات تصوير"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Karty z podpowiedziami, co nagrać"
+            "value": "Państwa własne nagrania jako klipy w barwach gabinetu, z kartami podpowiedzi"
           }
         }
       }
