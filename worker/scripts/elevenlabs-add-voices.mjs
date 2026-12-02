@@ -49,17 +49,23 @@ export const VOICES = [
   ["pl", "male", "4JO8nSrlCNlFYx6PlAhC", "Ryszard"],
 ];
 
+/** Regional voices (src/dental/elevenlabs.ts ELEVEN_VOICES_ES_AMERICAS): Spanish for clinics in the Americas. */
+export const REGIONAL_VOICES = [
+  ["es-americas", "female", "zl1Ut8dvwcVSuQSB9XkG", "Ninoska"],
+  ["es-americas", "male", "gbTn1bmCvNgk0QEAVyfM", "Enrique M. Nieto"],
+];
+
 const VOICE_ID = /^[A-Za-z0-9]{8,64}$/;
 
 /** The configured voices plus any env overrides, one entry per distinct id. */
 export function voicesToCheck(env = process.env) {
   const out = new Map();
-  for (const [lang, narrator, id, name] of VOICES) if (!out.has(id)) out.set(id, { id, name, uses: [`${lang}/${narrator}`] });
+  for (const [lang, narrator, id, name] of [...VOICES, ...REGIONAL_VOICES]) if (!out.has(id)) out.set(id, { id, name, uses: [`${lang}/${narrator}`] });
   for (const [k, v] of Object.entries(env)) {
-    const m = /^DENTVID_ELEVEN_VOICE_([A-Z]{2})_([FM])$/.exec(k);
+    const m = /^DENTVID_ELEVEN_VOICE_([A-Z]{2}(?:_AMERICAS)?)_([FM])$/.exec(k);
     const id = v?.trim();
     if (!m || !id || !VOICE_ID.test(id)) continue;
-    const use = `${m[1].toLowerCase()}/${m[2] === "M" ? "male" : "female"} (env)`;
+    const use = `${m[1].toLowerCase().replace("_", "-")}/${m[2] === "M" ? "male" : "female"} (env)`;
     if (out.has(id)) out.get(id).uses.push(use);
     else out.set(id, { id, name: "", uses: [use] });
   }

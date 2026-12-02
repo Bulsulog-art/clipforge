@@ -3,6 +3,7 @@ import { agentJson, AGENT_MODEL } from "./llm.js";
 import { reviewAccuracy } from "./accuracy.js";
 import { finalHashtags, type PostCopy } from "./copywriter.js";
 import { addressRule, type ClinicProfile } from "./profile.js";
+import { variantRule } from "./locale.js";
 import { narratorOf, openaiVoiceFor } from "./voice.js";
 import { captionNotice, withCaptionNotice, withoutNotice } from "./mandatory-notice.js";
 import { captionProblems, narrationProblems, planText, reviewed, scriptProblems, type VideoPackage, type WeekDeps } from "./week.js";
@@ -173,6 +174,8 @@ function translatorSystem(from: string | undefined, to: ClinicProfile): string {
     "- Add nothing and leave nothing out: no new claims, numbers, promises, prices or offers; keep every hedge (can, may, often) as cautious as the original.",
     `- ${addressRule(to)}`,
     `- The clinic is in ${to.country}: keep within that country's health-advertising rules (information only; no guarantees, superlatives or steering to book).`,
+    // The language as it is spoken where the clinic is (KM-85: a US clinic's Spanish, not Spain's).
+    ...(variantRule(to) ? [`- ${variantRule(to)}`] : []),
     "- Use the standard dental terms of the language. Keep the clinic's name and handle exactly as written.",
     "- Every text must fit in its character limit. Keep each line short enough to read on a phone.",
     '- Reply with JSON only: { "texts": { "<id>": "<translation>", ... } } with exactly the ids you were given.',

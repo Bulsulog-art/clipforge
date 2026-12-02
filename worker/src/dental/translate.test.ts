@@ -4,6 +4,8 @@ import { applyFields, overLimit, planFields, produceTranslation, secondProfile }
 import { clinicProfileSchema } from "./profile.js";
 import type { ScenePlan } from "../remotion/scene-plan.js";
 import { TR_MANDATORY_NOTICE } from "./mandatory-notice.js";
+import { clinicVoice } from "./voice.js";
+import { ELEVEN_VOICES, ELEVEN_VOICES_ES_AMERICAS } from "./elevenlabs.js";
 
 /**
  * Practice's second-language version (dental/translate.ts): only the texts change, the
@@ -126,6 +128,25 @@ describe("secondProfile", () => {
     expect(p).not.toHaveProperty("narratorVoiceId");
     expect(p).not.toHaveProperty("closingLine");
     expect(p).not.toHaveProperty("secondLanguage");
+  });
+});
+
+describe("a US clinic's Spanish version is Latin American Spanish (KM-85)", () => {
+  it("the version's narrator is the Latin American voice of the clinic's gender, not Spain's", () => {
+    // The first Practice week (2026-12-02) was narrated in Castilian by Lydia.
+    expect(clinicVoice(secondProfile(PROFILE, "es"), {}).eleven.voiceId).toBe(ELEVEN_VOICES_ES_AMERICAS.male);
+    expect(clinicVoice(secondProfile({ ...PROFILE, narratorVoice: "female", narratorVoiceId: undefined }, "es"), {}).eleven.voiceId).toBe(ELEVEN_VOICES_ES_AMERICAS.female);
+    // A clinic in Spain keeps the Castilian voice.
+    expect(clinicVoice(secondProfile({ ...PROFILE, country: "ES", narratorVoiceId: undefined }, "es"), {}).eleven.voiceId).toBe(ELEVEN_VOICES.es.male);
+  });
+
+  it("the translator is told to write the Spanish US patients speak", async () => {
+    const { client, calls } = fakeClient({});
+    await produceTranslation({ client }, PROFILE, "es", { topic: TOPIC, plan: SOURCE, copy: { caption: "Bleeding gums are often about plaque.", hashtags: ["#gums", "#dentist", "#smile"] } });
+    const systems = calls.filter((c) => c.system.startsWith("You translate")).map((c) => c.system);
+    expect(systems.length).toBeGreaterThanOrEqual(2); // the texts and the caption
+    for (const sys of systems) expect(sys).toMatch(/Latin American Spanish as Spanish-speaking patients in the United States speak it/);
+    expect(systems[0]).toMatch(/never "vosotros"/);
   });
 });
 
