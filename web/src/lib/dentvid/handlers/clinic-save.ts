@@ -20,10 +20,19 @@ import { isDemoActive } from "@/lib/dentvid/demos";
 import { sniffImage } from "@/lib/dentvid/safe-image-fetch";
 import { isAdminUser } from "@/lib/dentvid/admin";
 import { raiseHotLead } from "@/lib/dentvid/hot-leads-server";
+import { logoQualitySchema } from "@/remotion/logo-normalise";
 
 const Body = z.object({
   profile: clinicProfileSchema,
   logoPath: z.string().max(300).nullable().optional(),
+  /**
+   * With a new logo that the browser cleaned up (remotion/logo-normalise.ts):
+   * the clinic's own file, stored beside it so it can go back to it, and the
+   * logo's quality score. Both are stored with the service role after the
+   * checks below (migration 0032); owners cannot write those columns.
+   */
+  logoOriginalPath: z.string().max(300).optional(),
+  logoQuality: logoQualitySchema.optional(),
   /** The tab's first-touch source (lib/dentvid/attribution): becomes the clinic's first touch on /admin. */
   attribution: z.record(z.string().max(80)).optional(),
   /**
@@ -52,6 +61,16 @@ async function isStoredImage(path: string): Promise<boolean> {
   return sniffImage(new Uint8Array(await data.slice(0, 16).arrayBuffer())) !== null;
 }
 
+/** The original logo kept beside the current one (0032); null before the migration or when unreadable. */
+async function storedOriginal(ownerId: string): Promise<string | null> {
+  try {
+    const { data, error } = await dvAdmin().from("dentvid_clinics").select("logo_original_path").eq("owner_id", ownerId).maybeSingle();
+    return error ? null : ((data?.logo_original_path as string | null | undefined) ?? null);
+  } catch {
+    return null;
+  }
+}
+
 /** Save the clinic profile. Shared by the web route (cookie) and the iPhone app's route (bearer). */
 export async function saveClinic({ db, user }: DvActor, req: Request): Promise<NextResponse> {
   const raw = await req.json().catch(() => null);
@@ -71,6 +90,11 @@ export async function saveClinic({ db, user }: DvActor, req: Request): Promise<N
   const closingRefused = body.profile.closingLine ? closingLineMessage(body.profile.closingLine, body.profile.country, await dvLocale(body.profile.language)) : null;
   if (closingRefused) return NextResponse.json({ error: closingRefused, field: "closingLine", code: "closing_line" }, { status: 400 });
   if (body.logoPath && !isOwnLogoPath(body.logoPath, user.id)) {
+    return NextResponse.json({ error: err.invalidLogo }, { status: 400 });
+  }
+
+  // The original beside a new logo: the owner's own logo-shaped file, never the logo itself.
+  if (body.logoOriginalPath && (!body.logoPath || body.logoOriginalPath === body.logoPath || !isOwnLogoPath(body.logoOriginalPath, user.id))) {
     return NextResponse.json({ error: err.invalidLogo }, { status: 400 });
   }
 
@@ -126,6 +150,22 @@ export async function saveClinic({ db, user }: DvActor, req: Request): Promise<N
     }
   }
 
+  // The original is checked like the logo; one that fails is removed and the save goes on without it
+  // (it is only kept so the clinic can go back to it: never a reason to refuse a sign-up).
+  let originalPath: string | null = newLogo && body.logoOriginalPath ? body.logoOriginalPath : null;
+  if (originalPath) {
+    try {
+      const size = await objectSize(originalPath);
+      if (size === null || size > LOGO_MAX_BYTES || !(await isStoredImage(originalPath))) {
+        if (size !== null) await dvAdmin().storage.from(BUCKET).remove([originalPath]);
+        originalPath = null;
+      }
+    } catch (e) {
+      console.warn("dentvideo clinic: original logo not checked", (e as Error).message);
+      originalPath = null;
+    }
+  }
+
   const row = {
     owner_id: user.id,
     profile: body.profile,
@@ -165,6 +205,30 @@ export async function saveClinic({ db, user }: DvActor, req: Request): Promise<N
       return NextResponse.json({ error: err.saveFailed }, { status: 500 });
     }
     savedLogo = body.logoPath;
+  }
+
+  // Quality and original (0032), for a new logo or a cleared one: written with the service role
+  // after the checks above (a stale score never describes another file). Before the migration
+  // the columns are not there: logged, and the save stands.
+  if (newLogo || body.logoPath === null) {
+    const previousOriginal = await storedOriginal(user.id);
+    const quality = newLogo && body.logoQuality ? { ...body.logoQuality, path: newLogo, by: "web" as const, at: new Date().toISOString() } : null;
+    const { error: qErr } = await dvAdmin()
+      .from("dentvid_clinics")
+      .update({ logo_quality: quality, logo_original_path: newLogo ? originalPath : null })
+      .eq("owner_id", user.id)
+      .then((r) => r, (e: Error) => ({ error: e }));
+    if (qErr) {
+      console.warn("dentvideo clinic: logo quality not stored", qErr.message);
+      if (originalPath) await dvAdmin().storage.from(BUCKET).remove([originalPath]).catch(() => undefined);
+    } else {
+      if (quality) console.info("dentvideo clinic: logo quality", JSON.stringify({ score: quality.score, grade: quality.grade, reasons: quality.reasons, fixes: quality.fixes, mode: quality.mode, background: quality.background }));
+      // The previous original goes with the logo it belonged to.
+      if (previousOriginal && previousOriginal !== originalPath && previousOriginal !== savedLogo && isOwnLogoPath(previousOriginal, user.id)) {
+        const { error: rmErr } = await dvAdmin().storage.from(BUCKET).remove([previousOriginal]).catch((e: Error) => ({ error: e }));
+        if (rmErr) console.warn("dentvideo clinic: previous original logo not removed", rmErr.message);
+      }
+    }
   }
 
   // The old logo file goes once the new one is stored (only if the row really changed).

@@ -309,9 +309,12 @@ describe("readyLogo", () => {
     const r = await readyLogo(bytes, dir);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(path.basename(r.file)).toBe("logo.jpg");
+    // The original is kept under its real type; what the videos draw is the normalised PNG
+    // (a small logo is resampled to twice its size for a smooth render).
+    expect(fs.existsSync(path.join(dir, "logo.jpg"))).toBe(true);
+    expect(["logo.jpg", "logo-normalised.png"]).toContain(path.basename(r.file));
     expect(r.analysis.aspect).toBeCloseTo(2, 5);
-    fs.rmSync(r.file);
+    for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f));
   });
 
   it.skipIf(!hasFfmpeg)("drops a truncated PNG ffmpeg cannot decode", async () => {

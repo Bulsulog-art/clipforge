@@ -43,7 +43,7 @@ describe("preview player controls", () => {
   it("take their edge from the helper, from the same logo the composition draws", () => {
     const src = fs.readFileSync(path.join(__dirname, "../../components/dentvid/live-preview-player.tsx"), "utf8");
     expect(src).toMatch(/previewControlsEdge\(\{ logo: Boolean\(logo\?\.url === logoUrl && logo\?\.drawable\), clinic: name \}\)/);
-    expect(src).toMatch(/logoSrc: logo\?\.url === logoUrl && logo\?\.drawable \? logoUrl : undefined/);
+    expect(src).toMatch(/logoSrc: logo\?\.url === logoUrl && logo\?\.drawable \? \(logo\.drawUrl \?\? logoUrl\) : undefined/);
     expect(src).toMatch(/controlsEdge === "top" \? "top-14" : "bottom-4"/);
     expect(src).toContain("data-controls-edge={controlsEdge}");
   });

@@ -10,7 +10,7 @@ import type { ClinicProfile } from "@/lib/dentvid/profile";
 import { loadClinicPlan } from "@/lib/dentvid/plan";
 import { dvAvailablePlans } from "@/lib/dentvid/billing";
 import { adminOrNull, loadAppBillingPanel, loadPlanEnd } from "@/lib/dentvid/billing-state";
-import { logoSignedUrl } from "@/lib/dentvid/logo-url";
+import { logoSignedUrl, loadLogoQuality } from "@/lib/dentvid/logo-url";
 import { dodoApiKey } from "@/lib/dentvid/dodo-account";
 import { supabaseRequestStore } from "@/lib/dentvid/clinic-requests";
 
@@ -27,7 +27,11 @@ export default async function Settings() {
   if (!clinic) redirect(dvHref("/dentvideo/start?step=clinic"));
   const profile = (clinic?.profile ?? undefined) as Partial<ClinicProfile> | undefined;
   const locale = await dvLocale(profile?.language);
-  const [plan, logoUrl] = await Promise.all([clinic ? loadClinicPlan(db, clinic.id) : null, logoSignedUrl(db, clinic?.logo_path as string | null | undefined)]);
+  const [plan, logoUrl, logoQuality] = await Promise.all([
+    clinic ? loadClinicPlan(db, clinic.id) : null,
+    logoSignedUrl(db, clinic?.logo_path as string | null | undefined),
+    loadLogoQuality(db, user.id, clinic?.logo_path as string | null | undefined),
+  ]);
   const admin = await adminOrNull();
   // Asked for together (they depend only on the plan): cancelled but still paid for shows "ends on {date}"
   // instead of "renews on" (docs/RELIABILITY.md F9); the topic suggestions; the billing panel when not paying.
@@ -43,6 +47,7 @@ export default async function Settings() {
       profile={profile}
       logoPath={clinic?.logo_path as string | null | undefined}
       logoUrl={logoUrl}
+      logoQuality={logoQuality}
       plan={plan}
       plans={dvAvailablePlans()}
       billingIssue={panel && panel.kind !== "plans" ? panel : null}

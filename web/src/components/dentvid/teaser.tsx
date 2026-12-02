@@ -132,7 +132,7 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
   }, [logoUrl]);
 
   /** Shows a version of the logo; reads its colours. */
-  async function showLogo(file: File) {
+  async function showLogo(file: File, fallbackBrand?: string) {
     latest.current = file;
     setLogo(file);
     setSwatches([]);
@@ -150,7 +150,9 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
     const found = await analyseLogoFile(file);
     if (!found || latest.current !== file) return;
     setSwatches(found.swatches.slice(0, 4));
-    if (found.suggested) setColor(found.suggested);
+    // A box colour the cleaning removed is no longer in the file: the pipeline's suggestion stands in.
+    const suggested = found.suggested ?? fallbackBrand?.toLowerCase();
+    if (suggested) setColor(suggested);
   }
 
   async function chooseLogo(file: File | null) {
@@ -162,7 +164,7 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
     if (latest.current !== file) return;
     if (r.error) latest.current = logo;
     setSt(r);
-    if (r.prepared) showLogo(r.prepared.file);
+    if (r.prepared) showLogo(r.prepared.file, r.prepared.quality.brand);
   }
 
   /** Hand the choices to the wizard. Best effort: without storage the wizard simply starts empty. */
@@ -247,7 +249,7 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
               </label>
               <div className="text-sm font-semibold text-dv-ink">
                 <span id="try-colour">{copy.color}</span>
-                <span className="mt-1.5 flex h-12 flex-wrap items-center gap-2" role="group" aria-labelledby="try-colour">
+                <span className="mt-1.5 flex min-h-12 flex-wrap items-center gap-2" role="group" aria-labelledby="try-colour">
                   {palette.map((c) => {
                     const on = c.toLowerCase() === color.toLowerCase();
                     return (
@@ -298,6 +300,8 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
                   services: exampleServices(locale),
                   brandColor: color,
                   logoUrl: logoUrl ?? undefined,
+                  // The logo's own box colour, removed when it was cleaned up, is its plate in the videos.
+                  ...(st.prepared ? { logoPlate: (st.keep ? st.prepared.originalQuality : st.prepared.quality).plate, logoOriginal: !!st.keep } : {}),
                 }}
                 track="landing"
               />

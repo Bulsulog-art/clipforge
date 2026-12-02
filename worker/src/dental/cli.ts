@@ -107,7 +107,7 @@ async function main() {
   const logo = logoArg ? await readyLogo(new Uint8Array(await fs.readFile(path.resolve(logoArg))), outDir) : undefined;
   if (logo && !logo.ok) console.warn(`  ! logo not used: ${logo.reason}`);
   const logoSrc = logo?.ok ? logo.file : undefined;
-  const logoStyle = logo?.ok ? logoStyleOf(logo.analysis) : undefined;
+  const logoStyle = logo?.ok ? (logo.style ?? logoStyleOf(logo.analysis)) : undefined;
 
   const week = await produceWeek(
     {

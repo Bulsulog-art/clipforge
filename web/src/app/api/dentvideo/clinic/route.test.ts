@@ -9,6 +9,8 @@ let row: Record<string, unknown> | null;
 let oldTrigger = false;
 /** Simulates the profile guard before 0021/0022: an owner write with "closingLine" or "narratorVoice" is refused (23514). */
 let oldGuard = false;
+/** Simulates the database before migration 0032: no logo_quality / logo_original_path columns. */
+let before0032 = false;
 let objects: Map<string, number>;
 /** Stored bytes, when a test cares; anything else reads as a PNG. */
 let contents: Map<string, Uint8Array>;
@@ -55,8 +57,15 @@ vi.mock("@/lib/dentvid/supabase", () => ({
   BUCKET: "dentvid",
   dvAdmin: () => ({
     from: () => ({
+      select: (cols: string) => ({
+        eq: () => ({
+          maybeSingle: async () =>
+            before0032 && cols.includes("logo_original_path") ? { data: null, error: { message: 'column dentvid_clinics.logo_original_path does not exist' } } : { data: row, error: null },
+        }),
+      }),
       update: (patch: Record<string, unknown>) => ({
         eq: async (col: string, val: unknown) => {
+          if (before0032 && ("logo_quality" in patch || "logo_original_path" in patch)) return { error: { message: 'column "logo_quality" of relation "dentvid_clinics" does not exist' } };
           adminFilters.push([col, val]);
           adminUpdates.push(patch);
           row = { ...row, ...patch };
@@ -96,6 +105,7 @@ beforeEach(() => {
   row = { id: "c1", owner_id: OWNER, logo_path: `${OWNER}/logo.png` };
   oldTrigger = false;
   oldGuard = false;
+  before0032 = false;
   objects = new Map([
     [`${OWNER}/logo.png`, 1000],
     [`${OWNER}/logo-1731081600000.png`, 2000],
@@ -117,7 +127,8 @@ describe("POST /api/dentvideo/clinic — replacing the logo", () => {
   it("works before migration 0008 too: the path the old trigger refuses is stored with the service role", async () => {
     oldTrigger = true;
     expect((await save({ logoPath: `${OWNER}/logo-1731081600000.png` })).status).toBe(200);
-    expect(adminUpdates).toEqual([{ logo_path: `${OWNER}/logo-1731081600000.png` }]);
+    // The path with the service role, then the (empty) quality and original of the new logo.
+    expect(adminUpdates).toEqual([{ logo_path: `${OWNER}/logo-1731081600000.png` }, { logo_quality: null, logo_original_path: null }]);
     expect(row!.logo_path).toBe(`${OWNER}/logo-1731081600000.png`);
     expect(removed).toEqual([`${OWNER}/logo.png`]);
   });
@@ -317,5 +328,89 @@ describe("POST /api/dentvideo/clinic — Practice's second language (set on its 
     expect((await save({ profile: { ...profile, secondLanguage: "pt" } })).status).toBe(200);
     // "pt" has no native voice: dropped, and the stored "de" is kept (the save said nothing usable about it).
     expect((row!.profile as Record<string, unknown>).secondLanguage).toBe("de");
+  });
+});
+
+describe("POST /api/dentvideo/clinic — logo quality and the original (0032)", () => {
+  const LOGO = `${OWNER}/logo-1731081600000.png`;
+  const ORIGINAL = `${OWNER}/logo-1731081600001.jpg`;
+  const quality = {
+    v: 1,
+    score: 58,
+    grade: "fair",
+    reasons: ["low-resolution"],
+    fixes: ["background-removed", "trimmed"],
+    mode: "cleaned",
+    background: "near-solid",
+    source: { width: 320, height: 110 },
+    legibility: 6.2,
+    edgeWidth: 1.6,
+    layout: "wide",
+    by: "web",
+  };
+  beforeEach(() => {
+    objects.set(ORIGINAL, 3000);
+    contents.set(ORIGINAL, new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+  });
+
+  it("stores the score (tied to the new logo path) and keeps the original beside it", async () => {
+    const r = await save({ logoPath: LOGO, logoOriginalPath: ORIGINAL, logoQuality: quality });
+    expect(r.status).toBe(200);
+    expect(row!.logo_path).toBe(LOGO);
+    expect(row!.logo_original_path).toBe(ORIGINAL);
+    expect(row!.logo_quality).toMatchObject({ score: 58, path: LOGO, by: "web", mode: "cleaned" });
+    expect(adminFilters.at(-1)).toEqual(["owner_id", OWNER]);
+    expect(removed).toEqual([`${OWNER}/logo.png`]);
+  });
+
+  it("refuses an original in another clinic's folder, an original without a new logo, and the logo as its own original", async () => {
+    expect((await save({ logoPath: LOGO, logoOriginalPath: `${OTHER}/logo-1731081600001.jpg`, logoQuality: quality })).status).toBe(400);
+    expect((await save({ logoOriginalPath: ORIGINAL })).status).toBe(400);
+    expect((await save({ logoPath: LOGO, logoOriginalPath: LOGO })).status).toBe(400);
+    expect((await save({ logoPath: LOGO, logoOriginalPath: `${OWNER}/../x/logo-1731081600001.jpg` })).status).toBe(400);
+    expect(row!.logo_path).toBe(`${OWNER}/logo.png`);
+    expect(adminUpdates).toEqual([]);
+  });
+
+  it("refuses a forged score (out of range, unknown keys, script in a reason)", async () => {
+    for (const q of [{ ...quality, score: 101 }, { ...quality, admin: true }, { ...quality, reasons: ["<img onerror=x>"] }, { ...quality, plate: "red" }]) {
+      expect((await save({ logoPath: LOGO, logoQuality: q })).status).toBe(400);
+    }
+    expect(row!.logo_path).toBe(`${OWNER}/logo.png`);
+  });
+
+  it("an original that is not an image is removed and the save goes on without it", async () => {
+    contents.set(ORIGINAL, new TextEncoder().encode("<html>not an image</html>"));
+    const r = await save({ logoPath: LOGO, logoOriginalPath: ORIGINAL, logoQuality: quality });
+    expect(r.status).toBe(200);
+    expect(row!.logo_path).toBe(LOGO);
+    expect(row!.logo_original_path).toBeNull();
+    expect(removed).toContain(ORIGINAL);
+  });
+
+  it("a new logo without a score (the iPhone app) clears the old logo's score and original, and the old original goes", async () => {
+    row = { ...row!, logo_quality: { ...quality, path: `${OWNER}/logo.png` }, logo_original_path: `${OWNER}/logo-1731000000000.png` };
+    objects.set(`${OWNER}/logo-1731000000000.png`, 500);
+    expect((await save({ logoPath: LOGO })).status).toBe(200);
+    expect(row!.logo_quality).toBeNull();
+    expect(row!.logo_original_path).toBeNull();
+    expect(removed).toEqual(expect.arrayContaining([`${OWNER}/logo.png`, `${OWNER}/logo-1731000000000.png`]));
+  });
+
+  it("only the profile changes: the score and the original stay", async () => {
+    row = { ...row!, logo_quality: { ...quality, path: `${OWNER}/logo.png` }, logo_original_path: ORIGINAL };
+    expect((await save({})).status).toBe(200);
+    expect(row!.logo_original_path).toBe(ORIGINAL);
+    expect(adminUpdates).toEqual([]);
+    expect(removed).toEqual([]);
+  });
+
+  it("before migration 0032 the logo is saved as before; the unrecorded original is removed", async () => {
+    before0032 = true;
+    const r = await save({ logoPath: LOGO, logoOriginalPath: ORIGINAL, logoQuality: quality });
+    expect(r.status).toBe(200);
+    expect(row!.logo_path).toBe(LOGO);
+    expect(row!.logo_quality).toBeUndefined();
+    expect(removed).toEqual(expect.arrayContaining([ORIGINAL, `${OWNER}/logo.png`]));
   });
 });

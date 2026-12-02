@@ -4,6 +4,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { contrastRatio, hueDistance } from "../remotion/theme.js";
 import type { LogoStyle, LogoTreatment } from "../remotion/logo-style.js";
+import { NORMALISED_SIDE, normaliseLogo, resample, type LogoQuality, type NormalisedLogo, type NormaliseOptions } from "../remotion/logo-normalise.js";
 import { assertLocalMedia, safeInputArgs } from "../lib/media-input.js";
 
 const run = promisify(execFile);
@@ -363,9 +364,59 @@ export function sniffLogo(b: Uint8Array): LogoFormat | null {
 
 const FORMAT_EXT: Record<LogoFormat, string> = { png: ".png", jpeg: ".jpg", webp: ".webp" };
 
+/**
+ * The clinic's logo, normalised for the videos (remotion/logo-normalise.ts):
+ * decoded at most NORMALISED_SIDE px, trimmed, a solid background removed,
+ * a photo cropped to its sign or made a badge, and the plate chosen for
+ * contrast. A small logo is resampled to twice its size (Catmull-Rom) so the
+ * browser that renders the frame scales a smooth image, never its raw
+ * pixels; the style caps how large it is drawn. The PNG is written only when
+ * a pixel changed; otherwise the file stays as it is.
+ */
+export async function normaliseLogoFile(
+  file: string,
+  workDir: string,
+  opts: NormaliseOptions = {},
+): Promise<{ file: string; result: NormalisedLogo }> {
+  const img = await decodeRgba(file, NORMALISED_SIDE);
+  const result = normaliseLogo(img, { ...opts, sourceWidth: img.sourceWidth, sourceHeight: img.sourceHeight, by: "worker" });
+  if (opts.keepOriginal) return { file, result };
+  const changed = result.quality.fixes.some((f) => f !== "plate" && f !== "size-capped");
+  let out = result.image;
+  // Smoother upscaling for a small logo (still capped at MAX_UPSCALE of its own pixels when drawn).
+  if (Math.max(out.width, out.height) < 400) out = resample(out, out.width * 2, out.height * 2);
+  if (!changed && out === result.image) return { file, result };
+  const png = path.join(workDir, "logo-normalised.png");
+  await encodePng(out, png, workDir);
+  return { file: png, result };
+}
+
+/** Writes RGBA pixels as a PNG, through ffmpeg (no image library). */
+export async function encodePng(img: Rgba, out: string, workDir: string): Promise<void> {
+  const raw = path.join(workDir, `logo-${process.pid}-${Date.now()}.rgba`);
+  await fs.writeFile(raw, img.data);
+  try {
+    await run("ffmpeg", [
+      "-v", "error", "-y", "-protocol_whitelist", "file", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${img.width}x${img.height}`,
+      "-i", raw, "-frames:v", "1", "-pix_fmt", "rgba", "-f", "image2", "-c:v", "png", out,
+    ]);
+  } finally {
+    await fs.rm(raw, { force: true });
+  }
+}
+
 export type ReadyLogo =
-  | { ok: true; file: string; analysis: LogoAnalysis }
+  | { ok: true; file: string; analysis: LogoAnalysis; style?: LogoStyle; quality?: LogoQuality }
   | { ok: false; reason: "not-an-image" | "undecodable"; detail?: string };
+
+export type ReadyLogoOptions = {
+  /** The clinic chose its logo as it is (logo_quality.mode = "original"): measured, not changed. */
+  mode?: "cleaned" | "original";
+  /** The plate colour stored with the logo (its own background, removed in the browser). */
+  plateHint?: string;
+  brandColor?: string;
+  normalise?: typeof normaliseLogoFile | null;
+};
 
 /**
  * A downloaded logo, made safe to render: written into `workDir` only when its
@@ -375,21 +426,37 @@ export type ReadyLogo =
  * The web refuses such files on upload (isDecodableImage in the browser, a
  * magic-byte check in the clinic save route); this covers logos stored before
  * that, or put there another way.
+ *
+ * Then normalised (normaliseLogoFile): `file` is what the videos draw and
+ * `style` how. Should the pipeline fail, the original file and the analysis's
+ * own style are used: a logo is never lost to it.
  */
 export async function readyLogo(
   bytes: Uint8Array,
   workDir: string,
   analyse: (file: string) => Promise<LogoAnalysis> = analyseLogo,
+  opts: ReadyLogoOptions = {},
 ): Promise<ReadyLogo> {
   const format = sniffLogo(bytes);
   if (!format) return { ok: false, reason: "not-an-image" };
   const file = path.join(workDir, `logo${FORMAT_EXT[format]}`);
   await fs.writeFile(file, bytes);
+  let analysis: LogoAnalysis;
   try {
-    return { ok: true, file, analysis: await analyse(file) };
+    analysis = await analyse(file);
   } catch (e) {
     await fs.rm(file, { force: true });
     return { ok: false, reason: "undecodable", detail: (e as Error).message };
   }
+  const normalise = opts.normalise === undefined ? normaliseLogoFile : opts.normalise;
+  if (!normalise) return { ok: true, file, analysis };
+  try {
+    const original = opts.mode === "original";
+    const n = await normalise(file, workDir, { keepOriginal: original, plateHint: opts.plateHint, brandColor: opts.brandColor });
+    // The clinic's own file, as it chose: drawn as before, only never larger than its pixels allow.
+    const style: LogoStyle = original ? { ...logoStyleOf(analysis), pixels: n.result.style.pixels, layout: n.result.style.layout } : n.result.style;
+    return { ok: true, file: original ? file : n.file, analysis, style, quality: n.result.quality };
+  } catch {
+    return { ok: true, file, analysis };
+  }
 }
-

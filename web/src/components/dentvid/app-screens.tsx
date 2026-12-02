@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { LogoQuality } from "@/remotion/logo-normalise";
 import { dvHref } from "@/lib/dentvid/host";
 import { ArrowLeftRight, Mail } from "lucide-react";
 import { dirOf, type Locale } from "@/content/dentvideo";
@@ -160,6 +161,7 @@ export function SettingsView({
   profile,
   logoPath,
   logoUrl,
+  logoQuality,
   plan,
   plans,
   selfServe = false,
@@ -179,6 +181,8 @@ export function SettingsView({
   accountEmail?: string | null;
   logoPath?: string | null;
   logoUrl?: string | null;
+  /** The saved logo's score and hint (0032); null before the migration or for a logo not yet measured. */
+  logoQuality?: LogoQuality | null;
   plan: ClinicPlan | null;
   plans: PlanOption[];
   /** DODO_API_KEY is set on the server: billing portal and plan change are self-serve (else the email card). */
@@ -198,7 +202,7 @@ export function SettingsView({
       <h1 className="dv-display dv-h-page text-dv-ink">{t.title}</h1>
       <p className="mt-2 text-dv-body">{t.lead}</p>
       <div className="mt-8">
-        <ClinicForm locale={locale} initial={profile} logoPath={logoPath} logoUrl={logoUrl} submitLabel={t.save} />
+        <ClinicForm locale={locale} initial={profile} logoPath={logoPath} logoUrl={logoUrl} logoQuality={logoQuality} submitLabel={t.save} />
       </div>
       {/* Practice only: every weekly video also in a second language (lib/dentvid/entitlements.ts). */}
       {profile && secondLanguageIncluded(plan?.tier) && (

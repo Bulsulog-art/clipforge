@@ -13,7 +13,9 @@ import { oversizedLogos } from "./upload-slots";
  *     older than the minimum age goes;
  *   - an unpaid account (no clinic row, or plan = "trial"): every object
  *     older than the minimum age goes, except the clinic's current logo
- *     (the preview and the sign-up wizard still show it); a "logo" larger
+ *     (the preview and the sign-up wizard still show it) and the original it
+ *     was cleaned from (logo_original_path, 0032: the clinic can go back to
+ *     it); a "logo" larger
  *     than the logo limit goes at once, whatever its age (audit 2026-11-15);
  *   - a clinic that is or was paying (active, paused, cancelled): nothing —
  *     retention of paid content is the owner's decision (docs/SECURITY.md).
@@ -28,7 +30,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type OwnerState = {
   ownerId: string;
-  clinic: { plan: string | null; logo_path: string | null } | null;
+  clinic: { plan: string | null; logo_path: string | null; logo_original_path?: string | null } | null;
   userExists: boolean;
   files: OwnerFile[];
 };
@@ -48,6 +50,7 @@ export function planOwnerCleanup(state: OwnerState, now: Date, minAgeDays = CLEA
   for (const f of state.files) {
     if (!isOwnPath(f.path, owner)) continue;
     if (state.clinic?.logo_path && f.path === state.clinic.logo_path) continue;
+    if (state.clinic?.logo_original_path && f.path === state.clinic.logo_original_path && !oversized.has(f.path)) continue;
     const t = f.createdAt ? Date.parse(f.createdAt) : NaN;
     if (!oversized.has(f.path) && (!Number.isFinite(t) || t > cutoff)) continue;
     remove.push(f.path);
@@ -80,7 +83,9 @@ export async function runStorageCleanup(args: {
   const now = args.now ?? new Date();
   const plans: CleanupPlan[] = [];
   for (const ownerId of await listOwnerFolders(db)) {
-    const { data: clinic, error: ce } = await db.from("dentvid_clinics").select("plan, logo_path").eq("owner_id", ownerId).maybeSingle();
+    let { data: clinic, error: ce } = await db.from("dentvid_clinics").select("plan, logo_path, logo_original_path").eq("owner_id", ownerId).maybeSingle();
+    // Before migration 0032 there is no logo_original_path (and so no original to keep).
+    if (ce && /logo_original_path/.test(ce.message)) ({ data: clinic, error: ce } = await db.from("dentvid_clinics").select("plan, logo_path").eq("owner_id", ownerId).maybeSingle());
     if (ce) throw new Error(`clinic ${ownerId}: ${ce.message}`);
     let userExists = true;
     if (!clinic) {

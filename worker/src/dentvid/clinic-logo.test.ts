@@ -43,6 +43,9 @@ function fakeDb(logoPath: string | null, bytes: Uint8Array | null) {
       const q: Record<string, unknown> = {};
       q.select = () => q;
       q.eq = () => q;
+      // The logo quality (0032): none stored; the worker's measurement is written.
+      q.maybeSingle = async () => ({ data: { logo_quality: null }, error: null });
+      q.update = () => q;
       q.single = async () => ({
         data: { id: CLINIC, owner_id: OWNER, profile: { name: "Sample Dental Practice", country: "GB", language: "en", services: ["implants"] }, logo_path: logoPath },
         error: null,
@@ -103,7 +106,9 @@ describe("loadClinic — the logo", () => {
     execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x14286E:s=300x100", "-frames:v", "1", src]);
     const { db } = fakeDb(`${OWNER}/logo-1731081600000.png`, fs.readFileSync(src));
     const c = await loadClinic(db, CLINIC, work);
-    expect(c.logoPath).toBe(path.join(work, "logo.png"));
+    // The original is written as logo.png; a small logo is drawn from its smooth 2× normalised copy.
+    expect(fs.existsSync(path.join(work, "logo.png"))).toBe(true);
+    expect(["logo.png", "logo-normalised.png"]).toContain(path.basename(c.logoPath!));
     expect(c.logoStyle?.aspect).toBeCloseTo(3, 2);
     expect(warn).not.toHaveBeenCalled();
   });

@@ -48,7 +48,7 @@ export function logoOverlayFilters(o: LogoOverlay): string[] {
     ];
   }
 
-  const box = logoBox(o.style.aspect, CORNER_LOGO);
+  const box = logoBox(o.style.aspect, CORNER_LOGO, o.style.pixels);
   const w = even(box.width);
   const h = even(box.height);
   const c = o.style.crop;
@@ -65,7 +65,7 @@ export function logoOverlayFilters(o: LogoOverlay): string[] {
   }
 
   const t = brandTheme(theme("midnight"), o.brandHex);
-  const look = chipLook(o.style.treatment, t, h);
+  const look = chipLook(o.style.treatment, t, h, { plate: o.style.plate, layout: o.style.layout });
   const fill = o.style.treatment === "light" ? "FFFFFF" : (o.brandHex ? t.background[0] : "#0D1A1E").replace("#", "");
   const cw = even(w + look.padX * 2);
   const ch = even(h + look.padY * 2);

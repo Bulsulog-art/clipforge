@@ -343,3 +343,25 @@ Fixed in code (no hard rule, honesty rule or market rule changed): stock clips m
 Week 2 (same clinic and week, with the fixes): 5 of 6 planned topics ready (the root-canal topic was rejected by the accuracy reviewer for telling a throbbing tooth to wait for a check-up: the check doing its job), five different services, one invitation and one link per caption. Two videos needed a fix before delivery: the cleaning video's stock clip showed a mother and child brushing (now refused, KM-75), re-rendered from the saved plan at no API cost; the whitening video's "dentist's own" card and "If they stay sensitive" ("they" = the instructions, KM-84), fixed from the saved plan with one re-voice (349 characters). Scores for a picky US dentist (1-5): cleaning 4, cracked tooth 4.5, whitening 4, night guard 4, aligner timeline 4.
 
 Still open (reviewer only, not blocking): the "keep it for later" closing move can land on a topic with no later moment (KM-81); highlight boxes sometimes cut a phrase oddly ("how / far"); scene cuts land on a comma pause rather than a sentence end in about a third of cuts; two of five topics come out in both weeks for a clinic with no history (cracked tooth on holiday treats, coffee after whitening), so a clinic's first two weeks rely on the history the job passes.
+
+## Logo pipeline (2026-12-02): any upload, clean in every video, and measured
+
+Clinics upload whatever they have. Every logo now goes through one pipeline, `worker/src/remotion/logo-normalise.ts` (pure TypeScript over RGBA, mirrored to the web by `scripts/sync-remotion.mjs`), in the browser when it is chosen (the logo step shows the before and after, with "Use my original file") and in the worker at every render (`dental/logo.ts readyLogo`, so logos from the iPhone app or stored before the pipeline are cleaned too). No dependency, no paid API.
+
+| Upload | What the pipeline does | Score (fixture) |
+|---|---|---|
+| Transparent PNG with margins | trims, light plate | 96 great |
+| JPEG in a white box | removes the box (JPEG noise, un-blended edge, no halo), white plate | 94 great |
+| White wordmark in a coloured box | removes the box, redraws it as a rounded plate of the same colour (kept on the sign-off) | 95 great |
+| Dark lettering on lit paper (vignette, heavy noise) | fits the uneven paper as a surface, removes it and the paper in the letters' counters, despeckles | ≈90 great |
+| 64 px favicon | never drawn above 2× its pixels | 45 fair |
+| Wide wordmark with huge margins | trims, wordmark lockup (more air at its ends) | 99 great |
+| Dark / white mark on transparency | light / dark plate at ≥ 3:1 for its outline | 96 great |
+| White and navy lettering together | no plate suits both: the brand colour when it does better; "low contrast" | 80 good |
+| Blurry screenshot | measured (edge width), kept on the plate it was designed for, drawn smaller (its effective pixels) | 64 fair |
+| Phone photo of a sign | crops to the sign board, removes its paint | 60 fair |
+| Busy photo, no sign to find | a tidy rounded badge | 40 poor |
+
+The score (0–100: resolution 35, background 25, outline contrast 20, sharpness 20, with caps for a favicon, a photo, blur and low contrast) is stored in `dentvid_clinics.logo_quality` (migration 0032, with `logo_original_path`), shown in the logo step and Settings with a hint in the clinic's language, logged per job by the worker (`dentvid: logo quality`), and summarised by `scripts/dentvideo-logo-quality.sql`.
+
+Before/after stills of every fixture: `cd worker && npx tsx src/bench/logo-stills.ts --out DIR` (Remotion renderStill: the corner mark over a photo and the sign-off, before and after). Limits: a photo is recognised by texture and colour count, so a very smooth photo can be taken for flat artwork (it is then shown as a badge, not cropped); a sign is only cropped when a single even, rectangular board with lettering is found.

@@ -8,6 +8,7 @@ import type { Locale } from "@/content/dentvideo";
 import { appText, fmt, type AppText } from "@/content/dentvideo-app";
 import { accentFor, analyseLogoFile, type LogoColors } from "@/lib/dentvid/logo-colors";
 import { prepareLogo, type PreparedLogo } from "@/lib/dentvid/logo-prepare";
+import type { LogoQuality } from "@/remotion/logo-normalise";
 import { LOGO_TEXT, logoNotes, logoProblemText } from "@/content/dentvideo-logo";
 import { LogoStatus } from "./logo-status";
 import { LogoPreview } from "./logo-preview";
@@ -127,12 +128,15 @@ export function useClinicDraft({
   locale,
   initial,
   logoUrl: savedLogoUrl,
+  logoQuality: savedQuality,
   demoToken,
 }: {
   locale: Locale;
   initial?: Partial<ClinicProfile>;
   /** A signed URL of the clinic's saved logo, to preview it before any change. */
   logoUrl?: string | null;
+  /** The saved logo's quality (dentvid_clinics.logo_quality, 0032), shown with a hint. */
+  logoQuality?: LogoQuality | null;
   /** Arrived from a personalized demo link: sent with the save (credit, and the demo's logo is copied server side). */
   demoToken?: string;
 }) {
@@ -213,8 +217,11 @@ export function useClinicDraft({
   const [logoNotesList, setLogoNotes] = useState<string[]>([]);
   const logoText = LOGO_TEXT[locale];
 
+  /** The clinic's own file, beside the cleaned one (before/after, and kept in storage on save). */
+  const [originalFile, setOriginalFile] = useState<File | null>(null);
+
   /** Shows one version of the logo and reads its colors; it is what will be uploaded. */
-  const showLogo = useCallback(async (file: File) => {
+  const showLogo = useCallback(async (file: File, fallbackBrand?: string) => {
     latest.current = file;
     setLogo(file);
     setColors(null);
@@ -226,7 +233,9 @@ export function useClinicDraft({
     // A second file chosen while the first was being read wins.
     if (!found || latest.current !== file) return;
     setColors(found);
-    if (found.suggested) setP((prev) => ({ ...prev, brandColor: found.suggested! }));
+    // A box colour the cleaning removed is no longer in the file: the pipeline's suggestion stands in.
+    const suggested = found.suggested ?? fallbackBrand?.toLowerCase();
+    if (suggested) setP((prev) => ({ ...prev, brandColor: suggested }));
   }, []);
 
   /**
@@ -249,19 +258,23 @@ export function useClinicDraft({
       setLogoError(result.problem === "unreadable" ? invalidLogo : logoProblemText(logoText, result.problem));
       return;
     }
+    const original = result.cleaned ? await result.original?.().catch(() => null) : null;
+    if (latest.current !== pending) return;
     setPrepared(result);
+    setOriginalFile(original ?? null);
     setKeepBackground(false);
     setLogoNotes(logoNotes(logoText, result));
-    await showLogo(result.file);
+    await showLogo(result.file, result.quality.brand);
   }, [invalidLogo, logoText, showLogo]);
 
+  /** Back to the clinic's original file, or to the cleaned one again. */
   const toggleBackground = useCallback(async () => {
     const keep = !keepBackground;
-    const file = keep ? await prepared?.original?.() : prepared?.file;
+    const file = keep ? originalFile : prepared?.file;
     if (!file) return;
     setKeepBackground(keep);
-    void showLogo(file);
-  }, [prepared, keepBackground, showLogo]);
+    void showLogo(file, prepared?.quality.brand);
+  }, [prepared, originalFile, keepBackground, showLogo]);
 
   /** Upload a new logo (if any) and save the profile. Throws with a message for the clinic. */
   async function save(): Promise<void> {
@@ -271,6 +284,8 @@ export function useClinicDraft({
     const refused = p.closingLine.trim() ? closingLineMessage(p.closingLine, p.country, locale) : null;
     if (refused) throw new Error(refused);
     let newLogo: string | undefined;
+    let newOriginal: string | undefined;
+    let quality: LogoQuality | undefined;
     if (logo) {
       // A new, versioned name each time (no overwrite). The file goes through
       // the server, which checks the session, its real size and bytes, and the
@@ -278,6 +293,12 @@ export function useClinicDraft({
       newLogo = await uploadLogo(logo, text.errors.invalidLogo).catch((e: Error) => {
         throw new Error(fmt(text.form.logoFailed, { message: e.message }));
       });
+      // The cleaned logo is drawn; the clinic's own file is kept beside it, so it can go back to it.
+      // Best effort: a refused original (quota) never stops the save.
+      if (prepared && logo === prepared.file && prepared.cleaned && originalFile) {
+        newOriginal = await uploadLogo(originalFile, text.errors.invalidLogo).catch(() => undefined);
+      }
+      if (prepared) quality = logo === prepared.file ? prepared.quality : prepared.originalQuality;
     }
     const profile = {
       name: p.name,
@@ -297,7 +318,12 @@ export function useClinicDraft({
       method: "POST",
       headers: { "content-type": "application/json" },
       // The tab's first-touch source rides along, so the clinic's payment can be credited to it (/admin Sources).
-      body: JSON.stringify({ profile, ...(newLogo ? { logoPath: newLogo } : {}), attribution: readAttribution(), ...(demoToken ? { demoToken } : {}) }),
+      body: JSON.stringify({
+        profile,
+        ...(newLogo ? { logoPath: newLogo, ...(newOriginal ? { logoOriginalPath: newOriginal } : {}), ...(quality ? { logoQuality: quality } : {}) } : {}),
+        attribution: readAttribution(),
+        ...(demoToken ? { demoToken } : {}),
+      }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error ?? text.errors.saveFailed);
@@ -313,6 +339,12 @@ export function useClinicDraft({
     services: splitServices(p.services).length ? splitServices(p.services) : exampleServices(p.language),
     brandColor: p.brandColor,
     logoUrl: logoUrl ?? undefined,
+    // A just-chosen logo is already cleaned (or the clinic's own choice); a saved one carries its stored plate and choice.
+    ...(logo && prepared
+      ? { logoPlate: (keepBackground ? prepared.originalQuality : prepared.quality).plate, logoOriginal: keepBackground }
+      : !logo && savedQuality
+        ? { logoPlate: savedQuality.plate, logoOriginal: savedQuality.mode === "original" }
+        : {}),
     handle: p.handle.replace(/^@/, "") || undefined,
     tone: p.tone,
   };
@@ -321,9 +353,14 @@ export function useClinicDraft({
     text: logoText,
     reading: logoReading,
     notes: logoNotesList,
-    cleaned: !!logo && !!prepared?.cleaned && !!prepared.original,
+    cleaned: !!logo && !!prepared?.cleaned && !!originalFile,
     keepBackground,
     onToggleBackground: toggleBackground,
+    // The chosen logo's score, or the saved one's (Settings, before any change).
+    quality: logo && prepared ? (keepBackground ? prepared.originalQuality : prepared.quality) : !logo ? (savedQuality ?? null) : null,
+    before: originalFile,
+    after: prepared?.file ?? null,
+    afterStyle: prepared?.style,
   };
   return { p, set, update, logo, logoUrl, logoError, colors, chooseLogo, save, dirty, preview, savedLogo: !!savedLogoUrl, logoStatus };
 }
@@ -751,18 +788,18 @@ export function BrandFields({ draft, locale, showLogoPreview = false }: { draft:
   );
 }
 
-type Props = { locale: Locale; initial?: Partial<ClinicProfile>; logoPath?: string | null; logoUrl?: string | null; submitLabel?: string };
+type Props = { locale: Locale; initial?: Partial<ClinicProfile>; logoPath?: string | null; logoUrl?: string | null; logoQuality?: LogoQuality | null; submitLabel?: string };
 
 /**
  * Clinic settings: every field on one page, saved together. Saving stays on
  * the page and says so; the save bar sticks to the bottom of a phone screen
  * while there are unsaved changes.
  */
-export function ClinicForm({ locale, initial, logoUrl, submitLabel }: Props) {
+export function ClinicForm({ locale, initial, logoUrl, logoQuality, submitLabel }: Props) {
   const text = appText(locale);
   const t = text.form;
   const router = useRouter();
-  const draft = useClinicDraft({ locale, initial, logoUrl });
+  const draft = useClinicDraft({ locale, initial, logoUrl, logoQuality });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);

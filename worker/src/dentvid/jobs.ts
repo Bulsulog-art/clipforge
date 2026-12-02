@@ -29,6 +29,7 @@ import { alerts, cleanError } from "./ops-alert.js";
 import { clearProviderDown, noteProviderRefused, preflight, providerOfError, weekProviders, type Preflight } from "./provider-health.js";
 import { patientSearches } from "../dental/questions.js";
 import { brandFromLogo, logoStyleOf, readyLogo, type LogoAnalysis } from "../dental/logo.js";
+import { recordLogoQuality, storedLogoQuality } from "./logo-quality.js";
 import type { LogoStyle } from "../remotion/logo-style.js";
 import { UnrecoverableError } from "bullmq";
 import type { TtsProvider } from "../dental/elevenlabs.js";
@@ -254,10 +255,19 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
     } else if (got.blob.size > MAX_LOGO_BYTES) {
       logger.warn({ clinicId, bytes: got.blob.size }, "dentvid: logo too large, ignored");
     } else {
-      const ready = await readyLogo(new Uint8Array(await got.blob.arrayBuffer()), workDir);
+      const stored = await storedLogoQuality(db, clinicId, key);
+      const ready = await readyLogo(new Uint8Array(await got.blob.arrayBuffer()), workDir, undefined, {
+        mode: stored?.mode,
+        plateHint: stored?.plate,
+        brandColor: profile.brandColor ? `#${profile.brandColor.replace(/^#/, "")}` : undefined,
+      });
       if (ready.ok) {
         logoPath = ready.file;
-        logoStyle = brandWithLogo(profile, ready.analysis, clinicId);
+        // A box colour removed in the browser is no longer in the file: the stored suggestion stands in.
+        const analysis = ready.analysis.brandColor || !stored?.brand ? ready.analysis : { ...ready.analysis, brandColor: stored.brand };
+        const fallback = brandWithLogo(profile, analysis, clinicId);
+        logoStyle = ready.style ?? fallback;
+        if (ready.quality) await recordLogoQuality(db, clinicId, key, ready.quality, stored);
       } else {
         logger.warn({ clinicId, reason: ready.reason, err: ready.detail }, "dentvid: logo is not a usable image; rendering without it");
       }
@@ -1101,7 +1111,7 @@ export async function runDentvidRecording(job: RecordingJob, ctx: { jobId?: stri
   await reserveOrPark("recording", { ...job }, ctx.jobId);
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "dentvid-rec-"));
   try {
-    const { ownerId, profile, logoPath } = await loadClinic(db, job.clinicId, workDir, { alertAs: "recording" }).catch(async (e) => {
+    const { ownerId, profile, logoPath, logoStyle } = await loadClinic(db, job.clinicId, workDir, { alertAs: "recording" }).catch(async (e) => {
       // The logo could not be had: nothing was spent, the budget goes back, the queue retries it.
       if (isLogoStop(e)) await spend.guard.release("recording", job.clinicId).catch(() => false);
       throw e;
@@ -1125,7 +1135,7 @@ export async function runDentvidRecording(job: RecordingJob, ctx: { jobId?: stri
     }
 
     const clips = await clipsFromRecording(
-      { client: textClient(), workDir, render: true, logoPath, log: (msg, extra) => logger.info({ clinicId: job.clinicId, ...extra }, `dentvid: ${msg}`) },
+      { client: textClient(), workDir, render: true, logoPath, logoStyle, log: (msg, extra) => logger.info({ clinicId: job.clinicId, ...extra }, `dentvid: ${msg}`) },
       profile,
       source,
       undefined,
