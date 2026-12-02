@@ -7,7 +7,7 @@ import DentVideoCore
 /// (dentvideo.com/dentvideo/voices/<language>-<narrator>.mp3, about 120 KB; nothing is generated).
 /// Downloaded only when the clinic taps Listen. A second tap, another sample, another language or
 /// leaving the screen stops it. In demo mode (screenshots, UI tests) nothing is downloaded: the
-/// button shows "Stop" for a few seconds, as it would while a sample plays.
+/// button shows "Stop" for ten seconds, as it would while a sample plays (long enough for a screenshot).
 @MainActor
 @Observable
 final class VoicePreview {
@@ -23,7 +23,7 @@ final class VoicePreview {
         playing = narrator
         task = Task { [weak self] in
             if Self.isDemo {
-                try? await Task.sleep(for: .seconds(4))
+                try? await Task.sleep(for: .seconds(10))
             } else if let url = URL(string: path, relativeTo: Config.site)?.absoluteURL {
                 await self?.play(url)
             }

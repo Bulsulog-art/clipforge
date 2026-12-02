@@ -351,7 +351,7 @@ for apps built with the iOS 27.1 SDK; nothing to do until the app is built with 
 | Version in `project.yml` | 1.0.0 (build 1); CI release builds use a `yyMMddHHmm` build number |
 | App Store Connect app record | not confirmed from here (no App Store Connect access from an agent session; the owner checks My Apps) |
 | Subscription group / products | planned: group "DentVideo", `dentvideo_practice_monthly` (level 1), `dentvideo_starter_monthly` (level 2); steps in `docs/IOS_RELEASE_CHECKLIST.md` (Turkish section) |
-| RevenueCat | the RevenueCat API credential available to agent sessions sees **one project only, "Clearial"** (another app of the owner, not touched): no DentVideo project is visible, so the DentVideo project, app, products, entitlements and offering are still to be created by the owner (exact values below). Nothing was created or changed in RevenueCat. |
+| RevenueCat | the RevenueCat API credential available to agent sessions sees **one project only, "Clearial"** (another app of the owner; read-only calls `GET /v2/projects` and its app list on 2026-12-02: "Clearial (App Store)" `com.bulsulabs.clearial` and RevenueCat's Test Store, nothing for `com.bulsulabs.dentvideo`; nothing touched): no DentVideo project is visible, so the DentVideo project, app, products, entitlements and offering are still to be created by the owner (exact values below). Nothing was created or changed in RevenueCat. |
 | Submissions to App Review | none |
 | TestFlight | internal builds only, through "iOS DentVideo release (TestFlight)" when the owner runs it; no external testers |
 
