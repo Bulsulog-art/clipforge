@@ -28,20 +28,16 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options (web co
   const brushing = { topic: "How to brush and floss properly", language: "en" };
 
   it("without options: the live preview's list, unchanged", () => {
-    expect(startingBackgrounds(brushing, 60)).toEqual(["hygiene-01", "hygiene-13", "clinic-01", "clinic-13"]);
+    expect(startingBackgrounds(brushing, 60)).toEqual(["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-27"]);
     // The treatment room first (KM-85: clinic-07, an office chair under a camera lens, is retired).
     expect(defaultBackgrounds([], 30)).toEqual(["clinic-01", "hygiene-13", "clinic-13"]);
   });
 
   it("avoids recent photos softly and rotates by the seed, exactly as the worker does", () => {
-    expect(startingBackgrounds(brushing, 60, undefined, { avoid: new Set(["hygiene-01", "hygiene-13"]), seed: "x" })).toEqual(["hygiene-01", "clinic-01", "clinic-13", "kids-01"]);
-    expect(startingBackgrounds(implant, 30, undefined, { avoid: new Set(["clinic-01", "hygiene-13"]), seed: "Sample Dental|2026-11-23" })).toEqual([
-      "kids-01",
-      "clinic-13",
-      "hygiene-01",
-    ]);
-    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-11-23" })).toEqual(["kids-01", "clinic-01", "hygiene-13"]);
-    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-12-07" })).toEqual(["clinic-01", "hygiene-13", "clinic-13"]);
+    expect(startingBackgrounds(brushing, 60, undefined, { avoid: new Set(["hygiene-01", "hygiene-13"]), seed: "x" })).toEqual(["hygiene-26", "hygiene-27", "hygiene-29", "hygiene-31"]);
+    expect(startingBackgrounds(implant, 30, undefined, { avoid: new Set(["clinic-01", "hygiene-13"]), seed: "Sample Dental|2026-11-23" })).toEqual(["implants-22", "implants-24", "clinic-26"]);
+    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-11-23" })).toEqual(["clinic-26", "clinic-20", "cleaning-21"]);
+    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-12-07" })).toEqual(["hygiene-01", "kids-01", "clinic-19"]);
   });
 });
 

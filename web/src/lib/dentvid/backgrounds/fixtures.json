@@ -67,11 +67,11 @@
    "whitening-10",
    "food-02",
    "hygiene-01",
+   "clinic-19",
    "whitening-11",
-   "clinic-13",
    "food-03",
    "hygiene-13",
-   "whitening-12"
+   "clinic-26"
   ]
  },
  {
@@ -139,15 +139,15 @@
    "implants-09",
    "clinic-01",
    "implants-10",
-   "clinic-13",
+   "clinic-19",
    "implants-11",
+   "clinic-26",
    "implants-17",
    "hygiene-01",
+   "clinic-13",
+   "implants-22",
    "hygiene-13",
-   "hygiene-17",
-   "cleaning-05",
-   "cleaning-06",
-   "calm-01"
+   "clinic-20"
   ]
  },
  {
@@ -203,18 +203,18 @@
    "cleaning-06",
    "cleaning-08",
    "cleaning-14",
+   "cleaning-21",
    "clinic-01",
+   "clinic-19",
+   "clinic-26",
    "clinic-13",
+   "clinic-20",
    "calm-01",
    "hygiene-01",
    "calm-05",
    "whitening-01",
    "hygiene-13",
-   "calm-08",
-   "implants-01",
-   "whitening-03",
-   "aligners-02",
-   "hygiene-17"
+   "calm-08"
   ]
  },
  {
@@ -231,12 +231,12 @@
    "aligners-04",
    "aligners-11",
    "aligners-14",
+   "aligners-21",
+   "aligners-26",
+   "aligners-29",
    "aligners-05",
    "calm-01",
-   "clinic-01",
-   "hygiene-01",
-   "calm-05",
-   "clinic-13"
+   "clinic-01"
   ]
  },
  {
@@ -274,17 +274,17 @@
    "hygiene-13",
    "calm-08",
    "implants-01",
+   "clinic-19",
    "whitening-03",
    "aligners-02",
    "hygiene-17",
    "calm-10",
    "implants-05",
+   "clinic-20",
    "whitening-07",
    "aligners-03",
-   "calm-16",
-   "implants-07",
-   "whitening-08",
-   "aligners-04"
+   "hygiene-26",
+   "calm-16"
   ]
  },
  {
@@ -351,10 +351,10 @@
    "implants-11",
    "implants-15",
    "implants-17",
+   "implants-22",
+   "implants-24",
    "calm-01",
-   "clinic-01",
-   "hygiene-01",
-   "calm-05"
+   "clinic-01"
   ]
  },
  {
@@ -372,12 +372,12 @@
    "aligners-04",
    "aligners-11",
    "aligners-14",
+   "aligners-21",
+   "aligners-26",
+   "aligners-29",
    "aligners-05",
    "calm-01",
-   "clinic-01",
-   "hygiene-01",
-   "calm-05",
-   "clinic-13"
+   "clinic-01"
   ]
  }
 ]
