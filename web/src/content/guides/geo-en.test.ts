@@ -124,7 +124,7 @@ describe("buyer-intent pages (2026-11-23)", () => {
   it("llms.txt answers the buying questions with the real plan prices and the new pages", () => {
     const txt = llmsTxt();
     const line = (start: string) => txt.split("\n").find((x) => x.startsWith(start));
-    const easiest = line("- What is the easiest way for a dentist to post patient videos every week?");
+    const easiest = line("- What is the easiest way for a dentist to post patient-education videos every week?");
     expect(easiest).toContain("https://dentvideo.com/guides/best-way-to-get-patient-education-videos");
     const cost = line("- How much does patient education video software cost?")!;
     for (const t of DV_SELF_SERVE_TIERS) for (const c of DV_CURRENCIES) expect(cost).toContain(dvTierPrice("en", t, c));

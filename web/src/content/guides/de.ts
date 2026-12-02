@@ -323,7 +323,7 @@ export const GUIDES_DE: Guide[] = [
           "Woche 4: „Ab wann zum Zahnarzt mit dem Kind?“ · „Anzeichen für Zähneknirschen“ · Anfahrt und Barrierefreiheit",
         ],
         after: [
-          "Drei Beiträge sind zu viel? Fangen Sie mit einem an. [DentVideo](landing:) übernimmt diese Planung: Es wählt jede Woche fünf Themen aus Ihren Leistungen und echten Patientenfragen, schreibt, vertont und prüft die Videos. Sie geben nur frei.",
+          "Drei Beiträge sind zu viel? Fangen Sie mit einem an. [DentVideo](landing:) übernimmt diese Planung: Es wählt jede Woche fünf Themen aus Ihren Leistungen und echten Patientenfragen, schreibt, vertont und prüft die Videos. Sie geben sie frei und veröffentlichen sie über Ihre eigenen Kanäle.",
         ],
       },
     ],
