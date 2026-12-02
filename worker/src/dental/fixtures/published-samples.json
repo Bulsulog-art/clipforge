@@ -438,7 +438,7 @@
   "status": "published",
   "language": "de",
   "country": "DE",
-  "source": "rerender/out-de/bleaching-und-zahnschmelz (re-rendered 2026-11-29 without LLM/TTS: logo and clinic name, dental photos, the drinks card of the DE preview)",
+  "source": "rerender/out-de/bleaching-und-zahnschmelz (re-rendered 2026-11-29 without LLM/TTS: logo and clinic name, dental photos, the drinks card of the DE preview; re-rendered again 2026-12-02 with approved photos only, KM-85)",
   "scenes": [
    {
     "kind": "hook",

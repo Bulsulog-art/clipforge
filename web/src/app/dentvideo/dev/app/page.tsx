@@ -13,6 +13,7 @@ import { samplePostTexts } from "@/lib/dentvid/posting-samples";
 import type { BillingIssue } from "@/components/dentvid/billing-issue";
 import type { TopicView } from "@/components/dentvid/clinic-requests";
 import { retentionDates } from "@/lib/dentvid/plan";
+import { suggestBackgrounds } from "@/lib/dentvid/backgrounds/suggest";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
@@ -249,13 +250,15 @@ function demoItems(locale: Locale, thisWeek: string, lastWeek: string): LibraryI
   const c = COPY[locale];
   const s = SAMPLES[locale];
   // Without samples in the language, cards show library photos (no burned-in words) over the English demo video.
-  const PHOTOS = ["cleaning-05", "hygiene-04", "kids-03"];
+  // These screens become the landing's app shots: approved dental photos only (KM-86).
+  const PHOTOS = ["clinic-01", "hygiene-13", "kids-01"];
   const media = (n: number) =>
     s
       ? { videoUrl: `/dentvideo/samples/${locale}/${s[n % 3]}.mp4`, thumbUrl: `/dentvideo/samples/${locale}/${s[n % 3]}.jpg` }
       : { videoUrl: `/dentvideo/samples/en/${SAMPLES.en![n % 3]}.mp4`, thumbUrl: `/dentvideo/backgrounds/${PHOTOS[n % 3]}.jpg` };
   const photos = (n: number): LibraryItem["photos"] => ({
-    suggested: ["whitening-03", "whitening-07", "implants-02", "implants-06", "aligners-04", "whitening-10", "implants-09", "whitening-13"].slice(n % 2, (n % 2) + 7),
+    // The picker's strip as the app builds it: the ranking for the video's topic, never a hand-typed list.
+    suggested: suggestBackgrounds({ topic: "Teeth whitening and enamel", service: "Teeth whitening", language: "en" }).slice(n % 2, (n % 2) + 7),
     chosen: [],
   });
   const base = (id: string, n: number, week: string): LibraryItem => ({
