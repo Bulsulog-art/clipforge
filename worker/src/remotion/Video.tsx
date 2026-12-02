@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { z } from "zod";
-import { isNotOpeningBackground, isRetiredBackground, scenePlanSchema, sceneFrames, sceneOffsets } from "./scene-plan.js";
+import { isNotOpeningBackground, isRetiredBackground, isStockRoomBackground, scenePlanSchema, sceneFrames, sceneOffsets } from "./scene-plan.js";
 import type { ScenePlan } from "./scene-plan.js";
 import { brandTheme, localizeTheme, safeFrame, theme as resolveTheme } from "./theme.js";
 import { isRtl } from "./script.js";
@@ -49,13 +49,22 @@ export type VideoProps = z.infer<typeof videoPropsSchema>;
  * plan's library paths, and never a photo retired after the background audit
  * (KM-85), so a plan stored before it renders without the office chair.
  * A photo that must not open a video (isNotOpeningBackground: frame 0, the
- * poster) moves behind the first one that may; alone, it is not drawn.
+ * poster) moves behind the first one that may; alone, it is not drawn. A
+ * stock treatment room (isStockRoomBackground) never ends the list, which
+ * sits behind the sign-off with the clinic's logo and name: it trades places
+ * with the photo before it (a room may open a video), unless that one is a
+ * stock room too; then it stays, and so does a room that is the only photo.
  */
 export function shownPhotos(plan: Pick<ScenePlan, "backgrounds">, backgroundSrcs?: string[]): string[] {
   const photos = (backgroundSrcs?.length ? backgroundSrcs : plan.backgrounds ?? []).filter((src) => !isRetiredBackground(src));
   const first = photos.findIndex((src) => !isNotOpeningBackground(src));
   if (first < 0) return [];
-  return first === 0 ? photos : [photos[first], ...photos.filter((_, i) => i !== first)];
+  const out = first === 0 ? photos : [photos[first], ...photos.filter((_, i) => i !== first)];
+  const last = out.length - 1;
+  if (last >= 1 && isStockRoomBackground(out[last]) && !isStockRoomBackground(out[last - 1])) {
+    return [...out.slice(0, last - 1), out[last], out[last - 1]];
+  }
+  return out;
 }
 
 /**

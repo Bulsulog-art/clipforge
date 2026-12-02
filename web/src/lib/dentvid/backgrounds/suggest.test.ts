@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, it, expect } from "vitest";
 import fixtures from "./fixtures.json";
 import { BACKGROUND_LIBRARY } from "./library";
-import { backgroundSrc, defaultBackgrounds, startingBackgrounds, suggestBackgrounds } from "./suggest";
+import { INSTRUMENT_PHOTOS, backgroundSrc, defaultBackgrounds, startingBackgrounds, suggestBackgrounds, videoTopics, type SuggestInput } from "./suggest";
 
 /**
  * The browser preview ranks photos with this copy of the worker's engine
@@ -37,7 +37,7 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options (web co
     expect(startingBackgrounds(brushing, 60, undefined, { avoid: new Set(["hygiene-01", "hygiene-13"]), seed: "x" })).toEqual(["hygiene-26", "hygiene-29", "hygiene-42", "hygiene-45"]);
     expect(startingBackgrounds(implant, 30, undefined, { avoid: new Set(["clinic-01", "hygiene-13"]), seed: "Sample Dental|2026-11-23" })).toEqual(["kids-01", "hygiene-26", "hygiene-29"]);
     expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-11-23" })).toEqual(["kids-01", "hygiene-26", "hygiene-29"]);
-    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-12-07" })).toEqual(["clinic-46", "hygiene-42", "cleaning-40"]);
+    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-12-07" })).toEqual(["hygiene-42", "clinic-01", "hygiene-13"]);
     // The topic rules hold in the browser too: no instrument behind a whitening video, no stock room last.
     for (const seed of ["a", "b", "c", "d"]) {
       const ids = startingBackgrounds({ topic: "Coffee after whitening", service: "Teeth whitening", language: "en" }, 50, undefined, { seed });
@@ -45,6 +45,46 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options (web co
       expect(ids).toHaveLength(4);
     }
   });
+});
+
+/**
+ * KM-99 (second independent review, 2026-12-02): these titles, with a realistic script, got a drill or the
+ * instrument tray in every week and in the live preview, because the stems missed their words. The web copy
+ * (the live preview) must keep them away exactly as the worker does.
+ */
+describe("KM-99: no instrument behind an anxiety, whitening or children's video the stems used to miss (web copy)", () => {
+  const MISSED: [string, string, string, string[]][] = [
+    ["calm", "en", "Scared of the dentist? You're not alone", ["Feeling scared before a dental visit is common.", "Tell the team how you feel.", "Agree on a stop signal.", "Short visits can help you build trust."]],
+    ["calm", "en", "Dental phobia: small steps that help", ["Dental phobia keeps many people away for years.", "Start with a check-up only.", "Agree on a stop signal.", "Bring headphones if it helps."]],
+    ["calm", "en", "Worried about your next dental visit?", ["Many adults feel worried before a visit.", "Tell the team at the start.", "Ask what each step will feel like.", "You can take breaks."]],
+    ["calm", "de", "Zahnarztangst: Was wirklich hilft", ["Viele Erwachsene gehen ungern zum Zahnarzt.", "Sagen Sie dem Team, wie es Ihnen geht.", "Vereinbaren Sie ein Handzeichen für eine Pause.", "Kurze Termine können Vertrauen aufbauen."]],
+    ["calm", "pl", "Lęk przed dentystą – od czego zacząć?", ["Lęk przed dentystą jest częsty.", "Powiedz zespołowi, co czujesz.", "Ustalcie znak przerwy.", "Krótka pierwsza wizyta może pomóc."]],
+    ["calm", "ja", "歯医者が苦手な方へ", ["歯医者が苦手な方は少なくありません。", "最初に気持ちを伝えてください。", "手を挙げる合図を決めましょう。", "短い予約から始めることもできます。"]],
+    ["whitening", "en", "How to get whiter teeth safely", ["Store kits and dentist treatments differ.", "Gels can make teeth sensitive for a while.", "Your dentist checks fillings and enamel first.", "Ask which option fits your teeth."]],
+    ["whitening", "de", "Zahnaufhellung: Was Sie vorher wissen sollten", ["Vor der Behandlung prüft die Zahnärztin Füllungen und Zahnfleisch.", "Empfindliche Zähne sind danach häufig.", "Das hält meist einige Tage an.", "Fragen Sie in Ihrer Praxis nach der passenden Methode."]],
+    ["whitening", "ja", "歯を白くしたい人へ", ["歯の色が気になる方へ。", "市販品と歯科医院の方法は違います。", "しみることがありますが多くは一時的です。", "まずは歯科医院で相談しましょう。"]],
+    ["whitening", "ar", "أسنان بيضاء بطريقة آمنة", ["الأسنان البيضاء هدف شائع.", "المنتجات المنزلية تختلف عن العيادة.", "قد تحدث حساسية مؤقتة.", "اسأل طبيب أسنانك أولاً."]],
+    ["kids", "ja", "こどもの歯みがき、何歳から？", ["歯が生えたら歯みがきを始めましょう。", "仕上げみがきは保護者が行います。", "フッ素について歯科医院で相談を。", "楽しく続けることが大切です。"]],
+    ["kids", "ja", "赤ちゃんの最初の歯", ["最初の歯は生後6か月ごろに生えることが多いです。", "ガーゼでやさしく拭きます。", "1歳までに一度歯科医院へ。", "気になることは歯科医院で相談を。"]],
+    ["kids", "en", "Halloween candy and your child's teeth", ["Halloween means a lot of candy.", "Sticky sweets stay on teeth longer.", "Eat treats with a meal, then brush.", "Ask your dentist about sealants."]],
+  ];
+  const seeds = Array.from({ length: 200 }, (_, i) => `Clinic ${i}|2027-01-${String((i % 28) + 1).padStart(2, "0")}`);
+  for (const [topic, lang, title, lines] of MISSED) {
+    it(title, () => {
+      const input: SuggestInput = {
+        plan: { title, scenes: [{ kind: "hook", text: lines[0] }, ...lines.slice(1).map((t) => ({ kind: "statement", text: t }))], voiceover: { text: lines.join(" ") } },
+        topic: `${title} . ${title} . ${lines[0]}`,
+        language: lang,
+      };
+      expect(videoTopics(input)).toContain(topic);
+      const kept = new Set([...INSTRUMENT_PHOTOS, ...(topic === "kids" ? ["hygiene-45"] : [])]);
+      for (const seconds of [30, 60]) {
+        // The live preview (no week options) and 200 weeks.
+        for (const ids of [startingBackgrounds(input, seconds), ...seeds.map((seed) => startingBackgrounds(input, seconds, undefined, { avoid: new Set(), seed }))])
+          expect(ids.filter((id) => kept.has(id)), ids.join(" ")).toEqual([]);
+      }
+    });
+  }
 });
 
 const here = path.resolve(__dirname);

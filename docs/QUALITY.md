@@ -415,3 +415,17 @@ Checklist additions, for every stock photo and every sample made with one:
       (cross-correlation, `docs/PREVIEW_RERENDER.md` twelfth pass); the Remotion render adds 2048 samples (42.7 ms).
 - [ ] Run `scripts/dentvideo-backgrounds/sample-photos.py` after any sample changes: `audit.test.ts` refuses a record
       whose hashes no longer match, and checks the dev app's demo samples (the landing's app shots) against it (KM-98).
+
+**Second gate of round 3 (02.12.2026, KM-99): an allow-list, not a deny-list.** The topic exclusions above only worked
+when the stems recognised the topic; "Scared of the dentist?", "Zahnarztangst" or "赤ちゃんの最初の歯" got a drill in
+every week. `ONLY_FOR` in `suggest.ts` now lets an instrument close-up start only a scaling, implant or root-canal video
+and `hygiene-45` only a brushing, cleaning, sensitivity or breath video; a topic the stems miss falls back to brushes,
+the chair and the room. The renderer (`shownPhotos`) also never ends a clinic's own order or a stored plan on a stock
+room. The reviewer's probe (203 cases, 104,748 calls) finds no violation; the published samples keep their picks; a test
+month still uses 23 distinct photos, at most twice a week.
+
+**Known limitation (LOW, not fixed): narration about 43 ms late in every render.** Remotion's AAC path (ADTS) delays the
+narration by 2048 samples (42.7 ms) against the frames, in production renders as in the sample re-renders (where the
+narration is pre-trimmed to compensate, `docs/PREVIEW_RERENDER.md`). Not user-visible: EBU R37 allows sound up to 60 ms
+late. A fix belongs with an impulse regression test (a click on a known frame, measured in the output) so it cannot
+drift back.

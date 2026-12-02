@@ -520,7 +520,10 @@ keep their photos.
   2048 samples (the compression adds nothing). Each narration now loses its first 2048 samples and gains 2048 of silence
   at the end (`atrim=start_sample=2048,apad=pad_len=2048`), so the length holds. Measured on all 13 final files against
   the published file of `origin/main` by cross-correlation of the decoded audio: 0.0 ms over the first 30 s and over the
-  last 10 s (was 42.7 ms). This also means a production render puts the narration about 43 ms after the plan's timing.
+  last 10 s (was 42.7 ms). This also means a production render puts the narration about 43 ms after the plan's timing:
+  Remotion's AAC path (ADTS) adds the 2048 samples. Rated LOW by the second review and not user-visible (EBU R37 allows
+  up to 60 ms late); not fixed here. A fix needs an impulse regression test (a click on a known frame, measured in the
+  rendered file). See `docs/QUALITY.md`.
 - Frame counts equal the published files'; -14.0 to -14.5 LUFS, -1.2 to -3.4 dBTP; posters regenerated at 0.9 s.
 - What every published sample shows is now recorded frame by frame in `scripts/dentvideo-backgrounds/sample-photos.json`
   (`sample-photos.py`, with each file's sha256); the 13 match their plans exactly.

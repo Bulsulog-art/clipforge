@@ -1,13 +1,15 @@
 import { describe, it, expect } from "vitest";
 import fixtures from "./fixtures.json" with { type: "json" };
 import { BACKGROUND_LIBRARY } from "./library.js";
-import { NOT_OPENING_BACKGROUND_IDS, RETIRED_BACKGROUND_IDS, isRetiredBackground } from "../../remotion/scene-plan.js";
+import { NOT_OPENING_BACKGROUND_IDS, RETIRED_BACKGROUND_IDS, STOCK_ROOM_BACKGROUND_IDS, isRetiredBackground } from "../../remotion/scene-plan.js";
 import {
   ANY_TOPIC_PHOTOS,
   DENTAL_FALLBACK,
   DENTAL_PHOTOS,
   INSTRUMENT_PHOTOS,
+  INSTRUMENT_TOPICS,
   NEVER_OPENS,
+  ONLY_FOR,
   ONCE_A_WEEK,
   PHOTO_SETS,
   RETIRED_BACKGROUNDS,
@@ -295,13 +297,16 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options", () =>
     expect(pick("Sample Dental|2026-11-23")).toEqual(["kids-01", "hygiene-26", "hygiene-29"]);
     // This seed opened an any-topic video on clinic-07 (an office chair under a camera lens) until the audit.
     expect(pick("Sample Dental|2026-11-30")).toEqual(["kids-01", "hygiene-26", "hygiene-29"]);
-    expect(pick("Sample Dental|2026-12-07")).toEqual(["clinic-46", "hygiene-42", "cleaning-40"]);
+    expect(pick("Sample Dental|2026-12-07")).toEqual(["hygiene-42", "clinic-01", "hygiene-13"]);
     expect(pick("Sample Dental|2026-11-23")).toEqual(pick("Sample Dental|2026-11-23"));
     expect(pick("Sample Dental|2026-12-07")).not.toEqual(pick("Sample Dental|2026-11-23"));
     const seen = new Set<string>();
     for (let i = 0; i < 200; i++) pick(`seed ${i}`).forEach((id) => seen.add(id));
-    expect(seen.size).toBe(DENTAL_PHOTOS.size - TOPIC_ONLY.length);
-    for (const id of TOPIC_ONLY) expect(seen.has(id), id).toBe(false);
+    // A video about nothing in particular gets the any-topic photos that fit any topic: no instrument, no hygiene-45
+    // (ONLY_FOR: they start only the videos they fit).
+    const fitsAny = ANY_TOPIC_PHOTOS.filter((id) => !ONLY_FOR[id]);
+    expect(seen.size).toBe(new Set(fitsAny).size);
+    for (const id of [...TOPIC_ONLY, ...Object.keys(ONLY_FOR)]) expect(seen.has(id), id).toBe(false);
   });
 
   it("an empty options object and an unknown avoided id change nothing that matters", () => {
@@ -461,10 +466,14 @@ describe("round 3 stock photos: sets, the opening photo, once a week, stock room
     expect(defaultBackgrounds(["clinic-41", "clinic-44", "hygiene-13"], 30)).toEqual(["clinic-44", "clinic-41", "hygiene-13"]);
     // clinic-42 is the same room as clinic-41: the set rule keeps one of them, and a toothbrush opens.
     expect(defaultBackgrounds(["clinic-41", "clinic-42", "hygiene-13"], 30)).toEqual(["hygiene-13", "clinic-41", "clinic-13"]);
-    // Nothing else to open with: the room opens (but it never closes a video, so alone it is not used).
+    // Nothing else to open with: the room opens; it never closes a video, but alone, with nothing to take the last
+    // slot instead, it stays rather than leave the video without a photo.
     const lib = [{ id: "clinic-41", category: "clinic", tags: [], luminance: 0.7 }, { id: "cleaning-42", category: "cleaning", tags: [], luminance: 0.09 }];
     expect(defaultBackgrounds(["clinic-41", "cleaning-42"], 30, lib)).toEqual(["clinic-41", "cleaning-42"]);
-    expect(defaultBackgrounds(["clinic-41"], 30, lib.slice(0, 1))).toEqual([]);
+    expect(defaultBackgrounds(["clinic-41"], 30, lib.slice(0, 1))).toEqual(["clinic-41"]);
+    // With another photo to open on, the room would only close the video: it is left out.
+    const two = [lib[0], { id: "hygiene-13", category: "hygiene", tags: [], luminance: 0.6 }];
+    expect(defaultBackgrounds(["clinic-41"], 30, two)).toEqual(["hygiene-13"]);
     expect(defaultBackgrounds(["clinic-43", "clinic-13"], 30)).toEqual(["clinic-13", "clinic-43", "hygiene-13"]);
     for (const ids of runs()) expect(WIDE_ROOMS.has(ids[0]), ids.join(" ")).toBe(false);
   });
@@ -583,6 +592,95 @@ describe("round 3 stock photos: sets, the opening photo, once a week, stock room
     // A cleaning video keeps its instruments; with every dental photo avoided the count still holds.
     expect(startingBackgrounds(PROBE[14][0], 30).some((id) => INSTRUMENT_PHOTOS.has(id))).toBe(true);
     for (const [input] of PROBE) expect(startingBackgrounds(input, 50, undefined, { seed: "s", avoid: new Set(DENTAL_PHOTOS) }), input.topic).toHaveLength(4);
+  });
+
+  it("the renderer's stock-room list is the engine's (shownPhotos never ends a clinic's own order on one)", () => {
+    expect([...STOCK_ROOM_BACKGROUND_IDS].sort()).toEqual([...STOCK_ROOMS].sort());
+  });
+
+  /**
+   * KM-99 (second independent review, 2026-12-02): the topic exclusions depended on stems, and these titles, with a
+   * realistic script, got a drill (clinic-44/46) or the tray (cleaning-40) in 200 of 200 weeks and in the live
+   * preview. Now an allow-list (ONLY_FOR) decides, and the stems know these words too.
+   */
+  const MISSED: [string, string, string, string[]][] = [
+    ["calm", "en", "Scared of the dentist? You're not alone", ["Feeling scared before a dental visit is common.", "Tell the team how you feel.", "Agree on a stop signal.", "Short visits can help you build trust."]],
+    ["calm", "en", "Dental phobia: small steps that help", ["Dental phobia keeps many people away for years.", "Start with a check-up only.", "Agree on a stop signal.", "Bring headphones if it helps."]],
+    ["calm", "en", "Worried about your next dental visit?", ["Many adults feel worried before a visit.", "Tell the team at the start.", "Ask what each step will feel like.", "You can take breaks."]],
+    ["calm", "de", "Zahnarztangst: Was wirklich hilft", ["Viele Erwachsene gehen ungern zum Zahnarzt.", "Sagen Sie dem Team, wie es Ihnen geht.", "Vereinbaren Sie ein Handzeichen für eine Pause.", "Kurze Termine können Vertrauen aufbauen."]],
+    ["calm", "pl", "Lęk przed dentystą – od czego zacząć?", ["Lęk przed dentystą jest częsty.", "Powiedz zespołowi, co czujesz.", "Ustalcie znak przerwy.", "Krótka pierwsza wizyta może pomóc."]],
+    ["calm", "ja", "歯医者が苦手な方へ", ["歯医者が苦手な方は少なくありません。", "最初に気持ちを伝えてください。", "手を挙げる合図を決めましょう。", "短い予約から始めることもできます。"]],
+    ["whitening", "en", "How to get whiter teeth safely", ["Store kits and dentist treatments differ.", "Gels can make teeth sensitive for a while.", "Your dentist checks fillings and enamel first.", "Ask which option fits your teeth."]],
+    ["whitening", "de", "Zahnaufhellung: Was Sie vorher wissen sollten", ["Vor der Behandlung prüft die Zahnärztin Füllungen und Zahnfleisch.", "Empfindliche Zähne sind danach häufig.", "Das hält meist einige Tage an.", "Fragen Sie in Ihrer Praxis nach der passenden Methode."]],
+    ["whitening", "ja", "歯を白くしたい人へ", ["歯の色が気になる方へ。", "市販品と歯科医院の方法は違います。", "しみることがありますが多くは一時的です。", "まずは歯科医院で相談しましょう。"]],
+    ["whitening", "ar", "أسنان بيضاء بطريقة آمنة", ["الأسنان البيضاء هدف شائع.", "المنتجات المنزلية تختلف عن العيادة.", "قد تحدث حساسية مؤقتة.", "اسأل طبيب أسنانك أولاً."]],
+    ["kids", "ja", "こどもの歯みがき、何歳から？", ["歯が生えたら歯みがきを始めましょう。", "仕上げみがきは保護者が行います。", "フッ素について歯科医院で相談を。", "楽しく続けることが大切です。"]],
+    ["kids", "ja", "赤ちゃんの最初の歯", ["最初の歯は生後6か月ごろに生えることが多いです。", "ガーゼでやさしく拭きます。", "1歳までに一度歯科医院へ。", "気になることは歯科医院で相談を。"]],
+    ["kids", "en", "Halloween candy and your child's teeth", ["Halloween means a lot of candy.", "Sticky sweets stay on teeth longer.", "Eat treats with a meal, then brush.", "Ask your dentist about sealants."]],
+  ];
+  const missedInput = (title: string, lang: string, lines: string[]): SuggestInput => ({
+    plan: { title, scenes: [{ kind: "hook", text: lines[0] }, ...lines.slice(1).map((t) => ({ kind: "statement", text: t }))], voiceover: { text: lines.join(" ") } },
+    topic: `${title} . ${title} . ${lines[0]}`,
+    language: lang,
+  });
+
+  it("KM-99: titles the stems used to miss get no instrument (and a children's one no hygiene-45), in the preview and in 200 weeks", () => {
+    const seeds = Array.from({ length: 200 }, (_, i) => `Clinic ${i}|2027-01-${String((i % 28) + 1).padStart(2, "0")}`);
+    for (const [topic, lang, title, lines] of MISSED) {
+      const input = missedInput(title, lang, lines);
+      // The stems find them now…
+      expect(videoTopics(input), title).toContain(topic);
+      // …and the allow-list would keep the drill away even if they did not: nothing here is scaling, implants or root canal.
+      expect(INSTRUMENT_TOPICS.has(String(videoTopics({ ...input, topic: "xyzzy", plan: undefined })[0] ?? "")), title).toBe(false);
+      const kept = new Set([...INSTRUMENT_PHOTOS, ...(topic === "kids" ? ["hygiene-45"] : [])]);
+      const runs = [30, 60].flatMap((seconds) => [
+        startingBackgrounds(input, seconds),
+        ...seeds.map((seed) => startingBackgrounds(input, seconds, undefined, { avoid: new Set(), seed })),
+        ...seeds.slice(0, 40).map((seed) => startingBackgrounds(input, seconds, undefined, { avoid: new Set(["clinic-01", "hygiene-01", "hygiene-13", "clinic-13"]), seed })),
+      ]);
+      for (const ids of runs) {
+        expect(ids.filter((id) => kept.has(id)), `${title}: ${ids.join(" ")}`).toEqual([]);
+        expect(ids.length, title).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("fails safe: an instrument starts only a scaling, implant or root-canal video, whatever the stems find", () => {
+    // Words no stem knows: no category leads, so no instrument and no hygiene-45, only photos that fit any topic.
+    for (const topic of ["Zzz qqq", "Dentist visit tips", "Was Sie wissen sollten"]) {
+      const ex = excludedPhotos({ topic });
+      for (const id of Object.keys(ONLY_FOR)) expect(ex.has(id), `${topic}: ${id}`).toBe(true);
+    }
+    // A scaling, implant or root-canal video keeps them; an implant video for anxious patients does not.
+    for (const topic of ["Professional cleaning: tartar and polishing", "İmplant tedavisinin aşamaları", "Root canal treatment: what happens"])
+      for (const id of INSTRUMENT_PHOTOS) expect(excludedPhotos({ topic }).has(id), `${topic}: ${id}`).toBe(false);
+    for (const id of INSTRUMENT_PHOTOS) expect(excludedPhotos({ topic: "Implants for anxious patients" }).has(id), id).toBe(true);
+    // The service alone opens the door, as for a clinic whose cleaning video has a vague title.
+    expect(excludedPhotos({ topic: "Your questions answered", service: "Hygienist cleaning" }).has("cleaning-40")).toBe(false);
+    // hygiene-45 (charcoal-looking bristles, a big dollop) only behind brushing, cleaning, sensitivity and breath videos.
+    expect(excludedPhotos({ topic: "How to brush properly" }).has("hygiene-45")).toBe(false);
+    expect(excludedPhotos({ topic: "Teeth whitening and enamel" }).has("hygiene-45")).toBe(true);
+    expect(excludedPhotos({ topic: "Halloween" }).has("hygiene-45")).toBe(true);
+    // Spanish "bebe" is also "drinks": it keeps photos away (title only) but does not rank children's photos.
+    expect(videoTopics({ topic: "Los primeros dientes de tu bebé" })).toContain("kids");
+    expect(suggestBackgrounds({ topic: "Café: si bebe café, enjuague con agua" }).slice(0, 4).some((id) => id.startsWith("kids-"))).toBe(false);
+  });
+
+  it("the published samples keep their picks: instruments behind the tartar, cleaning and implant samples", () => {
+    const tartar = { topic: "Diş taşı temizliği", service: "Diş taşı temizliği", language: "tr" };
+    const implant = { topic: "İmplant tedavisinin aşamaları", service: "İmplant", language: "tr" };
+    // Each with the photos its rendered sample shows (sample-photos.json): all allowed for its topic.
+    const samples: [SuggestInput, string[]][] = [
+      [tartar, ["cleaning-40", "cleaning-41"]],
+      [implant, ["clinic-44", "clinic-46"]],
+      [{ topic: "Limpieza dental profesional", service: "Limpieza dental", language: "es" }, ["cleaning-40", "cleaning-41"]],
+      [{ topic: "Le détartrage", service: "Détartrage", language: "fr" }, ["hygiene-45", "cleaning-41", "cleaning-40"]],
+    ];
+    for (const [input, shown] of samples) {
+      const weeks = SEEDS.map((seed) => startingBackgrounds(input, 60, undefined, { seed }));
+      expect(weeks.some((ids) => ids.some((id) => INSTRUMENT_PHOTOS.has(id))), input.topic).toBe(true);
+      for (const id of shown) expect(excludedPhotos(input).has(id), `${input.topic}: ${id}`).toBe(false);
+    }
   });
 
   it("KM-67: a stock room never closes a video, where the sign-off shows the clinic's logo and name", () => {

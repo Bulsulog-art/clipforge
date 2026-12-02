@@ -179,6 +179,20 @@ export function isNotOpeningBackground(src: string): boolean {
   return !!m && NOT_OPENING_BACKGROUND_IDS.has(m[1]);
 }
 
+/**
+ * Stock photos of a real practice's treatment room: never the last photo, which sits behind the
+ * sign-off with the clinic's logo and name and would present someone else's practice as the clinic's
+ * own (KM-67, KM-97). The suggestion engine never ends a video on one (dentvid/backgrounds/suggest.ts
+ * STOCK_ROOMS, kept equal to this list by a test); this also covers a clinic's own order and a stored plan.
+ */
+export const STOCK_ROOM_BACKGROUND_IDS: ReadonlySet<string> = new Set(["clinic-40", "clinic-41", "clinic-42", "clinic-43"]);
+
+/** True for a stock treatment-room photo, as a web path or a staged name. */
+export function isStockRoomBackground(src: string): boolean {
+  const m = /(?:^|\/)([a-z]+-\d{2})\.jpg$/.exec(src);
+  return !!m && STOCK_ROOM_BACKGROUND_IDS.has(m[1]);
+}
+
 export const scenePlanSchema = z.object({
   /** Shown in the library. Not drawn on screen. */
   title: z.string().min(1).max(80),

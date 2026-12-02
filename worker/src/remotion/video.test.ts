@@ -26,6 +26,25 @@ describe("shownPhotos", () => {
     expect(shownPhotos({ backgrounds: ["/dentvideo/backgrounds/clinic-07.jpg"] })).toEqual([]);
   });
 
+  it("never ends on a stock treatment room (KM-67, KM-97: the sign-off with the clinic's logo and name), whoever ordered it", () => {
+    const stock = "/dentvideo/backgrounds/clinic-42.jpg";
+    const room = "/dentvideo/backgrounds/clinic-01.jpg";
+    const brush = "/dentvideo/backgrounds/hygiene-13.jpg";
+    const chair = "/dentvideo/backgrounds/clinic-13.jpg";
+    // A clinic's own order or a stored plan ending on one: it trades places with the photo before it.
+    expect(shownPhotos({ backgrounds: [brush, chair, stock] })).toEqual([brush, stock, chair]);
+    expect(shownPhotos({ backgrounds: [brush, stock] }, ["r1/hygiene-13.jpg", "r1/clinic-42.jpg"])).toEqual(["r1/clinic-42.jpg", "r1/hygiene-13.jpg"]);
+    // Anywhere else it stays where it was; clinic-01 (generated, not a real practice) may close a video.
+    expect(shownPhotos({ backgrounds: [stock, brush, chair] })).toEqual([stock, brush, chair]);
+    expect(shownPhotos({ backgrounds: [brush, chair, room] })).toEqual([brush, chair, room]);
+    // No swap possible: two stock rooms at the end, or the room alone. It stays (a photo rather than none).
+    const other = "/dentvideo/backgrounds/clinic-40.jpg";
+    expect(shownPhotos({ backgrounds: [brush, other, stock] })).toEqual([brush, other, stock]);
+    expect(shownPhotos({ backgrounds: [stock] })).toEqual([stock]);
+    // With the never-open rule first: the dark photo moves behind the room, then the room moves off the end.
+    expect(shownPhotos({ backgrounds: ["/dentvideo/backgrounds/cleaning-42.jpg", brush, stock] })).toEqual([brush, stock, "/dentvideo/backgrounds/cleaning-42.jpg"]);
+  });
+
   it("never opens on a photo that must not open a video (cleaning-42, dark: frame 0 and the poster), whoever ordered it", () => {
     const dark = "/dentvideo/backgrounds/cleaning-42.jpg";
     const room = "/dentvideo/backgrounds/clinic-01.jpg";
