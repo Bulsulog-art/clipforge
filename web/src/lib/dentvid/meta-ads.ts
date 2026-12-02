@@ -88,6 +88,44 @@ export function metaAllowedPath(pathname: string): boolean {
   return !BLOCKED.test(pathname || "/");
 }
 
+/**
+ * Query keys a page may carry while the pixel runs: the ad networks' and the
+ * funnel's own. Meta's pixel sends the whole page address (dl) and the
+ * referrer (rl) with every event, so any other key keeps it off on that page:
+ * a personal demo link's token (/start?demo=…, security round 2026-12-02 M1)
+ * or any signed link added later.
+ */
+const QUERY_OK = /^(?:fbclid|utm_[a-z_]{1,20}|gclid|gbraid|wbraid|lang|mode|step|next|plan|billing|payment)$/;
+
+function queryAllowed(search: string): boolean {
+  try {
+    for (const key of new URLSearchParams(search).keys()) if (!QUERY_OK.test(key)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * May the pixel run on this page? Its path is allowed, its query has only
+ * allowed keys, and the referrer, when it is one of this site's own pages,
+ * passes the same rules (a visitor coming from /d/<token> would otherwise
+ * send that address to Meta as the referrer). A referrer from another site
+ * is that site's address, not one of ours. An unreadable referrer: off.
+ */
+export function metaAllowedUrl(loc: { pathname: string; search?: string }, referrer = "", host = ""): boolean {
+  if (!metaAllowedPath(loc.pathname) || !queryAllowed(loc.search ?? "")) return false;
+  if (!referrer) return true;
+  try {
+    const r = new URL(referrer);
+    const ours = (h: string) => h === host || h === "dentvideo.com" || h.endsWith(".dentvideo.com") || h === "clipforge.bulsulabs.com";
+    if (!ours(r.hostname.toLowerCase())) return true;
+    return metaAllowedPath(r.pathname) && queryAllowed(r.search);
+  } catch {
+    return false;
+  }
+}
+
 /** A stored answer, checked: right shape, not from the future, not expired. */
 export function validConsent(v: unknown, now = Date.now()): MetaConsent | null {
   if (!v || typeof v !== "object") return null;

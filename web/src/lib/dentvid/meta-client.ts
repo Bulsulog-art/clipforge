@@ -1,4 +1,4 @@
-import { FBC, FBP, fbcOf, metaAllowedPath, metaConsentGranted, metaPixelId, readMetaClick, writeMetaConsent, META_CLICK_KEY, type MetaSignal } from "./meta-ads";
+import { FBC, FBP, fbcOf, metaAllowedUrl, metaConsentGranted, metaPixelId, readMetaClick, writeMetaConsent, META_CLICK_KEY, type MetaSignal } from "./meta-ads";
 import { isInternalBrowser } from "./internal-flag";
 
 /**
@@ -13,10 +13,15 @@ type MetaWindow = Window & { fbq?: Fbq; _fbq?: Fbq };
 
 export const META_SCRIPT_SRC = "https://connect.facebook.net/en_US/fbevents.js";
 
-/** May anything be sent to Meta from this page right now? */
+/**
+ * May anything be sent to Meta from this page right now? The pixel sends the
+ * page address and the referrer with every event, so both must pass
+ * metaAllowedUrl (no app page, no demo token: security round 2026-12-02 M1).
+ */
 export function metaActive(w: Window = window, pixel = metaPixelId()): boolean {
   try {
-    return !!pixel && metaConsentGranted() && !isInternalBrowser() && metaAllowedPath(w.location.pathname);
+    const referrer = typeof document === "undefined" ? "" : String(document.referrer ?? "");
+    return !!pixel && metaConsentGranted() && !isInternalBrowser() && metaAllowedUrl(w.location, referrer, w.location.hostname);
   } catch {
     return false;
   }

@@ -758,3 +758,61 @@ Checked and found safe (do not redo):
 
 Owner actions: none for DentVideo. SongGift: review and merge PR #2 (merging deploys), then confirm in
 Dodo whether SongGift's product sits in the same business as the other products (SG1 matters most then).
+
+### Round 2026-12-02 (changes since 2026-12-01: #286 Meta, #287 ops, #288 voices, #290, #291, #293 Practice second language)
+
+Branch `claude/security-dec02`. No migration, no env change, no worker code change (one worker test).
+Tests: `web/src/lib/dentvid/security-dec02.test.ts` (each `security:` test failed before its fix),
+`worker/src/dental/security-dec02-redos.test.ts`.
+
+| ID | Sev | Where | Finding | Status / test |
+|---|---|---|---|---|
+| M1 | Low | `lib/dentvid/meta-client.ts metaActive` (Meta pixel, live: the CSP lists Meta's hosts, so the pixel id is set) | Meta's pixel sends the full page address (`dl`) and the referrer (`rl`) with every event. Only the path was checked, so for a visitor who had accepted the Meta prompt earlier, a personal demo link's token reached Meta: on `/start?demo=<token>` ("Start with these settings") in the page address, and as the referrer after `/d/<token>`. The docs promised no per-clinic URL reaches Meta. | **Fixed**: `meta-ads.ts metaAllowedUrl`: the page's query may carry only ad/funnel keys (`fbclid`, `utm_*`, `gclid`, `gbraid`, `wbraid`, `lang`, `mode`, `step`, `next`, `plan`, `billing`, `payment`), and a referrer from our own hosts must pass the same path and query rules; otherwise nothing loads or is sent on that page (fail closed). Tests "security: M1 …". `docs/ADS_TRACKING.md` §9 updated. |
+| M2 | Low, not fixed (design) | `POST /api/dentvideo/meta` (Lead server copy) | The Lead is client-asserted: a script that sets an allowed `Origin` can post fake Leads with a well-formed `fbc` (5 per 10 min per IP, 1 000 an hour in all), and they go to Meta under our Conversions API token. Anyone can already fire the public pixel id directly, but server events weigh more in Meta's matching. | **Owner**: optimise Meta campaigns for `CompleteRegistration` (behind the sign-up's bot checks) or `Purchase` (paid), never for `Lead`. If Lead is ever used for optimisation, send it from the server when the logo preview is made instead of from the browser. |
+| M3 | Low, not fixed (owner decision) | `handlers/signup.ts`, `meta-server.ts`, `DELETE /api/dentvideo/meta` | (a) `CompleteRegistration` carries the SHA-256 of the sign-up address before the address is verified: someone signing up with another person's address (and accepting the prompt themselves) sends that person's hashed address to Meta. (b) A withdrawal on the privacy page deletes the account's consent row only when signed in in that browser; withdrawn while signed out, the row stays and the first payment still sends `Purchase`/`Subscribe` (the row is purged after 90 days either way). | **Owner**: whether to move `CompleteRegistration` to after the email code is confirmed, and whether the privacy text should say a withdrawal applies to the account only when signed in. |
+| M4 | Info | `worker/src/dental/addressee.ts` (#290) | Quadratic, not exponential, on a run of opening quotes with no closing one: about 0.2 s per call at 2 000 characters, 3 s at 8 000. It only runs on model output bounded by schema (narration ≤ 1 200, caption ≤ 1 500), never on recordings or clinic text of that size. | Recorded. Test "security: adversarial 2 000-character inputs …" pins the realistic size. |
+
+Not a security finding, reported to the owner: `worker/src/dentvid/jobs.ts makeWeek` returns early when the
+week already has its videos (`want === 0`), before `makeTranslations`. A Practice week whose run stops after
+the first-language videos are stored but before the versions (a crash, a deploy) is retried as "already
+delivered", and its second-language versions are never made. No double spend; the clinic misses what it pays for.
+
+Checked and found safe (do not redo):
+
+- **Cross-clinic, new endpoints**: `POST /api/dentvideo/second-language` finds the clinic by the session's
+  `owner_id` only (its own cross-clinic test), the service-role fallback filters by the same id;
+  `DELETE /api/dentvideo/meta` deletes only `owner_id = user.id`. Translation items: RLS owner-only, the
+  0025 item guard pins `kind`, `topic` (`translationOf`), `status`, `week_of` for owners; change requests,
+  backgrounds and restyles refuse `kind <> 'generated'` (web and worker).
+- **Live Liman (read-only, 2026-12-02)**: `prosrc` md5 of `dentvid_profile_ok` and `dentvid_purge_ad_data`
+  equal the 0031 and 0029 files; the kind check allows exactly generated/recording/translation;
+  `dentvid_meta_consents` has RLS on, no policy, no privilege for `anon`/`authenticated` (service role
+  only), its fbc/fbp/user-agent checks as in the file, 0 rows; the purge function's EXECUTE is
+  service_role only; 0 clinics fail the guard; `plan`/`plan_tier` are pinned for `anon`/`authenticated`
+  by `dentvid_clinics_guard_billing`.
+- **Plan gating and spend**: the worker reads `plan_tier` from the row when each week runs (Starter and Group
+  5 videos, no second language; Practice 7 + versions, reserved as `practice` in the spend guard and in the
+  per-clinic daily cap); an owner cannot write `plan_tier`; a top-up makes only the missing videos and
+  versions only of that run's videos, so no week's versions are made twice. `secondLanguage` is an
+  allow-list in the web schema, the 0031 guard and the worker (`weekSecondLanguage`); `narratorVoiceId`
+  is used only when it is one of the language's two voices (`allowedClinicVoice`), so no other ElevenLabs
+  voice (a clone) can be requested.
+- **Sign-in targets (#291)**: `?next=` and `?step=` take named screens only, the hash only `#id`;
+  `//evil`, `https://…`, `javascript:` and encoded forms return null (test "checked safe: sign-in targets …").
+- **CSRF**: both new routes sit behind the middleware Origin guard (bearer does not exempt them). Live:
+  no Origin → 403, foreign Origin → 403, a cross-origin preflight answers no `Access-Control-Allow-*`.
+- **Consent and the token**: nothing reaches Meta without a `granted` signal (browser) or a consent row
+  (payment); never for internal traffic; `META_CAPI_TOKEN` is read only in `meta-capi.ts` (server, imports
+  `node:crypto`), sent in the POST body (not the URL), masked in the refusal log; only
+  `NEXT_PUBLIC_META_PIXEL_ID` is public. The Dodo webhook's Meta call never throws and has a 3 s timeout.
+- **Prompt injection (#293)**: the translator sees only the already-reviewed plan texts and the 2-letter
+  country; its output goes through the same deterministic checks, compliance and accuracy reviews.
+- **Owner emails** (`secondLanguageShort`, `ttsQuotaLow`): every value goes through `esc`.
+- **ReDoS**: Meta regexes (`FBC`, `FBP`, `FBCLID`, event id), the in-app-browser user-agent rules and the new
+  known mistakes KM-77/78/79/83: 8 000 adversarial characters, worst a few ms.
+- **Production (read-only)**: `/api/health?worker=1` → check names and `ok` only, `no-store`; the voice
+  samples are `audio/mpeg` with `nosniff`; `/dentvideo/dev/app` does not render. The uptime workflow has
+  `contents: read` and no secrets.
+
+Owner actions (round 2026-12-02): merge and deploy the web app as usual (no migration, no worker deploy);
+M2 (Meta optimisation event) and M3 (when `CompleteRegistration` is sent, withdrawal wording).

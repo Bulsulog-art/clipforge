@@ -181,6 +181,11 @@ Events Manager: turn **off** "Automatic advanced matching" and "Track events aut
 - The pixel never loads on signed-in or per-clinic pages (`/app`, `/admin`, `/approve`, `/d/…`, `/post`,
   `/reset`, dev benches) nor in an internal browser (`dv-internal`), so no clinic URL, name or content can
   reach Meta. `autoConfig` is off and Meta's own pushState tracking is disabled; page views are sent by us.
+- The pixel sends the full page address and the referrer with every event, so it also stays off on a page
+  whose query has a key outside the ad/funnel list (`fbclid`, `utm_*`, `gclid`, `gbraid`, `wbraid`, `lang`,
+  `mode`, `step`, `next`, `plan`, `billing`, `payment`), e.g. a demo link's `/start?demo=<token>`, and when
+  the referrer is one of our own blocked pages or carries such a key (`meta-ads.ts metaAllowedUrl`, security
+  round 2026-12-02 M1). A new query key on a public page needs adding there, or the pixel is off on it.
 
 ### Events
 
