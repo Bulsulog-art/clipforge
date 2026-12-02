@@ -98,7 +98,7 @@ export function MetaConsentSettings({ locale }: { locale: Locale }) {
                 () => setState("donePending"),
               );
             }}
-            className="inline-flex min-h-10 items-center justify-center rounded-full bg-white px-4 font-semibold text-dv-ink ring-1 ring-dv-edge transition hover:bg-dv-sand disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dv-teal"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-white px-4 font-semibold text-dv-ink ring-1 ring-dv-edge transition hover:bg-dv-sand disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dv-teal"
           >
             {c.withdraw}
           </button>
