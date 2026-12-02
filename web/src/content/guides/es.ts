@@ -334,7 +334,7 @@ export const GUIDES_ES: Guide[] = [
           "Semana 4: “¿Cuándo llevar a mi hijo al dentista?” · “Señales de bruxismo” · Cómo llegar y accesibilidad",
         ],
         after: [
-          "¿Tres por semana es demasiado? Empieza con una. [DentVideo](landing:) hace esta planificación por ti: elige cada semana cinco temas a partir de tus tratamientos y de preguntas reales de pacientes, escribe, pone voz y revisa los vídeos, y tú solo apruebas.",
+          "¿Tres por semana es demasiado? Empieza con una. [DentVideo](landing:) hace esta planificación por ti: elige cada semana cinco temas a partir de tus tratamientos y de preguntas reales de pacientes, escribe, pone voz y revisa los vídeos; tú los apruebas y los publicas desde tus propias cuentas.",
         ],
       },
     ],

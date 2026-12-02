@@ -26,6 +26,21 @@ describe("email template", () => {
     expect(m.html.match(/<img /g)).toHaveLength(1);
   });
 
+  // Sweep 2026-12-02: the plain-text part read "…how do we switch?: https://…" and "Voir ma formule: https://…".
+  it("plain text: no colon after a question label, French spaces its colon", () => {
+    const base = { subject: "S", preheader: "P", blocks: [], footer: "F" };
+    const en = renderEmail({ ...base, lang: "en", button: { label: "See my plan", url: "https://dentvideo.com/app" }, helpLink: { ask: "Help:", label: "How do we switch?", url: "https://dentvideo.com/help#plans" } }).text;
+    expect(en).toContain("See my plan: https://dentvideo.com/app");
+    expect(en).toContain("How do we switch? https://dentvideo.com/help#plans");
+    expect(en).not.toContain("?: ");
+    const fr = renderEmail({ ...base, lang: "fr", button: { label: "Voir ma formule", url: "https://dentvideo.com/app" }, helpLink: { ask: "Aide :", label: "Comment changer ?", url: "https://dentvideo.com/fr/help#plans" } }).text;
+    expect(fr).toContain("Voir ma formule : https://dentvideo.com/app");
+    expect(fr).toContain("Comment changer ? https://dentvideo.com/fr/help#plans");
+    const ar = renderEmail({ ...base, lang: "ar", button: { label: "زر", url: "https://dentvideo.com/app" }, helpLink: { ask: "مساعدة:", label: "كيف نغيّر الباقة؟", url: "https://dentvideo.com/ar/help" } }).text;
+    expect(ar).toContain("زر: https://dentvideo.com/app");
+    expect(ar).toContain("كيف نغيّر الباقة؟ https://dentvideo.com/ar/help");
+  });
+
   it("the headline uses the site's display serif (Georgia fallback), Mincho for Japanese, the sans for Arabic", () => {
     const h1 = (lang: string) => /<h1[^>]*style="([^"]*)"/.exec(renderEmail({ lang, subject: "S", preheader: "P", title: "T", blocks: [], footer: "F" }).html)![1];
     expect(h1("en")).toContain("font-family:'Instrument Serif',Georgia");

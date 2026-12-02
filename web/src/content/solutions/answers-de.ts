@@ -265,7 +265,7 @@ export const ANSWERS_DE: SolutionPage[] = [
       { q: "Ist DentVideo eine Canva-Alternative für Zahnarztpraxen?", a: "Für kurze Aufklärungsvideos ja: Es erstellt sie und prüft die Formulierungen. Für Plakate, Flyer und Grafiken bleibt eine Design-App das flexiblere Werkzeug." },
       { q: "Prüft Canva das Heilmittelwerbegesetz?", a: "Auf den eigenen Funktions- und Preisseiten der App haben wir bei unserer Prüfung am 16.11.2026 keine solche Funktion gefunden. Was ein Entwurf aussagt, verantwortet, wer ihn schreibt; prüfen Sie jede Aussage." },
       { q: "Arbeitet DentVideo mit Vorlagen?", a: "Jedes Video wird für die Leistungen, die Sprache und die Anrede Ihrer Praxis geschrieben und trägt Ihr Logo und Ihre Farben. Das Layout stammt von DentVideo, gestalten müssen Sie nichts." },
-      { q: "Was kostet weniger Zeit pro Woche?", a: "DentVideo, weil die Videos geschrieben, vertont, untertitelt und geprüft ankommen und Sie nur freigeben. Mit einer Design-App erstellt jemand jedes Video selbst." },
+      { q: "Was kostet weniger Zeit pro Woche?", a: "DentVideo, weil die Videos geschrieben, vertont, untertitelt und geprüft ankommen und Sie sie nur noch freigeben und auf Ihren Kanälen veröffentlichen. Mit einer Design-App erstellt jemand jedes Video selbst." },
     ],
     guides: ["patientenaufklaerung-videos-zahnarztpraxis", "heilmittelwerbegesetz-zahnarzt-social-media", "instagram-videos-fuer-zahnarztpraxen", "social-media-zahnarztpraxis-ideen"],
     published: "2026-11-16",

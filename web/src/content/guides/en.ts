@@ -491,7 +491,7 @@ export const GUIDES_EN: Guide[] = [
           "Week 4: “When should my child first see a dentist?” · “Signs of teeth grinding” · Getting here",
         ],
         after: [
-          "Three a week too many? Start with one. [DentVideo](landing:) does this planning for you: each week it picks five topics from your services and real patient questions, writes, narrates and checks the videos, and you only approve.",
+          "Three a week too many? Start with one. [DentVideo](landing:) does this planning for you: each week it picks five topics from your services and real patient questions, writes, narrates and checks the videos; you approve them and post them from your own accounts.",
         ],
       },
     ],

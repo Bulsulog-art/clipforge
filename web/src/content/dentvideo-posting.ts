@@ -280,8 +280,9 @@ const ar: PostingText = {
   downloadAndCopy: "تنزيل الفيديو + نسخ النص",
   sharedHint: "تم نسخ النص. في إنستغرام اضغطوا +، واختاروا ريلز ثم الفيديو، والصقوا النص.",
   downloadedHint: "تم تنزيل الفيديو ونسخ النص. ارفعوه والصقوا النص.",
-  instagram: "إنستغرام",
-  short: "تيك توك · شورتس",
+  // The tab labels match the platform list and tips beside them in the post dialog (Instagram, TikTok, Facebook).
+  instagram: "Instagram",
+  short: "TikTok · Shorts",
   copy: "نسخ",
   copied: "تم النسخ",
   suggested: "أفضل وقت: {slot}",
