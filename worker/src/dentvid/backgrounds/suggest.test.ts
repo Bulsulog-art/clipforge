@@ -627,6 +627,16 @@ describe("round 3 stock photos: sets, the opening photo, once a week, stock room
     ["calm", "en", "Gag reflex? Your check-up can still be easy", ["Many people gag during a check-up.", "Tell the team before the check-up starts.", "Breathing through your nose helps.", "Short check-ups are fine."], "Check-ups"],
     ["kids", "en", "Your little one's first check-up", ["The first check-up is short and friendly.", "Sit with them in the chair.", "Praise them afterwards.", "Ask about fluoride varnish at the check-up."], "Check-ups"],
     ["kids", "fr", "Première visite chez le dentiste : la préparer avec votre petit", ["La première visite est courte.", "Parlez-lui de la visite avec des mots simples.", "Restez à côté de lui.", "Félicitez-le après la visite."], "Soins dentaires"],
+    ["calm", "en", "Nerves before the dentist? Here is what helps", ["Lots of adults feel shaky before a visit.", "Say how you feel when you arrive.", "Slow breathing settles the body.", "Short visits build trust."], "General dentistry"],
+    ["calm", "en", "Steady your nerves before your appointment", ["Your heart may race when you book.", "Tell the receptionist you feel tense.", "Choose a quiet morning slot.", "Bring headphones and music."], "Check-ups"],
+    ["calm", "en", "Lost your nerve at the last visit?", ["It happens to many adults.", "Tell the team what went wrong.", "Agree on a stop signal.", "Start again with a short visit."], "General dentistry"],
+    ["calm", "en", "First-visit nerves: what helps", ["New patients often feel uneasy.", "Tell the team how you feel.", "Ask what each step will feel like.", "You can take breaks."], "General dentistry"],
+    ["calm", "fr", "Les nerfs à vif avant le dentiste ?", ["Avoir les nerfs à vif avant un rendez-vous est courant.", "Parlez-en à l'équipe.", "Respirez lentement par le nez.", "Un rendez-vous court peut aider."], "Soins dentaires"],
+    ["calm", "pl", "Nerwowo przed wizytą u dentysty?", ["Wiele osób denerwuje się przed wizytą.", "Powiedz zespołowi, jak się czujesz.", "Umówcie się na znak do przerwy.", "Krótkie wizyty budują zaufanie."], "Stomatologia zachowawcza"],
+    ["calm", "pl", "Nerwy przed wizytą? To normalne", ["Nerwy przed wizytą zna wiele osób.", "Powiedz zespołowi, co czujesz.", "Ustalcie znak przerwy.", "Krótka wizyta może pomóc."], "Przegląd"],
+    ["calm", "ja", "神経質な方の歯医者の受け方", ["待合室でドキドキするのは自然なことです。", "気持ちをスタッフに伝えましょう。", "合図を決めておきましょう。", "短い予約から始められます。"], "一般歯科"],
+    ["calm", "ar", "هل تشعر بالعصبية قبل زيارة طبيب الأسنان؟", ["يشعر كثير من البالغين بالتوتر قبل الموعد.", "أخبر الفريق بما تشعر به.", "اتفقوا على إشارة للتوقف.", "الزيارات القصيرة تبني الثقة."], "طب الأسنان العام"],
+    ["calm", "ar", "العصبية قبل زيارة طبيب الأسنان", ["العصبية قبل الموعد أمر شائع.", "أخبر الفريق بما تشعر به.", "تنفس ببطء.", "ابدأ بزيارة قصيرة."], "فحص دوري"],
     ["whitening", "en", "Brighter smile for the wedding? Start with a check-up", ["A brighter smile starts with a check-up.", "The dentist checks fillings first.", "Then you choose a method.", "Book the check-up early."], "Check-ups"],
   ];
   const missedInput = (title: string, lang: string, lines: string[], service?: string): SuggestInput => ({
@@ -671,8 +681,19 @@ describe("round 3 stock photos: sets, the opening photo, once a week, stock room
     const inputs = [...generic, ...fixtures.map((f) => f.input as SuggestInput), ...PROBE.map(([i]) => i), ...MISSED.map(([, l, t, lines, sv]) => missedInput(t, l, lines, sv))];
     let open = 0;
     let closed = 0;
+    let sensitive = 0;
+    // Inputs whose topic names a treatment on purpose (e.g. an implant video for anxious patients) are left out.
+    const namedTreatments = ["mplant", "leaning", "olish", "anal", "Wurzel", "Implant"];
     for (const input of inputs) {
-      if (videoTopics(input).length) continue; // whitening, anxiety, children: the next tests
+      if (videoTopics(input).length) {
+        // A whitening, anxiety or children's input: its everyday words never name a treatment ("nerves", "nerfs",
+        // "nerwy", 神経質, العصبية are not the root-canal nerve), so no strong signal opens the instruments.
+        if (!input.service && ![...namedTreatments].some((w) => (input.topic ?? "").includes(w))) {
+          expect([...strongTopics(input)].filter((t) => INSTRUMENT_TOPICS.has(t)), `${input.topic}`).toEqual([]);
+          sensitive++;
+        }
+        continue;
+      }
       const strong = [...strongTopics(input)].some((t) => INSTRUMENT_TOPICS.has(t));
       const ex = excludedPhotos(input);
       for (const id of INSTRUMENT_PHOTOS) expect(ex.has(id), `${input.topic} (${input.service ?? "no service"}): ${id}`).toBe(!strong);
@@ -680,6 +701,7 @@ describe("round 3 stock photos: sets, the opening photo, once a week, stock room
       else closed++;
     }
     expect(open).toBeGreaterThan(0);
+    expect(sensitive).toBeGreaterThanOrEqual(20);
     expect(closed).toBeGreaterThanOrEqual(generic.length);
     // The generic ones, by name: check-up words, pain words and a nerve in the script never open it.
     for (const input of generic) for (const id of INSTRUMENT_PHOTOS) expect(excludedPhotos(input).has(id), `${input.topic}: ${id}`).toBe(true);

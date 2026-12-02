@@ -433,7 +433,7 @@ only the service (its category) or a treatment named in the title (the topic bef
 title: "Scale and polish", "Zahnimplantate", "Wurzelbehandlung") opens it; pain words never do. A whitening, anxiety or
 children's topic in the title or the service wins over a treatment; named only in the hook or script ("Don't worry" in
 a scale-and-polish hook) it does not. Root-canal "nerve" words match as whole words only; a periodontology service
-counts as cleaning. The probe: 0 violations; the review's false-negative check (63 scaling, implant and root-canal
+counts as cleaning. Fourth review: the everyday "nerves" (nerves, nerfs, nerwy, 神経質, العصبية) are calm stems, and only the tooth's nerve ("tooth nerve", "nerf dentaire", 歯の神経, عصب السن) names root canal; title words for children and whitening (hijo, Nachwuchs, うちの子; heller, más claros, jaśniejszy, إشراق) keep photos away. The reviewer's fail-safe probe (148 titles): no instrument in any week. The probe: 0 violations; the review's false-negative check (63 scaling, implant and root-canal
 variants): none lost its instruments, four gained them.
 
 **Known gap (LOW, not fixed): the photo picker's order badges.** `background-picker.tsx` numbers the photos in the order

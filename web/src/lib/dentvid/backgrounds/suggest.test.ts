@@ -74,6 +74,16 @@ describe("KM-99: no instrument behind an anxiety, whitening or children's video 
     ["calm", "en", "Gag reflex? Your check-up can still be easy", ["Many people gag during a check-up.", "Tell the team before the check-up starts.", "Breathing through your nose helps.", "Short check-ups are fine."], "Check-ups"],
     ["kids", "en", "Your little one's first check-up", ["The first check-up is short and friendly.", "Sit with them in the chair.", "Praise them afterwards.", "Ask about fluoride varnish at the check-up."], "Check-ups"],
     ["kids", "fr", "Première visite chez le dentiste : la préparer avec votre petit", ["La première visite est courte.", "Parlez-lui de la visite avec des mots simples.", "Restez à côté de lui.", "Félicitez-le après la visite."], "Soins dentaires"],
+    ["calm", "en", "Nerves before the dentist? Here is what helps", ["Lots of adults feel shaky before a visit.", "Say how you feel when you arrive.", "Slow breathing settles the body.", "Short visits build trust."], "General dentistry"],
+    ["calm", "en", "Steady your nerves before your appointment", ["Your heart may race when you book.", "Tell the receptionist you feel tense.", "Choose a quiet morning slot.", "Bring headphones and music."], "Check-ups"],
+    ["calm", "en", "Lost your nerve at the last visit?", ["It happens to many adults.", "Tell the team what went wrong.", "Agree on a stop signal.", "Start again with a short visit."], "General dentistry"],
+    ["calm", "en", "First-visit nerves: what helps", ["New patients often feel uneasy.", "Tell the team how you feel.", "Ask what each step will feel like.", "You can take breaks."], "General dentistry"],
+    ["calm", "fr", "Les nerfs à vif avant le dentiste ?", ["Avoir les nerfs à vif avant un rendez-vous est courant.", "Parlez-en à l'équipe.", "Respirez lentement par le nez.", "Un rendez-vous court peut aider."], "Soins dentaires"],
+    ["calm", "pl", "Nerwowo przed wizytą u dentysty?", ["Wiele osób denerwuje się przed wizytą.", "Powiedz zespołowi, jak się czujesz.", "Umówcie się na znak do przerwy.", "Krótkie wizyty budują zaufanie."], "Stomatologia zachowawcza"],
+    ["calm", "pl", "Nerwy przed wizytą? To normalne", ["Nerwy przed wizytą zna wiele osób.", "Powiedz zespołowi, co czujesz.", "Ustalcie znak przerwy.", "Krótka wizyta może pomóc."], "Przegląd"],
+    ["calm", "ja", "神経質な方の歯医者の受け方", ["待合室でドキドキするのは自然なことです。", "気持ちをスタッフに伝えましょう。", "合図を決めておきましょう。", "短い予約から始められます。"], "一般歯科"],
+    ["calm", "ar", "هل تشعر بالعصبية قبل زيارة طبيب الأسنان؟", ["يشعر كثير من البالغين بالتوتر قبل الموعد.", "أخبر الفريق بما تشعر به.", "اتفقوا على إشارة للتوقف.", "الزيارات القصيرة تبني الثقة."], "طب الأسنان العام"],
+    ["calm", "ar", "العصبية قبل زيارة طبيب الأسنان", ["العصبية قبل الموعد أمر شائع.", "أخبر الفريق بما تشعر به.", "تنفس ببطء.", "ابدأ بزيارة قصيرة."], "فحص دوري"],
     ["whitening", "en", "Brighter smile for the wedding? Start with a check-up", ["A brighter smile starts with a check-up.", "The dentist checks fillings first.", "Then you choose a method.", "Book the check-up early."], "Check-ups"],
   ];
   const seeds = Array.from({ length: 200 }, (_, i) => `Clinic ${i}|2027-01-${String((i % 28) + 1).padStart(2, "0")}`);
