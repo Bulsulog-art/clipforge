@@ -10,9 +10,16 @@ name: DentVideo uptime (outside the server)
 # this with the owner's account; check Settings -> Notifications -> Actions
 # "Send notifications for failed workflows only" is on). Read-only GETs, no
 # secrets. Scheduled runs can start a few minutes late on GitHub's side.
+#
+# The minutes are offset from :00/:10/... on purpose: GitHub delays or drops
+# scheduled runs at the top of the hour under load, and the first schedule
+# ("*/10") had produced no scheduled run 9 hours after it was merged on
+# 2026-12-01 (a manual run passed). If the Actions tab still shows no
+# "schedule" runs an hour after a change here, run it once by hand and check
+# Settings -> Actions -> General allows scheduled workflows.
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "4-59/10 * * * *"
   workflow_dispatch:
 
 concurrency:
