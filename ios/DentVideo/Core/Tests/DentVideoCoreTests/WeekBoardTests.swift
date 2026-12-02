@@ -78,4 +78,24 @@ final class WeekBoardTests: XCTestCase {
         ]
         XCTAssertEqual(WeekBoard.upcomingPosts(items).map(\.id), ["a", "b"])
     }
+
+    func testASecondLanguageVersionSitsRightUnderItsOriginal() {
+        let w = "2026-11-16"
+        let a = makeItem("a", .ready, .pending, slot: Slot(date: "2026-11-16", time: "19:00"))
+        let b = makeItem("b", .ready, .approved, slot: Slot(date: "2026-11-17", time: "12:30"))
+        let c = makeItem("c", .ready, .pending, slot: Slot(date: "2026-11-18", time: "19:00"))
+        // Versions carry no slot of their own (only week videos are scheduled).
+        let bEs = VideoItem(id: "v-b", kind: .translation, status: .ready, approval: .pending, title: "B (es)", weekOf: w, lang: "es", versionOf: "b")
+        let aEs = VideoItem(id: "v-a", kind: .translation, status: .ready, approval: .approved, title: "A (es)", weekOf: w, lang: "es", versionOf: "a")
+        // Its original is not in the list (an older server, or a removed video): by its own title, after the slotted ones.
+        let lost = VideoItem(id: "v-x", kind: .translation, status: .ready, approval: .pending, title: "X (es)", weekOf: w, lang: "es", versionOf: "gone")
+        let rec = VideoItem(id: "r", kind: .recording, status: .ready, approval: .pending, title: "Rec", weekOf: w)
+        let order = WeekBoard.sections([lost, bEs, c, rec, aEs, b, a]).first!.items.map(\.id)
+        XCTAssertEqual(order, ["a", "v-a", "b", "v-b", "c", "r", "v-x"])
+        // Versions count in the week's progress and in "approve all ready" (the server approves them too).
+        XCTAssertEqual(WeekBoard.progress([a, aEs, b, bEs], week: w), .init(total: 4, approved: 2, posted: 0, waiting: 2))
+        XCTAssertEqual(Set(WeekBoard.approveAllCandidates([a, aEs, b, bEs], week: w).map(\.id)), ["a", "v-b"])
+        // No posting reminder for a version (only week videos have a suggested time).
+        XCTAssertTrue(WeekBoard.upcomingPosts([aEs]).isEmpty)
+    }
 }

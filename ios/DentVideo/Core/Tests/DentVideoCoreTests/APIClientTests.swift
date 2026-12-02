@@ -177,4 +177,53 @@ final class APIClientTests: XCTestCase {
         try await APIClient(baseURL: base, transport: t, store: store).deleteAccount(confirm: "DELETE")
         XCTAssertNil(store.load())
     }
+
+    // MARK: Practice's second language
+
+    func testTheClinicFormNeverSendsTheSecondLanguage() async throws {
+        let t = FakeTransport { _ in (200, ["id": "c1"], [:]) }
+        let api = APIClient(baseURL: base, transport: t, store: MemoryTokenStore(tokens()))
+        try await api.saveClinic(ClinicProfile(name: "A", country: "DE", language: "de", services: ["x"], narratorVoice: "male", secondLanguage: "es"))
+        let profile = try XCTUnwrap(bodyJSON(t.requests[0])["profile"] as? [String: Any])
+        // Left out, so the server keeps the stored one (a choice made on the web is never overwritten).
+        XCTAssertNil(profile["secondLanguage"])
+        XCTAssertEqual(profile["narratorVoice"] as? String, "male")
+    }
+
+    func testSaveSecondLanguageSendsTheCodeOrNull() async throws {
+        let t = FakeTransport { r in
+            let answer: [String: Any] = ["ok": true, "secondLanguage": bodyJSON(r)["language"] ?? NSNull()]
+            return (200, answer, [:])
+        }
+        let api = APIClient(baseURL: base, transport: t, store: MemoryTokenStore(tokens()))
+        let stored = try await api.saveSecondLanguage("fr")
+        XCTAssertEqual(stored, "fr")
+        let removed = try await api.saveSecondLanguage(nil)
+        XCTAssertNil(removed)
+        let r = t.requests
+        XCTAssertEqual(r[0].httpMethod, "POST")
+        XCTAssertEqual(r[0].url?.path, "/api/dentvideo/mobile/v1/second-language")
+        XCTAssertEqual(r[0].value(forHTTPHeaderField: "Authorization"), "Bearer access-1")
+        XCTAssertEqual(bodyJSON(r[0]) as NSDictionary, ["language": "fr"])
+        // "None" is an explicit null (the route's body is strict: { language } and nothing else).
+        XCTAssertEqual(String(data: try XCTUnwrap(r[1].httpBody), encoding: .utf8), #"{"language":null}"#)
+    }
+
+    func testSaveSecondLanguageRefusalsAndOlderServers() async {
+        for (status, body, expected) in [
+            (400, ["error": "Ungültige Angaben.", "field": "secondLanguage"], APIError.refused(code: nil, message: "Ungültige Angaben.")),
+            // A server without the route yet: a plain refusal, the app shows its generic sentence.
+            (404, ["error": "Not found"], APIError.refused(code: nil, message: "Not found")),
+            (429, [:], APIError.rateLimited(retryAfter: nil)),
+            (500, [:], APIError.server(status: 500)),
+        ] as [(Int, [String: String], APIError)] {
+            let api = APIClient(baseURL: base, transport: FakeTransport { _ in (status, body, [:]) }, store: MemoryTokenStore(tokens()))
+            do {
+                try await api.saveSecondLanguage("es")
+                XCTFail("should throw for \(status)")
+            } catch {
+                XCTAssertEqual(error as? APIError, expected, "\(status)")
+            }
+        }
+    }
 }

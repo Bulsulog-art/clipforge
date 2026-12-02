@@ -110,12 +110,40 @@ class DVTestCase: XCTestCase {
         }
     }
 
-    /// Open a video of the week by its demo id (d1 … d5).
+    /// Open a video of the week by its demo id (d1 … d5, v1 and v3 for the second-language versions).
     func openVideo(_ id: String) {
-        let card = wait(el("card.\(id)"), 12, "card \(id)")
-        if !card.isHittable { app.swipeUp() }
-        card.tap()
+        let target = self.card(id)
+        if !target.isHittable { app.swipeUp() }
+        target.tap()
         wait(el("video.state"), 8, "video detail")
+    }
+
+    /// A week card, scrolled to when it is further down: the week is a lazy list, so on a small
+    /// screen (iPhone SE) a card below the fold may not exist until it is scrolled near.
+    @discardableResult
+    func card(_ id: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let element = el("card.\(id)")
+        if !element.waitForExistence(timeout: 6) {
+            wait(el("card.d1"), 12, "the week", file: file, line: line)
+            var n = 0
+            while !element.exists && n < 6 {
+                app.swipeUp()
+                n += 1
+            }
+        }
+        return wait(element, 4, "card \(id)", file: file, line: line)
+    }
+
+    /// The navigation bar's back button to the screen titled `title`: on iOS 26 it is not always the
+    /// bar's first button, so it is found by its identifier or label, the first button only as a last resort.
+    func goBack(to title: String) {
+        let bar = app.navigationBars.firstMatch
+        let back = bar.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == %@ OR label == 'Back'", title)).firstMatch
+        if back.waitForExistence(timeout: 3) {
+            back.tap()
+        } else {
+            bar.buttons.element(boundBy: 0).tap()
+        }
     }
 
     /// Scroll a Form until an element is on screen.

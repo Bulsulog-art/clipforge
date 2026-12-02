@@ -325,4 +325,120 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(DeleteAccountView.normalized("  Praxis   Sonne "), "praxis sonne")
         XCTAssertEqual(DeleteAccountView.normalized("ＰＲＡＸＩＳ"), "praxis")
     }
+
+    // MARK: Practice: second language and versions
+
+    /// A Practice clinic writing in German with Spanish as its second language, and a week with
+    /// one video and its Spanish version (listed first by the server, shown after its original).
+    private func practiceServer(write: @escaping @Sendable (URLRequest) throws -> (Int, Any) = { _ in (200, ["ok": true]) }) -> ScriptedTransport {
+        ScriptedTransport { r in
+            let p = r.url!.path
+            if p.hasSuffix("/me") {
+                var me = Fx.me()
+                let profile: [String: Any] = ["name": "Praxis Test", "country": "DE", "language": "de", "services": ["Implantate"], "secondLanguage": "es"]
+                me["clinic"] = ["id": "c1", "profile": profile] as [String: Any]
+                return (200, me)
+            }
+            if p.hasSuffix("/items") {
+                var version = Fx.item("v")
+                version["kind"] = "translation"
+                version["lang"] = "es"
+                version["versionOf"] = "a"
+                version["slot"] = NSNull()
+                return (200, Fx.items([version, Fx.item("a")]))
+            }
+            return try write(r)
+        }
+    }
+
+    func testAVersionIsListedUnderItsOriginalWithItsLanguage() async {
+        let m = model(practiceServer())
+        await m.refresh()
+        let week = WeekBoard.sections(m.items).first!.items
+        XCTAssertEqual(week.map(\.id), ["a", "v"])
+        XCTAssertEqual(week[1].versionLanguage, "es")
+        XCTAssertNil(week[0].versionLanguage)
+        XCTAssertEqual(m.me?.clinic?.profile.secondLanguage, "es")
+        XCTAssertEqual(m.me?.plan?.includesSecondLanguage, true)
+    }
+
+    func testSaveSecondLanguageShowsWhatTheServerStored() async throws {
+        let t = practiceServer { r in
+            let body = try JSONSerialization.jsonObject(with: r.httpBody ?? Data()) as? [String: Any] ?? [:]
+            return (200, ["ok": true, "secondLanguage": body["language"] ?? NSNull()] as [String: Any])
+        }
+        let m = model(t)
+        await m.refresh()
+        let ok = await m.saveSecondLanguage("fr")
+        XCTAssertTrue(ok)
+        XCTAssertEqual(m.me?.clinic?.profile.secondLanguage, "fr")
+        XCTAssertEqual(m.notice?.text, L("secondLanguage.saved"))
+        XCTAssertEqual(m.notice?.isError, false)
+        let sent = try XCTUnwrap(t.last("/second-language"))
+        XCTAssertEqual(sent.httpMethod, "POST")
+        // "None" removes it.
+        let none = await m.saveSecondLanguage(nil)
+        XCTAssertTrue(none)
+        XCTAssertNil(m.me?.clinic?.profile.secondLanguage)
+    }
+
+    func testRefusedSecondLanguageKeepsTheOldOneAndSaysWhy() async {
+        let m = model(practiceServer { _ in (400, ["error": "Ungültige Angaben.", "field": "secondLanguage"]) })
+        await m.refresh()
+        let ok = await m.saveSecondLanguage("de")
+        XCTAssertFalse(ok)
+        XCTAssertEqual(m.me?.clinic?.profile.secondLanguage, "es")
+        XCTAssertEqual(m.notice?.text, "Ungültige Angaben.")
+        XCTAssertEqual(m.notice?.isError, true)
+    }
+
+    func testSecondLanguageOfflineSaysSo() async {
+        let t = practiceServer()
+        let m = model(t)
+        await m.refresh()
+        t.handler = { _ in throw URLError(.notConnectedToInternet) }
+        let ok = await m.saveSecondLanguage("fr")
+        XCTAssertFalse(ok)
+        XCTAssertEqual(m.me?.clinic?.profile.secondLanguage, "es")
+        XCTAssertEqual(m.notice?.text, L("error.offline"))
+    }
+
+    func testClinicFormKeepsTheSecondLanguageUnlessItBecomesTheVideoLanguage() async throws {
+        let t = practiceServer()
+        let m = model(t)
+        await m.refresh()
+        var p = m.me!.clinic!.profile
+        p.city = "Köln"
+        let ok = await m.saveProfile(p)
+        XCTAssertTrue(ok)
+        XCTAssertEqual(m.me?.clinic?.profile.secondLanguage, "es", "a form save keeps it")
+        let body = try XCTUnwrap(t.last("/clinic")?.httpBody)
+        let sent = try XCTUnwrap((try JSONSerialization.jsonObject(with: body) as? [String: Any])?["profile"] as? [String: Any])
+        XCTAssertNil(sent["secondLanguage"], "the form never sends it")
+        p.language = "es"
+        _ = await m.saveProfile(p)
+        XCTAssertNil(m.me?.clinic?.profile.secondLanguage, "videos now in Spanish: no Spanish second language")
+    }
+
+    func testThePlanCardsSecondLanguageIsSavedQuietlyBeforeThePurchase() async {
+        let t = practiceServer { r in
+            let body = try JSONSerialization.jsonObject(with: r.httpBody ?? Data()) as? [String: Any] ?? [:]
+            return (200, ["ok": true, "secondLanguage": body["language"] ?? NSNull()] as [String: Any])
+        }
+        let m = model(t)
+        await m.refresh()
+        await m.saveSecondLanguageBeforePurchase("fr")
+        XCTAssertEqual(m.me?.clinic?.profile.secondLanguage, "fr")
+        XCTAssertNil(m.notice, "no banner on the plans")
+        XCTAssertNotNil(t.last("/second-language"))
+    }
+
+    func testAFailedPlanCardSaveNeitherStopsNorShowsAnything() async {
+        let m = model(practiceServer { _ in (500, Data()) })
+        await m.refresh()
+        await m.saveSecondLanguageBeforePurchase("fr")
+        XCTAssertEqual(m.me?.clinic?.profile.secondLanguage, "es")
+        XCTAssertNil(m.notice)
+        XCTAssertNotNil(m.me, "nothing is signed out or cleared")
+    }
 }

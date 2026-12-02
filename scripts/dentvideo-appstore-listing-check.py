@@ -176,8 +176,12 @@ def png_size(path):
     return struct.unpack(">II", head[16:24])
 
 
+# The store set, in order: ios/DentVideo/scripts/appstore_shots.py ORDER (checked to be the same below).
+SHOT_ORDER = ["week-full", "video-review", "post-ready", "video-version", "voices", "camera-live", "record"]
+
+
 def check_shots(shots_dir):
-    order = ["1-week-full", "2-video-review", "3-post-ready", "4-camera-live", "5-record", "6-videos"]
+    order = [f"{n}-{s}" for n, s in enumerate(SHOT_ORDER, 1)]
     for loc in LOCALES:
         folder = os.path.join(shots_dir, SHOT[loc])
         for name in order:
@@ -196,20 +200,24 @@ def check_shots(shots_dir):
             err(f"screenshots: ipad-en/{f} is {png_size(os.path.join(ipad, f))}, iPad 13\" needs (2064, 2752)")
     missing = [n for n in order if n + ".png" not in found]
     if missing:
-        warn(f"screenshots: iPad set has {len(found)} of 6 (missing {', '.join(missing)})")
+        warn(f"screenshots: iPad set has {len(found)} of {len(order)} (missing {', '.join(missing)})")
     extra = [d for d in os.listdir(shots_dir) if os.path.isdir(os.path.join(shots_dir, d))
-             and d not in set(SHOT.values()) | {"ipad-en"}]
+             and d not in set(SHOT.values()) | {"ipad-en", "_sheets"}]
     if extra:
         warn(f"screenshots: unexpected folders {extra}")
-    return len(found) + 6 * len(LOCALES)
+    return len(found) + len(order) * len(LOCALES)
+
+
+def script_value(path, name):
+    tree = ast.parse(open(path, encoding="utf-8").read())
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == name for t in node.targets):
+            return ast.literal_eval(node.value)
+    raise SystemExit(f"{path}: no {name}")
 
 
 def script_captions(path):
-    tree = ast.parse(open(path, encoding="utf-8").read())
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "CAPTIONS" for t in node.targets):
-            return ast.literal_eval(node.value)
-    raise SystemExit(f"{path}: no CAPTIONS")
+    return script_value(path, "CAPTIONS")
 
 
 def main():
@@ -261,6 +269,8 @@ def main():
     if a.shots_dir:
         shots = check_shots(a.shots_dir)
     if a.shots_script:
+        if script_value(a.shots_script, "ORDER") != SHOT_ORDER:
+            err(f"screenshots: the script's ORDER {script_value(a.shots_script, 'ORDER')} is not the listing's {SHOT_ORDER}")
         printed = script_captions(a.shots_script)
         for loc in LOCALES:
             mine = blocks.get(f"{loc}.captions", "").split("\n")
@@ -273,8 +283,8 @@ def main():
                     err(f"{loc}.captions: {len(mine)} lines, the script has {len(theirs)}")
     for loc in LOCALES:
         caps = blocks.get(f"{loc}.captions", "").split("\n")
-        if len(caps) != 6:
-            err(f"{loc}.captions: {len(caps)} lines, expected 6")
+        if len(caps) != len(SHOT_ORDER):
+            err(f"{loc}.captions: {len(caps)} lines, expected {len(SHOT_ORDER)}")
         for i, c in enumerate(caps, 1):
             check_rules(f"{loc}.captions line {i}", c)
 
