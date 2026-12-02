@@ -34,10 +34,16 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options (web co
   });
 
   it("avoids recent photos softly and rotates by the seed, exactly as the worker does", () => {
-    expect(startingBackgrounds(brushing, 60, undefined, { avoid: new Set(["hygiene-01", "hygiene-13"]), seed: "x" })).toEqual(["hygiene-26", "hygiene-29", "hygiene-40", "hygiene-41"]);
-    expect(startingBackgrounds(implant, 30, undefined, { avoid: new Set(["clinic-01", "hygiene-13"]), seed: "Sample Dental|2026-11-23" })).toEqual(["hygiene-29", "clinic-44", "hygiene-40"]);
-    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-11-23" })).toEqual(["hygiene-29", "clinic-44", "hygiene-40"]);
-    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-12-07" })).toEqual(["hygiene-01", "kids-01", "hygiene-26"]);
+    expect(startingBackgrounds(brushing, 60, undefined, { avoid: new Set(["hygiene-01", "hygiene-13"]), seed: "x" })).toEqual(["hygiene-26", "hygiene-29", "hygiene-42", "hygiene-45"]);
+    expect(startingBackgrounds(implant, 30, undefined, { avoid: new Set(["clinic-01", "hygiene-13"]), seed: "Sample Dental|2026-11-23" })).toEqual(["kids-01", "hygiene-26", "hygiene-29"]);
+    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-11-23" })).toEqual(["kids-01", "hygiene-26", "hygiene-29"]);
+    expect(startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed: "Sample Dental|2026-12-07" })).toEqual(["clinic-46", "hygiene-42", "cleaning-40"]);
+    // The topic rules hold in the browser too: no instrument behind a whitening video, no stock room last.
+    for (const seed of ["a", "b", "c", "d"]) {
+      const ids = startingBackgrounds({ topic: "Coffee after whitening", service: "Teeth whitening", language: "en" }, 50, undefined, { seed });
+      expect(ids.some((id) => ["cleaning-40", "cleaning-41", "cleaning-42", "clinic-44", "clinic-46"].includes(id)), ids.join(" ")).toBe(false);
+      expect(ids).toHaveLength(4);
+    }
   });
 });
 

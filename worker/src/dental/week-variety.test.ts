@@ -91,15 +91,17 @@ describe("background photos over a month", () => {
   it("a 4-week month of 20 videos uses every approved photo", () => {
     expect(MONTH.flat()).toHaveLength(20);
     // 12 approved photos, 7 of them for any topic, after round 2 (2026-12-02): 12 distinct a month. Round 3 added 17 stock
-    // photos (29 approved, 16 for any topic): 27 distinct. The treatment-only ones (other aligner cases, children's and
-    // whitening brushes, the stock room) only come on their own topic.
+    // photos (29 approved, 16 for any topic): 27 distinct. A second review retired three and kept instruments from
+    // whitening, anxiety and children's videos, one treatment room per video (26 approved, 15 for any topic): 23
+    // distinct. The treatment-only ones (other aligner cases, children's and whitening brushes, the stock room) only
+    // come on their own topic.
     expect(after.distinct).toBeGreaterThanOrEqual(20);
     expect(after.distinct).toBeGreaterThanOrEqual(before.distinct);
   });
 
   it("no photo appears more than four times in a week, and no two videos of a week share the same set", () => {
     after.weeks.forEach((week, w) => {
-      // Sixteen any-topic photos since round 3 (seven before, when four uses a week and one repeated set were allowed).
+      // Fifteen any-topic photos since round 3 (seven before, when four uses a week and one repeated set were allowed).
       expect(maxPerWeek(week), `week ${w + 1}`).toBeLessThanOrEqual(2);
       expect(identicalSets(week), `week ${w + 1}`).toBe(0);
     });
@@ -130,10 +132,15 @@ describe("background photos over a month", () => {
  * audit of 2026-12-02 (KM-85). Before it, these lists opened the TR implant
  * video on implants-03 (mangled instruments beside a milky drink), put
  * hygiene-04 and the vanity mirror cleaning-02 behind every cleaning and gum
- * video, and clinic-07 behind the Polish whitening video.
+ * video, and clinic-07 behind the Polish whitening video. Since the second
+ * review of round 3 (same day): one treatment room per video (the TR implant
+ * video had clinic-01 and the stock room clinic-40), and no stock room or
+ * instrument behind a whitening, dental-anxiety or children's video (the PL
+ * whitening video had clinic-40, the handpieces clinic-44 and clinic-45; the
+ * German children's-anxiety video ended on clinic-40).
  */
 const BEFORE: Record<string, [string[], string[]]> = {
-  "tr/implant-asamalari": [["clinic-01", "clinic-40", "cleaning-40"], ["clinic-01", "clinic-40", "cleaning-40", "cleaning-41"]],
+  "tr/implant-asamalari": [["clinic-01", "cleaning-40", "cleaning-41"], ["clinic-01", "cleaning-40", "cleaning-41", "clinic-44"]],
   "tr/beyazlatma-hassasiyet": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
   "tr/dis-tasi-temizligi": [["cleaning-40", "hygiene-01", "cleaning-41"], ["cleaning-40", "hygiene-01", "cleaning-41", "hygiene-13"]],
   "tr-preview/implant-implant-sonrasi-bakim": [["hygiene-01", "hygiene-13", "cleaning-40"], ["hygiene-01", "hygiene-13", "cleaning-40", "cleaning-41"]],
@@ -143,10 +150,10 @@ const BEFORE: Record<string, [string[], string[]]> = {
   "en/whitening-myths-debunked": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
   "de/aligner-verfaerbung": [["aligners-02", "aligners-03", "clinic-01"], ["aligners-02", "aligners-03", "clinic-01", "hygiene-13"]],
   "de/bleaching-zahnschmelz": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
-  "de/kinder-zahnarztangst": [["kids-01", "clinic-01", "kids-26"], ["kids-01", "clinic-01", "kids-26", "clinic-40"]],
-  "pl/wybielanie-przed-slubem": [["clinic-01", "clinic-40", "clinic-44"], ["clinic-01", "clinic-40", "clinic-44", "clinic-45"]],
-  "es/limpieza-dental": [["cleaning-40", "cleaning-41", "cleaning-42"], ["cleaning-40", "cleaning-41", "cleaning-42", "hygiene-01"]],
-  "es/primer-diente": [["hygiene-01", "kids-01", "hygiene-13"], ["hygiene-01", "kids-01", "hygiene-13", "hygiene-26"]],
+  "de/kinder-zahnarztangst": [["kids-01", "clinic-01", "kids-26"], ["kids-01", "clinic-01", "kids-26", "hygiene-13"]],
+  "pl/wybielanie-przed-slubem": [["clinic-01", "clinic-13", "hygiene-13"], ["clinic-01", "clinic-13", "hygiene-13", "hygiene-01"]],
+  "es/limpieza-dental": [["cleaning-40", "cleaning-41", "hygiene-01"], ["cleaning-40", "cleaning-41", "hygiene-01", "hygiene-13"]],
+  "es/primer-diente": [["kids-01", "hygiene-01", "hygiene-13"], ["kids-01", "hygiene-01", "hygiene-13", "kids-26"]],
   "es/cuidado-encias": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]],
   "fr/gencives-qui-saignent": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]],
   "fr/blanchiment-email": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],

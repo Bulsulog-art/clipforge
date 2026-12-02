@@ -993,42 +993,6 @@
    "src": "/dentvideo/backgrounds/clinic-44.jpg"
   },
   {
-   "id": "clinic-45",
-   "category": "clinic",
-   "tags": [
-    "appointment",
-    "check-up",
-    "clinic",
-    "consultation",
-    "dentist",
-    "instruments",
-    "practice",
-    "treatment",
-    "visit"
-   ],
-   "subject": "an operatory light over a delivery unit with handpieces, a monitor behind",
-   "source": "pexels",
-   "pexelsId": 6502549,
-   "photographer": "cottonbro studio",
-   "url": "https://www.pexels.com/photo/close-up-shot-of-a-dental-handpieces-6502549/",
-   "licence": "Pexels License",
-   "alt": "A modern dental office featuring equipment and tools, ready for dental care.",
-   "crop": {
-    "xCentre": 0.57,
-    "keepTop": 1.0,
-    "from": "2400x3600"
-   },
-   "promptsVersion": 3,
-   "width": 1080,
-   "height": 1920,
-   "bytes": 85224,
-   "quality": 72,
-   "luminance": 0.607,
-   "luminanceP95": 0.906,
-   "approved": true,
-   "src": "/dentvideo/backgrounds/clinic-45.jpg"
-  },
-  {
    "id": "clinic-46",
    "category": "clinic",
    "tags": [
@@ -1419,78 +1383,6 @@
    "luminanceP95": 0.882,
    "approved": true,
    "src": "/dentvideo/backgrounds/hygiene-29.jpg"
-  },
-  {
-   "id": "hygiene-40",
-   "category": "hygiene",
-   "tags": [
-    "brushing",
-    "electric toothbrush",
-    "floss",
-    "hygiene",
-    "interdental",
-    "mouthwash",
-    "routine",
-    "toothbrush",
-    "toothpaste"
-   ],
-   "subject": "bamboo toothbrushes in a ribbed cup beside soap bars and a dark glass bottle on marble",
-   "source": "pexels",
-   "pexelsId": 4202937,
-   "photographer": "kaboompics",
-   "url": "https://www.pexels.com/photo/zero-waste-organic-toiletries-on-marble-table-4202937/",
-   "licence": "Pexels License",
-   "alt": "Sustainable consumption concept collection of assorted bamboo toothbrushes and natural soaps near reusable dark glass bottle with oil on marble table against plain beige wall",
-   "crop": {
-    "xCentre": 0.48,
-    "keepTop": 1.0,
-    "from": "2400x3600"
-   },
-   "promptsVersion": 3,
-   "width": 1080,
-   "height": 1920,
-   "bytes": 87897,
-   "quality": 82,
-   "luminance": 0.739,
-   "luminanceP95": 0.859,
-   "approved": true,
-   "src": "/dentvideo/backgrounds/hygiene-40.jpg"
-  },
-  {
-   "id": "hygiene-41",
-   "category": "hygiene",
-   "tags": [
-    "brushing",
-    "electric toothbrush",
-    "floss",
-    "hygiene",
-    "interdental",
-    "mouthwash",
-    "routine",
-    "toothbrush",
-    "toothpaste"
-   ],
-   "subject": "two bamboo toothbrushes and a spool of floss in a small glass jar on a green surface",
-   "source": "pexels",
-   "pexelsId": 5478208,
-   "photographer": "kaboompics",
-   "url": "https://www.pexels.com/photo/saltshaker-and-two-wooden-toothbrushes-5478208/",
-   "licence": "Pexels License",
-   "alt": "Top view of bamboo toothbrushes with salt on a minimalist green surface.",
-   "crop": {
-    "xCentre": 0.58,
-    "keepTop": 1.0,
-    "from": "2400x3600"
-   },
-   "promptsVersion": 3,
-   "width": 1080,
-   "height": 1920,
-   "bytes": 90413,
-   "quality": 62,
-   "luminance": 0.665,
-   "luminanceP95": 0.827,
-   "approved": true,
-   "src": "/dentvideo/backgrounds/hygiene-41.jpg"
   },
   {
    "id": "hygiene-42",

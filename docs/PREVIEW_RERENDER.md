@@ -506,3 +506,25 @@ CDN (no API key).
   `cd worker && TMPDIR=<dir> npx tsx render.mts <plan.json> <narration.wav> <logo.png|-> <outDir>` (the output
   directory must be inside `TMPDIR`: `lib/media-input.ts` only reads media under the OS temp dir), then
   `npx tsx ../scripts/compress-dentvideo-sample.mts <render> <sample.mp4> --poster <sample.jpg>`.
+
+### Same day, after the second independent review (PR #305 fix round)
+
+$0 again (no LLM, TTS or stock call). All 13 re-rendered once more from the same rebuilt plans, four with one photo
+swapped (KM-96, KM-97, KM-95):
+`es/cuidado-encias` `hygiene-40` → `hygiene-13`; `fr/blanchiment-email` `hygiene-40` → `hygiene-29`;
+`pl/wybielanie-przed-slubem` `clinic-44` → `hygiene-43`; `es/limpieza-dental` `hygiene-41` → `clinic-13`. The other nine
+keep their photos.
+
+- **Audio offset fixed.** The first pass put every file's audio 42.7 ms (2048 samples at 48 kHz) behind the published
+  file's: the narration extracted from the published file is aligned (0.0 ms), and the Remotion render alone adds the
+  2048 samples (the compression adds nothing). Each narration now loses its first 2048 samples and gains 2048 of silence
+  at the end (`atrim=start_sample=2048,apad=pad_len=2048`), so the length holds. Measured on all 13 final files against
+  the published file of `origin/main` by cross-correlation of the decoded audio: 0.0 ms over the first 30 s and over the
+  last 10 s (was 42.7 ms). This also means a production render puts the narration about 43 ms after the plan's timing.
+- Frame counts equal the published files'; -14.0 to -14.5 LUFS, -1.2 to -3.4 dBTP; posters regenerated at 0.9 s.
+- What every published sample shows is now recorded frame by frame in `scripts/dentvideo-backgrounds/sample-photos.json`
+  (`sample-photos.py`, with each file's sha256); the 13 match their plans exactly.
+- Landing app shots re-captured (all eight locales, 540x960, 543 KB): the dev app's demo week now plays only samples whose
+  every photo is approved, titled by their own topic (`web/src/app/dentvideo/dev/app/demo-samples.ts`), and the flagged
+  video that opens the card and review shots is always one of them. A text line cut in half by the bottom edge (the
+  "Best time" hint) is left out of the review shot.

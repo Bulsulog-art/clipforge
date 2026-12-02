@@ -1,0 +1,271 @@
+{
+ "method": "    python3 -I scripts/dentvideo-backgrounds/sample-photos.py --extra <dir> [--repo .]",
+ "threshold": 0.75,
+ "libraryPhotos": 120,
+ "samples": {
+  "ar/nazif-allitha": {
+   "mp4": "0f39a9433a1a33170b61db955149ead6c371996b3612e02e5f8dac2c331be603",
+   "jpg": "d10cb22002e4e2ca1730b73ab0637acf3a288f0b2dfec786225284407cd4cc51",
+   "photos": [
+    "cleaning-05",
+    "cleaning-06",
+    "cleaning-08"
+   ],
+   "posterIsFrame": false,
+   "poster": null
+  },
+  "ar/qahwa-baad-altabyid": {
+   "mp4": "d579b141acb6546178428c75ad701973f069d48638ebe2708de6970f9b67ea74",
+   "jpg": "5eb7dc29c3332678ac521a8466c80fc92bb9222e69224e9538740ee1fdfbfefb",
+   "photos": [
+    "whitening-24",
+    "clinic-13",
+    "hygiene-26"
+   ],
+   "posterIsFrame": true,
+   "poster": "whitening-24"
+  },
+  "ar/tafrish-qawi": {
+   "mp4": "fd5b10d58da2401a9fca0c74bd649f2b848d8c6b5b63221235862583c1cd4c82",
+   "jpg": "098838f18654cedeb5f9a93eeb6e5eb806a010021ba7baca97b4cf11269cdd8c",
+   "photos": [
+    "sensitivity-01",
+    "hygiene-01",
+    "sensitivity-02"
+   ],
+   "posterIsFrame": false,
+   "poster": null
+  },
+  "de/aligner-verfaerbung": {
+   "mp4": "770cbfd01874663c599932461b1dce7d78470c1fd200e8daa6ede8155781b2db",
+   "jpg": "869116ba0914f33fa200447993c47f1b4823f7001cd88bc90ce390e7f16bb707",
+   "photos": [
+    "aligners-02",
+    "aligners-03",
+    "whitening-01"
+   ],
+   "posterIsFrame": true,
+   "poster": "aligners-02"
+  },
+  "de/bleaching-zahnschmelz": {
+   "mp4": "b2099ec14a1240c7505911f53b6d282c2f46176e41edac13a7fad800befb3118",
+   "jpg": "3d96672b09e91c2431fe3322481d4c1348e2807b63d3afe6d236ca85573577ca",
+   "photos": [
+    "clinic-01",
+    "hygiene-13",
+    "clinic-13"
+   ],
+   "posterIsFrame": true,
+   "poster": "clinic-01"
+  },
+  "de/kinder-zahnarztangst": {
+   "mp4": "8dd8276b6b0cf7554a7dcad77b287a16e6f9777d9f6a8197b5626e514cdce269",
+   "jpg": "459d46adc42305500637b45e4d09045e74c16303fba1a612473ab8def26f4241",
+   "photos": [
+    "kids-01",
+    "clinic-01",
+    "kids-26"
+   ],
+   "posterIsFrame": true,
+   "poster": "kids-01"
+  },
+  "en/caring-for-clear-aligners": {
+   "mp4": "192e7a2e4f6ed0220c0dd9dc02f8e6a4d2cf9b276f10b811ea721ceb21135874",
+   "jpg": "71e1b7bd5e839a04e142877ad0811d48c42ceffd664111e2c9ae08b106be96d2",
+   "photos": [
+    "aligners-02",
+    "aligners-03",
+    "hygiene-17"
+   ],
+   "posterIsFrame": true,
+   "poster": "aligners-02"
+  },
+  "en/proper-brushing-technique": {
+   "mp4": "9b0b2e310cd8a4203239a1737a1809876e1a86bff32a4ee362b883749daeb865",
+   "jpg": "68389f3f9ac3be445f3ce5e0b092d83d4ef1a81be5e88f0255bbd30ba9c03ae3",
+   "photos": [
+    "hygiene-01",
+    "hygiene-26",
+    "hygiene-13"
+   ],
+   "posterIsFrame": true,
+   "poster": "hygiene-01"
+  },
+  "en/whitening-myths-debunked": {
+   "mp4": "041d939d597a1ff0ef97d479728b34007b58b16e2eef653240e95d5720634043",
+   "jpg": "a4cb2c3350ab236ed97e05e4f9cfaacb4618f1be6ea5a35107b8dd5bf8285544",
+   "photos": [
+    "whitening-24",
+    "clinic-13",
+    "hygiene-29"
+   ],
+   "posterIsFrame": true,
+   "poster": "whitening-24"
+  },
+  "es/cuidado-encias": {
+   "mp4": "da1ab1fda98279256a694a74120419b99d4a07a9f881e512ad85da8e0ba1455a",
+   "jpg": "f229c14804ec95b37e79d73f432060055eea23bdccd31ab8159cf3fc01fea877",
+   "photos": [
+    "hygiene-26",
+    "hygiene-29",
+    "hygiene-13"
+   ],
+   "posterIsFrame": true,
+   "poster": "hygiene-26"
+  },
+  "es/limpieza-dental": {
+   "mp4": "0dda240fb57005c72598ad9e89f2e5b413d6efde208a69664fe1c9e949f0309d",
+   "jpg": "b2f1812d1189c0f6834147c2cc212700ff40a3fd82180b31513dc8ab9b539e41",
+   "photos": [
+    "cleaning-40",
+    "cleaning-41",
+    "clinic-13"
+   ],
+   "posterIsFrame": true,
+   "poster": "cleaning-40"
+  },
+  "es/primer-diente": {
+   "mp4": "3f1d4ccf82995795b177dcc5b433693217121e7f4699c0d938d78e2acd793a5d",
+   "jpg": "626a64537ede4608c795435a6c8798b6087f464465fd1a1ddd26d905439ee970",
+   "photos": [
+    "kids-01",
+    "hygiene-01",
+    "kids-26"
+   ],
+   "posterIsFrame": true,
+   "poster": "kids-01"
+  },
+  "fr/blanchiment-email": {
+   "mp4": "f4a20c984d6bd28cf691eb0b30d37d6a59c84f9973809d8b3c779b5f9e7e693a",
+   "jpg": "2e049bf97b889cce044dc4680ac293ea1ea10c87e4820c5196c385bd38ab95b0",
+   "photos": [
+    "whitening-24",
+    "clinic-13",
+    "hygiene-29"
+   ],
+   "posterIsFrame": true,
+   "poster": "whitening-24"
+  },
+  "fr/detartrage": {
+   "mp4": "b645adfb6856a5bbc3c5d3779fe4ca4f6d4c409f0beb910ab184fe837f0474ca",
+   "jpg": "2843d8121408829fb14b925ce3595fb8ac4465c88598966c566e058fc899c190",
+   "photos": [
+    "hygiene-45",
+    "cleaning-41",
+    "cleaning-40"
+   ],
+   "posterIsFrame": true,
+   "poster": "hygiene-45"
+  },
+  "fr/gencives-qui-saignent": {
+   "mp4": "ef52a52d488b67523c81e7c4cd3e27ea0a17d20d44075c6914d49da556e432bd",
+   "jpg": "4f5f1d3fa525b9f2b3daa0907e6908855cad5227e0482ff780a35d5fb5bbb9a5",
+   "photos": [
+    "hygiene-01",
+    "hygiene-13",
+    "hygiene-26"
+   ],
+   "posterIsFrame": true,
+   "poster": "hygiene-01"
+  },
+  "ja/ha-ga-nuketa-mama": {
+   "mp4": "b0a50711a51032f3bd90c2332bba38564b76b4b068bec2ff66d49e3d138c0772",
+   "jpg": "b8ec26245ea9df91adf2da47fc12a3cc0dfb7af6bd4def6100f284136b67e629",
+   "photos": [
+    "clinic-01",
+    "hygiene-13",
+    "clinic-13"
+   ],
+   "posterIsFrame": true,
+   "poster": "clinic-01"
+  },
+  "ja/mouthpiece-shokuji": {
+   "mp4": "557dd9a83430ae71a53a3ec273780b611f89667198905fd93ef3c14b4b0192c0",
+   "jpg": "d418c64a49ff059b580e4da192a7980fdad0cc5fbeb6298d5db33054ea919fdd",
+   "photos": [
+    "aligners-08",
+    "aligners-02",
+    "aligners-03"
+   ],
+   "posterIsFrame": false,
+   "poster": null
+  },
+  "ja/tsumetai-mono-de-shimiru": {
+   "mp4": "f4224d0475e31f554b5535c07b684bef7e449338357027c1cf72282f61e97be9",
+   "jpg": "a763328c0d2c0dd5c536a22ef52c2d057a2a6880fdccad95dd9b4004ceeee3eb",
+   "photos": [
+    "sensitivity-02",
+    "sensitivity-03",
+    "sensitivity-01"
+   ],
+   "posterIsFrame": false,
+   "poster": null
+  },
+  "pl/bol-po-lodach": {
+   "mp4": "2c04308398a537c3ed25e454626bbeda5b5c246abbd211a63a92694160d9aeb1",
+   "jpg": "975adca4d2fb4aa762590ada5f5ffe0265a23785554372fbf4328c1739b545cf",
+   "photos": [
+    "sensitivity-02",
+    "sensitivity-03",
+    "sensitivity-01"
+   ],
+   "posterIsFrame": false,
+   "poster": null
+  },
+  "pl/pierwsza-wizyta-dziecka": {
+   "mp4": "d49091ae5441b3d8dd5a6445aafc1be9ec7efb8d8ff16ed9da85e8939c622fef",
+   "jpg": "f7d2f71a85716a24cf80c79ee3f4982f98f88d85cb0ccbc409458ae8cd229ac7",
+   "photos": [
+    "kids-01",
+    "clinic-42",
+    "kids-26"
+   ],
+   "posterIsFrame": true,
+   "poster": "kids-01"
+  },
+  "pl/wybielanie-przed-slubem": {
+   "mp4": "217104f7348b3de48b81ea66f53e8f71522190175e535c878cd85b64360a42e5",
+   "jpg": "255372ecffaf1c6b7108d787404d1979b37ee3c3472310a834190c54f696ed14",
+   "photos": [
+    "whitening-24",
+    "hygiene-29",
+    "hygiene-43"
+   ],
+   "posterIsFrame": true,
+   "poster": "whitening-24"
+  },
+  "tr/beyazlatma-hassasiyet": {
+   "mp4": "ebea5ae6284e3f2c28ed1f2e1d1e9b7ae9e3d6fd03e6537777fd62baee6021f6",
+   "jpg": "9351ca7980a2d64138b5f7c7d0b8060369309df7d0557d72e8d256cc62b9038a",
+   "photos": [
+    "whitening-24",
+    "hygiene-13",
+    "clinic-13"
+   ],
+   "posterIsFrame": true,
+   "poster": "whitening-24"
+  },
+  "tr/dis-tasi-temizligi": {
+   "mp4": "8db501ebbbc949aa6b366fcbcc08dd3a1d96ca315380f4bb84318a677dd0eb0e",
+   "jpg": "48c451b987caf5baeb19e424eaece3d386de81b9787300973ee890575b2f6aa4",
+   "photos": [
+    "cleaning-40",
+    "hygiene-01",
+    "cleaning-41"
+   ],
+   "posterIsFrame": true,
+   "poster": "cleaning-40"
+  },
+  "tr/implant-asamalari": {
+   "mp4": "77dc341461e9531b80c034c59c2b458fa9c701a139b35ce4650fcf1a67e834a8",
+   "jpg": "0eba6dd17f3857fd8e3ad3f8d23c00d663105c430452d4ecf26190db57b071ee",
+   "photos": [
+    "clinic-01",
+    "clinic-44",
+    "clinic-46"
+   ],
+   "posterIsFrame": true,
+   "poster": "clinic-01"
+  }
+ }
+}

@@ -65,7 +65,7 @@ def pexels(a, here, out_dir, have):
     cat_tags = {k: c["tags"] for k, c in json.load(open(os.path.join(here, "prompts.v1.json")))["categories"].items()}
     added = []
     for p in spec["photos"]:
-        if p["id"] in have: continue
+        if p["id"] in have or p.get("retired"): continue  # retired after review: never added again
         assert re.fullmatch(r"[a-z]+-\d{2}", p["id"]), p["id"]
         assert 0.42 <= p["xCentre"] <= 0.58, p["id"]
         src = Image.open(os.path.join(a.raw[0], f"px-{p['pexelsId']}.jpg")).convert("RGB")

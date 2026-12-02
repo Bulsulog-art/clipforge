@@ -143,7 +143,8 @@ export const MAX_BACKGROUNDS = 4;
 /**
  * Library photos withdrawn after the 2026-12-02 audit (docs/KNOWN_MISTAKES.md
  * KM-85): AI-wrong equipment (clinic-07, an office chair under a camera lens),
- * pseudo-text, generic furniture, spa pebbles. The suggestion engine no
+ * pseudo-text, generic furniture, spa pebbles; three round-3 stock photos
+ * after a second review (hygiene-40, hygiene-41, clinic-45). The suggestion engine no
  * longer offers them (dentvid/backgrounds/suggest.ts RETIRED_BACKGROUNDS, kept
  * equal to this list by a test), and the composition never draws one, so a
  * plan stored before the audit renders without it: in the worker, in a
@@ -151,9 +152,9 @@ export const MAX_BACKGROUNDS = 4;
  */
 export const RETIRED_BACKGROUND_IDS: ReadonlySet<string> = new Set([
   "calm-03", "cleaning-02", "cleaning-09", "cleaning-12", "clinic-04", "clinic-06", "clinic-07", "clinic-14",
-  "clinic-17", "hygiene-04", "hygiene-05", "hygiene-08", "implants-02", "implants-03", "implants-04", "implants-06",
-  "implants-14", "implants-16", "implants-18", "kids-02", "kids-18", "rootcanal-12", "rootcanal-16", "whitening-02",
-  "whitening-04", "whitening-05", "whitening-14",
+  "clinic-17", "clinic-45", "hygiene-04", "hygiene-05", "hygiene-08", "hygiene-40", "hygiene-41", "implants-02",
+  "implants-03", "implants-04", "implants-06", "implants-14", "implants-16", "implants-18", "kids-02", "kids-18",
+  "rootcanal-12", "rootcanal-16", "whitening-02", "whitening-04", "whitening-05", "whitening-14",
 ]);
 
 /** True for a retired library photo, as a web path ("/dentvideo/backgrounds/clinic-07.jpg") or a staged name ("r1/clinic-07.jpg"). */

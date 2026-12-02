@@ -373,7 +373,8 @@ independent reviews, both at full size, before an id joins `DENTAL_PHOTOS`.
 Generated stills kept failing a second look (5 of 23 in round 2), so round 3 used real photos: 76 Pexels candidates
 (public CDN, no API key, free licence; photographer and page recorded per photo), 17 approved by an independent
 full-size review (`pexels.v3.json`, `review.v1.json` `round4`). `DENTAL_PHOTOS` 12 → 29, `ANY_TOPIC_PHOTOS` 7 → 16; a
-4-week test month now uses 27 distinct photos with no photo more than twice a week (was 12, and up to four times).
+4-week test month used 27 distinct photos with no photo more than twice a week (was 12, and up to four times). After
+the second review (below): 26 approved, 15 for any topic, 23 distinct a month, still at most twice a week.
 Cleaning, check-up and clinic topics finally have instruments and real treatment rooms; brushing has six more
 brush photos. Still no approved photo for aligners beyond the cases, whitening beyond `whitening-24`, implants,
 root canal, sensitivity, or children beyond `kids-01` and `kids-26`.
@@ -394,3 +395,23 @@ picks, `NOT_OPENING_BACKGROUND_IDS`) and comes at most once a week (`ONCE_A_WEEK
 - [ ] Look at the 9:16 window, not the whole photo: what lands at the edges after the crop (a power strip, an LED,
       a tarnished end cap). Record the crop centre (and a top cut, if needed) with the photo.
 - [ ] Note what the photo must never do (open a video, sit under "our clinic", share a video with a near-twin).
+
+**Second review of round 3 (02.12.2026, the samples made with the new photos, PR #305).** One full-size review of the
+photos was not enough: watching the samples, a second reviewer found three photos wrong for where they sat, and the
+rules gaps behind them. Retired: `hygiene-40` (a dropper bottle and charcoal-looking bristles read as an oil or charcoal
+remedy, KM-96), `hygiene-41` (a floss jar that reads as a salt shaker, KM-95), `clinic-45` (a model mark "C8+" and an
+X-ray monitor no 9:16 window leaves out, KM-94). New rules in `suggest.ts`: a stock room never in the last slot,
+behind the sign-off with the clinic's logo and name; one treatment room per video (`clinic-01` with the stock room);
+one mirror-and-probe photo; no instrument close-up behind whitening, dental-anxiety or children's videos, and no
+`hygiene-45` behind a children's one (`TOPIC_EXCLUSIONS`, KM-97). Probe (18 topics x 60 seeds x 30/50 s, with and
+without an avoid list, 4,320 videos): no rule broken, every video filled, at least six distinct photos per topic.
+
+Checklist additions, for every stock photo and every sample made with one:
+- [ ] Watch the sample, not only the photo: what the photo says under that topic's words (an oil bottle under "bleeding
+      gums", a drill under "whitening", a stock room under the clinic's logo).
+- [ ] Remedy look-alikes: dropper bottles, dark (charcoal) bristles, jars of powder, salt or pepper shakers.
+- [ ] Readable model marks on equipment, not only brand names (KM-94).
+- [ ] A re-rendered sample keeps its audio where the published file had it: measure the offset against the old file
+      (cross-correlation, `docs/PREVIEW_RERENDER.md` twelfth pass); the Remotion render adds 2048 samples (42.7 ms).
+- [ ] Run `scripts/dentvideo-backgrounds/sample-photos.py` after any sample changes: `audit.test.ts` refuses a record
+      whose hashes no longer match, and checks the dev app's demo samples (the landing's app shots) against it (KM-98).

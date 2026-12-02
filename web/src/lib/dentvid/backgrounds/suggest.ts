@@ -70,7 +70,7 @@ const CONCEPTS: Concept[] = [
   { cats: { rootcanal: 3 }, tags: ["pain", "relief", "comfort"], stems: ["pain", "toothache", "ache", "hurt", "agri", "sizla", "schmerz", "zahnweh", "dolor", "duele", "douleur", "mal de dent", "dolore", "mal di dent", "dor de dente", "dores", "痛", "しみる", "ألم", "وجع", "boli", "bolesn"] },
   { cats: { rootcanal: 2 }, tags: ["swelling", "cold", "relief"], stems: ["swell", "abscess", "infect", "sislik", "apse", "enfeks", "schwell", "abszess", "entzund", "hinchaz", "absceso", "infecc", "gonfle", "abces", "gonfi", "ascess", "inchaco", "abscesso", "infecç", "腫れ", "膿", "تورم", "خراج", "التهاب", "obrzek", "ropien", "zapalen"] },
   { cats: { rootcanal: 1, calm: 1 }, tags: ["night", "rest"], stems: ["night", "sleep", "gece", "uyku", "nacht", "schlaf", "noche", "dorm", "nuit", "sommeil", "notte", "sonno", "noite", "sono", "夜", "睡眠", "ليل", "نوم", "noc", "sen "] },
-  { cats: { kids: 5 }, tags: ["children", "kids", "toy", "first visit"], stems: ["child", "kid", "baby", "toddler", "pediatric", "paediatric", "cocuk", "cocug", "bebek", "pedodont", "kinder", "kind ", "kindes", "kleinkind", "nino", "nina", "infantil", "odontopediatr", "enfant", "pedodont", "bambin", "bimb", "pediatri", "crianc", "infantil", "milk teeth", "baby teeth", "sut dis", "milchzahn", "dientes de leche", "dents de lait", "denti da latte", "dentes de leite", "子ども", "子供", "小児", "乳歯", "أطفال", "طفل", "الطفل", "الأسنان اللبنية", "dzieci", "dziecko", "mleczn"] },
+  { cats: { kids: 5 }, tags: ["children", "kids", "toy", "first visit"], stems: ["child", "kid", "baby", "toddler", "pediatric", "paediatric", "cocuk", "cocug", "bebek", "pedodont", "kinder", "kind ", "kindes", "kleinkind", "nino", "nina", "infantil", "odontopediatr", "enfant", "pedodont", "bambin", "bimb", "pediatri", "crianc", "infantil", "milk teeth", "baby teeth", "first tooth", "first teeth", "sut dis", "ilk dis", "erster zahn", "ersten zahn", "primer diente", "primeros dientes", "premiere dent", "premieres dents", "primo dente", "primi denti", "primeiro dente", "pierwszy zab", "pierwszego zeba", "أول سن", "milchzahn", "dientes de leche", "dents de lait", "denti da latte", "dentes de leite", "子ども", "子供", "小児", "乳歯", "أطفال", "طفل", "الطفل", "الأسنان اللبنية", "dzieci", "dzieck", "mleczn"] },
   { cats: { hygiene: 3 }, tags: ["toothbrush", "brushing", "electric toothbrush"], stems: ["brush", "toothbrush", "fircala", "fırca", "firca", "putz", "zahnburst", "burst", "cepill", "brosse", "spazzol", "escov", "歯ブラシ", "歯磨き", "歯みがき", "ブラッシング", "فرشاة", "تفريش", "szczotk", "mycie zebow"] },
   { cats: { hygiene: 3 }, tags: ["floss", "interdental", "water flosser"], stems: ["floss", "interdental", "dis ipi", "arayuz", "zahnseide", "zahnzwischen", "hilo dental", "seda dental", "fil dentaire", "brossette", "filo interdent", "scovolino", "fio dental", "フロス", "糸ようじ", "歯間", "خيط الأسنان", "nic dentyst", "nitk"] },
   { cats: { hygiene: 2 }, tags: ["toothpaste", "mouthwash", "routine"], stems: ["toothpaste", "fluorid", "fluor", "mouthwash", "macun", "gargara", "zahnpasta", "zahncreme", "mundspul", "pasta de dient", "pasta dental", "enjuague", "dentifric", "bain de bouche", "dentifricio", "collutorio", "pasta de dente", "enxagu", "routine", "rutin", "habit", "aliskanl", "gewohnheit", "rutina", "habito", "abitudin", "hábito", "歯磨き粉", "フッ素", "معجون", "فلورايد", "pasta do zebow", "plukank"] },
@@ -134,6 +134,29 @@ function countStem(haystack: string, stem: string): number {
     if (i < 0) return n;
     // Start of a word only: "tea" must not fire inside "steak".
     if (i === 0 || !/[a-z0-9]/.test(haystack[i - 1])) n++;
+    from = i + s.length;
+  }
+}
+
+/**
+ * Whole-word occurrences of a phrase: as countStem, and the phrase must also end a word when it ends in
+ * a Latin letter or digit ("u nas" never fires inside "u nasady"), unless it ends in "*" (a stem that
+ * takes suffixes). Japanese and Arabic phrases match anywhere, as their stems do.
+ */
+function countWord(haystack: string, phrase: string): number {
+  const open = phrase.endsWith("*");
+  const s = fold(open ? phrase.slice(0, -1) : phrase);
+  const endsWord = !open && /[a-z0-9]$/.test(s);
+  let n = 0;
+  let from = 0;
+  for (;;) {
+    const i = haystack.indexOf(s, from);
+    if (i < 0) return n;
+    const before = i === 0 ? "" : haystack[i - 1];
+    const after = haystack[i + s.length] ?? "";
+    if (!/[\p{L}\p{N}]/u.test(before) || !/^[a-z0-9]/.test(s)) {
+      if (!endsWord || !/[\p{L}\p{N}]/u.test(after)) n++;
+    }
     from = i + s.length;
   }
 }
@@ -235,11 +258,15 @@ export function suggestBackgrounds(input: SuggestInput, count = 16, all: Library
  * not a default, not a clinic's pick (cleanPhotoIds), not a changed video
  * (keptPhotos). The renderer refuses them too, so a plan stored before the
  * audit never draws one (remotion/scene-plan.ts isRetiredBackground, which a
- * test keeps equal to this list).
+ * test keeps equal to this list). Three round-3 stock photos followed after
+ * an independent review of the samples made with them (same day): hygiene-40
+ * (a dropper bottle of oil and charcoal-looking bristles: an oil or charcoal
+ * remedy), hygiene-41 (a floss spool in a jar that reads as a salt shaker) and
+ * clinic-45 (a model mark and an X-ray monitor no 9:16 window leaves out).
  */
 export const RETIRED_BACKGROUNDS: ReadonlySet<string> = new Set([
   "calm-03", "cleaning-02", "cleaning-09", "cleaning-12", "clinic-04", "clinic-06", "clinic-07", "clinic-14",
-  "clinic-17", "hygiene-04", "hygiene-05", "hygiene-08", "implants-02", "implants-03", "implants-04", "implants-06",
+  "clinic-17", "clinic-45", "hygiene-04", "hygiene-05", "hygiene-08", "hygiene-40", "hygiene-41", "implants-02", "implants-03", "implants-04", "implants-06",
   "implants-14", "implants-16", "implants-18", "kids-02", "kids-18", "rootcanal-12", "rootcanal-16", "whitening-02",
   "whitening-04", "whitening-05", "whitening-14",
 ]);
@@ -265,22 +292,28 @@ function usable(library: LibraryImage[]): LibraryImage[] {
 export const DENTAL_PHOTOS: ReadonlySet<string> = new Set([
   "aligners-02", "aligners-03", "aligners-29", "clinic-01", "clinic-13", "hygiene-01", "hygiene-13", "hygiene-26",
   "hygiene-29", "kids-01", "kids-26", "whitening-24",
-  // Round 3 (2026-12-02): 17 real stock photos (Pexels, scripts/dentvideo-backgrounds/pexels.v3.json),
-  // approved by an independent full-size review. The rules the reviewer added are below (PHOTO_SETS…).
+  // Round 3 (2026-12-02): real stock photos (Pexels, scripts/dentvideo-backgrounds/pexels.v3.json),
+  // approved by an independent full-size review; 14 of the 17 after a second review retired three.
+  // The rules the reviewers added are below (PHOTO_SETS…).
   "cleaning-40", "cleaning-41", "cleaning-42", "clinic-40", "clinic-41", "clinic-42", "clinic-43", "clinic-44",
-  "clinic-45", "clinic-46", "hygiene-40", "hygiene-41", "hygiene-42", "hygiene-43", "hygiene-44", "hygiene-45",
-  "hygiene-46",
+  "clinic-46", "hygiene-42", "hygiene-43", "hygiene-44", "hygiene-45", "hygiene-46",
 ]);
 
 /**
- * Photos of one place or one set: a video shows at most one of each, or it
- * reads as the same shot twice (independent review, 2026-12-02).
- * clinic-40 to -43 are one treatment room photographed four ways;
- * hygiene-42 to -44 one set of white brushes.
+ * Photos of one place or one idea: a video shows at most one of each, or it
+ * reads as the same shot twice (independent reviews, 2026-12-02).
+ *  - one treatment room per video: clinic-40 to -43 are one stock room
+ *    photographed four ways, and clinic-01 next to any of them reads as two
+ *    practices in one video;
+ *  - hygiene-42 to -44: one set of white brushes;
+ *  - cleaning-41 and -42: the same mirror and probe on a plain background
+ *    (blue, black). cleaning-40, an instrument tray under the handpieces, is
+ *    another picture and may share a video with either.
  */
 export const PHOTO_SETS: readonly (readonly string[])[] = [
-  ["clinic-40", "clinic-41", "clinic-42", "clinic-43"],
+  ["clinic-01", "clinic-40", "clinic-41", "clinic-42", "clinic-43"],
   ["hygiene-42", "hygiene-43", "hygiene-44"],
+  ["cleaning-41", "cleaning-42"],
 ];
 const SET_OF = new Map(PHOTO_SETS.flatMap((set, i) => set.map((id) => [id, i] as const)));
 const sameSet = (a: string, b: string) => SET_OF.has(a) && SET_OF.get(a) === SET_OF.get(b);
@@ -288,11 +321,14 @@ const sameSet = (a: string, b: string) => SET_OF.has(a) && SET_OF.get(a) === SET
 /**
  * A real practice's treatment room (stock): never behind words that present
  * the room as the clinic's own ("our clinic", "kliniğimiz", "unsere Praxis"),
- * which would pass someone else's practice off as theirs (KM-67). The wide
- * shots among them do not open a video when another photo can: a close-up
- * (the chair, a handpiece) makes the hook, a whole room reads as "this clinic".
+ * which would pass someone else's practice off as theirs (KM-67), and never in
+ * the last slot, behind the sign-off with the clinic's logo and name, for the
+ * same reason (see closing). The wide shots among them do not open a video
+ * when another photo can: a close-up (the chair, a handpiece) makes the hook,
+ * a whole room reads as "this clinic". clinic-01 is generated, not a real
+ * practice, and may close a video.
  */
-export const STOCK_ROOMS: ReadonlySet<string> = new Set(PHOTO_SETS[0]);
+export const STOCK_ROOMS: ReadonlySet<string> = new Set(["clinic-40", "clinic-41", "clinic-42", "clinic-43"]);
 export const WIDE_ROOMS: ReadonlySet<string> = new Set(["clinic-40", "clinic-41", "clinic-43"]);
 
 /**
@@ -310,11 +346,64 @@ export const NEVER_OPENS: ReadonlySet<string> = new Set(["cleaning-42"]);
  */
 export const ONCE_A_WEEK: ReadonlySet<string> = new Set(["cleaning-42"]);
 
-/** Words that speak for the clinic's own premises, in every pipeline language (folded, matched at a word start). */
+/**
+ * Instrument close-ups: a drill, handpieces, a tray, a mirror and probe. Kept away from the topics in
+ * TOPIC_EXCLUSIONS.
+ */
+export const INSTRUMENT_PHOTOS: ReadonlySet<string> = new Set(["cleaning-40", "cleaning-41", "cleaning-42", "clinic-44", "clinic-46"]);
+
+/**
+ * Photos a topic never starts with (independent review of the round-3 samples, 2026-12-02), by the
+ * category the video is about (see videoTopics): handpieces behind a whitening video read as drilling
+ * and pain in a cosmetic one; behind a dental-anxiety video ("calm") they show what the patient fears;
+ * behind a children's video they show a parent what the child may fear. hygiene-45 (dark bristles, a
+ * dollop larger than a pea) never sits behind a children's video, where the amount of toothpaste is
+ * the advice. A clinic can still pick any of them by hand.
+ */
+export const TOPIC_EXCLUSIONS: Readonly<Record<string, ReadonlySet<string>>> = {
+  whitening: INSTRUMENT_PHOTOS,
+  calm: INSTRUMENT_PHOTOS,
+  kids: new Set([...INSTRUMENT_PHOTOS, "hygiene-45"]),
+};
+
+/**
+ * The TOPIC_EXCLUSIONS categories a video is about: the one its words point at most strongly, and any
+ * that its topic, title or service names outright (a concept that weighs 3 or more for the category:
+ * "whitening", "anxiety", "child", not a passing "coffee stain").
+ */
+export function videoTopics(input: SuggestInput): string[] {
+  const { catScore } = topicScores(input);
+  const lead = Object.entries(catScore).reduce<[string, number] | undefined>((b, e) => (!b || e[1] > b[1] ? e : b), undefined)?.[0];
+  const head = ` ${fold([input.topic ?? "", input.plan?.title ?? ""].join(" . "))} `;
+  const named = new Set<string>();
+  for (const c of CONCEPTS) {
+    for (const [cat, w] of Object.entries(c.cats)) {
+      if ((w ?? 0) >= 3 && cat in TOPIC_EXCLUSIONS && c.stems.some((st) => countStem(head, st) > 0)) named.add(cat);
+    }
+  }
+  const service = BY_SERVICE.find(([re]) => re.test(input.service ?? ""))?.[1];
+  if (service && service in TOPIC_EXCLUSIONS) named.add(service);
+  if (lead && lead in TOPIC_EXCLUSIONS) named.add(lead);
+  return Object.keys(TOPIC_EXCLUSIONS).filter((t) => named.has(t));
+}
+
+/** The photos a video never starts with: a stock room under words that speak for the clinic's premises, and its topics' exclusions. */
+export function excludedPhotos(input: SuggestInput): Set<string> {
+  const out = new Set<string>(speaksForPremises(input) ? STOCK_ROOMS : []);
+  for (const t of videoTopics(input)) for (const id of TOPIC_EXCLUSIONS[t]) out.add(id);
+  return out;
+}
+
+/**
+ * Words that speak for the clinic's own premises, in every pipeline language (folded). Whole words:
+ * "u nas" is not "u nasady", "our clinic" not "our clinical"; a trailing * marks a stem that takes
+ * suffixes ("kliniğimizde"). Phrases that are also ordinary speech ("here at home", "at our age") are
+ * not on the list.
+ */
 const OWN_PREMISES = [
   "our clinic", "our practice", "our office", "our surgery", "our treatment room", "our dental clinic", "our dental office",
-  "our dental practice", "at our", "here at", "visit us", "come see us", "come and see us",
-  "klinigimiz", "muayenehanemiz", "poliklinigimiz", "merkezimiz",
+  "our dental practice", "visit us", "come see us", "come and see us",
+  "klinigimiz*", "muayenehanemiz*", "poliklinigimiz*", "merkezimiz*",
   "unsere praxis", "unserer praxis", "unsere klinik", "unserer klinik", "bei uns",
   "nuestra clinica", "nuestro consultorio", "nuestra consulta", "nuestro centro", "visitanos",
   "notre cabinet", "notre clinique", "notre centre", "chez nous",
@@ -327,7 +416,7 @@ const OWN_PREMISES = [
 export function speaksForPremises(input: SuggestInput): boolean {
   const text = [input.topic ?? "", input.plan?.title ?? "", ...strings(input.plan?.scenes ?? []), input.plan?.voiceover?.text ?? ""].join(" . ");
   const hay = ` ${fold(text)} `;
-  return OWN_PREMISES.some((stem) => countStem(hay, stem) > 0);
+  return OWN_PREMISES.some((phrase) => countWord(hay, phrase) > 0);
 }
 
 /** How readily a photo opens a video (frame 0, the poster): 0 freely, 1 only when nothing else can, 2 never. */
@@ -346,6 +435,25 @@ function opening(ids: string[]): string[] {
   if (first === undefined) return ids;
   if (openRank(first) === 2) return ids.filter((id) => !NEVER_OPENS.has(id));
   return [first, ...ids.filter((id) => id !== first)];
+}
+
+/**
+ * Never a stock room in the last slot: the last photo sits behind the sign-off with the clinic's logo
+ * and name, and a real practice's room there presents it as the clinic's own (KM-67; independent
+ * review, 2026-12-02: 60 of 120 check-up and anxiety videos ended on clinic-40). The room trades
+ * places with the photo before it, never with the opener; with no such photo it is left out.
+ */
+function closing(ids: string[]): string[] {
+  const last = ids.length - 1;
+  if (last < 0 || !STOCK_ROOMS.has(ids[last])) return ids;
+  const out = [...ids];
+  for (let i = last - 1; i >= 1; i--) {
+    if (!STOCK_ROOMS.has(out[i])) {
+      [out[i], out[last]] = [out[last], out[i]];
+      return out;
+    }
+  }
+  return out.slice(0, last);
 }
 
 /**
@@ -375,9 +483,10 @@ export const ANY_TOPIC_PHOTOS: readonly string[] = [
   // Round 2 (2026-12-02): two plain toothbrush stills that passed an independent full-size review (5 of 23 did).
   // The aligner case, the children's and whitening photos stay behind their own topic.
   "hygiene-26", "hygiene-29",
-  // Round 3 (2026-12-02): the nine stock photos the reviewer marked "any topic", instruments and brushes
-  // in turn. The room shots, the floss, the toothpaste tube and one of the brush set stay behind their own topic.
-  "clinic-44", "hygiene-40", "cleaning-41", "hygiene-45", "clinic-46", "hygiene-42", "cleaning-40", "hygiene-44", "cleaning-42",
+  // Round 3 (2026-12-02): the stock photos the reviewer marked "any topic", instruments and brushes in turn
+  // (hygiene-40 retired by the second review). The room shots, the toothpaste tube and one of the brush set
+  // stay behind their own topic; TOPIC_EXCLUSIONS keeps the instruments from whitening, anxiety and children.
+  "clinic-44", "cleaning-41", "hygiene-45", "clinic-46", "hygiene-42", "cleaning-40", "hygiene-44", "cleaning-42",
 ];
 
 /** Categories whose dental photos suit every topic: a topic owns them only when no treatment photo leads. */
@@ -431,8 +540,8 @@ function seedHash(seed: string): number {
  *
  * Always (round 3, 2026-12-02): at most one photo of each PHOTO_SETS set; the
  * opening photo is one that may open (never NEVER_OPENS, a wide stock room
- * only when nothing else can); with `opts`, a ONCE_A_WEEK photo in `avoid` is
- * left out altogether.
+ * only when nothing else can); the last is never a stock room (closing); with
+ * `opts`, a ONCE_A_WEEK photo in `avoid` is left out altogether.
  */
 export function defaultBackgrounds(
   suggested: string[],
@@ -451,7 +560,7 @@ export function defaultBackgrounds(
     }
     return out;
   };
-  if (!opts) return opening(take([...onTopic, ...DENTAL_FALLBACK]));
+  if (!opts) return closing(opening(take([...onTopic, ...DENTAL_FALLBACK])));
 
   const avoid = opts.avoid ?? new Set<string>();
   const free = (id: string) => !avoid.has(id);
@@ -483,22 +592,25 @@ export function defaultBackgrounds(
   const treatment = firstDental && !isGeneral(firstDental) ? inLeading.filter((id) => !isGeneral(id)) : [];
   const general = inLeading.filter(isGeneral);
   const own = (treatment.length ? treatment : general.length ? general : inLeading).filter(allowed);
-  if (!own.length) return opening(out);
+  if (!own.length) return closing(opening(out));
   // It leads, so the hook already shows what the video is about: the one that opens most readily
   // (a close-up before a wide room, never the dark cleaning-42).
   const anchor =
     opener(out.filter((id) => own.includes(id))) ?? opener(own.filter(free)) ?? opener(avoided.filter((id) => own.includes(id))) ?? own[0];
-  return opening(take([anchor, ...out.filter((id) => id !== anchor), ...order]));
+  return closing(opening(take([anchor, ...out.filter((id) => id !== anchor), ...order])));
 }
 
 /**
  * The photos a new video starts with (worker dental/week.ts): the ranked
  * on-topic suggestions through defaultBackgrounds. Deterministic; `opts`
  * varies a week (see defaultBackgrounds). A video whose words speak for the
- * clinic's own premises never starts with a stock room (STOCK_ROOMS, KM-67).
+ * clinic's own premises never starts with a stock room (STOCK_ROOMS, KM-67),
+ * and a whitening, dental-anxiety or children's video never with the photos
+ * TOPIC_EXCLUSIONS keeps from it (excludedPhotos).
  */
 export function startingBackgrounds(input: SuggestInput, totalSeconds = 30, library: LibraryImage[] = BACKGROUND_LIBRARY, opts?: BackgroundOptions): string[] {
-  const lib = speaksForPremises(input) ? library.filter((img) => !STOCK_ROOMS.has(img.id)) : library;
+  const excluded = excludedPhotos(input);
+  const lib = excluded.size ? library.filter((img) => !excluded.has(img.id)) : library;
   const relevant = matchingBackgrounds(input, lib);
   return defaultBackgrounds(suggestBackgrounds(input, undefined, lib).filter((id) => relevant.has(id)), totalSeconds, lib, opts);
 }
