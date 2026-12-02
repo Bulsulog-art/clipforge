@@ -38,7 +38,7 @@ Six products at once meant none of them got finished. Until one of them earns st
 - Pre-conditions: public domain with TLS, purchase event tracked, and Dodo OK for AI songs (Dodo lists
   "mass-generated AI content marketed as personalized" as restricted; the Dodo account also carries
   DentVideo's payments, so a ban would hit both).
-- DentVideo and AI Receptionist: no paid ads at this budget (dental CPC ≈ $7.85); sales by approved email.
+- DentVideo (owner decision 2026-12-02): Meta, US first, $20/day for 14 days, Traffic optimised for landing page views (never Lead). The first line of the copy, "Dentists:", filters the audience, because Meta cannot target dentists directly. Kill rules: on day 3 an ad with link CTR < 0.5% is paused; on day 14 the test continues only with ≥ 1 paid clinic or 5 qualified sign-ups, and fewer than 80 landing page views means stop. Google Search is deferred. AI Receptionist: no paid ads; sales by personal contact.
 - ClipForge / Digitally Invite: Apple Search Ads once they are on the App Store.
 - No money is spent until the owner says so for that campaign.
 
@@ -61,9 +61,29 @@ Six products at once meant none of them got finished. Until one of them earns st
 - Mac session for App Store Connect, RevenueCat dashboards, Apple keys (APNs, Admin API), real-iPhone test.
 - AI Receptionist: before the next `aires-deploy` from the Mac, `git pull` (Forgejo main now has 98edf08 + 531e768 from this session).
 - Coolify: delete unused env vars `OPENAI_API_KEY` (web + worker) and `REVENUECAT_SECRET_KEY` (clipforge-web); the API delete was blocked for the team.
-- "Start" for any ad campaign, with its daily budget.
+- "Start" for any ad campaign, with its daily budget. The DentVideo US Meta ads are ready (4 files, 10 independent review rounds, last round all four LAUNCH). Setup prompt for Claude in Chrome: `/home/user/dv-preview-sources/meta-ads-2026-12-02/META-KURULUM-TALIMATI.md` (Traffic → landing page views, 2 ad sets × $10/day, 14 days, US 25+, English, Advantage+ creative enhancements off, AI label on Ad A). It stops before "Publish".
+- GitHub → Settings → Actions → General: allow scheduled workflows. The outside uptime probe (`dentvideo-uptime.yml`) has had 0 scheduled runs since it merged on 2026-12-01, even after the cron was moved to `4-59/10`; a manual run passes.
+- Coolify: set a worker memory limit (about 6 GB) and turn on notifications.
+- Cloudflare R2: renew the backup key (backups currently stay on the VPS only); check Hostinger's weekly VPS backups.
+- ElevenLabs: move to Pro before the 3rd Practice or the 10th Starter clinic (Creator covers about 4 Practice or 13 Starter).
+- Real-iPhone test: Instagram in-app browser and the consent bar; listen to the Latin American Spanish voices (Ninoska, Enrique).
+- One internal paid end-to-end purchase test (approve the spend).
+- App Store Connect and RevenueCat: the steps in `docs/IOS_RELEASE_CHECKLIST.md` ("Sahibin App Store Connect ve RevenueCat adımları"). Nothing is submitted without the owner.
 
 ## 6. Log
+
+- 2026-12-02 night → noon (live: worker and web 854a36f, then dacc622): every change below passed independent review before it shipped; spend $0.
+  - Shipped:
+    - Backgrounds round 2 (#301).
+    - Polish (#303): download names, 44 px taps, German hyphenation, Arabic font CLS.
+    - iOS Practice parity, App Store listing and screenshots (#296). Its web part is the mobile second-language route; the app itself was not submitted.
+    - Logo pipeline (#299, 7 rounds, 5 independent reviews). Any upload is read within hard limits: 16 MP, a 16384 px side, crafted headers and decompression bombs refused, every logo ffmpeg capped at 1.2 GB with a 20 s timeout and a once-per-process self-check. The plate decision is stored in the file and in `logo_quality`, colour profiles are kept, and the owner is alerted for unusable logos. Liman 0032 applied: 0 violations, the guard trigger is on, and a quality without a score is refused.
+    - Backgrounds round 3 (#305, 4 rounds). 17 real Pexels photos, 3 retired. 13 samples re-rendered with their audio offset fixed to 0 ms. Instrument photos open only on a strong treatment signal (0 of 148 fail-safe cases, 0 violations in 104,748 probe calls). Stock rooms are never in the last slot, and the landing shots were re-captured.
+  - Security: ClipForge branding `logo_path` hotfix (#308). Any signed-in user could read or delete any object in clipforge-faces through `/api/branding`. Both databases had 0 branding rows, so nothing leaked. The DB guard 0033 is written but not applied.
+  - Money: the ClipForge trend cron paid for 10 Claude calls on every worker start, and its table lookup used a wrong column (#304, #306). Verified live: "trend snapshots fresh, nothing to build".
+  - AI Receptionist: the Coolify health check was found off and turned back on (10 s); it takes effect at the next deploy.
+  - Meta ads: 4 final files after 10 gate rounds. The setup prompt is in section 5. Ads optimise for landing page views, not Lead.
+  - Not done: 0033 (apply after its own check, on both Liman and the cloud project); the uptime schedule (owner, Actions settings); the Remotion AAC path delays narration by 42.7 ms (LOW, below EBU R37; needs an impulse test before a fix).
 
 - 2026-12-02 00:30: live (worker 7184a4e, web b91a763): Meta pixel 2476142652913902 consent-first (#286, 0029 applied), ops hardening + outside uptime probe + ElevenLabs quota warning (#287), clinic voice choice with 16 samples (#288, 0030 applied), US week quality fixes KM-75..84 (#290), journey fixes incl. in-app browser downloads, compact consent bar, required country (#291). Dodo webhook now subscribed to all 16 handled events. Meta: business DentVideo, ad account 1820475019223598 (USD, NY), page 1569678299552883, domain verified. Ads: US first, ~$20/day for 14 days, Lead objective; waits for owner "start". Open owner items: R2 backup key (401, backups only on the VPS), ElevenLabs plan before ~10 paying clinics, Coolify notifications/worker memory limit/remove OPENAI_API_KEY, listen to voice samples, real-phone test (Instagram in-app, consent bar), one internal paid end-to-end run.
 
