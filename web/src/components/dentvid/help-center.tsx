@@ -102,7 +102,8 @@ function Answer({ locale, id }: { locale: Locale; id: HelpId }) {
     >
       <h3 id={`${id}-q`} className="flex items-start justify-between gap-3 text-[1.125rem] font-semibold leading-snug text-dv-ink">
         <span>{a.q}</span>
-        <a href={`#${id}`} className="-m-2 inline-flex shrink-0 rounded-md p-2 text-dv-muted hover:text-dv-teal" aria-label={a.q} tabIndex={-1}>
+        {/* A 32px link box (the icon and its padding) with a 44px tap (dv-hit). */}
+        <a href={`#${id}`} className="dv-hit -m-2 inline-flex shrink-0 rounded-md p-2 text-dv-muted hover:text-dv-teal" aria-label={a.q} tabIndex={-1}>
           <Link2 className="h-4 w-4" aria-hidden="true" />
         </a>
       </h3>

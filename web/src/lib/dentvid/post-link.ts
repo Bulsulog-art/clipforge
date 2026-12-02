@@ -2,6 +2,7 @@ import { approveToken, verifyApproveToken, APPROVE_TTL_DAYS } from "./approve-li
 import { storedCues, toSrt } from "./subtitles";
 import { isMissingColumn, postTexts, slotLabel, weekSchedule, type PostTexts } from "./posting";
 import { asLocale } from "./locale";
+import { downloadBase, filePlaces } from "./download-name";
 import type { Locale } from "@/content/dentvideo";
 
 /**
@@ -55,10 +56,12 @@ export type PostItem = {
   copy: unknown;
   /** Absent on a database without 0012. */
   posted_at?: string | null;
+  /** For the download name's number in the week (download-name.ts). */
+  created_at?: string | null;
 };
 
 export interface PostLinkStore {
-  clinic(id: string): Promise<{ plan: string; language: string | null; country?: string | null } | null>;
+  clinic(id: string): Promise<{ plan: string; language: string | null; country?: string | null; /** For the download name. */ name?: string | null } | null>;
   /** The clinic's generated videos of that week, oldest first (for the posting schedule). */
   week(clinicId: string, week: string): Promise<PostItem[]>;
   /** Approves exactly this video if it is still ready + pending in that clinic and week; true when it changed. */
@@ -74,7 +77,20 @@ export type PostView =
   | {
       state: "ready";
       locale: Locale;
-      item: { id: string; title: string; videoUrl: string; thumbUrl?: string; approval: "pending" | "approved"; posted: boolean; texts: PostTexts | null; slot?: string; /** The narration as an SRT file (stored cues, 0025), for the share kit. */ srt?: string };
+      item: {
+        id: string;
+        title: string;
+        videoUrl: string;
+        thumbUrl?: string;
+        approval: "pending" | "approved";
+        posted: boolean;
+        texts: PostTexts | null;
+        slot?: string;
+        /** The narration as an SRT file (stored cues, 0025), for the share kit. */
+        srt?: string;
+        /** The download name without its extension, as the app's library gives it (download-name.ts). */
+        file?: string;
+      };
     };
 
 /** The share kit's subtitle file for a video, when it has stored cues. */
@@ -115,6 +131,8 @@ export async function loadPostView(t: string | null | undefined, v: string | nul
       posted: !!item.posted_at,
       texts: postTexts(item.copy as never),
       ...subtitlesOf(item),
+      // The week's generated videos, numbered as the library numbers them: the same file name from the email as from the app.
+      file: downloadBase({ clinic: clinic.name, place: filePlaces(items).get(item.id), title: item.title, language: clinic.language, id: item.id }),
       // "Mon 7:00 PM" for an English clinic in the US, Canada, Australia or New Zealand; the slot's time already is the country's.
       slot: slot ? slotLabel(slot, locale, clinic.country) : undefined,
     },
@@ -232,8 +250,8 @@ export function supabasePostLinkStore(db: Db, bucket: string): PostLinkStore {
     async clinic(id) {
       const { data } = await db.from("dentvid_clinics").select("plan, profile").eq("id", id).maybeSingle();
       if (!data) return null;
-      const profile = (data.profile ?? {}) as { language?: string; country?: string };
-      return { plan: String(data.plan), language: profile.language ?? null, country: profile.country ?? null };
+      const profile = (data.profile ?? {}) as { language?: string; country?: string; name?: string };
+      return { plan: String(data.plan), language: profile.language ?? null, country: profile.country ?? null, name: typeof profile.name === "string" ? profile.name : null };
     },
     async week(clinicId, week) {
       // "*": posted_at (0012) may not exist yet.

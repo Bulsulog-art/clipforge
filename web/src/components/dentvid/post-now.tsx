@@ -144,6 +144,8 @@ function Ready({ view, token, appUrl, endpoint }: { view: Extract<PostView, { st
   const share = useSaveAndCopy({
     videoUrl: item.videoUrl,
     title: item.title,
+    file: item.file,
+    id: item.id,
     text: item.texts?.instagram ?? "",
     prefetch: true,
     // Counted on the server instead (action "shared"), with the clinic the link belongs to.
@@ -223,7 +225,7 @@ function Ready({ view, token, appUrl, endpoint }: { view: Extract<PostView, { st
           </p>
         )}
       </div>
-      {item.srt && <SubtitlesFileButton locale={locale} title={item.title} srt={item.srt} />}
+      {item.srt && <SubtitlesFileButton locale={locale} title={item.title} srt={item.srt} file={item.file} id={item.id} />}
       {item.texts && <CaptionTabs texts={item.texts} locale={locale} />}
       {/* While "Posted it?" asks, its button is the tick: one control, not two. */}
       {controls.tick && (

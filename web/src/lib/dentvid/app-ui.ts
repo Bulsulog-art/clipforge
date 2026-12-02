@@ -160,30 +160,6 @@ export function weeksAgo(week: string, current: string): number {
   return Math.round((b - a) / (7 * 86_400_000));
 }
 
-/**
- * A download name a phone's gallery shows sensibly: "dentvideo-dis-tasi-temizligi.mp4". A
- * second-language version (Practice) carries its language: "dentvideo-encias-que-sangran-es.mp4".
- */
-export function videoFileName(title: string, lang?: string): string {
-  const base = videoFileNameBase(title);
-  return lang && /^[a-z]{2}$/.test(lang) ? base.replace(/\.mp4$/, `-${lang}.mp4`) : base;
-}
-
-function videoFileNameBase(title: string): string {
-  const slug = title
-    .replace(/ı/g, "i")
-    .replace(/İ/g, "I")
-    .replace(/ß/g, "ss")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48)
-    .replace(/-+$/g, "");
-  return slug ? `dentvideo-${slug}.mp4` : "dentvideo.mp4";
-}
-
 /* ---------------- Recording upload ---------------- */
 
 export const RECORDING_MAX_MB = 500;

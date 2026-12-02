@@ -191,9 +191,14 @@ export function brandsNotOffered(text: string, services: readonly string[] = [])
   const all = new RegExp(BRANDS.source, "giu");
   const offered = services.join(" ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
   const found = new Set<string>();
+  // Each name is looked up in the services once: a text naming a brand hundreds of times against a long
+  // services list was matches × list length (quadratic when both grow).
+  const isOffered = new Map<string, boolean>();
   for (const m of text.matchAll(all)) {
-    const name = m[0].toLowerCase();
-    if (!offered.includes(name.replace(/[^\p{L}\p{N}]+/gu, ""))) found.add(m[0]);
+    const key = m[0].toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+    let ok = isOffered.get(key);
+    if (ok === undefined) isOffered.set(key, (ok = offered.includes(key)));
+    if (!ok) found.add(m[0]);
   }
   return [...found];
 }

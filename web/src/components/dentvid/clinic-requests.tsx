@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Captions, Lightbulb, Loader2, PencilLine, X } from "lucide-react";
 import type { Locale } from "@/content/dentvideo";
 import { CHANGE_NOTE_MAX, CHANGES_PER_WEEK, TOPIC_MAX, fillRequests, requestsText, type ChangeReason, type ChangeStatus, type TopicRefusal } from "@/content/dentvideo-requests";
-import { dateLocale, videoFileName, weekLabelDate } from "@/lib/dentvid/app-ui";
+import { dateLocale, weekLabelDate } from "@/lib/dentvid/app-ui";
+import { downloadBase } from "@/lib/dentvid/download-name";
 import { fieldDir } from "@/lib/dentvid/field-dir";
 import { HelpLink } from "./help-link";
 
@@ -308,14 +309,14 @@ export function SubtitlesLink({ locale, itemId, className = "" }: { locale: Loca
   );
 }
 
-/** The same download for a page that has the file's text but no session (the email's share page). */
-export function SubtitlesFileButton({ locale, title, srt }: { locale: Locale; title: string; srt: string }) {
+/** The same download for a page that has the file's text but no session (the email's share page), named like its video. */
+export function SubtitlesFileButton({ locale, title, srt, file, id }: { locale: Locale; title: string; srt: string; file?: string; id?: string }) {
   const t = requestsText(locale).subtitles;
   function save() {
     const url = URL.createObjectURL(new Blob([srt], { type: "application/x-subrip;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = videoFileName(title).replace(/\.mp4$/, ".srt");
+    a.download = `${file || downloadBase({ title, id })}.srt`;
     document.body.appendChild(a);
     a.click();
     a.remove();
