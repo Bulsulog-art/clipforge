@@ -140,7 +140,7 @@ export type ReadyWeek = {
 export async function sendReadyAtCivilHour(
   w: ReadyWeek,
   deps: { queue?: MailQueue | null; send?: (clinicId: string, kind: "week", counts: { ready: number; flagged: number }) => Promise<boolean | NotifyOutcome> } = {},
-): Promise<{ sent: boolean; at: Date; held: boolean; retryQueued?: boolean }> {
+): Promise<{ sent: boolean; at: Date; held: boolean; retryQueued?: boolean; retry?: boolean }> {
   const now = w.now ?? new Date();
   const at = readyEmailAt({ now, week: w.week, tz: w.tz, batch: w.batch });
   const send = deps.send ?? notifyReadyChecked;
@@ -170,5 +170,6 @@ export async function sendReadyAtCivilHour(
       logger.error({ clinicId: w.clinicId, err: (e as Error).message }, "dentvid: ready email failed and could not be queued for a retry");
     }
   }
-  return { sent: r.sent, at: now, held: false };
+  // `retry`: not sent for a reason that may pass (and no mail-queue job took it over); false is final.
+  return { sent: r.sent, at: now, held: false, ...(r.sent ? {} : { retry: r.retry }) };
 }

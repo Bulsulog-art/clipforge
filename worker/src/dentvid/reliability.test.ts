@@ -275,6 +275,17 @@ describe("F5 the 'videos ready' email is retried and, failing that, the owner is
     expect(add).not.toHaveBeenCalled();
   });
 
+  it("says whether an unsent email may still go (jobs.ts keeps the week's ready email owed only then)", async () => {
+    const w = { clinicId: "c1", week: "2026-11-16", tz: "Europe/Istanbul", batch: false, counts: { ready: 5, flagged: 0 } };
+    expect(await sendReadyAtCivilHour(w, { queue: null, send: async () => ({ sent: false, retry: false, reason: "test account" }) })).toMatchObject({ sent: false, held: false, retry: false });
+    expect(await sendReadyAtCivilHour(w, { queue: null, send: async () => ({ sent: false, retry: true, reason: "send failed" }) })).toMatchObject({ sent: false, held: false, retry: true });
+    const failingQueue = { add: vi.fn(async () => Promise.reject(new Error("redis down"))) };
+    expect(await sendReadyAtCivilHour(w, { queue: failingQueue, send: async () => ({ sent: false, retry: true, reason: "HTTP 503" }) })).toMatchObject({ sent: false, retry: true });
+    const sent = await sendReadyAtCivilHour(w, { queue: null, send: async () => ({ sent: true, retry: false, reason: "sent" }) });
+    expect(sent).toMatchObject({ sent: true });
+    expect(sent).not.toHaveProperty("retry");
+  });
+
   // Before: the held "notify" job returned false and counted as completed: no retry, no alert.
   it("a notify job whose retries are spent alerts the owner with the clinic and week", () => {
     const f = failureAlert("dentvid-mail", { name: "notify", data: { clinicId: "c1", week: "2026-11-16" }, attemptsMade: 6, opts: { attempts: 6 } }, new Error("ready email not sent: send failed"));

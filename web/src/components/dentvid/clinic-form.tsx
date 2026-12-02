@@ -24,7 +24,7 @@ import { ruleCountry } from "@/lib/dentvid/rule-countries";
 import { dvPriceContext } from "@/lib/dentvid/price-region";
 import { CLOSING_LINE_MAX } from "@/lib/dentvid/closing-line";
 import { closingLineMessage, closingLineNote } from "@/lib/dentvid/closing-line-message";
-import { VOICE_SAMPLE_TEXT, catalogVoice, voiceSampleUrl } from "@/lib/dentvid/voices";
+import { catalogVoice, voiceSampleText, voiceSampleUrl } from "@/lib/dentvid/voices";
 import { voiceText } from "@/content/dentvideo-voice";
 
 /**
@@ -88,16 +88,17 @@ function countryName(code: string, locale: Locale): string {
  * tapped, male, or a choice already stored), so a first save without a choice
  * carries no key the pre-0022/0030 database refuses (and the stored choice of
  * a clinic is kept by the server when they are left out). With the narrator
- * goes the voice the clinic heard for the videos' language (voices.ts): a
- * language change picks that language's voice.
+ * goes the voice the clinic heard for the videos' language and its country
+ * (voices.ts; Spanish in the Americas has its own voices, KM-87): a language
+ * or country change picks the voice the cards now play.
  */
 export function voiceFields(
-  p: Pick<DraftFields, "language" | "narratorVoice">,
+  p: Pick<DraftFields, "language" | "narratorVoice"> & { country?: string },
   picked: boolean,
   initial?: Partial<Pick<ClinicProfile, "narratorVoice" | "narratorVoiceId">>,
 ): { narratorVoice?: NarratorVoice; narratorVoiceId?: string } {
   if (!picked && p.narratorVoice !== "male" && !initial?.narratorVoice && !initial?.narratorVoiceId) return {};
-  const id = catalogVoice(p.language, p.narratorVoice)?.id;
+  const id = catalogVoice(p.language, p.narratorVoice, p.country)?.id;
   return { narratorVoice: p.narratorVoice, ...(id ? { narratorVoiceId: id } : {}) };
 }
 
@@ -571,12 +572,12 @@ export function NarratorVoiceField({ draft, locale, heading }: { draft: ClinicDr
     audio.current = null;
     setPlaying(null);
   }, []);
-  // Stop on leaving the page, and when the videos' language changes (another sample).
-  useEffect(() => stop, [stop, p.language]);
+  // Stop on leaving the page, and when the videos' language or the country changes (another sample).
+  useEffect(() => stop, [stop, p.language, p.country]);
   const toggle = (g: NarratorVoice) => {
     const was = playing;
     stop();
-    const src = voiceSampleUrl(p.language, g);
+    const src = voiceSampleUrl(p.language, g, p.country);
     if (was === g || !src) return;
     // Made only on a tap: the sample is downloaded when the clinic asks for it.
     const a = new Audio(src);
@@ -586,7 +587,7 @@ export function NarratorVoiceField({ draft, locale, heading }: { draft: ClinicDr
     setPlaying(g);
     a.play().catch(() => audio.current === a && setPlaying(null));
   };
-  const sample = VOICE_SAMPLE_TEXT[p.language];
+  const sample = voiceSampleText(p.language, p.country);
   const options: { value: NarratorVoice; label: string }[] = [
     { value: "female", label: v.femaleCard },
     { value: "male", label: v.maleCard },
@@ -604,7 +605,7 @@ export function NarratorVoiceField({ draft, locale, heading }: { draft: ClinicDr
         {options.map((o) => {
           const on = p.narratorVoice === o.value;
           const isPlaying = playing === o.value;
-          const hasSample = !!voiceSampleUrl(p.language, o.value);
+          const hasSample = !!voiceSampleUrl(p.language, o.value, p.country);
           return (
             <div
               key={o.value}

@@ -107,13 +107,14 @@ export async function saveClinic({ db, user }: DvActor, req: Request): Promise<N
   // The narrator voice is kept when a save says nothing about it: the
   // iPhone app's clinic form does not carry it, and the web form sends it
   // only once it means something. A save that does carry it replaces it. A
-  // stored voice is kept only if it is still one of the (new) language's two.
+  // stored voice is kept only if it is still one of the two the (new) language
+  // and country are offered (Spanish in the Americas has its own pair, KM-87).
   const stored = (before?.profile ?? null) as { narratorVoice?: unknown; narratorVoiceId?: unknown } | null;
   if (stored && body.profile.narratorVoice === undefined && !("narratorVoiceId" in body.profile)) {
     const gender: NarratorVoice | undefined = stored.narratorVoice === "male" || stored.narratorVoice === "female" ? stored.narratorVoice : undefined;
     const id = typeof stored.narratorVoiceId === "string" ? stored.narratorVoiceId : undefined;
     if (gender) body.profile.narratorVoice = gender;
-    if (id && allowedVoice(body.profile.language, id) === (gender ?? "female")) body.profile.narratorVoiceId = id;
+    if (id && allowedVoice(body.profile.language, id, body.profile.country) === (gender ?? "female")) body.profile.narratorVoiceId = id;
   }
   // Practice's second language is set on its own (handlers/second-language.ts), never by this
   // form: a save keeps it, unless the clinic just switched its videos to that very language.

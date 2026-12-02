@@ -12,16 +12,16 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LOCALES, type Locale } from "@/content/dentvideo";
 import { VOICE_TEXT, voiceText } from "@/content/dentvideo-voice";
-import { VOICE_CATALOG, VOICE_SAMPLE_TEXT } from "@/lib/dentvid/voices";
+import { VOICE_CATALOG, VOICE_CATALOG_ES_AMERICAS, VOICE_SAMPLE_TEXT } from "@/lib/dentvid/voices";
 import { NarratorVoiceField, voiceFields, type ClinicDraft } from "./clinic-form";
 
 (globalThis as { React?: typeof React }).React = React;
 
 const decode = (h: string) => h.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 /** The field reads only p and update from the draft. */
-const draft = (language: string, narratorVoice: "female" | "male" = "female") => ({ p: { language, narratorVoice }, update: () => {} }) as unknown as ClinicDraft;
-const render = (locale: Locale, language: string, narrator: "female" | "male" = "female", heading?: { title: string; lead: string }) =>
-  decode(renderToStaticMarkup(<NarratorVoiceField draft={draft(language, narrator)} locale={locale} heading={heading} />));
+const draft = (language: string, narratorVoice: "female" | "male" = "female", country = "") => ({ p: { language, narratorVoice, country }, update: () => {} }) as unknown as ClinicDraft;
+const render = (locale: Locale, language: string, narrator: "female" | "male" = "female", heading?: { title: string; lead: string }, country = "") =>
+  decode(renderToStaticMarkup(<NarratorVoiceField draft={draft(language, narrator, country)} locale={locale} heading={heading} />));
 
 const VOICE_KEYS = Object.keys(VOICE_TEXT.en) as (keyof (typeof VOICE_TEXT)["en"])[];
 
@@ -71,6 +71,16 @@ describe("voice cards: settings", () => {
     expect(h).toContain(voiceText("tr").femaleCard);
   });
 
+  it("Spanish videos of a clinic in the Americas or in Spain: two playable cards and the sample's transcript (the sample itself: voices.test.ts)", () => {
+    for (const country of ["US", "MX", "ES"]) {
+      const h = render("es", "es", "female", undefined, country);
+      expect(h.match(/<button type="button"/g), country).toHaveLength(2);
+      expect(h).toContain(VOICE_SAMPLE_TEXT.es!);
+      expect(h).toContain('lang="es"');
+      expect(h).not.toMatch(/<audio|\.mp3/);
+    }
+  });
+
   it("Italian and Portuguese videos: the cards, no play button, a note that there is no sample yet", () => {
     for (const lang of ["it", "pt"]) {
       const h = render("en", lang);
@@ -109,6 +119,17 @@ describe("voice cards: what a save sends", () => {
     expect(voiceFields({ language: "tr", narratorVoice: "female" }, true)).toEqual({ narratorVoice: "female", narratorVoiceId: VOICE_CATALOG.tr.female.id });
     expect(voiceFields({ language: "de", narratorVoice: "male" }, false)).toEqual({ narratorVoice: "male", narratorVoiceId: VOICE_CATALOG.de.male.id });
   });
+  it("a Spanish clinic in the Americas saves the Latin American voice it heard; one in Spain the Castilian one (KM-87)", () => {
+    expect(voiceFields({ language: "es", narratorVoice: "female", country: "US" }, true)).toEqual({ narratorVoice: "female", narratorVoiceId: VOICE_CATALOG_ES_AMERICAS.female.id });
+    expect(voiceFields({ language: "es", narratorVoice: "male", country: "MX" }, true)).toEqual({ narratorVoice: "male", narratorVoiceId: VOICE_CATALOG_ES_AMERICAS.male.id });
+    expect(voiceFields({ language: "es", narratorVoice: "male", country: "ES" }, true)).toEqual({ narratorVoice: "male", narratorVoiceId: VOICE_CATALOG.es.male.id });
+    // A stored Castilian pick and a clinic in Mexico: the voice the cards now play.
+    expect(voiceFields({ language: "es", narratorVoice: "female", country: "MX" }, false, { narratorVoice: "female", narratorVoiceId: VOICE_CATALOG.es.female.id })).toEqual({
+      narratorVoice: "female",
+      narratorVoiceId: VOICE_CATALOG_ES_AMERICAS.female.id,
+    });
+  });
+
   it("a stored choice and a new language: the new language's voice", () => {
     expect(voiceFields({ language: "pl", narratorVoice: "male" }, false, { narratorVoice: "male", narratorVoiceId: VOICE_CATALOG.de.male.id })).toEqual({
       narratorVoice: "male",

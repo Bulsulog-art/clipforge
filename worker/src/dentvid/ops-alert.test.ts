@@ -12,12 +12,14 @@ import {
   MemoryOpsStore,
   mrrDelta,
   renderAlert,
+  refusalKind,
   renderDigest,
   resendSender,
   type DigestData,
   type Mail,
   type OwnerAlert,
 } from "./ops-alert.js";
+import { probeAnthropic, probeElevenLabs } from "./provider-health.js";
 
 const CLINIC = { id: "0b8a3c6e-1d2f-4a5b-9c8d-7e6f5a4b3c2d", name: "Gülüş Dental", country: "TR", tier: "practice", email: "dr@gulus.example" };
 const NOW = new Date("2026-11-09T07:00:00Z");
@@ -372,5 +374,86 @@ describe("daily digest", () => {
     expect(mrrDelta({ ...DIGEST, mrrPrevUsd: null })).toBe("—");
     expect(mrrDelta({ ...DIGEST, mrrUsd: 100, mrrPrevUsd: 149 })).toBe("−$49");
     expect(mrrDelta({ ...DIGEST, mrrUsd: 100, mrrPrevUsd: 100 })).toBe("±$0");
+  });
+});
+
+/**
+ * The provider alert names the kind of refusal (2026-12-02): a rejected key was titled "balance or
+ * quota", which sends the owner to top up an account whose key is the problem. The reasons below
+ * are the ones the free checks and the refused calls really produce (provider-health.ts, retry.ts).
+ */
+describe("providerDown: a rejected key is not a used-up balance", () => {
+  const anthropic = (status: number, error: Record<string, string>) =>
+    probeAnthropic({ ANTHROPIC_API_KEY: "k" }, (async () => new Response(JSON.stringify({ type: "error", error }), { status })) as unknown as typeof fetch);
+  const eleven = (status: number, body: unknown = {}) =>
+    probeElevenLabs({ ELEVENLABS_API_KEY: "k" }, (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch);
+  const reasonOf = async (p: Promise<{ state: string; reason?: string }>) => {
+    const r = await p;
+    expect(r.state).toBe("refused");
+    return (r as { reason: string }).reason;
+  };
+  const down = (provider: "Anthropic" | "ElevenLabs", reason: string) => alerts.providerDown({ provider, reason, when: "preflight", clinic: CLINIC, week: "2026-12-07" });
+
+  it("401 / 403 from Anthropic's free check: 'API key rejected', and the fix is a new key, not a top-up", async () => {
+    for (const [status, error] of [
+      [401, { type: "authentication_error", message: "invalid x-api-key" }],
+      [403, { type: "permission_error", message: "Your API key does not have permission to use the specified resource." }],
+    ] as const) {
+      const reason = await reasonOf(anthropic(status, error));
+      expect(refusalKind(reason), reason).toBe("auth");
+      const a = down("Anthropic", reason);
+      expect(a.titleEn).toBe("Anthropic is refusing: API key rejected");
+      expect(a.titleTr).toBe("Anthropic API anahtarını reddediyor");
+      expect(renderAlert(a).subject).not.toMatch(/balance|quota|bakiye|kota/i);
+      expect(a.todo[0]).toMatch(/new key/);
+      expect(a.todo[0]).toContain("ANTHROPIC_API_KEY");
+      expect(a.todo[0]).toMatch(/Topping up does not fix this/);
+      expect(a.facts).toContainEqual(["Reason", reason]);
+    }
+  });
+
+  it("credit and billing refusals keep 'balance or quota' (and the key the alert always had)", async () => {
+    const credit = await reasonOf(anthropic(400, { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits." }));
+    for (const reason of [credit, "HTTP 402 billing_error", "HTTP 429 insufficient_quota", "refused on a recent call: 429 You exceeded your current quota", "refused on a recent call: 400 credit balance is too low"]) {
+      expect(refusalKind(reason), reason).toBe("quota");
+      const a = down("Anthropic", reason);
+      expect(a.titleEn).toBe("Anthropic is refusing: balance or quota");
+      expect(a.key).toBe("provider_down:anthropic");
+      expect(a.todo[0]).toMatch(/^Top up/);
+    }
+  });
+
+  it("a refusal remembered from a real call is read the same way", () => {
+    expect(refusalKind("refused on a recent call: 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"}}")).toBe("auth");
+    // dental/elevenlabs.ts and remotion/voiceover.ts wording. ElevenLabs answers a used-up quota with a 401 too.
+    expect(refusalKind('refused on a recent call: narration failed on ElevenLabs after 2 tries: elevenlabs tts failed (401): {"detail":{"status":"invalid_api_key","message":"Invalid API key"}}')).toBe("auth");
+    expect(refusalKind('refused on a recent call: narration failed on ElevenLabs after 2 tries: elevenlabs tts failed (401): {"detail":{"status":"quota_exceeded","message":"This request exceeds your quota of 129774."}}')).toBe("quota");
+  });
+
+  it("ElevenLabs: a bad key, a used-up quota and a missing key are three different alerts", async () => {
+    const bad = await reasonOf(eleven(401));
+    const used = await reasonOf(eleven(200, { character_count: 129_774, character_limit: 129_774 }));
+    const missing = await reasonOf(probeElevenLabs({}, (async () => new Response("{}")) as unknown as typeof fetch));
+    expect([bad, used, missing].map(refusalKind)).toEqual(["auth", "quota", "missing"]);
+    const [a, q, m] = [bad, used, missing].map((r) => down("ElevenLabs", r));
+    expect(a.titleEn).toBe("ElevenLabs is refusing: API key rejected");
+    expect(a.todo[0]).toContain("ELEVENLABS_API_KEY");
+    expect(q.titleEn).toBe("ElevenLabs is refusing: balance or quota");
+    expect(m.titleEn).toBe("ElevenLabs: API key not set");
+    expect(m.todo[0]).toMatch(/^Set ELEVENLABS_API_KEY on the worker/);
+    // One email per provider, kind and day: a bad key does not hide an empty balance the same day.
+    expect(new Set([a.key, q.key, m.key]).size).toBe(3);
+  });
+
+  it("a reason that names neither says only that the provider refuses", () => {
+    const a = down("Anthropic", "HTTP 418 teapot");
+    expect(refusalKind("HTTP 418 teapot")).toBe("other");
+    expect(a.titleEn).toBe("Anthropic is refusing requests");
+    expect(a.todo[0]).toMatch(/billing, quota, API key/);
+  });
+
+  it("the daily check's alert carries the same title", async () => {
+    const reason = await reasonOf(anthropic(401, { type: "authentication_error", message: "invalid x-api-key" }));
+    expect(alerts.providerDown({ provider: "Anthropic", reason, when: "daily" }).titleEn).toBe("Anthropic is refusing: API key rejected");
   });
 });

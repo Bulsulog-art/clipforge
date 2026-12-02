@@ -122,7 +122,12 @@ export const VOICE_ID = /^[A-Za-z0-9]{8,64}$/;
  *   Enrique M. Nieto            gbTn1bmCvNgk0QEAVyfM  male, Mexican, credible narrator
  * Not yet heard by the owner: swap either without a deploy with
  * DENTVID_ELEVEN_VOICE_ES_AMERICAS_<F|M>. Spain, and any country not listed,
- * keep Lydia and Emilio.
+ * keep Lydia and Emilio. The web plays these two voices' samples to a
+ * Spanish clinic in the Americas (web/public/dentvideo/voices/es-americas-*.mp3)
+ * and allows only them as its pick (allowedClinicVoice below): a Castilian id
+ * stored by such a clinic, from the cards before they knew the country, is
+ * not its choice of accent, so it is narrated by the Latin American voice of
+ * the same narrator.
  */
 export const ELEVEN_VOICES_ES_AMERICAS: Record<NarratorGender, string> = { female: "zl1Ut8dvwcVSuQSB9XkG", male: "gbTn1bmCvNgk0QEAVyfM" };
 
@@ -135,18 +140,20 @@ export function americasSpanish(language: string | undefined, country: string | 
  * The voices a clinic may pick for its language (profile.narratorVoiceId,
  * clinic settings and the sign-up's voice cards): exactly the voices of
  * ELEVEN_VOICES for that language, so a clinic can only ever be narrated by
- * a voice that was chosen for its language and added to the account. The
- * web keeps the same list with the 16 samples the clinic listens to
- * (web/src/lib/dentvid/voices.ts; voices.test.ts there reads this map).
+ * a voice that was chosen for its language and added to the account; for a
+ * Spanish clinic in the Americas (`country`, KM-87) exactly the two of
+ * ELEVEN_VOICES_ES_AMERICAS. The web keeps the same lists with the 18
+ * samples the clinic listens to (web/src/lib/dentvid/voices.ts;
+ * voices.test.ts there reads these maps).
  *
  * Returns the voice's narrator, or null when the id is not allowed for the
  * language (another language's voice, a voice since removed from the map,
  * anything else). A null is never an error: the video is narrated by the
  * language's default voice (voice.ts clinicVoice logs it).
  */
-export function allowedClinicVoice(language: string | undefined, voiceId: string | undefined): NarratorGender | null {
+export function allowedClinicVoice(language: string | undefined, voiceId: string | undefined, country?: string): NarratorGender | null {
   if (!voiceId || !VOICE_ID.test(voiceId)) return null;
-  const voices = ELEVEN_VOICES[(language ?? "").toLowerCase().slice(0, 2)];
+  const voices = americasSpanish(language, country) ? ELEVEN_VOICES_ES_AMERICAS : ELEVEN_VOICES[(language ?? "").toLowerCase().slice(0, 2)];
   if (!voices) return null;
   if (voices.female === voiceId) return "female";
   if (voices.male === voiceId) return "male";
@@ -175,7 +182,7 @@ export function elevenVoiceId(
   if (regional && VOICE_ID.test(regional)) return regional;
   const override = env[`DENTVID_ELEVEN_VOICE_${lang.toUpperCase()}_${g}`]?.trim();
   if (override && VOICE_ID.test(override)) return override;
-  if (chosen && allowedClinicVoice(lang, chosen) === gender) return chosen;
+  if (chosen && allowedClinicVoice(lang, chosen, country) === gender) return chosen;
   if (americas) return ELEVEN_VOICES_ES_AMERICAS[gender];
   return (ELEVEN_VOICES[lang] ?? ELEVEN_VOICES.en)[gender];
 }
