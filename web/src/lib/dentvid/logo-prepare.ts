@@ -36,6 +36,8 @@ export const MAX_INPUT_BYTES = 25 * 1024 * 1024;
 export const SMALL_SIDE = 200;
 /** What the server accepts (storage-quota LOGO_MAX_BYTES). */
 const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
+/** Room left under the limit for the decision written into the PNG (logo-marker.ts adds about 90 bytes). */
+const MARKER_ROOM = 256;
 
 export type SniffedType = "png" | "jpeg" | "webp" | "gif" | "svg" | "heic" | "avif" | "bmp" | "pdf" | "unknown";
 
@@ -337,7 +339,7 @@ async function encode(data: ImageData, name: string): Promise<{ file: File; widt
     }
     const blob = await toPng(out);
     if (!blob) return null;
-    if (blob.size <= UPLOAD_MAX_BYTES) return { file: new File([blob], name, { type: "image/png" }), width: box.width, height: box.height };
+    if (blob.size <= UPLOAD_MAX_BYTES - MARKER_ROOM) return { file: new File([blob], name, { type: "image/png" }), width: box.width, height: box.height };
   }
   return null;
 }
@@ -408,7 +410,7 @@ export async function prepareLogo(file: Blob & { name?: string }, opts: { brandC
     // What the clinic would notice: the background, the crop, the margins (scaling alone is not "cleaning").
     const cleaned = n.quality.fixes.some((f) => f === "background-removed" || f === "cropped-to-sign" || f === "badge" || f === "trimmed");
     // Already right (a PNG, JPEG or WebP of a sensible size, nothing changed): kept byte for byte.
-    const asIs = !cleaned && !animated && FILE_TYPES[type] && Math.max(srcW, srcH) <= MAX_SIDE && file.size <= UPLOAD_MAX_BYTES;
+    const asIs = !cleaned && !animated && FILE_TYPES[type] && Math.max(srcW, srcH) <= MAX_SIDE && file.size <= UPLOAD_MAX_BYTES - MARKER_ROOM;
     const main = asIs
       ? { file: new File([file], `${base}.${FILE_TYPES[type]![1]}`, { type: FILE_TYPES[type]![0] }), width: srcW, height: srcH }
       : await encode(cleaned ? new ImageData(new Uint8ClampedArray(n.image.data), n.image.width, n.image.height) : img, `${base}.png`);

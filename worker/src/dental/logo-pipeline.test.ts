@@ -167,6 +167,49 @@ describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", { timeout: 60_000 }
     fs.rmSync(src);
   });
 
+  // Review H1: a JPEG over 40 MP is never handed on at full size, whatever the path.
+  it("a 45 MP baseline JPEG through readyLogo (fixed, original, a failing pipeline) comes back at most 1024 px, its own size recorded", async () => {
+    const jpg = path.join(dir, "big45.jpg");
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=white:s=9000x5000,drawbox=x=1000:y=1000:w=4000:h=2000:color=navy:t=fill", "-frames:v", "1", "-q:v", "6", jpg]);
+    const bytes = new Uint8Array(fs.readFileSync(jpg));
+    fs.rmSync(jpg);
+    const throwing = async (): Promise<never> => {
+      throw new Error("pipeline failed");
+    };
+    for (const opts of [{ fixed: { treatment: "light" as const } }, { mode: "original" as const }, { normalise: throwing }, {}]) {
+      const work = fs.mkdtempSync(path.join(dir, "w-"));
+      const r = await readyLogo(bytes, work, undefined, opts);
+      expect(r.ok, JSON.stringify(Object.keys(opts))).toBe(true);
+      if (!r.ok) continue;
+      const out = await decodeRgba(r.file, 100_000);
+      expect(Math.max(out.sourceWidth, out.sourceHeight)).toBeLessThanOrEqual(1024);
+      expect(fs.readdirSync(work)).not.toContain("logo.jpg");
+      if (r.quality) expect(r.quality.source).toEqual({ width: 9000, height: 5000 });
+      fs.rmSync(work, { recursive: true });
+    }
+  });
+
+  it("a 4000 px JPEG export: decoded, normalised and written in under 2 s (CPU)", async () => {
+    const png = path.join(dir, "huge.png");
+    await encodePng(hugeLogo(), png, dir);
+    const jpg = path.join(dir, "huge.jpg");
+    toJpeg(png, jpg, 4);
+    fs.rmSync(png);
+    let ms = Infinity;
+    let n!: Awaited<ReturnType<typeof normaliseLogoFile>>;
+    for (let i = 0; i < 2; i++) {
+      const t = cpuMs();
+      n = await normaliseLogoFile(jpg, dir);
+      ms = Math.min(ms, cpuMs() - t);
+    }
+    expect(ms).toBeLessThan(2000);
+    expect(n.result.quality.source).toEqual({ width: 4000, height: 1400 });
+    expect(n.result.quality.fixes).toEqual(expect.arrayContaining(["downscaled", "background-removed"]));
+    const out = await decodeRgba(n.file, 4096);
+    expect(Math.max(out.width, out.height)).toBeLessThanOrEqual(1024);
+    fs.rmSync(jpg);
+  });
+
   it("over 40 megapixels: a PNG is refused before decoding (too-large, the owner is alerted); a JPEG is decoded at a fraction of its size", async () => {
     const big = path.join(dir, "bomb.png");
     execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=white:s=7000x7000", "-frames:v", "1", big]);
@@ -180,7 +223,8 @@ describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", { timeout: 60_000 }
     execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=white:s=9000x5000,drawbox=x=1000:y=1000:w=4000:h=2000:color=navy:t=fill", "-frames:v", "1", "-q:v", "6", jpg]);
     const img = await decodeRgba(jpg, 1024);
     expect([img.width, img.height]).toEqual([1024, 569]);
-    expect(img.sourceWidth * img.sourceHeight).toBeLessThanOrEqual(40_000_000);
+    // The file's own size is reported (the score is about it), though it was decoded at half.
+    expect([img.sourceWidth, img.sourceHeight]).toEqual([9000, 5000]);
     fs.rmSync(jpg, { force: true });
   });
 

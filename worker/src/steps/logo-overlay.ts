@@ -55,13 +55,16 @@ export function logoOverlayFilters(o: LogoOverlay): string[] {
   const trim = c ? `crop=iw*${c.w}:ih*${c.h}:iw*${c.x}:ih*${c.y},` : "";
   // Fitted, never stretched: a banner wider than the 40:1 the style allows keeps its own shape,
   // centred on transparency in the box.
-  const fitted = `[${o.input}:v]format=rgba,${trim}scale=${w}:${h}:flags=lanczos:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black@0`;
+  const scaled = `[${o.input}:v]format=rgba,${trim}scale=${w}:${h}:flags=lanczos:force_original_aspect_ratio=decrease`;
+  const pad = `pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black@0`;
+  const fitted = `${scaled},${pad}`;
 
   if (o.style.treatment === "none") {
     // The logo is its own chip: just round its corners.
     const r = chipLook("none", theme("midnight"), h).radius;
     return [
-      `${fitted},geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*${roundedMask(r)}',colorchannelmixer=aa=${opacity}[logo]`,
+      // Rounded on the logo itself, before it is padded into its box.
+      `${scaled},geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*${roundedMask(r)}',${pad},colorchannelmixer=aa=${opacity}[logo]`,
       `[v_base][logo]overlay=${o.position}[v]`,
     ];
   }

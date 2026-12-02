@@ -387,6 +387,14 @@ describe("hasWideGamutProfile: the embedded ICC profile's own description (revie
     expect(hasWideGamutProfile(jpegWith(profile("Display P3", true)))).toBe(true);
   });
 
+  it.skipIf(!hasFfmpeg)("a profile with a 1 MB description never throws (review H1c): read as no wide gamut", () => {
+    const huge = profile("A".repeat(1 << 20));
+    expect(() => iccDescription(huge)).not.toThrow();
+    expect(iccDescription(huge)!.length).toBeLessThanOrEqual(256);
+    expect(() => hasWideGamutProfile(jpegWith(huge.subarray(0, 60_000)))).not.toThrow();
+    expect(hasWideGamutProfile(pngWith(huge))).toBe(false);
+  });
+
   it.skipIf(!hasFfmpeg)("an sRGB profile, no profile, or a broken one: fine to rewrite", () => {
     expect(hasWideGamutProfile(pngWith(profile("sRGB IEC61966-2.1")))).toBe(false);
     expect(hasWideGamutProfile(jpegWith(profile("sRGB built-in", true)))).toBe(false);

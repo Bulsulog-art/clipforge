@@ -67,6 +67,7 @@ comment on column public.dentvid_clinics.logo_original_path is 'The logo file as
 create or replace function public.dentvid_clinics_guard_logo_quality()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   if coalesce(auth.role(), '') in ('anon', 'authenticated') then
@@ -94,10 +95,19 @@ alter table public.dentvid_clinics enable row level security;
 -- Both columns exist (expect 2 rows: logo_original_path text, logo_quality jsonb):
 -- select column_name, data_type from information_schema.columns where table_schema = 'public' and table_name = 'dentvid_clinics' and column_name in ('logo_quality', 'logo_original_path') order by 1;
 --
--- Every existing clinic passes both checks (expect 0):
+-- Every existing clinic passes both checks, exactly as the constraints state them (expect 0):
 -- select count(*) from public.dentvid_clinics
---  where not (logo_quality is null or (jsonb_typeof(logo_quality) = 'object' and (logo_quality ->> 'score')::numeric between 0 and 100))
---     or not (logo_original_path is null or logo_original_path ~ ('^' || owner_id::text || '/logo-[0-9]{10,16}\.(png|jpg|jpeg|webp)$'));
+--  where not coalesce(logo_quality is null or (
+--          jsonb_typeof(logo_quality) = 'object'
+--          and pg_column_size(logo_quality) <= 4096
+--          and jsonb_typeof(logo_quality -> 'score') = 'number'
+--          and (logo_quality ->> 'score')::numeric between 0 and 100
+--          and coalesce(logo_quality ->> 'mode', '') in ('cleaned', 'original')), false)
+--     or not coalesce(logo_original_path is null
+--          or logo_original_path ~ ('^' || owner_id::text || '/logo-[0-9]{10,16}\.(png|jpg|jpeg|webp)$'), false);
+--
+-- The guard runs with an empty search_path (expect {search_path=""}):
+-- select proconfig from pg_proc where proname = 'dentvid_clinics_guard_logo_quality';
 --
 -- The guard trigger is on the table (expect 1 row, enabled 'O'):
 -- select tgname, tgenabled from pg_trigger where tgrelid = 'public.dentvid_clinics'::regclass and tgname = 'dentvid_clinics_guard_logo_quality';

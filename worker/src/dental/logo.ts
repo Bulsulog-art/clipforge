@@ -298,15 +298,52 @@ const ANALYSIS_SIDE = 160;
 /** A logo larger than this is refused before it is decoded (a tiny PNG can claim 20 000 × 20 000 px). */
 export const MAX_LOGO_MEGAPIXELS = 40;
 
-async function probeSize(file: string): Promise<{ width: number; height: number }> {
-  // The logo is a customer upload: a local file in the job's temp dir, read as an image only.
-  assertLocalMedia(file);
-  const { stdout } = await run("ffprobe", [
-    "-v", "error", ...safeInputArgs("image"), "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", file,
-  ]);
-  const [width, height] = stdout.trim().split("\n")[0].split("x").map(Number);
-  if (!width || !height) throw new Error(`cannot read logo size: ${file}`);
-  return { width, height };
+/** Beyond this even a baseline JPEG is refused (decoded at 1/8 it would still be over 2.5 MP). */
+export const MAX_SOURCE_MEGAPIXELS = 160;
+
+export type ImageHeader = { format: LogoFormat; width: number; height: number; baseline: boolean };
+
+/**
+ * A logo's size from its own header, in JS, before ffmpeg or ffprobe sees it:
+ * ffprobe fully decodes a PNG or WebP to report its size, so a 600 kB PNG
+ * claiming 7000 × 7000 at 16 bits would cost 400 MB before any check.
+ * PNG: IHDR. WebP: VP8X canvas, VP8L or VP8 frame header. JPEG: the SOF
+ * marker (and whether it is baseline: SOF0/SOF1). Null when unreadable.
+ */
+export function imageHeader(b: Uint8Array): ImageHeader | null {
+  const format = sniffLogo(b);
+  if (!format) return null;
+  const be16 = (i: number) => (b[i] << 8) | b[i + 1];
+  const le16 = (i: number) => b[i] | (b[i + 1] << 8);
+  const be32 = (i: number) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+  const ok = (width: number, height: number, baseline = true) => (width > 0 && height > 0 ? { format, width, height, baseline } : null);
+  if (format === "png") return b.length >= 24 && String.fromCharCode(...b.subarray(12, 16)) === "IHDR" ? ok(be32(16), be32(20)) : null;
+  if (format === "webp") {
+    if (b.length < 30) return null;
+    const chunk = String.fromCharCode(...b.subarray(12, 16));
+    if (chunk === "VP8X") return ok(1 + (b[24] | (b[25] << 8) | (b[26] << 16)), 1 + (b[27] | (b[28] << 8) | (b[29] << 16)));
+    if (chunk === "VP8L") return ok(1 + ((b[21] | (b[22] << 8)) & 0x3fff), 1 + (((b[22] >> 6) | (b[23] << 2) | ((b[24] & 0x0f) << 10)) & 0x3fff));
+    if (chunk === "VP8 ") return ok(le16(26) & 0x3fff, le16(28) & 0x3fff);
+    return null;
+  }
+  // JPEG: walk the markers to the first SOF.
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xff) return null;
+    const m = b[i + 1];
+    if (m === 0xff) {
+      i++;
+      continue;
+    }
+    if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) {
+      i += 2;
+      continue;
+    }
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return ok(be16(i + 7), be16(i + 5), m === 0xc0 || m === 0xc1);
+    if (m === 0xda || m === 0xd9) return null;
+    i += 2 + be16(i + 2);
+  }
+  return null;
 }
 
 /** A logo too large to decode safely (and, for a PNG or WebP, with no smaller way to decode it). */
@@ -402,34 +439,44 @@ export function iccProfile(b: Uint8Array): Uint8Array | null {
   return null;
 }
 
-/** An ICC profile's description ('desc' tag: ICC v2 text, or v4 multi-localised UTF-16), or null. */
+/**
+ * An ICC profile's description ('desc' tag: ICC v2 text, or v4 multi-localised
+ * UTF-16), at most 256 characters, or null. Never throws: a broken or hostile
+ * profile (a megabyte-long description) reads as "no description".
+ */
 export function iccDescription(p: Uint8Array): string | null {
-  if (p.length < 132) return null;
-  const u32 = (o: number) => ((p[o] << 24) >>> 0) + (p[o + 1] << 16) + (p[o + 2] << 8) + p[o + 3];
-  const count = u32(128);
-  for (let k = 0; k < Math.min(count, 100); k++) {
-    const e = 132 + k * 12;
-    if (e + 12 > p.length) return null;
-    if (String.fromCharCode(...p.subarray(e, e + 4)) !== "desc") continue;
-    const off = u32(e + 4);
-    const size = u32(e + 8);
-    if (off + size > p.length || size < 12) return null;
-    const type = String.fromCharCode(...p.subarray(off, off + 4));
-    if (type === "desc") {
-      const n = u32(off + 8);
-      return String.fromCharCode(...p.subarray(off + 12, Math.min(off + 12 + n, off + size))).replace(/\0+$/, "");
-    }
-    if (type === "mluc") {
-      const recLen = u32(off + 16 + 4);
-      const recOff = u32(off + 16 + 8);
-      const s = p.subarray(off + recOff, Math.min(off + recOff + recLen, off + size));
+  try {
+    if (p.length < 132) return null;
+    const u32 = (o: number) => ((p[o] << 24) >>> 0) + (p[o + 1] << 16) + (p[o + 2] << 8) + p[o + 3];
+    const count = u32(128);
+    for (let k = 0; k < Math.min(count, 100); k++) {
+      const e = 132 + k * 12;
+      if (e + 12 > p.length) return null;
+      if (String.fromCharCode(p[e], p[e + 1], p[e + 2], p[e + 3]) !== "desc") continue;
+      const off = u32(e + 4);
+      const size = u32(e + 8);
+      if (off + size > p.length || size < 12) return null;
+      const type = String.fromCharCode(p[off], p[off + 1], p[off + 2], p[off + 3]);
       let out = "";
-      for (let i = 0; i + 1 < s.length; i += 2) out += String.fromCharCode((s[i] << 8) | s[i + 1]);
-      return out;
+      if (type === "desc") {
+        const end = Math.min(off + 12 + u32(off + 8), off + size, off + 12 + 256);
+        for (let i = off + 12; i < end && p[i] !== 0; i++) out += String.fromCharCode(p[i]);
+        return out;
+      }
+      if (type === "mluc") {
+        const recLen = u32(off + 20);
+        const recOff = u32(off + 24);
+        const start = off + recOff;
+        const end = Math.min(start + recLen, off + size, start + 512);
+        for (let i = start; i + 1 < end; i += 2) out += String.fromCharCode((p[i] << 8) | p[i + 1]);
+        return out;
+      }
+      return null;
     }
     return null;
+  } catch {
+    return null;
   }
-  return null;
 }
 
 /**
@@ -439,27 +486,50 @@ export function iccDescription(p: Uint8Array): string | null {
  * when a pixel must change.
  */
 export function hasWideGamutProfile(b: Uint8Array): boolean {
-  const profile = iccProfile(b);
-  const desc = profile ? iccDescription(profile) : null;
-  if (!desc) return false;
-  return !/sRGB/i.test(desc) && /P3|Adobe ?RGB|ProPhoto|ROMM|2020|Wide ?Gamut/i.test(desc);
+  try {
+    const profile = iccProfile(b);
+    const desc = profile ? iccDescription(profile) : null;
+    if (!desc) return false;
+    return !/sRGB/i.test(desc) && /P3|Adobe ?RGB|ProPhoto|ROMM|2020|Wide ?Gamut/i.test(desc);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The size a logo file may be decoded at, from its header: its own size up to
+ * MAX_LOGO_MEGAPIXELS; a baseline JPEG up to MAX_SOURCE_MEGAPIXELS is decoded
+ * by the decoder at 1/2–1/8 (`lowres`), never in full. Anything else over the
+ * limit (a PNG, a WebP, a progressive JPEG, whose decoders cannot do that)
+ * throws LogoTooLargeError before any decoder runs.
+ */
+export function decodePlan(b: Uint8Array): { header: ImageHeader; lowres: number; decoded: { width: number; height: number } } {
+  const header = imageHeader(b);
+  if (!header) throw new Error("cannot read logo size");
+  const pixels = header.width * header.height;
+  let lowres = 0;
+  let decoded = { width: header.width, height: header.height };
+  if (pixels > MAX_LOGO_MEGAPIXELS * 1_000_000) {
+    if (header.format !== "jpeg" || !header.baseline || pixels > MAX_SOURCE_MEGAPIXELS * 1_000_000) throw new LogoTooLargeError(header.width, header.height);
+    while (decoded.width * decoded.height > MAX_LOGO_MEGAPIXELS * 1_000_000 && lowres < 3) {
+      lowres++;
+      decoded = { width: Math.ceil(header.width / 2 ** lowres), height: Math.ceil(header.height / 2 ** lowres) };
+    }
+  }
+  return { header, lowres, decoded };
 }
 
 /** Decodes an image to RGBA at most `side` px on its longest edge, turned by its EXIF orientation. */
 export async function decodeRgba(file: string, side = ANALYSIS_SIDE): Promise<Rgba & { sourceWidth: number; sourceHeight: number }> {
-  let raw = await probeSize(file);
-  const head = new Uint8Array(await fs.readFile(file).then((b) => b.subarray(0, 1 << 16)));
-  const orientation = jpegOrientation(head);
-  // Over the limit: a JPEG is decoded at 1/2, 1/4 or 1/8 of its size by the decoder itself
-  // (never in full); anything else is refused before it is decoded.
-  let lowres = 0;
-  while (raw.width * raw.height > MAX_LOGO_MEGAPIXELS * 1_000_000) {
-    if (sniffLogo(head) !== "jpeg" || lowres >= 3) throw new LogoTooLargeError(raw.width, raw.height);
-    lowres++;
-    raw = { width: Math.ceil(raw.width / 2), height: Math.ceil(raw.height / 2) };
-  }
+  assertLocalMedia(file);
+  // A logo is at most a few MB (MAX_LOGO_BYTES): its header is read in full, in JS, first.
+  const bytes = new Uint8Array(await fs.readFile(file));
+  const { header, lowres, decoded } = decodePlan(bytes);
+  const orientation = header.format === "jpeg" ? jpegOrientation(bytes) : 1;
   // Sideways orientations swap the sides: the size the file is shown at.
-  const src = orientation >= 5 ? { width: raw.height, height: raw.width } : raw;
+  const turn = <T extends { width: number; height: number }>(d: T) => (orientation >= 5 ? { width: d.height, height: d.width } : d);
+  const src = turn(decoded);
+  const full = turn({ width: header.width, height: header.height });
   const k = Math.min(1, side / Math.max(src.width, src.height));
   const width = Math.max(1, Math.round(src.width * k));
   const height = Math.max(1, Math.round(src.height * k));
@@ -475,7 +545,8 @@ export async function decodeRgba(file: string, side = ANALYSIS_SIDE): Promise<Rg
   );
   const data = new Uint8Array(stdout as Buffer);
   if (data.length < width * height * 4) throw new Error(`logo decode came back short: ${file}`);
-  return { width, height, data: data.subarray(0, width * height * 4), sourceWidth: src.width, sourceHeight: src.height };
+  // The file's own size (not the reduced decode's): what the score's resolution is about.
+  return { width, height, data: data.subarray(0, width * height * 4), sourceWidth: full.width, sourceHeight: full.height };
 }
 
 export async function analyseLogo(file: string): Promise<LogoAnalysis> {
@@ -575,6 +646,9 @@ export type ReadyLogo =
     }
   | { ok: false; reason: "not-an-image" | "undecodable" | "too-large"; detail?: string };
 
+/** A source size as the stored quality allows it. */
+const bounded = (d: { width: number; height: number }) => ({ width: Math.min(100_000, Math.max(1, d.width)), height: Math.min(100_000, Math.max(1, d.height)) });
+
 export type ReadyLogoOptions = {
   /** The clinic chose its logo as it is (logo_quality.mode = "original"): measured, not changed. */
   mode?: "cleaned" | "original";
@@ -608,8 +682,25 @@ export async function readyLogo(
 ): Promise<ReadyLogo> {
   const format = sniffLogo(bytes);
   if (!format) return { ok: false, reason: "not-an-image" };
-  const file = path.join(workDir, `logo${FORMAT_EXT[format]}`);
+  let file = path.join(workDir, `logo${FORMAT_EXT[format]}`);
   await fs.writeFile(file, bytes);
+  // Over MAX_LOGO_MEGAPIXELS: refused before any decoder runs, or (a baseline JPEG) decoded once at a
+  // fraction of its size into a PNG of at most NORMALISED_SIDE that every later step uses. The full-size
+  // file is never handed on: Chrome and the overlay would decode it in full.
+  let source: { width: number; height: number } | undefined;
+  try {
+    if (decodePlan(bytes).lowres > 0) {
+      const img = await decodeRgba(file, NORMALISED_SIDE);
+      source = { width: img.sourceWidth, height: img.sourceHeight };
+      const reduced = path.join(workDir, "logo-reduced.png");
+      await encodePng(img, reduced, workDir);
+      await fs.rm(file, { force: true });
+      file = reduced;
+    }
+  } catch (e) {
+    await fs.rm(file, { force: true });
+    return { ok: false, reason: e instanceof LogoTooLargeError ? "too-large" : "undecodable", detail: (e as Error).message };
+  }
   let analysis: LogoAnalysis;
   try {
     analysis = await analyse(file);
@@ -628,13 +719,13 @@ export async function readyLogo(
     // Decided before (the browser cleaned it, or the clinic chose its original): measured only.
     if (fixed) {
       const n = await normalise(file, workDir, { keepOriginal: true, fixed, brandColor: opts.brandColor });
-      const quality: LogoQuality = { ...n.result.quality, mode: mode ?? "cleaned" };
+      const quality: LogoQuality = { ...n.result.quality, mode: mode ?? "cleaned", ...(source ? { source: bounded(source) } : {}) };
       return { ok: true, file, analysis, style: n.result.style, quality, ...(marker ? { marked: true } : {}) };
     }
     const n = await normalise(file, workDir, { keepOriginal: original, brandColor: opts.brandColor });
     // The clinic's own file, as it chose: drawn as before, only never larger than its pixels allow.
     const style: LogoStyle = original ? { ...logoStyleOf(analysis), pixels: n.result.style.pixels, layout: n.result.style.layout } : n.result.style;
-    return { ok: true, file: original ? file : n.file, analysis, style, quality: n.result.quality };
+    return { ok: true, file: original ? file : n.file, analysis, style, quality: { ...n.result.quality, ...(source ? { source: bounded(source) } : {}) } };
   } catch {
     return { ok: true, file, analysis };
   }

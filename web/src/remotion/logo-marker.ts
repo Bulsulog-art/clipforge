@@ -1,7 +1,10 @@
 // GENERATED from worker/src/remotion/logo-marker.ts by scripts/sync-remotion.mjs — do not edit here.
 // Edit the worker file and re-run the script; web/src/remotion/sync.test.ts checks they match.
 /**
- * A cleaned logo file that says how it is drawn. The browser cleans a logo
+ * A cleaned logo file that says how it is drawn: self-describing, not
+ * authenticated (the chunk's CRC is an integrity check, not a signature; a
+ * clinic could write its own, and all it could choose is how its own logo is
+ * drawn). The browser cleans a logo
  * (logo-normalise.ts) and decides its plate once; that decision is written
  * into the PNG itself, as a tEXt chunk, so the file is self-describing: the
  * worker reads it first and never cleans that file again or decides its
@@ -120,7 +123,8 @@ export function readLogoDecision(b: Uint8Array): LogoDecisionMarker | null {
       if (text.startsWith(`${LOGO_MARKER_KEYWORD}\0`) && crc32(b.subarray(i + 4, i + 8 + len)) === u32(b, i + 8 + len)) {
         try {
           const d = JSON.parse(text.slice(LOGO_MARKER_KEYWORD.length + 1));
-          return valid(d) ? d : null;
+          // A clean copy: only the known keys, never what else the chunk carried.
+          return valid(d) ? { v: 1, mode: d.mode, treatment: d.treatment, ...(d.plate ? { plate: d.plate.toUpperCase() } : {}) } : null;
         } catch {
           return null;
         }
