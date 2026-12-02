@@ -26,6 +26,7 @@ import {
   matchingBackgrounds,
   speaksForPremises,
   startingBackgrounds,
+  strongTopics,
   suggestBackgrounds,
   videoTopics,
   type SuggestInput,
@@ -569,7 +570,8 @@ describe("round 3 stock photos: sets, the opening photo, once a week, stock room
     // The service alone is enough.
     expect(videoTopics({ topic: "Your questions answered", service: "Diş beyazlatma", language: "tr" })).toEqual(["whitening"]);
     expect([...excludedPhotos({ topic: "Kids' first toothbrush" })].sort()).toEqual([...INSTRUMENT_PHOTOS, "hygiene-45"].sort());
-    expect(excludedPhotos({ topic: "Was passiert bei der Kontrolle?" }).size).toBe(0);
+    // A check-up is no strong signal for instruments (KM-99): check-up words lean to cleaning, they do not name it.
+    expect([...excludedPhotos({ topic: "Was passiert bei der Kontrolle?" })].sort()).toEqual(Object.keys(ONLY_FOR).sort());
   });
 
   it("no instrument close-up behind a whitening, dental-anxiety or children's video, no hygiene-45 behind a children's one, and every video still fills", () => {
@@ -601,9 +603,11 @@ describe("round 3 stock photos: sets, the opening photo, once a week, stock room
   /**
    * KM-99 (second independent review, 2026-12-02): the topic exclusions depended on stems, and these titles, with a
    * realistic script, got a drill (clinic-44/46) or the tray (cleaning-40) in 200 of 200 weeks and in the live
-   * preview. Now an allow-list (ONLY_FOR) decides, and the stems know these words too.
+   * preview. Now an allow-list (ONLY_FOR) decides, and the stems know these words too. The last seven (third review)
+   * got one through the script's leading category: check-up words lean to cleaning, and "nervios" matched the
+   * root-canal "nervio"; now only the service or the title opens the allow-list.
    */
-  const MISSED: [string, string, string, string[]][] = [
+  const MISSED: [string, string, string, string[], string?][] = [
     ["calm", "en", "Scared of the dentist? You're not alone", ["Feeling scared before a dental visit is common.", "Tell the team how you feel.", "Agree on a stop signal.", "Short visits can help you build trust."]],
     ["calm", "en", "Dental phobia: small steps that help", ["Dental phobia keeps many people away for years.", "Start with a check-up only.", "Agree on a stop signal.", "Bring headphones if it helps."]],
     ["calm", "en", "Worried about your next dental visit?", ["Many adults feel worried before a visit.", "Tell the team at the start.", "Ask what each step will feel like.", "You can take breaks."]],
@@ -617,21 +621,30 @@ describe("round 3 stock photos: sets, the opening photo, once a week, stock room
     ["kids", "ja", "こどもの歯みがき、何歳から？", ["歯が生えたら歯みがきを始めましょう。", "仕上げみがきは保護者が行います。", "フッ素について歯科医院で相談を。", "楽しく続けることが大切です。"]],
     ["kids", "ja", "赤ちゃんの最初の歯", ["最初の歯は生後6か月ごろに生えることが多いです。", "ガーゼでやさしく拭きます。", "1歳までに一度歯科医院へ。", "気になることは歯科医院で相談を。"]],
     ["kids", "en", "Halloween candy and your child's teeth", ["Halloween means a lot of candy.", "Sticky sweets stay on teeth longer.", "Eat treats with a meal, then brush.", "Ask your dentist about sealants."]],
+    ["calm", "es", "¿Nervios antes de ir al dentista?", ["Sentir nervios antes de la consulta es normal.", "Cuéntale al equipo cómo te sientes.", "Acordad una señal para parar.", "Las visitas cortas ayudan a ganar confianza."], "Odontología general"],
+    ["calm", "fr", "Nerveux avant le dentiste ?", ["Être nerveux avant un rendez-vous est fréquent.", "Dites à l'équipe ce que vous ressentez.", "Convenez d'un signe pour faire une pause.", "Une première visite courte peut aider."], "Soins dentaires"],
+    ["calm", "fr", "Vous redoutez la visite chez le dentiste ?", ["Beaucoup d'adultes redoutent la visite.", "Dites à l'équipe ce que vous ressentez.", "Convenez d'un signe pour faire une pause.", "Une visite courte, puis une autre visite."], "Soins dentaires"],
+    ["calm", "en", "Gag reflex? Your check-up can still be easy", ["Many people gag during a check-up.", "Tell the team before the check-up starts.", "Breathing through your nose helps.", "Short check-ups are fine."], "Check-ups"],
+    ["kids", "en", "Your little one's first check-up", ["The first check-up is short and friendly.", "Sit with them in the chair.", "Praise them afterwards.", "Ask about fluoride varnish at the check-up."], "Check-ups"],
+    ["kids", "fr", "Première visite chez le dentiste : la préparer avec votre petit", ["La première visite est courte.", "Parlez-lui de la visite avec des mots simples.", "Restez à côté de lui.", "Félicitez-le après la visite."], "Soins dentaires"],
+    ["whitening", "en", "Brighter smile for the wedding? Start with a check-up", ["A brighter smile starts with a check-up.", "The dentist checks fillings first.", "Then you choose a method.", "Book the check-up early."], "Check-ups"],
   ];
-  const missedInput = (title: string, lang: string, lines: string[]): SuggestInput => ({
+  const missedInput = (title: string, lang: string, lines: string[], service?: string): SuggestInput => ({
     plan: { title, scenes: [{ kind: "hook", text: lines[0] }, ...lines.slice(1).map((t) => ({ kind: "statement", text: t }))], voiceover: { text: lines.join(" ") } },
     topic: `${title} . ${title} . ${lines[0]}`,
+    service,
     language: lang,
   });
 
   it("KM-99: titles the stems used to miss get no instrument (and a children's one no hygiene-45), in the preview and in 200 weeks", () => {
     const seeds = Array.from({ length: 200 }, (_, i) => `Clinic ${i}|2027-01-${String((i % 28) + 1).padStart(2, "0")}`);
-    for (const [topic, lang, title, lines] of MISSED) {
-      const input = missedInput(title, lang, lines);
+    for (const [topic, lang, title, lines, service] of MISSED) {
+      const input = missedInput(title, lang, lines, service);
       // The stems find them now…
       expect(videoTopics(input), title).toContain(topic);
-      // …and the allow-list would keep the drill away even if they did not: nothing here is scaling, implants or root canal.
-      expect(INSTRUMENT_TOPICS.has(String(videoTopics({ ...input, topic: "xyzzy", plan: undefined })[0] ?? "")), title).toBe(false);
+      // …and the allow-list keeps the drill away even if they did not: neither the service nor the title names
+      // scaling, implants or root canal, whatever the script leans to.
+      expect([...strongTopics(input)].filter((t) => INSTRUMENT_TOPICS.has(t)), title).toEqual([]);
       const kept = new Set([...INSTRUMENT_PHOTOS, ...(topic === "kids" ? ["hygiene-45"] : [])]);
       const runs = [30, 60].flatMap((seconds) => [
         startingBackgrounds(input, seconds),
@@ -645,18 +658,66 @@ describe("round 3 stock photos: sets, the opening photo, once a week, stock room
     }
   });
 
-  it("fails safe: an instrument starts only a scaling, implant or root-canal video, whatever the stems find", () => {
-    // Words no stem knows: no category leads, so no instrument and no hygiene-45, only photos that fit any topic.
-    for (const topic of ["Zzz qqq", "Dentist visit tips", "Was Sie wissen sollten"]) {
-      const ex = excludedPhotos({ topic });
-      for (const id of Object.keys(ONLY_FOR)) expect(ex.has(id), `${topic}: ${id}`).toBe(true);
+  it("fails safe: without a sensitive topic, an instrument is out unless the service or the title names its treatment", () => {
+    // Every input the tests know of, plus generic ones whose script leans to cleaning or root canal without naming it.
+    const generic: SuggestInput[] = [
+      { topic: "What happens at a check-up", service: "Check-ups", plan: { scenes: [{ kind: "statement", text: "At the check-up the dentist looks at plaque, tartar and gums." }] } },
+      { topic: "Was passiert bei der Kontrolle?", plan: { scenes: [{ kind: "statement", text: "Bei der Kontrolle sieht die Zahnärztin nach Zahnstein und Belag." }] } },
+      { topic: "Toothache at night: what to do", service: "General dentistry", plan: { scenes: [{ kind: "statement", text: "Pain when lying down is common; a nerve can be inflamed." }] } },
+      { topic: "Wisdom tooth pain", service: "Oral surgery" },
+      { topic: "Dentist visit tips" },
+      { topic: "Zzz qqq" },
+    ];
+    const inputs = [...generic, ...fixtures.map((f) => f.input as SuggestInput), ...PROBE.map(([i]) => i), ...MISSED.map(([, l, t, lines, sv]) => missedInput(t, l, lines, sv))];
+    let open = 0;
+    let closed = 0;
+    for (const input of inputs) {
+      if (videoTopics(input).length) continue; // whitening, anxiety, children: the next tests
+      const strong = [...strongTopics(input)].some((t) => INSTRUMENT_TOPICS.has(t));
+      const ex = excludedPhotos(input);
+      for (const id of INSTRUMENT_PHOTOS) expect(ex.has(id), `${input.topic} (${input.service ?? "no service"}): ${id}`).toBe(!strong);
+      if (strong) open++;
+      else closed++;
     }
-    // A scaling, implant or root-canal video keeps them; an implant video for anxious patients does not.
-    for (const topic of ["Professional cleaning: tartar and polishing", "İmplant tedavisinin aşamaları", "Root canal treatment: what happens"])
-      for (const id of INSTRUMENT_PHOTOS) expect(excludedPhotos({ topic }).has(id), `${topic}: ${id}`).toBe(false);
-    for (const id of INSTRUMENT_PHOTOS) expect(excludedPhotos({ topic: "Implants for anxious patients" }).has(id), id).toBe(true);
-    // The service alone opens the door, as for a clinic whose cleaning video has a vague title.
-    expect(excludedPhotos({ topic: "Your questions answered", service: "Hygienist cleaning" }).has("cleaning-40")).toBe(false);
+    expect(open).toBeGreaterThan(0);
+    expect(closed).toBeGreaterThanOrEqual(generic.length);
+    // The generic ones, by name: check-up words, pain words and a nerve in the script never open it.
+    for (const input of generic) for (const id of INSTRUMENT_PHOTOS) expect(excludedPhotos(input).has(id), `${input.topic}: ${id}`).toBe(true);
+    // A strong signal does: the service, or the treatment named in the title.
+    for (const input of [
+      { topic: "Your questions answered", service: "Hygienist cleaning" },
+      { topic: "Deep cleaning for gum disease", service: "Periodontal therapy" },
+      { topic: "Teeth cleaning: what to expect" },
+      { topic: "Scale and polish: what happens" },
+      { topic: "Zahnimplantate: Ablauf" },
+      { topic: "Wurzelbehandlung: Was passiert?" },
+      { topic: "Root canal treatment: what happens" },
+      { topic: "İmplant tedavisinin aşamaları" },
+    ] as SuggestInput[])
+      for (const id of INSTRUMENT_PHOTOS) expect(excludedPhotos(input).has(id), `${input.topic}: ${id}`).toBe(false);
+    // "nervous", "nerveux", "nervios", "nervös" are not the root-canal nerve; "Nerv" and "nervio" as words are.
+    for (const t of ["Nervous before the dentist", "Nerveux avant le rendez-vous", "Los nervios antes de la cita", "Nervös vor dem Termin"]) {
+      expect(strongTopics({ topic: t }).has("rootcanal"), t).toBe(false);
+      expect(videoTopics({ topic: t }), t).toContain("calm");
+    }
+    for (const t of ["Der Nerv im Zahn", "El nervio del diente"]) expect(strongTopics({ topic: t }).has("rootcanal"), t).toBe(true);
+  });
+
+  it("a sensitive topic in the title wins over a treatment; in the hook or the script alone it does not", () => {
+    const sp = ["Don't worry: a scale and polish is quick.", "The hygienist removes hard deposits.", "Your teeth are smoothed afterwards.", "Most people need it every six months."];
+    const withService = missedInput("Scale and polish: what happens", "en", sp, "Scale & polish");
+    const titleOnly = missedInput("Scale and polish: what happens", "en", sp);
+    expect(videoTopics(withService)).toContain("calm"); // "worry" in the hook
+    for (const input of [withService, titleOnly]) for (const id of INSTRUMENT_PHOTOS) expect(excludedPhotos(input).has(id), id).toBe(false);
+    const calmTitle = missedInput("Nervous about your scale and polish?", "en", sp, "Scale & polish");
+    for (const id of INSTRUMENT_PHOTOS) expect(excludedPhotos(calmTitle).has(id), id).toBe(true);
+    for (const id of INSTRUMENT_PHOTOS) expect(excludedPhotos({ topic: "Implants for anxious patients", service: "Dental implants" }).has(id), id).toBe(true);
+    // Calm words in an implant script (anaesthesia "keeps you comfortable") are weak: the implant keeps its instruments.
+    const implant = missedInput("Dental implants: the steps", "en", ["An implant replaces a missing root.", "Modern anaesthesia keeps you comfortable and relaxed.", "It heals into the bone.", "A calm, step-by-step process."], "Dental implants");
+    for (const id of INSTRUMENT_PHOTOS) expect(excludedPhotos(implant).has(id), id).toBe(false);
+    // The perio case: deep cleaning under a periodontal service gets its instruments, in a week too.
+    const perio = missedInput("Deep cleaning for gum disease", "en", ["Deep cleaning goes below the gumline.", "It treats gum disease early.", "Numbing keeps it comfortable.", "Good brushing keeps the result."], "Periodontal therapy");
+    expect(startingBackgrounds(perio, 50).some((id) => INSTRUMENT_PHOTOS.has(id))).toBe(true);
     // hygiene-45 (charcoal-looking bristles, a big dollop) only behind brushing, cleaning, sensitivity and breath videos.
     expect(excludedPhotos({ topic: "How to brush properly" }).has("hygiene-45")).toBe(false);
     expect(excludedPhotos({ topic: "Teeth whitening and enamel" }).has("hygiene-45")).toBe(true);
@@ -664,6 +725,10 @@ describe("round 3 stock photos: sets, the opening photo, once a week, stock room
     // Spanish "bebe" is also "drinks": it keeps photos away (title only) but does not rank children's photos.
     expect(videoTopics({ topic: "Los primeros dientes de tu bebé" })).toContain("kids");
     expect(suggestBackgrounds({ topic: "Café: si bebe café, enjuague con agua" }).slice(0, 4).some((id) => id.startsWith("kids-"))).toBe(false);
+    // Polish "białko" (protein) is not white teeth; Arabic white spots are not whitening.
+    expect(videoTopics({ topic: "Białko w diecie a zęby" })).not.toContain("whitening");
+    expect(videoTopics({ topic: "بقع بيضاء على الأسنان" })).not.toContain("whitening");
+    expect(videoTopics({ topic: "Białe zęby przed ślubem" })).toContain("whitening");
   });
 
   it("the published samples keep their picks: instruments behind the tartar, cleaning and implant samples", () => {

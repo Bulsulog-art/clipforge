@@ -54,8 +54,11 @@ export type VideoProps = z.infer<typeof videoPropsSchema>;
  * poster) moves behind the first one that may; alone, it is not drawn. A
  * stock treatment room (isStockRoomBackground) never ends the list, which
  * sits behind the sign-off with the clinic's logo and name: it trades places
- * with the photo before it (a room may open a video), unless that one is a
- * stock room too; then it stays, and so does a room that is the only photo.
+ * with the nearest photo before it that is not a stock room, never with the
+ * opener (frame 0 and the poster stay); with none, the trailing stock rooms
+ * are not drawn, unless only stock rooms are left. The suggestion engine
+ * applies the same rule (dentvid/backgrounds/suggest.ts closing), and the
+ * browser preview draws with this same function.
  */
 export function shownPhotos(plan: Pick<ScenePlan, "backgrounds">, backgroundSrcs?: string[]): string[] {
   const photos = (backgroundSrcs?.length ? backgroundSrcs : plan.backgrounds ?? []).filter((src) => !isRetiredBackground(src));
@@ -63,10 +66,13 @@ export function shownPhotos(plan: Pick<ScenePlan, "backgrounds">, backgroundSrcs
   if (first < 0) return [];
   const out = first === 0 ? photos : [photos[first], ...photos.filter((_, i) => i !== first)];
   const last = out.length - 1;
-  if (last >= 1 && isStockRoomBackground(out[last]) && !isStockRoomBackground(out[last - 1])) {
-    return [...out.slice(0, last - 1), out[last], out[last - 1]];
+  if (!isStockRoomBackground(out[last])) return out;
+  for (let i = last - 1; i >= 1; i--) {
+    if (!isStockRoomBackground(out[i])) return [...out.slice(0, i), out[last], ...out.slice(i + 1, last), out[i]];
   }
-  return out;
+  let end = last;
+  while (end >= 0 && isStockRoomBackground(out[end])) end--;
+  return end < 0 ? out : out.slice(0, end + 1);
 }
 
 /**

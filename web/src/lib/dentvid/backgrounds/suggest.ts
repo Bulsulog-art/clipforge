@@ -46,28 +46,32 @@ export function backgroundId(src: string): string | undefined {
   return m && BACKGROUND_LIBRARY.some((i) => i.id === m[1]) ? m[1] : undefined;
 }
 
-type Concept = { cats: Partial<Record<string, number>>; tags: string[]; stems: string[] };
+/** weak: ranks photos, but never names a treatment for the instrument rule (pain words do not mean root canal). */
+type Concept = { cats: Partial<Record<string, number>>; tags: string[]; stems: string[]; weak?: true };
 
 /**
  * Concepts with the word stems that signal them, in every pipeline language
  * (Japanese and Arabic stems match anywhere: no ASCII letter precedes them).
  * Stems are matched at the start of a word after folding accents
  * ("diş" → "dis", "Zähne" → "zahne"), so "beyazlat" catches "beyazlatma".
+ * A stem starting with "~" matches inside a word too (German compounds:
+ * "Zahnimplantat"); one ending in "$" only as a whole word ("Nerv", not
+ * "nervös"; "nervio", not "nervios").
  */
 const CONCEPTS: Concept[] = [
-  { cats: { whitening: 3 }, tags: ["whitening", "white", "bright"], stems: ["whiten", "whiter", "whitest", "bleach", "white teeth", "beyazlat", "beyaz", "bleaching", "aufhell", "zahnaufhell", "zahnbleach", "weiss", "blanque", "blanco", "blanchi", "blanc", "sbianc", "bianc", "clarea", "branquea", "branco", "ホワイトニング", "漂白", "白く", "白い歯", "تبييض", "بيضاء", "أبيض", "wybiel", "biał"] },
+  { cats: { whitening: 3 }, tags: ["whitening", "white", "bright"], stems: ["whiten", "whiter", "whitest", "brighter smile", "brighter teeth", "bleach", "white teeth", "beyazlat", "beyaz", "bleaching", "aufhell", "zahnaufhell", "zahnbleach", "weiss", "blanque", "blanco", "blanchi", "blanc", "sbianc", "bianc", "clarea", "branquea", "branco", "ホワイトニング", "漂白", "白く", "白い歯", "تبييض", "أسنان بيضاء", "الأسنان البيضاء", "wybiel", "białe zęby", "białych zębów", "bielsz"] },
   { cats: { whitening: 2, food: 1 }, tags: ["stain", "coffee"], stems: ["stain", "discolo", "yellow", "leke", "sarar", "verfarb", "flecken", "gelb", "mancha", "amarill", "tache", "jaun", "macchi", "giall", "amarel", "着色", "変色", "黄ばみ", "تصبغ", "اصفرار", "przebarwien", "zolte"] },
-  { cats: { implants: 3 }, tags: ["implant", "titanium", "replacement", "crown"], stems: ["implant", "titan", "titanyum", "impianto", "implante", "インプラント", "زراع", "زرع"] },
+  { cats: { implants: 3 }, tags: ["implant", "titanium", "replacement", "crown"], stems: ["~implant", "titan", "titanyum", "impianto", "implante", "インプラント", "زراع", "زرع"] },
   { cats: { implants: 2 }, tags: ["replacement", "missing tooth", "fit"], stems: ["missing tooth", "missing teeth", "gap", "eksik dis", "dis kaybi", "zahnluck", "zahnverlust", "fehlende", "diente perdid", "falta de diente", "dent manquant", "perte de dent", "dente mancant", "dente perdid", "bridge", "kopru", "brucke", "puente", "pont", "ponte", "denture", "protez", "prothes", "protesi", "dentadura", "crown", "kron", "krone", "corona", "couronne", "coroa", "入れ歯", "ブリッジ", "差し歯", "فقدان الأسنان", "طقم", "جسر", "تاج", "brak zeba", "proteza", "most ", "korona"] },
   { cats: { implants: 1, food: 1 }, tags: ["eating", "bite", "chewing", "apple", "bread"], stems: ["chew", "bite", "cigne", "isir", "kauen", "beiss", "mastic", "morder", "macher", "mordre", "mastica", "morde", "噛", "かむ", "مضغ", "zuc", "gryz"] },
   { cats: { implants: 1, calm: 1 }, tags: ["healing", "recovery", "growth", "stable", "foundation"], stems: ["heal", "recover", "bone", "iyiles", "kemik", "heil", "knochen", "cicatri", "hueso", "recupera", "guari", "osso", "治癒", "骨", "التئام", "عظم", "goj", "kosc"] },
   { cats: { aligners: 3 }, tags: ["aligner", "clear", "invisible", "case"], stems: ["aligner", "invisalign", "seffaf plak", "plak tedavi", "seffaf", "schiene", "aligneur", "gouttiere", "alineador", "allineator", "alinhador", "invisible", "unsichtbar", "gorunmez", "invisibil", "マウスピース", "تقويم شفاف", "nakładk", "nakladk"] },
   { cats: { aligners: 2 }, tags: ["straight", "aligned", "braces"], stems: ["brace", "orthodon", "ortodon", "straight", "crooked", "duzgun", "carpik", "tel ", "zahnspange", "kieferorthop", "gerade", "schief", "brackets", "ortodonc", "chueco", "torcid", "appareil", "redress", "apparecchio", "storti", "aparelho", "torto", "矯正", "歯並び", "تقويم", "اعوجاج", "aparat", "krzyw"] },
-  { cats: { cleaning: 3 }, tags: ["cleaning", "polish", "scaling", "clean"], stems: ["tartar", "plaque", "scaling", "polish", "professional clean", "dis tasi", "temizl", "detartraj", "zahnstein", "zahnreinig", "reinigung", "belag", "sarro", "limpieza", "placa", "detartr", "nettoyage", "tartre", "pulizia", "tartaro", "ablazione", "limpeza", "polier", "pulido", "polissage", "歯石", "クリーニング", "歯垢", "جير", "تنظيف", "البلاك", "kamien nazebny", "kamień", "skaling", "higienizac", "osad"] },
+  { cats: { cleaning: 3 }, tags: ["cleaning", "polish", "scaling", "clean"], stems: ["tartar", "plaque", "scaling", "scale and polish", "deep clean", "teeth cleaning", "dental cleaning", "hygienist", "pzr$", "polish", "professional clean", "dis tasi", "temizl", "detartraj", "zahnstein", "zahnreinig", "reinigung", "belag", "sarro", "limpieza", "placa", "detartr", "nettoyage", "tartre", "pulizia", "tartaro", "ablazione", "limpeza", "polier", "pulido", "polissage", "歯石", "クリーニング", "歯垢", "جير", "تنظيف", "البلاك", "kamien nazebny", "kamień", "skaling", "higienizac", "osad"] },
   { cats: { cleaning: 2, clinic: 1 }, tags: ["check-up", "appointment", "clinic"], stems: ["check-up", "checkup", "check up", "control", "kontrol", "routine visit", "vorsorge", "untersuch", "revision", "revisao", "visita", "visite", "bilan", "muayene", "検診", "定期", "فحص", "przeglad"] },
   { cats: { cleaning: 1, hygiene: 1 }, tags: ["gum", "rinse"], stems: ["gum", "gingiv", "periodon", "bleed", "dis eti", "diseti", "kanama", "zahnfleisch", "parodont", "blut", "encia", "sangr", "gencive", "saign", "gengiv", "sanguin", "gengiva", "歯ぐき", "歯茎", "歯肉", "歯周", "出血", "لثة", "اللثة", "نزيف", "dziasł", "krwaw", "paradont"] },
-  { cats: { rootcanal: 3 }, tags: ["root", "roots", "treatment"], stems: ["root canal", "endodon", "kanal tedavi", "kanal", "wurzel", "conducto", "endodonc", "canal", "devitali", "nerve", "sinir", "nerv", "nervio", "nerf", "nervo", "pulp", "pulpa", "pulpe", "polpa", "根管", "神経", "علاج العصب", "عصب", "kanał", "nerw", "miazg"] },
-  { cats: { rootcanal: 3 }, tags: ["pain", "relief", "comfort"], stems: ["pain", "toothache", "ache", "hurt", "agri", "sizla", "schmerz", "zahnweh", "dolor", "duele", "douleur", "mal de dent", "dolore", "mal di dent", "dor de dente", "dores", "痛", "しみる", "ألم", "وجع", "boli", "bolesn"] },
+  { cats: { rootcanal: 3 }, tags: ["root", "roots", "treatment"], stems: ["root canal", "endodon", "kanal tedavi", "kanal", "wurzel", "conducto", "endodonc", "canal", "devitali", "nerve$", "nerves$", "tooth nerve", "sinir tedavi", "dis siniri", "nerv$", "nervio$", "nerf", "nervo$", "pulp", "pulpa", "pulpe", "polpa", "根管", "神経", "علاج العصب", "عصب", "kanał", "nerw", "miazg"] },
+  { weak: true, cats: { rootcanal: 3 }, tags: ["pain", "relief", "comfort"], stems: ["pain", "toothache", "ache", "hurt", "agri", "sizla", "schmerz", "zahnweh", "dolor", "duele", "douleur", "mal de dent", "dolore", "mal di dent", "dor de dente", "dores", "痛", "しみる", "ألم", "وجع", "boli", "bolesn"] },
   { cats: { rootcanal: 2 }, tags: ["swelling", "cold", "relief"], stems: ["swell", "abscess", "infect", "sislik", "apse", "enfeks", "schwell", "abszess", "entzund", "hinchaz", "absceso", "infecc", "gonfle", "abces", "gonfi", "ascess", "inchaco", "abscesso", "infecç", "腫れ", "膿", "تورم", "خراج", "التهاب", "obrzek", "ropien", "zapalen"] },
   { cats: { rootcanal: 1, calm: 1 }, tags: ["night", "rest"], stems: ["night", "sleep", "gece", "uyku", "nacht", "schlaf", "noche", "dorm", "nuit", "sommeil", "notte", "sonno", "noite", "sono", "夜", "睡眠", "ليل", "نوم", "noc", "sen "] },
   { cats: { kids: 5 }, tags: ["children", "kids", "toy", "first visit"], stems: ["child", "kid", "baby", "toddler", "幼児", "こども", "赤ちゃん", "رضيع", "pediatric", "paediatric", "cocuk", "cocug", "bebek", "pedodont", "kinder", "kind ", "kindes", "kleinkind", "nino", "nina", "infantil", "odontopediatr", "enfant", "pedodont", "bambin", "bimb", "pediatri", "crianc", "infantil", "milk teeth", "baby teeth", "first tooth", "first teeth", "sut dis", "ilk dis", "erster zahn", "ersten zahn", "primer diente", "primeros dientes", "premiere dent", "premieres dents", "primo dente", "primi denti", "primeiro dente", "pierwszy zab", "pierwszego zeba", "أول سن", "milchzahn", "dientes de leche", "dents de lait", "denti da latte", "dentes de leite", "子ども", "子供", "小児", "乳歯", "أطفال", "طفل", "الطفل", "الأسنان اللبنية", "dzieci", "dzieck", "mleczn"] },
@@ -85,7 +89,7 @@ const CONCEPTS: Concept[] = [
   { cats: { clinic: 3 }, tags: ["clinic", "treatment room", "reception", "waiting room", "instruments"], stems: ["clinic", "practice", "appointment", "klinik", "randevu", "muayenehane", "praxis", "termin", "clinica", "cita", "consulta", "cabinet", "rendez-vous", "studio dentist", "appuntamento", "consultorio", "x-ray", "rontgen", "radiograf", "panoram", "waiting room", "bekleme", "wartezimmer", "sala de espera", "salle d'attente", "sala d'attesa", "歯科医院", "予約", "عيادة", "موعد", "gabinet"] },
   // Every dental video says "dentist" and "visit"; on their own they only lean toward the clinic.
   { cats: { clinic: 1 }, tags: ["clinic"], stems: ["dentist", "visit", "dis hekim", "dishekim", "zahnarzt", "dentista", "dentiste", "歯医者", "受診", "طبيب الأسنان", "dentyst", "wizyt"] },
-  { cats: { calm: 4, clinic: 1 }, tags: ["calm", "relax", "comfort", "trust", "anxiety"], stems: ["fear", "anxi", "afraid", "nervous", "scared", "scary", "phobi", "fobi", "worried", "worry", "dread", "panic", "zahnarztangst", "behandlungsangst", "zahnbehandlungsangst", "dentalphobi", "dentofob", "lek przed", "leku przed", "苦手", "رهاب", "يخاف", "calm", "relax", "comfort", "korku", "kayg", "endise", "rahat", "sakin", "angst", "nervos", "ruhig", "entspann", "miedo", "ansiedad", "tranquil", "relaj", "comod", "peur", "anxiet", "calme", "detente", "paura", "ansia", "calma", "rilass", "medo", "ansiedade", "conforto", "怖", "不安", "خوف", "قلق", "strach", "stres", "obaw"] },
+  { cats: { calm: 4, clinic: 1 }, tags: ["calm", "relax", "comfort", "trust", "anxiety"], stems: ["fear", "anxi", "afraid", "nervous", "nervios", "nerveu", "nervosit", "nervös", "redout", "gag reflex", "wurg", "scared", "scary", "phobi", "fobi", "worried", "worry", "dread", "panic", "zahnarztangst", "behandlungsangst", "zahnbehandlungsangst", "dentalphobi", "dentofob", "lek przed", "leku przed", "苦手", "رهاب", "يخاف", "calm", "relax", "comfort", "korku", "kayg", "endise", "rahat", "sakin", "angst", "nervos", "ruhig", "entspann", "miedo", "ansiedad", "tranquil", "relaj", "comod", "peur", "anxiet", "calme", "detente", "paura", "ansia", "calma", "rilass", "medo", "ansiedade", "conforto", "怖", "不安", "خوف", "قلق", "strach", "stres", "obaw"] },
 ];
 
 /** Clinic service names → category, in the style of dental/footage.ts BY_SERVICE. */
@@ -95,7 +99,7 @@ const BY_SERVICE: [RegExp, string][] = [
   [/align|alinead|alinhad|plak|aligneur|allinea|ortodon|orthodon|kieferorth|schiene|brace|矯正|マウスピース|تقويم|nakładk/i, "aligners"],
   [/root|wurzel|endodon|kanal|kanał|canal|devital|根管|عصب/i, "rootcanal"],
   [/child|kinder|niñ|nin[oa]|odontopedi|çocuk|cocuk|pédodont|pedodon|bambin|crian|pediatr|paediatr|小児|子ども|子供|أطفال|dzieci|dziec/i, "kids"],
-  [/clean|reinig|limpieza|temizl|détartr|detartr|igiene|limpeza|hygien|prophyl|zahnstein|sarro|tartar|クリーニング|歯石|PMTC|تنظيف|جير|higienizac|skaling|kamień/i, "cleaning"],
+  [/clean|reinig|limpieza|temizl|détartr|detartr|igiene|limpeza|hygien|prophyl|periodon|parodon|scal(?:e|ing)|polish|\bpzr\b|zahnstein|sarro|tartar|クリーニング|歯石|PMTC|تنظيف|جير|higienizac|skaling|kamień/i, "cleaning"],
   [/sensitiv|hassas|empfindl|sensib|知覚過敏|حساسية|nadwrażliw/i, "sensitivity"],
   [/breath|halito|nefes|atem|aliento|haleine|alito|口臭|رائحة|oddech/i, "breath"],
 ];
@@ -126,14 +130,18 @@ function strings(value: unknown, out: string[] = []): string[] {
 }
 
 function countStem(haystack: string, stem: string): number {
-  const s = fold(stem);
+  const anywhere = stem.startsWith("~");
+  const whole = stem.endsWith("$");
+  const s = fold(stem.slice(anywhere ? 1 : 0, whole ? -1 : undefined));
   let n = 0;
   let from = 0;
   for (;;) {
     const i = haystack.indexOf(s, from);
     if (i < 0) return n;
-    // Start of a word only: "tea" must not fire inside "steak".
-    if (i === 0 || !/[a-z0-9]/.test(haystack[i - 1])) n++;
+    // Start of a word only: "tea" must not fire inside "steak" (unless "~"); "$": the end of one too.
+    const starts = anywhere || i === 0 || !/[a-z0-9]/.test(haystack[i - 1]);
+    const ends = !whole || !/[\p{L}\p{N}]/u.test(haystack[i + s.length] ?? "");
+    if (starts && ends) n++;
     from = i + s.length;
   }
 }
@@ -358,10 +366,11 @@ export const INSTRUMENT_PHOTOS: ReadonlySet<string> = new Set(["cleaning-40", "c
  * and pain in a cosmetic one; behind a dental-anxiety video ("calm") they show what the patient fears;
  * behind a children's video they show a parent what the child may fear. hygiene-45 (dark bristles, a
  * dollop larger than a pea) never sits behind a children's video, where the amount of toothpaste is
- * the advice. A clinic can still pick any of them by hand.
+ * the advice, nor a whitening one, where dark bristles read as charcoal whitening (KM-96). A clinic
+ * can still pick any of them by hand.
  */
 export const TOPIC_EXCLUSIONS: Readonly<Record<string, ReadonlySet<string>>> = {
-  whitening: INSTRUMENT_PHOTOS,
+  whitening: new Set([...INSTRUMENT_PHOTOS, "hygiene-45"]),
   calm: INSTRUMENT_PHOTOS,
   kids: new Set([...INSTRUMENT_PHOTOS, "hygiene-45"]),
 };
@@ -369,9 +378,12 @@ export const TOPIC_EXCLUSIONS: Readonly<Record<string, ReadonlySet<string>>> = {
 /**
  * Words that name a TOPIC_EXCLUSIONS topic but are too ambiguous to rank photos by: Spanish "bebé"
  * folds to "bebe", which is also "drinks" ("si bebe café"); "Halloween" is a sweets topic whose photos
- * should stay the sweets ones. Read in the topic and title only, they only keep photos away.
+ * should stay the sweets ones; "little one", "votre petit" are only children's in a title. Read in
+ * the topic and title only, they only keep photos away.
  */
-const TOPIC_WORDS: Readonly<Record<string, readonly string[]>> = { kids: ["bebe", "bebes", "halloween"] };
+const TOPIC_WORDS: Readonly<Record<string, readonly string[]>> = {
+  kids: ["bebe", "bebes", "halloween", "little one", "little ones", "votre petit", "tout-petit", "tout petit"],
+};
 
 /** The category a video's words point at most strongly (the service counts), and its service's own category. */
 function leading(input: SuggestInput): { lead?: string; service?: string } {
@@ -381,22 +393,38 @@ function leading(input: SuggestInput): { lead?: string; service?: string } {
 }
 
 /**
+ * The categories a text names outright: a concept that weighs 3 or more for them (not a weak one), or
+ * one of TOPIC_WORDS. `hay` is folded and padded.
+ */
+function namedIn(hay: string): Set<string> {
+  const named = new Set<string>();
+  for (const c of CONCEPTS) {
+    if (c.weak) continue;
+    for (const [cat, w] of Object.entries(c.cats)) if ((w ?? 0) >= 3 && c.stems.some((st) => countStem(hay, st) > 0)) named.add(cat);
+  }
+  for (const [cat, words] of Object.entries(TOPIC_WORDS)) if (words.some((w) => countWord(hay, w) > 0)) named.add(cat);
+  return named;
+}
+
+/** The video's head (topic and title: the worker's topic is "title . question . hook") and its title alone. */
+function heads(input: SuggestInput): { head: string; title: string } {
+  const topic = input.topic ?? "";
+  return {
+    head: ` ${fold([topic, input.plan?.title ?? ""].join(" . "))} `,
+    title: ` ${fold([topic.split(" . ")[0], input.plan?.title ?? ""].join(" . "))} `,
+  };
+}
+
+/**
  * The TOPIC_EXCLUSIONS categories a video is about: the one its words point at most strongly, and any
  * that its topic, title or service names outright (a concept that weighs 3 or more for the category:
  * "whitening", "anxiety", "child", not a passing "coffee stain"; or one of TOPIC_WORDS).
  */
 export function videoTopics(input: SuggestInput): string[] {
   const { lead, service } = leading(input);
-  const head = ` ${fold([input.topic ?? "", input.plan?.title ?? ""].join(" . "))} `;
-  const named = new Set<string>();
-  for (const c of CONCEPTS) {
-    for (const [cat, w] of Object.entries(c.cats)) {
-      if ((w ?? 0) >= 3 && cat in TOPIC_EXCLUSIONS && c.stems.some((st) => countStem(head, st) > 0)) named.add(cat);
-    }
-  }
-  for (const [cat, words] of Object.entries(TOPIC_WORDS)) if (words.some((w) => countWord(head, w) > 0)) named.add(cat);
-  if (service && service in TOPIC_EXCLUSIONS) named.add(service);
-  if (lead && lead in TOPIC_EXCLUSIONS) named.add(lead);
+  const named = namedIn(heads(input).head);
+  if (service) named.add(service);
+  if (lead) named.add(lead);
   return Object.keys(TOPIC_EXCLUSIONS).filter((t) => named.has(t));
 }
 
@@ -406,30 +434,44 @@ export function videoTopics(input: SuggestInput): string[] {
 export const INSTRUMENT_TOPICS: ReadonlySet<string> = new Set(["cleaning", "implants", "rootcanal"]);
 
 /**
- * Photos that start a video only when its topic is one they fit: an allow-list, so it fails safe
- * (second independent review of round 3, 2026-12-02). A deny-list by topic (TOPIC_EXCLUSIONS) only
- * works when the stems find the topic, and "Scared of the dentist?", "Zahnarztangst", "How to get
- * whiter teeth" or "赤ちゃんの最初の歯" were missed and got a drill in every week (KM-99). Now an
- * instrument close-up starts only a scaling, implant or root-canal video (its leading category or its
- * service's), and hygiene-45 (dark, charcoal-looking bristles, a dollop larger than a pea) only a
- * brushing, cleaning, sensitivity or breath video. Anything else, a topic the stems miss included,
- * falls back to brushes, the chair and the room.
+ * Photos that start a video only when it names a topic they fit: an allow-list, opened by a strong,
+ * specific signal only, so it fails safe (second and third independent reviews of round 3, 2026-12-02,
+ * KM-99). The signal is the clinic's service (its BY_SERVICE category) or a concept that names the
+ * treatment in the video's title (the topic before its first " . ", and the plan's title): "Scale and
+ * polish", "Zahnimplantate", "Wurzelbehandlung". Never the script's leading category alone: check-up
+ * words lean to cleaning and "nervios" once matched the root-canal "nervio", so "¿Nervios antes de ir
+ * al dentista?" and "Your little one's first check-up" got a drill in every week. An instrument
+ * close-up starts only a scaling, implant or root-canal video; hygiene-45 (dark, charcoal-looking
+ * bristles, a dollop larger than a pea) only a brushing, cleaning, sensitivity or breath video.
  */
 export const ONLY_FOR: Readonly<Record<string, ReadonlySet<string>>> = {
   ...Object.fromEntries([...INSTRUMENT_PHOTOS].map((id) => [id, INSTRUMENT_TOPICS])),
   "hygiene-45": new Set(["hygiene", "cleaning", "sensitivity", "breath"]),
 };
 
+/** The strong signals: the service's category and the categories the title names. */
+export function strongTopics(input: SuggestInput): Set<string> {
+  const out = namedIn(heads(input).title);
+  const { service } = leading(input);
+  if (service) out.add(service);
+  return out;
+}
+
 /**
- * The photos a video never starts with: a stock room under words that speak for the clinic's premises,
- * a photo whose ONLY_FOR does not hold the video's topic, and its topics' exclusions (TOPIC_EXCLUSIONS:
- * an implant video for anxious patients still gets no drill).
+ * The photos a video never starts with:
+ *  - a stock room under words that speak for the clinic's premises (KM-67);
+ *  - a photo of ONLY_FOR without a strong signal for a topic it fits;
+ *  - the TOPIC_EXCLUSIONS of a whitening, anxiety or children's topic named in the title or by the
+ *    service: then it wins even over a strong treatment signal ("Implants for anxious patients").
+ *    Named only in the question, hook or script ("Don't worry" in a scale-and-polish hook), it is a
+ *    weak signal: a strong treatment signal keeps the instruments, and without one ONLY_FOR keeps
+ *    them out anyway.
  */
 export function excludedPhotos(input: SuggestInput): Set<string> {
   const out = new Set<string>(speaksForPremises(input) ? STOCK_ROOMS : []);
-  const { lead, service } = leading(input);
-  for (const [id, fits] of Object.entries(ONLY_FOR)) if (!(lead && fits.has(lead)) && !(service && fits.has(service))) out.add(id);
-  for (const t of videoTopics(input)) for (const id of TOPIC_EXCLUSIONS[t]) out.add(id);
+  const strong = strongTopics(input);
+  for (const [id, fits] of Object.entries(ONLY_FOR)) if (![...fits].some((t) => strong.has(t))) out.add(id);
+  for (const t of Object.keys(TOPIC_EXCLUSIONS)) if (strong.has(t)) for (const id of TOPIC_EXCLUSIONS[t]) out.add(id);
   return out;
 }
 
@@ -480,20 +522,24 @@ function opening(ids: string[]): string[] {
  * Never a stock room in the last slot: the last photo sits behind the sign-off with the clinic's logo
  * and name, and a real practice's room there presents it as the clinic's own (KM-67; independent
  * review, 2026-12-02: 60 of 120 check-up and anxiety videos ended on clinic-40). The room trades
- * places with the photo before it, never with the opener; with no such photo it is left out, unless
- * it is the only photo: then it stays rather than leave the video without one.
+ * places with the nearest photo before it that is not a stock room, never with the opener (frame 0
+ * and the poster); with none, the trailing stock rooms are left out, unless nothing but stock rooms is
+ * left: then the list stays rather than leave the video without a photo. The renderer applies the same
+ * rule to a clinic's own order (remotion/Video.tsx shownPhotos).
  */
 function closing(ids: string[]): string[] {
   const last = ids.length - 1;
   if (last < 0 || !STOCK_ROOMS.has(ids[last])) return ids;
-  const out = [...ids];
   for (let i = last - 1; i >= 1; i--) {
-    if (!STOCK_ROOMS.has(out[i])) {
+    if (!STOCK_ROOMS.has(ids[i])) {
+      const out = [...ids];
       [out[i], out[last]] = [out[last], out[i]];
       return out;
     }
   }
-  return last === 0 ? out : out.slice(0, last);
+  let end = last;
+  while (end >= 0 && STOCK_ROOMS.has(ids[end])) end--;
+  return end < 0 ? ids : ids.slice(0, end + 1);
 }
 
 /**

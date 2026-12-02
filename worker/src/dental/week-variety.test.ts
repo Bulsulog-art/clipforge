@@ -137,7 +137,10 @@ describe("background photos over a month", () => {
  * video had clinic-01 and the stock room clinic-40), and no stock room or
  * instrument behind a whitening, dental-anxiety or children's video (the PL
  * whitening video had clinic-40, the handpieces clinic-44 and clinic-45; the
- * German children's-anxiety video ended on clinic-40).
+ * German children's-anxiety video ended on clinic-40). Since the third review
+ * (KM-99): a periodontology service counts as cleaning, so the French gum
+ * video may show the instrument tray; the German children's-anxiety video
+ * ends on the chair, not a toothbrush.
  */
 const BEFORE: Record<string, [string[], string[]]> = {
   "tr/implant-asamalari": [["clinic-01", "cleaning-40", "cleaning-41"], ["clinic-01", "cleaning-40", "cleaning-41", "clinic-44"]],
@@ -150,12 +153,12 @@ const BEFORE: Record<string, [string[], string[]]> = {
   "en/whitening-myths-debunked": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
   "de/aligner-verfaerbung": [["aligners-02", "aligners-03", "clinic-01"], ["aligners-02", "aligners-03", "clinic-01", "hygiene-13"]],
   "de/bleaching-zahnschmelz": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
-  "de/kinder-zahnarztangst": [["kids-01", "clinic-01", "kids-26"], ["kids-01", "clinic-01", "kids-26", "hygiene-13"]],
+  "de/kinder-zahnarztangst": [["kids-01", "clinic-01", "kids-26"], ["kids-01", "clinic-01", "kids-26", "clinic-13"]],
   "pl/wybielanie-przed-slubem": [["clinic-01", "clinic-13", "hygiene-13"], ["clinic-01", "clinic-13", "hygiene-13", "hygiene-01"]],
   "es/limpieza-dental": [["cleaning-40", "cleaning-41", "hygiene-01"], ["cleaning-40", "cleaning-41", "hygiene-01", "hygiene-13"]],
   "es/primer-diente": [["kids-01", "hygiene-01", "hygiene-13"], ["kids-01", "hygiene-01", "hygiene-13", "kids-26"]],
   "es/cuidado-encias": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]],
-  "fr/gencives-qui-saignent": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]],
+  "fr/gencives-qui-saignent": [["hygiene-01", "hygiene-13", "cleaning-40"], ["hygiene-01", "hygiene-13", "cleaning-40", "hygiene-26"]],
   "fr/blanchiment-email": [["clinic-01", "hygiene-13", "clinic-13"], ["clinic-01", "hygiene-13", "clinic-13", "hygiene-01"]],
   "fr/detartrage": [["hygiene-01", "hygiene-13", "cleaning-40"], ["hygiene-01", "hygiene-13", "cleaning-40", "cleaning-41"]],
   "discarded/en-brushing-v1": [["hygiene-01", "hygiene-13", "hygiene-26"], ["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]],

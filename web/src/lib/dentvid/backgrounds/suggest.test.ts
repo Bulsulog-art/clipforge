@@ -53,7 +53,7 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options (web co
  * (the live preview) must keep them away exactly as the worker does.
  */
 describe("KM-99: no instrument behind an anxiety, whitening or children's video the stems used to miss (web copy)", () => {
-  const MISSED: [string, string, string, string[]][] = [
+  const MISSED: [string, string, string, string[], string?][] = [
     ["calm", "en", "Scared of the dentist? You're not alone", ["Feeling scared before a dental visit is common.", "Tell the team how you feel.", "Agree on a stop signal.", "Short visits can help you build trust."]],
     ["calm", "en", "Dental phobia: small steps that help", ["Dental phobia keeps many people away for years.", "Start with a check-up only.", "Agree on a stop signal.", "Bring headphones if it helps."]],
     ["calm", "en", "Worried about your next dental visit?", ["Many adults feel worried before a visit.", "Tell the team at the start.", "Ask what each step will feel like.", "You can take breaks."]],
@@ -67,13 +67,22 @@ describe("KM-99: no instrument behind an anxiety, whitening or children's video 
     ["kids", "ja", "こどもの歯みがき、何歳から？", ["歯が生えたら歯みがきを始めましょう。", "仕上げみがきは保護者が行います。", "フッ素について歯科医院で相談を。", "楽しく続けることが大切です。"]],
     ["kids", "ja", "赤ちゃんの最初の歯", ["最初の歯は生後6か月ごろに生えることが多いです。", "ガーゼでやさしく拭きます。", "1歳までに一度歯科医院へ。", "気になることは歯科医院で相談を。"]],
     ["kids", "en", "Halloween candy and your child's teeth", ["Halloween means a lot of candy.", "Sticky sweets stay on teeth longer.", "Eat treats with a meal, then brush.", "Ask your dentist about sealants."]],
+    // Third review: these got a drill through the script's leading category (check-up words, "nervios" ~ "nervio").
+    ["calm", "es", "¿Nervios antes de ir al dentista?", ["Sentir nervios antes de la consulta es normal.", "Cuéntale al equipo cómo te sientes.", "Acordad una señal para parar.", "Las visitas cortas ayudan a ganar confianza."], "Odontología general"],
+    ["calm", "fr", "Nerveux avant le dentiste ?", ["Être nerveux avant un rendez-vous est fréquent.", "Dites à l'équipe ce que vous ressentez.", "Convenez d'un signe pour faire une pause.", "Une première visite courte peut aider."], "Soins dentaires"],
+    ["calm", "fr", "Vous redoutez la visite chez le dentiste ?", ["Beaucoup d'adultes redoutent la visite.", "Dites à l'équipe ce que vous ressentez.", "Convenez d'un signe pour faire une pause.", "Une visite courte, puis une autre visite."], "Soins dentaires"],
+    ["calm", "en", "Gag reflex? Your check-up can still be easy", ["Many people gag during a check-up.", "Tell the team before the check-up starts.", "Breathing through your nose helps.", "Short check-ups are fine."], "Check-ups"],
+    ["kids", "en", "Your little one's first check-up", ["The first check-up is short and friendly.", "Sit with them in the chair.", "Praise them afterwards.", "Ask about fluoride varnish at the check-up."], "Check-ups"],
+    ["kids", "fr", "Première visite chez le dentiste : la préparer avec votre petit", ["La première visite est courte.", "Parlez-lui de la visite avec des mots simples.", "Restez à côté de lui.", "Félicitez-le après la visite."], "Soins dentaires"],
+    ["whitening", "en", "Brighter smile for the wedding? Start with a check-up", ["A brighter smile starts with a check-up.", "The dentist checks fillings first.", "Then you choose a method.", "Book the check-up early."], "Check-ups"],
   ];
   const seeds = Array.from({ length: 200 }, (_, i) => `Clinic ${i}|2027-01-${String((i % 28) + 1).padStart(2, "0")}`);
-  for (const [topic, lang, title, lines] of MISSED) {
+  for (const [topic, lang, title, lines, service] of MISSED) {
     it(title, () => {
       const input: SuggestInput = {
         plan: { title, scenes: [{ kind: "hook", text: lines[0] }, ...lines.slice(1).map((t) => ({ kind: "statement", text: t }))], voiceover: { text: lines.join(" ") } },
         topic: `${title} . ${title} . ${lines[0]}`,
+        service,
         language: lang,
       };
       expect(videoTopics(input)).toContain(topic);

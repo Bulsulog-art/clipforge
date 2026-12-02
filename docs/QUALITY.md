@@ -374,7 +374,8 @@ Generated stills kept failing a second look (5 of 23 in round 2), so round 3 use
 (public CDN, no API key, free licence; photographer and page recorded per photo), 17 approved by an independent
 full-size review (`pexels.v3.json`, `review.v1.json` `round4`). `DENTAL_PHOTOS` 12 → 29, `ANY_TOPIC_PHOTOS` 7 → 16; a
 4-week test month used 27 distinct photos with no photo more than twice a week (was 12, and up to four times). After
-the second review (below): 26 approved, 15 for any topic, 23 distinct a month, still at most twice a week.
+the second review (below): 26 approved, 15 for any topic, 23 distinct a month; at most twice a week in the test month,
+and in the reviewers' simulation of 900 weeks about 0.6 % of weeks use one photo three times.
 Cleaning, check-up and clinic topics finally have instruments and real treatment rooms; brushing has six more
 brush photos. Still no approved photo for aligners beyond the cases, whitening beyond `whitening-24`, implants,
 root canal, sensitivity, or children beyond `kids-01` and `kids-26`.
@@ -422,7 +423,24 @@ every week. `ONLY_FOR` in `suggest.ts` now lets an instrument close-up start onl
 and `hygiene-45` only a brushing, cleaning, sensitivity or breath video; a topic the stems miss falls back to brushes,
 the chair and the room. The renderer (`shownPhotos`) also never ends a clinic's own order or a stored plan on a stock
 room. The reviewer's probe (203 cases, 104,748 calls) finds no violation; the published samples keep their picks; a test
-month still uses 23 distinct photos, at most twice a week.
+month still uses 23 distinct photos, at most twice a week; across the reviewers' 900 simulated weeks, 5 to 6 (about
+0.6 %) use one photo three times.
+
+**Third review (02.12.2026, KM-99 continued): only a strong signal opens the allow-list.** Opening `ONLY_FOR` on the
+script's leading category was not fail-safe: check-up words lean to cleaning, and "nervios", "nerveux" matched the
+root-canal "nervio", so "¿Nervios antes de ir al dentista?" or "Your little one's first check-up" still got a drill. Now
+only the service (its category) or a treatment named in the title (the topic before its first " . " and the plan's
+title: "Scale and polish", "Zahnimplantate", "Wurzelbehandlung") opens it; pain words never do. A whitening, anxiety or
+children's topic in the title or the service wins over a treatment; named only in the hook or script ("Don't worry" in
+a scale-and-polish hook) it does not. Root-canal "nerve" words match as whole words only; a periodontology service
+counts as cleaning. The probe: 0 violations; the review's false-negative check (63 scaling, implant and root-canal
+variants): none lost its instruments, four gained them.
+
+**Known gap (LOW, not fixed): the photo picker's order badges.** `background-picker.tsx` numbers the photos in the order
+the clinic picked them. The render (`shownPhotos`) can differ: a photo that must not open moves behind the first that
+may, and a stock room never ends the video (it trades places with the nearest photo before it, or is not drawn). Showing
+the render order would mean moving `shownPhotos` into a module the picker can load without the Remotion composition;
+until then the badges show the clinic's order, which is what is saved.
 
 **Known limitation (LOW, not fixed): narration about 43 ms late in every render.** Remotion's AAC path (ADTS) delays the
 narration by 2048 samples (42.7 ms) against the frames, in production renders as in the sample re-renders (where the
