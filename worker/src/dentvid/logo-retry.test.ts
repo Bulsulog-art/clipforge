@@ -361,6 +361,17 @@ describe("loadClinic", () => {
     expect(mails).toEqual([]);
   });
 
+  it("a decode the machine interrupted (a full disk, an OOM kill) is transient: retried, no 'unusable logo' email (review round 4, L3)", async () => {
+    const { readyLogo } = await import("../dental/logo.js");
+    for (const failure of [Object.assign(new Error("ENOSPC: no space left on device, write"), { code: "ENOSPC" }), new Error("ffmpeg was stopped from outside (SIGKILL)")]) {
+      vi.mocked(readyLogo).mockRejectedValueOnce(failure);
+      const err = await loadClinic(liman as never, CLINIC, fs.mkdtempSync(path.join(DIR, "w-")), { alertAs: "week" }).catch((e) => e);
+      expect(err).toBeInstanceOf(LogoUnavailableError);
+      expect(classifyFailure(err)).toBe("transient");
+    }
+    expect(mails).toEqual([]);
+  });
+
   it("a clinic without a logo is never downloaded", async () => {
     liman.rows("dentvid_clinics")[0].logo_path = null;
     const c = await loadClinic(liman as never, CLINIC, fs.mkdtempSync(path.join(DIR, "w-")), { alertAs: "week" });

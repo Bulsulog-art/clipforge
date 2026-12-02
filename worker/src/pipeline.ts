@@ -1,4 +1,5 @@
 import path from "node:path";
+import { boundedBrandingLogo } from "./steps/branding-logo.js";
 import { MAX_CLIP_SEC, isWholeVideoSource, processWindowSec, tooShortError, wholeVideoMoment } from "./source-limits.js";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -21,7 +22,6 @@ import { getWinningHooks } from "./jobs/winning-patterns.js";
 import { sendPush } from "./push.js";
 import { outOfCreditsMessage } from "./credits-copy.js";
 import { clipJobCredits, longSourceCreditsMessage } from "./credit-pricing.js";
-import { sniffLogo } from "./dental/logo.js";
 
 type Payload = {
   jobId: string;
@@ -138,14 +138,14 @@ export async function runVideoPipeline(p: Payload) {
             .from("clipforge-faces")
             .createSignedUrl(brandingRow.logo_path as string, 60 * 60);
           if (signed?.signedUrl) {
-            const ext = (brandingRow.logo_path as string).split(".").pop() ?? "png";
-            const localLogoPath = path.join(work, `branding-logo.${ext}`);
             const dl = await fetch(signed.signedUrl);
             const bytes = dl.ok ? new Uint8Array(await dl.arrayBuffer()) : null;
-            // Not a PNG/JPEG/WebP whatever its name says: ffmpeg would fail the whole clip on it.
-            if (bytes && !sniffLogo(bytes)) logger.warn({ jobId: p.jobId }, "branding logo is not an image — rendering without logo");
-            else if (bytes) {
-              await fs.writeFile(localLogoPath, bytes);
+            // Read within the logo limits and re-encoded as a bounded PNG (steps/branding-logo.ts): the overlay
+            // decodes it for every clip. Not a usable image: the clips are made without it, never failed by it.
+            const bounded = bytes ? await boundedBrandingLogo(bytes, work) : null;
+            if (bounded && "refused" in bounded) logger.warn({ jobId: p.jobId, reason: bounded.refused }, "branding logo is not a usable image — rendering without logo");
+            else if (bounded) {
+              const localLogoPath = bounded.file;
               brandingArgs = {
                 localLogoPath,
                 position: (brandingRow.position as string) ?? "bottom-right",

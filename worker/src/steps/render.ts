@@ -236,7 +236,8 @@ export async function renderClipFile(a: RenderClipFileArgs): Promise<LocalClip> 
     const local = ["-protocol_whitelist", PROTOCOL_WHITELIST];
     const cmd = ffmpeg(a.sourcePath).inputOptions(local).setStartTime(a.moment.start).duration(duration);
     if (hasMusic && a.bgMusicPath) cmd.input(a.bgMusicPath).inputOptions(local);
-    // The logo is decoded for every clip: bounded like every other logo decode (lib/media-input.ts).
+    // The logo (always the worker's own bounded PNG: readyLogo / branding-logo.ts) is decoded for every clip;
+    // -max_pixels bounds that input, -max_alloc the whole process (measured safe for 1080×1920 and 4K 10-bit).
     if (hasBranding && a.branding) cmd.input(a.branding.localLogoPath).inputOptions([...local, ...logoDecodeArgs(OVERLAY_LOGO_MAX_PIXELS)]);
     if (a.hookOverlay) cmd.input(a.hookOverlay.path).inputOptions(local);
 

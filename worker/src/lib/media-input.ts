@@ -39,9 +39,16 @@ export function safeInputArgs(kind: MediaKind): string[] {
   return ["-protocol_whitelist", PROTOCOL_WHITELIST, "-format_whitelist", FORMATS[kind]];
 }
 
-/** The most memory one logo decode may allocate at once (ffmpeg -max_alloc): 256 MB. */
+/**
+ * ffmpeg -max_alloc: the largest single allocation the WHOLE ffmpeg process may make (every input and
+ * filter, not only the logo). 256 MB was measured safe for the recording overlay's 1080×1920 and 4K
+ * 10-bit sources too.
+ */
 export const LOGO_MAX_ALLOC = 256 * 1024 * 1024;
-/** Logos drawn by the overlay are the worker's own bounded PNGs (at most 1024 px): never more than this. */
+/**
+ * The overlay's logo input: the worker's own re-encoded PNG of at most 1024 px (dental/logo.ts readyLogo
+ * for DentVideo, steps/branding-logo.ts for ClipForge), with generous slack.
+ */
 export const OVERLAY_LOGO_MAX_PIXELS = 16_000_000;
 
 /**

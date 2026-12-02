@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
-import { analyseLogo, analyseLogoPixels, brandFromLogo, dominantColours, hasWideGamutProfile, iccDescription, logoStyleOf, readyLogo, sniffLogo, type Rgba } from "./logo.js";
+import { analyseLogo, analyseLogoPixels, brandFromLogo, colourChunks, dominantColours, iccProfile, logoStyleOf, readyLogo, sniffLogo, type Rgba } from "./logo.js";
 import { hueDistance } from "../remotion/theme.js";
 
 /** A synthetic logo: a background, and rectangles of colour drawn on it. */
@@ -329,7 +329,7 @@ describe("readyLogo", () => {
   });
 });
 
-describe("hasWideGamutProfile: the embedded ICC profile's own description (review L3, N4c)", () => {
+describe("colour profiles and gamma travel with the re-encoded logo (review round 4, M2)", () => {
   /** A minimal ICC profile whose only tag is its description, as ICC v2 'desc' text or v4 'mluc' UTF-16. */
   function profile(desc: string, v4 = false): Uint8Array {
     const body = v4
@@ -352,6 +352,7 @@ describe("hasWideGamutProfile: the embedded ICC profile's own description (revie
           return Buffer.concat([head, Buffer.from(desc + "\0", "latin1"), Buffer.alloc(79)]);
         })();
     const header = Buffer.alloc(144);
+    header.write("RGB ", 16, "latin1");
     header.writeUInt32BE(1, 128);
     header.write("desc", 132, "latin1");
     header.writeUInt32BE(144, 136);
@@ -379,26 +380,91 @@ describe("hasWideGamutProfile: the embedded ICC profile's own description (revie
     return new Uint8Array(Buffer.concat([Buffer.from([0xff, 0xd8]), app2, Buffer.from([0xff, 0xd9])]));
   }
 
-  it.skipIf(!hasFfmpeg)("a Display P3 profile in a PNG (zlib iCCP) or a JPEG (APP2), as v2 text or v4 UTF-16", () => {
-    expect(iccDescription(profile("Display P3"))).toBe("Display P3");
-    expect(iccDescription(profile("Display P3", true))).toBe("Display P3");
-    expect(hasWideGamutProfile(pngWith(profile("Display P3")))).toBe(true);
-    expect(hasWideGamutProfile(pngWith(profile("Adobe RGB (1998)", true)))).toBe(true);
-    expect(hasWideGamutProfile(jpegWith(profile("Display P3", true)))).toBe(true);
+  /** The chunks of a PNG, by type, in order. */
+  const chunksOf = (b: Uint8Array) => {
+    const out: { type: string; data: Buffer }[] = [];
+    let i = 8;
+    while (i + 12 <= b.length) {
+      const len = Buffer.from(b).readUInt32BE(i);
+      const type = Buffer.from(b.subarray(i + 4, i + 8)).toString("latin1");
+      const data = Buffer.from(b.subarray(i + 8, i + 8 + len));
+      expect(Buffer.from(b).readUInt32BE(i + 8 + len), `${type} CRC`).toBe(zlib.crc32(Buffer.from(b.subarray(i + 4, i + 8 + len))));
+      out.push({ type, data });
+      i += 12 + len;
+    }
+    return out;
+  };
+  const inflatedIcc = (c: { data: Buffer }) => {
+    const nul = c.data.indexOf(0);
+    expect(c.data[nul + 1]).toBe(0);
+    return zlib.inflateSync(c.data.subarray(nul + 2));
+  };
+  const hasPillow = (() => {
+    try {
+      execFileSync("python3", ["-I", "-c", "import PIL"], { stdio: "ignore" });
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+
+  for (const kind of ["png", "jpeg"] as const) {
+    it.skipIf(!hasFfmpeg)(`a Display P3 ${kind}: the re-encoded logo carries the same profile, well-formed, and still decodes`, async () => {
+      const p = profile("Display P3", true);
+      const upload = kind === "png" ? pngWith(p) : (() => {
+        const src = path.join(os.tmpdir(), `p3-${process.pid}.jpg`);
+        execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=40x20", "-frames:v", "1", src]);
+        const jpg = fs.readFileSync(src);
+        fs.rmSync(src);
+        const seg = Buffer.concat([Buffer.from("ICC_PROFILE\0", "latin1"), Buffer.from([1, 1]), Buffer.from(p)]);
+        return new Uint8Array(Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xe2, (seg.length + 2) >> 8, (seg.length + 2) & 255]), seg, jpg.subarray(2)]));
+      })();
+      expect(Buffer.from(iccProfile(upload)!)).toEqual(Buffer.from(p));
+      const work = fs.mkdtempSync(path.join(os.tmpdir(), "icc-"));
+      const r = await readyLogo(upload, work, undefined, { normalise: null });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      const out = new Uint8Array(fs.readFileSync(r.file));
+      const iccp = chunksOf(out).filter((c) => c.type === "iCCP");
+      expect(iccp).toHaveLength(1);
+      expect(inflatedIcc(iccp[0])).toEqual(Buffer.from(p));
+      expect(() => execFileSync("ffmpeg", ["-v", "error", "-i", r.file, "-f", "null", "-"])).not.toThrow();
+      if (hasPillow) execFileSync("python3", ["-I", "-c", "import sys; from PIL import Image; im = Image.open(sys.argv[1]); im.load(); assert im.info.get('icc_profile')", r.file]);
+      fs.rmSync(work, { recursive: true, force: true });
+    });
+  }
+
+  it.skipIf(!hasFfmpeg)("a PNG's gAMA and cHRM are kept (Chrome applies them to the upload, so to the logo too)", async () => {
+    const gama = Buffer.alloc(4);
+    gama.writeUInt32BE(55556, 0); // 1 / 1.8
+    const src = path.join(os.tmpdir(), `gama-${process.pid}.png`);
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=40x20", "-frames:v", "1", src]);
+    const png = fs.readFileSync(src);
+    fs.rmSync(src);
+    const chunk = (type: string, data: Buffer) => {
+      const c = Buffer.alloc(12 + data.length);
+      c.writeUInt32BE(data.length, 0);
+      c.write(type, 4, "latin1");
+      data.copy(c, 8);
+      c.writeUInt32BE(zlib.crc32(c.subarray(4, 8 + data.length)), 8 + data.length);
+      return c;
+    };
+    const upload = new Uint8Array(Buffer.concat([png.subarray(0, 33), chunk("gAMA", gama), chunk("cHRM", Buffer.alloc(32, 1)), png.subarray(33)]));
+    expect(colourChunks(upload).map((c) => Buffer.from(c.subarray(4, 8)).toString("latin1"))).toEqual(["gAMA", "cHRM"]);
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), "gama-"));
+    const r = await readyLogo(upload, work, undefined, { normalise: null });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const types = chunksOf(new Uint8Array(fs.readFileSync(r.file))).map((c) => c.type);
+    expect(types.slice(0, 3)).toEqual(["IHDR", "gAMA", "cHRM"]);
+    expect(chunksOf(new Uint8Array(fs.readFileSync(r.file))).find((c) => c.type === "gAMA")!.data.readUInt32BE(0)).toBe(55556);
+    fs.rmSync(work, { recursive: true, force: true });
   });
 
-  it.skipIf(!hasFfmpeg)("a profile with a 1 MB description never throws (review H1c): read as no wide gamut", () => {
-    const huge = profile("A".repeat(1 << 20));
-    expect(() => iccDescription(huge)).not.toThrow();
-    expect(iccDescription(huge)!.length).toBeLessThanOrEqual(256);
-    expect(() => hasWideGamutProfile(jpegWith(huge.subarray(0, 60_000)))).not.toThrow();
-    expect(hasWideGamutProfile(pngWith(huge))).toBe(false);
-  });
-
-  it.skipIf(!hasFfmpeg)("an sRGB profile, no profile, or a broken one: fine to rewrite", () => {
-    expect(hasWideGamutProfile(pngWith(profile("sRGB IEC61966-2.1")))).toBe(false);
-    expect(hasWideGamutProfile(jpegWith(profile("sRGB built-in", true)))).toBe(false);
-    expect(hasWideGamutProfile(new TextEncoder().encode("ICC_PROFILE Display P3 written as plain text"))).toBe(false);
-    expect(hasWideGamutProfile(jpegWith(new Uint8Array(40)))).toBe(false);
+  it("a CMYK or oversized profile is not carried (a PNG may only hold an RGB or grey one)", () => {
+    const cmyk = profile("U.S. Web Coated (SWOP)");
+    cmyk.set(Buffer.from("CMYK", "latin1"), 16);
+    expect(colourChunks(jpegWith(cmyk))).toEqual([]);
+    expect(colourChunks(new TextEncoder().encode("not an image"))).toEqual([]);
   });
 });

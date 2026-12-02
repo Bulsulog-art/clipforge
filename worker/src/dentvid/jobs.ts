@@ -257,7 +257,8 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
     } else {
       const stored = await storedLogoQuality(db, clinicId, key);
       const q = stored.state === "fresh" ? stored.quality : undefined;
-      const ready = await readyLogo(new Uint8Array(await got.blob.arrayBuffer()), workDir, undefined, {
+      // A decode the machine interrupted (OOM kill, a full disk) is transient: the run is retried, nobody blames the logo.
+      const ready = await readyLogoOrRetry(key, new Uint8Array(await got.blob.arrayBuffer()), workDir, {
         // Not readable (before 0032, an error): the clinic's choice is unknown, so the file is drawn as it is.
         mode: stored.state === "unknown" ? "original" : q?.mode,
         // The browser's cleaned file (or the clinic's original) is final: drawn as decided then.
@@ -284,6 +285,15 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
     }
   }
   return { ownerId, profile, logoPath, logoStyle };
+}
+
+/** readyLogo, with a failure that is not the file's fault turned into the transient LogoUnavailableError. */
+async function readyLogoOrRetry(key: string, bytes: Uint8Array, workDir: string, opts: Parameters<typeof readyLogo>[3]) {
+  try {
+    return await readyLogo(bytes, workDir, undefined, opts);
+  } catch (e) {
+    throw new LogoUnavailableError(key, (e as Error).message);
+  }
 }
 
 /** A logo error from loadClinic: the run stopped before any paid call, so its reservation is given back. */

@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import { inflateSync } from "node:zlib";
+import { crc32, deflateSync, inflateSync } from "node:zlib";
 import path from "node:path";
 import { promisify } from "node:util";
 import { contrastRatio, hueDistance } from "../remotion/theme.js";
@@ -10,6 +10,63 @@ import { readLogoDecision } from "../remotion/logo-marker.js";
 import { assertLocalMedia, logoDecodeArgs, logoPixelCeiling, safeInputArgs } from "../lib/media-input.js";
 
 const run = promisify(execFile);
+
+/**
+ * The hard bound on every logo-only ffmpeg run (decode and PNG encode),
+ * whatever the parser above missed: an address-space cap (`ulimit -v`, run
+ * through /bin/sh, which every image has: no dependency on util-linux's
+ * prlimit), one decoder and filter thread (thread arenas and stacks would
+ * inflate the virtual size, not the work), and a time limit after which the
+ * process is killed. Measured (PR #299): the largest accepted decode needs
+ * about 420 MB of address space; crafted files that slip past a parser need
+ * far more and fail here instead.
+ */
+export const LOGO_FFMPEG_VM_KB = 1_200_000;
+export const LOGO_FFMPEG_TIMEOUT_MS = 20_000;
+
+/** A logo decode stopped by the machine, not by the file (killed from outside, e.g. out of memory): transient. */
+export class LogoDecodeInterruptedError extends Error {
+  constructor(why: string) {
+    super(`logo decode interrupted: ${why}`);
+    this.name = "LogoDecodeInterruptedError";
+  }
+}
+
+/** A local error (the work folder, the disk): not the file's fault, so never reported as an unusable logo. */
+const isLocalError = (e: unknown) => typeof (e as { code?: unknown })?.code === "string" && /^E[A-Z]+$/.test((e as { code: string }).code) && (e as { code: string }).code !== "ENOMEM";
+
+/** ffmpeg, for a logo: capped, single-threaded, timed. Failures are sorted into the file's fault and the machine's. */
+export async function runLogoFfmpeg(args: string[], opts: { maxBuffer?: number; buffer?: boolean; timeoutMs?: number } = {}): Promise<{ stdout: Buffer | string }> {
+  const timeoutMs = opts.timeoutMs ?? LOGO_FFMPEG_TIMEOUT_MS;
+  try {
+    return await run("sh", ["-c", `ulimit -v ${LOGO_FFMPEG_VM_KB} && exec ffmpeg -nostdin -threads 1 -filter_threads 1 "$@"`, "ffmpeg", ...args], {
+      ...(opts.buffer ? { encoding: "buffer" as const } : {}),
+      maxBuffer: opts.maxBuffer ?? 1 << 20,
+      timeout: timeoutMs,
+      killSignal: "SIGKILL",
+    });
+  } catch (e) {
+    throw classifyLogoFfmpegError(e, timeoutMs);
+  }
+}
+
+/**
+ * What a failed logo ffmpeg run means. Our own limits (the time limit kill,
+ * the memory cap) mean the file is not usable: LogoUnsafeError. A kill from
+ * outside (the kernel's OOM killer, a restart) says nothing about the file:
+ * LogoDecodeInterruptedError, retried. Anything else is the decoder's own
+ * verdict, passed on as it is.
+ */
+export function classifyLogoFfmpegError(e: unknown, timeoutMs = LOGO_FFMPEG_TIMEOUT_MS): unknown {
+  const err = e as { killed?: boolean; signal?: string | null; stderr?: Buffer | string };
+  const stderr = String(err?.stderr ?? "");
+  if (err?.killed) return new LogoUnsafeError(`the decode took longer than ${Math.round(timeoutMs / 100) / 10} s`);
+  if (/Cannot allocate memory|out of memory|ENOMEM|bad_alloc/i.test(stderr) || err?.signal === "SIGSEGV" || err?.signal === "SIGABRT") {
+    return new LogoUnsafeError("the decode needed more memory than a logo may");
+  }
+  if (err?.signal) return new LogoDecodeInterruptedError(`ffmpeg killed by ${err.signal}`);
+  return e;
+}
 
 /**
  * Reads a clinic's logo so the videos can be built around it: which colours
@@ -297,6 +354,8 @@ const ANALYSIS_SIDE = 160;
 
 /** A logo larger than this is refused before it is decoded (a tiny PNG can claim 20 000 × 20 000 px). */
 export const MAX_LOGO_MEGAPIXELS = 16;
+/** No side may be longer than this (the largest WebP; any logo fits well inside). */
+export const MAX_LOGO_SIDE = 16384;
 
 /** Beyond this even a baseline JPEG is refused (decoded at 1/8 it would still be over 2.5 MP). */
 export const MAX_SOURCE_MEGAPIXELS = 160;
@@ -315,43 +374,76 @@ export class LogoUnsafeError extends Error {
 }
 
 /**
- * The JPEG's markers as a decoder sees them: SOI, segments, then the scan;
- * stray bytes between segments are skipped up to the next 0xFF, as libjpeg
- * does. Stops at the first image's EOI. A second frame header (SOF) before
- * it means the header lies about the size ffmpeg will decode (it uses the
- * last): refused.
+ * The JPEG's markers as ffmpeg's decoder reads them: SOI, segments, the scan,
+ * up to the first image's EOI. A byte pair FF xx with xx below 0xC0 is not a
+ * marker to it, so it is skipped one byte at a time (as stray bytes are,
+ * libjpeg-style). Refused: markers whose content it would scan for markers
+ * itself (JPG, DNL, DHP, EXP, JPG0–JPG13: a frame header could hide there), a
+ * segment that runs past the end, a DQT or DHT whose length is not exactly
+ * its tables (ffmpeg stops reading and scans the rest), and a second frame
+ * header (it decodes the last).
  */
 function walkJpeg(b: Uint8Array): { sof: number; width: number; height: number; end: number } {
   const be16 = (i: number) => (b[i] << 8) | b[i + 1];
   let sof: { m: number; width: number; height: number } | undefined;
   let i = 2;
   while (i + 1 < b.length) {
-    if (b[i] !== 0xff) {
-      i++; // a stray byte: skip to the next marker
+    if (b[i] !== 0xff || b[i + 1] < 0xc0 || b[i + 1] === 0xff) {
+      i++; // not a marker: skip a byte
       continue;
     }
     const m = b[i + 1];
-    if (m === 0xff || m === 0x00) {
-      i++;
-      continue;
-    }
     if (m === 0xd9) {
       if (!sof) throw new LogoUnsafeError("no frame header before the end of the image");
       return { sof: sof.m, width: sof.width, height: sof.height, end: i + 2 };
     }
-    if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) {
+    if (m === 0xd8 || (m >= 0xd0 && m <= 0xd7)) {
       i += 2;
       continue;
     }
-    if (i + 3 >= b.length) break;
+    // Accepted: baseline, extended and progressive frames (C0-C2), DHT, DQT, DRI, SOS, APPn and COM.
+    // The rest (lossless, arithmetic, hierarchical, DAC, DNL, JPEG-LS, JPGn) are what no logo
+    // uses, and several of them ffmpeg does not read at all: it scans their content for markers.
+    if (m === 0xc3 || (m >= 0xc5 && m <= 0xcf) || m === 0xdc || m === 0xde || m === 0xdf || (m >= 0xf0 && m <= 0xfd)) throw new LogoUnsafeError(`a JPEG marker FF${m.toString(16).toUpperCase()} is not accepted in a logo`);
+    if (i + 3 >= b.length) throw new LogoUnsafeError("a JPEG segment cut off");
     const len = be16(i + 2);
-    if (len < 2) throw new LogoUnsafeError("a broken JPEG segment");
-    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+    if (len < 2 || i + 2 + len > b.length) throw new LogoUnsafeError("a JPEG segment runs past the end of the file");
+    const p = i + 4;
+    const end = i + 2 + len;
+    if (m === 0xdb) {
+      // DQT: each table is 1 + 64 (8-bit) or 1 + 128 (16-bit) bytes, and they fill the segment exactly.
+      let q = p;
+      while (q < end) {
+        const pq = b[q] >> 4;
+        if (pq > 1 || (b[q] & 0x0f) > 3) throw new LogoUnsafeError("a broken JPEG quantisation table");
+        q += 1 + 64 * (pq + 1);
+      }
+      if (q !== end) throw new LogoUnsafeError("a JPEG quantisation segment with bytes left over");
+    } else if (m === 0xc4) {
+      // DHT: each table is 1 + 16 counts + the sum of the counts, and they fill the segment exactly.
+      let q = p;
+      while (q < end) {
+        if (q + 17 > end || b[q] >> 4 > 1 || (b[q] & 0x0f) > 3) throw new LogoUnsafeError("a broken JPEG Huffman table");
+        let n = 0;
+        for (let k = 1; k <= 16; k++) n += b[q + k];
+        q += 17 + n;
+      }
+      if (q !== end) throw new LogoUnsafeError("a JPEG Huffman segment with bytes left over");
+    } else if (m >= 0xc0 && m <= 0xc2) {
       if (sof) throw new LogoUnsafeError("two frame headers in one JPEG");
-      if (i + 9 > b.length) break;
+      // Exactly 8 + 3 bytes per component: ffmpeg reads that much and scans the rest for markers.
+      if (len < 8 || len !== 8 + 3 * b[i + 9]) throw new LogoUnsafeError("a broken JPEG frame header");
       sof = { m, width: be16(i + 7), height: be16(i + 5) };
+    } else if (m === 0xda) {
+      // Exactly 6 + 2 bytes per component, for the same reason (ffmpeg drops a longer one and scans its tail).
+      if (len < 3 || len !== 6 + 2 * b[i + 4]) throw new LogoUnsafeError("a broken JPEG scan header");
+    } else if (m === 0xdd) {
+      if (len !== 4) throw new LogoUnsafeError("a broken JPEG restart interval");
     }
-    i += 2 + len;
+    // ffmpeg skips some APP segments one byte short and scans on from their last byte: a
+    // last byte FF and a non-marker byte after it would be a marker to it and not to us.
+    if (b[end - 1] === 0xff && end < b.length && b[end] !== 0xff) throw new LogoUnsafeError("a JPEG segment ending in half a marker");
+    i = end;
     if (m === 0xda) {
       // Entropy-coded data: up to the next marker that is not a stuffed 0xFF00 or a restart.
       while (i + 1 < b.length && !(b[i] === 0xff && b[i + 1] !== 0x00 && !(b[i + 1] >= 0xd0 && b[i + 1] <= 0xd7))) i++;
@@ -547,60 +639,53 @@ export function iccProfile(b: Uint8Array): Uint8Array | null {
 }
 
 /**
- * An ICC profile's description ('desc' tag: ICC v2 text, or v4 multi-localised
- * UTF-16), at most 256 characters, or null. Never throws: a broken or hostile
- * profile (a megabyte-long description) reads as "no description".
+ * The colour chunks of a source, as PNG chunks for the re-encoded logo, so a
+ * browser draws its pixels exactly as it drew the upload's: from a PNG, its
+ * own iCCP, sRGB, gAMA and cHRM chunks verbatim; from a JPEG, its ICC profile
+ * (an RGB one of at most 64 kB) as a new iCCP chunk. ffmpeg decodes the raw
+ * values and does not convert them, so the metadata must travel with them.
  */
-export function iccDescription(p: Uint8Array): string | null {
+export function colourChunks(b: Uint8Array): Uint8Array[] {
   try {
-    if (p.length < 132) return null;
-    const u32 = (o: number) => ((p[o] << 24) >>> 0) + (p[o + 1] << 16) + (p[o + 2] << 8) + p[o + 3];
-    const count = u32(128);
-    for (let k = 0; k < Math.min(count, 100); k++) {
-      const e = 132 + k * 12;
-      if (e + 12 > p.length) return null;
-      if (String.fromCharCode(p[e], p[e + 1], p[e + 2], p[e + 3]) !== "desc") continue;
-      const off = u32(e + 4);
-      const size = u32(e + 8);
-      if (off + size > p.length || size < 12) return null;
-      const type = String.fromCharCode(p[off], p[off + 1], p[off + 2], p[off + 3]);
-      let out = "";
-      if (type === "desc") {
-        const end = Math.min(off + 12 + u32(off + 8), off + size, off + 12 + 256);
-        for (let i = off + 12; i < end && p[i] !== 0; i++) out += String.fromCharCode(p[i]);
-        return out;
+    if (sniffLogo(b) === "png") {
+      const out: Uint8Array[] = [];
+      let i = 8;
+      while (i + 12 <= b.length) {
+        const len = ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+        const type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
+        if (type === "IDAT" || type === "IEND" || i + 12 + len > b.length) break;
+        if ((type === "iCCP" && len <= MAX_PNG_COMPRESSED_CHUNK) || type === "sRGB" || type === "gAMA" || type === "cHRM") out.push(b.slice(i, i + 12 + len));
+        i += 12 + len;
       }
-      if (type === "mluc") {
-        const recLen = u32(off + 20);
-        const recOff = u32(off + 24);
-        const start = off + recOff;
-        const end = Math.min(start + recLen, off + size, start + 512);
-        for (let i = start; i + 1 < end; i += 2) out += String.fromCharCode((p[i] << 8) | p[i + 1]);
-        return out;
-      }
-      return null;
+      return out;
     }
-    return null;
+    if (sniffLogo(b) === "jpeg") {
+      const p = iccProfile(b);
+      if (!p || p.length > MAX_PNG_COMPRESSED_CHUNK || p.length < 128 || String.fromCharCode(p[16], p[17], p[18], p[19]) !== "RGB ") return [];
+      const data = Buffer.concat([Buffer.from("ICC Profile\0\0", "latin1"), deflateSync(p)]);
+      return [pngChunk("iCCP", data)];
+    }
   } catch {
-    return null;
+    return [];
   }
+  return [];
 }
 
-/**
- * Whether the file carries a colour profile wider than sRGB (a Display P3
- * iPhone photo, Adobe RGB, ProPhoto, Rec. 2020), read from the profile's own
- * description. ffmpeg does not convert it, so such a file is rewritten only
- * when a pixel must change.
- */
-export function hasWideGamutProfile(b: Uint8Array): boolean {
-  try {
-    const profile = iccProfile(b);
-    const desc = profile ? iccDescription(profile) : null;
-    if (!desc) return false;
-    return !/sRGB/i.test(desc) && /P3|Adobe ?RGB|ProPhoto|ROMM|2020|Wide ?Gamut/i.test(desc);
-  } catch {
-    return false;
-  }
+function pngChunk(type: string, data: Uint8Array): Uint8Array {
+  const c = Buffer.alloc(12 + data.length);
+  c.writeUInt32BE(data.length, 0);
+  c.write(type, 4, "latin1");
+  Buffer.from(data).copy(c, 8);
+  c.writeUInt32BE(crc32(c.subarray(4, 8 + data.length)), 8 + data.length);
+  return new Uint8Array(c);
+}
+
+/** A PNG file with chunks inserted right after its IHDR (a no-op without any). */
+export async function addPngChunks(file: string, chunks: Uint8Array[]): Promise<void> {
+  if (!chunks.length) return;
+  const png = new Uint8Array(await fs.readFile(file));
+  if (sniffLogo(png) !== "png") return;
+  await fs.writeFile(file, Buffer.concat([png.subarray(0, 33), ...chunks, png.subarray(33)]));
 }
 
 /**
@@ -610,15 +695,17 @@ export function hasWideGamutProfile(b: Uint8Array): boolean {
  * limit (a PNG, a WebP, a progressive JPEG, whose decoders cannot do that)
  * throws LogoTooLargeError before any decoder runs.
  */
-export function decodePlan(b: Uint8Array): { header: ImageHeader; lowres: number; decoded: { width: number; height: number } } {
+export function decodePlan(b: Uint8Array, maxMegapixels = MAX_LOGO_MEGAPIXELS): { header: ImageHeader; lowres: number; decoded: { width: number; height: number } } {
   const header = imageHeader(b);
   if (!header) throw new Error("cannot read logo size");
+  // An extreme shape costs memory out of all proportion to its pixels (1,000,000 × 1 px: 850 MB to set up the scale).
+  if (Math.max(header.width, header.height) > MAX_LOGO_SIDE) throw new LogoTooLargeError(header.width, header.height);
   const pixels = header.width * header.height;
   let lowres = 0;
   let decoded = { width: header.width, height: header.height };
-  if (pixels > MAX_LOGO_MEGAPIXELS * 1_000_000) {
+  if (pixels > maxMegapixels * 1_000_000) {
     if (header.format !== "jpeg" || !header.baseline || pixels > MAX_SOURCE_MEGAPIXELS * 1_000_000) throw new LogoTooLargeError(header.width, header.height);
-    while (decoded.width * decoded.height > MAX_LOGO_MEGAPIXELS * 1_000_000 && lowres < 3) {
+    while (decoded.width * decoded.height > maxMegapixels * 1_000_000 && lowres < 3) {
       lowres++;
       decoded = { width: Math.ceil(header.width / 2 ** lowres), height: Math.ceil(header.height / 2 ** lowres) };
     }
@@ -627,11 +714,11 @@ export function decodePlan(b: Uint8Array): { header: ImageHeader; lowres: number
 }
 
 /** Decodes an image to RGBA at most `side` px on its longest edge, turned by its EXIF orientation. */
-export async function decodeRgba(file: string, side = ANALYSIS_SIDE): Promise<Rgba & { sourceWidth: number; sourceHeight: number }> {
+export async function decodeRgba(file: string, side = ANALYSIS_SIDE, maxMegapixels = MAX_LOGO_MEGAPIXELS): Promise<Rgba & { sourceWidth: number; sourceHeight: number }> {
   assertLocalMedia(file);
   // A logo is at most a few MB (MAX_LOGO_BYTES): its header is read in full, in JS, first.
   const bytes = new Uint8Array(await fs.readFile(file));
-  const { header, lowres, decoded } = decodePlan(bytes);
+  const { header, lowres, decoded } = decodePlan(bytes, maxMegapixels);
   const orientation = header.format === "jpeg" ? jpegOrientation(bytes) : 1;
   // Sideways orientations swap the sides: the size the file is shown at.
   const turn = <T extends { width: number; height: number }>(d: T) => (orientation >= 5 ? { width: d.height, height: d.width } : d);
@@ -648,9 +735,8 @@ export async function decodeRgba(file: string, side = ANALYSIS_SIDE): Promise<Rg
   // converting a 16 MP frame to RGBA first costs hundreds of MB more.
   const vf = header.alpha
     ? `${ORIENT_FILTER[orientation] ?? ""}format=rgba,premultiply=inplace=1,scale=${width}:${height}:flags=area,unpremultiply=inplace=1`
-    : `${ORIENT_FILTER[orientation] ?? ""}scale=${width}:${height}:flags=area,format=rgba`;
-  const { stdout } = await run(
-    "ffmpeg",
+    : `${ORIENT_FILTER[orientation] ?? ""}scale=${width}:${height}:flags=area+accurate_rnd,format=rgba`;
+  const { stdout } = await runLogoFfmpeg(
     [
       "-v", "error", "-noautorotate",
       // The decoder checks the frame it is about to allocate against the size the header promised (checked
@@ -659,7 +745,7 @@ export async function decodeRgba(file: string, side = ANALYSIS_SIDE): Promise<Rg
       ...(lowres ? ["-lowres", String(lowres)] : []), ...safeInputArgs("image"), "-i", assertLocalMedia(file),
       "-frames:v", "1", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1",
     ],
-    { encoding: "buffer", maxBuffer: width * height * 4 + 1024 },
+    { buffer: true, maxBuffer: width * height * 4 + 1024 },
   );
   const data = new Uint8Array(stdout as Buffer);
   if (data.length < width * height * 4) throw new Error(`logo decode came back short: ${file}`);
@@ -725,10 +811,6 @@ export async function normaliseLogoFile(
   const result = normaliseLogo(img, { ...opts, sourceWidth: img.sourceWidth, sourceHeight: img.sourceHeight, by: "worker" });
   if (opts.keepOriginal) return { file, result };
   const changed = result.quality.fixes.some((f) => f !== "plate" && f !== "size-capped");
-  // A wide-gamut file (a Display P3 iPhone photo): ffmpeg cannot convert its profile, so it is
-  // rewritten only when a pixel must change (it then loses the profile: its colours flatten a little).
-  const wide = hasWideGamutProfile(new Uint8Array(await fs.readFile(file)));
-  if (wide && !changed) return { file, result };
   let out = result.image;
   // Smoother upscaling for a small logo (still capped at MAX_UPSCALE of its own pixels when drawn).
   if (Math.max(out.width, out.height) < 400) out = resample(out, out.width * 2, out.height * 2);
@@ -743,7 +825,7 @@ export async function encodePng(img: Rgba, out: string, workDir: string): Promis
   const raw = path.join(workDir, `logo-${process.pid}-${Date.now()}.rgba`);
   await fs.writeFile(raw, img.data);
   try {
-    await run("ffmpeg", [
+    await runLogoFfmpeg([
       "-v", "error", "-y", "-protocol_whitelist", "file", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${img.width}x${img.height}`,
       "-i", raw, "-frames:v", "1", "-pix_fmt", "rgba", "-f", "image2", "-c:v", "png", out,
     ]);
@@ -777,6 +859,11 @@ export type ReadyLogoOptions = {
   fixed?: { treatment: LogoTreatment; plate?: string };
   brandColor?: string;
   normalise?: typeof normaliseLogoFile | null;
+  /**
+   * The upload's own size limit (default MAX_LOGO_MEGAPIXELS). ClipForge branding allows 25 MP (a 5000 px
+   * square export); the address-space cap still bounds what any decode may use.
+   */
+  maxMegapixels?: number;
 };
 
 /**
@@ -806,15 +893,21 @@ export async function readyLogo(
   const raw = path.join(workDir, `upload${FORMAT_EXT[format]}`);
   const file = path.join(workDir, "logo.png");
   let source: { width: number; height: number };
+  let colour: Uint8Array[] = [];
   try {
     const clean = firstImage(bytes);
-    decodePlan(clean);
+    decodePlan(clean, opts.maxMegapixels);
     await fs.writeFile(raw, clean);
-    const img = await decodeRgba(raw, NORMALISED_SIDE);
+    const img = await decodeRgba(raw, NORMALISED_SIDE, opts.maxMegapixels);
     source = { width: img.sourceWidth, height: img.sourceHeight };
     await encodePng(img, file, workDir);
+    // The upload's colour profile and gamma travel with its pixels (a P3 logo stays P3 in Chrome).
+    colour = colourChunks(clean);
+    await addPngChunks(file, colour);
   } catch (e) {
     await fs.rm(file, { force: true });
+    // Not the file's fault (the machine killed ffmpeg, the disk is full): the caller retries, the clinic is not told.
+    if (e instanceof LogoDecodeInterruptedError || isLocalError(e)) throw e;
     return { ok: false, reason: e instanceof LogoTooLargeError ? "too-large" : "undecodable", detail: (e as Error).message };
   } finally {
     await fs.rm(raw, { force: true });
@@ -824,6 +917,7 @@ export async function readyLogo(
     analysis = await analyse(file);
   } catch (e) {
     await fs.rm(file, { force: true });
+    if (e instanceof LogoDecodeInterruptedError || isLocalError(e)) throw e;
     return { ok: false, reason: e instanceof LogoTooLargeError ? "too-large" : "undecodable", detail: (e as Error).message };
   }
   const normalise = opts.normalise === undefined ? normaliseLogoFile : opts.normalise;
@@ -841,6 +935,7 @@ export async function readyLogo(
       return { ok: true, file, analysis, style: n.result.style, quality, ...(marker ? { marked: true } : {}) };
     }
     const n = await normalise(file, workDir, { keepOriginal: original, brandColor: opts.brandColor });
+    if (n.file !== file) await addPngChunks(n.file, colour);
     // The clinic's own file, as it chose: drawn as before, only never larger than its pixels allow.
     const style: LogoStyle = original ? { ...logoStyleOf(analysis), pixels: n.result.style.pixels, layout: n.result.style.layout } : n.result.style;
     return { ok: true, file: original ? file : n.file, analysis, style, quality: { ...n.result.quality, source: bounded(source) } };

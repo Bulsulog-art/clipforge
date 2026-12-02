@@ -8,6 +8,7 @@ import path from "node:path";
  * -max_alloc before its -i (spawn arguments spied on; the real ffmpeg runs).
  */
 const calls: string[][] = [];
+const options: Record<string, unknown>[] = [];
 vi.mock("node:child_process", async (orig) => {
   const real = await orig<typeof import("node:child_process")>();
   const { promisify } = await import("node:util");
@@ -17,7 +18,9 @@ vi.mock("node:child_process", async (orig) => {
   }) as unknown as typeof real.execFile;
   // logo.ts promisifies execFile: keep its { stdout, stderr } shape.
   const realAsync = promisify(real.execFile) as unknown as (...a: unknown[]) => Promise<unknown>;
-  Object.defineProperty(execFile, promisify.custom, { value: (cmd: string, args: string[], ...rest: unknown[]) => (calls.push([cmd, ...args]), realAsync(cmd, args, ...rest)) });
+  Object.defineProperty(execFile, promisify.custom, {
+    value: (cmd: string, args: string[], opts: Record<string, unknown>, ...rest: unknown[]) => (calls.push([cmd, ...args]), options.push(opts ?? {}), realAsync(cmd, args, opts, ...rest)),
+  });
   return { ...real, execFile };
 });
 
@@ -42,7 +45,16 @@ describe("logo decodes are bounded (spawn arguments)", () => {
       const r = await readyLogo(new Uint8Array(fs.readFileSync(src)), work);
       expect(r.ok).toBe(true);
       if (r.ok) await analyseLogo(r.file);
-      const reads = calls.filter((c) => c[0] === "ffmpeg" && c.includes("-i") && !(c.includes("rawvideo") && c.indexOf("rawvideo") < c.indexOf("-i")));
+      // Every logo ffmpeg runs under /bin/sh with the address-space cap, one thread, a time limit and a kill.
+      expect(calls.filter((c) => c[0] === "ffmpeg")).toEqual([]);
+      const wrapped = calls.map((c, k) => ({ c, o: options[k] })).filter(({ c }) => c[0] === "sh");
+      expect(wrapped.length).toBeGreaterThanOrEqual(4);
+      for (const { c, o } of wrapped) {
+        expect(c[1]).toBe("-c");
+        expect(c[2]).toMatch(/^ulimit -v \d+ && exec ffmpeg -nostdin -threads 1 -filter_threads 1 "\$@"$/);
+        expect(o).toMatchObject({ timeout: 20_000, killSignal: "SIGKILL" });
+      }
+      const reads = wrapped.map(({ c }) => c.slice(4)).filter((c) => c.includes("-i") && !(c.includes("rawvideo") && c.indexOf("rawvideo") < c.indexOf("-i")));
       expect(reads.length).toBeGreaterThanOrEqual(3);
       for (const c of reads) expect(limitsBeforeInput(c), c.join(" ")).toBe(true);
       // ffprobe is not used for logos any more (it fully decodes a PNG or WebP to report its size).
