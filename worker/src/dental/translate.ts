@@ -174,7 +174,7 @@ function translatorSystem(from: string | undefined, to: ClinicProfile): string {
     "- Add nothing and leave nothing out: no new claims, numbers, promises, prices or offers; keep every hedge (can, may, often) as cautious as the original.",
     `- ${addressRule(to)}`,
     `- The clinic is in ${to.country}: keep within that country's health-advertising rules (information only; no guarantees, superlatives or steering to book).`,
-    // The language as it is spoken where the clinic is (KM-85: a US clinic's Spanish, not Spain's).
+    // The language as it is spoken where the clinic is (KM-87: a US clinic's Spanish, not Spain's).
     ...(variantRule(to) ? [`- ${variantRule(to)}`] : []),
     "- Use the standard dental terms of the language. Keep the clinic's name and handle exactly as written.",
     "- Every text must fit in its character limit. Keep each line short enough to read on a phone.",
@@ -274,7 +274,7 @@ export async function produceTranslation(
   };
   // Painted in the clinic's colours exactly as its week video (week.ts produceVideo): the stored plan
   // carries no brand colour (the week adds it at render time), so a version rendered from it came out
-  // on the light default look with the default accent, next to a video in the clinic's teal (KM-89).
+  // on the light default look with the default accent, next to a video in the clinic's teal (KM-91).
   const toRender: typeof plan = profile.brandColor ? { ...plan, brandColor: profile.brandColor, ...(profile.brandAccent ? { brandAccent: profile.brandAccent } : {}) } : plan;
   // The same clips as the first-language video (its footageIds), so the two versions match.
   const videoPath = deps.render ? await deps.render(toRender, topic) : undefined;

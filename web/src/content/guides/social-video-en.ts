@@ -361,7 +361,7 @@ const FREE_VIDEOS: Guide = {
       heading: "What about the ADA, MouthHealthy and manufacturers' videos?",
       paragraphs: [
         "The ADA's terms of use for its websites, including MouthHealthy, say that items on the sites are protected by the ADA's copyright and that reproduction or republication is prohibited without prior written permission. Links are allowed if they do not use ADA marks or suggest that the ADA endorses your practice. Linking a patient to a MouthHealthy page is fine; re-posting its video as your own is not, without permission.",
-        "Some product manufacturers give practices patient videos about their products. Those come with their own terms, often limited to practices that offer the product, and they may count as promoting that brand. Read the terms, and remember that the practice is responsible for every claim in what it posts.",
+        "Some product manufacturers give practices patient-education videos about their products. Those come with their own terms, often limited to practices that offer the product, and they may count as promoting that brand. Read the terms, and remember that the practice is responsible for every claim in what it posts.",
       ],
     },
     {

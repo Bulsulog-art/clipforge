@@ -134,7 +134,7 @@ flow "DentVideo narrator voices" for the owner to listen to.
 | pl | Female | Arleta | `F9eb9uZYeJuHuO7Uvs1R` | standard Polish, calm instructor |
 | pl | Male | Ryszard | `4JO8nSrlCNlFYx6PlAhC` | standard Polish, e-learning, measured pace |
 
-**Spanish in the Americas** (`ELEVEN_VOICES_ES_AMERICAS`, KM-85). Lydia and Emilio are Castilian
+**Spanish in the Americas** (`ELEVEN_VOICES_ES_AMERICAS`, KM-87). Lydia and Emilio are Castilian
 (labelled "peninsular", es-ES). The first Practice week (2026-12-02, a US clinic with Spanish as its
 second language) was narrated in Castilian, which a US or Mexican practice's patients hear as imported.
 Every Spanish narration of a clinic in the Americas (`AMERICAS_SPANISH` in `dental/locale.ts`: US, CA,

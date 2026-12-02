@@ -110,7 +110,7 @@ export const ELEVEN_VOICES: Record<string, Record<NarratorGender, string>> = {
 export const VOICE_ID = /^[A-Za-z0-9]{8,64}$/;
 
 /**
- * Spanish in the Americas (KM-85). Lydia and Emilio speak Castilian (labelled
+ * Spanish in the Americas (KM-87). Lydia and Emilio speak Castilian (labelled
  * "peninsular", es-ES): the θ of "encía", "cepillarse" and "hacer" in a US or
  * Mexican practice's video sounds imported to every patient who hears it. The
  * first real Practice week (2026-12-02, a US clinic with Spanish as its second

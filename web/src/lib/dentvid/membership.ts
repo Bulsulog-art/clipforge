@@ -13,6 +13,8 @@
  *   app_metadata.email_verified_at/for/via   proven ownership (lib/dentvid/verify-email)
  *   app_metadata.internal = true          our own test / team accounts (lib/dentvid/internal-traffic,
  *                                        set at sign-up): kept out of the funnel and ad conversions
+ *   app_metadata.meta_withdrawn_at        a Meta ad-measurement withdrawal reached the account
+ *                                        (lib/dentvid/meta-server): no Meta event for older consent
  *
  * The database checks the same marker: migration 0008 limits the DentVideo
  * tables and storage to users whose app_metadata.product is "dentvideo".
@@ -31,7 +33,7 @@ export const DV_PRODUCT = "dentvideo";
  * removed, and change-email would be refused (membership.test.ts checks the
  * writers' keys against this list).
  */
-export const DV_APP_METADATA_KEYS = ["product", "email_verified_at", "email_verified_for", "email_verified_via", "internal"] as const;
+export const DV_APP_METADATA_KEYS = ["product", "email_verified_at", "email_verified_for", "email_verified_via", "internal", "meta_withdrawn_at"] as const;
 
 /** The app_metadata a new DentVideo sign-up gets (/api/dentvideo/signup). */
 export function signupAppMetadata(internal: boolean): Record<string, unknown> {

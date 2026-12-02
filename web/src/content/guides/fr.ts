@@ -340,7 +340,7 @@ export const GUIDES_FR: Guide[] = [
           "Semaine 4 : « Premier rendez-vous de l'enfant » · « Signes de bruxisme » · Accès et accessibilité",
         ],
         after: [
-          "Trois par semaine, c'est trop ? Commencez par une. [DentVideo](landing:) fait cette planification pour vous : il choisit chaque semaine cinq sujets à partir de vos soins et de vraies questions de patients, rédige, met en voix et vérifie les vidéos, et vous n'avez plus qu'à valider.",
+          "Trois par semaine, c'est trop ? Commencez par une. [DentVideo](landing:) fait cette planification pour vous : il choisit chaque semaine cinq sujets à partir de vos soins et de vraies questions de patients, rédige, met en voix et vérifie les vidéos ; vous les validez et les publiez depuis vos propres comptes.",
         ],
       },
     ],

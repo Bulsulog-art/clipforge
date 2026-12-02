@@ -131,7 +131,7 @@ describe("secondProfile", () => {
   });
 });
 
-describe("a US clinic's Spanish version is Latin American Spanish (KM-85)", () => {
+describe("a US clinic's Spanish version is Latin American Spanish (KM-87)", () => {
   it("the version's narrator is the Latin American voice of the clinic's gender, not Spain's", () => {
     // The first Practice week (2026-12-02) was narrated in Castilian by Lydia.
     expect(clinicVoice(secondProfile(PROFILE, "es"), {}).eleven.voiceId).toBe(ELEVEN_VOICES_ES_AMERICAS.male);
@@ -150,7 +150,7 @@ describe("a US clinic's Spanish version is Latin American Spanish (KM-85)", () =
   });
 });
 
-describe("a version is painted in the clinic's colours, like its video (KM-89)", () => {
+describe("a version is painted in the clinic's colours, like its video (KM-91)", () => {
   it("the render gets the clinic's brand colour and accent; the stored plan stays unbranded, as a week video's", async () => {
     // First Practice week, 2026-12-02: every Spanish version rendered on the light default look with the
     // default accent, beside English videos in the clinic's teal, because the stored plan has no colour.

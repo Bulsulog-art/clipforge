@@ -400,6 +400,28 @@ Contact sheets (frame 0, six evenly spaced, the last, poster 0.9 s and 1.5 s) of
 file were looked at. Not touched: the spoken flaws of the PL, JA, AR and DE aligner samples (paid
 re-voice, the owner decides).
 
+## Tenth pass (02.12.2026): retired background photos (KM-85)
+
+No API call. The background audit (`docs/QUALITY.md`, "Background audit") retired 27 library photos,
+two of which the ninth pass had put into `de/bleaching-zahnschmelz` (`clinic-07`, an office chair
+under a camera lens, and `cleaning-02`, a vanity hand mirror), and made `whitening-01` (its hook
+photo, a cut-crystal tray) hand-pick only.
+
+- **`de/bleaching-zahnschmelz`.** Re-rendered with `renderPlan` from the ninth pass's plan (scratchpad
+  `nsf/de/render-plan.json`, copied with the audit sheets to
+  `/home/user/dv-preview-sources/bg-audit-2026-12-02/de-bleach/`) and its own
+  `voiceover.master.wav`; only `backgrounds` changed, to what `startingBackgrounds` now gives this
+  video: `clinic-01` (the treatment room, behind the hook), `hygiene-13`, `clinic-13`. Same cards,
+  logo, sign-off and timing (27.6 s, so the hero skip still holds); compressed with
+  `scripts/compress-dentvideo-sample.mts --poster`: -14.1 LUFS / -2.6 dBTP. Compared frame by frame
+  with the 29.11 file at 0, 0.9 s, one frame per scene and the last frame. The footage scene
+  (7.2-10.8 s) is caption-only, as it was on 29.11: no stock key on the build machine.
+- **Not re-rendered:** the other 16 samples that show a retired photo (list in
+  `docs/KNOWN_MISTAKES.md`, "Live samples"). Their render folders are gone except
+  `de/kinder-zahnarztangst` and `en/proper-brushing-technique`; those two were rendered before the
+  17.11 batch re-render, so a new render from them must first be compared card by card with the
+  published file (the KM-54 lesson) before it replaces anything.
+
 ## Not changed on purpose
 
 - `worker/src/dental/fixtures/baseline-scripts.json`: the November 2026 baseline

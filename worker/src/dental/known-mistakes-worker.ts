@@ -169,7 +169,7 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     fix: "say \"the aftercare instructions you were given\" (or \"your dentist's instructions\")",
   },
   {
-    id: "KM-86",
+    id: "KM-88",
     code: "en_mainstream_guidance",
     languages: ["en"],
     where: ALL,
@@ -182,7 +182,7 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     fix: "say the advice itself (\"Plan the first visit when the first tooth appears, and no later than the first birthday.\"), or \"dentists usually recommend…\"",
   },
   {
-    id: "KM-87",
+    id: "KM-89",
     code: "calm_in_caption",
     languages: ["en", "es"],
     where: ["caption", "narration"],
@@ -197,7 +197,7 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     fix: "drop the sentence; the line before it (\"have it checked soon\") is the advice",
   },
   {
-    id: "KM-88",
+    id: "KM-90",
     code: "trailing_hedge_on_card",
     languages: ["en", "es"],
     where: ["screen", "hook"],

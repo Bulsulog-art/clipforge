@@ -14,7 +14,7 @@ describe("scripts/elevenlabs-add-voices.mjs (never run in tests against the netw
     for (const [lang, narrator, id] of rows) expect(ELEVEN_VOICES[lang][narrator]).toBe(id);
   });
 
-  it("checks the regional voices too (Spanish in the Americas, KM-85), and their env overrides", () => {
+  it("checks the regional voices too (Spanish in the Americas, KM-87), and their env overrides", () => {
     const regional = REGIONAL_VOICES as Row[];
     expect(Object.fromEntries(regional.map(([, narrator, id]) => [narrator, id]))).toEqual(ELEVEN_VOICES_ES_AMERICAS);
     const ids = (voicesToCheck({}) as { id: string }[]).map((v) => v.id);

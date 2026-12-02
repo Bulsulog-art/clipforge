@@ -87,14 +87,21 @@ describe("clinic country: the field says what it decides", () => {
 
   it("chosen: the country's own rules, or the general ones, and the currency it pays in", () => {
     const us = field("US", "en");
-    expect(us).toContain("Scripts are checked against United States health-advertising rules.");
+    expect(us).toContain("Scripts are checked against the health-advertising rules of this country (United States).");
     expect(us).toContain("You pay in USD.");
     const ie = field("IE", "en");
-    expect(ie).toContain("general health-advertising rules (none specific to Ireland)");
+    expect(ie).toContain("general health-advertising rules; there is no specific set for this country (Ireland).");
     expect(ie).toContain("You pay in EUR.");
     expect(field("NZ", "en")).toContain("You pay in USD.");
     expect(field("TR", "tr")).toContain("Ödeme para birimi: TL.");
-    expect(field("DE", "de")).toContain("Gesundheitswerbung in Deutschland");
+    expect(field("DE", "de")).toContain("Gesundheitswerbung in diesem Land geprüft (Deutschland)");
+    // Sweep 2026-12-02: "{country}" sat where German and Spanish need an article ("in Schweiz", "de Reino Unido"):
+    // the name now stands alone in brackets, so every country reads right.
+    expect(field("CH", "de")).toContain("(Schweiz)");
+    expect(field("CH", "de")).not.toMatch(/in Schweiz|für Schweiz/);
+    expect(field("GB", "es")).toContain("(Reino Unido)");
+    expect(field("NL", "en")).toContain("(Netherlands)");
+    expect(field("PL", "pl")).toContain("Płacą Państwo w USD.");
   });
 
   it("a saved country the list does not offer stays selected, never swapped for another", () => {
@@ -152,11 +159,51 @@ describe("Meta consent: a compact bar whose first layer is still informed consen
       expect(h).toMatch(/href="\/dentvideo(\/[a-z]{2})?\/privacy#s3"/);
       expect(h).toContain("fixed inset-x-0 bottom-0");
       expect(h).toContain(`dir="${l === "ar" ? "rtl" : "ltr"}"`);
+      // Touch targets: Accept and Decline are at least 44 px tall (sweep 2026-12-02: they were 40).
+      expect(cls[0]).toContain("min-h-11");
     });
   });
 });
 
 /* --------------------------------------------- sign in again */
+
+// Sweep 2026-12-02: at 390 px the "Please sign in again." box and its Sign in link appeared under the
+// Group card, ~800 px below the Practice button that was tapped: nothing seemed to happen.
+describe("a checkout error is brought into view", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const el = (top: number, bottom: number) => {
+    const scrollIntoView = vi.fn();
+    return { getBoundingClientRect: () => ({ top, bottom }), scrollIntoView } as unknown as HTMLElement & { scrollIntoView: ReturnType<typeof vi.fn> };
+  };
+  const win = (reduce: boolean) => vi.stubGlobal("window", { innerHeight: 844, matchMedia: () => ({ matches: reduce }) });
+
+  it("below the fold: scrolled to, smoothly, or at once under reduced motion", async () => {
+    const { scrollErrorIntoView } = await import("./plan-panel");
+    win(false);
+    const a = el(817, 960);
+    scrollErrorIntoView(a);
+    expect(a.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "nearest" });
+    win(true);
+    const b = el(900, 1000);
+    scrollErrorIntoView(b);
+    expect(b.scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "nearest" });
+  });
+
+  it("already in view: the page does not move", async () => {
+    const { scrollErrorIntoView } = await import("./plan-panel");
+    win(false);
+    const a = el(300, 420);
+    scrollErrorIntoView(a);
+    expect(a.scrollIntoView).not.toHaveBeenCalled();
+    scrollErrorIntoView(null);
+  });
+
+  it("the plan panel wires it to the error box that carries the Sign in link", () => {
+    const panel = src("./plan-panel.tsx");
+    expect(panel).toMatch(/if \(error\) scrollErrorIntoView\(errorBox\.current\)/);
+    expect(panel).toMatch(/<div ref=\{errorBox\} data-checkout-error[\s\S]*data-sign-in-again/);
+  });
+});
 
 describe("sign in again: named targets only", () => {
   it("each target is a path on this site, never a URL taken from anywhere", () => {

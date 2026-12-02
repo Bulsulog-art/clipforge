@@ -16,7 +16,7 @@ Source of truth: `worker/src/dentvid/entitlements.ts` (mirrored in `web/src/lib/
 - **Read at run time.** The worker reads `plan_tier` when each week job runs: an upgrade counts from the
   next week job (the "make this week" button tops a Practice week up from 5 to 7), a downgrade or a
   cancellation stops the extras from the next week. Starter clinics are made exactly what they were.
-- **Spanish in the Americas** (KM-85, first Practice week 2026-12-02): a clinic in the US, Canada, Mexico,
+- **Spanish in the Americas** (KM-87, first Practice week 2026-12-02): a clinic in the US, Canada, Mexico,
   Central or South America or the Caribbean gets its Spanish narrated by the Latin American voices
   (`ELEVEN_VOICES_ES_AMERICAS`, docs/TTS.md) and written in Latin American Spanish (`variantRule`, also given to
   the translator now). Spain keeps Lydia and Emilio.
@@ -64,7 +64,7 @@ ElevenLabs Creator plan covers 4–5 Practice clinics) and docs/TTS.md.
 1. Apply `supabase/liman/0031_dentvid_practice_second_language.sql` by hand and run its check queries
    (the app and worker work before it, but versions are not stored until it is applied).
 2. ElevenLabs: move to Pro (or usage-based billing) before the 3rd Practice clinic pays.
-   Listen to the two Latin American Spanish narrators (docs/TTS.md, KM-85) before a clinic in the
+   Listen to the two Latin American Spanish narrators (docs/TTS.md, KM-87) before a clinic in the
    Americas gets Spanish; swap either with `DENTVID_ELEVEN_VOICE_ES_AMERICAS_<F|M>` without a deploy.
 3. Terms of Service and plan copy changed (Practice contents): no new sub-processor (Anthropic and
    ElevenLabs are already listed), prices unchanged. Decide whether existing Practice clinics get an email

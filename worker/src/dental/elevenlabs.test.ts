@@ -93,7 +93,7 @@ describe("voice map", () => {
     expect(el.elevenVoiceId("tr", "male", env)).toBe("Q2IX97JeHBY3vNGzgM5s");
   });
 
-  it("Spanish in the Americas speaks Latin American Spanish, Spain keeps the Castilian voices (KM-85)", () => {
+  it("Spanish in the Americas speaks Latin American Spanish, Spain keeps the Castilian voices (KM-87)", () => {
     const LYDIA = "SDVJaMLoJa7wc3s2sn7d";
     const EMILIO = "ZCh4e9eZSUf41K4cmCEL";
     // The first Practice week: a US clinic, Spanish as the second language, narrated in Castilian.
