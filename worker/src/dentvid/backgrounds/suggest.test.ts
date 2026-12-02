@@ -242,10 +242,10 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options", () =>
   const brushing = { topic: "How to brush and floss properly", language: "en" };
 
   it("prefers photos the clinic has not used lately, on-topic first", () => {
-    expect(startingBackgrounds(brushing, 60)).toEqual(["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-27"]);
+    expect(startingBackgrounds(brushing, 60)).toEqual(["hygiene-01", "hygiene-13", "hygiene-26", "hygiene-29"]);
     // Both toothbrush photos used lately: the oldest still opens, the rest are fresh.
     const avoid = new Set(["hygiene-01", "hygiene-13"]);
-    expect(startingBackgrounds(brushing, 60, undefined, { avoid, seed: "x" })).toEqual(["hygiene-26", "hygiene-27", "hygiene-29", "hygiene-31"]);
+    expect(startingBackgrounds(brushing, 60, undefined, { avoid, seed: "x" })).toEqual(["hygiene-26", "hygiene-29", "kids-01", "clinic-01"]);
   });
 
   it("is soft: avoided photos come back last, the least recently used first, and the count never drops", () => {
@@ -261,28 +261,27 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options", () =>
   });
 
   it("an aligner video keeps an aligner case even when both were used lately", () => {
-    const avoid = new Set(["aligners-02", "clinic-01", "aligners-03", "aligners-21", "aligners-26", "aligners-29"]);
-    expect(startingBackgrounds(aligner, 30, undefined, { avoid, seed: "Sample Dental|2026-11-23" })).toEqual(["aligners-02", "clinic-26", "clinic-20"]);
+    const avoid = new Set(["aligners-02", "clinic-01", "aligners-03", "aligners-29"]);
+    expect(startingBackgrounds(aligner, 30, undefined, { avoid, seed: "Sample Dental|2026-11-23" })).toEqual(["aligners-02", "hygiene-26", "hygiene-29"]);
     expect(startingBackgrounds(aligner, 30, undefined, { avoid: new Set(["aligners-02"]), seed: "s" })[0]).toBe("aligners-03");
   });
 
-  it("an implant video opens on a treatment-room photo (round 2: implants-22, -24), never an implant still", () => {
-    expect(startingBackgrounds(implant, 30)).toEqual(["implants-22", "implants-24", "clinic-01"]);
+  it("an implant video has no photo of its own since the audit (KM-85) and opens on the treatment room, never an implant still", () => {
+    expect(startingBackgrounds(implant, 30)).toEqual(["clinic-01", "hygiene-13", "clinic-13"]);
     for (const seed of ["s", "Sample Dental|2026-11-23", "Sample Dental|2026-11-30"]) {
       const ids = startingBackgrounds(implant, 60, undefined, { avoid: new Set(["clinic-01"]), seed });
       expect(ids).toHaveLength(4);
       for (const id of ids) expect(DENTAL_PHOTOS.has(id), id).toBe(true);
-      // The two implants-xx photos are plain treatment-room photos (round 2); no implant, screw or instrument still exists.
-      for (const id of ids.filter((x) => x.startsWith("implants-"))) expect(["implants-22", "implants-24"], seed).toContain(id);
+      expect(ids.some((id) => id.startsWith("implants-")), seed).toBe(false);
     }
   });
 
   it("rotates the general photos by the seed: stable for one seed, different across weeks, never another topic's treatment photo", () => {
     const pick = (seed: string) => startingBackgrounds({ topic: "xyzzy" }, 30, undefined, { seed });
-    expect(pick("Sample Dental|2026-11-23")).toEqual(["clinic-26", "clinic-20", "cleaning-21"]);
+    expect(pick("Sample Dental|2026-11-23")).toEqual(["hygiene-26", "hygiene-29", "clinic-01"]);
     // This seed opened an any-topic video on clinic-07 (an office chair under a camera lens) until the audit.
-    expect(pick("Sample Dental|2026-11-30")).toEqual(["hygiene-26", "implants-24", "hygiene-27"]);
-    expect(pick("Sample Dental|2026-12-07")).toEqual(["hygiene-01", "kids-01", "clinic-19"]);
+    expect(pick("Sample Dental|2026-11-30")).toEqual(["clinic-01", "hygiene-13", "clinic-13"]);
+    expect(pick("Sample Dental|2026-12-07")).toEqual(["hygiene-13", "clinic-13", "hygiene-01"]);
     expect(pick("Sample Dental|2026-11-23")).toEqual(pick("Sample Dental|2026-11-23"));
     const seen = new Set<string>();
     for (let i = 0; i < 200; i++) pick(`seed ${i}`).forEach((id) => seen.add(id));
@@ -292,7 +291,7 @@ describe("defaultBackgrounds / startingBackgrounds with a week's options", () =>
 
   it("an empty options object and an unknown avoided id change nothing that matters", () => {
     const ids = startingBackgrounds(aligner, 30, undefined, { avoid: new Set(["nope-99", "<script>"]) });
-    expect(ids).toEqual(["aligners-02", "aligners-03", "aligners-21"]);
+    expect(ids).toEqual(["aligners-02", "aligners-03", "aligners-29"]);
     expect(startingBackgrounds(aligner, 30, undefined, {})).toEqual(ids);
   });
 

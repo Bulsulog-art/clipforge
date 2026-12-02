@@ -362,8 +362,8 @@ Still open (reviewer only, not blocking): the "keep it for later" closing move c
 ## Background library round 2 (02.12.2026)
 
 Seven approved photos repeated heavily over a clinic's month. 84 new candidates (`prompts.v2.json`, `prompts.v2b.json`)
-were each judged at full size and in 200 % crops, the 23 kept once more together on one sheet. Keep rate 27 %. What
-fails, in order of how often: pseudo-lettering or logos on objects, toothbrushes that stand on nothing, peg bristles,
-whitening trays and aligners, camera-lens operatory lights, odd chair bases. Subjects that work: treatment rooms with a
-chair and stool, a toothbrush or two in a plain cup, a brush on a dish with a glass of water, a plain closed case. A new
-round starts from `review.v1.json` `round3` and keeps the rule that "approved" means nothing is wrong at 200 %.
+were judged at full size and in 200 % crops; I kept 23, an independent full-size review kept 5 (keep rate 6 %). One reviewer
+is not enough: 18 of the 23 failed a second look (lens-like lights, pseudo-glyphs, orphan shadows, armrests through seats,
+block pedestals). What fails most: pseudo-lettering or logos on objects, brushes that stand on nothing, peg or comb
+bristles, whitening trays and aligners, camera-lens operatory lights, odd chair bases. Rule for the next round: two
+independent reviews, both at full size, before an id joins `DENTAL_PHOTOS`.

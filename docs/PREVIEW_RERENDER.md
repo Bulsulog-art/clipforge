@@ -436,13 +436,13 @@ photo, a cut-crystal tray) hand-pick only.
 
 No LLM, no TTS, no stock footage: spend was fal.ai only (about $4.44 for 85 stills).
 
-- **Library:** 23 new approved photos (30 in `DENTAL_PHOTOS`), added with `scripts/dentvideo-backgrounds/add-photos.py`
+- **Library:** 5 new approved photos after an independent review (12 in `DENTAL_PHOTOS`; 18 of my own 23 approvals failed it), added with `scripts/dentvideo-backgrounds/add-photos.py`
   (not `build-library.py`, which would rebuild from raw images that no longer exist and drop every v1 photo).
-  Verdicts in `audit-2026-12-02.json`, the 61 rejected candidates and why in `review.v1.json` `round3`.
+  Verdicts in `audit-2026-12-02.json`, the 79 rejected candidates and why in `review.v1.json` `round3`.
 - **Re-rendered from the saved render plan and mastered narration** (`dv-preview-sources/en-brush`, `en-wh3`,
   `de-premium`), with only `backgrounds` changed and the sign-off's `handle` removed (the saved plans still carry the
-  handle that was dropped on 17.11.2026): `en/proper-brushing-technique`, `en/whitening-myths-debunked`,
-  `de/kinder-zahnarztangst`. Command: `bg-audit-2026-12-02/rerender-round2/render.mts <plan> <voiceover.master.wav> <logo.png> <outDir>`
+  handle that was dropped on 17.11.2026): `en/proper-brushing-technique`, `en/whitening-myths-debunked` (`whitening-24`, `clinic-13`, `hygiene-29`),
+  `de/kinder-zahnarztangst` (`kids-01`, `clinic-01`, `kids-26`). Command: `bg-audit-2026-12-02/rerender-round2/render.mts <plan> <voiceover.master.wav> <logo.png> <outDir>`
   with `REMOTION_BROWSER_EXECUTABLE=/usr/bin/google-chrome REMOTION_CHROME_MODE=chrome-for-testing`, then
   `compress-dentvideo-sample.mts` with `--poster`. Timing identical to the old files (27.456 / 25.045 / 29.653 s), so the
   hero loop skips are unchanged. Checked: 12-frame contact sheet old vs new, text unchanged, loudness -14.6 / -14.2 / -14.5 LUFS.

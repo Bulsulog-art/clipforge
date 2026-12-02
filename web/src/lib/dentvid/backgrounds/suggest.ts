@@ -263,10 +263,8 @@ function usable(library: LibraryImage[]): LibraryImage[] {
  * hand; a new video only starts with these.
  */
 export const DENTAL_PHOTOS: ReadonlySet<string> = new Set([
-  "aligners-02", "aligners-03", "aligners-21", "aligners-26", "aligners-29", "cleaning-21", "clinic-01", "clinic-13",
-  "clinic-19", "clinic-20", "clinic-26", "hygiene-01", "hygiene-13", "hygiene-26", "hygiene-27", "hygiene-29",
-  "hygiene-31", "implants-22", "implants-24", "kids-01", "kids-19", "kids-20", "kids-24", "kids-26", "rootcanal-22",
-  "sensitivity-21", "sensitivity-22", "whitening-23", "whitening-24", "whitening-27",
+  "aligners-02", "aligners-03", "aligners-29", "clinic-01", "clinic-13", "hygiene-01", "hygiene-13", "hygiene-26",
+  "hygiene-29", "kids-01", "kids-26", "whitening-24",
 ]);
 
 /**
@@ -286,15 +284,15 @@ export const DENTAL_FALLBACK: readonly string[] = ["clinic-01", "hygiene-13", "c
  * did. The order mixes the looks (a room, brushes, a chair…) so a run of
  * three from a rotated start is not three toothbrushes, and it starts with
  * DENTAL_FALLBACK so an unrotated list tops up exactly as the fallback does.
- * Sixteen photos (since round 2 of the library, 2026-12-02; five before): a week reuses
+ * Seven photos (since round 2 of the library, 2026-12-02; five before): a week reuses
  * them less (week-variety.test.ts); more variety needs more approved photos, not a looser approval.
  */
 export const ANY_TOPIC_PHOTOS: readonly string[] = [
   ...DENTAL_FALLBACK,
   "kids-01",
-  // Round 2 (2026-12-02, 23 more approved photos): treatment rooms and chairs, and plain toothbrushes in a cup or on a tray.
-  // The aligner cases, the children's, whitening and sensitivity toothbrushes stay behind their own topic.
-  "clinic-19", "clinic-26", "clinic-20", "cleaning-21", "implants-22", "hygiene-26", "implants-24", "hygiene-27", "rootcanal-22", "hygiene-29", "hygiene-31",
+  // Round 2 (2026-12-02): two plain toothbrush stills that passed an independent full-size review (5 of 23 did).
+  // The aligner case, the children's and whitening photos stay behind their own topic.
+  "hygiene-26", "hygiene-29",
 ];
 
 /** Categories whose dental photos suit every topic: a topic owns them only when no treatment photo leads. */

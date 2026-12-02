@@ -36,14 +36,6 @@
    "verdict": "mood",
    "reason": "Ice cubes in a row on a stone slab."
   },
-  "aligners-21": {
-   "verdict": "approved",
-   "reason": "Closed grey-blue case beside a glass of water. Reads as an aligner case only in an aligner video; aligner topics only."
-  },
-  "aligners-26": {
-   "verdict": "approved",
-   "reason": "Closed white case beside a toothbrush in a cup; the shadow matches the brush. Aligner topics only."
-  },
   "aligners-29": {
    "verdict": "approved",
    "reason": "Closed pale pink case on marble. Could pass for a soap dish outside an aligner video; aligner topics only."
@@ -124,10 +116,6 @@
    "verdict": "mood",
    "reason": "A bowl of water with a leaf."
   },
-  "cleaning-21": {
-   "verdict": "approved",
-   "reason": "Whole treatment room: reclined chair with headrest and armrest, delivery unit arm with four handpiece hoses, window with curtain. Slightly soft at 200% (hose holder), the same standard as clinic-01."
-  },
   "clinic-01": {
    "verdict": "approved",
    "reason": "Complete treatment room: dental chair with leg rest on a pedestal base, ceiling-mounted operatory light, delivery unit with handpiece hoses, cuspidor post, assistant stool. Slightly soft, nothing wrong. First fallback."
@@ -155,18 +143,6 @@
   "clinic-17": {
    "verdict": "retired",
    "reason": "An upholstered bench in an empty room: generic furniture, same class as clinic-04."
-  },
-  "clinic-19": {
-   "verdict": "approved",
-   "reason": "Treatment chair from behind with headrest, armrest and a pedestal base, ceiling-mounted operatory light with a control panel, window and radiator. Soft at 200%, nothing wrong."
-  },
-  "clinic-20": {
-   "verdict": "approved",
-   "reason": "Paper bib folded on a clip-on chair tray with a rinse cup and a glass beside the chair's upholstered back. Same idea as clinic-13."
-  },
-  "clinic-26": {
-   "verdict": "approved",
-   "reason": "A treatment chair seen through an open door: reclined back, looped armrest, pedestal base, long leg rest. Calm and correct at full size."
   },
   "food-01": {
    "verdict": "mood",
@@ -224,17 +200,9 @@
    "verdict": "approved",
    "reason": "A bamboo toothbrush on a stone dish with a glass of water and a folded towel. Head and handle correct at 200%."
   },
-  "hygiene-27": {
-   "verdict": "approved",
-   "reason": "A blue toothbrush with a two-tone neck in a white cup on a marble shelf. Correct head and bristles."
-  },
   "hygiene-29": {
    "verdict": "approved",
    "reason": "A coral toothbrush in a speckled stone cup. Clean at 200%."
-  },
-  "hygiene-31": {
-   "verdict": "approved",
-   "reason": "A white and a navy toothbrush in a plain white cup. Clean at 200%."
   },
   "implants-01": {
    "verdict": "mood",
@@ -296,14 +264,6 @@
    "verdict": "retired",
    "reason": "Bread (KM-01) with pseudo-handwriting in the wall shadows. In ja/ha-ga-nuketa-mama."
   },
-  "implants-22": {
-   "verdict": "approved",
-   "reason": "Treatment chair with armrests, leg rest, pedestal base and a clinician's stool on casters beside a radiator, window. Neutral clinic photo for implant videos (no implant still is shown)."
-  },
-  "implants-24": {
-   "verdict": "approved",
-   "reason": "Chair back with headrest and armrest in front of a clinic cabinet with hoses, window curtain. Neutral clinic photo."
-  },
   "kids-01": {
    "verdict": "approved",
    "reason": "Two children's toothbrushes in a cup. Correct."
@@ -331,18 +291,6 @@
   "kids-18": {
    "verdict": "retired",
    "reason": "Toothpaste tube standing on its cap with the toothbrush bristles fused against the cap; the 'pea-sized amount' is a brown bead. Fused object (ad gate review 2026-12-02, 'Toothpaste for kids'). In es/primer-diente."
-  },
-  "kids-19": {
-   "verdict": "approved",
-   "reason": "A pink child's toothbrush in a cream cup. Bristle head reads as slabs at 200% only."
-  },
-  "kids-20": {
-   "verdict": "approved",
-   "reason": "A small child's toothbrush in a cup on a small stool beside a sink. Small in the frame; correct."
-  },
-  "kids-24": {
-   "verdict": "approved",
-   "reason": "A blue child's toothbrush with a rubber grip in a cream cup."
   },
   "kids-26": {
    "verdict": "approved",
@@ -376,10 +324,6 @@
    "verdict": "retired",
    "reason": "Warm water with honey behind toothache topics (a sugar home remedy), with an odd white shape behind the mug."
   },
-  "rootcanal-22": {
-   "verdict": "approved",
-   "reason": "Reclined treatment chair seen from behind on a plinth base with a headrest bracket, empty room. Neutral clinic photo for root-canal videos."
-  },
   "sensitivity-01": {
    "verdict": "mood",
    "reason": "An iced drink."
@@ -403,14 +347,6 @@
   "sensitivity-10": {
    "verdict": "mood",
    "reason": "An eggshell."
-  },
-  "sensitivity-21": {
-   "verdict": "approved",
-   "reason": "A soft toothbrush with a sage grip in a white cup on a marble shelf; the shadow matches."
-  },
-  "sensitivity-22": {
-   "verdict": "approved",
-   "reason": "A teal toothbrush on a white dish beside a glass of water."
   },
   "whitening-01": {
    "verdict": "ambiguous",
@@ -480,18 +416,10 @@
    "verdict": "mood",
    "reason": "A feather on paper."
   },
-  "whitening-23": {
-   "verdict": "approved",
-   "reason": "A white toothbrush in a white cup, high-key. A whitening mood that is still dental."
-  },
   "whitening-24": {
    "verdict": "approved",
    "reason": "A white toothbrush in a white cup against white tile."
-  },
-  "whitening-27": {
-   "verdict": "approved",
-   "reason": "A white toothbrush in a white cup beside a glass of water on a white shelf."
   }
  },
- "round2": "2026-12-02, later the same day: 84 candidates generated with fal-ai/flux/dev (prompts.v2.json, prompts.v2b.json; no instruments, no printed packaging), each looked at full size and in 200% crops of the subject, the 23 kept looked at again together as a sheet. 61 rejected with reasons in review.v1.json round3 (their files were deleted, never shipped). The 23 are approved and join DENTAL_PHOTOS."
+ "round2": "2026-12-02, later the same day: 84 candidates generated with fal-ai/flux/dev (prompts.v2.json, prompts.v2b.json; no instruments, no printed packaging), each looked at full size and in 200% crops of the subject, the 23 kept were then reviewed independently at full size, which kept only 5 (hygiene-26, hygiene-29, kids-26, aligners-29, whitening-24). 79 rejected with reasons in review.v1.json round3 (their files were deleted, never shipped). The 5 are approved and join DENTAL_PHOTOS."
 }

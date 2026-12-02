@@ -31,7 +31,7 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
   const library = BACKGROUND_LIBRARY.map((i) => i.id).sort();
 
   it("every shipped photo has a verdict and a reason, and the library is exactly the files that are not retired", () => {
-    expect(Object.keys(audit)).toHaveLength(121);
+    expect(Object.keys(audit)).toHaveLength(103);
     for (const [id, v] of Object.entries(audit)) {
       expect(["approved", "ambiguous", "mood", "retired"], id).toContain(v.verdict);
       expect(v.reason.length, id).toBeGreaterThan(5);
@@ -56,10 +56,10 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
     for (const id of ["clinic-07", "kids-18", "hygiene-08", "cleaning-02"]) expect(retired).toContain(id);
   });
 
-  it("round 2 (2026-12-02): the 23 added photos are approved with files; the 61 rejected candidates left no file, no library entry and no verdict", () => {
+  it("round 2 (2026-12-02): the 5 added photos are approved with files; the 79 rejected candidates left no file, no library entry and no verdict", () => {
     const review = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/dentvideo-backgrounds/review.v1.json"), "utf8")).round3 as { generated: number; approved: string[]; rejected: Record<string, string> };
-    expect(review.approved).toHaveLength(23);
-    expect(Object.keys(review.rejected)).toHaveLength(61);
+    expect(review.approved).toHaveLength(5);
+    expect(Object.keys(review.rejected)).toHaveLength(79);
     expect(review.generated).toBe(review.approved.length + Object.keys(review.rejected).length);
     for (const id of review.approved) {
       expect(audit[id]?.verdict, id).toBe("approved");
