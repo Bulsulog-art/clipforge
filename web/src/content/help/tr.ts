@@ -50,16 +50,16 @@ export const tr: HelpContent = {
     },
     topics: {
       q: "Konular nasıl seçiliyor, ben konu önerebilir miyim?",
-      a: "Her hafta ayarlarınızdaki hizmetlerden ve hastaların bu hizmetlerle ilgili sorduğu sorulardan beş konu seçeriz. Videolar yalnızca sunduğunuz hizmetler hakkında hazırlanır; bu yüzden en önemlisi hizmet listenizin eksiksiz ve doğru olmasıdır.\n\nKonu önermek için Videolar sayfasında veya Ayarlar'da “Gelecek hafta için konu önerin” bölümünü kullanın: bir hasta sorusu ya da konu, en fazla 140 karakter. Bekleyen önerileri, hizmetlerinize uyduklarında ve her video gibi aynı klinik ve reklam kontrollerinden geçtiklerinde, haftada en fazla üç tane olmak üzere önce kullanırız. “Önerileriniz” bölümünde her birine ne olduğunu görürsünüz; hazırlanamayan bir önerinin yanında nedeni yazar. “Hazırlamadığımız konular” bölümünde dışarıda kalan diğer konuları görürsünüz.",
+      a: "Her hafta ayarlarınızdaki hizmetlerden ve hastaların bu hizmetlerle ilgili sorduğu sorulardan beş konu seçeriz. Videolar yalnızca sunduğunuz hizmetler hakkında hazırlanır. Bu yüzden en önemlisi hizmet listenizin eksiksiz ve doğru olmasıdır.\n\nKonu önermek için Videolar sayfasında veya Ayarlar'da “Gelecek hafta için konu önerin” bölümünü kullanın: bir hasta sorusu ya da konu, en fazla 140 karakter. Bekleyen önerileri, hizmetlerinize uyduklarında ve her video gibi aynı klinik ve reklam kontrollerinden geçtiklerinde, haftada en fazla üç tane olmak üzere önce kullanırız. “Önerileriniz” bölümünde her birine ne olduğunu görürsünüz. Hazırlanamayan bir önerinin yanında nedeni yazar. “Hazırlamadığımız konular” bölümünde dışarıda kalan diğer konuları görürsünüz.",
 
     },
     "sign-in": {
       q: "Giriş yapamıyorum ya da e-posta kodu gelmiyor.",
-      a: "Spam veya promosyonlar klasörünüzde {email} adresinden gelen e-postaya bakın ve “spam değil” olarak işaretleyin, böylece sonrakiler gelen kutunuza düşer. Kod 15 dakika geçerlidir; giriş ekranından yeni kod isteyebilirsiniz.\n\nŞifrenizi mi unuttunuz? Giriş ekranında “Şifrenizi mi unuttunuz?”a dokunun. Hiç e-posta gelmiyorsa kaydolduğunuz adresle bize yazın.",
+      a: "Spam veya promosyonlar klasörünüzde {email} adresinden gelen e-postaya bakın ve “spam değil” olarak işaretleyin, böylece sonrakiler gelen kutunuza düşer. Kod 15 dakika geçerlidir. Giriş ekranından yeni kod isteyebilirsiniz.\n\nŞifrenizi mi unuttunuz? Giriş ekranında “Şifrenizi mi unuttunuz?”a dokunun. Hiç e-posta gelmiyorsa kaydolduğunuz adresle bize yazın.",
     },
     approve: {
       q: "Bir videoyu nasıl onaylarım?",
-      a: "Siz onaylamadan hiçbir şey yayınlanmaz; onay yalnızca videoyu paylaşıma hazır olarak işaretler. Sizin adınıza asla paylaşım yapmayız.",
+      a: "Siz onaylamadan hiçbir şey yayınlanmaz. Onay yalnızca videoyu paylaşıma hazır olarak işaretler. Sizin adınıza asla paylaşım yapmayız.",
       steps: [
         "Videolar'ı açın ve “İzle ve onayla”ya dokunun.",
         "Her videoyu izleyin, sonra “Onayla”ya, uygun değilse “Reddet”e dokunun.",
@@ -68,11 +68,11 @@ export const tr: HelpContent = {
     },
     "needs-a-look": {
       q: "“Göz atın” ne anlama geliyor?",
-      a: "Yazılım kontrolümüz o videoda bir kez daha okumanızı istediğimiz bir şeyi işaretledi; örneğin ülkenizin sağlık reklamı kurallarının katı yorumlayabileceği bir ifade. Nedeni kartta, “Paylaşmadan önce kontrol edin” başlığının altında yazar.\n\nVideoyu bu nedeni düşünerek izleyin. Kliniğinize uygunsa onaylayın, değilse kısa bir notla reddedin. İşaretli bir video siz olmadan asla onaylanmaz.",
+      a: "Yazılım kontrolümüz o videoda bir kez daha okumanızı istediğimiz bir şeyi işaretledi. Örneğin ülkenizin sağlık reklamı kurallarının katı yorumlayabileceği bir ifade. Nedeni kartta, “Paylaşmadan önce kontrol edin” başlığının altında yazar.\n\nVideoyu bu nedeni düşünerek izleyin. Kliniğinize uygunsa onaylayın, değilse kısa bir notla reddedin. İşaretli bir video siz olmadan asla onaylanmaz.",
     },
     "software-check": {
       q: "Yazılım kontrolü neye bakar, neye bakmaz?",
-      a: "Siz bir metni görmeden önce yazılım onu iki kez kontrol eder: bir kez sağlık reklamı kurallarının sıklıkla kısıtladığı ifadeler açısından (sonuç vaatleri, “ağrısız”, “kalıcı”, üstünlük iddiaları, fiyatlar, kampanyalar, öncesi-sonrası vaatleri, hasta yorumları), bir kez de genel kabul görmüş klinik bilgilere göre. Geçemeyen metin yeniden yazılır ya da hiç hazırlanmaz; ikinci bir bakış gerektiren her şey nedeniyle birlikte işaretlenir.\n\nBu otomatik bir kontroldür. Hukuki görüş değildir, bir avukatın ya da meslek odanızın incelemesi yerine geçmez. Kurallar ülkeden ülkeye değişir ve zamanla güncellenir; bu yüzden son karar sizindir.",
+      a: "Siz bir metni görmeden önce yazılım onu iki kez kontrol eder: bir kez sağlık reklamı kurallarının sıklıkla kısıtladığı ifadeler açısından (sonuç vaatleri, “ağrısız”, “kalıcı”, üstünlük iddiaları, fiyatlar, kampanyalar, öncesi-sonrası vaatleri, hasta yorumları), bir kez de genel kabul görmüş klinik bilgilere göre. Geçemeyen metin yeniden yazılır ya da hiç hazırlanmaz. İkinci bir bakış gerektiren her şey nedeniyle birlikte işaretlenir.\n\nBu otomatik bir kontroldür. Hukuki görüş değildir, bir avukatın ya da meslek odanızın incelemesi yerine geçmez. Kurallar ülkeden ülkeye değişir ve zamanla güncellenir. Bu yüzden son karar sizindir.",
     },
     "how-we-check": {
       q: "DentVideo bir videoyu nasıl ve hangi kaynaklara göre kontrol eder?",
@@ -80,7 +80,7 @@ export const tr: HelpContent = {
     },
     responsibility: {
       q: "Paylaştıklarımızdan kim sorumlu?",
-      a: "Kliniğiniz. Her videoyu siz onaylar ve kendi hesaplarınızdan paylaşırsınız; bu yüzden ülkenizin sağlık reklamı kuralları dahil yayınladıklarınızın sorumluluğu sizde kalır.\n\nYazılım kontrolü sık görülen sorunları fark etmenize yardım eder, ancak kendi değerlendirmenizin ya da hukuki görüşün yerini tutmaz. Bir konu ya da ifadeden emin değilseniz videoyu reddedin veya paylaşmadan önce meslek odanıza danışın.",
+      a: "Kliniğiniz. Her videoyu siz onaylar ve kendi hesaplarınızdan paylaşırsınız. Bu yüzden ülkenizin sağlık reklamı kuralları dahil yayınladıklarınızın sorumluluğu sizde kalır.\n\nYazılım kontrolü sık görülen sorunları fark etmenize yardım eder, ancak kendi değerlendirmenizin ya da hukuki görüşün yerini tutmaz. Bir konu ya da ifadeden emin değilseniz videoyu reddedin veya paylaşmadan önce meslek odanıza danışın.",
     },
     "wrong-video": {
       q: "Bir video hatalı. Ne yapabilirim?",
@@ -93,17 +93,17 @@ export const tr: HelpContent = {
     },
     share: {
       q: "Bir videoyu nasıl paylaşırım?",
-      a: "Cihazınızda paylaşım çalışmazsa “İndir”e dokunun ve videoyu her zamanki gibi paylaşın. DentVideo sizin adınıza asla paylaşım yapmaz ve sosyal medya şifrelerinizi asla istemez; hesaplarınızı bir ajans ya da bir çalışma arkadaşınız yönetiyorsa onaylı videoları ona iletin.",
+      a: "Cihazınızda paylaşım çalışmazsa “İndir”e dokunun ve videoyu her zamanki gibi paylaşın. DentVideo sizin adınıza asla paylaşım yapmaz ve sosyal medya şifrelerinizi asla istemez. Hesaplarınızı bir ajans ya da bir çalışma arkadaşınız yönetiyorsa onaylı videoları ona iletin.",
       steps: [
         "Onaylı bir videoyu açın ve “Paylaşın”a dokunun.",
         "Telefonda “Videoyu kaydet + açıklamayı kopyala”ya dokunun: video kaydedilir, açıklama metni etiketleriyle birlikte kopyalanır. Bilgisayarda ise video indirilir.",
         "Instagram, TikTok, Facebook ya da WhatsApp'ı açın, videoyu galerinizden seçin ve metni yapıştırın.",
-        "DentVideo'ya dönüp “Paylaşıldı olarak işaretle”ye dokunun; böylece neyin kaldığını görürsünüz.",
+        "DentVideo'ya dönüp “Paylaşıldı olarak işaretle”ye dokunun. Böylece neyin kaldığını görürsünüz.",
       ],
     },
     instagram: {
       q: "Instagram'da Reels nasıl paylaşırım?",
-      a: "Kliniğinizin hesabından paylaşın. Açıklama metni etiketleri zaten içerir; paylaşmadan önce kısaltabilir ya da değiştirebilirsiniz.",
+      a: "Kliniğinizin hesabından paylaşın. Açıklama metni etiketleri zaten içerir. Paylaşmadan önce kısaltabilir ya da değiştirebilirsiniz.",
       steps: ["DentVideo'da “Paylaşın”a dokunun, videoyu metniyle birlikte kaydedin.", "Instagram'da +'ya dokunun ve Reels'i seçin.", "Videoyu galerinizden seçin, metni yapıştırın ve paylaşın."],
     },
     "tiktok-shorts": {
@@ -117,20 +117,20 @@ export const tr: HelpContent = {
     },
     "google-business": {
       q: "Videoları Google İşletme Profilimize ekleyebilir miyim?",
-      a: "DentVideo'nun Google ile doğrudan bir bağlantısı yok, ama kaydettiğiniz bir videoyu kendiniz yükleyebilirsiniz: Google Arama'da ya da Haritalar'da İşletme Profilinizi açın, fotoğraf veya video ekleyin ve dosyayı seçin.\n\nGoogle videoları yayınlamadan önce inceler ve yalnızca kısa klipleri kabul eder; güncel sınırları Google'ın kendi yardım sayfalarından kontrol edin. Bir video kabul edilmezse onu diğer kanallarınızda paylaşın. Etiketlerin orada bir etkisi yoktur, eklemeyin.",
+      a: "DentVideo'nun Google ile doğrudan bir bağlantısı yok, ama kaydettiğiniz bir videoyu kendiniz yükleyebilirsiniz: Google Arama'da ya da Haritalar'da İşletme Profilinizi açın, fotoğraf veya video ekleyin ve dosyayı seçin.\n\nGoogle videoları yayınlamadan önce inceler ve yalnızca kısa klipleri kabul eder. Güncel sınırları Google'ın kendi yardım sayfalarından kontrol edin. Bir video kabul edilmezse onu diğer kanallarınızda paylaşın. Etiketlerin orada bir etkisi yoktur, eklemeyin.",
     },
     "posting-times": {
       q: "Ne zaman paylaşmak iyi olur?",
-      a: "Her onaylı videoda önerilen bir gün ve saat görünür. Haftanın videolarını pazartesiden cumaya yayarız; kliniğinizin bulunduğu ülkede insanların telefonlarına çok baktığı öğle ve akşam saatleri arasında dönüşümlü öneririz.\n\nBunlar kural değil, öneridir: düzenli paylaşmak tam dakikadan daha önemlidir. Kendi takipçilerinizin ne zaman çevrimiçi olduğunu Instagram ya da TikTok istatistikleriniz gösterir.",
+      a: "Her onaylı videoda önerilen bir gün ve saat görünür. Haftanın videolarını pazartesiden cumaya yayarız. Kliniğinizin bulunduğu ülkede insanların telefonlarına çok baktığı öğle ve akşam saatleri arasında dönüşümlü öneririz.\n\nBunlar kural değil, öneridir: düzenli paylaşmak tam dakikadan daha önemlidir. Kendi takipçilerinizin ne zaman çevrimiçi olduğunu Instagram ya da TikTok istatistikleriniz gösterir.",
     },
     captions: {
       q: "Videolarda altyazı var mı? Erişilebilir mi?",
-      a: "Her video ana mesajlarını görüntünün içinde yazı olarak gösterir; böylece ses kapalıyken de takip edilebilir. Bu yazı, seslendirmenin kısa bir özetidir, kelimesi kelimesine döküm değildir.\n\nSeslendirmenin tamamı için “Paylaş” adımında video indirmenin yanındaki “Altyazıyı indir (.srt)”ye dokunun. Dosya, seslendirmenin birebir sözlerini içerir. Zamanlamalar seslendirmedeki duraklardan hesaplanır; yakındır ama kelimesi kelimesine değildir. Yüklemeden önce bir kez videoyla birlikte izleyin. Altyazı dosyaları gelmeden önce hazırlanan videoların ve kendi kayıtlarınızdan çıkan kliplerin .srt dosyası yoktur (klipler sözlerinizi zaten ekranda gösterir).\n\nYouTube ve Facebook, altyazı sundukları yerde videoyla birlikte .srt dosyası yüklemenize izin verir. Instagram ve TikTok altyazı dosyası kabul etmez: ana mesajlar zaten videoda yazılıdır; paylaşırken uygulamanın kendi otomatik altyazısını da açıp .srt dosyasındaki metinle düzeltebilirsiniz. Hiçbir yazının iki kez görünmediğini kontrol edin.",
+      a: "Her video ana mesajlarını görüntünün içinde yazı olarak gösterir. Böylece ses kapalıyken de takip edilebilir. Bu yazı, seslendirmenin kısa bir özetidir, kelimesi kelimesine döküm değildir.\n\nSeslendirmenin tamamı için “Paylaş” adımında video indirmenin yanındaki “Altyazıyı indir (.srt)”ye dokunun. Dosya, seslendirmenin birebir sözlerini içerir. Zamanlamalar seslendirmedeki duraklardan hesaplanır. Yakındır ama kelimesi kelimesine değildir. Yüklemeden önce bir kez videoyla birlikte izleyin. Altyazı dosyaları gelmeden önce hazırlanan videoların ve kendi kayıtlarınızdan çıkan kliplerin .srt dosyası yoktur (klipler sözlerinizi zaten ekranda gösterir).\n\nYouTube ve Facebook, altyazı sundukları yerde videoyla birlikte .srt dosyası yüklemenize izin verir. Instagram ve TikTok altyazı dosyası kabul etmez: ana mesajlar zaten videoda yazılıdır. Paylaşırken uygulamanın kendi otomatik altyazısını da açıp .srt dosyasındaki metinle düzeltebilirsiniz. Hiçbir yazının iki kez görünmediğini kontrol edin.",
 
     },
     "other-uses": {
       q: "Videoları web sitemizde ya da bekleme salonunda kullanabilir miyiz?",
-      a: "Evet. Kliniğiniz için hazırlanan videoları kliniğinizin iletişiminde kullanabilirsiniz; örneğin web sitenizde, bir bültende ya da bekleme salonundaki ekranda. İndirdiğiniz videoları iptalden sonra da kullanmaya devam edebilirsiniz.\n\nBazı videolarda lisanslı stok görüntüler bulunur; bunlar yalnızca videonun parçası olarak kullanılabilir, tek başına kullanılamaz.",
+      a: "Evet. Kliniğiniz için hazırlanan videoları kliniğinizin iletişiminde kullanabilirsiniz. Örneğin web sitenizde, bir bültende ya da bekleme salonundaki ekranda. İndirdiğiniz videoları iptalden sonra da kullanmaya devam edebilirsiniz.\n\nBazı videolarda lisanslı stok görüntüler bulunur. Bunlar yalnızca videonun parçası olarak kullanılabilir, tek başına kullanılamaz.",
     },
     "logo-colors": {
       q: "Logomuzu ya da marka rengimizi nasıl değiştiririm?",
@@ -151,15 +151,15 @@ export const tr: HelpContent = {
     },
     "narrator-voice": {
       q: "Seslendirmeyi seçebilir miyiz?",
-      a: "Evet. Ayarlar'da “Seslendirme” altında kadın ya da erkek sesini seçin. Her karttaki “Dinle” ile önce videolarınızın dilinde kısa bir örnek dinleyebilirsiniz. Seslendirme, videolarınızın dilinde sentetik bir sestir ve bunu açıkça söyleriz.\n\nSeçim yeni videolarda geçerli olur; hazırlanmış videolar kendi seslerini korur. Kendi sesinizi istiyorsanız Practice planı kayıtlarınızı kliplere dönüştürür.",
+      a: "Evet. Ayarlar'da “Seslendirme” altında kadın ya da erkek sesini seçin. Her karttaki “Dinle” ile önce videolarınızın dilinde kısa bir örnek dinleyebilirsiniz. Seslendirme, videolarınızın dilinde sentetik bir sestir ve bunu açıkça söyleriz.\n\nSeçim yeni videolarda geçerli olur. Hazırlanmış videolar kendi seslerini korur. Kendi sesinizi istiyorsanız Practice planı kayıtlarınızı kliplere dönüştürür.",
     },
     "closing-line": {
       q: "Kapanış cümlesi nedir, benimki neden kabul edilmedi?",
-      a: "Her gönderinin açıklamasının altına eklenen isteğe bağlı, sakin bir cümledir; örneğin “Diş etlerinizle ilgili sorularınızı bir sonraki kontrolünüzde sorabilirsiniz.” Boş bırakırsanız gönderilerinizde bizim kapanış cümlelerimiz kullanılır.\n\nKaydedilmeden önce cümle, videolarla aynı reklam kurallarına göre kontrol edilir. Sonuç vaat edemez, aceleye getiren bir dil kullanamaz, ünlem işareti içeremez, genel bir “bize ulaşın” olamaz ve ülkenizin kurallarının kısıtladığı yerde randevuya yönlendiremez. Alanın altındaki mesaj neyi değiştirmeniz gerektiğini söyler.",
+      a: "Her gönderinin açıklamasının altına eklenen isteğe bağlı, sakin bir cümledir. Örneğin “Diş etlerinizle ilgili sorularınızı bir sonraki kontrolünüzde sorabilirsiniz.” Boş bırakırsanız gönderilerinizde bizim kapanış cümlelerimiz kullanılır.\n\nKaydedilmeden önce cümle, videolarla aynı reklam kurallarına göre kontrol edilir. Sonuç vaat edemez, aceleye getiren bir dil kullanamaz, ünlem işareti içeremez, genel bir “bize ulaşın” olamaz ve ülkenizin kurallarının kısıtladığı yerde randevuya yönlendiremez. Alanın altındaki mesaj neyi değiştirmeniz gerektiğini söyler.",
     },
     record: {
       q: "Kendimi nasıl kaydederim? (Practice planı)",
-      a: "Kaydınızı altyazılı ve logolu kısa kliplere böleriz, her klibi kontrol eder ve hazır olduğunda size e-posta göndeririz; genellikle 10 dakika içinde. Sözleriniz asla değiştirilmez; ikinci bir bakış gerektiren her şey işaretlenir.\n\nDosyalar: MP4, MOV veya WebM, en fazla 500 MB. Kayıtlar Practice planına dahildir; Starter'da Kayıt sayfası nasıl geçiş yapacağınızı gösterir. Kayıtta bir hasta görünüyor ya da duyuluyorsa önce o hastanın belgelenmiş onayını almanız gerekir.",
+      a: "Kaydınızı altyazılı ve logolu kısa kliplere böleriz, her klibi kontrol eder ve hazır olduğunda size e-posta göndeririz. Genellikle 10 dakika içinde. Sözleriniz asla değiştirilmez. İkinci bir bakış gerektiren her şey işaretlenir.\n\nDosyalar: MP4, MOV veya WebM, en fazla 500 MB. Kayıtlar Practice planına dahildir; Starter'da Kayıt sayfası nasıl geçiş yapacağınızı gösterir. Kayıtta bir hasta görünüyor ya da duyuluyorsa önce o hastanın belgelenmiş onayını almanız gerekir.",
       steps: [
         "Kayıt'ı açın ve bu haftanın çekim kartlarından birini seçin.",
         "Telefonunuzu pencere yakınında göz hizasına yerleştirin ve kartı takip ederek bir ile on dakika arasında konuşun.",
@@ -168,15 +168,15 @@ export const tr: HelpContent = {
     },
     plans: {
       q: "Starter ile Practice arasındaki fark ne, plan nasıl değiştirilir?",
-      a: "İkisinde de her pazartesi seslendirilmiş, altyazılı videolar, yazılım kontrolü ve logonuzla renkleriniz vardır. Starter haftada beş video getirir. Practice yedi video getirir ve her biri seçtiğiniz ikinci bir dilde de hazırlanır (Ayarlar → İkinci dil): o dilde seslendirilir, altyazılanır ve aynı şekilde kontrol edilir; her sürüm kütüphanenizde ayrı bir videodur. Practice ayrıca kendi kayıtlarınızdan klipler ve ne çekeceğinizi söyleyen çekim kartları sunar. Starter'a geçerseniz ek videolar ve ikinci dil bir sonraki haftadan itibaren durur. Güncel fiyatlar uygulamadaki plan ekranındadır.\n\nDeğiştirmek için Ayarlar → Plan ve faturalandırma → “Planı değiştir”i açın. Dönemin kalanı için fark aynı gün tahsil edilir ya da iade olarak hesabınıza yansır. Orada yalnızca “Bize e-posta gönderin” kartını görüyorsanız bize yazın, planınızı biz değiştirelim.",
+      a: "İkisinde de her pazartesi seslendirilmiş, altyazılı videolar, yazılım kontrolü ve logonuzla renkleriniz vardır. Starter haftada beş video getirir. Practice yedi video getirir ve her biri seçtiğiniz ikinci bir dilde de hazırlanır (Ayarlar → İkinci dil): o dilde seslendirilir, altyazılanır ve aynı şekilde kontrol edilir. Her sürüm kütüphanenizde ayrı bir videodur. Practice ayrıca kendi kayıtlarınızdan klipler ve ne çekeceğinizi söyleyen çekim kartları sunar. Starter'a geçerseniz ek videolar ve ikinci dil bir sonraki haftadan itibaren durur. Güncel fiyatlar uygulamadaki plan ekranındadır.\n\nDeğiştirmek için Ayarlar → Plan ve faturalandırma → “Planı değiştir”i açın. Dönemin kalanı için fark aynı gün tahsil edilir ya da iade olarak hesabınıza yansır. Orada yalnızca “Bize e-posta gönderin” kartını görüyorsanız bize yazın, planınızı biz değiştirelim.",
     },
     invoices: {
       q: "Faturaları ve makbuzları nerede bulurum?",
-      a: "Ödemeleri satıcı sıfatıyla (merchant of record) Dodo Payments yürütür: aboneliği size Dodo satar, kartınızdan tahsil eder, geçerli vergileri toplar ve faturayı düzenler. Kart ekstrenizde görünen ad da budur.\n\nHer ödemeden sonra e-postayla makbuz alırsınız; faturaları Ayarlar → Plan ve faturalandırma → “Ödemeleri yönet” bölümünden indirebilirsiniz. Faturayı Dodo düzenlediği için DentVideo ikinci bir fatura göndermez.",
+      a: "Ödemeleri satıcı sıfatıyla (merchant of record) Dodo Payments yürütür: aboneliği size Dodo satar, kartınızdan tahsil eder, geçerli vergileri toplar ve faturayı düzenler. Kart ekstrenizde görünen ad da budur.\n\nHer ödemeden sonra e-postayla makbuz alırsınız. Faturaları Ayarlar → Plan ve faturalandırma → “Ödemeleri yönet” bölümünden indirebilirsiniz. Faturayı Dodo düzenlediği için DentVideo ikinci bir fatura göndermez.",
     },
     "update-card": {
       q: "Ödeme yaptığımız kartı nasıl değiştiririz?",
-      a: "Ayarlar → Plan ve faturalandırma'yı açın ve “Ödemeleri yönet”e dokunun. Kartı ödeme sağlayıcımızın güvenli portalında değiştirirsiniz; kart bilgilerinizin tamamını hiçbir zaman görmeyiz.\n\nDüğme görünmüyorsa bize yazın, size güvenli bir bağlantı gönderelim. Kart bilgilerini asla e-postayla göndermeyin.",
+      a: "Ayarlar → Plan ve faturalandırma'yı açın ve “Ödemeleri yönet”e dokunun. Kartı ödeme sağlayıcımızın güvenli portalında değiştirirsiniz. Kart bilgilerinizin tamamını hiçbir zaman görmeyiz.\n\nDüğme görünmüyorsa bize yazın, size güvenli bir bağlantı gönderelim. Kart bilgilerini asla e-postayla göndermeyin.",
     },
     "payment-failed": {
       q: "Ödememiz gerçekleşmedi. Şimdi ne olacak?",
@@ -184,11 +184,11 @@ export const tr: HelpContent = {
     },
     cancel: {
       q: "Nasıl iptal ederiz?",
-      a: "Planlar aylıktır, taahhüt yoktur. Ayarlar → Plan ve faturalandırma → “Ödemeleri yönet”i açıp ödeme portalında iptal edin ya da bize yazın, sizin için biz yapalım.\n\nİptal bir sonraki ödemeyi durdurur; ödediğiniz dönemin sonuna kadar erişiminiz devam eder. Başlamış bir dönem için kısmi iade yapılmaz; yasanın gerektirdiği ya da hizmetin aksadığı durumlar hariç. Ayrıntılar İade Politikamızda.",
+      a: "Planlar aylıktır, taahhüt yoktur. Ayarlar → Plan ve faturalandırma → “Ödemeleri yönet”i açıp ödeme portalında iptal edin ya da bize yazın, sizin için biz yapalım.\n\nİptal bir sonraki ödemeyi durdurur. Ödediğiniz dönemin sonuna kadar erişiminiz devam eder. Başlamış bir dönem için kısmi iade yapılmaz. Yasanın gerektirdiği ya da hizmetin aksadığı durumlar hariç. Ayrıntılar İade Politikamızda.",
     },
     "after-cancel": {
       q: "İptalden sonra videolarımıza ne olur?",
-      a: "Ödenen dönem bittiğinde yeni video hazırlanmaz. Kütüphaneniz bundan sonra 90 gün daha kalır: videolarınızı izlemeye, indirmeye ve paylaşmaya devam edebilirsiniz; tarih Videolar sayfasında yazar. Bu tarihten 14 gün ve 1 gün önce size e-posta göndeririz. 90 günün sonunda videolar, kayıtlar ve altyazı dosyaları silinir; ayarlarınız ve logonuz korunur.\n\nİndirdiğiniz videoları iptalden sonra da kullanabilirsiniz; saklamak istediklerinizi indirin ya da her şeyi tek seferde Ayarlar → Verileriniz → “Verilerimi indir” bölümünden indirin. Bu tarihten önce Videolar sayfasından yeniden plan seçerseniz her şey yerinde kalır. Hesabınızı silerseniz her şey hemen kaldırılır.",
+      a: "Ödenen dönem bittiğinde yeni video hazırlanmaz. Kütüphaneniz bundan sonra 90 gün daha kalır: videolarınızı izlemeye, indirmeye ve paylaşmaya devam edebilirsiniz. Tarih Videolar sayfasında yazar. Bu tarihten 14 gün ve 1 gün önce size e-posta göndeririz. 90 günün sonunda videolar, kayıtlar ve altyazı dosyaları silinir. Ayarlarınız ve logonuz korunur.\n\nİndirdiğiniz videoları iptalden sonra da kullanabilirsiniz. Saklamak istediklerinizi indirin ya da her şeyi tek seferde Ayarlar → Verileriniz → “Verilerimi indir” bölümünden indirin. Bu tarihten önce Videolar sayfasından yeniden plan seçerseniz her şey yerinde kalır. Hesabınızı silerseniz her şey hemen kaldırılır.",
 
     },
     group: {
@@ -201,15 +201,15 @@ export const tr: HelpContent = {
     },
     "privacy-dpa": {
       q: "Verilerimiz nasıl korunuyor? Veri işleme sözleşmesi var mı?",
-      a: "Gizlilik Politikamız neyi işlediğimizi, hangi hizmet sağlayıcıların aldığını ve ne kadar saklandığını açıklar. Yüklediklerinizdeki kişisel veriler için veri sorumlusu kliniğinizdir; biz, şartlarımızın parçası olan Veri İşleme Sözleşmemiz kapsamında veri işleyen olarak hareket ederiz.\n\nYüklediklerinizi ya da videolarınızı yapay zekâ modellerini eğitmek için kullanmayız ve kliniğinizin videolarını başka müşterilere göstermeyiz.",
+      a: "Gizlilik Politikamız neyi işlediğimizi, hangi hizmet sağlayıcıların aldığını ve ne kadar saklandığını açıklar. Yüklediklerinizdeki kişisel veriler için veri sorumlusu kliniğinizdir. Biz, şartlarımızın parçası olan Veri İşleme Sözleşmemiz kapsamında veri işleyen olarak hareket ederiz.\n\nYüklediklerinizi ya da videolarınızı yapay zekâ modellerini eğitmek için kullanmayız ve kliniğinizin videolarını başka müşterilere göstermeyiz.",
     },
     "export-data": {
       q: "Tüm verilerimizi nasıl indiririz?",
-      a: "Ayarlar → Verileriniz → “Verilerimi indir”i açın. Klinik bilgilerinizi, her videonun metnini, açıklamasını ve incelemesini, ayrıca videolarınız, kayıtlarınız ve logonuz için indirme bağlantılarını içeren tek bir dosya alırsınız. Bağlantılar 24 saat geçerlidir; ihtiyacınız olanı kısa sürede indirin.",
+      a: "Ayarlar → Verileriniz → “Verilerimi indir”i açın. Klinik bilgilerinizi, her videonun metnini, açıklamasını ve incelemesini, ayrıca videolarınız, kayıtlarınız ve logonuz için indirme bağlantılarını içeren tek bir dosya alırsınız. Bağlantılar 24 saat geçerlidir. İhtiyacınız olanı kısa sürede indirin.",
     },
     "delete-account": {
       q: "Hesabımızı nasıl sileriz?",
-      a: "Ayarlar → Verileriniz → “Hesabımı sil…”i açın ve onaylamak için kliniğinizin adını yazın. Klinik bilgileri, videolar, kayıtlar, logo ve giriş bilgileriniz hemen kaldırılır ve geri getirilemez; kopya istiyorsanız önce verilerinizi indirin.\n\nPlanınız hâlâ aktifse pencere, aynı anda iptal edilip edilmeyeceğini ya da önce iptal etmeniz gerekip gerekmediğini söyler. Ödeme sağlayıcımız faturaları vergi mevzuatının gerektirdiği süre boyunca saklar; yedeklerdeki kopyalar 30 gün içinde silinir.",
+      a: "Ayarlar → Verileriniz → “Hesabımı sil…”i açın ve onaylamak için kliniğinizin adını yazın. Klinik bilgileri, videolar, kayıtlar, logo ve giriş bilgileriniz hemen kaldırılır ve geri getirilemez. Kopya istiyorsanız önce verilerinizi indirin.\n\nPlanınız hâlâ aktifse pencere, aynı anda iptal edilip edilmeyeceğini ya da önce iptal etmeniz gerekip gerekmediğini söyler. Ödeme sağlayıcımız faturaları vergi mevzuatının gerektirdiği süre boyunca saklar. Yedeklerdeki kopyalar 30 gün içinde silinir.",
     },
     "reminder-emails": {
       q: "Hatırlatma e-postalarını durdurabilir miyiz?",

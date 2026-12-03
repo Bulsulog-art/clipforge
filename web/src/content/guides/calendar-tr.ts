@@ -18,17 +18,17 @@ export const CALENDAR_TR: Guide = {
   description: "Diş kliniği sosyal medya içerik takvimi: Instagram, TikTok ve YouTube Shorts için 52 haftalık konu, her yıl tekrar eden tarihler ve takvime girmemesi gerekenler.",
   h1: "Diş kliniği sosyal medya içerik takvimi: 52 hafta",
   intro:
-    "Diş kliniği içerik takvimi, her hafta için bir bilgilendirme konusunun üç ay önceden planlandığı ve her yıl tekrar eden tarihlere, örneğin 20 Mart Dünya Ağız ve Diş Sağlığı Günü'ne bağlandığı bir listedir. Aşağıda Instagram, TikTok veya YouTube Shorts için 52 haftalık konu var. Her biri hastaların gerçekten sorduğu bir soruyu yanıtlar; hiçbiri indirim, hasta teşekkürü ya da öncesi-sonrası görseli gerektirmez.",
+    "Diş kliniği içerik takvimi, her hafta için bir bilgilendirme konusunun üç ay önceden planlandığı ve her yıl tekrar eden tarihlere, örneğin 20 Mart Dünya Ağız ve Diş Sağlığı Günü'ne bağlandığı bir listedir. Aşağıda Instagram, TikTok veya YouTube Shorts için 52 haftalık konu var. Her biri hastaların gerçekten sorduğu bir soruyu yanıtlar. Hiçbiri indirim, hasta teşekkürü ya da öncesi-sonrası görseli gerektirmez.",
   sections: [
     {
       heading: "Bir diş kliniği bir yıllık paylaşımı nasıl planlar?",
       paragraphs: [
-        "Tek tek gönderi değil, konu planlayın. Haftalık bir konu (“diş hassasiyeti”, “sporcu ağız koruyucusu”) kısa bir video, bir karusel ve bir hikâye sorusuna dönüşür; ekipteki herkes o hafta ne paylaşılacağını bilir. Klinik hesaplarının çoğu, bu soruyu üstlenen kimse olmadığı için sessizleşir.",
+        "Tek tek gönderi değil, konu planlayın. Haftalık bir konu (“diş hassasiyeti”, “sporcu ağız koruyucusu”) kısa bir video, bir karusel ve bir hikâye sorusuna dönüşür. Ekipteki herkes o hafta ne paylaşılacağını bilir. Klinik hesaplarının çoğu, bu soruyu üstlenen kimse olmadığı için sessizleşir.",
         "Küçük ekiplerde işleyen bir düzen:",
       ],
       ordered: true,
       list: [
-        "Her üç ayda bir takvimden sonraki 13 haftayı alın; kliniğinizin sunmadığı tedavilerle ilgili konuları çıkarın.",
+        "Her üç ayda bir takvimden sonraki 13 haftayı alın. Kliniğinizin sunmadığı tedavilerle ilgili konuları çıkarın.",
         "Yerlerine geçen üç ayda hastaların koltukta sorduğu soruları koyun. Gerçek bir soru her listeden değerlidir.",
         "Kimin çekeceğine ve kimin onaylayacağına karar verin. Her klinik bilgi, paylaşılmadan önce diş hekimi tarafından onaylanmalıdır.",
         "Toplu çekim yapın: 20 dakikalık bir çekim dört haftalık kısa yanıtlara yeter.",
@@ -47,7 +47,7 @@ export const CALENDAR_TR: Guide = {
           ["20 Mart", "Dünya Ağız ve Diş Sağlığı Günü (FDI; TDB de her yıl açıklama yapar)", "Ağız sağlığı ile genel sağlık arasındaki ilişkiyi temkinli anlatmak"],
           ["Ramazan (tarihi her yıl değişir)", "Oruç dönemi", "Sahur ve iftar sonrası ağız bakımı, ağız kuruluğu"],
           ["Eylül", "Okulların açılması", "Beslenme çantası, içecekler, ortodonti kontrolü"],
-          ["22 Kasım", "Diş Hekimliği Günü", "Ekibi tanıtmak; diş hekimliği mesleğini anlatmak"],
+          ["22 Kasım", "Diş Hekimliği Günü", "Ekibi tanıtmak, diş hekimliği mesleğini anlatmak"],
           ["22 Kasım'ı içine alan hafta", "Ağız ve Diş Sağlığı Haftası (tarih aralığı yıla göre değişir)", "Aile için üç basit alışkanlık"],
         ],
         note: "Tarih aralıkları ve temalar yıldan yıla değişir; Kaynaklar'daki sayfalardan kontrol edin.",
@@ -55,7 +55,7 @@ export const CALENDAR_TR: Guide = {
     },
     {
       heading: "1–13. haftalar (Ocak–Mart): alışkanlıklar ve çocuklar",
-      paragraphs: ["Ocakta yeni alışkanlıklar başlar; martta Dünya Ağız ve Diş Sağlığı Günü gelir:"],
+      paragraphs: ["Ocakta yeni alışkanlıklar başlar. Martta Dünya Ağız ve Diş Sağlığı Günü gelir:"],
       list: [
         "1. hafta: Diş fırçalama: günde iki kez, iki dakika ve fırçayı diş etine doğru açılı tutmak.",
         "2. hafta: Diş ipi mi ara yüz fırçası mı: hangi boşluğa hangisi, model üzerinde.",
@@ -93,7 +93,7 @@ export const CALENDAR_TR: Guide = {
     },
     {
       heading: "27–39. haftalar (Temmuz–Eylül): tatil ve okul dönemi",
-      paragraphs: ["Yaz seyahat ve spor demektir; eylül ise okul düzenine dönüş:"],
+      paragraphs: ["Yaz seyahat ve spor demektir. Eylül ise okul düzenine dönüş:"],
       list: [
         "27. hafta: Darbeyle yerinden çıkan diş: ilk dakikalarda ne yapılmalı ve neden hız önemli.",
         "28. hafta: Tatil için ağız bakım çantası ve şehir dışında diş ağrısında ne yapmalı.",
@@ -133,22 +133,22 @@ export const CALENDAR_TR: Guide = {
       heading: "Takvime neler girmemeli?",
       paragraphs: [
         "Özel günler, yönetmeliğe aykırı paylaşımlara davetiye çıkarır: “20 Mart'a özel indirim”, çekiliş, hasta teşekkürlerinden oluşan bir karusel. Takvimi bilgilendirme amaçlı tutun. Ücret, indirim ve kampanya bilgisi, hasta teşekkürleri, öncesi-sonrası görselleri ve “acısız”, “garantili”, “ömür boyu” gibi ifadeler takvime girmemeli. Ayrıntılar [diş hekimi reklam yasağı](guide:dis-hekimi-reklam-yasagi) rehberinde.",
-        "Klinik doğruluk da yönetmelik kadar önemlidir. Buradaki her konu genel bilgilendirmedir; ama nasıl söylendiğinin sorumluluğu kliniğe aittir: temkinli bir dil (“genellikle”, “çoğu hastada”) kullanın ve her durumun muayenede değerlendirileceğini hatırlatın.",
+        "Klinik doğruluk da yönetmelik kadar önemlidir. Buradaki her konu genel bilgilendirmedir. Ama nasıl söylendiğinin sorumluluğu kliniğe aittir: temkinli bir dil (“genellikle”, “çoğu hastada”) kullanın ve her durumun muayenede değerlendirileceğini hatırlatın.",
       ],
     },
     {
       heading: "Hangi hafta hangi format?",
       paragraphs: [
         "Üç format neredeyse her konuyu karşılar. Sorular için diş hekiminin kameraya verdiği 20–40 saniyelik bir yanıt (“Beyazlatma mineye zarar verir mi?”). Tedavi süreçleri için seslendirmeli ve altyazılı bir anlatım videosu (implant, kanal tedavisi). Ekip ve hijyen haftaları için kısa bir perde arkası klibi. Çekim için [diş hekimleri için Instagram videoları](guide:dis-hekimleri-icin-instagram-videolari) rehberine, tek tek gönderi fikirleri için [diş hekimi Instagram paylaşım fikirleri](guide:dis-hekimi-instagram-paylasim-fikirleri) rehberine bakabilirsiniz.",
-        "[DentVideo](landing:) böyle bir takvimi, kliniğinizin dilinde ve renklerinde haftada beş seslendirmeli ve altyazılı videoya dönüştürür; her metni sık kısıtlanan reklam ifadelerine ve klinik doğruluğa göre kontrol eder ve onayınızı bekler. [Logonuzla canlı önizlemeyi görün](start:).",
+        "[DentVideo](landing:) böyle bir takvimi, kliniğinizin dilinde ve renklerinde haftada beş seslendirmeli ve altyazılı videoya dönüştürür. Her metni sık kısıtlanan reklam ifadelerine ve klinik doğruluğa göre kontrol eder ve onayınızı bekler. [Logonuzla canlı önizlemeyi görün](start:).",
       ],
     },
   ],
   faq: [
-    { q: "Bir diş kliniği sosyal medyada ne sıklıkla paylaşım yapmalı?", a: "Süreklilik miktardan önemlidir. Haftada bir ila üç kısa bilgilendirme paylaşımı çoğu klinik için sürdürülebilir; bu takvim her hafta bir veya birkaç paylaşıma dönüşebilecek bir konu verir." },
-    { q: "Diş klinikleri hangi özel günlerde paylaşım yapabilir?", a: "Başta 20 Mart Dünya Ağız ve Diş Sağlığı Günü ile 22 Kasım Diş Hekimliği Günü ve onu içine alan Ağız ve Diş Sağlığı Haftası; ayrıca Ramazan, okulların açılması ve yılbaşı gibi dönemler." },
-    { q: "Özel günlerde kampanya yapabilir miyim?", a: "Hayır. 2025 tarihli tanıtım yönetmeliğine göre tanıtım ve bilgilendirmede ücret, indirim ve kampanya bilgisine yer verilemez; çekiliş ve hediye gibi özendirici faaliyetler de yapılamaz." },
-    { q: "Aynı konular TikTok ve YouTube Shorts için de uygun mu?", a: "Evet. 20–60 saniyelik dikey, altyazılı bir video üç platformda da işler; yalnızca açıklama metnini ve etiketleri uyarlayın." },
+    { q: "Bir diş kliniği sosyal medyada ne sıklıkla paylaşım yapmalı?", a: "Süreklilik miktardan önemlidir. Haftada bir ila üç kısa bilgilendirme paylaşımı çoğu klinik için sürdürülebilir. Bu takvim her hafta bir veya birkaç paylaşıma dönüşebilecek bir konu verir." },
+    { q: "Diş klinikleri hangi özel günlerde paylaşım yapabilir?", a: "Başta 20 Mart Dünya Ağız ve Diş Sağlığı Günü ile 22 Kasım Diş Hekimliği Günü ve onu içine alan Ağız ve Diş Sağlığı Haftası. Ayrıca Ramazan, okulların açılması ve yılbaşı gibi dönemler." },
+    { q: "Özel günlerde kampanya yapabilir miyim?", a: "Hayır. 2025 tarihli tanıtım yönetmeliğine göre tanıtım ve bilgilendirmede ücret, indirim ve kampanya bilgisine yer verilemez. Çekiliş ve hediye gibi özendirici faaliyetler de yapılamaz." },
+    { q: "Aynı konular TikTok ve YouTube Shorts için de uygun mu?", a: "Evet. 20–60 saniyelik dikey, altyazılı bir video üç platformda da işler. Yalnızca açıklama metnini ve etiketleri uyarlayın." },
     { q: "Her konuyu kullanmak zorunda mıyım?", a: "Hayır. Yalnızca kliniğinizin sunduğu tedaviler hakkında paylaşım yapın ve konuları kendi hastalarınızın sorularıyla değiştirin." },
   ],
   sources: [FDI, TDB_20MART, TDB],
