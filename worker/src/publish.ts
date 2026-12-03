@@ -5,6 +5,7 @@ import { postToInstagram } from "./publishers/instagram.js";
 import { postToYouTubeShorts } from "./publishers/youtube.js";
 import { postToX } from "./publishers/x.js";
 import { decryptToken } from "./lib/encryption.js";
+import { isOwnStoragePath } from "./lib/clipforge-ownership.js";
 import type { PublisherAccount, PublisherClip } from "./types/social.js";
 
 type Payload = { publishId: string; userId: string; clipId: string; platform: string };
@@ -24,6 +25,11 @@ export async function runPublish(p: Payload) {
         .single(),
     ]);
     if (!clipRow || !accountRow) throw new Error("missing clip or social account");
+    // clips is writable by its user (policy "clip self update", every column): storage_path could name
+    // another account's rendered clip, which the publishers sign with the service role and hand to the
+    // platform. Only the publishing user's own clip and file go out (security round 2026-12-03, C3).
+    const owned = clipRow as { user_id?: unknown; storage_path?: unknown };
+    if (owned.user_id !== p.userId || !isOwnStoragePath(owned.storage_path, p.userId)) throw new Error("clip does not belong to this user");
 
     const clip = clipRow as PublisherClip;
     // OAuth tokens were encrypted at rest by the TikTok/IG/YT callback; decrypt

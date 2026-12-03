@@ -1,6 +1,93 @@
 import { describe, expect, it } from "vitest";
-import { isAllowedSourceUrl, isOwnedPath, isOwnedStoragePath, bearerEquals } from "./security";
+import { isAllowedSourceUrl, isOwnedPath, isOwnedStoragePath, bearerEquals, normaliseSourceUrl } from "./security";
 import { isYouTubeSourceUrl } from "./source-url";
+// The worker's copy of the rule: what POST /api/jobs, "try again" and "remix" queue must pass it.
+import { normaliseSourceUrl as workerNormaliseSourceUrl } from "../../../worker/src/lib/clipforge-ownership";
+
+/**
+ * Security round 2026-12-03, C2 (as reviewed). The host was read with this (WHATWG) parser and the
+ * raw string went to yt-dlp, which reads it with Python's urlsplit. A backslash splits the two: in
+ * `http://www.tiktok.com\@169.254.169.254/…` WHATWG sees host www.tiktok.com, Python sees a user
+ * name `www.tiktok.com\` and connects to 169.254.169.254. POST /api/jobs accepted it from any free
+ * account (one credit, refunded when the job failed).
+ */
+const REFUSED_LINKS = [
+  // backslash-@: metadata address, loopback with a port, an internal host name (measured with yt-dlp 2026.11.23)
+  "http://www.tiktok.com\\@169.254.169.254/latest/meta-data/",
+  "https://www.tiktok.com\\@127.0.0.1:8765/x.mp4",
+  "https://vm.tiktok.com\\@supabase-kong:8000/storage/v1/object/public/x/y.mp4",
+  "https://www.tiktok.com\\\\@10.0.0.5/",
+  "https://www.tiktok.com/@a/video/1\\@127.0.0.1",
+  // whitespace or a control character left inside after the ends are trimmed
+  "https://www.tiktok.com/@a/video/1 --exec id",
+  "https://www.tiktok.com\t@evil.example/",
+  "https://www.tik\ntok.com/@a/video/1",
+  "https://www.tiktok.com/@a/video/1\u0000",
+  "https://www.tiktok.com/@a/\u0085video/1",
+  // credentials and ports (the worker refused these already; POST /api/jobs did not)
+  "https://user:pass@www.tiktok.com/@a/video/1",
+  "https://www.tiktok.com@169.254.169.254/",
+  "https://www.tiktok.com:8443/@a/video/1",
+  "http://www.tiktok.com:6379/",
+  // not an http(s) URL written as one
+  "--exec=touch /tmp/pwned",
+  " --exec=id",
+  "-https://www.tiktok.com/x",
+  "https:/www.tiktok.com/@a/video/1",
+  "ftp://www.tiktok.com/x",
+  "https://www.tiktok.com.evil.example/@a/video/1",
+  "https://evil.example#@www.tiktok.com/",
+  "https://[::1]/x",
+  "",
+  "   ",
+];
+
+const ACCEPTED_LINKS: [string, string][] = [
+  ["https://www.tiktok.com/@a/video/1", "https://www.tiktok.com/@a/video/1"],
+  ["https://www.tiktok.com/@a/video/1?is_from_webapp=1&sender_device=pc", "https://www.tiktok.com/@a/video/1?is_from_webapp=1&sender_device=pc"],
+  ["https://vm.tiktok.com/ZMabc123/", "https://vm.tiktok.com/ZMabc123/"],
+  ["https://www.tiktok.com/t/ZTabc123/", "https://www.tiktok.com/t/ZTabc123/"],
+  ["https://m.tiktok.com/v/6718335390845095173.html", "https://m.tiktok.com/v/6718335390845095173.html"],
+  ["https://tiktok.com/@a/video/1#x", "https://tiktok.com/@a/video/1#x"],
+  // padded the way a pasted link arrives from the iPhone app (spaces, a newline, a non-breaking space)
+  [" https://www.tiktok.com/@a/video/1", "https://www.tiktok.com/@a/video/1"],
+  ["https://vm.tiktok.com/ZMabc123/\n", "https://vm.tiktok.com/ZMabc123/"],
+  [" \thttps://www.tiktok.com/@a/video/1 \r\n", "https://www.tiktok.com/@a/video/1"],
+  // written differently, stored the way the worker hands it to yt-dlp
+  ["HTTPS://WWW.TIKTOK.COM/@a/video/1", "https://www.tiktok.com/@a/video/1"],
+  ["https://www.tiktok.com:443/@a/video/1", "https://www.tiktok.com/@a/video/1"],
+  ["https://www.tiktok.com", "https://www.tiktok.com/"],
+  ["https://youtu.be/abc123", "https://youtu.be/abc123"],
+];
+
+describe("security: C2 source links (normaliseSourceUrl), the same rule in the web and the worker", () => {
+  it.each(REFUSED_LINKS)("refuses %j", (u) => {
+    expect(normaliseSourceUrl(u)).toBeNull();
+    expect(isAllowedSourceUrl(u)).toBe(false);
+  });
+
+  it.each(ACCEPTED_LINKS)("accepts %j as %j", (u, href) => {
+    expect(normaliseSourceUrl(u)).toBe(href);
+    expect(isAllowedSourceUrl(u)).toBe(true);
+  });
+
+  it("the stored form is stable: normalising it again changes nothing", () => {
+    for (const [u] of ACCEPTED_LINKS) {
+      const once = normaliseSourceUrl(u);
+      expect(normaliseSourceUrl(once)).toBe(once);
+    }
+  });
+
+  it("the worker gives the same answer for every case (nothing is queued that the worker refuses)", () => {
+    for (const u of [...REFUSED_LINKS, ...ACCEPTED_LINKS.map(([x]) => x), ...ACCEPTED_LINKS.map(([, h]) => h)]) {
+      expect(workerNormaliseSourceUrl(u), JSON.stringify(u)).toBe(normaliseSourceUrl(u));
+    }
+  });
+
+  it("anything that is not a string is refused", () => {
+    for (const v of [null, undefined, 42, {}, ["https://www.tiktok.com/"]]) expect(normaliseSourceUrl(v)).toBeNull();
+  });
+});
 
 describe("isAllowedSourceUrl — SSRF allowlist", () => {
   it("allows youtube watch URL", () => {

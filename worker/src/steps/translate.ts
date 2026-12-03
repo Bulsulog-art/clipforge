@@ -8,6 +8,7 @@ import { supabase } from "../supabase.js";
 import { logger } from "../logger.js";
 import { buildKaraokeASS } from "./captions.js";
 import type { Word } from "./transcribe.js";
+import { UnrecoverableError } from "bullmq";
 
 
 const LANGUAGE_LABEL: Record<string, string> = {
@@ -15,6 +16,71 @@ const LANGUAGE_LABEL: Record<string, string> = {
   pt: "Portuguese", ar: "Arabic", ru: "Russian", ja: "Japanese", ko: "Korean",
   it: "Italian", nl: "Dutch", pl: "Polish", id: "Indonesian", hi: "Hindi",
 };
+
+/** True only for the languages POST /api/clips/[clipId]/translate offers (own keys, not "constructor"). */
+export function isTranslationLanguage(x: unknown): x is string {
+  return typeof x === "string" && Object.hasOwn(LANGUAGE_LABEL, x);
+}
+
+// Bounds on what a translation sends to the paid model (security round 2026-12-03, re-review). A
+// real clip is 25-70 s (pipeline.ts minSec/maxSec): about 200 words at a fast speaker's pace, so
+// these leave room for any real one and stop a crafted row (until 0034, a user can insert their own
+// video_jobs row with any transcript and niche and point a clip's job_id at it) at a few thousand
+// tokens instead of ~170k.
+export const TRANSLATE_MAX_WORDS = 600;
+export const TRANSLATE_MAX_CHARS = 20_000;
+export const TRANSLATE_WORD_MAX_CHARS = 64;
+export const TRANSLATE_NICHE_MAX_CHARS = 40;
+/** Backstop in translatePhrases on the user message actually sent (JSON of niche and phrases). */
+export const TRANSLATE_PROMPT_MAX_CHARS = 32_000;
+
+/** A translation refused on its input; not retried (the input does not change), message showable. */
+export class TranslationInputError extends UnrecoverableError {
+  readonly userMessage: string;
+  constructor(userMessage: string) {
+    super(userMessage);
+    this.name = "TranslationInputError";
+    this.userMessage = userMessage;
+  }
+}
+
+/**
+ * The niche, language and words a translation may use, from rows the user could write: the niche
+ * cut like POST /api/jobs (40 characters, else "default"), the language one of LANGUAGE_LABEL's,
+ * only well-formed words inside the clip window, each at most TRANSLATE_WORD_MAX_CHARS, and no more
+ * than TRANSLATE_MAX_WORDS / TRANSLATE_MAX_CHARS in all. Throws TranslationInputError otherwise.
+ */
+export function translationInput(a: {
+  words: unknown;
+  clipStartSec: number;
+  clipEndSec: number;
+  niche: unknown;
+  targetLanguage: unknown;
+}): { words: Word[]; niche: string; targetLanguage: string } {
+  if (!isTranslationLanguage(a.targetLanguage)) {
+    throw new TranslationInputError("This language is not available for translation.");
+  }
+  const n = typeof a.niche === "string" ? a.niche.trim().slice(0, TRANSLATE_NICHE_MAX_CHARS) : "";
+  const niche = n.length >= 2 ? n : "default";
+  const list = Array.isArray(a.words) ? (a.words as unknown[]) : [];
+  const words: Word[] = [];
+  let chars = 0;
+  for (const w of list) {
+    if (!w || typeof w !== "object") continue;
+    const { word, start, end } = w as { word?: unknown; start?: unknown; end?: unknown };
+    if (typeof word !== "string" || typeof start !== "number" || typeof end !== "number") continue;
+    if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+    // The same window chunkPhrases keeps.
+    if (start < a.clipStartSec - 0.05 || end > a.clipEndSec + 0.05) continue;
+    const text = word.slice(0, TRANSLATE_WORD_MAX_CHARS);
+    chars += text.length + 1;
+    words.push({ ...(w as Word), word: text, start, end });
+    if (words.length > TRANSLATE_MAX_WORDS || chars > TRANSLATE_MAX_CHARS) {
+      throw new TranslationInputError("This clip has too much speech to translate.");
+    }
+  }
+  return { words, niche, targetLanguage: a.targetLanguage };
+}
 
 type Args = {
   userId: string;
@@ -40,7 +106,11 @@ type Args = {
  * into the new audio track + Sync Labs lip sync. ~$0.40/min.
  */
 export async function runTranslation(args: Args) {
-  const labelTarget = LANGUAGE_LABEL[args.targetLanguage] ?? args.targetLanguage;
+  // Only a language from the list reaches the system prompt (translationInput checks it first).
+  if (!isTranslationLanguage(args.targetLanguage)) {
+    throw new TranslationInputError("This language is not available for translation.");
+  }
+  const labelTarget = LANGUAGE_LABEL[args.targetLanguage];
 
   // 1) Pull translated words (preserve timestamps) — ask GPT to translate word-by-word.
   // We keep word timing aligned by translating phrase-by-phrase, then map words proportionally.
@@ -162,6 +232,11 @@ function escapePath(p: string) {
 
 /** The model call: one translated phrase per input phrase, in order. Throws when the count does not match. */
 export async function translatePhrases(phrases: string[], niche: string, labelTarget: string): Promise<string[]> {
+  // Hard size backstop before any model call, whatever the caller checked (TRANSLATE_PROMPT_MAX_CHARS).
+  const userMessage = JSON.stringify({ niche, phrases });
+  if (userMessage.length > TRANSLATE_PROMPT_MAX_CHARS || labelTarget.length > 40) {
+    throw new TranslationInputError("This clip has too much speech to translate.");
+  }
   const model = clipforgeModel();
   const completion = await textClient().chat.completions.create({
     model,
@@ -176,10 +251,7 @@ Keep natural, conversational, niche-aware tone. Preserve emphasis.`,
       },
       {
         role: "user",
-        content: JSON.stringify({
-          niche,
-          phrases,
-        }),
+        content: userMessage,
       },
     ],
   });

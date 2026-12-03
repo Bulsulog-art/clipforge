@@ -2,12 +2,14 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { createReadStream } from "node:fs";
+import { UnrecoverableError } from "bullmq";
 import { supabase } from "./supabase.js";
+import { owedFor } from "./lib/credit-ledger.js";
 import { logger } from "./logger.js";
 import { planFromPrompt } from "./remotion/plan-from-prompt.js";
 import { renderPlan } from "./remotion/render-plan.js";
 import { prepareVoiceover } from "./remotion/voiceover.js";
-import { ScenePlanError, totalSeconds } from "./remotion/scene-plan.js";
+import { ASPECTS, ScenePlanError, THEMES, totalSeconds } from "./remotion/scene-plan.js";
 import { renderConcurrency } from "./remotion/capacity.js";
 import type { ScenePlan } from "./remotion/scene-plan.js";
 import { NARRATION_EXTRA_CREDITS, NARRATION_MAX_CHARS, applyNarrationChoice, generateCredits } from "./credit-pricing.js";
@@ -39,6 +41,48 @@ export type GeneratePayload = {
    */
   narration?: boolean;
 };
+
+/**
+ * POST /api/generate's limits, applied again here because a job can reach this queue without that
+ * route: "try again" re-queues a stored row, and until migration 0034 is applied that row is its
+ * user's to write (policy "job self insert"). The prompt goes to the paid planner before anything
+ * else can fail (twice with the repair round), so a 500 KB prompt was ~125k input tokens a call
+ * (security round 2026-12-03, as reviewed). Checked before any credit is taken or model called.
+ */
+export const GENERATE_PROMPT_MAX = 500;
+const GENERATE_PROMPT_MIN = 3;
+const GENERATE_MAX_ASSETS = 8;
+
+/** A generate job this worker will not run as queued. Permanent, so BullMQ does not retry it. */
+export class GenerateInputError extends UnrecoverableError {
+  readonly userMessage: string;
+  constructor(detail: string, userMessage: string) {
+    super(`generate input refused: ${detail}`);
+    this.name = "GenerateInputError";
+    this.userMessage = userMessage;
+  }
+}
+
+/** The payload as POST /api/generate would have queued it (prompt trimmed), or GenerateInputError. */
+export function checkGenerateInput(p: GeneratePayload): GeneratePayload {
+  const prompt = typeof p.prompt === "string" ? p.prompt.trim() : "";
+  if (prompt.length < GENERATE_PROMPT_MIN) {
+    throw new GenerateInputError("prompt too short", "This video has no description to make it from. Start a new one.");
+  }
+  if (prompt.length > GENERATE_PROMPT_MAX) {
+    throw new GenerateInputError(
+      `prompt of ${prompt.length} characters`,
+      `That description is longer than ${GENERATE_PROMPT_MAX} characters. Start a new video with a shorter one.`,
+    );
+  }
+  const settings = "This video's settings can't be used. Start a new one.";
+  if (p.aspect !== undefined && p.aspect !== null && !Object.hasOwn(ASPECTS, p.aspect)) throw new GenerateInputError("aspect not offered", settings);
+  if (p.theme !== undefined && p.theme !== null && !(THEMES as readonly string[]).includes(p.theme)) throw new GenerateInputError("theme not offered", settings);
+  if (p.assetPaths !== undefined && (!Array.isArray(p.assetPaths) || p.assetPaths.length > GENERATE_MAX_ASSETS)) {
+    throw new GenerateInputError("too many attachments", settings);
+  }
+  return { ...p, prompt };
+}
 
 const RENDERED_BUCKET = "clipforge-videos-rendered";
 const RAW_BUCKET = "clipforge-videos-raw";
@@ -178,6 +222,8 @@ export async function runGenerate(p: GeneratePayload) {
   const cost = generateCredits(narration);
 
   try {
+    // Before any credit, storage read or model call (see checkGenerateInput).
+    p = checkGenerateInput(p);
     await setProgress(p.jobId, "queued");
     const rerun = await chargedBefore(p.jobId);
     await consumeCredits(p.userId, p.jobId, cost);
@@ -296,7 +342,7 @@ export async function runGenerate(p: GeneratePayload) {
     // A plan that could not be written is the user's sentence, not our bug —
     // tell them what to do about it instead of showing a stack trace.
     const userFacing =
-      e instanceof ScenePlanError
+      e instanceof ScenePlanError || e instanceof GenerateInputError
         ? e.userMessage
         : message === "insufficient_credits"
           ? cost > 1
@@ -310,7 +356,14 @@ export async function runGenerate(p: GeneratePayload) {
     // Never refund a charge that was never taken — insufficient_credits throws
     // before the deduction, and granting here would mint credits from a
     // failure to pay.
-    if (charged > 0) await refundCredits(p.userId, p.jobId, charged);
+    // And never more than the job still holds: the stuck-job reaper may have refunded it while this
+    // run was still going (kind 'refund', which grant_credits does not dedupe against this
+    // 'admin_grant'); security round 2026-12-03. Unreadable ledger: what this run took, as before.
+    if (charged > 0) {
+      const owed = await owedFor([p.jobId, `${p.jobId}:narration`]);
+      const refund = owed === null ? charged : Math.min(charged, owed);
+      if (refund > 0) await refundCredits(p.userId, p.jobId, refund);
+    }
     throw e;
   } finally {
     await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
