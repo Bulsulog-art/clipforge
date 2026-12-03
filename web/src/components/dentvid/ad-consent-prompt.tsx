@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchDvGeo } from "@/lib/dentvid/geo-client";
 import { clickFrom, declineAdClick, declinedInTab, readAdClick, storeAdClick, type ClickType } from "@/lib/dentvid/ad-click";
 import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
+import { CONSENT_BUTTON, consentBarClass, useConsentLayout } from "./consent-layout";
 
 /**
  * The Google Ads click id and its consent prompt. Loaded on demand by
@@ -22,17 +23,18 @@ import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
  * third-party script.
  */
 
-type Copy = { title: string; text: string; accept: string; decline: string; privacy: string };
+/** `details` opens `text` where the card is shortened to keep the page's main button clear (consent-layout.ts). */
+type Copy = { title: string; text: string; details: string; accept: string; decline: string; privacy: string };
 
 const COPY: Record<string, Copy> = {
-  en: { title: "May we tell Google Ads which ad brought you?", text: "Only to measure our ads: we keep the ad click ID for 90 days and send it to Google if you sign up or subscribe. Never sold.", accept: "Accept", decline: "Decline", privacy: "Privacy" },
-  de: { title: "Dürfen wir Google Ads melden, über welche Anzeige Sie kamen?", text: "Nur zur Messung unserer Anzeigen: Wir speichern die Klick-Kennung 90 Tage und übermitteln sie an Google, wenn Sie sich registrieren oder ein Abo abschließen. Nie verkauft.", accept: "Akzeptieren", decline: "Ablehnen", privacy: "Datenschutz" },
-  es: { title: "¿Podemos indicar a Google Ads qué anuncio te trajo aquí?", text: "Solo para medir nuestros anuncios: guardamos el identificador del clic 90 días y lo enviamos a Google si te registras o te suscribes. Nunca se vende.", accept: "Aceptar", decline: "Rechazar", privacy: "Privacidad" },
-  tr: { title: "Hangi reklamdan geldiğinizi Google Ads'e bildirmemize izin verir misiniz?", text: "Yalnızca reklam ölçümü için: tıklama kimliğini 90 gün saklarız; kaydolur veya abone olursanız Google'a (yurt dışına) aktarırız. Asla satılmaz.", accept: "Kabul et", decline: "Reddet", privacy: "Gizlilik" },
-  fr: { title: "Pouvons-nous indiquer à Google Ads quelle annonce vous a amené ici ?", text: "Uniquement pour mesurer nos annonces : nous conservons l'identifiant du clic 90 jours et le transmettons à Google si vous vous inscrivez ou vous abonnez. Jamais vendu.", accept: "Accepter", decline: "Refuser", privacy: "Confidentialité" },
-  ja: { title: "どの広告からお越しいただいたかをGoogle広告に伝えてもよろしいですか？", text: "広告の効果測定のためだけに、広告クリックIDを90日間保存し、ご登録またはご契約の際にGoogleへ送信します。販売することはありません。", accept: "許可する", decline: "許可しない", privacy: "プライバシー" },
-  ar: { title: "هل تسمحون لنا بإبلاغ Google Ads بالإعلان الذي أوصلكم إلينا؟", text: "لقياس إعلاناتنا فقط: نحتفظ بمعرّف النقرة 90 يوماً ونرسله إلى Google إذا سجّلتم أو اشتركتم. لا يُباع أبداً.", accept: "موافق", decline: "رفض", privacy: "الخصوصية" },
-  pl: { title: "Czy możemy przekazać Google Ads, która reklama Państwa do nas przyprowadziła?", text: "Wyłącznie do pomiaru naszych reklam: identyfikator kliknięcia przechowujemy 90 dni i przekazujemy Google, jeśli Państwo się zarejestrują lub wykupią plan. Nigdy nie jest sprzedawany.", accept: "Akceptuję", decline: "Odrzucam", privacy: "Prywatność" },
+  en: { title: "May we tell Google Ads which ad brought you?", text: "Only to measure our ads: we keep the ad click ID for 90 days and send it to Google if you sign up or subscribe. Never sold.", details: "Details", accept: "Accept", decline: "Decline", privacy: "Privacy" },
+  de: { title: "Dürfen wir Google Ads melden, über welche Anzeige Sie kamen?", text: "Nur zur Messung unserer Anzeigen: Wir speichern die Klick-Kennung 90 Tage und übermitteln sie an Google, wenn Sie sich registrieren oder ein Abo abschließen. Nie verkauft.", details: "Details", accept: "Akzeptieren", decline: "Ablehnen", privacy: "Datenschutz" },
+  es: { title: "¿Podemos indicar a Google Ads qué anuncio te trajo aquí?", text: "Solo para medir nuestros anuncios: guardamos el identificador del clic 90 días y lo enviamos a Google si te registras o te suscribes. Nunca se vende.", details: "Detalles", accept: "Aceptar", decline: "Rechazar", privacy: "Privacidad" },
+  tr: { title: "Hangi reklamdan geldiğinizi Google Ads'e bildirmemize izin verir misiniz?", text: "Yalnızca reklam ölçümü için: tıklama kimliğini 90 gün saklarız; kaydolur veya abone olursanız Google'a (yurt dışına) aktarırız. Asla satılmaz.", details: "Ayrıntılar", accept: "Kabul et", decline: "Reddet", privacy: "Gizlilik" },
+  fr: { title: "Pouvons-nous indiquer à Google Ads quelle annonce vous a amené ici ?", text: "Uniquement pour mesurer nos annonces : nous conservons l'identifiant du clic 90 jours et le transmettons à Google si vous vous inscrivez ou vous abonnez. Jamais vendu.", details: "Détails", accept: "Accepter", decline: "Refuser", privacy: "Confidentialité" },
+  ja: { title: "どの広告からお越しいただいたかをGoogle広告に伝えてもよろしいですか？", text: "広告の効果測定のためだけに、広告クリックIDを90日間保存し、ご登録またはご契約の際にGoogleへ送信します。販売することはありません。", details: "詳細", accept: "許可する", decline: "許可しない", privacy: "プライバシー" },
+  ar: { title: "هل تسمحون لنا بإبلاغ Google Ads بالإعلان الذي أوصلكم إلينا؟", text: "لقياس إعلاناتنا فقط: نحتفظ بمعرّف النقرة 90 يوماً ونرسله إلى Google إذا سجّلتم أو اشتركتم. لا يُباع أبداً.", details: "التفاصيل", accept: "موافق", decline: "رفض", privacy: "الخصوصية" },
+  pl: { title: "Czy możemy przekazać Google Ads, która reklama Państwa do nas przyprowadziła?", text: "Wyłącznie do pomiaru naszych reklam: identyfikator kliknięcia przechowujemy 90 dni i przekazujemy Google, jeśli Państwo się zarejestrują lub wykupią plan. Nigdy nie jest sprzedawany.", details: "Szczegóły", accept: "Akceptuję", decline: "Odrzucam", privacy: "Prywatność" },
 };
 
 export const AD_CONSENT_LOCALES = Object.keys(COPY);
@@ -91,39 +93,65 @@ export function AdConsent() {
   }, []);
 
   if (!pending) return null;
-  const c = COPY[locale] ?? COPY.en;
   const answer = (yes: boolean) => {
     if (yes) storeAdClick({ ...pending, consent: "granted" });
     else declineAdClick();
     setPending(null);
   };
-  // Accept and Decline look and weigh the same.
-  const btn =
-    "inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-white px-4 text-sm font-semibold text-dv-ink ring-1 ring-dv-edge transition hover:bg-dv-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dv-teal";
+  return <AdConsentCard locale={locale} onAnswer={answer} />;
+}
+
+/**
+ * The same bar as Meta's prompt (consent-layout.ts): the floating card covered the hero's button in every
+ * language in Safari on an iPhone 15 (393 × 659). Where the full text would cover it, Details holds it.
+ */
+function AdConsentCard({ locale, onAnswer }: { locale: string; onAnswer: (yes: boolean) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const { layout } = useConsentLayout(ref);
+  const c = COPY[locale] ?? COPY.en;
+  // dv-hit: a 44px tap around the small inline links; the 14px gap above the buttons keeps it off them.
+  const link = "dv-hit text-dv-teal underline underline-offset-2";
+  // Accept and Decline look and weigh the same, each a full 44px tap (as the Meta prompt's).
+  const btn = CONSENT_BUTTON;
   return (
     <div
+      ref={ref}
       role="dialog"
       aria-modal="false"
       aria-labelledby="dv-ad-consent-title"
+      aria-describedby="dv-ad-consent-text"
       lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
-      data-ad-consent
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-md rounded-2xl bg-white p-4 shadow-lg ring-1 ring-dv-line sm:inset-x-auto sm:bottom-4 sm:end-4"
+      data-ad-consent={layout}
+      className={consentBarClass(layout)}
     >
-      <p id="dv-ad-consent-title" className="text-[0.9375rem] font-semibold leading-snug text-dv-ink">
-        {c.title}
-      </p>
-      <p className="mt-1 text-sm leading-relaxed text-dv-body">
-        {c.text}{" "}
-        <a href={privacyHref(locale)} className="text-dv-teal underline underline-offset-2">
+      <p className="text-[0.8125rem] leading-snug text-dv-body">
+        <strong id="dv-ad-consent-title" className="font-semibold text-dv-ink">
+          {c.title}
+        </strong>{" "}
+        <span id="dv-ad-consent-text" className={layout === "full" || open ? undefined : "sr-only"}>
+          {c.text}
+        </span>{" "}
+        {layout !== "full" && (
+          <>
+            <span className="whitespace-nowrap">
+              <button type="button" aria-expanded={open} aria-controls="dv-ad-consent-text" onClick={() => setOpen((o) => !o)} className={`${link} font-medium`} data-ad-consent-details>
+                {c.details}
+              </button>
+              <span aria-hidden="true">&nbsp;·</span>
+            </span>{" "}
+          </>
+        )}
+        <a href={privacyHref(locale)} className={link}>
           {c.privacy}
         </a>
       </p>
-      <div className="mt-3 flex gap-2">
-        <button type="button" className={btn} onClick={() => answer(true)} data-ad-consent-accept>
+      <div className="mt-3.5 flex gap-2">
+        <button type="button" className={btn} onClick={() => onAnswer(true)} data-ad-consent-accept>
           {c.accept}
         </button>
-        <button type="button" className={btn} onClick={() => answer(false)} data-ad-consent-decline>
+        <button type="button" className={btn} onClick={() => onAnswer(false)} data-ad-consent-decline>
           {c.decline}
         </button>
       </div>

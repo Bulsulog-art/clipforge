@@ -38,6 +38,11 @@ export const DV_EVENTS = [
   "checker_used",
   "checker_cta_clicked",
   "checker_shared",
+  "meta_consent_shown",
+  "meta_consent_answered",
+  "preview_failed",
+  "sample_played",
+  "samples_clicked",
 ] as const;
 /** Not funnel steps: recorded by the server only, with their own props only. */
 export const DV_SERVER_EVENTS = ["video_declined"] as const;
@@ -67,6 +72,11 @@ export const DV_CLIENT_EVENTS: readonly DvEventName[] = [
   "checker_used",
   "checker_cta_clicked",
   "checker_shared",
+  "meta_consent_shown",
+  "meta_consent_answered",
+  "preview_failed",
+  "sample_played",
+  "samples_clicked",
 ];
 
 /** Browser events that belong to a signed-in clinic: the route looks the clinic up from the session. */
@@ -95,11 +105,13 @@ const INTERVAL: Rule = { kind: "enum", values: ["month", "year"] };
 const LANGUAGE: Rule = { kind: "enum", values: ["en", "de", "es", "fr", "it", "pt", "tr", "ja", "ar", "pl"] };
 const PREVIEW_WHERE: Rule = { kind: "enum", values: ["landing", "wizard"] };
 const DEMO: Rule = { kind: "token" };
+/** Meta consent bar layouts (meta-consent-prompt.tsx CONSENT_LAYOUTS). */
+const CONSENT_LAYOUT: Rule = { kind: "enum", values: ["full", "compact", "top"] };
 
 export const DV_EVENT_PROPS: Record<DvEventName, Record<string, Rule>> = {
   landing_view: { utm_source: { kind: "slug" }, utm_medium: { kind: "slug" }, utm_campaign: { kind: "slug" }, ref: { kind: "host" } },
-  // "See your preview" in the hero: down to the no-account preview (#try), not into the sign-up.
-  try_clicked: { where: { kind: "enum", values: ["hero"] } },
+  // "See your preview" (hero, header, last section): down to the no-account preview (#try), not into the sign-up.
+  try_clicked: { where: { kind: "enum", values: ["hero", "header", "final"] } },
   cta_clicked: { where: { kind: "enum", values: DV_CTA_WHERE } },
   preview_seen: { where: { kind: "enum", values: ["landing"] } },
   preview_started: { where: PREVIEW_WHERE },
@@ -138,6 +150,16 @@ export const DV_EVENT_PROPS: Record<DvEventName, Record<string, Rule>> = {
   checker_cta_clicked: { where: { kind: "enum", values: ["result", "clean"] } },
   // Shared as a link (text in the #fragment), an image or via the share sheet.
   checker_shared: { method: { kind: "enum", values: ["link", "image", "share"] }, market: { kind: "country" } },
+  // Meta's consent prompt (Meta only learns of those who accept) and the bar's layout: full, compact
+  // (short screens: title and buttons) or top (where a bottom bar would cover the hero's button).
+  meta_consent_shown: { layout: CONSENT_LAYOUT },
+  meta_consent_answered: { answer: { kind: "enum", values: ["accepted", "declined"] }, layout: CONSENT_LAYOUT },
+  // A preview not shown: plan or fonts did not load, the player could not draw it, the logo was unreadable.
+  preview_failed: { where: PREVIEW_WHERE, stage: { kind: "enum", values: ["load", "render", "logo"] } },
+  // A landing sample video started (once per video and tab): `video` is its slug.
+  sample_played: { where: { kind: "enum", values: ["landing"] }, video: { kind: "slug" } },
+  // The hero's "Watch three sample videos" link.
+  samples_clicked: { where: { kind: "enum", values: ["hero"] } },
   // The reason tag (app-ui DECLINE_REASONS), never the note.
   video_declined: { reason: { kind: "enum", values: ["wrong", "notUs", "look", "other"] } },
 };

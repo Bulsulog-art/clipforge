@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
+import { trackDv } from "@/lib/dentvid/events-client";
 
 /** Fired on window when a sample starts; the other samples pause, so two narrations never overlap. */
 const PLAY_EVENT = "dv-sample-play";
@@ -9,11 +10,32 @@ const PLAY_EVENT = "dv-sample-play";
 /**
  * One video of the sample week: the poster with a single play button (no
  * browser control bar over the poster), the native controls once it plays.
- * Nothing is downloaded before the visitor asks for it (preload="none").
+ * Nothing is downloaded before the visitor asks for it (preload="none"); the
+ * poster once its row nears the screen (in the page, a phone fetched it with
+ * the first screen, ~4,000 px above the row).
  */
-export function SampleVideo({ src, poster, title, playLabel }: { src: string; poster: string; title: string; playLabel: string }) {
+export function SampleVideo({ src, poster, title, playLabel, locale, slug }: { src: string; poster: string; title: string; playLabel: string; locale: string; slug: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
+  const [near, setNear] = useState(false);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return;
+    }
+    // The row's section: on a phone the row scrolls sideways, and the video peeking in at its edge counts as off screen.
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        setNear(true);
+        io.disconnect();
+      }
+    }, { rootMargin: "2500px 0px" });
+    io.observe(v.closest("section") ?? v);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const onOther = (e: Event) => {
@@ -33,14 +55,17 @@ export function SampleVideo({ src, poster, title, playLabel }: { src: string; po
       <video
         ref={ref}
         src={src}
-        poster={poster}
+        poster={near ? poster : undefined}
         controls={started}
         controlsList="nodownload noremoteplayback"
         disablePictureInPicture
         playsInline
         preload="none"
         aria-label={title}
-        onPlay={() => window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: src }))}
+        onPlay={() => {
+          window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: src }));
+          trackDv("sample_played", { locale, props: { where: "landing", video: slug }, once: `sample:${locale}:${slug}` });
+        }}
         className="absolute inset-0 h-full w-full object-cover"
       />
       {!started && (

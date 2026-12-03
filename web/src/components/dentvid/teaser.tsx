@@ -80,6 +80,34 @@ const COLOURS = ["#0f5c5c", "#1f4e79", "#2e7d6b", "#b6774f", "#8a3b4a", "#24303a
 /** Logos bigger than this are not carried to the sign-up (sessionStorage is small). */
 const MAX_CARRY = 1_500_000;
 
+type Box = { top: number; bottom: number };
+
+/**
+ * Phones (preview under the fields; its top was at 668 of 672 px after a name): the scroll that shows the
+ * phone's top 220 px (name, logo) above `bottom`, keeping `keep`, the field in use, below `top`. 0: stay.
+ */
+export function revealBy(preview: Box, keep: Box | null, top: number, bottom: number): number {
+  const need = preview.top + Math.min(preview.bottom - preview.top, 220) + 12 - bottom;
+  if (need <= 0) return 0;
+  return Math.max(0, Math.round(Math.min(need, keep ? keep.top - top - 8 : need)));
+}
+
+export function revealPreview(box: HTMLElement | null, keep: HTMLElement | null): void {
+  if (!box || !window.matchMedia("(max-width: 767px)").matches) return;
+  let top = Math.max(0, window.visualViewport?.offsetTop ?? 0);
+  let bottom = window.innerHeight;
+  // The sticky header; a consent bar at the top or the foot.
+  for (const el of document.querySelectorAll("header, [data-meta-consent], [data-ad-consent]")) {
+    const pos = getComputedStyle(el).position;
+    const r = el.getBoundingClientRect();
+    if ((pos !== "sticky" && pos !== "fixed") || r.height === 0) continue;
+    if (r.top <= 1) top = Math.max(top, r.bottom);
+    else bottom = Math.min(bottom, r.top);
+  }
+  const by = revealBy(box.getBoundingClientRect(), keep?.getBoundingClientRect() ?? null, top, bottom);
+  if (by > 0) window.scrollBy({ top: by, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
 export type TeaserCopy = {
   eyebrow: string;
   heading: string;
@@ -103,6 +131,9 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [swatches, setSwatches] = useState<string[]>([]);
   const previewBox = useRef<HTMLDivElement>(null);
+  const logoField = useRef<HTMLLabelElement>(null);
+  /** The preview brought into view after the name, after a logo (once each). */
+  const revealed = useRef({ name: false, logo: false });
   const section = useRef<HTMLElement>(null);
   const showPreview = useNearViewport(previewBox);
   // Funnel: reached this section.
@@ -116,6 +147,12 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
   );
   useEffect(() => void (showPreview && import("./logo-status")), [showPreview]);
   const [st, setSt] = useState<LogoState>({});
+  // A logo drawn: its preview into view, after the commit.
+  useEffect(() => {
+    if (!st.prepared || revealed.current.logo) return;
+    revealed.current.logo = true;
+    revealPreview(previewBox.current, logoField.current);
+  }, [st]);
   /** The logo as a data URL, read when chosen, so the hand-over on click is synchronous. */
   const [logoData, setLogoData] = useState<string | null>(null);
   const latest = useRef<File | null>(null);
@@ -160,9 +197,22 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
     if (!file) return;
     latest.current = file;
     setSt({ reading: true });
-    const r = await (await import("./logo-status")).readLogo(file, locale, color);
+    // An unreadable logo or a reader that did not load: counted, and no endless "Reading…".
+    const failed = () => trackDv("preview_failed", { locale, props: { where: "landing", stage: "logo" }, once: "preview-fail:landing:logo" });
+    let r: Awaited<ReturnType<typeof import("./logo-status").readLogo>>;
+    try {
+      r = await (await import("./logo-status")).readLogo(file, locale, color);
+    } catch {
+      failed();
+      if (latest.current === file) {
+        latest.current = logo;
+        setSt({});
+      }
+      return;
+    }
     if (latest.current !== file) return;
     if (r.error) latest.current = logo;
+    if (r.problem === "unreadable") failed();
     setSt(r);
     if (r.prepared) showLogo(r.prepared.file, r.prepared.quality.brand);
   }
@@ -198,7 +248,7 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
           trackDv("cta_clicked", { locale, props: { where: "teaser" } });
         }}
         data-cta="teaser"
-        className="dv-btn dv-btn-primary w-full px-7 py-4 text-base">
+        className="dv-btn dv-btn-primary w-full text-balance px-7 py-4 text-base">
         {copy.cta}
         <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
       </Link>
@@ -225,13 +275,18 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
           <div className="dv-card grid min-w-0 gap-5 p-5 max-md:[grid-area:form] sm:p-6 lg:mt-8">
             <label className="block text-sm font-semibold text-dv-ink">
               {copy.name}
+              {/* 16px on touch screens, as the sign-up form's fields: in the label's 14px, iOS Safari zoomed the page in on focus. With a mouse it keeps the label's type, as before. */}
               <input value={name} onChange={(e) => {
                   touch();
                   setName(e.target.value.slice(0, 80));
-                }} placeholder={copy.namePlaceholder} autoComplete="organization" className="dv-field" />
+                  if (revealed.current.name) return;
+                  revealed.current.name = true;
+                  const field = e.currentTarget.closest("label");
+                  requestAnimationFrame(() => revealPreview(previewBox.current, field));
+                }} placeholder={copy.namePlaceholder} autoComplete="organization" className="dv-field text-base font-normal [@media(pointer:fine)]:text-sm [@media(pointer:fine)]:font-semibold" />
             </label>
             <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
-              <label className="block text-sm font-semibold text-dv-ink">
+              <label ref={logoField} className="block text-sm font-semibold text-dv-ink">
                 {copy.logo}
                 <span className="mt-1.5 flex h-12 cursor-pointer items-center gap-3 rounded-[0.875rem] border border-dashed border-dv-edge bg-white px-3 transition hover:border-dv-teal">
                   <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-dv-sand">
@@ -304,7 +359,7 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
         </div>
 
         <div className="relative [grid-area:phone]">
-          <div ref={previewBox} className="mx-auto w-full max-w-[14.5rem] sm:max-w-[18rem]">
+          <div ref={previewBox} className="mx-auto w-full max-w-[14.5rem] sm:max-w-[18rem]" data-teaser-preview>
             {showPreview ? (
               <LivePreview
                 profile={{

@@ -145,9 +145,13 @@ describe("landing layout contract", () => {
     expect(videos.length).toBe(samplesFor(l) ? 4 : 0);
     for (const v of videos) {
       expect(v, l).toContain('preload="none"');
-      expect(v, l).toMatch(/poster="[^"]+\.jpg"/);
       expect(v, l).not.toMatch(/\bautoplay\b/i);
     }
+    // The hero's poster is in the page; the samples row's arrive as the row nears the screen
+    // (sample-video.tsx: in the page they were fetched with the first screen, ~4,000 px above them).
+    if (videos.length) expect(videos[0], l).toMatch(/poster="[^"]+\.jpg"/);
+    const sample = readFileSync(path.join(__dirname, "../components/dentvid/sample-video.tsx"), "utf8");
+    expect(sample).toContain("poster={near ? poster : undefined}");
   });
 
   it.each(LOCALES)("%s: the sample week labels each video as one of the week's five", (l) => {

@@ -35,6 +35,7 @@ import {
 export { HREFLANG, LANDING_PATH, LANGUAGE_NAME, LOCALES, OWN_ROUTE_LOCALES, RTL_LOCALES, SHARED_ROUTE_LOCALES, dirOf, type Locale };
 
 import type { Faq, LandingContent } from "./landing/types";
+import { typesetAll } from "@/lib/dentvid/typeset";
 import { en } from "./landing/en";
 import { de } from "./landing/de";
 import { es } from "./landing/es";
@@ -46,8 +47,12 @@ import { pl } from "./landing/pl";
 
 export type { Comparison, ComparisonRow, Faq, LandingContent, PricingTier, TitledText } from "./landing/types";
 
-/** Each landing's copy lives in content/landing/<locale>.ts; the shape (and the rules for it) in content/landing/types.ts. */
-export const LANDING: Record<Locale, LandingContent> = { en, de, es, tr, fr, ja, ar, pl };
+/**
+ * Each landing's copy lives in content/landing/<locale>.ts; the shape (and the rules for it) in content/landing/types.ts.
+ * Set with each language's no-break spaces (lib/dentvid/typeset: Polish one-letter words, French ? ! : ;, sizes).
+ */
+const RAW_LANDING: Record<Locale, LandingContent> = { en, de, es, tr, fr, ja, ar, pl };
+export const LANDING = Object.fromEntries(Object.entries(RAW_LANDING).map(([l, c]) => [l, typesetAll(l as Locale, c)])) as Record<Locale, LandingContent>;
 
 export type GuideSection = { heading: string; paragraphs: string[] } & SectionExtras;
 export type Guide = {

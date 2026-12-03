@@ -41,7 +41,7 @@ export function GuidesIndex({ locale }: { locale: Locale }) {
           </div>
         )}
         <p className="mt-6 max-w-3xl">
-          <Link href={dvHref(EXAMPLES_PATH[locale])} className="group inline-flex min-h-11 items-center gap-1.5 text-[1.0625rem] font-semibold text-dv-teal underline decoration-dv-teal/30 underline-offset-[3px] hover:decoration-dv-teal" data-testid="hub-examples-link">
+          <Link prefetch={false} href={dvHref(EXAMPLES_PATH[locale])} className="group inline-flex min-h-11 items-center gap-1.5 text-[1.0625rem] font-semibold text-dv-teal underline decoration-dv-teal/30 underline-offset-[3px] hover:decoration-dv-teal" data-testid="hub-examples-link">
             {EXAMPLES_UI[locale].seeAll}
             <ArrowUpRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
           </Link>
@@ -65,7 +65,7 @@ export function GuidesIndex({ locale }: { locale: Locale }) {
 
         <p className="mt-10 max-w-3xl text-sm leading-relaxed text-dv-muted">
           {ENTITY[locale].definition}{" "}
-          <Link href={dvHref(ABOUT_PATH[locale])} className="font-medium text-dv-teal underline-offset-4 hover:underline">
+          <Link prefetch={false} href={dvHref(ABOUT_PATH[locale])} className="font-medium text-dv-teal underline-offset-4 hover:underline">
             {ui.about}
           </Link>
         </p>
@@ -77,6 +77,7 @@ export function GuidesIndex({ locale }: { locale: Locale }) {
 function GuideCard({ g, minutes }: { g: Guide; minutes: string }) {
   return (
     <Link
+      prefetch={false}
       href={dvHref(guidePath(g))}
       className="dv-card dv-lift group flex h-full flex-col p-6"
     >

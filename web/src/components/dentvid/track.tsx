@@ -52,6 +52,15 @@ export function TryLink({ locale, className, children, where = "hero" }: { local
   );
 }
 
+/** The hero's "Watch three sample videos": a plain anchor down to #samples, counted as samples_clicked. */
+export function SamplesLink({ locale, className, children }: { locale: string; className?: string; children: React.ReactNode }) {
+  return (
+    <a href="#samples" className={className} onClick={() => trackDv("samples_clicked", { locale, props: { where: "hero" } })}>
+      {children}
+    </a>
+  );
+}
+
 /**
  * A link into the sign-up that counts the click (cta_clicked, with where it
  * sits on the page). The navigation never waits for the event.

@@ -207,7 +207,7 @@ export function SolutionView({ p }: { p: SolutionPage }) {
           <div className="mt-6 divide-y divide-dv-line border-y border-dv-line">
             {p.faq.map((f, i) => (
               <details key={f.q} className="group" open={i === 0}>
-                <summary className="flex cursor-pointer items-start justify-between gap-6 py-5 text-start font-semibold leading-snug text-dv-ink">
+                <summary className="flex cursor-pointer items-start justify-between gap-6 text-balance py-5 text-start font-semibold leading-snug text-dv-ink">
                   {f.q}
                   <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-dv-teal ring-1 ring-dv-line transition-transform duration-300 group-open:rotate-45">
                     <Plus className="h-4 w-4" />
