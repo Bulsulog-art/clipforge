@@ -320,8 +320,9 @@ export function readyEmail(args: {
   const approveAll = !!args.approveUrl && args.counts.ready > 0;
   const next = first && n && args.nextDate ? deliveryDate(args.nextDate, lang, args.country) : null;
   const versions = week && args.versions && args.versions.count > 0 && /^[a-z]{2}$/.test(args.versions.language) ? args.versions : null;
-  // The summary: what is waiting, and (Practice) the second-language versions, approved in the app.
-  const summary = versions ? [...lines, c.versionsLine(versions.count, languageName(lang, versions.language))] : lines;
+  // Practice: the second-language versions, approved in the app. Right under the action, so the
+  // action stays on a phone's first screen (email-fold.test.ts).
+  const versionsLine = versions ? c.versionsLine(versions.count, languageName(lang, versions.language)) : null;
   const short = missing && n ? n.short[args.missingReason === "checks" ? "checks" : "unfinished"][missing as 1 | 2 | 3 | 4] : null;
   return renderEmail({
     lang,
@@ -333,8 +334,9 @@ export function readyEmail(args: {
     blocks: [
       { kind: "p", text: body },
       // What is waiting comes first; each video then has its own one-tap action.
-      { kind: "list", items: summary },
-      // A short week says so, once, plainly: how many were left out and why.
+      { kind: "list", items: lines },
+      // After the action: the Practice versions, and a short week says so, once, plainly: how many were left out and why.
+      ...(versionsLine ? [{ kind: "list" as const, items: [versionsLine] }] : []),
       ...(short ? [{ kind: "p" as const, text: short }] : []),
       ...(first && n ? firstWeekSteps(n, lang, { approveAll, ready: args.counts.ready }) : []),
       ...(videos.length ? [{ kind: "videos" as const, heading: postingText(lang).email.heading, items: videos }] : []),
@@ -343,8 +345,9 @@ export function readyEmail(args: {
       ...(first && n && args.nudge ? [{ kind: "panel" as const, text: fmt(n.first.nudge[args.nudge], { settings: appText(lang as Locale).chrome.settings }) }] : []),
     ],
     button: { label: c.button, url: args.appUrl },
-    // On a phone's first screen: right after what is waiting (and a short week's line); the steps and the videos follow.
-    buttonAfter: short ? 2 : 1,
+    // On a phone's first screen (email-fold.test.ts): right after what is waiting; the versions, a short
+    // week's line, the steps and the videos follow.
+    buttonAfter: 1,
     // "Approve all" opens the signed approve page (one confirming tap there; never a flagged video).
     secondary: approveAll ? { ask: c.approveAsk, label: c.approveAll, url: args.approveUrl!, style: "button" } : undefined,
     afterButton: [c.approval],

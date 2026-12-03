@@ -34,8 +34,9 @@ export function codeEmail(args: { language: string; code: string; base?: string 
       { kind: "p", text: c.ignore, muted: true },
     ],
     button: { label: resume.button, url: resumeSetupUrl(args.base ?? "https://dentvideo.com", lang) },
-    // Under "Not finished yet?", above the "not you?" line.
-    buttonAfter: 2,
+    // Right under the code, on a phone's first screen in every language (email-fold.test.ts); the
+    // "Not finished yet?" line that explains it follows, then the "not you?" line.
+    buttonAfter: 1,
     footer: c.footer,
   });
 }

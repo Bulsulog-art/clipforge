@@ -123,10 +123,13 @@ describe("every email in every language, on a phone", () => {
           const i = html.indexOf(detail);
           if (i >= 0) expect(button, `${at} ${detail}`).toBeLessThan(i);
         }
-        // About a phone's first screen of words above it (screenshots: the button's bottom at most ~560 px at 375 px wide).
-        const above = visible(html.slice(0, button)).replace(/\s+/g, "");
-        const budget = lang === "ja" ? 230 : 420;
-        expect([...above].length, `${at}: ${[...above].length} characters above the button`).toBeLessThanOrEqual(budget);
+        // A coarse stand-in for email-fold.test.ts, which measures the button in pixels (at most 520 px
+        // down at 375 px wide) and is the real check: about a phone's first screen of words above it.
+        // The code box is tall with six characters in it, so it counts as the lines of text it displaces.
+        const above = [...visible(html.slice(0, button)).replace(/\s+/g, "")].length;
+        const box = html.slice(0, button).includes('class="dv-code') ? (lang === "ja" ? 40 : 150) : 0;
+        const budget = lang === "ja" ? 165 : 320;
+        expect(above + box, `${at}: ${above} characters (+${box} for the code box) above the button`).toBeLessThanOrEqual(budget);
       }
     });
 
@@ -267,6 +270,9 @@ describe("the sign-up code email: a way back into the setup", () => {
       expect(m.text, lang).toContain(CODE_EMAIL_RESUME[lang].line);
       // The code stays the first thing: above the link.
       expect(m.html.indexOf("482 913"), lang).toBeLessThan(m.html.indexOf('class="dv-btnc"'));
+      // The button right under the code (on a phone's first screen, email-fold.test.ts); the line that explains it follows.
+      const line = m.html.indexOf(typeset(lang, CODE_EMAIL_RESUME[lang].line).replace(/&/g, "&amp;").slice(0, 12));
+      expect(line, lang).toBeGreaterThan(m.html.indexOf('class="dv-btnc"'));
     }
   });
 
@@ -315,6 +321,35 @@ describe("the retention notices", () => {
     }
     // The sender is "DentVideo": the subject says what happens, not who we are.
     expect(retentionEmail({ language: "en", clinicName: "Smile", days: 14, endedAt: new Date("2026-12-10T12:00:00Z"), deleteOn: new Date("2027-09-28T12:00:00Z"), appUrl: "https://dentvideo.com/app" }).subject).toBe("Your videos will be deleted on 28 September 2027");
+  });
+});
+
+describe("the ready email's action comes before the versions, a short week's line and the videos", () => {
+  it("in every language: what is waiting, the action, then the rest", () => {
+    for (const lang of LOCALES) {
+      for (const kind of ["ready-practice", "ready-short", "ready-first"] as const) {
+        const html = sampleEmailFor(kind, lang).html.replace(/<!--[\s\S]*?-->/g, "");
+        const button = html.indexOf('class="dv-btnc"');
+        const at = `${lang} ${kind}`;
+        // The summary list (what is waiting) sits above the action.
+        expect(html.indexOf("&#8226;"), at).toBeLessThan(button);
+        // The per-video list comes after it.
+        expect(html.indexOf('class="dv-chip"'), at).toBeGreaterThan(button);
+      }
+    }
+  });
+
+  it("the versions line and the short-week line follow the button, before the video list (English, read directly)", () => {
+    const practice = sampleEmailFor("ready-practice", "en").html;
+    const b = practice.indexOf('class="dv-btnc"');
+    const v = practice.indexOf("Spanish versions, to approve in the app");
+    expect(v).toBeGreaterThan(b);
+    expect(v).toBeLessThan(practice.indexOf('class="dv-chip"'));
+    const short = sampleEmailFor("ready-short", "en").html;
+    const sb = short.indexOf('class="dv-btnc"');
+    const line = short.indexOf("did not pass our checks");
+    expect(line).toBeGreaterThan(sb);
+    expect(line).toBeLessThan(short.indexOf('class="dv-chip"'));
   });
 });
 

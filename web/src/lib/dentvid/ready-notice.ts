@@ -101,6 +101,18 @@ export async function weekVersions(db: SupabaseClient, clinicId: string, week: s
   return language ? { count: data.length, language } : null;
 }
 
+/**
+ * Can the short-week line count against five? Its words say "this week's five". A Practice week is
+ * seven, or five when the worker had to make it at Starter's size (worker jobs.ts: the spend guard
+ * refused the extras), and nothing stored tells those apart. So only a clinic known not to be on
+ * Practice (`tier`: its plan_tier; null is a Starter clinic from before tiers, undefined means the
+ * read failed), in a week without second-language versions, gets the counted line; any other gets
+ * none rather than a wrong number.
+ */
+export function shortWeekCounts(tier: string | null | undefined, hasVersions: boolean): boolean {
+  return tier !== undefined && tier !== "practice" && !hasVersions;
+}
+
 /** How many of the week's five are missing from its usable videos (0 when none, or when there is nothing to count). */
 export function missingFromWeek(items: ItemRow[]): number {
   const usable = items.filter((r) => r.status === "ready" || r.status === "flagged").length;
@@ -178,6 +190,18 @@ export function readyEmailBase(env: Record<string, string | undefined> = process
   return lifecycleConfig(env).base;
 }
 
+/** The clinic's plan tier (null: none stored), or undefined when it could not be read. */
+async function planTier(db: SupabaseClient, clinicId: string): Promise<string | null | undefined> {
+  try {
+    const { data, error } = await db.from("dentvid_clinics").select("plan_tier").eq("id", clinicId).maybeSingle();
+    if (error || !data) return undefined;
+    const tier = (data as { plan_tier?: unknown }).plan_tier;
+    return typeof tier === "string" ? tier : null;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function sendReadyNotice(
   db: SupabaseClient,
   clinicId: string,
@@ -222,14 +246,14 @@ export async function sendReadyNotice(
       ({ week, items } = latestWeek(rows));
       for (const i of items.slice(0, PRACTICE_WEEK_VIDEOS)) if (i.thumb_path) paths.push(i.thumb_path);
       if (week) {
-        missing = missingFromWeek(items);
+        versions = await weekVersions(db, clinicId, week).catch(() => null);
+        missing = shortWeekCounts(await planTier(db, clinicId), !!versions) ? missingFromWeek(items) : 0;
         missingReason = shortReason(
           rows.filter((r) => r.week_of === week),
           missing,
         );
         first = await isFirstWeek(db, clinicId, week, rows).catch(() => false);
         nextDate = first ? nextWeekOf(week) : null;
-        versions = await weekVersions(db, clinicId, week).catch(() => null);
       }
     }
     if (typeof clinic.logo_path === "string") paths.push(clinic.logo_path);

@@ -305,8 +305,10 @@ function preheader(lang: string, s: string): string {
 
 function style(lang: string): string {
   const h = headFont(lang);
-  // Phones: a little less air above the card and around the text, so the action sits on the first screen;
-  // buttons fill the width with room for a long label on one line.
+  // Japanese and Arabic keep their taller lines on phones.
+  const cjkOrArabic = lang === "ja" || lang === "ar";
+  // Phones: a little less air above the card and around the text (16 px body text on 24 px lines), so the
+  // action sits on the first screen (email-fold.test.ts); buttons fill the width with room for a long label on one line.
   return `<style>
 :root{color-scheme:light dark;supported-color-schemes:light dark}
 body{margin:0!important;padding:0!important;width:100%!important}
@@ -315,14 +317,14 @@ a{text-decoration:underline}
 .dv-card{text-wrap:pretty}
 .dv-h1{word-break:auto-phrase}
 @media (max-width:600px){
-.dv-card{padding:28px 20px 26px!important;border-radius:16px!important}
-.dv-outer{padding:16px 10px 28px!important}
-.dv-head{padding-bottom:16px!important}
+.dv-card{padding:22px 20px 26px!important;border-radius:16px!important}
+.dv-outer{padding:12px 10px 28px!important}
+.dv-head{padding-bottom:12px!important}
 .dv-btn,.dv-btn2,.dv-btnc{width:100%!important}
 .dv-btn a,.dv-btn2 a{display:block!important;min-width:0!important;box-sizing:border-box;text-align:center!important;padding-left:16px!important;padding-right:16px!important}
 .dv-thumb{display:inline-block!important;width:50%!important}
-.dv-h1{font-size:${h.size - 4}px!important;line-height:${h.line - 4}px!important;margin-bottom:16px!important}
-.dv-code{font-size:32px!important;letter-spacing:7px!important}
+.dv-h1{font-size:${h.size - 4}px!important;line-height:${h.line - 4}px!important;margin-bottom:12px!important}
+${cjkOrArabic ? "" : ".dv-txt{line-height:24px!important}\n"}.dv-code{font-size:32px!important;letter-spacing:7px!important}
 }
 @media (prefers-color-scheme:dark){
 .dv-bg{background:${DARK.page}!important}
@@ -348,7 +350,7 @@ a{text-decoration:underline}
 [data-ogsc] .dv-tint{background:${DARK.tint}!important}
 [data-ogsc] .dv-link,[data-ogsc] .dv-mark,[data-ogsc] .dv-chip{color:${DARK.link}!important}
 </style>
-<!--[if mso]><style>body,table,td,p,a,span{font-family:Arial,Helvetica,sans-serif!important}${lang === "ja" || lang === "ar" ? "" : "h1{font-family:Georgia,serif!important}"}</style><noscript><xml><o:OfficeDocumentSettings xmlns:o="urn:schemas-microsoft-com:office:office"><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->`;
+<!--[if mso]><style>body,table,td,p,a,span{font-family:Arial,Helvetica,sans-serif!important}${cjkOrArabic ? "" : "h1{font-family:Georgia,serif!important}"}h1 span{font-family:${cjkOrArabic ? h.family : "Georgia,serif"}!important}</style><noscript><xml><o:OfficeDocumentSettings xmlns:o="urn:schemas-microsoft-com:office:office"><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->`;
 }
 
 /* ------------------------------------------------------------------ blocks */
@@ -361,15 +363,15 @@ function blockHtml(b: Block, ctx: { rtl: boolean; align: string; lang: string })
     case "p":
       return b.muted
         ? `<p class="dv-muted" style="margin:0 0 14px;font-size:14px;line-height:22px;color:${COLORS.muted}">${rich(lang, b.text)}</p>`
-        : `<p class="dv-body" style="${P}">${rich(lang, b.text)}</p>`;
+        : `<p class="dv-body dv-txt" style="${P}">${rich(lang, b.text)}</p>`;
     case "list":
       return (
         `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:2px 0 18px">` +
         b.items
           .map(
             (it) =>
-              `<tr><td width="20" valign="top" class="dv-mark" style="padding:3px 0;font-size:16px;line-height:26px;color:${T};font-weight:700">&#8226;</td>` +
-              `<td class="dv-body" style="padding:3px 0;font-size:16px;line-height:26px;color:${COLORS.body};text-align:${align}">${rich(lang, it)}</td></tr>`,
+              `<tr><td width="20" valign="top" class="dv-mark dv-txt" style="padding:3px 0;font-size:16px;line-height:26px;color:${T};font-weight:700">&#8226;</td>` +
+              `<td class="dv-body dv-txt" style="padding:3px 0;font-size:16px;line-height:26px;color:${COLORS.body};text-align:${align}">${rich(lang, it)}</td></tr>`,
           )
           .join("") +
         `</table>`
@@ -588,7 +590,7 @@ ${header()}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 ${helpRow ? "28px" : "0"};text-align:${align}">
 ${s.eyebrow ? `<p class="dv-mark" style="margin:0 0 10px;font-size:14px;line-height:20px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:${T}">${tx(s.eyebrow)}</p>` : ""}
 ${title ? `<h1 class="dv-ink dv-h1" style="margin:0 0 20px;font-family:${h.family};font-size:${h.size}px;line-height:${h.line}px;font-weight:${h.weight};letter-spacing:${h.spacing};color:${COLORS.ink};text-wrap:balance">${tx(title)}</h1>` : ""}
-${s.hello ? `<p class="dv-body" style="margin:0 0 16px;font-size:16px;line-height:26px;color:${COLORS.body}">${tx(s.hello)}</p>` : ""}
+${s.hello ? `<p class="dv-body dv-txt" style="margin:0 0 16px;font-size:16px;line-height:26px;color:${COLORS.body}">${tx(s.hello)}</p>` : ""}
 ${head.map((b) => blockHtml(b, ctx)).join("\n")}
 ${button}
 ${second}

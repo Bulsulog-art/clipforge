@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // The funnel event is fire-and-forget and needs a real database: not from a test.
 vi.mock("./events-server", () => ({ recordEvent: vi.fn(async () => true) }));
 
-import { isFirstWeek, missingFromWeek, nextWeekOf, sendReadyNotice, settingsNudge, shortReason } from "./ready-notice";
+import { isFirstWeek, missingFromWeek, nextWeekOf, sendReadyNotice, settingsNudge, shortReason, shortWeekCounts } from "./ready-notice";
 import { DELIVERY_NOTICES } from "@/content/dentvideo-delivery-notices";
 
 /**
@@ -47,6 +47,8 @@ function fakeDb(opts: {
   clinic?: Record<string, unknown>;
   /** The read of the week's second-language versions (kind "translation") answers with an error. */
   versionsError?: boolean;
+  /** The read of the clinic's plan tier answers with an error. */
+  tierError?: boolean;
 }) {
   const counted: (Filter[] & { table?: string })[] = [];
   const query = (table: string) => {
@@ -54,10 +56,12 @@ function fakeDb(opts: {
     const orders: { col: string; asc: boolean }[] = [];
     let limit = Infinity;
     let head = false;
+    let cols = "";
     const match = (r: Record<string, unknown>) =>
       filters.every((f) => (f.op === "eq" ? r[f.col] === f.v : f.op === "in" ? (f.v as unknown[]).includes(r[f.col]) : String(r[f.col]) < String(f.v)));
     const run = () => {
       if (table === "dentvid_clinics") {
+        if (opts.tierError && cols === "plan_tier") return { data: null, error: { message: "boom" } };
         const row = opts.noClinic ? null : { id: CLINIC, owner_id: "owner-1", profile: { name: "Smile & Co", language: "en", ...opts.profile }, logo_path: null, ...opts.clinic };
         return { data: row && match(row) ? row : null, error: null };
       }
@@ -76,7 +80,7 @@ function fakeDb(opts: {
       return { data: rows.slice(0, limit), error: null };
     };
     const q = {
-      select: (_cols: string, o?: { head?: boolean }) => ((head = !!o?.head), q),
+      select: (c: string, o?: { head?: boolean }) => ((cols = c), (head = !!o?.head), q),
       eq: (col: string, v: unknown) => (filters.push({ op: "eq", col, v }), q),
       in: (col: string, v: unknown[]) => (filters.push({ op: "in", col, v }), q),
       lt: (col: string, v: unknown) => (filters.push({ op: "lt", col, v }), q),
@@ -236,6 +240,40 @@ describe("sendReadyNotice: a short week", () => {
   it("a slot never attempted (no row to explain it) is not blamed on our checks either", async () => {
     await sendReadyNotice(fakeDb({ items: [...week("2026-11-09", 5), ...week("2026-11-16", 3), item("2026-11-16", "rejected")] }).db, CLINIC, "week", { ready: 3, flagged: 0 }, { send, recordFunnel: false });
     expect(mailed()[1].text).toContain(EN.short.unfinished[2]);
+  });
+
+  it("counts against five only for a clinic known not to be on Practice (a Practice week is seven, or five when made at Starter size)", async () => {
+    const short = () => [...week("2026-11-09", 5), ...week("2026-11-16", 4), item("2026-11-16", "rejected")];
+    // Starter, or a clinic from before tiers: the counted line.
+    for (const plan_tier of ["starter", null]) {
+      send.mockClear();
+      await sendReadyNotice(fakeDb({ items: short(), clinic: { plan_tier } }).db, CLINIC, "week", { ready: 4, flagged: 0 }, { send, recordFunnel: false });
+      expect(mailed()[1].text, String(plan_tier)).toContain(EN.short.checks[1]);
+    }
+    // Practice: never "one of this week's five" (it may be three of seven); the email still goes, with every video.
+    send.mockClear();
+    const r = await sendReadyNotice(fakeDb({ items: short(), clinic: { plan_tier: "practice" } }).db, CLINIC, "week", { ready: 4, flagged: 0 }, { send, recordFunnel: false });
+    expect(r).toEqual({ sent: true });
+    expect(mailed()[1].text).not.toMatch(/this week's five/);
+    expect(mailed()[1].text).toContain("Video ");
+    // The tier could not be read: no count rather than a wrong one, and the email still goes.
+    send.mockClear();
+    expect(await sendReadyNotice(fakeDb({ items: short(), tierError: true }).db, CLINIC, "week", { ready: 4, flagged: 0 }, { send, recordFunnel: false })).toEqual({ sent: true });
+    expect(mailed()[1].text).not.toMatch(/this week's five/);
+    // Second-language versions mean a Practice-size week, whatever the tier says now.
+    send.mockClear();
+    const versions = [item("2026-11-16", "ready", { kind: "translation", topic: { language: "es" }, thumb_path: null })];
+    await sendReadyNotice(fakeDb({ items: [...short(), ...versions], clinic: { plan_tier: "starter" } }).db, CLINIC, "week", { ready: 4, flagged: 0 }, { send, recordFunnel: false });
+    expect(mailed()[1].text).not.toMatch(/this week's five/);
+    expect(mailed()[1].text).toContain("1 Spanish version, to approve in the app");
+  });
+
+  it("shortWeekCounts: a known non-Practice tier and no versions, nothing else", () => {
+    expect(shortWeekCounts("starter", false)).toBe(true);
+    expect(shortWeekCounts(null, false)).toBe(true);
+    expect(shortWeekCounts("practice", false)).toBe(false);
+    expect(shortWeekCounts(undefined, false)).toBe(false);
+    expect(shortWeekCounts("starter", true)).toBe(false);
   });
 
   it("a full week says nothing, even when this run made only the missing ones (its counts are one run's)", async () => {
