@@ -196,6 +196,13 @@ function sharedShare(a: string, b: string, l: string): number {
  * its words with; when that sentence hedges and the line does not, the
  * qualifier was dropped on the way to the screen.
  */
+/**
+ * A compare side's label that is itself the qualifier ("Common: Short-lived
+ * sensitivity", "Häufig: …"): the card hedges in its label (review round 1,
+ * en/whitening-myths-debunked).
+ */
+const LABEL_QUALIFIER = /(?<!\p{L})(?:common|most common|typical|frequent|usual|likely|often|usually|häufig|meist\p{L}*|typisch|gewöhnlich|común|frecuente|habitual|a menudo|fréquent\p{L}*|courant\p{L}*|habituel\p{L}*|souvent|częst\p{L}*|typow\p{L}*|comune|frequente|comum)(?!\p{L})|çoğu|sık|yaygın|genelde|genellikle/iu;
+
 export function droppedHedges(screen: string[], narration: string, language: string | undefined): { line: string; spoken: string }[] {
   const l = lang2(language);
   if (!HEDGES[l] || !narration.trim()) return [];
@@ -213,9 +220,11 @@ export function droppedHedges(screen: string[], narration: string, language: str
     // A label with a short case ("Gut: helle Speisen", "Bigger break: filling
     // or crown") leaves too few words to claim anything and still passes.
     const claim = line.replace(/^[^:]{1,24}:\s+/u, "");
+    if (claim !== line && LABEL_QUALIFIER.test(line.slice(0, line.length - claim.length))) continue;
     // Labels and list items ("Wasser, Joghurt") carry no claim to hedge.
     // Questions ask, they do not claim ("Whitening ruins enamel?").
-    if (tokens(claim, l).size < 3 || hedgeCount(line, l) > 0 || /[?？؟]\s*$/u.test(claim)) continue;
+    // A card with a frequency word of its own ("Çoğu kişide azalır") keeps the qualifier.
+    if (tokens(claim, l).size < 3 || hedgeCount(line, l) > 0 || frequencyCount(line, l) > 0 || /[?？؟]\s*$/u.test(claim)) continue;
     let best: string | undefined;
     let bestShare = 0;
     for (const c of clauses) {
@@ -290,26 +299,28 @@ export function narrationOrder(scenes: readonly OrderScene[], narration: string,
   if (l !== "en") return undefined;
   const sents = splitSentences(narration).map((t) => contentStems(t, l));
   if (sents.length < 3) return undefined;
+  const shared = (words: Set<string>, ws: Set<string>) => {
+    let n = 0;
+    for (const w of words) if (ws.has(w)) n++;
+    return n;
+  };
+  // Review round 1: a sentence that restates the hook ("Think whitening wears
+  // your enamel down?") shares the topic's words with every card, so it is no
+  // card's sentence.
+  const hookWords = contentStems(scenes.filter((sc) => sc.kind === "hook").map((sc) => sc.text ?? "").join(" "), l);
+  const restatesHook = sents.map((ws) => hookWords.size >= 2 && shared(hookWords, ws) >= 2 && shared(hookWords, ws) / hookWords.size >= 1 / 3);
   const matched: { card: string; at: number }[] = [];
   for (const sc of scenes) {
     if (sc.kind === "hook" || sc.kind === "cta") continue;
     const card = [sc.text, sc.heading, sc.caption, sc.sub, ...(sc.items ?? []), sc.left?.label, sc.left?.text, sc.right?.label, sc.right?.text].filter(Boolean).join(" / ");
     const words = contentStems(card, l);
     if (words.size < 2) continue;
-    let at = -1;
-    let best = 0;
-    let bestN = 0;
-    sents.forEach((ws, i) => {
-      let n = 0;
-      for (const w of words) if (ws.has(w)) n++;
-      const share = n / words.size;
-      if (share > best) {
-        best = share;
-        bestN = n;
-        at = i;
-      }
-    });
-    if (at >= 0 && bestN >= 2 && best >= 1 / 3) matched.push({ card, at });
+    const counts = sents.map((ws, i) => (restatesHook[i] ? 0 : shared(words, ws)));
+    const bestN = Math.max(...counts);
+    const at = counts.indexOf(bestN);
+    // Two sentences equally close: no clear match, so the card says nothing about the order.
+    if (counts.filter((n) => n === bestN).length > 1) continue;
+    if (bestN >= 2 && bestN / words.size >= 1 / 3) matched.push({ card, at });
   }
   for (let i = 1; i < matched.length; i++) if (matched[i].at < matched[i - 1].at) return { first: matched[i - 1].card, second: matched[i].card };
   return undefined;

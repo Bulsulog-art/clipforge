@@ -264,8 +264,14 @@ const BOOKING = /\b(book|appointment|check-?up|randevu|kontrol|termin|cita|revis
 /** An invitation to the practice (KM-76), on top of BOOKING. */
 const INVITE =
   /\b(link in (our|the) bio|ask us|message us|send us|dm us|call us|contact us|reach out|get in touch|feel free|happy to (talk|help|answer)|next (visit|cleaning|appointment)|schedule)\b|kontaktieren sie|schreiben sie uns|escríbenos|contáctanos|contactez|écrivez-nous|napisz|zadzwoń|اتصل|راسلونا/iu;
-/** A warning-sign sentence: safety advice, never dropped (copywriter.ts, KM-61). */
-const KEEP_SOON = /\b(soon|without waiting|rather than waiting|instead of waiting|don'?t wait|right away)\b|\b(bald|zeitnah|ohne zu warten|pronto|sin esperar|rapidement|sans attendre|wkrótce|nie czekając|bez czekania)\b/iu;
+/**
+ * A warning-sign sentence: safety advice, never dropped (copywriter.ts, KM-61).
+ * Turkish and Arabic too (KM-110, review round 1): "rutin kontrolü beklemeden
+ * hekiminize gösterin" names the check-up, so BOOKING matched it and the
+ * sentence the Turkish copywriter brief asks for was cut.
+ */
+const KEEP_SOON =
+  /\b(soon|without waiting|rather than waiting|instead of waiting|don'?t wait|right away)\b|\b(bald|zeitnah|ohne zu warten|pronto|sin esperar|rapidement|sans attendre|wkrótce|bez czekania)\b|\b(nie czekając|beklemeden|gecikmeden|ertelemeden|vakit kaybetmeden|senza aspettare|al più presto|sem esperar|o quanto antes|em breve)(?![\p{L}])|(?:دون|بدون) انتظار|قريب(?:ا|ًا|اً)/iu;
 /** Sentences end at . ! ? before a space (a URL's dots do not end one). */
 const sentencesIn = (para: string) => para.trim().split(/(?<=[.!?。！？])\s+/u).filter(Boolean);
 

@@ -9,6 +9,7 @@ import { balanceShapes, type Topic } from "./strategist.js";
 import { subtitleCues, wrap } from "./subtitles.js";
 import { clinicProfileSchema } from "./profile.js";
 import { buildPostKit, endsAsking, postKitProblems, shortsTitle } from "../dentvid/post-kit.js";
+import * as postKit from "../dentvid/post-kit.js";
 import type { ScenePlan } from "../remotion/scene-plan.js";
 
 /**
@@ -168,6 +169,27 @@ describe("KM-107: the narration follows the cards", () => {
     expect(softScriptProblems(v5, US).join(" ")).toMatch(/voice the scenes in the order they appear \(known mistake KM-107\)/);
   });
 
+  it("r1: a card that matches two sentences equally well says nothing about the order", () => {
+    const scenes = [
+      { kind: "statement", text: "Brush gently along the gumline." },
+      { kind: "statement", text: "Floss between your teeth." },
+      { kind: "cta", text: "Ask us." },
+    ];
+    const narration = "Floss your teeth and brush every day. Brush gently along the gumline, twice a day. Then floss in between, once a day.";
+    expect(narrationOrder(scenes as never, narration, "en")).toBeUndefined();
+  });
+
+  it("r1: the sentence that restates the hook is no card's sentence", () => {
+    const scenes = [
+      { kind: "hook", text: "Does whitening hurt enamel?" },
+      { kind: "statement", text: "It lifts stains." },
+      { kind: "statement", text: "Whitening is gentle on enamel." },
+      { kind: "cta", text: "Ask us." },
+    ];
+    const narration = "Worried whitening hurts your enamel? It lifts stains, it does not remove enamel. Any sensitivity usually fades in a few days.";
+    expect(narrationOrder(scenes as never, narration, "en")).toBeUndefined();
+  });
+
   it("the same narration in the screen's order passes", () => {
     const inOrder = "Cold water hits a tooth and it twinges. That's the gel, and for most people it fades. But pain that keeps getting worse is worth having your dentist look at soon. Skipping very hot or cold drinks helps, and sensitivity toothpaste can too. Whitening is a common, safe treatment when you follow the directions you're given.";
     expect(narrationOrder(v5.scenes as never, inOrder, "en")).toBeUndefined();
@@ -201,6 +223,21 @@ describe("the post kit (KM-110, KM-111, KM-112, KM-114, KM-118)", () => {
     expect(postKitProblems(kit, "US", v4.caption)).toEqual([]);
     // The invariant itself: a kit that lost the sentence is flagged.
     expect(postKitProblems({ ...kit, instagram: kit.instagram.replace(warning, "") }, "US", v4.caption).join(" ")).toMatch(/warning-sign sentence dropped/);
+  });
+
+  it.each([
+    ["tr", "TR", "Kanama tekrar ediyorsa ya da şişlik artıyorsa, rutin kontrolü beklemeden kendi diş hekiminize gösterin."],
+    ["tr", "DE", "Sızı dakikalarca sürüyorsa, kontrolü beklemeden hekiminize gösterin."],
+    ["ar", "AE", "إذا استمر النزيف أو زاد التورم، اعرضه على طبيب الأسنان قريباً دون انتظار موعد الفحص الدوري."],
+    ["ar", "SA", "إذا تكرر النزيف، افحصه قريبًا دون انتظار زيارتك الدورية."],
+  ])("KM-110 r1: the warning sentence stays in a %s post (%s), and losing it is flagged", (language, country, warn) => {
+    const caption = `${language === "tr" ? "Diş eti kanaması çoğu zaman diş taşının işaretidir." : "نزيف اللثة غالبًا علامة على الجير."}\n\n${language === "tr" ? "Günlük fırçalama ve diş ipi diş etini rahatlatır." : "التنظيف اليومي بالفرشاة والخيط يريح اللثة."}\n\n${warn}`;
+    const { trimClosing } = postKit;
+    expect(trimClosing(caption, language)).toContain(warn);
+    const profile = clinicProfileSchema.parse({ ...US, country, language, name: "Klinik" });
+    const kit = buildPostKit({ caption, hashtags: ["klinik"] }, profile, { slot: { index: 0, week: "2026-12-07" } });
+    expect(kit.instagram).toContain(warn);
+    expect(postKitProblems({ ...kit, instagram: kit.instagram.replace(warn, "") }, country, caption).join(" ")).toMatch(/warning-sign sentence dropped/);
   });
 
   it("KM-111: a caption that already sends the viewer to ask gets no second invitation", () => {
@@ -287,6 +324,31 @@ describe("no false positives: the two new soft checks over the published samples
   const load = (f: string) => JSON.parse(readFileSync(new URL(`./fixtures/${f}`, import.meta.url), "utf8")) as { id: string; status?: string; language: string; scenes: unknown[]; narration?: string }[];
   const published = load("published-samples.json").filter((s) => s.status !== "discarded");
   const baseline = load("baseline-scripts.json");
+  // Review round 1: discarded samples were thrown out for other mistakes; their
+  // order and qualifiers are normal, and narrationOrder misfired on two of them.
+  const discarded = load("published-samples.json").filter((s) => s.status === "discarded");
+
+  it("KM-107 r1: narrationOrder stays quiet on the discarded samples too", () => {
+    const hits: string[] = [];
+    for (const s of discarded) {
+      const order = s.narration ? narrationOrder(s.scenes as never, s.narration, s.language) : undefined;
+      if (order) hits.push(`${s.id}: ${order.first} | ${order.second}`);
+    }
+    expect(hits).toEqual([]);
+    expect(discarded.filter((s) => s.language === "en").length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("droppedHedges r1: no hit on any sample or baseline script (a label that is the qualifier counts; a card's own 'Çoğu kişide' keeps it)", async () => {
+    const { screenLines } = await import("./rubric.js");
+    const hits: string[] = [];
+    for (const s of [...published, ...discarded, ...baseline]) {
+      if (!s.narration) continue;
+      const scenes = s.scenes as never as Parameters<typeof screenLines>[0];
+      const hook = (s.scenes as { kind: string; text?: string }[]).find((sc) => sc.kind === "hook")?.text;
+      for (const d of droppedHedges(screenLines(scenes).filter((x) => x !== hook), s.narration, s.language)) hits.push(`${s.id}: ${d.line} <= ${d.spoken}`);
+    }
+    expect(hits).toEqual([]);
+  });
 
   it("KM-106 and KM-107 stay quiet on every published sample and baseline script", () => {
     const hits: string[] = [];
@@ -301,5 +363,126 @@ describe("no false positives: the two new soft checks over the published samples
     }
     expect(hits).toEqual([]);
     expect(published.length + baseline.length).toBeGreaterThan(40);
+  });
+});
+
+/**
+ * Review round 1 of the fixes (2026-12-03): the first KM-101 and KM-103 were
+ * word lists and sent back correct sentences in several languages, among them
+ * the very sentences the writer brief now asks for. Every sentence below comes
+ * from the reviewers' probes.
+ */
+describe("KM-101 r1: only the claim is sent back, never its correction, a myth hook or an anatomy word", () => {
+  const km101 = (text: string, language: string, where: "narration" | "hook" = "narration") =>
+    codes(scanWorkerKnownMistakes(where === "hook" ? { hook: text } : { narration: text }, language, "A root canal (Wurzelbehandlung, tratamiento de conducto, traitement de canal, kanal tedavisi, leczenie kanałowe, علاج العصب).", "US")).includes("KM-101");
+
+  it.each([
+    ["en", "After a root canal, the tooth doesn't become hollow: the canals are cleaned, filled and sealed."],
+    ["en", "A root canal doesn't leave the tooth hollow or empty; the canals are filled and sealed."],
+    ["en", "A root canal doesn't leave your tooth hollow: the canals are cleaned, filled and sealed."],
+    ["en", "After a root canal the tooth isn't left hollow or empty; the canals are filled and sealed."],
+    ["en", "A root canal does not leave a hollow tooth."],
+    ["en", "Myth: a root-canal tooth dries out. In fact, the canals are filled and sealed."],
+    ["en", "Myth: a root canal leaves the tooth hollow. In fact the canals are filled and sealed."],
+    ["en", "Many people think a root-canal tooth is hollow, but the canals are filled and sealed."],
+    ["en", "Inside every tooth is a hollow space that holds the pulp; a root canal cleans it out, then fills and seals it."],
+    ["en", "the hollow space inside the tooth where the nerve sits is cleaned during a root canal."],
+    ["es", "Tras la endodoncia, el diente no está vacío por dentro."],
+    ["es", "Tras un tratamiento de conducto, el diente no queda hueco: los conductos se rellenan y sellan."],
+    ["es", "Si se pierde el diente, el hueco se puede rellenar con un implante."],
+    ["es", "En el tratamiento de conducto se rellena el hueco que dejó el nervio."],
+    ["fr", "Après un traitement de canal, la dent ne devient pas creuse."],
+    ["fr", "Après un traitement de canal, la dent ne reste pas creuse : les canaux sont remplis et scellés."],
+    ["fr", "Le creux de la dent est obturé puis scellé."],
+    ["pl", "Po leczeniu kanałowym ząb nie jest pusty w środku."],
+    ["tr", "Kanal tedavisinden sonra dişin içi boş kalmaz."],
+    ["tr", "Kanal tedavisinden sonra dişin içi boş kalmaz; kanallar doldurulup kapatılır."],
+    ["tr", "Kanal tedavisinde içi boşaltılan kanallar temizlenip doldurulur."],
+    ["de", "Der Wurzelkanal ist ein feiner Hohlraum im Inneren des Zahns."],
+    ["de", "Im Inneren des Zahns liegt ein Hohlraum mit Nerv und Blutgefäßen; bei der Wurzelbehandlung wird er gereinigt und gefüllt."],
+    ["de", "Nach der Wurzelbehandlung ist der Zahn nicht hohl: die Kanäle werden gefüllt."],
+    ["ar", "في علاج العصب يتم تنظيف القنوات وتجفيفها ثم حشوها."],
+    ["ar", "بعد علاج العصب السن ليس مجوفًا، فالقنوات تُحشى وتُغلق."],
+  ])("passes (%s): %s", (language, text) => {
+    expect(km101(text, language)).toBe(false);
+  });
+
+  it.each([
+    ["en", "Does a root canal leave your tooth hollow?"],
+    ["de", "Ist ein wurzelbehandelter Zahn innen hohl?"],
+    ["es", "¿Un diente con endodoncia queda hueco?"],
+    ["en", "Think a root-canal tooth is hollow? Not quite: the canals are filled and sealed."],
+  ])("a myth hook passes (%s): %s", (language, text) => {
+    expect(km101(text, language, "hook")).toBe(false);
+  });
+
+  it.each([
+    ["en", "Inside, it's hollow now, and usually drier and weaker than before."],
+    ["en", "After a root canal, the tooth is hollow and dries out over time."],
+    ["de", "Nach der Wurzelbehandlung ist der Zahn innen hohl und trocknet aus."],
+    ["es", "Tras la endodoncia el diente queda hueco y más seco."],
+    ["fr", "Après un traitement de canal, la dent devient creuse et se dessèche."],
+    ["tr", "Kanal tedavisinden sonra dişin içi boş kalır."],
+    ["pl", "Po leczeniu kanałowym ząb jest pusty w środku."],
+    ["ar", "بعد علاج العصب يصبح السن مجوفًا."],
+  ])("still catches the claim (%s): %s", (language, text) => {
+    expect(km101(text, language)).toBe(true);
+  });
+});
+
+describe("KM-103 r1: only 'nothing is wrong' about the gums themselves, never aftercare or its own correction", () => {
+  const km103 = (parts: { caption?: string; narration?: string; hook?: string }, language = "en") =>
+    codes(scanWorkerKnownMistakes(parts, language, undefined, "US")).includes("KM-103");
+
+  it.each([
+    ["en", "Bleeding gums are common, but that doesn't mean nothing is wrong."],
+    ["en", "Bleeding gums? Don't assume nothing's wrong: it's often early gum disease."],
+    ["en", "Bleeding gums are common. That doesn't mean nothing is wrong: it's often early gum disease, and it usually improves with brushing."],
+    ["en", "A little bleeding on the first day after an extraction is nothing to worry about."],
+    ["en", "A little bleeding on the first day is nothing to worry about, so bite gently on the gauze."],
+    ["en", "Your cheek may look swollen for a few days; that's nothing serious."],
+    ["en", "Tender gums for a day or two after a deep cleaning are usually nothing serious."],
+    ["en", "There's nothing wrong with asking your hygienist to go gentler on sore gums."],
+    ["de", "Etwas Blut im Speichel am ersten Tag nach der Extraktion ist kein Grund zur Sorge."],
+    ["fr", "Un léger saignement le premier jour après l'extraction, ce n'est rien de grave."],
+    ["fr", "Des gencives qui saignent, ce n'est pas rien de grave."],
+    ["es", "Que te sangren las encías no es nada normal: pide que te las revisen."],
+    ["es", "El sangrado de encías no es nada que debas ignorar."],
+    ["es", "Sangrar al cepillarte no es nada raro, pero no lo ignores: suele ser gingivitis."],
+    ["es", "Un poco de sangrado al empezar con el hilo dental no es nada raro: suele indicar encías inflamadas."],
+  ])("passes (%s): %s", (language, text) => {
+    expect(km103({ caption: text }, language)).toBe(false);
+    expect(km103({ narration: text }, language)).toBe(false);
+  });
+
+  it("a question hook passes", () => {
+    expect(km103({ hook: "Inflamed gums: is nothing wrong?" })).toBe(false);
+  });
+
+  it.each([
+    ["en", "A sting at the gumline during a cleaning often means your gums are inflamed, not that something is wrong with you."],
+    ["en", "Puffy, inflamed gums are normal and nothing is wrong with you."],
+    ["es", "Las encías inflamadas no significa que algo esté mal."],
+  ])("still catches the reported shape (%s): %s", (language, text) => {
+    expect(km103({ caption: text }, language)).toBe(true);
+  });
+});
+
+describe("KM-101 and KM-103 r1: no hit on any fixture script, published or discarded", async () => {
+  const { readFileSync } = await import("node:fs");
+  type Fixture = { id: string; language: string; country?: string; scenes: Record<string, unknown>[]; narration?: string; caption?: string };
+  const load = (f: string) => JSON.parse(readFileSync(new URL(`./fixtures/${f}`, import.meta.url), "utf8")) as Fixture[];
+  it("quiet on all 63", () => {
+    const all = [...load("published-samples.json"), ...load("baseline-scripts.json")];
+    const hits: string[] = [];
+    for (const s of all) {
+      const text = (v: unknown): string[] => (typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(text) : v && typeof v === "object" ? Object.values(v).flatMap(text) : []);
+      const hook = s.scenes.find((sc) => sc.kind === "hook")?.text as string | undefined;
+      const screen = s.scenes.filter((sc) => sc.kind !== "hook").flatMap((sc) => text({ t: sc.text, h: sc.heading, i: sc.items, l: sc.left, r: sc.right, c: sc.caption }));
+      for (const h of scanWorkerKnownMistakes({ hook, screen, narration: s.narration, caption: s.caption }, s.language, undefined, s.country ?? "US"))
+        if (h.id === "KM-101" || h.id === "KM-103") hits.push(`${s.id} ${h.id} ${h.line}`);
+    }
+    expect(all.length).toBe(63);
+    expect(hits).toEqual([]);
   });
 });

@@ -61,10 +61,19 @@ describe("fitPlanToVoice", () => {
     expect(fitted.scenes[2].seconds).toBeGreaterThan(fitted.scenes[0].seconds);
   });
 
-  it("shortens a plan far longer than a short narration, but never below 3/4 of the model's timing (text stays readable)", () => {
+  it("shortens a plan far longer than a short narration: the closing card first, the voiced cards never below 3/4 of the model's timing", () => {
     const fitted = fitPlanToVoice(plan([3, 4, 5]), 5);
-    expect(totalSeconds(fitted)).toBeGreaterThanOrEqual(0.75 * 12 - 0.15);
     expect(totalSeconds(fitted)).toBeLessThan(12);
+    expect(totalSeconds(fitted)).toBeGreaterThanOrEqual(5 + TAIL_SECONDS);
+    expect(fitted.scenes[0].seconds).toBeGreaterThanOrEqual(0.75 * 3 - 0.05);
+    expect(fitted.scenes[1].seconds).toBeGreaterThanOrEqual(0.75 * 4 - 0.05);
+    expect(fitted.scenes[2].seconds).toBe(2);
+  });
+
+  it("KM-115 r1: a surplus the closing card can take leaves every voiced card at the model's timing", () => {
+    // 12 s plan, 9 s of voice: the 5 s closing card goes to 3.8 s (voice + tail + slack), nothing else moves.
+    const fitted = fitPlanToVoice(plan([3, 4, 5]), 9);
+    expect(fitted.scenes.map((s) => s.seconds)).toEqual([3, 4, 3.8]);
   });
 
   it("leaves a plan that ends within a second of the voice alone", () => {
@@ -78,7 +87,7 @@ describe("fitPlanToVoice", () => {
     const p = { ...plan([3.5, 4, 7, 6, 3, 5]) };
     expect(totalSeconds(p)).toBe(28.5);
     const fitted = fitPlanToVoice(p, 23.67);
-    expect(totalSeconds(fitted)).toBeLessThanOrEqual(25);
+    expect(totalSeconds(fitted)).toBeLessThanOrEqual(23.67 + TAIL_SECONDS + 1.05);
     expect(totalSeconds(fitted)).toBeGreaterThanOrEqual(23.67 + TAIL_SECONDS - 0.2);
     // The closing card keeps a reading hold; every scene stays within the limits.
     expect(fitted.scenes.at(-1)!.seconds).toBeGreaterThanOrEqual(2);

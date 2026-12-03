@@ -180,4 +180,13 @@ describe("F18 (2026-12-03): a root-canal line never plays over home-care footage
     // A dental object in a treatment video stays as the model wrote it.
     expect(q(guardFootage(plan("molar tooth model"), "Crowns", new Set()))).toBe("molar tooth model");
   });
+
+  it("review round 1: Turkish 'kronik' (chronic) is no crown and 'exposed roots' no root canal; home care stays", () => {
+    expect(q(guardFootage(plan("dental floss close up"), "Diş eti tedavisi", new Set(), undefined, "Kronik diş eti iltihabı neden geri gelir?"))).toBe("dental floss close up");
+    expect(q(guardFootage(plan("toothbrush close up"), "Genel diş hekimliği", new Set(), undefined, "Kronik ağız kokusu: diş fırçası yetmiyor mu?"))).toBe("toothbrush close up");
+    expect(q(guardFootage(plan("sensitivity toothpaste close up"), "General dentistry", new Set(), undefined, "Why exposed roots feel the cold"))).toBe("sensitivity toothpaste close up");
+    // The treatments themselves still get treatment shots.
+    expect(q(guardFootage(plan("toothbrush close up"), "Genel diş hekimliği", new Set(), undefined, "Diş kronu ne kadar dayanır?"))).toBe("dental crown model");
+    expect(q(guardFootage(plan("toothbrush close up"), "General dentistry", new Set(), undefined, "What a root treatment feels like"))).toBe("tooth model close up");
+  });
 });
