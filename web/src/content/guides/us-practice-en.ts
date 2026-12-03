@@ -27,7 +27,7 @@ const USC_12181 = {
   url: "https://www.law.cornell.edu/uscode/text/42/12181",
 };
 const CFR_84_84 = {
-  label: "45 CFR § 84.84: Section 504 requirements for web and mobile accessibility (WCAG 2.1 Level AA; dates as amended 11 May 2026) (Cornell LII)",
+  label: "45 CFR § 84.84: Section 504 requirements for web and mobile accessibility (WCAG 2.1 Level AA; dates as extended by the May 2026 interim final rule) (Cornell LII)",
   url: "https://www.law.cornell.edu/cfr/text/45/84.84",
 };
 const CFR_84_85 = {
@@ -41,6 +41,10 @@ const CFR_92_204 = {
 const FR_1557_2024 = {
   label: "Federal Register, 6 May 2024, Nondiscrimination in Health Programs and Activities final rule, part III: Medicare Part B funding meets the definition of federal financial assistance (govinfo)",
   url: "https://www.govinfo.gov/content/pkg/FR-2024-05-06/html/2024-08711.htm",
+};
+const FR_IFR_2026 = {
+  label: "Federal Register, 11 May 2026: HHS interim final rule extending the Section 504 web and mobile accessibility compliance dates (govinfo)",
+  url: "https://www.govinfo.gov/content/pkg/FR-2026-05-11/html/2026-09266.htm",
 };
 const FR_VACATUR_2026 = {
   label: "Federal Register, 2 June 2026: Notice of vacatur regarding certain provisions of the 2024 Section 1557 rule (the other provisions remain in force) (govinfo)",
@@ -73,6 +77,7 @@ const CFR_14_9 = {
 const DOJ_LEP = { label: "U.S. Department of Justice, Civil Rights Division: Limited English Proficiency (LEP.gov)", url: "https://www.justice.gov/crt/limited-english-proficiency" };
 
 const CFR_160_103 = { label: "45 CFR § 160.103: HIPAA definitions, including business associate and protected health information (Cornell LII)", url: "https://www.law.cornell.edu/cfr/text/45/160.103" };
+const CFR_164_501 = { label: "45 CFR § 164.501: HIPAA definitions, including marketing (Cornell LII)", url: "https://www.law.cornell.edu/cfr/text/45/164.501" };
 const CFR_164_502 = { label: "45 CFR § 164.502(e): disclosures to business associates need a written agreement (Cornell LII)", url: "https://www.law.cornell.edu/cfr/text/45/164.502" };
 const CFR_164_508 = { label: "45 CFR § 164.508(a)(3): an authorization is required to use protected health information for marketing (Cornell LII)", url: "https://www.law.cornell.edu/cfr/text/45/164.508" };
 const CFR_164_514 = { label: "45 CFR § 164.514(b): de-identification, including the list of identifiers to remove (Cornell LII)", url: "https://www.law.cornell.edu/cfr/text/45/164.514" };
@@ -109,7 +114,7 @@ const CAPTIONS: Guide = {
     "Whether a US dental practice must caption its videos: the Americans with Disabilities Act, the HHS Section 504 rule for practices paid by Medicaid, CHIP or Medicare Part B, WCAG 2.1 and a checklist.",
   h1: "Do dental practice videos need captions?",
   intro:
-    "Treat captions as required. The Justice Department lists videos without captions as a barrier under the Americans with Disabilities Act, and a dentist's insurer settled a California claim over uncaptioned practice videos. Practices paid through Medicaid, CHIP or Medicare Part B must also meet WCAG 2.1 AA, which includes captions, on their websites from May 2027 or May 2028.",
+    "Treat captions as required. The Justice Department lists videos without captions as a barrier under the Americans with Disabilities Act, and a dentist's insurer settled a claim over uncaptioned practice videos. Practices that receive federal funds such as Medicaid, CHIP or Medicare Part B payments generally must also meet WCAG 2.1 AA online from May 2027 or May 2028.",
   takeaways: [
     "The Justice Department lists “no captions on videos” as a web barrier under the Americans with Disabilities Act, and a dentist's office is a public accommodation.",
     "Under an HHS rule, practices paid by Medicaid, CHIP or Medicare Part B need WCAG 2.1 AA websites from 11 May 2027 (under 15 employees: 10 May 2028).",
@@ -136,19 +141,19 @@ const CAPTIONS: Guide = {
             "Section 504, HHS rule (45 CFR 84.84)",
             "Recipients of HHS federal financial assistance, which can include practices paid through Medicaid, CHIP or Medicare Part B",
             "Web content and mobile apps must meet WCAG 2.1 Level A and AA, which include captions and audio description for prerecorded video",
-            "From 11 May 2027 with 15 or more employees, 10 May 2028 with fewer (dates as amended on 11 May 2026)",
+            "From 11 May 2027 with 15 or more employees, 10 May 2028 with fewer (extended by an HHS interim final rule published 11 May 2026; check for later changes)",
           ],
           [
             "Section 1557 of the Affordable Care Act (45 CFR 92.204)",
             "Covered entities: health programs that receive federal financial assistance",
             "Health programs offered through information and communication technology must be accessible; websites and apps follow the Section 504 standard",
-            "In force. A June 2026 notice vacated other parts of the 2024 rule, not these",
+            "In force. A court vacated other parts of the 2024 rule (gender identity), as recorded in a June 2026 notice; not these",
           ],
         ],
         note: "General information, not legal advice. Whether a particular practice is covered depends on its payers and facts; ask a healthcare attorney.",
       },
       after: [
-        "State law can add to this. The California Dental Association describes California courts as allowing “tester” suits, in which a plaintiff visits websites to check their accessibility. Its 2022 article reports a claim against a dentist over patient review videos on the practice website that had no closed captions; the website was found noncompliant as alleged and the dental insurer settled.",
+        "State law can add to this. The California Dental Association describes California courts as allowing “tester” suits, in which a plaintiff visits websites to check their accessibility. Its 2022 article reports a claim against a dentist over patient review videos on the practice website that had no closed captions; according to the CDA, the website was found noncompliant as alleged and the dental insurer settled.",
       ],
     },
     {
@@ -220,14 +225,14 @@ const CAPTIONS: Guide = {
     },
   ],
   faq: [
-    { q: "Does the Americans with Disabilities Act require captions on a dental practice's videos?", a: "No federal regulation spells it out for private businesses, but the Justice Department lists videos without captions as a web barrier under the law, a dentist's office is a public accommodation, and claims over uncaptioned practice videos have been settled. Captioning every video is the safe default." },
-    { q: "When does the HHS Section 504 web rule apply to dental practices?", a: "To recipients of HHS federal financial assistance, which can include practices paid through Medicaid, CHIP or Medicare Part B: from 11 May 2027 with 15 or more employees, and from 10 May 2028 with fewer than 15. The standard is WCAG 2.1 Level AA." },
+    { q: "Does the Americans with Disabilities Act require captions on a dental practice's videos?", a: "No federal regulation spells it out for private businesses, but the Justice Department lists videos without captions as a web barrier under the law, a dentist's office is a public accommodation, and, according to the California Dental Association, a claim over uncaptioned practice videos has been settled. Captioning every video is the safe default." },
+    { q: "When does the HHS Section 504 web rule apply to dental practices?", a: "To recipients of HHS federal financial assistance, which can include practices paid through Medicaid, CHIP or Medicare Part B: from 11 May 2027 with 15 or more employees, and from 10 May 2028 with fewer than 15, dates extended by an HHS interim final rule in May 2026; check for later changes. The standard is WCAG 2.1 Level AA." },
     { q: "Are Instagram's or YouTube's automatic captions enough?", a: "Not without review. YouTube says its automatic captions can misrepresent what was said and asks creators to review and edit them. Check treatment names and numbers word by word before posting." },
     { q: "Do burned-in captions count?", a: "Yes. The W3C lists open captions, which are always visible, as a sufficient way to meet WCAG's captions requirement. They also show on every social platform and on a muted phone." },
-    { q: "Do old social media posts have to be fixed?", a: "Under the HHS rule, social media posts made before the practice's compliance date are excepted. Videos on the practice's own website are not covered by that exception, so caption the ones still in use." },
+    { q: "Do old social media posts have to be fixed?", a: "Under the HHS rule, social media posts made before the practice's compliance date are excepted. Videos on the practice's own website are not covered by that exception, unless they qualify as archived content (84.85(a)), so caption the ones still in use." },
     { q: "Is this legal advice?", a: "No. It is a general overview of federal texts as published on 3 December 2026. State law can add requirements; ask a healthcare attorney about your practice." },
   ],
-  sources: [DOJ_WEB, USC_12181, CFR_84_84, CFR_84_85, CFR_92_204, FR_1557_2024, FR_VACATUR_2026, WCAG_122, WCAG_125, YT_AUTO, CDA_AWDA, AGD_PRIMER],
+  sources: [DOJ_WEB, USC_12181, CFR_84_84, CFR_84_85, FR_IFR_2026, CFR_92_204, FR_1557_2024, FR_VACATUR_2026, WCAG_122, WCAG_125, YT_AUTO, CDA_AWDA, AGD_PRIMER],
 };
 
 const SPANISH: Guide = {
@@ -273,7 +278,7 @@ const SPANISH: Guide = {
           ],
           [
             "Licensed library",
-            "ADA Toothflix: its page says the videos are available in English and with Spanish voiceovers, and the complete series has 34 topics in both",
+            "ADA Toothflix: 34 topic videos; available in English and with Spanish voiceovers",
             "A one-time purchase for one dental office, provided as links to embed on the website, show chairside or email to patients. The page does not mention social media use, so ask before posting the videos there.",
           ],
           [
@@ -300,8 +305,8 @@ const SPANISH: Guide = {
     {
       heading: "What do federal rules say about Spanish-language materials?",
       paragraphs: [
-        "Section 1557 of the Affordable Care Act applies to health programs that receive federal financial assistance, which can include practices paid through Medicaid, CHIP or, since HHS's 2024 rule, Medicare Part B. Its language-access section, 45 CFR 92.201, requires such a practice to take reasonable steps to give meaningful access to each patient with limited English proficiency. When translation is required it must be done by a qualified translator, and machine translation must be reviewed by a qualified human translator when the text is critical to a patient's rights or access, when accuracy is essential, or when it contains complex or technical language. The same section forbids relying on minor children or on staff who are not qualified to interpret, except in narrow emergencies.",
-        "A general education video is not a consent form or a treatment plan, but dental explanations are technical, and the review rule describes them well. The safe habit is the same for every Spanish video, covered practice or not: a qualified Spanish speaker watches it before it is used. A June 2026 notice in the Federal Register confirms that these provisions of the 2024 rule remain in force; only provisions on gender identity were vacated.",
+        "Section 1557 of the Affordable Care Act applies to health programs that receive federal financial assistance, which can include practices paid through Medicaid, CHIP or, since HHS's 2024 rule, Medicare Part B. Its language-access section, 45 CFR 92.201, requires such a practice to take reasonable steps to give meaningful access to each patient with limited English proficiency. When translation is required it must be done by a qualified translator, and machine translation must be reviewed by a qualified human translator when the text is critical to a patient's rights or access, when accuracy is essential, or when it contains complex or technical language. The same section forbids relying on staff who are not qualified, and on minor children except as a stopgap in an emergency.",
+        "A general education video is not a consent form or a treatment plan, but dental explanations are technical, and the review rule describes them well. The safe habit is the same for every Spanish video, covered practice or not: a qualified Spanish speaker watches it before it is used. A June 2026 notice in the Federal Register records a court order that vacated provisions of the 2024 rule on gender identity, and states that the provisions it does not list remain in force; the language-access section is not among those vacated.",
         "Advertising rules do not change with the language. The FTC's policy on foreign language advertising (16 CFR 14.9) says that a required disclosure must appear in the language of the target audience, ordinarily the language the ad mainly uses: a Spanish post that needs a disclaimer needs it in Spanish. State dental board advertising rules apply to a Spanish post as to an English one; the [US dental advertising rules](guide:dental-advertising-rules-us) guide sets out the Texas, Florida and California texts.",
       ],
     },
@@ -338,7 +343,7 @@ const SPANISH: Guide = {
   ],
   faq: [
     { q: "Where can I find free dental videos in Spanish?", a: "MedlinePlus en español from the National Library of Medicine and the Spanish pages of the National Institute of Dental and Craniofacial Research are public sources. Link to them freely; check each item's notice before reusing a file." },
-    { q: "Does the ADA have patient education videos in Spanish?", a: "The ADA's Toothflix page says its videos are available in English and with Spanish voiceovers, with the complete series covering 34 topics in both. It is sold as a one-time purchase for one office." },
+    { q: "Does the ADA have patient education videos in Spanish?", a: "The ADA's Toothflix page says its videos are available in English and with Spanish voiceovers, with 34 topic videos. It is sold as a one-time purchase for one office." },
     { q: "Can I use machine translation for patient materials?", a: "For a practice covered by Section 1557, machine translation of critical or technical content must be reviewed by a qualified human translator. For any practice, have a qualified Spanish speaker check a translated video before using it." },
     { q: "Should our Spanish videos use usted or tú?", a: "Either can work; many health materials use “usted” with adults. Choose one for the practice and use it in every video and caption." },
     { q: "Can a Spanish video replace an interpreter?", a: "No. Education videos support a conversation; they do not replace a qualified interpreter for treatment decisions or consent." },
@@ -390,7 +395,7 @@ const CHATGPT: Guide = {
     {
       heading: "Why does patient information change the answer?",
       paragraphs: [
-        "Under HIPAA, a dental practice is a covered entity, and a company that creates, receives, maintains or transmits protected health information on its behalf is a business associate (45 CFR 160.103). Before disclosing patient information to a business associate, the practice must have satisfactory assurances documented in a written agreement (45 CFR 164.502(e)), the business associate agreement or BAA. Typing a patient's details into a chatbot sends them to the vendor.",
+        "Under HIPAA, most dental practices are covered entities, and a company that creates, receives, maintains or transmits protected health information on its behalf is a business associate (45 CFR 160.103). Before disclosing patient information to a business associate, the practice must have satisfactory assurances documented in a written agreement (45 CFR 164.502(e)), the business associate agreement or BAA. Typing a patient's details into a chatbot sends them to the vendor.",
         "The California Dental Association put it plainly in 2025: dentists should never use the free, public version of ChatGPT with patient data, because what is entered there could be used to train the model. It adds that any vendor that can access patient information must sign a BAA, that a practice should confirm its BAA covers the AI features of existing software, and that patient data entered into any AI tool should be kept to the minimum.",
         "Whether a given chatbot plan comes with a BAA is a question for the vendor's current terms, not for a blog post. If you cannot point to a signed agreement that covers the plan your team uses, treat the tool as one that must never see patient information.",
       ],
@@ -448,7 +453,7 @@ const CHATGPT: Guide = {
       heading: "When is a dedicated tool a better fit than a general chatbot?",
       paragraphs: [
         "A general chatbot is a reasonable choice for a practice that posts text now and then and has someone who enjoys editing. It costs little, and with the routine above it is safe for general posts. It is a weaker fit when the goal is finished video every week: the chatbot writes a script, and filming, narration, captions, branding and checking are still the practice's work.",
-        "[DentVideo](landing:) is built for that second case. Every Monday it delivers five finished, narrated and captioned patient education videos in the clinic's colors and logo, only on treatments the clinic offers, each script software-checked for clinical accuracy and advertising rules before the dentist sees it. The videos are made from the clinic's services and common patient questions, not from patient records, so no patient information is needed to get them. Nothing is posted until the dentist approves it. For a side-by-side look at the options, see [DentVideo, an agency, Canva or ChatGPT](video:dentvideo-vs-agency-canva-chatgpt), or [see a live preview with your logo](start:).",
+        "[DentVideo](landing:) is built for that second case. Every Monday it delivers five (seven on Practice) finished, narrated and captioned patient education videos in the clinic's colors and logo, only on treatments the clinic offers, each script software-checked for clinical accuracy and advertising rules before the dentist sees it. The videos are made from the clinic's services and common patient questions, not from patient records, so no patient information is needed to get them. Nothing is posted until the dentist approves it. For a side-by-side look at the options, see [DentVideo, an agency, Canva or ChatGPT](video:dentvideo-vs-agency-canva-chatgpt), or [see a live preview with your logo](start:).",
       ],
     },
   ],
@@ -459,7 +464,7 @@ const CHATGPT: Guide = {
     { q: "Can ChatGPT write patient testimonials for our website?", a: "No. The FTC's rule on reviews and testimonials makes it unlawful for a business to create testimonials that misrepresent that the person exists or used the service." },
     { q: "Is this legal advice?", a: "No. It is a general overview of HIPAA, FTC and ADA texts as published on 3 December 2026. Ask a healthcare attorney about your practice's tools and agreements." },
   ],
-  sources: [CFR_160_103, CFR_164_502, CFR_164_508, CFR_164_514, CDA_AI, FTC_AI_COMPLY, FTC_465, ADA_CODE_2025],
+  sources: [CFR_160_103, CFR_164_501, CFR_164_502, CFR_164_508, CFR_164_514, CDA_AI, FTC_AI_COMPLY, FTC_465, ADA_CODE_2025],
 };
 
 /** In hub order: the two rules questions, then the Spanish how-to. */

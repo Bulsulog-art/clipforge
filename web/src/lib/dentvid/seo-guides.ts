@@ -94,8 +94,8 @@ export function organizationNode() {
     "@type": "Organization",
     "@id": ORG_ID,
     name: PUBLISHER_NAME,
-    // The trading company behind the brand, as people may search for it ("BLS AI AUTOMATION DOO").
-    alternateName: [OPERATOR.shortName, "BLS AI AUTOMATION DOO"],
+    // The trading company's short name, as people may search for it ("BLS AI Automation DOO").
+    alternateName: [OPERATOR.shortName],
     legalName: OPERATOR.legalName,
     url: PUBLISHER_URL,
     email: OPERATOR.companyEmail,

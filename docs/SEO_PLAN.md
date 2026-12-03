@@ -631,7 +631,7 @@ read at source; the sandbox could not reach them tonight, so the guide was not w
   x-default, JSON-LD parses, no noindex, internal links resolve). Free web search returned no dentvideo.com page for
   the brand: the problem is indexing and corroboration, not on-page SEO. Details and the owner's order of actions:
   `docs/BRAND_SEARCH_PLAN.md` (it supersedes the profile text in OFFSITE_PLAN §(d)3).
-- **Entity:** `ALTERNATE_NAMES` adds "DentVideo.com"; the Organization carries `alternateName` "BLS AI AUTOMATION DOO"
+- **Entity:** `ALTERNATE_NAMES` adds "DentVideo.com"; the Organization carries `alternateName` "BLS AI Automation DOO"
   and a full `Brand` node (logo, url, sameAs); the SoftwareApplication names the company as `creator`; About pages
   emit the WebSite node; the About "Publisher" fact names the company, city and contact in all eight languages.
 - **Guides** (`web/src/content/guides/us-practice-en.ts`, tests in `us-practice-en.test.ts`):

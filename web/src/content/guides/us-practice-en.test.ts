@@ -42,6 +42,8 @@ describe("US practice guides (2026-12-03)", () => {
   it("state the Section 504 dates as amended in 2026, not the 2024 originals", () => {
     const text = guideTexts(bySlug(SLUGS[0])).join(" ");
     expect(text).toContain("11 May 2027");
+    expect(text).toContain("interim final rule");
+    expect(hosts(SLUGS[0])).toContain("www.govinfo.gov");
     expect(text).toContain("10 May 2028");
     expect(text).not.toMatch(/May 2026, (with|for) (15|fifteen)/);
   });
@@ -115,7 +117,7 @@ describe("brand entity (2026-12-03)", () => {
         expect(site.alternateName, l).toEqual([...ALTERNATE_NAMES]);
         const org = find(graph, "Organization");
         expect(org.legalName, l).toBe(OPERATOR.legalName);
-        expect(org.alternateName, l).toContain("BLS AI AUTOMATION DOO");
+        expect(org.alternateName, l).toEqual([OPERATOR.shortName]);
         const brand = org.brand as Node;
         expect(brand["@type"], l).toBe("Brand");
         expect(brand.name, l).toBe("DentVideo");

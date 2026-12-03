@@ -29,7 +29,7 @@ be crawled. What it lacks is **discovery and corroboration**: almost no other si
 
 - Brand entity JSON-LD: `alternateName` is now `Dent Video`, `DentVideo.com`, `DentVideo app` on the WebSite,
   Brand and SoftwareApplication nodes. The Organization (Bulsu Labs, legal name "BLS AI AUTOMATION" DOO PODGORICA,
-  register number, PIB, address, contact `hello@dentvideo.com`) now carries `alternateName` "BLS AI AUTOMATION DOO"
+  register number, PIB, address, contact `hello@dentvideo.com`) now carries `alternateName` "BLS AI Automation DOO"
   and a full `Brand` node "DentVideo" (logo, url, sameAs). The SoftwareApplication names the company as `creator`.
   The About pages now carry the WebSite node too, so the site name is stated on the landing and About in all eight
   languages. Tests: `web/src/content/guides/us-practice-en.test.ts` ("brand entity").
@@ -159,7 +159,7 @@ question, cites the official texts on the page and links the product once, at th
 
 | URL | Target question | Main sources |
 |---|---|---|
-| `/guides/captions-for-dental-videos-ada-accessibility` | Do a dental practice's videos need captions? (Americans with Disabilities Act, HHS Section 504 web rule, WCAG) | DOJ web guidance (2022), 42 U.S.C. 12181, 45 CFR 84.84 and 84.85 (dates as amended 11 May 2026: 11 May 2027 / 10 May 2028), 45 CFR 92.204, 2024 Section 1557 rule (Medicare Part B), June 2026 vacatur notice, W3C 1.2.2 and 1.2.5, YouTube Help, CDA 2022, AGD 2022 |
+| `/guides/captions-for-dental-videos-ada-accessibility` | Do a dental practice's videos need captions? (Americans with Disabilities Act, HHS Section 504 web rule, WCAG) | DOJ web guidance (2022), 42 U.S.C. 12181, 45 CFR 84.84 and 84.85 (dates extended by the HHS interim final rule of 11 May 2026: 11 May 2027 / 10 May 2028), 45 CFR 92.204, 2024 Section 1557 rule (Medicare Part B), June 2026 vacatur notice, W3C 1.2.2 and 1.2.5, YouTube Help, CDA 2022, AGD 2022 |
 | `/guides/chatgpt-for-dental-social-media-hipaa` | Can dentists use ChatGPT for social media posts? (HIPAA, FTC, ADA Code) | 45 CFR 160.103, 164.502(e), 164.508(a)(3), 164.514(b), CDA 2025 on AI and HIPAA, FTC AI release (Sept 2024), 16 CFR 465.2, ADA Code 2025 §5.F |
 | `/guides/spanish-dental-patient-education-videos` | Where can a US practice get patient-education videos in Spanish, and what must it check? | Census Bureau (2019 ACS), MedlinePlus en español, NIDCR en español, ADA Toothflix page, 45 CFR 92.201 (machine translation review), 16 CFR 14.9, DOJ LEP |
 
