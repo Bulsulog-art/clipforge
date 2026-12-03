@@ -176,12 +176,16 @@ struct CardText: View {
 struct UploadRow: View {
     let entry: UploadCenter.Entry
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(entry.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(2)
-                Spacer()
+            // The size under the title at the largest text sizes: beside it, it squeezed the title
+            // to a few letters a line ("Wel-", "come t…").
+            let row = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout())
+            row {
+                Text(entry.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(type.isAccessibilitySize ? 4 : 2)
+                if !type.isAccessibilitySize { Spacer() }
                 Text(ByteCountFormatter.string(fromByteCount: entry.bytes, countStyle: .file)).font(.caption).foregroundStyle(Theme.muted)
             }
             switch entry.state {
