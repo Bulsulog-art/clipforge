@@ -130,10 +130,10 @@ function AdConsentCard({ locale, onAnswer }: { locale: string; onAnswer: (yes: b
         <strong id="dv-ad-consent-title" className="font-semibold text-dv-ink">
           {c.title}
         </strong>{" "}
-        <span id="dv-ad-consent-text" className={layout === "full" || open ? undefined : "sr-only"}>
+        <span id="dv-ad-consent-text" className={layout !== "compact" || open ? undefined : "sr-only"}>
           {c.text}
         </span>{" "}
-        {layout !== "full" && (
+        {layout === "compact" && (
           <>
             <span className="whitespace-nowrap">
               <button type="button" aria-expanded={open} aria-controls="dv-ad-consent-text" onClick={() => setOpen((o) => !o)} className={`${link} font-medium`} data-ad-consent-details>

@@ -229,29 +229,31 @@ describe("Meta ad visitors on a phone: consent bar, preview, funnel events", () 
   });
   const box = (top: number, bottom: number) => ({ top, bottom });
 
-  it("a consent prompt settles on the first layout that leaves the main button clear: full, compact, then the top", () => {
-    expect(CONSENT_LAYOUTS).toEqual(["full", "compact", "top"]);
+  it("a consent prompt settles on the first layout that leaves the main button clear: full at the foot, the full notice at the top, then compact at the top", () => {
+    expect(CONSENT_LAYOUTS).toEqual(["full", "top", "compact"]);
     // Before the fix, Instagram on an iPhone 15 (393 × 672): the hero button 507–558 under a 151 px bar.
-    expect(nextConsentLayout("full", box(507, 558), box(521, 672), 672)).toBe("compact");
-    // The compact bar (~115 px) clears the tighter hero (button bottom ≤ 525 in every language).
-    expect(nextConsentLayout("compact", box(474, 525), box(557, 672), 672)).toBeNull();
-    // 375 × 560 (an iPhone SE in Instagram): no bottom bar clears it, so the bar goes over the header.
-    expect(nextConsentLayout("full", box(489, 540), box(374, 560), 560)).toBe("compact");
-    expect(nextConsentLayout("compact", box(489, 540), box(445, 560), 560)).toBe("top");
-    expect(nextConsentLayout("top", box(489, 540), box(0, 115), 560)).toBeNull();
-    // Nothing to clear: no main button on screen, or it sits above the bar; and the top is the last resort.
+    // The full notice moves to the top (0–151) rather than losing its cookie and hashed-email lines.
+    expect(nextConsentLayout("full", box(507, 558), box(521, 672), 672)).toBe("top");
+    expect(nextConsentLayout("top", box(507, 558), box(0, 151), 672)).toBeNull();
+    // 375 × 560 (an iPhone SE in Instagram): the full notice at the top (0–151) clears the button too.
+    expect(nextConsentLayout("full", box(489, 540), box(374, 560), 560)).toBe("top");
+    expect(nextConsentLayout("top", box(489, 540), box(0, 151), 560)).toBeNull();
+    // Only where even the top notice reaches the button does it shrink to the compact bar; that is the last resort.
+    expect(nextConsentLayout("top", box(100, 151), box(0, 160), 400)).toBe("compact");
+    expect(nextConsentLayout("compact", box(100, 151), box(0, 115), 400)).toBeNull();
+    // Nothing to clear: no main button on screen, or it sits above the bar.
     expect(nextConsentLayout("full", null, box(521, 672), 672)).toBeNull();
     expect(nextConsentLayout("full", box(-300, -249), box(521, 672), 672)).toBeNull();
     expect(nextConsentLayout("full", box(700, 751), box(521, 672), 672)).toBeNull();
     expect(nextConsentLayout("full", box(400, 451), box(521, 672), 672)).toBeNull();
     expect(nextConsentLayout("full", box(470, 521), box(521, 672), 672)).toBeNull();
-    expect(nextConsentLayout("top", box(60, 111), box(0, 115), 560)).toBeNull();
+    expect(nextConsentLayout("compact", box(60, 111), box(0, 115), 560)).toBeNull();
   });
 
   it("Meta's bar keeps the same notice in every layout: the short line stays for screen readers, the full text behind Details, equal buttons", () => {
     const src = read("meta-consent-prompt.tsx");
     expect(src).toMatch(/aria-describedby="dv-meta-consent-short"/);
-    expect(src).toMatch(/id="dv-meta-consent-short" className=\{layout === "full" \? undefined : "sr-only"\}/);
+    expect(src).toMatch(/id="dv-meta-consent-short" className=\{layout === "compact" \? "sr-only" : undefined\}/);
     expect(src).toMatch(/\{open && \(\s*<p id="dv-meta-consent-details"[^>]*>\s*\{c\.text\}/);
     // One class string for both answers, whatever the layout.
     expect(src.match(/className=\{btn\}/g)).toHaveLength(2);
@@ -269,8 +271,8 @@ describe("Meta ad visitors on a phone: consent bar, preview, funnel events", () 
     expect(src).toMatch(/data-ad-consent=\{layout\}/);
     expect(src).toMatch(/aria-describedby="dv-ad-consent-text"/);
     // The text: shown in full, else one tap away behind Details, and read out by screen readers either way.
-    expect(src).toMatch(/id="dv-ad-consent-text" className=\{layout === "full" \|\| open \? undefined : "sr-only"\}/);
-    expect(src).toMatch(/\{layout !== "full" && \(\s*<>\s*<span className="whitespace-nowrap">\s*<button type="button" aria-expanded=\{open\} aria-controls="dv-ad-consent-text"/);
+    expect(src).toMatch(/id="dv-ad-consent-text" className=\{layout !== "compact" \|\| open \? undefined : "sr-only"\}/);
+    expect(src).toMatch(/\{layout === "compact" && \(\s*<>\s*<span className="whitespace-nowrap">\s*<button type="button" aria-expanded=\{open\} aria-controls="dv-ad-consent-text"/);
     // The same bar as Meta's (the floating card was ~40 px taller), the same buttons.
     expect(src).toMatch(/className=\{consentBarClass\(layout\)\}/);
     expect(src.match(/className=\{btn\}/g)).toHaveLength(2);
@@ -305,7 +307,7 @@ describe("Meta ad visitors on a phone: consent bar, preview, funnel events", () 
   it("the bar's frame: flush with the screen's foot, or its top (padded for the notch); a card in a corner from sm up", () => {
     const bottom = consentBarClass("full");
     expect(bottom.startsWith("fixed inset-x-0 bottom-0 ")).toBe(true);
-    expect(consentBarClass("compact")).toBe(bottom);
+    expect(consentBarClass("compact")).toBe(consentBarClass("top"));
     expect(bottom).toContain("pb-[max(0.75rem,env(safe-area-inset-bottom))]");
     const top = consentBarClass("top");
     expect(top.startsWith("fixed inset-x-0 top-0 ")).toBe(true);
@@ -330,6 +332,7 @@ describe("Meta ad visitors on a phone: consent bar, preview, funnel events", () 
     const ev = (name: string, props: Record<string, unknown>) => parseClientEvent(JSON.stringify({ name, locale: "en", props }))?.props;
     for (const n of ["meta_consent_shown", "meta_consent_answered", "preview_failed", "sample_played", "samples_clicked"] as const) expect(DV_CLIENT_EVENTS, n).toContain(n);
     expect(ev("meta_consent_shown", { layout: "top" })).toEqual({ layout: "top" });
+    expect(ev("meta_consent_shown", { layout: "compact" })).toEqual({ layout: "compact" });
     expect(ev("meta_consent_shown", { layout: "sideways" })).toEqual({});
     expect(ev("meta_consent_answered", { answer: "accepted", layout: "compact" })).toEqual({ answer: "accepted", layout: "compact" });
     expect(ev("meta_consent_answered", { answer: "declined", layout: "full" })).toEqual({ answer: "declined", layout: "full" });

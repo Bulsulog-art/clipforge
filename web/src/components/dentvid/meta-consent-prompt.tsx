@@ -152,7 +152,7 @@ export function MetaConsentPrompt({ onAnswer }: { onAnswer: (yes: boolean) => vo
         <strong id="dv-meta-consent-title" className="font-semibold text-dv-ink">
           {c.title}
         </strong>{" "}
-        <span id="dv-meta-consent-short" className={layout === "full" ? undefined : "sr-only"}>
+        <span id="dv-meta-consent-short" className={layout === "compact" ? "sr-only" : undefined}>
           {c.short}
         </span>{" "}
         <span className="whitespace-nowrap">

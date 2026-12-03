@@ -106,7 +106,7 @@ const LANGUAGE: Rule = { kind: "enum", values: ["en", "de", "es", "fr", "it", "p
 const PREVIEW_WHERE: Rule = { kind: "enum", values: ["landing", "wizard"] };
 const DEMO: Rule = { kind: "token" };
 /** Meta consent bar layouts (meta-consent-prompt.tsx CONSENT_LAYOUTS). */
-const CONSENT_LAYOUT: Rule = { kind: "enum", values: ["full", "compact", "top"] };
+const CONSENT_LAYOUT: Rule = { kind: "enum", values: ["full", "top", "compact"] };
 
 export const DV_EVENT_PROPS: Record<DvEventName, Record<string, Rule>> = {
   landing_view: { utm_source: { kind: "slug" }, utm_medium: { kind: "slug" }, utm_campaign: { kind: "slug" }, ref: { kind: "host" } },
@@ -150,8 +150,9 @@ export const DV_EVENT_PROPS: Record<DvEventName, Record<string, Rule>> = {
   checker_cta_clicked: { where: { kind: "enum", values: ["result", "clean"] } },
   // Shared as a link (text in the #fragment), an image or via the share sheet.
   checker_shared: { method: { kind: "enum", values: ["link", "image", "share"] }, market: { kind: "country" } },
-  // Meta's consent prompt (Meta only learns of those who accept) and the bar's layout: full, compact
-  // (short screens: title and buttons) or top (where a bottom bar would cover the hero's button).
+  // Meta's consent prompt (Meta only learns of those who accept) and the bar's layout: full (at the foot),
+  // top (the same notice at the top, where a bottom bar would cover the hero's button) or compact (top,
+  // title and buttons, where even that would).
   meta_consent_shown: { layout: CONSENT_LAYOUT },
   meta_consent_answered: { answer: { kind: "enum", values: ["accepted", "declined"] }, layout: CONSENT_LAYOUT },
   // A preview not shown: plan or fonts did not load, the player could not draw it, the logo was unreadable.

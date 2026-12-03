@@ -243,7 +243,11 @@ const sent = (events, name) => events.filter((e) => e.name === name);
       continue;
     }
     notes.push(`${where}: after the name, preview top ${r.previewTop}, ${r.shown}px of it above ${r.bottom}; name field ${r.fieldTop}–${r.fieldBottom}`);
-    if (r.shown < 120) findings.push(`${where}: after typing a name only ${r.shown}px of the preview are on screen (top ${r.previewTop}, screen ends at ${r.bottom})`);
+    // While an unanswered consent notice sits at the top (375 × 560: the full notice, 155–190 px, kept whole
+    // because it is what the visitor consents to), the band between it and the screen's foot is ~370 px and
+    // the name field stays in it: 80 px of the preview (its name line) is what fits. 120 px everywhere else.
+    const min = r.top > 100 ? 80 : 120;
+    if (r.shown < min) findings.push(`${where}: after typing a name only ${r.shown}px of the preview are on screen (top ${r.previewTop}, screen ends at ${r.bottom})`);
     if (r.fieldTop < r.top - 1 || r.fieldBottom > r.bottom) findings.push(`${where}: the name field left the screen (${r.fieldTop}–${r.fieldBottom}, visible ${r.top}–${r.bottom})`);
     await ctx.close();
   }
