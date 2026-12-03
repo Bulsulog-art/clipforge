@@ -1065,6 +1065,11 @@ export type ReadyLogo =
       quality?: LogoQuality;
       /** The file carried its own plate decision (a logo cleaned in the browser): drawn as decided there. */
       marked?: boolean;
+      /**
+       * The cleaned mark's own colours (cleaned here, not measured only). `analysis` reads the file as
+       * uploaded: for a photographed print that is mostly paper, shadow and table (logoBrandAnalysis).
+       */
+      colours?: { brand?: string; accent?: string };
     }
   | { ok: false; reason: "not-an-image" | "undecodable" | "too-large"; detail?: string };
 
@@ -1160,7 +1165,8 @@ export async function readyLogo(
     if (n.file !== file) await addPngChunks(n.file, colour);
     // The clinic's own file, as it chose: drawn as before, only never larger than its pixels allow.
     const style: LogoStyle = original ? { ...logoStyleOf(analysis), pixels: n.result.style.pixels, layout: n.result.style.layout } : n.result.style;
-    return { ok: true, file: original ? file : n.file, analysis, style, quality: { ...n.result.quality, source: bounded(source) } };
+    const colours = original ? undefined : { brand: n.result.report.brand, accent: n.result.report.accent };
+    return { ok: true, file: original ? file : n.file, analysis, style, quality: { ...n.result.quality, source: bounded(source) }, ...(colours ? { colours } : {}) };
   } catch {
     return { ok: true, file, analysis };
   }

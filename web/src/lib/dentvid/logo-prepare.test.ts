@@ -254,4 +254,17 @@ describe("logo messages in every language", () => {
       expect(LOGO_TEXT[l].retry, l).not.toBe(LOGO_TEXT.en.retry);
     }
   });
+  it("a busy background left as it is: said, in every language, after a photo and before size (KM-100)", () => {
+    for (const l of LOCALES) {
+      const t = LOGO_TEXT[l];
+      expect(t.busy.length, l).toBeGreaterThan(20);
+      if (l !== "en") expect(t.busy, l).not.toBe(LOGO_TEXT.en.busy);
+      const busy = logoQualityText(t, { score: 64, grade: "fair", reasons: ["busy-background", "low-resolution"], fixes: [] });
+      expect(busy.hint).toBe(`${t.fair} ${t.busy}`);
+      // A cleaned print says it is a photo, the reason a better file helps most.
+      const print = logoQualityText(t, { score: 70, grade: "good", reasons: ["photo", "noisy-background"], fixes: ["background-removed", "trimmed"] });
+      expect(print.hint).toBe(`${t.good} ${t.photo}`);
+      expect(print.fixes).toEqual([t.fixBackground]);
+    }
+  });
 });

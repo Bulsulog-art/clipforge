@@ -15,6 +15,23 @@
  *   blurry           a blurred screenshot of the mark on white
  *   photo            a phone photo of a sign: a white board with lettering on a textured, lit wall
  *   photo-busy       a photo with no board to find (falls back to a badge)
+ *
+ * PRINT_FIXTURES are phone photos of a logo printed on paper (the paid test
+ * week's bad-logo.jpg, 2026-12-03), and designed backgrounds that must not be
+ * mistaken for one (kept apart: each takes about a second to clean, and the
+ * every-fixture loops would grow by that):
+ *
+ *   paper-vignette        navy and teal on paper filling the frame, strong vignette
+ *   paper-shadow          dark text and a teal emblem, light from one side, a hard
+ *                         diagonal shadow across the paper and the emblem
+ *   paper-tilted          dark text only (a grey mark), paper turned 9°, the dark
+ *                         table showing in every corner
+ *   paper-low-light       navy and teal in a dim room: paper at 62%, heavy sensor
+ *                         noise, turned −6°, the table along the edges
+ *   designed-gradient     a navy mark on a designed teal-to-white gradient (with grain)
+ *   designed-illustration a navy mark over pastel shapes running off the edges (with grain)
+ *   designed-glow         a navy mark on a designed grey glow, white toward the top
+ *                         left, as exported: no grain
  */
 import type { Rgba } from "../remotion/logo-normalise.js";
 
@@ -240,6 +257,153 @@ function toothLockup(c: Colour): Rgba {
 
 export type LogoFixtureName = keyof typeof LOGO_FIXTURES;
 export const LOGO_FIXTURE_NAMES = Object.keys(LOGO_FIXTURES) as LogoFixtureName[];
+
+// MARK: - A logo printed on paper, photographed
+
+type RGB = [number, number, number];
+/** The inks of the printed fixtures (the test week's logo is a deep green teal). */
+export const PRINT_INKS = { navy: [16, 42, 92] as RGB, teal: [14, 116, 144] as RGB, greenTeal: [28, 109, 96] as RGB, ink: [24, 24, 28] as RGB };
+
+/**
+ * A printed mark in paper coordinates (origin at the paper's centre): tooth
+ * emblem, wordmark, tagline. `box` holds every shape (a little more), so the
+ * photo tests only the pixels that can be on the mark.
+ */
+function printed(s: number, ink: RGB, accent: RGB | null): { shapes: Shape[]; box: [number, number, number, number] } {
+  const c = (rgb: RGB): Colour => [...rgb, 255];
+  const out: Shape[] = [];
+  if (accent) {
+    out.push({ inside: ring(-150 * s, 0, 56 * s, 9 * s), c: c(accent) });
+    out.push({ inside: tooth(-150 * s, -2 * s, 70 * s), c: c(accent) });
+  }
+  const x0 = accent ? -70 * s : -230 * s;
+  out.push(...letters(x0, -36 * s, 54 * s, 7, c(ink)));
+  out.push(...letters(x0 + 2 * s, 32 * s, 18 * s, 14, c(accent ?? ink)));
+  const box: [number, number, number, number] = accent ? [-212 * s, -60 * s, 222 * s, 60 * s] : [-236 * s, -40 * s, 62 * s, 54 * s];
+  return { shapes: out, box };
+}
+
+type PrintPhoto = {
+  w: number;
+  h: number;
+  paper: RGB;
+  mark: { shapes: Shape[]; box: [number, number, number, number] };
+  /** The sheet turned by this many degrees, its half size and centre (it fills the frame when omitted). */
+  tilt?: number;
+  halfW?: number;
+  halfH?: number;
+  cx?: number;
+  cy?: number;
+  /** The table beyond the paper's edge. */
+  table?: RGB;
+  /** Light falling off toward the corners (0.5: corners at half light). */
+  vignette?: number;
+  /** Light from the left: the right edge at this share of it. */
+  sideLight?: number;
+  /** A hard shadow over the half-plane a·x + b·y > c, at `depth` of the light, its edge `soft` px wide. */
+  shadow?: { a: number; b: number; c: number; depth: number; soft: number };
+  exposure?: number;
+  noise: number;
+  seed: number;
+};
+
+/** A phone photo of a printed sheet: supersampled print, then light (exposure, vignette, side light, shadow), then sensor noise. */
+function printPhoto(o: PrintPhoto): Rgba {
+  const { w, h } = o;
+  const data = new Uint8ClampedArray(w * h * 4);
+  const t = ((o.tilt ?? 0) * Math.PI) / 180;
+  const [cs, sn] = [Math.cos(t), Math.sin(t)];
+  const [cx, cy, hw, hh] = [o.cx ?? w / 2, o.cy ?? h / 2, o.halfW ?? w, o.halfH ?? h];
+  const S = 4;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const acc = [0, 0, 0];
+      for (let sy = 0; sy < S; sy++)
+        for (let sx = 0; sx < S; sx++) {
+          const px = x + (sx + 0.5) / S - cx;
+          const py = y + (sy + 0.5) / S - cy;
+          const u = cs * px + sn * py;
+          const v = -sn * px + cs * py;
+          let c: RGB = o.paper;
+          if (Math.abs(u) > hw || Math.abs(v) > hh) c = o.table ?? [90, 84, 76];
+          else if (u >= o.mark.box[0] && v >= o.mark.box[1] && u <= o.mark.box[2] && v <= o.mark.box[3])
+            for (const s of o.mark.shapes) if (s.inside(u, v)) c = [s.c[0], s.c[1], s.c[2]];
+          for (let ch = 0; ch < 3; ch++) acc[ch] += c[ch];
+        }
+      let k = o.exposure ?? 1;
+      if (o.vignette) k *= 1 - (o.vignette * (((x - w / 2) / (w / 2)) ** 2 + ((y - h / 2) / (h / 2)) ** 2)) / 2;
+      if (o.sideLight !== undefined) k *= 1 - (1 - o.sideLight) * (x / w);
+      if (o.shadow) {
+        const { a, b, c, depth, soft } = o.shadow;
+        const d = (a * x + b * y - c) / Math.hypot(a, b);
+        k *= 1 - (1 - depth) * Math.max(0, Math.min(1, d / soft + 0.5));
+      }
+      const i = (y * w + x) * 4;
+      for (let ch = 0; ch < 3; ch++) data[i + ch] = (acc[ch] / (S * S)) * k;
+      data[i + 3] = 255;
+    }
+  return addNoise({ width: w, height: h, data }, o.noise, o.seed);
+}
+
+/** A designed background, then a navy mark over it (as exported from a design tool). */
+function designed(w: number, h: number, bg: (x: number, y: number) => RGB, grain: number): Rgba {
+  const img = draw(w, h, (x, y) => [...bg(x, y), 255] as Colour, mark(40, (h - 160) / 2 + 20, 1.1, NAVY, NAVY), 2);
+  return grain ? addNoise(img, grain, 61) : img;
+}
+
+export const PRINT_FIXTURES = {
+  "paper-vignette": () =>
+    printPhoto({ w: 900, h: 600, paper: [242, 240, 230], mark: printed(1.2, PRINT_INKS.navy, PRINT_INKS.teal), vignette: 0.5, noise: 3, seed: 41 }),
+  "paper-shadow": () =>
+    printPhoto({
+      w: 900,
+      h: 600,
+      paper: [240, 239, 232],
+      mark: printed(1.2, PRINT_INKS.ink, PRINT_INKS.greenTeal),
+      sideLight: 0.9,
+      shadow: { a: 1, b: 1.6, c: 820, depth: 0.6, soft: 4 },
+      noise: 3,
+      seed: 43,
+    }),
+  "paper-tilted": () =>
+    printPhoto({ w: 900, h: 640, paper: [236, 234, 222], mark: printed(1.15, PRINT_INKS.ink, null), tilt: 9, halfW: 430, halfH: 300, cx: 470, cy: 340, table: [92, 86, 78], vignette: 0.25, noise: 3, seed: 47 }),
+  "paper-low-light": () =>
+    printPhoto({
+      w: 800,
+      h: 560,
+      paper: [236, 232, 220],
+      mark: printed(1.05, PRINT_INKS.navy, PRINT_INKS.teal),
+      tilt: -6,
+      halfW: 400,
+      halfH: 280,
+      cx: 420,
+      cy: 300,
+      table: [70, 66, 62],
+      vignette: 0.4,
+      exposure: 0.62,
+      noise: 12,
+      seed: 53,
+    }),
+  "designed-gradient": () =>
+    designed(720, 260, (x, y) => {
+      const k = Math.min(1, (x / 720 + y / 260) / 2);
+      return [120 + 135 * k, 200 + 55 * k, 210 + 45 * k];
+    }, 3),
+  "designed-illustration": () =>
+    designed(720, 260, (x, y) => {
+      if ((x - 40) ** 2 + (y - 30) ** 2 < 110 ** 2) return [250, 214, 222];
+      if ((x - 690) ** 2 + (y - 250) ** 2 < 140 ** 2) return [206, 228, 250];
+      if ((x - 470) ** 2 + (y + 20) ** 2 < 90 ** 2) return [250, 238, 196];
+      return [255, 255, 255];
+    }, 3),
+  "designed-glow": () =>
+    designed(720, 260, (x, y) => {
+      const v = 255 - 110 * Math.min(1, ((x - 220) / 500) ** 2 + ((y - 70) / 200) ** 2);
+      return [v, v, v];
+    }, 0),
+} satisfies Record<string, () => Rgba>;
+export type PrintFixtureName = keyof typeof PRINT_FIXTURES;
+export const PRINT_FIXTURE_NAMES = Object.keys(PRINT_FIXTURES) as PrintFixtureName[];
 
 /** A 4000 px export (for the time budget): the transparent mark, scaled up by drawing at 5×. */
 export function hugeLogo(): Rgba {

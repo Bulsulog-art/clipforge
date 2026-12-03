@@ -37,6 +37,8 @@ export type LogoText = {
   poor: string;
   /** The most important reason, when there is one. */
   photo: string;
+  /** A busy background (an illustration, a gradient, a photo) left as it is: no clean cut was possible. */
+  busy: string;
   blurry: string;
   lowContrast: string;
   lowRes: string;
@@ -72,6 +74,7 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "Usable in your videos.",
     poor: "Usable, but it will not look its best.",
     photo: "This looks like a photo. A logo file (PNG or SVG) will look much cleaner.",
+    busy: "Your logo has a busy background, so the videos show it as it is. A version on a plain or transparent background (PNG or SVG) will look cleaner.",
     blurry: "The logo looks a little blurry. The original file from your designer will look sharper.",
     lowContrast: "Some parts of the logo are hard to see on any background.",
     lowRes: "A larger file (at least 500 px wide) will look sharper.",
@@ -101,6 +104,7 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "In Ihren Videos verwendbar.",
     poor: "Verwendbar, aber nicht in bester Qualität.",
     photo: "Das sieht nach einem Foto aus. Eine Logodatei (PNG oder SVG) wirkt deutlich sauberer.",
+    busy: "Ihr Logo hat einen unruhigen Hintergrund, daher zeigen die Videos es so, wie es ist. Eine Version auf schlichtem oder transparentem Hintergrund (PNG oder SVG) wirkt sauberer.",
     blurry: "Das Logo wirkt etwas unscharf. Die Originaldatei Ihres Designers wirkt schärfer.",
     lowContrast: "Manche Teile des Logos sind auf keinem Hintergrund gut zu sehen.",
     lowRes: "Eine größere Datei (mindestens 500 px breit) wirkt schärfer.",
@@ -130,6 +134,7 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "Se puede usar en tus vídeos.",
     poor: "Se puede usar, pero no se verá en su mejor versión.",
     photo: "Parece una foto. Un archivo de logo (PNG o SVG) se verá mucho más limpio.",
+    busy: "Tu logo tiene un fondo recargado, así que los vídeos lo muestran tal cual. Una versión sobre fondo liso o transparente (PNG o SVG) se verá más limpia.",
     blurry: "El logo se ve algo borroso. El archivo original de tu diseñador se verá más nítido.",
     lowContrast: "Algunas partes del logo se ven mal sobre cualquier fondo.",
     lowRes: "Un archivo más grande (de al menos 500 px de ancho) se verá más nítido.",
@@ -159,6 +164,7 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "Videolarınızda kullanılabilir.",
     poor: "Kullanılabilir, ancak en iyi hâlinde görünmeyecek.",
     photo: "Bu bir fotoğraf gibi görünüyor. Bir logo dosyası (PNG veya SVG) çok daha temiz görünür.",
+    busy: "Logonuzun arka planı karışık, bu yüzden videolar onu olduğu gibi gösterir. Düz ya da şeffaf arka planlı bir sürüm (PNG veya SVG) daha temiz görünür.",
     blurry: "Logo biraz bulanık görünüyor. Tasarımcınızdan alacağınız orijinal dosya daha net görünür.",
     lowContrast: "Logonun bazı kısımları hiçbir arka planda iyi seçilmiyor.",
     lowRes: "Daha büyük bir dosya (en az 500 px genişliğinde) daha net görünür.",
@@ -188,6 +194,7 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "Utilisable dans vos vidéos.",
     poor: "Utilisable, mais il ne sera pas à son meilleur.",
     photo: "Cela ressemble à une photo. Un fichier de logo (PNG ou SVG) sera bien plus net.",
+    busy: "Votre logo a un arrière-plan chargé : les vidéos le montrent tel quel. Une version sur fond uni ou transparent (PNG ou SVG) sera plus nette.",
     blurry: "Le logo paraît un peu flou. Le fichier d'origine de votre graphiste sera plus net.",
     lowContrast: "Certaines parties du logo se voient mal sur n'importe quel fond.",
     lowRes: "Un fichier plus grand (au moins 500 px de large) sera plus net.",
@@ -217,6 +224,7 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "動画で使用できます。",
     poor: "使用できますが、本来の見栄えにはなりません。",
     photo: "写真のようです。ロゴのファイル（PNGまたはSVG）のほうがずっときれいに見えます。",
+    busy: "ロゴの背景が複雑なため、動画ではそのまま表示されます。無地または透明な背景のファイル（PNGまたはSVG）のほうがすっきり見えます。",
     blurry: "ロゴが少しぼやけています。デザイナーから受け取った元のファイルのほうが鮮明です。",
     lowContrast: "ロゴの一部が、どの背景の上でも見えにくくなっています。",
     lowRes: "大きいファイル（幅500px以上）のほうが鮮明に見えます。",
@@ -246,6 +254,7 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "صالح للاستخدام في فيديوهاتك.",
     poor: "صالح للاستخدام، لكنه لن يظهر بأفضل شكل.",
     photo: "يبدو أن هذه صورة فوتوغرافية. سيبدو ملف الشعار (PNG أو SVG) أنظف بكثير.",
+    busy: "خلفية شعارك مزدحمة، لذلك تعرضه الفيديوهات كما هو. ستبدو نسخة على خلفية سادة أو شفافة (PNG أو SVG) أنظف.",
     blurry: "يبدو الشعار ضبابيًا قليلًا. سيبدو الملف الأصلي من المصمم أوضح.",
     lowContrast: "بعض أجزاء الشعار يصعب رؤيتها على أي خلفية.",
     lowRes: "سيبدو الملف الأكبر (بعرض 500 بكسل على الأقل) أوضح.",
@@ -275,6 +284,7 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "Nadaje się do filmów.",
     poor: "Nadaje się, ale nie będzie wyglądać najlepiej.",
     photo: "To wygląda na zdjęcie. Plik z logo (PNG lub SVG) będzie wyglądać dużo czyściej.",
+    busy: "Logo ma niejednolite tło, więc filmy pokazują je w takiej postaci. Wersja na jednolitym lub przezroczystym tle (PNG lub SVG) będzie wyglądać czyściej.",
     blurry: "Logo jest trochę rozmyte. Oryginalny plik od projektanta będzie ostrzejszy.",
     lowContrast: "Niektóre części logo są słabo widoczne na każdym tle.",
     lowRes: "Większy plik (co najmniej 500 px szerokości) będzie ostrzejszy.",
@@ -308,8 +318,8 @@ export function logoNotes(t: LogoText, p: Pick<PreparedLogo, "small" | "animated
 
 /**
  * The logo's score as the clinic reads it: "Logo quality: 72/100", one hint
- * (the grade, plus the single most useful reason: a photo, then size, then
- * blur, then contrast) and one line per thing that was fixed.
+ * (the grade, plus the single most useful reason: a photo, then a busy
+ * background, then size, then blur, then contrast) and one line per thing that was fixed.
  */
 export function logoQualityText(
   t: LogoText,
@@ -317,13 +327,15 @@ export function logoQualityText(
 ): { score: string; hint: string; fixes: string[] } {
   const reason = q.reasons.includes("photo")
     ? t.photo
-    : q.reasons.includes("tiny") || q.reasons.includes("low-resolution")
-      ? t.lowRes
-      : q.reasons.includes("blurry")
-        ? t.blurry
-        : q.reasons.includes("low-contrast")
-          ? t.lowContrast
-          : null;
+    : q.reasons.includes("busy-background")
+      ? t.busy
+      : q.reasons.includes("tiny") || q.reasons.includes("low-resolution")
+        ? t.lowRes
+        : q.reasons.includes("blurry")
+          ? t.blurry
+          : q.reasons.includes("low-contrast")
+            ? t.lowContrast
+            : null;
   const hint = [t[q.grade], q.grade === "great" ? null : reason].filter(Boolean).join(" ");
   const fixes: string[] = [];
   if (q.fixes.includes("cropped-to-sign")) fixes.push(t.fixSign);

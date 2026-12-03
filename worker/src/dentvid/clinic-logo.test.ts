@@ -148,3 +148,85 @@ describe("loadClinic — the logo", () => {
     expect(fs.readdirSync(work)).toEqual([]);
   });
 });
+
+describe("loadClinic — a photographed print (KM-100)", () => {
+  const KEY = `${OWNER}/logo-1731081600000.jpg`;
+  /** The paid test week's case: what pipeline 1 stored for the print (92 "great", untreated). */
+  const STALE = {
+    v: 1,
+    score: 92,
+    grade: "great",
+    reasons: [],
+    fixes: [],
+    mode: "cleaned",
+    background: "complex",
+    source: { width: 900, height: 600 },
+    legibility: 21,
+    edgeWidth: 1.2,
+    layout: "landscape",
+    treatment: "none",
+    by: "worker",
+    path: KEY,
+  };
+
+  function printDb(bytes: Uint8Array, stored: unknown, profile: Record<string, unknown> = {}) {
+    const writes: { row: Record<string, unknown>; filters: string[] }[] = [];
+    const db = {
+      from: () => {
+        const q: Record<string, unknown> = {};
+        let w: { row: Record<string, unknown>; filters: string[] } | undefined;
+        q.select = () => q;
+        q.eq = (c: string, v: string) => (w?.filters.push(`${c}=${v}`), q);
+        q.or = (f: string) => (w?.filters.push(`or:${f}`), q);
+        q.then = (ok: (r: { error: null }) => unknown) => Promise.resolve({ error: null }).then(ok);
+        q.maybeSingle = async () => ({ data: { logo_quality: stored }, error: null });
+        q.update = (row: Record<string, unknown>) => ((w = { row, filters: [] }), writes.push(w), q);
+        q.single = async () => ({
+          data: { id: CLINIC, owner_id: OWNER, profile: { name: "Sample Dental Practice", country: "GB", language: "en", services: ["implants"], ...profile }, logo_path: KEY },
+          error: null,
+        });
+        return q;
+      },
+      storage: { from: () => ({ download: async () => ({ data: new Blob([new Uint8Array(bytes)]), error: null }) }) },
+    };
+    return { db: db as unknown as SupabaseClient, writes };
+  }
+
+  let jpeg: Uint8Array;
+  const printJpeg = async () => {
+    if (jpeg) return jpeg;
+    const { PRINT_FIXTURES } = await import("../dental/logo-fixtures.js");
+    const { encodePng } = await import("../dental/logo.js");
+    const png = path.join(DIR, "print.png");
+    await encodePng(PRINT_FIXTURES["paper-shadow"](), png, DIR);
+    const jpg = path.join(DIR, "print.jpg");
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", png, "-q:v", "3", jpg]);
+    jpeg = new Uint8Array(fs.readFileSync(jpg));
+    return jpeg;
+  };
+  const tealish = (hex: string | undefined) => {
+    if (!hex) return false;
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.replace(/^#/, "").slice(i, i + 2), 16));
+    return g > r + 40 && b > r + 30 && Math.hypot(r - 28, g - 109, b - 96) < 45;
+  };
+
+  it.skipIf(!hasFfmpeg)("the brand colour comes from the cleaned emblem, and the old 92 'great' is measured again and replaced", { timeout: 60_000 }, async () => {
+    const { db, writes } = printDb(await printJpeg(), STALE);
+    const c = await loadClinic(db, CLINIC, work);
+    expect(c.logoPath).toBeDefined();
+    expect(c.logoStyle?.treatment).toBe("light");
+    expect(tealish(c.profile.brandColor)).toBe(true);
+    expect(writes).toHaveLength(1);
+    expect(writes[0].row.logo_quality).toMatchObject({ v: 2, by: "worker", mode: "cleaned", background: "photo", grade: "good", path: KEY });
+    expect((writes[0].row.logo_quality as { score: number }).score).toBeLessThanOrEqual(70);
+    expect((writes[0].row.logo_quality as { reasons: string[] }).reasons).toContain("photo");
+    expect(writes[0].filters).toEqual(expect.arrayContaining(["logo_quality->>by=worker", `logo_quality->>v=1`, `logo_quality->>path=${KEY}`]));
+  });
+
+  it.skipIf(!hasFfmpeg)("the clinic's own brand colour wins; the web's quality is never replaced", { timeout: 60_000 }, async () => {
+    const { db, writes } = printDb(await printJpeg(), { ...STALE, by: "web", treatment: "light" }, { brandColor: "#123456" });
+    const c = await loadClinic(db, CLINIC, work);
+    expect(c.profile.brandColor?.replace(/^#/, "").toUpperCase()).toBe("123456");
+    expect(writes).toHaveLength(0);
+  });
+});

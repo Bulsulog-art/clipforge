@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { LOGO_FIXTURES, hugeLogo, type LogoFixtureName } from "../dental/logo-fixtures.js";
+import { LOGO_FIXTURES, LOGO_FIXTURE_NAMES, PRINT_FIXTURES, PRINT_INKS, hugeLogo, type LogoFixtureName, type PrintFixtureName } from "../dental/logo-fixtures.js";
 import {
   DARK_PLATE,
   LIGHT_PLATE,
   MIN_CONTRAST,
   blank,
   classifyBackground,
+  cleanPaperPhoto,
   logoQualitySchema,
   normaliseLogo,
+  ownLegibility,
   resample,
   scoreLogo,
   visibleRect,
@@ -395,5 +397,198 @@ describe("white parts of the mark are never cut out, and nothing is moved off th
     const img = blank(2000, 40);
     for (let y = 18; y < 22; y++) for (let x = 0; x < 2000; x++) img.data.set([16, 42, 92, 255], (y * 2000 + x) * 4);
     expect(normaliseLogo(img).style.aspect).toBeLessThanOrEqual(40);
+  });
+});
+
+// MARK: - A logo printed on paper and photographed (KM-100, the paid test week's bad-logo.jpg)
+
+const printCache = new Map<PrintFixtureName, { src: Rgba; out: ReturnType<typeof normaliseLogo> }>();
+const print = (name: PrintFixtureName) => {
+  if (!printCache.has(name)) {
+    const src = PRINT_FIXTURES[name]();
+    printCache.set(name, { src, out: normaliseLogo(src) });
+  }
+  return printCache.get(name)!;
+};
+const hexRgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hueOf = (r: number, g: number, b: number) => {
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  if (mx - mn < 50) return -1; // grey: no hue worth the name
+  const h = mx === r ? (g - b) / (mx - mn) : mx === g ? 2 + (b - r) / (mx - mn) : 4 + (r - g) / (mx - mn);
+  return (h * 60 + 360) % 360;
+};
+/** The median colour of the fully opaque pixels that pass `keep`. */
+function medianColour(img: Rgba, keep: (r: number, g: number, b: number) => boolean): { rgb: number[]; n: number } {
+  const ch: number[][] = [[], [], []];
+  for (let i = 0; i < img.data.length; i += 4) {
+    if (img.data[i + 3] < 255 || !keep(img.data[i], img.data[i + 1], img.data[i + 2])) continue;
+    for (let c = 0; c < 3; c++) ch[c].push(img.data[i + c]);
+  }
+  return { rgb: ch.map((a) => a.sort((p, q) => p - q)[a.length >> 1]), n: ch[0].length };
+}
+const dist = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/**
+ * What each print must come out as: the size the printed mark takes in the
+ * photo (from the fixture's geometry: the emblem, wordmark and tagline span
+ * 422 × 112 paper units, the wordmark alone 286 × 86, times the print's
+ * scale; a turned sheet's mark takes a larger box), and the ink the brand
+ * colour must come from (none for dark text alone).
+ */
+const PRINTS: Record<"paper-vignette" | "paper-shadow" | "paper-tilted" | "paper-low-light", { w: [number, number]; h: [number, number]; brand?: number[] }> = {
+  "paper-vignette": { w: [495, 525], h: [130, 145], brand: PRINT_INKS.teal },
+  "paper-shadow": { w: [495, 525], h: [130, 145], brand: PRINT_INKS.greenTeal },
+  "paper-tilted": { w: [325, 350], h: [96, 155] },
+  "paper-low-light": { w: [435, 465], h: [115, 165], brand: PRINT_INKS.teal },
+};
+
+describe("a logo printed on paper and photographed: cleaned, and measured honestly (KM-100)", () => {
+  for (const [name, want] of Object.entries(PRINTS) as [keyof typeof PRINTS, (typeof PRINTS)[keyof typeof PRINTS]][]) {
+    it(`${name}: paper, light and table go; the mark stays whole, without a halo; scored as a photo, never great`, () => {
+      const { src, out } = print(name);
+      expect(out.quality.fixes).toContain("background-removed");
+      expect(corners(out.image)).toEqual([0, 0, 0, 0]);
+      // Cropped to the mark: the whole printed mark, and no table or paper edge beside it.
+      const v = visibleRect(out.image)!;
+      expect(v.w).toBeGreaterThanOrEqual(want.w[0]);
+      expect(v.w).toBeLessThanOrEqual(want.w[1]);
+      expect(v.h).toBeGreaterThanOrEqual(want.h[0]);
+      expect(v.h).toBeLessThanOrEqual(want.h[1]);
+      expect(out.image.width).toBeLessThan(src.width * 0.7);
+      // No halo: the soft edge is ink fading out, not paper.
+      let soft = 0;
+      let pale = 0;
+      let opaque = 0;
+      let paper = 0;
+      for (let i = 0; i < out.image.data.length; i += 4) {
+        const a = out.image.data[i + 3];
+        const lo = Math.min(out.image.data[i], out.image.data[i + 1], out.image.data[i + 2]);
+        if (a > 0 && a < 255) {
+          soft++;
+          if (lo > 170) pale++;
+        } else if (a === 255) {
+          opaque++;
+          if (lo > 170 && lo < 245) paper++;
+        }
+      }
+      expect(pale / soft).toBeLessThan(0.02);
+      // No paper left on the mark (its counters are the plate's white).
+      expect(paper / opaque).toBeLessThan(0.015);
+      // Honest: a photo of a print, at most "good", on the white plate.
+      expect(out.quality.reasons).toContain("photo");
+      expect(out.quality.score).toBeLessThanOrEqual(70);
+      expect(out.quality.grade).not.toBe("great");
+      expect(out.style.treatment).toBe("light");
+      expect(out.style.plate).toBeUndefined();
+      expect(logoQualitySchema.safeParse(out.quality).success).toBe(true);
+      // The brand colour is the printed accent's; dark text alone gives none.
+      if (want.brand) {
+        expect(out.quality.brand).toBeDefined();
+        expect(dist(hexRgb(out.quality.brand!), want.brand)).toBeLessThan(45);
+      } else expect(out.quality.brand).toBeUndefined();
+    }, 30_000);
+  }
+
+  it("hard diagonal shadow: the emblem in the shadow is relit to the same colour as the part in the light", () => {
+    const { out } = print("paper-shadow");
+    // The emblem is the only coloured ink; its brightness spread is the shadow's trace.
+    const max: number[] = [];
+    for (let i = 0; i < out.image.data.length; i += 4) {
+      const [r, g, b, a] = [out.image.data[i], out.image.data[i + 1], out.image.data[i + 2], out.image.data[i + 3]];
+      const h = hueOf(r, g, b);
+      if (a === 255 && h > 140 && h < 200) max.push(Math.max(r, g, b));
+    }
+    max.sort((p, q) => p - q);
+    expect(max.length).toBeGreaterThan(2000);
+    // In the photo the shadowed part is at 60% of the light; relit, the two ends are within 15%.
+    expect(max[Math.floor(max.length * 0.1)] / max[Math.floor(max.length * 0.9)]).toBeGreaterThan(0.85);
+    // The dark text is its own near-black on both sides.
+    const ink = medianColour(out.image, (r, g, b) => Math.max(r, g, b) < 90);
+    expect(dist(ink.rgb, PRINT_INKS.ink)).toBeLessThan(25);
+  }, 30_000);
+
+  it("low light and heavy noise: the inks come back near their printed colours", () => {
+    const { out } = print("paper-low-light");
+    const teal = medianColour(out.image, (r, g, b) => {
+      const h = hueOf(r, g, b);
+      return h > 180 && h < 205;
+    });
+    const navy = medianColour(out.image, (r, g, b) => {
+      const h = hueOf(r, g, b);
+      return h > 210 && h < 235;
+    });
+    expect(teal.n).toBeGreaterThan(1000);
+    expect(navy.n).toBeGreaterThan(1000);
+    // Photographed at 62% exposure: teal was about [9, 72, 89] and navy [10, 26, 57].
+    expect(dist(teal.rgb, PRINT_INKS.teal)).toBeLessThan(40);
+    expect(dist(navy.rgb, PRINT_INKS.navy)).toBeLessThan(30);
+  }, 30_000);
+
+  it("designed backgrounds are not taken for paper: left as drawn, said to be busy, never great", () => {
+    const why: Record<string, RegExp> = {
+      "designed-gradient": /designed gradient/,
+      "designed-illustration": /neither the paper in less light nor a neutral surface/,
+      "designed-glow": /no grain/,
+    };
+    for (const name of ["designed-gradient", "designed-illustration", "designed-glow"] as const) {
+      const { src, out } = print(name);
+      const trace: { reason?: string } = {};
+      expect(cleanPaperPhoto(src, trace), name).toBeNull();
+      expect(trace.reason, name).toMatch(why[name]);
+      // Untouched, pixel for pixel.
+      expect(out.quality.fixes, name).toEqual([]);
+      expect(out.image.width).toBe(src.width);
+      expect(out.image.height).toBe(src.height);
+      expect(Buffer.compare(Buffer.from(out.image.data), Buffer.from(src.data)), name).toBe(0);
+      expect(out.style.treatment, name).toBe("none");
+      expect(out.quality.background, name).toBe("complex");
+      expect(out.quality.reasons, name).toContain("busy-background");
+      expect(out.quality.score, name).toBeLessThanOrEqual(64);
+      // A navy mark on a light design reads well: measured, and high.
+      expect(out.quality.legibility, name).toBeGreaterThan(7);
+      expect(out.quality.legibility, name).toBeLessThan(21);
+    }
+  }, 60_000);
+
+  it("no logo in the fixture set is taken for a photographed print", () => {
+    for (const name of LOGO_FIXTURE_NAMES) {
+      if (name === "noisy-paper") continue; // a scan of paper in a vignette: it is one, and is cleaned the same way as before
+      const trace: { reason?: string } = {};
+      expect(cleanPaperPhoto(fixture(name), trace), `${name}: ${trace.reason}`).toBeNull();
+    }
+  }, 60_000);
+
+  it("scoreLogo: a photographed print is capped at 70, an untreated busy background at 64", () => {
+    const base = { nativeWidth: 900, nativeHeight: 300, legibility: { light: 10, dark: 1, plate: 10 }, edgeWidth: 1.2, coverage: 0.4 };
+    const printed = scoreLogo({ ...base, background: "photo", photographed: true });
+    expect(printed.score).toBe(70);
+    expect(printed.reasons).toContain("photo");
+    const vignette = scoreLogo({ ...base, background: "near-solid", photographed: true });
+    expect(vignette.score).toBe(70);
+    expect(vignette.reasons).toContain("photo");
+    const busy = scoreLogo({ ...base, background: "complex" });
+    expect(busy.score).toBe(64);
+    expect(busy.reasons).toContain("busy-background");
+    // A photo that is neither a print nor a sign stays a badge, at 40.
+    expect(scoreLogo({ ...base, background: "photo" }).score).toBeLessThanOrEqual(40);
+  });
+
+  it("a logo drawn on its own background has its contrast measured, not assumed to be 21", () => {
+    // An orange tooth on its white card is 2.4:1 whether or not the card is kept.
+    const kept = run("tooth-orange", { keepOriginal: true });
+    expect(kept.style.treatment).toBe("none");
+    expect(kept.quality.legibility).toBeLessThan(3);
+    expect(kept.quality.reasons).toContain("low-contrast");
+    // Navy on white reads well; a flat grey square has no mark at all.
+    const card = blank(200, 100);
+    for (let p = 0; p < 200 * 100; p++) {
+      const inside = p % 200 > 60 && p % 200 < 140 && p / 200 > 30 && p / 200 < 70;
+      card.data.set(inside ? [16, 42, 92, 255] : [255, 255, 255, 255], p * 4);
+    }
+    expect(ownLegibility(card)).toBeGreaterThan(10);
+    const grey = blank(200, 100);
+    grey.data.fill(160);
+    expect(ownLegibility(grey)).toBe(1);
   });
 });

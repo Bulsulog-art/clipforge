@@ -3,8 +3,9 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { LOGO_FIXTURES, LOGO_FIXTURE_NAMES, hugeLogo } from "./logo-fixtures.js";
-import { _assumeLogoCapProven, decodeRgba, encodePng, jpegOrientation, normaliseLogoFile, readyLogo } from "./logo.js";
+import { LOGO_FIXTURES, LOGO_FIXTURE_NAMES, PRINT_FIXTURES, PRINT_INKS, hugeLogo } from "./logo-fixtures.js";
+import { _assumeLogoCapProven, brandFromLogo, decodeRgba, encodePng, jpegOrientation, normaliseLogoFile, readyLogo } from "./logo.js";
+import { logoBrandAnalysis } from "./logo-brand.js";
 import { logoQualitySchema, normaliseLogo } from "../remotion/logo-normalise.js";
 import { withLogoDecision } from "../remotion/logo-marker.js";
 import { logoTooLargeAlert } from "../dentvid/logo-fetch.js";
@@ -253,5 +254,53 @@ describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", { timeout: 60_000 }
     expect(path.basename(r.file)).toBe("logo.png");
     expect(r.style).toBeUndefined();
     expect(r.quality).toBeUndefined();
+  });
+
+  it("a photographed print (JPEG): the brand colour comes from the cleaned mark, not the photo; the clinic's own colour still wins; grey ink gives none (KM-100)", async () => {
+    const jpegOf = async (name: "paper-shadow" | "paper-tilted") => {
+      const png = path.join(dir, `${name}.png`);
+      await encodePng(PRINT_FIXTURES[name](), png, dir);
+      const jpg = path.join(dir, `${name}.jpg`);
+      toJpeg(png, jpg, 3);
+      fs.rmSync(png);
+      const bytes = new Uint8Array(fs.readFileSync(jpg));
+      fs.rmSync(jpg);
+      return bytes;
+    };
+    const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.replace(/^#?/, "#").slice(i, i + 2), 16));
+    const near = (h: string | undefined, c: number[], tol: number) => !!h && Math.hypot(...rgb(h).map((v, i) => v - c[i])) < tol;
+
+    const work = fs.mkdtempSync(path.join(dir, "print-"));
+    const shadowJpeg = await jpegOf("paper-shadow");
+    const shadow = await readyLogo(shadowJpeg, work);
+    if (!shadow.ok) throw new Error("not ready");
+    expect(shadow.quality?.reasons).toContain("photo");
+    expect(shadow.quality?.fixes).toContain("background-removed");
+    expect(shadow.quality!.score).toBeLessThanOrEqual(70);
+    // The upload itself is mostly paper and shadow: its own analysis has not found the green-teal emblem.
+    expect(near(shadow.analysis.brandColor, PRINT_INKS.greenTeal, 45)).toBe(false);
+    const fromMark = brandFromLogo(undefined, logoBrandAnalysis(shadow));
+    expect(near(fromMark.brandColor, PRINT_INKS.greenTeal, 45)).toBe(true);
+    // A stored suggestion does not override the cleaned mark's colour; the clinic's own colour does.
+    expect(near(brandFromLogo(undefined, logoBrandAnalysis(shadow, "#AA5500")).brandColor, PRINT_INKS.greenTeal, 45)).toBe(true);
+    expect(brandFromLogo("#123456", logoBrandAnalysis(shadow)).brandColor).toBe("123456");
+
+    // Dark text alone: no brand colour (the table's brown is not one), whatever the photo holds.
+    const tilted = await readyLogo(await jpegOf("paper-tilted"), work);
+    if (!tilted.ok) throw new Error("not ready");
+    expect(tilted.quality?.reasons).toContain("photo");
+    expect(logoBrandAnalysis(tilted).brandColor).toBeUndefined();
+    expect(brandFromLogo(undefined, logoBrandAnalysis(tilted))).toEqual({ brandColor: undefined });
+
+    // The clinic's original, or a file cleaned in the browser: read as it is (the cleaned colours do not apply).
+    const original = await readyLogo(shadowJpeg, work, undefined, { mode: "original" });
+    if (!original.ok) throw new Error("not ready");
+    expect(original.colours).toBeUndefined();
+    expect(logoBrandAnalysis(original)).toBe(original.analysis);
+    expect(logoBrandAnalysis({ ...shadow, marked: true })).toBe(shadow.analysis);
+    // Not a photo (a clean logo on a white box): the upload's own analysis, as before.
+    const box = logoBrandAnalysis({ ...shadow, quality: { ...shadow.quality!, reasons: [] } });
+    expect(box).toBe(shadow.analysis);
+    fs.rmSync(work, { recursive: true });
   });
 });
