@@ -111,9 +111,11 @@ or `web/scripts/dentvideo-mobile-check.mjs`:
 - **The hero's button sits in the first screen with room under it.** Phones run a tighter rhythm
   above it (`pt-4`, `mt-3`, a 16 px lead, `mt-6`); sm and up are unchanged.
 - **Meta's consent bar never covers the main button on screen.** It settles before its first paint:
-  full at the bottom; else compact (title, Details, Privacy, the two equal buttons; the short line
-  stays for screen readers, the full notice one tap away); else, on the shortest screens
-  (375 × 560), compact at the top over the header. Its layout rides on `meta_consent_shown` and
+  full at the bottom; else the same full notice at the top over the header (the first layer keeps
+  naming the cookies, the hashed email and the withdrawal, since that is what is consented to);
+  only if that still reaches the button, compact at the top (title, Details, Privacy, the two equal
+  buttons; the short line stays for screen readers). Measured in all eight languages at 393 × 672,
+  375 × 560, 393 × 659 and 375 × 553: the top notice clears the button everywhere. Its layout rides on `meta_consent_shown` and
   `meta_consent_answered`, so acceptance can be compared by layout. The Google Ads prompt (`?gclid=`,
   consent countries) is the same bar with the same rule (`components/dentvid/consent-layout.ts`): its
   floating card covered the hero's button in every language in Safari on an iPhone (393 × 659).
