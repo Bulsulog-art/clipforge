@@ -225,7 +225,7 @@ export const TR: LegalText = {
                 "Sizinle sözleşmemiz kapsamında DentVideo'yu sağlamak: videolarınızı hazırlamak, kayıtlarınızı işlemek, kitaplığınızda göstermek ve size e-postayla bilgi vermek (sözleşmenin ifası).",
                 "Ödeme almak ve aboneliğinizi yönetmek (sözleşmenin ifası).",
                 "Hizmeti güvende tutmak, kötüye kullanımı önlemek ve hataları düzeltmek (meşru menfaat).",
-                "Yukarıdaki anonim kullanım olaylarıyla hangi sayfa ve kanalların klinik getirdiğini anlamak (meşru menfaat).",
+                "Yukarıdaki kullanım olayları ve hesabınızla saklanan kampanya etiketleriyle hangi sayfa ve kanalların klinik getirdiğini anlamak (meşru menfaat).",
                 "Tamamlanmamış bir kayıt için hatırlatma göndermek; abonelikten çıkma bağlantısıyla durdurabilirsiniz (meşru menfaat).",
                 "Muhasebe ve vergi kayıtları gibi hukuki yükümlülükleri yerine getirmek (hukuki yükümlülük).",
                 "Hangi Google reklamlarımızın kayıt ve ödeme yapan klinik getirdiğini ölçmek: bir hesap oluşturulduğunda veya bir klinik ilk kez ödeme yaptığında, bu olayı tıklama kimliğiyle birlikte Google Ads'e bildiririz (AB/AEA, Birleşik Krallık ve İsviçre'de rıza; diğer yerlerde meşru menfaat).",
@@ -258,7 +258,7 @@ export const TR: LegalText = {
               list: [
                 "Videolar, kayıtlar, altyazı dosyaları ve diğer yüklemeler: planınız aktif olduğu sürece ve plan sona erdikten sonra 90 gün boyunca; bu sürede onları izleyip indirebilirsiniz. Ardından silinirler; silmeden 14 gün ve 1 gün önce size e-posta göndeririz. Bu süre dolmadan yeniden bir plan seçerseniz her şey yerinde kalır.",
                 "Hesap, klinik profili ve logo: hesabınız var olduğu sürece. Hesabınızı Ayarlar'dan sildiğinizde dosyalarınızı, videolarınızı, klinik profilinizi ve ödeme referanslarınızı canlı sistemlerimizden hemen sileriz; oturum hesabınızı da, başka bir {brand} uygulaması için kullanmıyorsanız sileriz. Sunucu yedeklerindeki kopyalar, yedekler döndükçe üzerine yazılır; silmeden en geç 30 gün sonra hesabınıza ait DentVideo verisi bizde kalmaz (aşağıdakiler hariç). Silinen hesapları yedekten geri yüklemeyiz.",
-                "Kullanım olayları: anonim istatistik olarak kalır; hesabınızı silmek kliniğinizle bağlantılarını kaldırır.",
+                "Kullanım olayları: anonim istatistik olarak kalır; hesabınızı silmek kliniğinizle bağlantılarını kaldırır. Hesabınızla saklanan kampanya etiketleri hesabınız var olduğu sürece saklanır ve hesabınızla birlikte silinir (ortak bir oturum hesabı DentVideo'dan ayrıldığında da).",
                 "Faturalar ve ödeme kayıtları: satıcı olarak Dodo Payments kendi yasal yükümlülükleri uyarınca, biz de muhasebe ve vergi mevzuatının gerektirdiği ölçüde saklarız.",
                 "İstek sınırı sayaçları: dakikalardan saatlere.",
                 "Kişiye özel bir demoyla iletişime geçtiğimiz klinikler: demoyu herkese açık işletme bilgilerinden (klinik adı, şehir, ülke, marka rengi ve logo) kendimiz hazırlarız ve klinik kaydolmadıkça en fazla 60 gün saklarız. Bir demonun daha önce silinmesini isterseniz {email} adresine yazın.",

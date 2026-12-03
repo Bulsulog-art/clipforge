@@ -225,7 +225,7 @@ export const ES: LegalText = {
                 "Prestar DentVideo según nuestro contrato contigo: crear tus vídeos, procesar tus grabaciones, mostrarlos en tu biblioteca y avisarte por correo (contrato).",
                 "Cobrar y gestionar tu suscripción (contrato).",
                 "Mantener la seguridad del servicio, evitar abusos y corregir errores (interés legítimo).",
-                "Saber qué páginas y canales atraen clínicas, con los eventos de uso anónimos indicados (interés legítimo).",
+                "Saber qué páginas y canales atraen clínicas, con los eventos de uso indicados y las etiquetas de campaña guardadas con tu cuenta (interés legítimo).",
                 "Enviar recordatorios sobre un registro sin terminar, que puedes detener con el enlace de baja (interés legítimo).",
                 "Cumplir obligaciones legales, como los registros contables y fiscales (obligación legal).",
                 "Medir qué anuncios nuestros de Google traen registros y clínicas que pagan: cuando se crea una cuenta o una clínica paga por primera vez, comunicamos ese evento con el identificador de clic a Google Ads (consentimiento en la UE/EEE, el Reino Unido y Suiza; interés legítimo en los demás casos).",
@@ -258,7 +258,7 @@ export const ES: LegalText = {
               list: [
                 "Vídeos, grabaciones, archivos de subtítulos y otros archivos subidos: mientras tu plan esté activo y durante 90 días después de que termine, para que puedas seguir viéndolos y descargándolos. Después se borran; te escribimos 14 días y 1 día antes. Si vuelves a elegir un plan antes, se conserva todo.",
                 "Cuenta, perfil de la clínica y logotipo: mientras exista tu cuenta. Cuando eliminas tu cuenta en Ajustes, borramos de inmediato de nuestros sistemas activos tus archivos, vídeos, el perfil de la clínica y las referencias de facturación, y tu acceso salvo que también lo uses para otra app de {brand}. Las copias en las copias de seguridad del servidor se sobrescriben al rotar; a más tardar 30 días después de la eliminación no conservamos datos de DentVideo sobre tu cuenta, salvo lo indicado abajo. No restauramos cuentas eliminadas desde copias de seguridad.",
-                "Eventos de uso: se conservan como estadística anónima; al eliminar tu cuenta se elimina su vínculo con tu clínica.",
+                "Eventos de uso: se conservan como estadística anónima; al eliminar tu cuenta se elimina su vínculo con tu clínica. Las etiquetas de campaña guardadas con tu cuenta se conservan mientras exista tu cuenta y se eliminan con ella (o cuando un acceso compartido deja DentVideo).",
                 "Facturas y registros de pago: los conserva Dodo Payments como comerciante registrado según sus propias obligaciones legales, y nosotros en la medida en que lo exija la normativa contable y fiscal.",
                 "Contadores de límite de peticiones: de minutos a horas.",
                 "Clínicas a las que contactamos con una demo personalizada: creamos la demo nosotros a partir de información comercial pública (nombre de la clínica, ciudad, país, color de marca y logotipo) y la conservamos hasta 60 días, salvo que la clínica se registre. Para que borremos una demo antes, escriba a {email}.",

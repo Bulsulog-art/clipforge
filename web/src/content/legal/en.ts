@@ -231,7 +231,7 @@ export const EN: LegalText = {
                 "To provide DentVideo under our contract with you: make your videos, process your recordings, show them in your library and email you about them (contract).",
                 "To take payment and manage your subscription (contract).",
                 "To keep the service secure, prevent abuse and fix errors (legitimate interests).",
-                "To understand which pages and channels bring clinics, using the anonymous usage events above (legitimate interests).",
+                "To understand which pages and channels bring clinics, using the usage events above and the campaign tags kept with your account (legitimate interests).",
                 "To send reminders about an unfinished sign-up, which you can stop with the unsubscribe link (legitimate interests).",
                 "To meet legal obligations, such as accounting and tax records (legal obligation).",
                 "To measure which of our Google ads bring sign-ups and paying clinics: when an account is created or a clinic pays for the first time, we report that event with the ad click identifier to Google Ads (consent in the EU/EEA, the UK and Switzerland; legitimate interests elsewhere).",
@@ -264,7 +264,7 @@ export const EN: LegalText = {
               list: [
                 "Videos, recordings, subtitle files and other uploads: while your plan is active, and for 90 days after it ends, so you can still watch and download them. Then they are deleted; we email you 14 days and 1 day before. If you choose a plan again before then, everything stays.",
                 "Account, clinic profile and logo: while your account exists. When you delete your account in Settings, we delete your files, videos, clinic profile and billing references from our live systems straight away, and your login unless you also use it for another {brand} app. Copies in server backups are overwritten as the backups roll over; within 30 days of deletion no DentVideo data about your account remains with us, except as listed below. We do not restore deleted accounts from backups.",
-                "Usage events: kept as anonymous statistics; deleting your account removes their link to your clinic.",
+                "Usage events: kept as anonymous statistics; deleting your account removes their link to your clinic. The campaign tags kept with your account are kept while your account exists and deleted with it (or when a shared login leaves DentVideo).",
                 "Invoices and payment records: kept by Dodo Payments as merchant of record under its own legal obligations, and by us as far as accounting and tax law requires.",
                 "Rate-limit counters: minutes to hours.",
                 "Clinics we contact with a personalized demo: we create the demo ourselves from public business information (clinic name, city, country, brand color and logo) and keep it for up to 60 days, unless the clinic signs up. To have a demo deleted sooner, write to {email}.",

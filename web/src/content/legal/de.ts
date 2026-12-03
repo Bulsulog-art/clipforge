@@ -225,7 +225,7 @@ export const DE: LegalText = {
                 "Bereitstellung von DentVideo nach unserem Vertrag mit Ihnen: Videos erstellen, Aufnahmen verarbeiten, sie in Ihrer Bibliothek zeigen und Sie per E-Mail informieren (Vertrag, Art. 6 Abs. 1 lit. b DSGVO).",
                 "Zahlung und Verwaltung Ihres Abonnements (Vertrag).",
                 "Sicherheit des Dienstes, Missbrauchsabwehr und Fehlerbehebung (berechtigte Interessen, Art. 6 Abs. 1 lit. f DSGVO).",
-                "Verstehen, welche Seiten und Kanäle Praxen bringen, mit den anonymen Nutzungsereignissen oben (berechtigte Interessen).",
+                "Verstehen, welche Seiten und Kanäle Praxen bringen, mit den Nutzungsereignissen oben und den mit Ihrem Konto gespeicherten Kampagnen-Tags (berechtigte Interessen).",
                 "Erinnerungen an eine nicht abgeschlossene Registrierung, abbestellbar per Link (berechtigte Interessen).",
                 "Erfüllung gesetzlicher Pflichten, etwa Buchhaltungs- und Steuerunterlagen (rechtliche Verpflichtung, Art. 6 Abs. 1 lit. c DSGVO).",
                 "Um zu messen, welche unserer Google-Anzeigen zu Registrierungen und zahlenden Praxen führen: Wird ein Konto angelegt oder zahlt eine Praxis zum ersten Mal, melden wir dieses Ereignis mit der Klick-Kennung an Google Ads (Einwilligung in der EU/im EWR, im Vereinigten Königreich und in der Schweiz; sonst berechtigte Interessen).",
@@ -258,7 +258,7 @@ export const DE: LegalText = {
               list: [
                 "Videos, Aufnahmen, Untertiteldateien und andere Uploads: solange Ihr Tarif aktiv ist und 90 Tage nach seinem Ende, damit Sie sie weiter ansehen und herunterladen können. Danach werden sie gelöscht; wir schreiben Ihnen 14 Tage und 1 Tag vorher. Wählen Sie vorher wieder einen Tarif, bleibt alles erhalten.",
                 "Konto, Praxisprofil und Logo: solange Ihr Konto besteht. Löschen Sie Ihr Konto in den Einstellungen, löschen wir Ihre Dateien, Videos, Ihr Praxisprofil und Ihre Abrechnungsreferenzen sofort aus unseren Live-Systemen, und Ihren Login, sofern Sie ihn nicht auch für eine andere App von {brand} nutzen. Kopien in Server-Backups werden überschrieben, wenn die Backups rotieren; spätestens 30 Tage nach der Löschung liegen bei uns keine DentVideo-Daten zu Ihrem Konto mehr vor, außer wie unten genannt. Gelöschte Konten stellen wir nicht aus Backups wieder her.",
-                "Nutzungsereignisse: bleiben als anonyme Statistik; die Löschung Ihres Kontos entfernt ihre Verbindung zu Ihrer Praxis.",
+                "Nutzungsereignisse: bleiben als anonyme Statistik; die Löschung Ihres Kontos entfernt ihre Verbindung zu Ihrer Praxis. Die mit Ihrem Konto gespeicherten Kampagnen-Tags bleiben gespeichert, solange Ihr Konto besteht, und werden mit ihm gelöscht (oder wenn ein gemeinsamer Login DentVideo verlässt).",
                 "Rechnungen und Zahlungsbelege: bewahrt Dodo Payments als Händler nach eigenen gesetzlichen Pflichten auf, und wir, soweit Buchhaltungs- und Steuerrecht es verlangen.",
                 "Zähler für Ratenbegrenzung: Minuten bis Stunden.",
                 "Praxen, die wir mit einer persönlichen Demo ansprechen: Wir erstellen die Demo selbst aus öffentlichen Geschäftsangaben (Praxisname, Ort, Land, Markenfarbe und Logo) und bewahren sie bis zu 60 Tage auf, sofern sich die Praxis nicht registriert. Wenn Sie eine Demo früher löschen lassen möchten, schreiben Sie an {email}.",

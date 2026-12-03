@@ -225,7 +225,7 @@ export const PL: LegalText = {
                 "Świadczenie DentVideo na podstawie umowy: tworzenie filmów, przetwarzanie nagrań, wyświetlanie ich w bibliotece i informowanie e-mailem (umowa).",
                 "Pobieranie płatności i zarządzanie subskrypcją (umowa).",
                 "Bezpieczeństwo usługi, zapobieganie nadużyciom i usuwanie błędów (prawnie uzasadniony interes).",
-                "Zrozumienie, które strony i kanały przyciągają gabinety, na podstawie anonimowych zdarzeń użycia opisanych wyżej (prawnie uzasadniony interes).",
+                "Zrozumienie, które strony i kanały przyciągają gabinety, na podstawie zdarzeń użycia opisanych wyżej i tagów kampanii przechowywanych przy koncie (prawnie uzasadniony interes).",
                 "Przypomnienia o niedokończonej rejestracji, które można wyłączyć linkiem rezygnacji (prawnie uzasadniony interes).",
                 "Wypełnianie obowiązków prawnych, np. prowadzenie ksiąg i dokumentacji podatkowej (obowiązek prawny).",
                 "Aby mierzyć, które nasze reklamy Google przynoszą rejestracje i płacące gabinety: gdy powstaje konto lub gabinet płaci po raz pierwszy, zgłaszamy to zdarzenie wraz z identyfikatorem kliknięcia do Google Ads (zgoda w UE/EOG, Wielkiej Brytanii i Szwajcarii; prawnie uzasadniony interes w pozostałych przypadkach).",
@@ -258,7 +258,7 @@ export const PL: LegalText = {
               list: [
                 "Filmy, nagrania, pliki z napisami i inne przesłane pliki: dopóki plan jest aktywny i przez 90 dni po jego zakończeniu, aby mogli Państwo nadal je oglądać i pobierać. Potem są usuwane; piszemy do Państwa 14 dni i 1 dzień wcześniej. Jeśli wcześniej ponownie wybiorą Państwo plan, wszystko zostaje.",
                 "Konto, profil gabinetu i logo: dopóki istnieje konto. Gdy usuną Państwo konto w Ustawieniach, natychmiast usuwamy z systemów produkcyjnych pliki, filmy, profil gabinetu i referencje rozliczeniowe, a także login, chyba że używają go Państwo również w innej aplikacji {brand}. Kopie w kopiach zapasowych serwera są nadpisywane w miarę ich rotacji; najpóźniej 30 dni po usunięciu nie przechowujemy żadnych danych DentVideo dotyczących konta, poza wymienionymi niżej. Nie przywracamy usuniętych kont z kopii zapasowych.",
-                "Zdarzenia użycia: pozostają jako anonimowa statystyka; usunięcie konta usuwa ich powiązanie z gabinetem.",
+                "Zdarzenia użycia: pozostają jako anonimowa statystyka; usunięcie konta usuwa ich powiązanie z gabinetem. Tagi kampanii przechowywane przy koncie są przechowywane, dopóki istnieje konto, i usuwane razem z nim (lub gdy wspólny login opuszcza DentVideo).",
                 "Faktury i dokumenty płatności: przechowuje je Dodo Payments jako sprzedawca zgodnie z własnymi obowiązkami prawnymi, a my w zakresie wymaganym przez przepisy rachunkowe i podatkowe.",
                 "Liczniki limitów zapytań: od minut do godzin.",
                 "Gabinety, z którymi kontaktujemy się z indywidualnym demo: demo tworzymy sami na podstawie publicznych informacji o firmie (nazwa gabinetu, miasto, kraj, kolor marki i logo) i przechowujemy je najwyżej 60 dni, chyba że gabinet się zarejestruje. Aby usunąć demo wcześniej, prosimy napisać na {email}.",
