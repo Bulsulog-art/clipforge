@@ -64,7 +64,7 @@ export const SOLUTIONS_TR: SolutionPage[] = [
         list: [
           "Sizin yerinize paylaşım yapmaz. Onaylarsınız, indirir ya da paylaşırsınız. Yayını siz yaparsınız.",
           "Reklam yönetmez, yorumlara cevap vermez, kliniğinizde çekim yapmaz.",
-          "Hasta vaat etmez. Sizi net yanıtlarla görünür tutar. Sonuç pek çok şeye bağlıdır.",
+          "Hasta sözü vermez. Hastaların sorularına net yanıtlarla sizi görünür tutar.",
           "Hazır tedavi animasyonları arşivi değildir. Her video kliniğiniz için hazırlanır.",
         ],
       },
@@ -76,7 +76,7 @@ export const SOLUTIONS_TR: SolutionPage[] = [
           "[Hesap oluşturun](start:) ve kliniğinizi tanımlayın: dil, tedaviler, hitap, renkler, logo.",
           "Ödemeden önce kendi markalı videolarınızın canlı önizlemesini tarayıcıda görün.",
           "Bir plan seçin: aylık, taahhütsüz. [Planlara](landing:) göz atın.",
-          "İlk haftanız ödemeden hemen sonra hazırlanır. Sonra her pazartesi.",
+          "İlk videolarınız ödemeden hemen sonra, sonrakiler her pazartesi hazırlanır.",
         ],
       },
     ],
@@ -113,7 +113,7 @@ export const SOLUTIONS_TR: SolutionPage[] = [
         { label: "Haftalık zamanınız", values: ["İzleyip onaylamak için birkaç dakika", "Brif, revizyon turları, onaylar", "Yazmak, tasarlamak, çekmek, kurgulamak için saatler", "Komut yazmak, kontrol etmek, videoyu başka yerde yapmak"] },
         { label: "Konuları kim seçer", values: ["Tedavilerinizden ve hastaların aradıklarından", "Ajansın içerik takvimi, sizinle birlikte", "Siz", "Siz, önerilerle"] },
         { label: "Tanıtım kuralları denetimi", values: ["Her metin, siz görmeden önce yazılımla", "Ajansa bağlı, sorun", "Size kalır", "Size kalır"] },
-        { label: "Klinik doğruluk denetimi", values: ["Genel diş hekimi rolünde bir yazılım denetçisi. Karar sizde", "Ajansa bağlı", "Size kalır", "Size kalır. Hata yapabilir"] },
+        { label: "Klinik doğruluk denetimi", values: ["Yazılım, genel diş hekimliği bilgisine göre denetler. Karar sizde", "Ajansa bağlı", "Size kalır", "Size kalır. Hata yapabilir"] },
         { label: "Kendi yüzünüz", values: ["Birkaç dakika kayıt. Klipler hazırlanır", "Genellikle, klinikte çekimle", "Kendiniz çekip kurgularsanız", "Hayır"] },
         { label: "Taahhüt", values: ["Aylık, taahhütsüz", "Çoğu zaman taahhütlü aylık ücret", "Tasarım aracı aboneliği", "Yapay zekâ asistanı aboneliği"] },
       ],
@@ -135,13 +135,13 @@ export const SOLUTIONS_TR: SolutionPage[] = [
       {
         heading: "ChatGPT nerede yardımcı olur, nerede durur?",
         paragraphs: [
-          "ChatGPT ve benzeri asistanlar fikir, taslak ve paylaşım yazısında hızlıdır. Her seferinde söylemediğiniz sürece tedavilerinizi ve markanızı bilmezler, yanlış bir bilgiyi de emin bir dille yazabilirler ve Türkiye'deki tanıtım kurallarına göre yerleşik bir denetimleri yoktur. Çıktı, kontrol edilmesi gereken bir metindir. Renklerinizde bitmiş bir video değildir.",
+          "ChatGPT ve benzeri asistanlar fikir, taslak ve paylaşım yazısında hızlıdır. Her seferinde söylemediğiniz sürece tedavilerinizi ve markanızı bilmezler, yanlış bir bilgiyi de emin bir dille yazabilirler ve Türkiye'deki tanıtım kurallarına göre yerleşik bir denetimleri yoktur. Elinize bitmiş bir video değil, kontrol etmeniz gereken bir metin geçer.",
         ],
       },
       {
         heading: "DentVideo ne zaman uyar?",
         paragraphs: [
-          "Düzenli paylaşmak isteyen, buna haftada saatler ayıramayan ve riskli ifadelerin hekime ulaşmadan ayıklanmasını isteyen kliniklere uyar. Her hafta [beş bitmiş sosyal medya videosu](video:dis-klinigi-sosyal-medya-videolari) alırsınız ve her birini siz onaylarsınız. DentVideo reklam yönetmez ve klinikte çekim yapmaz. Bunlara da ihtiyacınız varsa ajansınız DentVideo videolarını kendi işinin yanında paylaşabilir. Karar vermeden önce [logonuzla canlı önizlemeyi görün](start:).",
+          "Düzenli paylaşmak isteyen, buna haftada saatler ayıramayan ve riskli ifadelerin hekime ulaşmadan ayıklanmasını isteyen kliniklere uyar. Her hafta [beş bitmiş sosyal medya videosu](video:dis-klinigi-sosyal-medya-videolari) alırsınız ve her birini siz onaylarsınız. DentVideo reklam yönetmez ve klinikte çekim yapmaz. Bunlara da ihtiyacınız varsa bir ajansla çalışmayı sürdürebilirsiniz. Videoları yine kliniğin kendi hesabından siz paylaşırsınız. Karar vermeden önce [logonuzla canlı önizlemeyi görün](start:).",
         ],
       },
       {
@@ -157,9 +157,9 @@ export const SOLUTIONS_TR: SolutionPage[] = [
       },
     ],
     faq: [
-      { q: "DentVideo bir ajanstan daha uygun maliyetli mi?", a: "Genellikle evet, çünkü insan zamanı değil yazılımdır. Planlar [DentVideo ana sayfasında](landing:). Ajans daha fazlasını yapabilir (çekim, reklam, yorumlar). Yalnızca fiyata değil ihtiyacınıza göre karşılaştırın." },
+      { q: "DentVideo bir ajanstan daha uygun maliyetli mi?", a: "Genellikle evet, çünkü işi bir ekip değil yazılım yapar. Planlar [DentVideo ana sayfasında](landing:). Ajans daha fazlasını yapabilir (çekim, reklam, yorumlar). Yalnızca fiyata değil ihtiyacınıza göre karşılaştırın." },
       { q: "DentVideo'yu Canva veya ChatGPT ile birlikte kullanabilir miyim?", a: "Evet. Afiş ve broşür için Canva'yı, bülten için bir asistanı kullanmaya devam edip haftalık videoları DentVideo'dan alabilirsiniz." },
-      { q: "Ajansım DentVideo videolarını paylaşabilir mi?", a: "Evet. Videoları DentVideo'da onaylayıp indirirsiniz. Hesaplarınızı kim yönetiyorsa paylaşabilir." },
+      { q: "Ajansım DentVideo videolarını paylaşabilir mi?", a: "Yönetmelik görsel paylaşımı kurumun ya da hekimin kendisinin yapmasını öngörür (md. 7/1-i). Videoları onaylayıp kendi hesabınızdan siz paylaşın." },
       { q: "Videolar kurallara kesinlikle uygun mu olur?", a: "Bunu kimse dürüstçe vaat edemez. DentVideo sık kısıtlanan ifadeleri ayıklar ve dikkat gerektireni işaretler. Her videoyu siz onaylarsınız ve sorumluluk sizde kalır." },
     ],
     guides: ["dis-klinigi-sosyal-medya-yonetimi", "dis-hekimi-reklam-yasagi", "dis-hekimi-instagram-paylasim-fikirleri", "dis-hekimi-video-cekimi"],

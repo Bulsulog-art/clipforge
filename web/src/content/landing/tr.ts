@@ -11,12 +11,12 @@ export const tr: LandingContent = {
   hero: {
     eyebrow: "Diş klinikleri için · Tanıtım değil, bilgilendirme",
     h1: "Kliniğiniz için her pazartesi beş hasta bilgilendirme videosu.",
-    lead: "Videolar seslendirilmiş ve altyazılı, logonuz ve renklerinizle hazır gelir. Senaryolar Türkiye'deki sağlık tanıtım kuralları gözetilerek yazılır, size ulaşmadan önce yazılım klinik doğruluğu da kontrol eder. Siz onaylar, kendi hesabınızdan paylaşırsınız.",
+    lead: "Seslendirilmiş, altyazılı videolar logonuz ve renklerinizle hazır gelir. Senaryolar Türkiye'deki sağlık tanıtım kurallarına göre yazılır, size gelmeden önce klinik doğruluk açısından da kontrol edilir. Siz yalnızca onaylar ve kendi hesabınızdan paylaşırsınız.",
     cta: "Logonuzla görün",
     ctaHint: "Ücretsiz logo önizlemesi · hesap gerekmez",
     samplesLink: "Üç örnek videoyu izleyin",
     priceNote: "aylık ödeme, istediğiniz zaman iptal",
-    facts: ["Onayınız olmadan hiçbir şey yayımlanmaz", "Avatar, sahte hekim ya da hasta görüntüsü yok", "İlk haftanız abonelikten sonra genellikle bir saat içinde hazır"],
+    facts: ["Onayınız olmadan hiçbir şey yayımlanmaz", "Avatar, sahte hekim ya da hasta görüntüsü yok", "İlk videolarınız abonelikten sonra genellikle bir saat içinde hazır"],
   },
   mock: { ready: "Onayınıza hazır", copied: "Açıklama metni kopyalandı" },
   video: { play: "Oynat", pause: "Duraklat" },
@@ -33,7 +33,7 @@ export const tr: LandingContent = {
   },
   monday: {
     heading: "Her pazartesi ne gelir?",
-    lead: "Haftanızın hazır olduğunu bildiren bir e-posta ve uygulamada beş video. Hepsi bitmiş halde gelir: metin yazmaz, çekim yapmaz, kurguyla uğraşmazsınız.",
+    lead: "Videolarınızın hazır olduğunu bildiren bir e-posta ve uygulamada o haftanın beş videosu. Hepsi bitmiş halde gelir: metin yazmaz, çekim yapmaz, kurguyla uğraşmazsınız.",
     items: [
       { title: "Paylaşıma hazır dikey video.", text: "1080 × 1920 MP4. Reels, TikTok, Facebook ve WhatsApp Durum bu formatı kullanır. Bu sayfadaki örnekler 20 ila 40 saniye sürer." },
       { title: "Hastaların sorduğu bir soruyla başlar.", text: "Konular Türkiye'deki hastaların aradıklarından ve yalnızca sunduğunuz tedavilerden seçilir." },
@@ -41,22 +41,22 @@ export const tr: LandingContent = {
       { title: "Videoya gömülü altyazı.", text: "Ses kapalıyken de anlaşılır." },
       { title: "Logonuz, renkleriniz ve klinik adınız.", text: "Bir kez girersiniz, her videoda yer alır." },
       { title: "Açıklama metni ve hashtag'ler.", text: "Her videoyla birlikte hazır gelir, paylaşırken sizin için kopyalanır." },
-      { title: "Net bir durum bilgisi.", text: "Video ya hazırdır ya da gerekçesi yazılarak dikkatinize sunulmuştur." },
+      { title: "Her videonun durumu yazar.", text: "Ya hazırdır ya da neye bakmanız gerektiği belirtilmiştir." },
     ],
     exampleLabel: "Örnek videolarımızdaki konular. Sizinkiler sunduğunuz tedavilere göre belirlenir.",
     more: "+ her pazartesi iki konu daha",
   },
   samples: {
-    heading: "Üç video, çıktığı haliyle",
-    text: "DentVideo'nun bir demo klinik için hazırladığı videolar. Seslendirildi, altyazı eklendi, yazılımla kontrol edildi. Sonradan elle düzeltilmedi. Sizinkiler kendi dilinizde, renklerinizde ve üslubunuzda, sunduğunuz tedaviler hakkında hazırlanır.",
-    badge: "Demo klinik · düzenlenmedi",
+    heading: "Üç örnek video",
+    text: "DentVideo'nun bir demo klinik için hazırladığı videolar. Seslendirildi, altyazı eklendi, yazılımla kontrol edildi.",
+    badge: "Demo klinik",
   },
   value: {
     heading: "Kliniğinizde ne değişir?",
     items: [
       { title: "Ekibinizin vaktini almadan her hafta görünür olursunuz.", text: "Hastalar randevu almadan önce sizi araştırır. Profilinizde her hafta kliniğinize ait yeni bir içerik olur. Ekibinizden kimsenin metin yazması, çekim yapması ya da kurguyla uğraşması gerekmez." },
-      { title: "Hastalar sizi ilk muayeneden önce tanır.", text: "Aradıkları sorulara kliniğinizin adı ve renkleriyle sakin, net yanıtlar bulurlar. Practice planında bu yanıtları kendi sesiniz ve yüzünüzle de verebilirsiniz." },
-      { title: "Hastaya gönderebileceğiniz hazır yanıtlar.", text: "Onayladığınız her videoyu indirebilirsiniz. Bir hasta implantın nasıl yapıldığını sorduğunda WhatsApp'tan ya da e-postayla kısa bir video gönderirsiniz." },
+      { title: "Hastalar sizi ilk muayeneden önce tanır.", text: "Aradıkları sorulara kliniğinizin adı ve renkleriyle sade ve net yanıtlar bulurlar. Practice planında bu yanıtları kendi sesiniz ve yüzünüzle de verebilirsiniz." },
+      { title: "Hastaya gönderebileceğiniz hazır yanıtlar.", text: "Onayladığınız her videoyu indirebilirsiniz. Bir hasta implantın nasıl yapıldığını sorduğunda ona WhatsApp'tan kısa bir video gönderirsiniz." },
       { title: "Tanıtım değil, bilgilendirme.", text: "Senaryolar Türkiye'deki sağlık tanıtım kuralları gözetilerek yazılır ve size gelmeden kontrol edilir. Hesabınız reklam yapmaz, bilgilendirir. Her kelimeyi yine siz onaylarsınız." },
     ],
     roi: "Size hasta sözü vermiyoruz, bunu dürüstçe kimse veremez. Yine de tek bir implant hastası çoğu zaman DentVideo'nun birkaç aylık ücretinden fazlasını karşılar.",
@@ -66,7 +66,7 @@ export const tr: LandingContent = {
     heading: "Nasıl çalışır?",
     steps: [
       { title: "Kliniğinizi bir kez tanıtın.", text: "Tedaviler, dil, hitap şekli, logo ve renk. Yaklaşık iki dakika sürer. Videolar yalnızca sunduğunuz tedavileri anlatır." },
-      { title: "Her pazartesi beş video.", text: "Hafta hazır olunca size e-posta göndeririz. İlk haftanız abonelikten sonra genellikle bir saat içinde hazır olur." },
+      { title: "Her pazartesi beş video.", text: "Videolar hazır olunca size e-posta göndeririz. İlk videolarınız abonelikten sonra genellikle bir saat içinde hazır olur." },
       { title: "İzleyin, onaylayın, paylaşın.", text: "Haftanın tamamını tek dokunuşla ya da videoları tek tek onaylarsınız. Telefonda onayladığınız videonun açıklama metni kopyalanır ve paylaşım menüsü açılır." },
     ],
     shots: ["DentVideo uygulamasında klinik ayarları ekranı", "DentVideo uygulamasında onay bekleyen bir haftalık videolar", "DentVideo uygulamasında bir videoyu inceleme: onayla ya da reddet"],
@@ -76,21 +76,21 @@ export const tr: LandingContent = {
     lead: "DentVideo hazırlar, kararı siz verirsiniz.",
     points: [
       { title: "Her şeyi önce siz görürsünüz.", text: "Video, açıklama metni ve hashtag'ler paylaşılmadan önce uygulamada onayınızı bekler." },
-      { title: "Haftayı ya da tek videoyu onaylayın.", text: "Bütün haftayı tek dokunuşla onaylayabilir ya da videolara tek tek bakabilirsiniz." },
-      { title: "Her uyarının gerekçesi yazar.", text: "Dikkatinizi isteyen her nokta, nedeniyle birlikte işaretlenir." },
+      { title: "Hepsini birden ya da tek tek onaylayın.", text: "Bütün haftayı tek dokunuşla onaylayabilir ya da videolara tek tek bakabilirsiniz." },
+      { title: "Her uyarı gerekçesiyle gelir.", text: "Bir daha bakmanız gereken her nokta, nedeniyle birlikte işaretlenir." },
       { title: "Notla reddedin.", text: "Bir videoyu beğenmezseniz reddedip nedenini yazın. Notunuz videoyla birlikte ekibimize ulaşır." },
       { title: "Kendi hesabınızdan siz paylaşırsınız.", text: "DentVideo sizin yerinize paylaşım yapmaz, mesajlarınıza ve yorumlarınıza dokunmaz. Yönetmelik de görsel paylaşımları kurumun kendisinin yapmasını öngörür (md. 7/1-i)." },
       { title: "Sözleriniz sizindir (Practice).", text: "Kendi kayıtlarınızda söylediklerinizi değiştirmeyiz. Bir ifade vaat gibi anlaşılabilecekse klibi işaretler, yerine bir ifade öneririz. Karar yine sizindir." },
     ],
   },
   rules: {
-    heading: "Tanıtım kurallarında nerede duruyoruz?",
+    heading: "Tanıtım kuralları ve DentVideo",
     lead: "12 Kasım 2025'ten beri klinikler ücretli, sponsorlu ya da öne çıkarılmış paylaşım yapamıyor (Resmî Gazete 33075, md. 5/1-i ve 7/1-j). Sağlığı koruyucu ve geliştirici bilgilendirme ise yapılabilir (md. 4/ğ). DentVideo yalnızca bu tür içerik hazırlar.",
     doesHeading: "Yazılım ne yapar",
     does: [
       "Her senaryoyu Sağlık Hizmetlerinde Tanıtım ve Bilgilendirme Faaliyetleri Hakkında Yönetmelik gözetilerek yazar. Senaryolarda fiyat, indirim, kampanya, taksit, “en iyi”, “acısız”, “garantili”, öncesi-sonrası, hasta teşekkürü ya da yorumu, “randevu alın” gibi talep yaratan ifadeler ve beğeni-yorum çağrısı bulunmaz.",
       "Her senaryoyu ve açıklama metnini size gelmeden iki kez kontrol eder: bir kez tanıtım kuralları, bir kez de yaygın kabul görmüş önerilere göre klinik doğruluk açısından.",
-      "Ses ve görüntüyü ölçer, dikkatinizi isteyen her noktayı gerekçesiyle işaretler.",
+      "Ses ve görüntüyü ölçer, bir daha bakmanız gereken her noktayı gerekçesiyle işaretler.",
     ],
     doesNotHeading: "Ne yapmaz",
     doesNot: [
@@ -106,7 +106,7 @@ export const tr: LandingContent = {
     yes: [
       "Muayenehanenizi ya da kliniğinizi kendiniz yönetiyorsunuz ve kimseyi işe almadan her hafta görünür olmak istiyorsunuz.",
       "Hastaların randevudan önce araştırdığı tedaviler sunuyorsunuz: implant, şeffaf plak, beyazlatma, diş taşı temizliği gibi.",
-      "Tanıtım yerine sakin bir bilgilendirmeyi tercih ediyorsunuz.",
+      "Reklam dili yerine sade bir bilgilendirmeyi tercih ediyorsunuz.",
       "Her kelimeyi kendiniz onaylamak istiyorsunuz.",
     ],
     noHeading: "Size uygun değil",
@@ -114,7 +114,7 @@ export const tr: LandingContent = {
       "Hesabınızı yönetecek, mesajlara yanıt verecek ya da reklam yürütecek birini arıyorsunuz.",
       "Öncesi-sonrası, fiyat, kampanya ya da hasta yorumu paylaşmak istiyorsunuz.",
       "Yapay zekâ avatarı ya da sizin yerinize konuşan biri istiyorsunuz.",
-      "Bugün birden fazla şubeyi tek panelden yönetmek istiyorsunuz (gruplar için bize yazın).",
+      "Birden fazla şubeyi tek panelden yönetmek istiyorsunuz (şimdilik yok, gruplar için bize yazın).",
     ],
   },
   compare: {
@@ -131,7 +131,7 @@ export const tr: LandingContent = {
     source: "Ajans aralığı yayımlanmış fiyat sayfalarından alınmıştır. Size verilecek teklifler farklı olabilir.",
   },
   pricing: {
-    heading: "Tek aylık ücret, her pazartesi hazır videolar.",
+    heading: "Aylık tek ücret, her pazartesi hazır videolar.",
     text: "Her planda her pazartesi en az beş hazır video gelir. Practice'te yedi video gelir ve her biri seçtiğiniz ikinci bir dilde de hazırlanır. Hepsi Türkiye'deki sağlık tanıtım kuralları gözetilerek yazılır ve size gelmeden yazılımla kontrol edilir. Aylık ödeme, taahhüt yok, kurulum ücreti yok.",
     cta: "Önizlemenize devam edin",
     perMonth: "/ay",
@@ -155,7 +155,7 @@ export const tr: LandingContent = {
         name: "Practice",
         blurb: "Daha fazla video, ikinci bir dil ve ekranda hekimin kendisini isteyen klinikler için.",
         features: [
-          "Starter'daki her şey, ayrıca her pazartesi beş yerine yedi video: ayda en az 28",
+          "Starter'daki her şey ve her pazartesi beş yerine yedi video (ayda en az 28)",
           "Her video ayrıca seçtiğiniz ikinci bir dilde, o dilde seslendirilmiş ve altyazılı",
           "İkinci dildeki her sürüm, ülkenizin tanıtım kuralları ve klinik doğruluk için aynı yazılım kontrollerinden geçer",
           "Telefonla çektiğiniz kayıtlardan markalı, altyazılı klipler. Sözleriniz değiştirilmez",
@@ -199,13 +199,13 @@ export const tr: LandingContent = {
   trust: {
     heading: "DentVideo'nun arkasında kim var?",
     items: [
-      { title: "Bulsu Labs tarafından geliştirildi", text: "DentVideo, Karadağ'ın Podgorica kentindeki BLS AI Automation DOO (Bulsu Labs) tarafından geliştirilir ve işletilir. Sorularınızı hello@dentvideo.com adresinde bir insan yanıtlar." },
+      { title: "Bulsu Labs tarafından geliştirildi", text: "DentVideo, Karadağ'ın Podgorica kentindeki BLS AI Automation DOO (Bulsu Labs) tarafından geliştirilir ve işletilir. Sorularınızı hello@dentvideo.com adresinden ekibimiz yanıtlar." },
       { title: "Ödeme Dodo Payments ile", text: "Dodo Payments satıcıdır (merchant of record): ödeme sayfasını yürütür, kartınızı işler, vergileri tahsil eder ve faturanızı keser. Kart bilgilerinizin tamamını hiçbir zaman görmeyiz." },
       { title: "Verileriniz sizindir", text: "Verilerinizi satmayız, hedefli reklam için kullanmayız ve yüklediklerinizle ya da videolarınızla yapay zekâ modeli eğitmeyiz. Hesabınızı Ayarlar'dan silerseniz 30 gün içinde ona dair hiçbir şey bizde kalmaz." },
       { title: "Taahhüt yok", text: "Ayarlar'dan istediğiniz zaman iptal edebilirsiniz. Ödediğiniz dönemin sonuna kadar erişiminiz sürer ve indirdiğiniz videolar sizde kalır." },
     ],
     director: "Genel müdür",
-    contact: "Sorularınızı bir insan yanıtlar:",
+    contact: "Sorularınız için:",
     data: [
       { title: "Hasta verisi gerekmez", text: "DentVideo hiçbir zaman hasta bilgisi istemez, hesabınızda hastalara ait sağlık verisi bulunmaz. Practice planında kendi kayıtlarınıza hasta almamanızı rica ederiz." },
       { title: "Her klinik için veri işleme sözleşmesi", text: "Veri işleme sözleşmemiz (GDPR md. 28) Koşulları kabul ettiğinizde imza gerekmeden yürürlüğe girer ve senaryolar için Anthropic ve seslendirme için ElevenLabs dahil tüm alt işleyicileri listeler. İmzalı bir nüshayı talep üzerine gönderiyoruz." },
@@ -216,15 +216,15 @@ export const tr: LandingContent = {
   },
   faqHeading: "Sık sorulan sorular",
   faq: [
-    { q: "Sıradan yapay zekâ içeriği gibi görünmez mi?", a: "Seslendirme sentetik bir sestir ve bunu açıkça söylüyoruz. Ama videolarda sahte hekim, avatar yüz ya da hasta yoktur. Stok görüntüler yalnızca nesneleri gösterir: insan, klinik ya da tedavi sahnesi kullanılmaz. Her videoda logonuz, renkleriniz ve klinik adınız yer alır. Konular yalnızca sunduğunuz tedavilerden ve Türkiye'deki hastaların aradıklarından seçilir. Ekranda kendiniz olmak isterseniz Practice planı, telefonla çektiğiniz kayıtları altyazılı kliplere dönüştürür. 1 Ağustos 2026'dan beri reklamlarda yapay zekâ ile üretilmiş insan benzeri karakterlerin belirtilmesi zorunludur. DentVideo'da avatar zaten yoktur." },
+    { q: "Sıradan yapay zekâ içeriği gibi görünmez mi?", a: "Seslendirme sentetik bir sestir ve bunu açıkça söylüyoruz. Ama videolarda sahte hekim, avatar yüz ya da hasta yoktur. Stok görüntüler yalnızca nesneleri gösterir: insan, klinik ya da tedavi sahnesi kullanılmaz. Her videoda logonuz, renkleriniz ve klinik adınız yer alır. Konular yalnızca sunduğunuz tedavilerden ve Türkiye'deki hastaların aradıklarından seçilir. Ekranda kendiniz görünmek isterseniz Practice planı, telefonla çektiğiniz kayıtları altyazılı kliplere dönüştürür. 1 Ağustos 2026'dan beri reklamlarda yapay zekâ ile üretilmiş insan benzeri karakterlerin belirtilmesi zorunludur. DentVideo'da avatar zaten yoktur." },
     { q: "Bu, sağlıkta tanıtım kurallarına uygun mu?", a: "Yönetmelik sağlığı koruyucu ve geliştirici bilgilendirmeye izin verir (md. 4/ğ), sonuç vaat eden ve talep yaratan tanıtıma izin vermez. Yazılımımız bu ayrıma göre yazar ve kontrol eder: garanti, “acısız”, üstünlük iddiası, fiyat, kampanya, öncesi-sonrası, hasta yorumu ya da “randevu alın” yoktur, md. 7/1-k'deki uyarı metni eklenir. Bu otomatik bir kontroldür, hukuki danışmanlık değildir. Her videoyu siz onaylarsınız. Olağan dışı bir durumda odanıza danışın." },
     { q: "Bu bana yeni hasta getirir mi?", a: "Rakam sözü vermiyoruz. Bunu dürüstçe kimse veremez, yönetmelik de vaatleri yasaklar. DentVideo, hastaların aradığı sorulara net yanıtlarla sizi her hafta görünür kılar. Böylece hastalar kliniğinizi randevudan önce tanıyabilir." },
     { q: "Bir videoyu beğenmezsem ne olur?", a: "Onaylamazsınız ve video hiçbir yerde yayımlanmaz. Neyin yanlış olduğunu yazarak reddedebilirsiniz, notunuz videoyla birlikte ekibimize ulaşır. Haftanın diğer videolarını tek tek onaylayabilirsiniz." },
     { q: "Ne kadar vaktimi alır?", a: "Kurulum bir kez yapılır, yaklaşık iki dakika sürer. Sonra her pazartesi birkaç dakika: size e-posta gelir, videoları izlersiniz, haftayı tek dokunuşla onaylar ve telefonunuzdan paylaşırsınız." },
-    { q: "Çekim yapmam gerekiyor mu?", a: "Hayır. Starter planında hiç çekim gerekmez. Ekranda kendiniz görünmek isterseniz Practice planı, çekim kartlarına bakarak telefonla kaydettiğiniz beş dakikayı kısa, altyazılı kliplere dönüştürür." },
+    { q: "Çekim yapmam gerekiyor mu?", a: "Hayır. Starter planında hiç çekim gerekmez. Ekranda kendiniz görünmek isterseniz çekim kartlarındaki önerilerle telefonunuzda beş dakikalık bir kayıt alırsınız. Practice planı bu kaydı kısa, altyazılı kliplere dönüştürür." },
     { q: "Benim yerime paylaşıyor musunuz?", a: "Hayır, bunu bilerek yapmıyoruz. Telefonda onayladığınız videonun açıklama metni kopyalanır ve paylaşım menüsü açılır. Kendi hesabınızdan Instagram ya da TikTok'ta paylaşmak tek dokunuştur. Yönetmelik de görsel paylaşımları kurumun kendisinin yapmasını öngörür." },
     { q: "Canva ya da ChatGPT varken neden ödeyeyim?", a: "Vaktiniz varsa onları da kullanabilirsiniz. Ama bu araçlar size boş bir sayfa verir: konu seçmek, kurallara uyan bir metin yazmak, çekmek, kurgulamak, altyazı eklemek ve paylaşmak size kalır. DentVideo'da paylaşmak dışındaki her şey her pazartesi hazır gelir." },
-    { q: "Bir ajanstan farkı ne?", a: "Aylık ajans ücreti, brifing ve taahhüt yoktur. Her senaryo size gelmeden tanıtım kuralları açısından kontrol edilir ve her şeyi siz onaylarsınız. Zaten bir ajansla çalışıyorsanız, DentVideo videolarını sizin için o paylaşabilir." },
+    { q: "Bir ajanstan farkı ne?", a: "Aylık ajans ücreti, brifing ve taahhüt yoktur. Her senaryo size gelmeden tanıtım kuralları açısından kontrol edilir, her şeyi siz onaylar ve kendi hesabınızdan siz paylaşırsınız." },
     { q: "İptal edebilir miyim?", a: "İstediğiniz zaman, Ayarlar'dan. Sözleşme ya da asgari süre yoktur. Ödediğiniz dönemin sonuna kadar erişiminiz sürer ve indirdiğiniz videolar sizde kalır." },
   ],
   final: {

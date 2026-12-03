@@ -68,7 +68,7 @@ export const tr: HelpContent = {
     },
     "needs-a-look": {
       q: "“Göz atın” ne anlama geliyor?",
-      a: "Yazılım kontrolümüz o videoda bir kez daha okumanızı istediğimiz bir şeyi işaretledi. Örneğin ülkenizin sağlık reklamı kurallarının katı yorumlayabileceği bir ifade. Nedeni kartta, “Paylaşmadan önce kontrol edin” başlığının altında yazar.\n\nVideoyu bu nedeni düşünerek izleyin. Kliniğinize uygunsa onaylayın, değilse kısa bir notla reddedin. İşaretli bir video siz olmadan asla onaylanmaz.",
+      a: "Yazılım kontrolümüz o videoda bir kez daha okumanızı istediğimiz bir şeyi, örneğin kuralların katı yorumlanabileceği bir ifadeyi işaretledi. Nedeni kartta, “Paylaşmadan önce kontrol edin” başlığının altında yazar.\n\nVideoyu bu nedeni düşünerek izleyin. Kliniğinize uygunsa onaylayın, değilse kısa bir notla reddedin. İşaretli bir video siz olmadan asla onaylanmaz.",
     },
     "software-check": {
       q: "Yazılım kontrolü neye bakar, neye bakmaz?",
@@ -93,7 +93,7 @@ export const tr: HelpContent = {
     },
     share: {
       q: "Bir videoyu nasıl paylaşırım?",
-      a: "Cihazınızda paylaşım çalışmazsa “İndir”e dokunun ve videoyu her zamanki gibi paylaşın. DentVideo sizin adınıza asla paylaşım yapmaz ve sosyal medya şifrelerinizi asla istemez. Hesaplarınızı bir ajans ya da bir çalışma arkadaşınız yönetiyorsa onaylı videoları ona iletin.",
+      a: "Cihazınızda paylaşım çalışmazsa “İndir”e dokunun ve videoyu her zamanki gibi paylaşın. DentVideo sizin adınıza asla paylaşım yapmaz ve sosyal medya şifrelerinizi asla istemez. Paylaşımı klinikte başka biri yapıyorsa onaylı videoyu ona iletin.",
       steps: [
         "Onaylı bir videoyu açın ve “Paylaşın”a dokunun.",
         "Telefonda “Videoyu kaydet + açıklamayı kopyala”ya dokunun: video kaydedilir, açıklama metni etiketleriyle birlikte kopyalanır. Bilgisayarda ise video indirilir.",
@@ -125,12 +125,12 @@ export const tr: HelpContent = {
     },
     captions: {
       q: "Videolarda altyazı var mı? Erişilebilir mi?",
-      a: "Her video ana mesajlarını görüntünün içinde yazı olarak gösterir. Böylece ses kapalıyken de takip edilebilir. Bu yazı, seslendirmenin kısa bir özetidir, kelimesi kelimesine döküm değildir.\n\nSeslendirmenin tamamı için “Paylaş” adımında video indirmenin yanındaki “Altyazıyı indir (.srt)”ye dokunun. Dosya, seslendirmenin birebir sözlerini içerir. Zamanlamalar seslendirmedeki duraklardan hesaplanır. Yakındır ama kelimesi kelimesine değildir. Yüklemeden önce bir kez videoyla birlikte izleyin. Altyazı dosyaları gelmeden önce hazırlanan videoların ve kendi kayıtlarınızdan çıkan kliplerin .srt dosyası yoktur (klipler sözlerinizi zaten ekranda gösterir).\n\nYouTube ve Facebook, altyazı sundukları yerde videoyla birlikte .srt dosyası yüklemenize izin verir. Instagram ve TikTok altyazı dosyası kabul etmez: ana mesajlar zaten videoda yazılıdır. Paylaşırken uygulamanın kendi otomatik altyazısını da açıp .srt dosyasındaki metinle düzeltebilirsiniz. Hiçbir yazının iki kez görünmediğini kontrol edin.",
+      a: "Her video ana mesajlarını görüntünün içinde yazı olarak gösterir. Böylece ses kapalıyken de takip edilebilir. Bu yazı, seslendirmenin kısa bir özetidir, kelimesi kelimesine döküm değildir.\n\nSeslendirmenin tamamı için “Paylaş” adımında video indirmenin yanındaki “Altyazıyı indir (.srt)”ye dokunun. Dosya, seslendirmenin birebir sözlerini içerir. Zamanlamalar seslendirmedeki duraklardan hesaplanır. Zamanlama yaklaşık olarak tutar, saniyesi saniyesine değildir. Yüklemeden önce bir kez videoyla birlikte izleyin. Altyazı dosyaları gelmeden önce hazırlanan videoların ve kendi kayıtlarınızdan çıkan kliplerin .srt dosyası yoktur (klipler sözlerinizi zaten ekranda gösterir).\n\nYouTube ve Facebook, altyazı sundukları yerde videoyla birlikte .srt dosyası yüklemenize izin verir. Instagram ve TikTok altyazı dosyası kabul etmez: ana mesajlar zaten videoda yazılıdır. Paylaşırken uygulamanın kendi otomatik altyazısını da açıp .srt dosyasındaki metinle düzeltebilirsiniz. Hiçbir yazının iki kez görünmediğini kontrol edin.",
 
     },
     "other-uses": {
       q: "Videoları web sitemizde ya da bekleme salonunda kullanabilir miyiz?",
-      a: "Evet. Kliniğiniz için hazırlanan videoları kliniğinizin iletişiminde kullanabilirsiniz. Örneğin web sitenizde, bir bültende ya da bekleme salonundaki ekranda. İndirdiğiniz videoları iptalden sonra da kullanmaya devam edebilirsiniz.\n\nBazı videolarda lisanslı stok görüntüler bulunur. Bunlar yalnızca videonun parçası olarak kullanılabilir, tek başına kullanılamaz.",
+      a: "Evet. Kliniğiniz için hazırlanan videoları kliniğinizin iletişiminde kullanabilirsiniz: web sitenizde, bir bültende ya da bekleme salonundaki ekranda. İndirdiğiniz videoları iptalden sonra da kullanmaya devam edebilirsiniz.\n\nBazı videolarda lisanslı stok görüntüler bulunur. Bunlar yalnızca videonun parçası olarak kullanılabilir, tek başına kullanılamaz.",
     },
     "logo-colors": {
       q: "Logomuzu ya da marka rengimizi nasıl değiştiririm?",
@@ -155,11 +155,11 @@ export const tr: HelpContent = {
     },
     "closing-line": {
       q: "Kapanış cümlesi nedir, benimki neden kabul edilmedi?",
-      a: "Her gönderinin açıklamasının altına eklenen isteğe bağlı, sakin bir cümledir. Örneğin “Diş etlerinizle ilgili sorularınızı bir sonraki kontrolünüzde sorabilirsiniz.” Boş bırakırsanız gönderilerinizde bizim kapanış cümlelerimiz kullanılır.\n\nKaydedilmeden önce cümle, videolarla aynı reklam kurallarına göre kontrol edilir. Sonuç vaat edemez, aceleye getiren bir dil kullanamaz, ünlem işareti içeremez, genel bir “bize ulaşın” olamaz ve ülkenizin kurallarının kısıtladığı yerde randevuya yönlendiremez. Alanın altındaki mesaj neyi değiştirmeniz gerektiğini söyler.",
+      a: "Her gönderinin açıklamasının altına eklenen isteğe bağlı, kısa bir cümledir. Örneğin “Diş etlerinizle ilgili sorularınızı bir sonraki kontrolünüzde sorabilirsiniz.” Boş bırakırsanız gönderilerinizde bizim kapanış cümlelerimiz kullanılır.\n\nKaydedilmeden önce cümle, videolarla aynı reklam kurallarına göre kontrol edilir. Sonuç vaat edemez, aceleye getiren bir dil kullanamaz, ünlem işareti içeremez, genel bir “bize ulaşın” olamaz ve ülkenizin kurallarının kısıtladığı yerde randevuya yönlendiremez. Alanın altındaki mesaj neyi değiştirmeniz gerektiğini söyler.",
     },
     record: {
       q: "Kendimi nasıl kaydederim? (Practice planı)",
-      a: "Kaydınızı altyazılı ve logolu kısa kliplere böleriz, her klibi kontrol eder ve hazır olduğunda size e-posta göndeririz. Genellikle 10 dakika içinde. Sözleriniz asla değiştirilmez. İkinci bir bakış gerektiren her şey işaretlenir.\n\nDosyalar: MP4, MOV veya WebM, en fazla 500 MB. Kayıtlar Practice planına dahildir; Starter'da Kayıt sayfası nasıl geçiş yapacağınızı gösterir. Kayıtta bir hasta görünüyor ya da duyuluyorsa önce o hastanın belgelenmiş onayını almanız gerekir.",
+      a: "Kaydınızı altyazılı ve logolu kısa kliplere böleriz, her klibi kontrol eder ve hazır olduğunda, genellikle 10 dakika içinde, size e-posta göndeririz. Sözleriniz asla değiştirilmez. İkinci bir bakış gerektiren her şey işaretlenir.\n\nDosyalar: MP4, MOV veya WebM, en fazla 500 MB. Kayıtlar Practice planına dahildir. Starter'da Kayıt sayfası nasıl geçiş yapacağınızı gösterir. Kayıtta bir hasta görünüyor ya da duyuluyorsa önce o hastanın belgelenmiş onayını almanız gerekir.",
       steps: [
         "Kayıt'ı açın ve bu haftanın çekim kartlarından birini seçin.",
         "Telefonunuzu pencere yakınında göz hizasına yerleştirin ve kartı takip ederek bir ile on dakika arasında konuşun.",
@@ -184,7 +184,7 @@ export const tr: HelpContent = {
     },
     cancel: {
       q: "Nasıl iptal ederiz?",
-      a: "Planlar aylıktır, taahhüt yoktur. Ayarlar → Plan ve faturalandırma → “Ödemeleri yönet”i açıp ödeme portalında iptal edin ya da bize yazın, sizin için biz yapalım.\n\nİptal bir sonraki ödemeyi durdurur. Ödediğiniz dönemin sonuna kadar erişiminiz devam eder. Başlamış bir dönem için kısmi iade yapılmaz. Yasanın gerektirdiği ya da hizmetin aksadığı durumlar hariç. Ayrıntılar İade Politikamızda.",
+      a: "Planlar aylıktır, taahhüt yoktur. Ayarlar → Plan ve faturalandırma → “Ödemeleri yönet”i açıp ödeme portalında iptal edin ya da bize yazın, sizin için biz yapalım.\n\nİptal bir sonraki ödemeyi durdurur. Ödediğiniz dönemin sonuna kadar erişiminiz devam eder. Yasanın gerektirdiği ya da hizmetin aksadığı durumlar dışında, başlamış bir dönem için kısmi iade yapılmaz. Ayrıntılar İade Politikamızda.",
     },
     "after-cancel": {
       q: "İptalden sonra videolarımıza ne olur?",

@@ -45,7 +45,7 @@ export const ANSWERS_TR: SolutionPage[] = [
             ["Hazır video kütüphanesi", "Bir video seçip oynatmak için dakikalar", "Abonelik ya da tek seferlik lisans", "İçeriği yayıncı hazırlar; Türkiye'deki tanıtım kurallarına uyup uymadığını siz denetlersiniz", "tedavileri koltuk başında ve web sitesinde anlatmak isteyen kliniğe"],
             ["DentVideo (yazılım)", "Beş videoyu izleyip onaylamak için birkaç dakika", "Asgari süresiz aylık plan ([planlar ve fiyatlar](landing:))", "Yazılım her metni siz görmeden önce tanıtım kuralları ve doğruluk açısından denetler. Onay sizindir", "çekim ya da tasarım yapmadan her hafta sosyal medyada paylaşım yapmak isteyen kliniğe"],
           ],
-          note: "Tipik kurulumlar. Belirli bir sağlayıcıyı anlatmaz. Ajanslar, uygulamalar ve kütüphaneler birbirinden farklıdır ve teklifleri değişir.",
+          note: "Tablo yaygın çalışma biçimlerini anlatır, belirli bir firmayı değil. Ajanslar, uygulamalar ve kütüphaneler birbirinden farklıdır ve teklifleri değişir.",
         },
       },
       {
@@ -66,7 +66,7 @@ export const ANSWERS_TR: SolutionPage[] = [
       {
         heading: "Kendiniz çekmek ne zaman doğru seçimdir?",
         paragraphs: [
-          "Hastayı tedavi edecek hekimin kamerada sakinçe bir şey anlatması kadar güven veren az şey vardır. Zaman dışında maliyeti düşüktür. Pencereye dönük, dikey tutulmuş bir telefon yeterlidir. Zor olan her hafta sürdürmektir: metin, kurgu, altyazı ve her ifadenin tanıtım kurallarına göre kontrolü. Beş dakikada işe yarar bir klip çekmenin yolu [diş hekimi video çekimi](guide:dis-hekimi-video-cekimi) rehberinde.",
+          "Hastayı tedavi edecek hekimin kamerada acele etmeden bir şey anlatması kadar güven veren az şey vardır. Zaman dışında maliyeti düşüktür. Pencereye dönük, dikey tutulmuş bir telefon yeterlidir. Zor olan her hafta sürdürmektir: metin, kurgu, altyazı ve her ifadenin tanıtım kurallarına göre kontrolü. Beş dakikada işe yarar bir klip çekmenin yolu [diş hekimi video çekimi](guide:dis-hekimi-video-cekimi) rehberinde.",
         ],
       },
       {
@@ -163,7 +163,7 @@ export const ANSWERS_TR: SolutionPage[] = [
       {
         heading: "İkisi birlikte kullanılabilir mi?",
         paragraphs: [
-          "Evet. Bazı klinikler reklam ve topluluk yönetimi için ajansla çalışmayı sürdürür, haftalık bilgilendirme videoları için DentVideo kullanır: videoları onaylar ve indirirsiniz, hesaplarınızı kim yönetiyorsa o paylaşır. Yayımlananın sorumluluğu her durumda kliniktedir; bkz. [diş hekimi reklam yasağı](guide:dis-hekimi-reklam-yasagi).",
+          "Evet. Reklam ve topluluk yönetimi için ajansla çalışmayı sürdürüp haftalık bilgilendirme videoları için DentVideo'yu kullanabilirsiniz. Yönetmelik görsel paylaşımı kurumun ya da hekimin kendisinin yapmasını öngörür (md. 7/1-i): videoları onaylayıp kendi hesabınızdan siz paylaşın. Yayımlananın sorumluluğu her durumda kliniktedir; bkz. [diş hekimi reklam yasağı](guide:dis-hekimi-reklam-yasagi).",
         ],
       },
       {
@@ -181,7 +181,7 @@ export const ANSWERS_TR: SolutionPage[] = [
     faq: [
       { q: "DentVideo diş hekimliği ajansına alternatif mi?", a: "Bilgilendirme videoları için evet: haftada beş video hazırlar ve denetler. Ajansın genellikle yaptığı paylaşım, reklam, yorum yanıtlama ve klinikte çekimi yapmaz." },
       { q: "Diş kliniği sosyal medya ajansı ne kadar tutar?", a: "Kapsama bağlıdır. Bazı ABD ajansları aylık birkaç yüz ile birkaç bin dolar arasında paketler yayımlar, reklam bütçesi ayrıca. Rakamlar ve kaynakları yukarıda." },
-      { q: "Ajansım DentVideo videolarını kullanabilir mi?", a: "Evet. Videoları onaylayıp indirirsiniz. Ajansınız bunları kendi işleriyle birlikte paylaşabilir." },
+      { q: "Ajansım DentVideo videolarını kullanabilir mi?", a: "Yönetmelik görsel paylaşımı kurumun ya da hekimin kendisinin yapmasını öngörür (md. 7/1-i). Videoları onaylayıp kendi hesabınızdan siz paylaşın." },
       { q: "Ajans tanıtım kurallarını denetler mi?", a: "Bazıları denetler, bazıları denetlemez. Her paylaşımı kimin, yayından önce mi sonra mı denetlediğini yazılı olarak isteyin ve son onayı klinikte tutun." },
     ],
     guides: ["dis-klinigi-sosyal-medya-yonetimi", "dis-hekimi-reklam-yasagi", "dis-hekimi-instagram-paylasim-fikirleri", "dis-klinigi-sosyal-medya-icerik-takvimi"],
@@ -240,7 +240,7 @@ export const ANSWERS_TR: SolutionPage[] = [
       {
         heading: "DentVideo ne zaman daha iyi uyar?",
         paragraphs: [
-          "Darboğaz tasarım değil, zaman ve ifadeyse. DentVideo tedavilerinizle ilgili haftada beş video planlar, yazar, seslendirir ve altyazılar. Sıkça kısıtlanan ifadeleri (sonuç vaadi, “acısız”, fiyat, öncesi-sonrası vaadi) dışarıda tutar ve dikkat gerektireni gerekçesiyle işaretler. Her birini siz onaylar ve paylaşırsınız. Practice planında telefonla aldığınız kendi kayıtlarınızı da altyazılı kliplere böler. Bu videoların neyi anlattığı: [hasta bilgilendirme videoları](guide:hasta-bilgilendirme-videolari).",
+          "Sorununuz tasarım değil de zaman ve doğru ifadeyse. DentVideo tedavilerinizle ilgili haftada beş video planlar, yazar, seslendirir ve altyazılar. Sıkça kısıtlanan ifadeleri (sonuç vaadi, “acısız”, fiyat, öncesi-sonrası vaadi) dışarıda tutar ve dikkat gerektireni gerekçesiyle işaretler. Her birini siz onaylar ve paylaşırsınız. Practice planında telefonla aldığınız kendi kayıtlarınızı da altyazılı kliplere böler. Bu videoların neyi anlattığı: [hasta bilgilendirme videoları](guide:hasta-bilgilendirme-videolari).",
         ],
       },
       {
