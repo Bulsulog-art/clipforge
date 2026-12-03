@@ -40,6 +40,14 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("@/lib/queue", () => ({ derivativeQueue: { add: async (...a: unknown[]) => void queued.push(a) } }));
+let limitedNext = false;
+const limitKeys: string[][] = [];
+vi.mock("@/lib/rate-limit-server", () => ({
+  rateLimited: async (checks: { key: string }[], message: () => string) => {
+    limitKeys.push(checks.map((c) => c.key));
+    return limitedNext ? Response.json({ error: message() }, { status: 429 }) : null;
+  },
+}));
 
 const { POST } = await import("./route");
 
@@ -58,6 +66,8 @@ beforeEach(() => {
   clipOwner = ME;
   inserted.length = 0;
   queued.length = 0;
+  limitedNext = false;
+  limitKeys.length = 0;
 });
 
 describe("POST /api/clips/:id/translate", () => {
@@ -88,5 +98,23 @@ describe("POST /api/clips/:id/translate", () => {
     const res = await send({ targetLanguage: "tr" });
     expect(res.status).toBe(404);
     expect(queued).toEqual([]);
+  });
+
+  it("security: braked per user (each translation is a paid model call, a failed one is refunded): 429, nothing stored or queued", async () => {
+    limitedNext = true;
+    const res = await send({ targetLanguage: "tr" });
+    expect(res.status).toBe(429);
+    expect(inserted).toEqual([]);
+    expect(queued).toEqual([]);
+    expect(limitKeys[0]).toEqual([`rl:cf-translate:user:${ME}`, `rl:cf-translate:userday:${ME}`]);
+  });
+
+  it("a refused request (another account's clip, too few credits) does not count against the limit", async () => {
+    clipOwner = "22222222-2222-4222-8222-222222222222";
+    await send({ targetLanguage: "tr" });
+    balance = 1;
+    clipOwner = ME;
+    await send({ targetLanguage: "tr" });
+    expect(limitKeys).toEqual([]);
   });
 });

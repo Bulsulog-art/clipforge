@@ -99,6 +99,7 @@ vi.mock("./steps/branding-logo.js", () => ({ loadBranding: async () => undefined
 
 const { runVideoPipeline, withInputLimits, pickThumbnailForJob } = await import("./pipeline.js");
 const { SourceNotAllowedError } = await import("./steps/download.js");
+const { planRefund } = await import("./lib/credit-ledger.js");
 
 const grants = () => rpcCalls.filter(([n]) => n === "grant_credits").map(([, a]) => [a.p_amount, a.p_reference]);
 const failedWith = () => jobUpdates.find((u) => u.status === "failed")?.error_message;
@@ -160,6 +161,67 @@ describe("security: the clips job refunds what it holds, never more", () => {
     ledger = "unreadable";
     await expect(runVideoPipeline(linkJob)).rejects.toThrow();
     expect(grants()).toEqual([[1, "job-1"]]);
+  });
+
+  it("re-review: upfront refunded by an earlier attempt, a later attempt pays for a long source and fails: all 2 come back under ':length'", async () => {
+    // Before: 1 was granted under job-1, where an admin_grant already existed, so grant_credits
+    // dropped it and only 1 of the 2 came back (replayed on Postgres: balance 10 -> 9).
+    ledger = [
+      { kind: "consume", amount: -1, reference: "job-1" },
+      { kind: "admin_grant", amount: 1, reference: "job-1" },
+      { kind: "consume", amount: -2, reference: "job-1:length" },
+    ];
+    await expect(runVideoPipeline(linkJob)).rejects.toThrow();
+    expect(grants()).toEqual([[2, "job-1:length"]]);
+  });
+
+  it("re-review: the reaper refunded everything under the job id (0035): nothing more, ':length' included", async () => {
+    ledger = [
+      { kind: "consume", amount: -1, reference: "job-1" },
+      { kind: "consume", amount: -2, reference: "job-1:length" },
+      { kind: "refund", amount: 3, reference: "job-1" },
+    ];
+    await expect(runVideoPipeline(linkJob)).rejects.toThrow();
+    expect(grants()).toEqual([]);
+  });
+});
+
+describe("planRefund (credit-ledger): what grant_credits can still take, per reference", () => {
+  const refs = ["job-1", "job-1:length"];
+  it("ordinary failure: each reference its own charge", () => {
+    expect(planRefund([{ kind: "consume", amount: -1, reference: "job-1" }, { kind: "consume", amount: -2, reference: "job-1:length" }], refs)).toEqual([
+      ["job-1", 1],
+      ["job-1:length", 2],
+    ]);
+  });
+  it("both already refunded by an earlier attempt: nothing", () => {
+    const rows = [
+      { kind: "consume", amount: -1, reference: "job-1" },
+      { kind: "admin_grant", amount: 1, reference: "job-1" },
+      { kind: "consume", amount: -2, reference: "job-1:length" },
+      { kind: "admin_grant", amount: 2, reference: "job-1:length" },
+    ];
+    expect(planRefund(rows, refs)).toEqual([]);
+  });
+  it("the old 0017 reaper gave back only the upfront credit (kind 'refund'): ':length' still gets its 2", () => {
+    const rows = [
+      { kind: "consume", amount: -1, reference: "job-1" },
+      { kind: "consume", amount: -2, reference: "job-1:length" },
+      { kind: "refund", amount: 1, reference: "job-1" },
+    ];
+    expect(planRefund(rows, refs)).toEqual([["job-1:length", 2]]);
+  });
+  it("never more than the total, never under a reference that already has an admin_grant", () => {
+    const rows = [
+      { kind: "consume", amount: -1, reference: "job-1" },
+      { kind: "consume", amount: -2, reference: "job-1:length" },
+      { kind: "admin_grant", amount: 1, reference: "job-1:length" },
+    ];
+    // Owed 2 in total; ':length' cannot take a second admin_grant, so all 2 go under the job id.
+    expect(planRefund(rows, refs)).toEqual([["job-1", 2]]);
+  });
+  it("a charge that was never taken: nothing", () => {
+    expect(planRefund([], refs)).toEqual([]);
   });
 });
 

@@ -262,6 +262,11 @@ export const LIMITS = {
   // retries a failure or two; this only stops a script looping it (round 2026-12-03).
   jobRetryUser: { limit: 10, windowSec: HOUR },
   jobRetryUserDay: { limit: 30, windowSec: DAY },
+  // ClipForge caption translation (POST /api/clips/[clipId]/translate): each one is a paid model call,
+  // and a failed one is refunded, so a loop costs the caller nothing. A person translates a clip into
+  // a few languages (round 2026-12-03, re-review).
+  translateUser: { limit: 20, windowSec: HOUR },
+  translateUserDay: { limit: 60, windowSec: DAY },
   // /api/health?deep=1 makes outbound calls (Supabase, Redis, Anthropic, ElevenLabs).
   healthDeepIp: { limit: 10, windowSec: MIN },
 } satisfies Record<string, Rule>;

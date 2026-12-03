@@ -26,3 +26,47 @@ export async function owedFor(references: string[]): Promise<number | null> {
     return null;
   }
 }
+
+type LedgerRow = { reference?: unknown; kind?: unknown; amount?: unknown };
+
+/**
+ * Where a failure refund can go, and how much under each reference: [reference, credits] pairs, in
+ * the order of `references`. Null when the ledger cannot be read.
+ *
+ * The total is owedFor's (what the references hold together, so a reaper refund of everything under
+ * the job id still counts against a ':length' charge). But it is granted per reference, because
+ * grant_credits gives nothing when the reference already has a grant of that kind: a clips job whose
+ * upfront credit was refunded by an earlier attempt (admin_grant under the job id) and that then paid
+ * for a long source (':length') and failed again used to be granted 1 of the 2 under the job id,
+ * which grant_credits dropped, so the user lost a credit (security round 2026-12-03, re-review).
+ * Each reference first gets what it holds itself, then anything still owed goes to the first
+ * reference that can still take an admin_grant.
+ */
+export function planRefund(rows: LedgerRow[], references: string[]): [string, number][] {
+  const counted = rows.filter((e) => e.kind === "consume" || e.kind === "refund" || e.kind === "admin_grant");
+  let remaining = Math.max(0, -counted.reduce((n, e) => n + Number(e.amount ?? 0), 0));
+  const open = references.filter((r) => !rows.some((e) => e.reference === r && e.kind === "admin_grant"));
+  const plan = new Map<string, number>();
+  for (const r of open) {
+    if (remaining <= 0) break;
+    const own = Math.max(0, -counted.filter((e) => e.reference === r).reduce((n, e) => n + Number(e.amount ?? 0), 0));
+    const give = Math.min(own, remaining);
+    if (give > 0) {
+      plan.set(r, give);
+      remaining -= give;
+    }
+  }
+  if (remaining > 0 && open.length > 0) plan.set(open[0], (plan.get(open[0]) ?? 0) + remaining);
+  return references.filter((r) => plan.has(r)).map((r) => [r, plan.get(r)!]);
+}
+
+/** planRefund over the ledger rows of `references`; null when the ledger cannot be read. */
+export async function refundPlanFor(references: string[]): Promise<[string, number][] | null> {
+  try {
+    const { data, error } = await supabase.from("credit_events").select("reference, kind, amount").in("reference", references);
+    if (error || !Array.isArray(data)) return null;
+    return planRefund(data, references);
+  } catch {
+    return null;
+  }
+}

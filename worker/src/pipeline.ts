@@ -6,7 +6,7 @@ import os from "node:os";
 import { logger } from "./logger.js";
 import { supabase } from "./supabase.js";
 import { downloadSource, SourceBlockedError, SourceDownloadError, SourceNotAllowedError } from "./steps/download.js";
-import { owedFor } from "./lib/credit-ledger.js";
+import { refundPlanFor } from "./lib/credit-ledger.js";
 import { isOwnStoragePath } from "./lib/clipforge-ownership.js";
 import { transcribe } from "./steps/transcribe.js";
 import { extractAudio } from "./steps/extract-audio.js";
@@ -108,13 +108,6 @@ export function withInputLimits(p: Payload): Payload {
   };
   return { ...p, niche: clamp(p.niche, 40), language: clamp(p.language, 8) ?? "en" };
 }
-
-/**
- * Credits this clips job still has to give back (its id and its ":length" part); see owedFor.
- * Granted whatever happened before security round 2026-12-03, which minted a credit when the
- * charge itself had failed and refunded twice after the stuck-job reaper.
- */
-const owedForJob = (jobId: string) => owedFor([jobId, `${jobId}:length`]);
 
 export async function runVideoPipeline(p: Payload) {
   p = withInputLimits(p);
@@ -435,28 +428,22 @@ export async function runVideoPipeline(p: Payload) {
     const userFacing = e instanceof SourceBlockedError || e instanceof SourceDownloadError || e instanceof SourceNotAllowedError ? e.userMessage : message;
     await setFailed(p.jobId, userFacing);
 
-    // Refund what the job still holds, never more (owedForJob): nothing when the charge failed or
-    // the reaper already gave it back. An unreadable ledger falls back to what this run itself
-    // knows it holds, which can never be a credit that was not taken.
-    const owed = await owedForJob(p.jobId);
-    const upfront = owed === null ? (upfrontHeld ? 1 : 0) : Math.min(1, owed);
-    const extra = owed === null ? extraCharged : Math.max(0, owed - upfront);
-    if (upfront > 0) {
+    // Refund what the job still holds, never more (refundPlanFor): nothing when the charge failed or
+    // the reaper already gave it back. Granted per reference, each where grant_credits can still
+    // take it (an earlier attempt's refund under the job id would swallow a second one). An
+    // unreadable ledger falls back to what this run itself knows it holds, which can never be a
+    // credit that was not taken.
+    const plan = (await refundPlanFor([p.jobId, `${p.jobId}:length`])) ?? [
+      ...(upfrontHeld ? [[p.jobId, 1] as [string, number]] : []),
+      ...(extraCharged > 0 ? [[`${p.jobId}:length`, extraCharged] as [string, number]] : []),
+    ];
+    for (const [reference, amount] of plan) {
       await supabase.rpc("grant_credits", {
         p_user_id: p.userId,
-        p_amount: upfront,
+        p_amount: amount,
         p_kind: "admin_grant",
-        p_reason: "pipeline failure refund",
-        p_reference: p.jobId,
-      }).then(() => {}, () => {});
-    }
-    if (extra > 0) {
-      await supabase.rpc("grant_credits", {
-        p_user_id: p.userId,
-        p_amount: extra,
-        p_kind: "admin_grant",
-        p_reason: "pipeline failure refund (long source)",
-        p_reference: `${p.jobId}:length`,
+        p_reason: reference === p.jobId ? "pipeline failure refund" : "pipeline failure refund (long source)",
+        p_reference: reference,
       }).then(() => {}, () => {});
     }
 

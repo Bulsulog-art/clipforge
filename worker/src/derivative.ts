@@ -4,7 +4,7 @@ import os from "node:os";
 import { supabase } from "./supabase.js";
 import { owedFor } from "./lib/credit-ledger.js";
 import { logger } from "./logger.js";
-import { runTranslation } from "./steps/translate.js";
+import { runTranslation, translationInput } from "./steps/translate.js";
 import { TRANSLATION_CREDITS } from "./credit-pricing.js";
 import { isOwnStoragePath } from "./lib/clipforge-ownership.js";
 
@@ -90,15 +90,30 @@ export async function runDerivative(p: DerivativePayload) {
     const transcript = job?.transcript as { words: { word: string; start: number; end: number }[] } | null;
     if (!transcript?.words) throw new Error("source transcript missing");
 
+    // The niche, transcript and language reach the paid model call, and until migration 0034 the
+    // user can write all three (their own video_jobs row, the clip's job_id, the derivative's
+    // target_language): held to POST /api/jobs's and the route's limits before anything paid runs,
+    // refused (and refunded below) otherwise (security round 2026-12-03, re-review: C4's caps had
+    // missed this path; a 200,000-character niche and 60,000 words made a 680,044-character call).
+    const clipStartSec = Number(clip.start_seconds);
+    const clipEndSec = Number(clip.end_seconds);
+    const input = translationInput({
+      words: transcript.words,
+      clipStartSec,
+      clipEndSec,
+      niche: job?.niche,
+      targetLanguage: derivative.target_language ?? "en",
+    });
+
     const result = await runTranslation({
       userId: p.userId,
       derivativeId: p.derivativeId,
       sourceClipPath: clip.storage_path,
-      sourceTranscriptWords: transcript.words,
-      clipStartSec: Number(clip.start_seconds),
-      clipEndSec: Number(clip.end_seconds),
-      niche: job?.niche ?? "default",
-      targetLanguage: derivative.target_language ?? "en",
+      sourceTranscriptWords: input.words,
+      clipStartSec,
+      clipEndSec,
+      niche: input.niche,
+      targetLanguage: input.targetLanguage,
       // Never built (see derivativeCost); always the captions translation.
       voiceClone: false,
       workDir: work,
