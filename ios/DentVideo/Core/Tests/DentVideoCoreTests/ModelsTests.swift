@@ -136,11 +136,27 @@ final class ModelsTests: XCTestCase {
 
     func testVoiceSamplesExistForTheEightNativeLanguagesOnly() {
         XCTAssertEqual(Set(NarratorVoices.sampleText.keys), Set(ClinicProfile.nativeVoiceLanguages))
-        XCTAssertEqual(NarratorVoices.samplePath(language: "es", narrator: "male"), "/dentvideo/voices/es-male.mp3")
-        XCTAssertEqual(NarratorVoices.samplePath(language: "ja", narrator: "female"), "/dentvideo/voices/ja-female.mp3")
-        XCTAssertNil(NarratorVoices.samplePath(language: "it", narrator: "female"))
-        XCTAssertNil(NarratorVoices.samplePath(language: "pt", narrator: "male"))
-        XCTAssertNil(NarratorVoices.samplePath(language: "en", narrator: "robot"))
-        XCTAssertNil(NarratorVoices.samplePath(language: "../etc", narrator: "male"))
+        XCTAssertEqual(NarratorVoices.samplePath(language: "es", narrator: "male", country: "ES"), "/dentvideo/voices/es-male.mp3")
+        XCTAssertEqual(NarratorVoices.samplePath(language: "ja", narrator: "female", country: "JP"), "/dentvideo/voices/ja-female.mp3")
+        XCTAssertNil(NarratorVoices.samplePath(language: "it", narrator: "female", country: "IT"))
+        XCTAssertNil(NarratorVoices.samplePath(language: "pt", narrator: "male", country: "BR"))
+        XCTAssertNil(NarratorVoices.samplePath(language: "en", narrator: "robot", country: "US"))
+        XCTAssertNil(NarratorVoices.samplePath(language: "../etc", narrator: "male", country: "US"))
+    }
+
+    /// A Spanish clinic in the Americas is narrated by the Latin American voices, so it hears their
+    /// samples (web voiceSampleUrl); Spain and every other country hears the Castilian ones.
+    func testASpanishClinicInTheAmericasHearsTheLatinAmericanVoices() {
+        XCTAssertEqual(NarratorVoices.samplePath(language: "es", narrator: "female", country: "MX"), "/dentvideo/voices/es-americas-female.mp3")
+        XCTAssertEqual(NarratorVoices.samplePath(language: "es", narrator: "male", country: "US"), "/dentvideo/voices/es-americas-male.mp3")
+        XCTAssertEqual(NarratorVoices.samplePath(language: "es", narrator: "male", country: " ar "), "/dentvideo/voices/es-americas-male.mp3")
+        XCTAssertEqual(NarratorVoices.samplePath(language: "es", narrator: "female", country: "ES"), "/dentvideo/voices/es-female.mp3")
+        XCTAssertEqual(NarratorVoices.samplePath(language: "es", narrator: "female", country: "DE"), "/dentvideo/voices/es-female.mp3")
+        XCTAssertEqual(NarratorVoices.samplePath(language: "es", narrator: "female", country: nil), "/dentvideo/voices/es-female.mp3")
+        // Only Spanish changes: an English clinic in Mexico hears the English voices.
+        XCTAssertEqual(NarratorVoices.samplePath(language: "en", narrator: "female", country: "MX"), "/dentvideo/voices/en-female.mp3")
+        XCTAssertTrue(NarratorVoices.isAmericasSpanish(language: "ES", country: "pr"))
+        XCTAssertFalse(NarratorVoices.isAmericasSpanish(language: "pt", country: "BR"))
+        XCTAssertEqual(NarratorVoices.americasSpanish.count, 21)
     }
 }

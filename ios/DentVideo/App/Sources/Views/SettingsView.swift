@@ -333,10 +333,10 @@ struct VideoSettingsForm: View {
             // Who narrates: both voices of the videos' language, each with a short sample to hear
             // first (the web's two voice cards). Playing does not choose; tapping the card does.
             Section {
-                VoiceRow(narrator: "female", chosen: (profile.narratorVoice ?? "female") == "female", language: profile.language, voices: voices) {
+                VoiceRow(narrator: "female", chosen: (profile.narratorVoice ?? "female") == "female", language: profile.language, country: profile.country, voices: voices) {
                     profile.narratorVoice = "female"
                 }
-                VoiceRow(narrator: "male", chosen: profile.narratorVoice == "male", language: profile.language, voices: voices) {
+                VoiceRow(narrator: "male", chosen: profile.narratorVoice == "male", language: profile.language, country: profile.country, voices: voices) {
                     profile.narratorVoice = "male"
                 }
             } header: {
@@ -386,7 +386,7 @@ struct VideoSettingsForm: View {
             guard model.isDemo("voices") else { return }
             try? await Task.sleep(for: .milliseconds(500))
             profile.narratorVoice = "male"
-            voices.toggle("male", language: profile.language)
+            voices.toggle("male", language: profile.language, country: profile.country)
         }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

@@ -4,7 +4,8 @@ import Observation
 import DentVideoCore
 
 /// Plays one narrator's short sample, one at a time: the static files the web's voice cards play
-/// (dentvideo.com/dentvideo/voices/<language>-<narrator>.mp3, about 120 KB; nothing is generated).
+/// (dentvideo.com/dentvideo/voices/<language>-<narrator>.mp3, es-americas-<narrator>.mp3 for a
+/// Spanish clinic in the Americas; about 120 KB; nothing is generated).
 /// Downloaded only when the clinic taps Listen. A second tap, another sample, another language or
 /// leaving the screen stops it. In demo mode (screenshots, UI tests) nothing is downloaded: the
 /// button shows "Stop" for ten seconds, as it would while a sample plays (long enough for a screenshot).
@@ -16,10 +17,10 @@ final class VoicePreview {
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    func toggle(_ narrator: String, language: String) {
+    func toggle(_ narrator: String, language: String, country: String) {
         let was = playing
         stop()
-        guard was != narrator, let path = NarratorVoices.samplePath(language: language, narrator: narrator) else { return }
+        guard was != narrator, let path = NarratorVoices.samplePath(language: language, narrator: narrator, country: country) else { return }
         playing = narrator
         task = Task { [weak self] in
             if Self.isDemo {
@@ -79,6 +80,8 @@ struct VoiceRow: View {
     let narrator: String
     let chosen: Bool
     let language: String
+    /// The clinic's country: a Spanish clinic in the Americas hears the Latin American voices.
+    let country: String
     let voices: VoicePreview
     let choose: () -> Void
     @Environment(\.dynamicTypeSize) private var type
@@ -111,10 +114,10 @@ struct VoiceRow: View {
             .accessibilityLabel(name)
             .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : [.isButton])
             .accessibilityIdentifier("voice.\(narrator)")
-            if NarratorVoices.samplePath(language: language, narrator: narrator) != nil {
+            if NarratorVoices.samplePath(language: language, narrator: narrator, country: country) != nil {
                 let on = voices.playing == narrator
                 Button {
-                    voices.toggle(narrator, language: language)
+                    voices.toggle(narrator, language: language, country: country)
                 } label: {
                     Label(on ? L("voice.stop") : L("voice.listen"), systemImage: on ? "stop.fill" : "play.fill")
                         .font(.subheadline.weight(.semibold))

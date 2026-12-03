@@ -96,7 +96,28 @@ final class WebParityTests: XCTestCase {
         let re = try NSRegularExpression(pattern: #"(?m)^\s+([a-z]{2}): ""#)
         let order = re.matches(in: body, range: NSRange(body.startIndex..., in: body)).map { String(body[Range($0.range(at: 1), in: body)!]) }
         XCTAssertEqual(order, ClinicProfile.nativeVoiceLanguages)
-        XCTAssertTrue(voices.contains("return `/dentvideo/voices/${language}-${narrator}.mp3`"), "the samples' path")
+        // The samples' path: a Spanish clinic in the Americas hears the Latin American voices
+        // (KM-87), with the same transcript; the same countries, read the same way.
+        XCTAssertTrue(voices.contains(#"return `/dentvideo/voices/${americasSpanish(language, country) ? "es-americas" : language}-${narrator}.mp3`;"#), "the samples' path")
+        XCTAssertTrue(voices.contains(#"return (language ?? "").toLowerCase().slice(0, 2) === "es" && AMERICAS_SPANISH.has((country ?? "").trim().toUpperCase());"#), "americasSpanish")
+        XCTAssertTrue(voices.contains("VOICE_SAMPLE_TEXT_ES_AMERICAS: string = VOICE_SAMPLE_TEXT.es!;"), "the Latin American samples say the same sentence")
+        let setStart = try XCTUnwrap(voices.range(of: "AMERICAS_SPANISH: ReadonlySet<string> = new Set(["))
+        let setBody = String(voices[setStart.upperBound...].prefix { $0 != "]" })
+        let codes = try NSRegularExpression(pattern: #""([A-Z]{2})""#)
+            .matches(in: setBody, range: NSRange(setBody.startIndex..., in: setBody))
+            .map { String(setBody[Range($0.range(at: 1), in: setBody)!]) }
+        XCTAssertEqual(codes.count, NarratorVoices.americasSpanish.count, "\(codes)")
+        XCTAssertEqual(Set(codes), NarratorVoices.americasSpanish)
+        // Every sample the app can ask for is a file the site serves.
+        let served = Self.repo.appendingPathComponent("web/public")
+        for lang in ClinicProfile.nativeVoiceLanguages {
+            for narrator in ClinicProfile.narratorVoices {
+                for country in ["ES", "MX"] {
+                    let path = try XCTUnwrap(NarratorVoices.samplePath(language: lang, narrator: narrator, country: country))
+                    XCTAssertTrue(FileManager.default.fileExists(atPath: served.appendingPathComponent(String(path.dropFirst())).path), path)
+                }
+            }
+        }
     }
 
     /// The logo's chip in the app's preview is the web's (lib/dentvid/logo-chip.ts): the same dark

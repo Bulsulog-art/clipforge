@@ -22,7 +22,7 @@ Raising the minimum again needs the same evidence on the new oldest version.
 | Devices in CI | CI job `tests` | iPhone 17 Pro Max and iPad Pro 13" on iOS 26, iPhone SE (3rd generation) on iOS 18 (smallest screen, oldest supported iOS) |
 | Screenshots of every screen | CI job `screens` | all screens and states, 8 languages, light/dark, AX5, iPad, for a human to look at |
 | App Store set | CI job `store-frames` (needs `screens`, Linux) | the seven store screenshots per language in a drawn device frame under a headline (artifact `dentvideo-appstore-screenshots`), checked for size and that the printed captions are the listing's |
-| App ↔ web copy | Core `WebParityTests` | the paywall's plan copy, the "Spanish version" label, the voice cards and samples and the second-language rule are read from `web/src` and must match; so are the logo's chip rules and the marker the web writes into a cleaned logo (`logo-chip.ts`, `logo-marker.ts`; Core `LogoPlateTests` reads PNGs written by the web's own writer), and the download names (`download-name.ts`: a saved or shared video is `<clinic>-<week>-<n>-<title>.mp4`, its subtitles `.srt`) |
+| App ↔ web copy | Core `WebParityTests` | the paywall's plan copy, the "Spanish version" label, the voice cards and samples (with the Latin American Spanish samples for a clinic in the Americas, and every sample file present in `web/public`) and the second-language rule are read from `web/src` and must match; so are the logo's chip rules and the marker the web writes into a cleaned logo (`logo-chip.ts`, `logo-marker.ts`; Core `LogoPlateTests` reads PNGs written by the web's own writer), and the download names (`download-name.ts`: a saved or shared video is `<clinic>-<week>-<n>-<title>.mp4`, its subtitles `.srt`) |
 
 Not covered by CI, because a simulator cannot do it: the real camera and microphone, real APNs
 pushes, the real Photos library on a device, Instagram and TikTok being installed, a real
@@ -150,7 +150,9 @@ Write "ok" or what happened next to each step.
 29. **Voices.** Settings → Videos: both cards show; "Listen" plays a short sample (sound on, also
     with the silent switch on), "Stop" ends it, the other card's Listen stops the first. Choose
     the other voice, Save: "Saved". Change the video language: the sample sentence changes; for
-    Italian or Portuguese the cards have no Listen and say there is no sample yet.
+    Italian or Portuguese the cards have no Listen and say there is no sample yet. A Spanish
+    clinic in the Americas (for example a Mexico test account) hears the Latin American voices,
+    a Spanish clinic in Spain the Castilian ones (the same sentence under the cards).
 30. **Second language** (Practice account). Settings → Second language → pick one, Save: "Saved…";
     the web shows the same choice. Pick "None", Save: removed. On a Starter account the row is not
     there. After the next week is made: each video's version is listed right under it with
