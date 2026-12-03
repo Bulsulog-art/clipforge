@@ -11,6 +11,7 @@ import { ENTITY } from "@/content/guides/entity";
 import { LEGAL_NAV, legalPath } from "@/content/legal/nav";
 import { GUIDES_INDEX_PATH, GUIDE_UI } from "@/content/guides/ui";
 import { RULES_GUIDE_LINKS } from "@/content/landing/rules-guides";
+import { HOW_SHOT_SIZES, type HowShot } from "@/content/landing/how-shots";
 import { LEGAL_KINDS } from "@/content/legal/types";
 import { landingJsonLd } from "@/lib/dentvid/seo";
 import { dvHref } from "@/lib/dentvid/host";
@@ -46,9 +47,12 @@ const duration = (s: number) => `0:${String(s).padStart(2, "0")}`;
 
 /** The three app screens shown in "How it works" (public/dentvideo/landing/<locale>/…), 9:16 like the phone. */
 const SHOTS = ["setup", "week", "card"] as const;
+/** "How it works": one element per step (StepShot), in step order. */
+const HOW_SHOTS = ["setup", "week", "card"] as const satisfies readonly HowShot[];
 const SHOT_W = 540;
 const SHOT_H = 960;
 const shotSrc = (locale: Locale, name: (typeof SHOTS)[number] | "review") => `/dentvideo/landing/${locale}/${name}.webp`;
+const howShotSrc = (locale: Locale, name: HowShot) => `/dentvideo/landing/${locale}/how-${name}.webp`;
 
 /* ------------------------------------------------------------------ */
 /* Type                                                                  */
@@ -94,35 +98,27 @@ function Dash({ className = "" }: { className?: string }) {
 }
 
 /**
- * The part of a real app screen that a step is about, as a clean card: below the app's own header bar
- * (CROP_H native rows of the 540×960 capture, from CROP_TOP), at a size where its words can be read.
- * No device frame: a phone frame shrunk to a column read as a grey capsule on phones (owner, 2026-12-03),
- * and its screen's words were too small to read. Sized, lazy, never part of the first paint.
+ * The one element of a real app screen that a step is about (the clinic details card, the week card, a video card ready
+ * to approve), shown whole: no crop, no fade, no device frame. Captured on a transparent page at device scale 2 by
+ * scripts/dentvideo-landing-shots.mjs from the dev harness's five-video week, so its numbers agree with the step, and
+ * never shown wider than it was laid out (max-width: half its pixel width), so it is always at least 2x sharp.
+ * The card's own hairline edge is the only frame; a soft drop shadow (it follows the rounded corners) lifts it.
+ * Sized, lazy, never part of the first paint.
  */
-/** Where each capture's useful part starts (native px), chosen so no field or card is cut mid-way. */
-const CROP_TOP: Record<(typeof SHOTS)[number] | "review", number> = { setup: 155, week: 194, card: 165, review: 500 };
-const CROP_H = 640;
-function ScreenCrop({ locale, name, alt, className = "" }: { locale: Locale; name: (typeof SHOTS)[number] | "review"; alt: string; className?: string }) {
+function StepShot({ locale, name, alt, className = "" }: { locale: Locale; name: HowShot; alt: string; className?: string }) {
+  const [w, h] = HOW_SHOT_SIZES[locale][name];
   return (
-    <div
-      className={`dv-shot relative overflow-hidden rounded-2xl bg-white ring-1 ring-dv-line ${className}`}
-      style={{ aspectRatio: `${SHOT_W} / ${CROP_H}` }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element -- a fixed-size WebP; next/image would add a client hop for nothing */}
-      <img
-        src={shotSrc(locale, name)}
-        alt={alt}
-        width={SHOT_W}
-        height={SHOT_H}
-        loading="lazy"
-        decoding="async"
-        className="absolute left-0 h-auto w-full max-w-none"
-        style={{ top: `${(-CROP_TOP[name] / CROP_H) * 100}%` }}
-      />
-      {/* The crop ends wherever each language's screen happens to be: a soft fade into the app's own background
-          makes that edge read as deliberate instead of a line cut in half. */}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[13%] bg-gradient-to-t from-[#f9f5ef] via-[#f9f5ef]/80 to-transparent" />
-    </div>
+    // eslint-disable-next-line @next/next/no-img-element -- a fixed-size WebP; next/image would add a client hop for nothing
+    <img
+      src={howShotSrc(locale, name)}
+      alt={alt}
+      width={w}
+      height={h}
+      loading="lazy"
+      decoding="async"
+      className={`dv-shot block h-auto w-full drop-shadow-[0_16px_22px_rgba(8,46,45,0.13)] ${className}`}
+      style={{ maxWidth: `${w / 2}px` }}
+    />
   );
 }
 
@@ -396,14 +392,15 @@ function How({ locale }: { locale: Locale }) {
   return (
     <Section id="how" labelledBy="how-heading" className="border-t border-dv-line">
       <H2 id="how-heading">{h.heading}</H2>
-      <ol className="mt-8 grid gap-12 sm:mt-10 lg:mt-14 lg:grid-cols-3 lg:gap-6">
+      <ol className="mt-8 grid gap-12 sm:mt-10 sm:gap-16 lg:mt-14 lg:grid-cols-3 lg:grid-rows-[auto_auto] lg:gap-x-6 lg:gap-y-0">
         {h.steps.map((s, i) => (
-          // Phones and tablets: the words, then the part of the real screen they describe, wide enough to read.
-          // From lg: a card whose screen rises out of a tinted panel (dentvideo.css .dv-step), the words under it.
-          // content-start: a step whose text runs shorter than its neighbour's must not stretch its rows.
-          <li key={s.title} className="dv-step grid content-start gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-10 lg:grid-cols-1 lg:items-start lg:gap-0">
-            <div className="dv-step-panel order-2 lg:order-none">
-              <ScreenCrop locale={locale} name={SHOTS[i]} alt={h.shots[i]} className="mx-auto w-full max-w-[22rem] shadow-[0_18px_40px_-24px_rgba(8,46,45,0.45)] lg:max-w-none" />
+          // Phones: the words, then the element of the real screen they describe, whole and at its own size.
+          // Tablets: words and element side by side. From lg: a card whose element sits in a tinted panel above the
+          // words (dentvideo.css .dv-step); the three panels and the three texts share rows (subgrid), so the numbers
+          // and titles line up whatever each language's element and text measure.
+          <li key={s.title} className="dv-step grid content-start gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-10 lg:row-span-2 lg:grid-cols-1 lg:grid-rows-subgrid lg:items-stretch lg:gap-0">
+            <div className="dv-step-panel order-2 flex items-center justify-center lg:order-none">
+              <StepShot locale={locale} name={HOW_SHOTS[i]} alt={h.shots[i]} />
             </div>
             <div className="sm:max-w-md lg:max-w-none lg:px-7 lg:pb-8 lg:pt-6">
               <span aria-hidden="true" className="dv-index">{i + 1}</span>

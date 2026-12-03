@@ -1,3 +1,4 @@
+import { HOW_SHOT_SIZES } from "./landing/how-shots";
 import { describe, expect, it, vi } from "vitest";
 
 // next/font only works inside Next's compiler: any font is a class name here.
@@ -253,9 +254,16 @@ describe("landing page structure", () => {
     expect(imgs.length).toBe(4);
     for (const i of imgs) {
       expect(i).toContain(`/dentvideo/landing/${l}/`);
-      expect(i).toMatch(/width="540"/);
-      expect(i).toMatch(/height="960"/);
       expect(i).toContain('loading="lazy"');
+    }
+    // The review screen in its phone frame, and "How it works": one element per step at its own pixel size.
+    expect(imgs.filter((i) => /width="540"/.test(i) && /height="960"/.test(i))).toHaveLength(1);
+    for (const shot of ["setup", "week", "card"] as const) {
+      const [w, h] = HOW_SHOT_SIZES[l][shot];
+      const img = imgs.find((i) => i.includes(`/dentvideo/landing/${l}/how-${shot}.webp`));
+      expect(img, shot).toBeDefined();
+      expect(img).toContain(`width="${w}"`);
+      expect(img).toContain(`height="${h}"`);
     }
   });
 

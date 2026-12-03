@@ -276,9 +276,9 @@
     0 0 0 calc(9rem + 1px) rgba(15, 92, 92, 0.06);
 }
 
-/* "How it works" steps: phones and tablets show the words, then the part of the real app screen they
-   describe; from lg each step is a card whose screen card rises from a tinted panel, its lower edge
-   tucked under the panel's edge. No device frame (landing.tsx ScreenCrop). */
+/* "How it works" steps: phones and tablets show the words, then the element of the real app screen they describe,
+   whole; from lg each step is a card whose element sits in a tinted panel with room on every side, above the words.
+   No device frame, no crop (landing.tsx StepShot). */
 @media (min-width: 1024px) {
   :where(.dv) .dv-step {
     background: #fff;
@@ -287,16 +287,11 @@
     overflow: hidden;
   }
   :where(.dv) .dv-step-panel {
-    position: relative;
-    overflow: hidden;
-    padding: 2rem 1.75rem 0;
+    padding: 2rem 1.75rem;
     background:
       radial-gradient(120% 80% at 50% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
       linear-gradient(180deg, #eef5f2 0%, #f5efe6 100%);
     box-shadow: inset 0 -1px 0 var(--dv-hair);
-  }
-  :where(.dv) .dv-step-panel > .dv-shot {
-    margin-bottom: -1.25rem;
   }
 }
 

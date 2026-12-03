@@ -34,7 +34,9 @@ export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
  *   first-week (just paid), paused, cancelled, trial (no plan, old videos), updating,
  *   posting (this week all approved: the post-it step and the posting checklist),
  *   admin-paused (paused by DentVideo from the admin panel), disputed (a chargeback under review),
- *   changing (one video's change being made, one change refused, one changed and waiting for approval)
+ *   changing (one video's change being made, one change refused, one changed and waiting for approval),
+ *   five (Starter: this week's five videos, all ready to approve, nothing flagged; the landing's
+ *   "How it works" shots, whose step says "Five videos every Monday")
  * Paying states show "Suggest a topic for next week" with three suggestions; cancelled shows the 90-day notice.
  * settings states: active (default), paused, trial
  *   &delay=retrying|delayed adds the worker's "taking a little longer" note (library, first-week)
@@ -162,6 +164,12 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
       : i.id === "t2" ? { ...i, change: { status: "done" as const, reason: null, at } }
       : i,
     );
+  } else if (state === "five") {
+    // The landing's "How it works" shots: exactly the five videos a week brings, each ready to approve. Starter, so no
+    // second-language versions double the count ("1 of 6 approved" under "Five videos every Monday" read as a contradiction).
+    plan = demoPlan("active", "starter");
+    const ready = all.find((i) => i.id === "t1")!;
+    items = demoWeek(locale).map((t, n) => ({ ...ready, id: `f${n + 1}`, title: t.title, videoUrl: t.videoUrl, thumbUrl: t.thumbUrl }));
   } else if (state === "updating") {
     items = all.map((i, n) => (n === 0 && i.photos ? { ...i, photos: { ...i.photos, status: "queued" as const } } : i));
   }
