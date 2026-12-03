@@ -2,7 +2,7 @@
 
 import type { LogoQuality } from "@/remotion/logo-normalise";
 import { logoChipBackground } from "@/lib/dentvid/logo-chip";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowLeft, ArrowRight, Pencil } from "lucide-react";
 import { dirOf, type Locale } from "@/content/dentvideo-locales";
@@ -198,8 +198,9 @@ export function FunnelAccount({ locale, email }: { locale: Locale; email: string
     window.location.assign(dvHref(`/dentvideo/start?mode=signin&lang=${encodeURIComponent(locale)}`));
   }
   return (
-    <p className="mt-3 flex flex-wrap items-center justify-center gap-x-2 text-sm text-dv-muted">
-      <span dir="ltr" className="max-w-full truncate">{email}</span>
+    <p className="mt-3 flex items-center justify-center gap-x-2 text-sm text-dv-muted">
+      {/* One line, a long address shortened ("· Sign out" opened a line of its own). */}
+      <span dir="ltr" title={email} className="min-w-0 truncate">{email}</span>
       {/* The dot travels with the button: on a phone a long address fills the line, and a lone "·" opened the next one. */}
       <span data-funnel-signout className="inline-flex items-center gap-x-2 whitespace-nowrap">
         <span aria-hidden="true">·</span>
@@ -285,6 +286,7 @@ function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft:
   // Unchanged since the last save: nothing to upload, just move on.
   const { busy, error, submit } = useSave(draft, onDone);
   const next = (e: React.FormEvent) => (draft.dirty ? submit(e) : (e.preventDefault(), onDone()));
+  const formId = `${useId()}-preview-form`;
   return (
     <>
       <StepHeader title={t.previewTitle} lead={t.previewLead} />
@@ -295,9 +297,16 @@ function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft:
             <LivePreview profile={draft.preview} track="wizard" />
           </div>
           <p className="mx-auto mt-6 max-w-sm text-center text-xs leading-relaxed text-dv-muted">{t.previewNote}</p>
+          {/* Phones: "Looks good" under the preview too (the form below is two screens long); it submits that form. */}
+          <div className="mx-auto mt-5 max-w-sm lg:hidden" data-preview-next="top">
+            <button type="submit" form={formId} disabled={busy} className="dv-btn dv-btn-primary group w-full px-7 py-4 text-base">
+              {busy ? f.saving : t.previewNext}
+              {!busy && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />}
+            </button>
+          </div>
         </div>
 
-        <ValidatingForm locale={locale} onSubmit={next} className="dv-card p-5 sm:p-8">
+        <ValidatingForm id={formId} locale={locale} onSubmit={next} className="dv-card p-5 sm:p-8">
           <h2 className="dv-display text-[1.875rem] leading-tight">{t.previewControls}</h2>
           <div className="mt-6 grid gap-5">
             <label className="block text-sm font-semibold text-dv-ink">
@@ -337,6 +346,11 @@ function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft:
   );
 }
 
+/** A name with a word of 10+ letters does not fit beside the plan step's "Back" on a phone (8–13 fit). */
+export function recapStacks(name: string): boolean {
+  return name.split(/\s+/).some((w) => [...w].length >= 10);
+}
+
 function PlanStep({
   locale,
   preview,
@@ -367,6 +381,7 @@ function PlanStep({
   // The plan chosen before the address was confirmed: checkout opens for it once the code is in (lib/dentvid/checkout-resume).
   const [pending, setPending] = useState<CheckoutChoice | null>(null);
   const [resume, setResume] = useState<CheckoutResume | null>(null);
+  const stacked = recapStacks(preview.name);
   return (
     <>
       <StepHeader title={t.planTitle} lead={t.planLead} />
@@ -375,18 +390,22 @@ function PlanStep({
           {declined ? appText(locale).billing.paymentFailed : t.cancelled}
         </p>
       )}
-      <div className="mx-auto mt-10 flex max-w-[60rem] items-center gap-4 rounded-2xl bg-white/80 p-3 pe-4 shadow-[var(--dv-shadow-1)] backdrop-blur">
+      {/* Phones: a long compound broke mid-word beside "Back" ("Zahnarztp|raxis"); under 360 px any name. Then "Back" goes under it. */}
+      <div
+        data-recap-stacked={stacked || undefined}
+        className={`mx-auto mt-10 flex max-w-[60rem] items-center gap-x-4 gap-y-2 rounded-2xl bg-white/80 p-3 pe-4 shadow-[var(--dv-shadow-1)] backdrop-blur ${stacked ? "max-sm:flex-wrap" : "max-[359px]:flex-wrap"}`}
+      >
         <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl" style={{ background: preview.brandColor }}>
           {preview.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- object URL or signed URL
             <img src={preview.logoUrl} alt="" className="max-h-9 max-w-9 rounded object-contain p-0.5" style={{ background: logoChipBackground(preview.logoFixed) }} />
           ) : null}
         </span>
-        <span className="min-w-0 flex-1">
+        <span className={`min-w-0 flex-1 ${stacked ? "max-sm:basis-[calc(100%-4rem)]" : "max-[359px]:basis-[calc(100%-4rem)]"}`}>
           <span className="block text-xs font-medium uppercase tracking-[0.08em] text-dv-muted">{t.planRecap}</span>
           <span className="line-clamp-2 block font-semibold leading-snug text-dv-ink [overflow-wrap:anywhere]">{preview.name || "—"}</span>
         </span>
-        <button type="button" onClick={onEdit} className="dv-btn dv-btn-secondary shrink-0 px-4 py-2 text-sm !text-dv-teal">
+        <button type="button" onClick={onEdit} className={`dv-btn dv-btn-secondary shrink-0 px-4 py-2 text-sm !text-dv-teal ${stacked ? "max-sm:ms-16" : "max-[359px]:ms-16"}`}>
           <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
           {t.back}
         </button>

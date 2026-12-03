@@ -60,6 +60,11 @@ Linear / Stripe / Vercel / Raycast pages were studied as patterns only (they are
     invented ones are banned). Trust comes from what is already true: a named operator and
     director, merchant of record, data facts, DPA link, "what it does not do". The FAQ now names the
     person who answers (`hello@dentvideo.com`) beside the questions.
+12. **Fields never zoom the page on a phone** (2026-12-03, Apple's 16 px rule). iPhone Safari, and
+    the Instagram and Facebook browsers built on it, zoom into any field under 16 px when it is
+    tapped. On touch screens (`pointer: coarse`) every `.dv-field` reads at least 16 px; a compact
+    field that sets `text-sm` adds `[@media(pointer:coarse)]:text-base`. Desktop sizes are unchanged.
+    Guarded by `components/dentvid/app-ux-2026-12-03.test.tsx`.
 
 ## Rejected, and why
 

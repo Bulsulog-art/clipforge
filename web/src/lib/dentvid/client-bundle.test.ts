@@ -240,6 +240,10 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // (remotion/logo-normalise.ts, ~60 KB) and its marker stay out of it, fetched when a logo is chosen.
     // The round 3 reviews' topic rules for the photos (stems in eight languages, the allow-list for
     // instruments, KM-99): ~11 KB of commented source in suggest.ts. 1127.5 with all three.
-    expect(kb(g.client)).toBeLessThan(1130);
+    // 1136 (2026-12-03, the app on a phone): copying that says when it did not copy (copy-text.ts and two
+    // lines in eight languages), "Looks good" under the wizard's preview, the plan step's name line, the
+    // second-language label in the player and checklist, the started week, the code card's heading: ~7 KB
+    // of source. 1134.8 with it.
+    expect(kb(g.client)).toBeLessThan(1136);
   });
 });

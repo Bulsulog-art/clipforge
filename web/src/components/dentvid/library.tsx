@@ -37,6 +37,7 @@ import { HelpLink } from "./help-link";
 import { ChangeNote, ChangeRequest, TopicRequests, type ChangeView, type TopicView } from "./clinic-requests";
 import { reviewText } from "@/content/dentvideo-review";
 import { CheckedLine, type Checked, type ScriptLine } from "./video-checks";
+import { copyText } from "@/lib/dentvid/copy-text";
 
 export type LibraryItem = {
   id: string;
@@ -465,9 +466,18 @@ export function NextStep({
   const toApprove = approvableIds(counted);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  // Started here: no rows until the worker begins, so the button goes and the page looks again ("they will appear here").
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    if (!started || action !== "start") return;
+    const timer = setInterval(() => router.refresh(), 20_000);
+    return () => clearInterval(timer);
+  }, [started, action, router]);
   const progress = postingProgress(thisWeek, marks);
   const streak = postingStreak(withEarlierPosts(marks, earlierPosted), currentWeek);
-  const nextToPost = thisWeek.find((i) => cardState(i) === "approved" && !marks[i.id]) ?? thisWeek.find((i) => cardState(i) === "approved");
+  // In the checklist's posting order: "Post the next one" opened a version listed last while Tuesday's was next.
+  const toPost = postingOrder(thisWeek.filter((i) => cardState(i) === "approved"), slots);
+  const nextToPost = nextToPostIn(toPost, marks);
 
   async function startWeek() {
     setWorking(true);
@@ -476,7 +486,10 @@ export function NextStep({
       const res = await fetch("/api/dentvideo/week", { method: "POST" });
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       setMessage(res.ok ? { kind: "ok", text: t.started } : { kind: "error", text: body.error ?? text.errors.couldNotStart });
-      if (res.ok) router.refresh();
+      if (res.ok) {
+        setStarted(true);
+        router.refresh();
+      }
     } catch {
       setMessage({ kind: "error", text: text.errors.couldNotStart });
     }
@@ -570,7 +583,7 @@ export function NextStep({
             )}
           </div>
         )}
-        {action === "start" && (
+        {action === "start" && !started && (
           <button type="button" onClick={startWeek} disabled={working} className="dv-btn dv-btn-primary w-full shrink-0 px-6 py-3 lg:w-auto">
             {working && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {working ? t.starting : t.makeWeek}
@@ -597,11 +610,7 @@ export function NextStep({
           progress={progress}
           streak={streak}
           synced={synced}
-          plan={thisWeek
-            .filter((i) => cardState(i) === "approved")
-            // In posting order (Monday first): the schedule map is built Monday → Friday.
-            .sort((a, b) => slotOrder(slots, a.id) - slotOrder(slots, b.id))
-            .map((i) => ({ id: i.id, title: i.title, slot: slots?.get(i.id), posted: !!marks[i.id] }))}
+          plan={toPost.map((i) => ({ id: i.id, title: i.title, slot: slots?.get(i.id), posted: !!marks[i.id], version: i.kind === "translation" && i.lang ? versionLabel(locale, i.lang) : undefined }))}
           onPost={onPost}
         />
       )}
@@ -628,6 +637,16 @@ function slotOrder(slots: Map<string, string> | undefined, id: string): number {
   return n < 0 ? Number.MAX_SAFE_INTEGER : n;
 }
 
+/** What "Post the next one" opens: the first unticked video in posting order, else the first. */
+export function nextToPostIn<T extends { id: string }>(toPost: T[], marks: PostedMarks = {}): T | undefined {
+  return toPost.find((i) => !marks[i.id]) ?? toPost[0];
+}
+
+/** Posting order: the schedule map runs Monday → Friday; videos without a day keep their order, last. */
+export function postingOrder<T extends { id: string }>(items: T[], slots: Map<string, string> | undefined): T[] {
+  return [...items].sort((a, b) => slotOrder(slots, a.id) - slotOrder(slots, b.id));
+}
+
 /** The week's posting checklist: a bar, "2 of 4 posted this week", and the streak once there is one. */
 function PostingChecklist({
   t,
@@ -643,8 +662,8 @@ function PostingChecklist({
   progress: { total: number; posted: number };
   streak: number;
   synced: boolean;
-  /** The week's approved videos in posting order, each with its suggested time. */
-  plan: { id: string; title: string; slot?: string; posted: boolean }[];
+  /** The week's approved videos in posting order, each with its suggested time (a version: its language). */
+  plan: { id: string; title: string; slot?: string; posted: boolean; version?: string }[];
   onPost: (id: string) => void;
 }) {
   const label = fmt(t.progress, { n: progress.posted, total: progress.total });
@@ -673,6 +692,7 @@ function PostingChecklist({
               <span className="min-w-0 flex-1">
                 <span dir="auto" className={`line-clamp-2 text-start text-sm font-medium [overflow-wrap:anywhere] ${v.posted ? "text-dv-muted line-through decoration-dv-edge" : "text-dv-ink"}`}>{v.title}</span>
                 {v.slot && <span className="block text-xs text-dv-muted">{fmt(ps.suggested, { slot: v.slot })}</span>}
+                {v.version && <span className="block text-xs text-dv-muted" data-version>{v.version}</span>}
               </span>
               <span className="sr-only">{v.posted ? t.posted : t.markPosted}</span>
               <ChevronRight className="h-4 w-4 shrink-0 text-dv-muted rtl:-scale-x-100" aria-hidden="true" />
@@ -889,8 +909,10 @@ export function ItemCard({
                 <Send className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                 {t.review.openPost}
               </button>
-              <button type="button" disabled={busy} onClick={() => choose("pending")} aria-label={t.undo} title={t.undo} className="dv-btn dv-btn-secondary w-11 shrink-0 px-0 text-dv-muted">
+              {/* In words, as "Decline" beside "Approve": a bare arrow read as "refresh" on a phone. */}
+              <button type="button" disabled={busy} onClick={() => choose("pending")} data-undo-approval className="dv-btn shrink-0 gap-1.5 px-3 py-2.5 text-sm font-medium text-dv-muted hover:bg-dv-sand hover:text-dv-ink">
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                {t.undo}
               </button>
             </div>
           )}
@@ -936,7 +958,7 @@ export function ItemCard({
             <ChevronRight className="h-4 w-4 shrink-0 text-dv-muted transition-transform group-open/more:rotate-90 rtl:-scale-x-100 rtl:group-open/more:-rotate-90" aria-hidden="true" />
           </summary>
           <div className="divide-y divide-dv-line">
-            {item.caption && <CaptionText post={postText(item)} t={t} />}
+            {item.caption && <CaptionText post={postText(item)} t={t} locale={locale} />}
             {canRestyle && (
               <div className="px-3 sm:px-4">
                 <BackgroundPicker itemId={item.id} photos={item.photos!} t={t.photos} onChanged={onChanged} />
@@ -949,27 +971,31 @@ export function ItemCard({
   );
 }
 
-function CaptionText({ post, t }: { post: string; t: AppText["library"] }) {
+function CaptionText({ post, t, locale }: { post: string; t: AppText["library"]; locale: Locale }) {
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   return (
     <div className="px-3 pb-1 sm:px-4">
-      <p dir="auto" className="whitespace-pre-line text-start text-dv-body">{post}</p>
+      <p dir="auto" className="select-text whitespace-pre-line text-start text-dv-body">{post}</p>
       <button
         type="button"
         onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(post);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          } catch {
-            /* the text is on screen to copy by hand */
-          }
+          const ok = await copyText(post);
+          setFailed(!ok);
+          if (!ok) return;
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
         }}
         className="mb-1 mt-1 inline-flex min-h-11 items-center gap-1.5 font-medium text-dv-teal underline-offset-4 hover:underline"
       >
         {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
         <span aria-live="polite">{copied ? t.copied : t.copyCaption}</span>
       </button>
+      {failed && (
+        <p role="alert" data-copy-failed className="mb-2 text-xs font-medium text-[#8a1f1f]">
+          {postingText(locale).copyFailed}
+        </p>
+      )}
     </div>
   );
 }

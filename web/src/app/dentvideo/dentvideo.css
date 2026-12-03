@@ -327,6 +327,18 @@
 :where(.dv) .dv-field[aria-invalid="true"]:focus {
   box-shadow: 0 0 0 4px rgba(161, 42, 42, 0.14);
 }
+/* Touch screens: iPhone Safari, and the Instagram and Facebook browsers built on it, zoom the whole
+   page into a field under 16px when it is tapped, and it stays zoomed. The wizard's and Settings'
+   fields inherit 14px from their cards, so every tap zoomed. There they read 16px; nothing gets
+   smaller (max with the inherited size). The specificity of one element: enough to follow the reset's
+   `input { font-size: 100% }` (globals.css, loaded first), below any class, so a field that sets its own
+   size keeps it (the 6-digit code; a compact note sets its touch size itself,
+   `text-sm [@media(pointer:coarse)]:text-base`). Mouse and trackpad screens are unchanged. */
+@media (pointer: coarse) {
+  :where(.dv .dv-field):is(input, select, textarea) {
+    font-size: max(1rem, 1em);
+  }
+}
 
 /* Fine film grain over tinted surfaces (SVG turbulence, no image request). */
 :where(.dv) .dv-grain {
