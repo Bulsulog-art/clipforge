@@ -235,8 +235,9 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     all: [
       re(
         [
-          "hollow(?:ed)?(?!\\s+(?:space|spaces|chamber|area|part|cent(?:er|re)|core|middle|canals?|tube)(?!\\p{L}))",
-          "empty inside|empty on the inside|drier(?!\\s+mouth)|dries out|dried out|dry and brittle|brittle and dry|dries up",
+          "hollow(?:ed)?(?!\\s+(?:space|spaces|chamber|area|part|cent(?:er|re)|core|middle|canals?|tube|interior|inside\\s+of)(?!\\p{L}))",
+          // "dried out" only with the tooth as its subject: "the canals are cleaned, dried out and sealed" is a step of the treatment (review round 2).
+          "empty inside|empty on the inside|drier(?!\\s+mouth)|dries out|(?:tooth|teeth|it)(?:\\s+(?:is|are|was|were|gets?|becomes?|has|have|been|got))+\\s+(?:\\p{L}+\\s+)?dried out|dry and brittle|brittle and dry|dries up",
           "hohl|hohle[nmrs]?|ausgehöhlt|ausgetrocknet\\p{L}*|trocknet aus",
           "(?:queda|quedan|quede|quedará|está|es|se vuelve|se queda)\\s+(?:\\p{L}+\\s+)?huec[oa]s?|dientes? huec[oa]s?|vací[oa] por dentro|(?<!boca )más sec[oa]s?|(?:el|tu|su) diente se seca|se seca(?:rá)? (?:el|tu|su) diente",
           "(?:est|devient|reste|restera|sera|deviendra|devenue?)\\s+(?:\\p{L}+\\s+)?creu(?:x|se)s?|dents? creu(?:x|se)s?|vide à l['’]intérieur|(?<!bouche )plus s(?:ec|èche)s?|se dessèche",
@@ -409,11 +410,13 @@ const NEGATION: Record<string, RegExp> = {
 };
 /** Turkish negates after the word: "içi boş kalmaz", "boş değildir". */
 const NEGATION_AFTER: Record<string, RegExp> = {
-  tr: /^\s*(?:\p{L}+\s+)?(?:kalmaz|kalmıyor|kalmayacak|değil\p{L}*|olmaz|olmuyor|olmayacak)(?![\p{L}])/iu,
+  // The negative stem with any suffix (review round 2): kalmaz, kalmayacaktır,
+  // kalmamaktadır, kalmadı, olmayan, olmadığı; never kalması / olmalı (positive).
+  tr: /^\s*(?:\p{L}+\s+)?(?:kalma[zymd]\p{L}*|kalmıyor\p{L}*|değil\p{L}*|olma[zymd]\p{L}*|olmuyor\p{L}*)(?![\p{L}])/iu,
 };
 /** A myth or belief being set up, not stated: "Myth: …", "Many people think …". */
 const BELIEF: Record<string, RegExp> = {
-  en: nb("myths?|think|thinks|believe|believes|assume|assumes|heard"),
+  en: nb("myths?|think|thinks|believe|believes|assume|assumes|heard|worry|worries|worried|fear|fears|afraid|say|says|told"),
   de: nb("mythos|glaub\\p{L}*|denke|denkst|denkt|denken|meinen|meint"),
   es: nb("mitos?|cree|crees|creen|creer|piensa|piensas|piensan"),
   fr: nb("mythes?|croi\\p{L}*|pense|penses|pensent|penser"),
@@ -423,6 +426,34 @@ const BELIEF: Record<string, RegExp> = {
 };
 /** Where a clause starts, within a sentence. */
 const CLAUSE = /[,;:—–(]|(?<![\p{L}])(?:but|aber|pero|mais|ama|fakat|ale|لكن)(?![\p{L}])/giu;
+
+/**
+ * KM-101 review round 2: "hollow" / "hohl" in a line about the inside of every
+ * tooth ("Jeder Zahn ist innen hohl, dort sitzt der Nerv", "Inside, every tooth
+ * is hollow: that is where the nerve lives") is anatomy, not a claim about the
+ * treated tooth, unless the clause itself is about the treatment or the time
+ * after it ("Inside, it's hollow now", "Nach der Wurzelbehandlung ist der Zahn
+ * innen hohl").
+ */
+const HOLLOW_WORD = /^(?:hollow|hohl)/iu;
+const ANATOMY: Record<string, RegExp> = {
+  en: nb("inside|interior|nerve|nerves|pulp"),
+  de: /(?<![\p{L}])(?:innen|im inneren|inneren|nerv\p{L}*|zahnmark|pulpa)(?![\p{L}])/iu,
+};
+const TREATED: Record<string, RegExp> = {
+  en: nb("root[- ]canals?|treated|treatment|after|afterwards|now|then|anymore|any more|becomes?|left|leaves?|turns?"),
+  de: /wurzel\p{L}*|behandl\p{L}*|behandelt\p{L}*|(?<![\p{L}])(?:nach|danach|jetzt|nun|dann|wird|bleibt|danach)(?![\p{L}])/iu,
+};
+function isAnatomy(line: string, at: number, length: number, language: string): boolean {
+  if (!HOLLOW_WORD.test(line.slice(at, at + length)) || !ANATOMY[language]?.test(line)) return false;
+  let start = 0;
+  for (const c of line.slice(0, at).matchAll(CLAUSE)) start = (c.index ?? 0) + c[0].length;
+  CLAUSE.lastIndex = 0;
+  const rest = line.slice(at + length);
+  const endRel = rest.search(/[,;:—–()]|(?<![\p{L}])(?:but|aber|and|und|dort|where|that is)(?![\p{L}])/iu);
+  const clause = line.slice(start, endRel < 0 ? line.length : at + length + endRel);
+  return !TREATED[language]?.test(clause);
+}
 
 /** Whether the match at `at` is stated as a claim (see Rule.claim). */
 function isClaim(line: string, at: number, length: number, language: string): boolean {
@@ -435,6 +466,7 @@ function isClaim(line: string, at: number, length: number, language: string): bo
   const clause = before.slice(start);
   if (NEGATION[language]?.test(clause)) return false;
   if (NEGATION_AFTER[language]?.test(line.slice(at + length))) return false;
+  if (isAnatomy(line, at, length, language)) return false;
   return true;
 }
 

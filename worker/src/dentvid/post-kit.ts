@@ -271,7 +271,7 @@ const INVITE =
  * sentence the Turkish copywriter brief asks for was cut.
  */
 const KEEP_SOON =
-  /\b(soon|without waiting|rather than waiting|instead of waiting|don'?t wait|right away)\b|\b(bald|zeitnah|ohne zu warten|pronto|sin esperar|rapidement|sans attendre|wkrótce|bez czekania)\b|\b(nie czekając|beklemeden|gecikmeden|ertelemeden|vakit kaybetmeden|senza aspettare|al più presto|sem esperar|o quanto antes|em breve)(?![\p{L}])|(?:دون|بدون) انتظار|قريب(?:ا|ًا|اً)/iu;
+  /\b(soon|promptly|without waiting|rather than waiting|instead of waiting|don'?t wait|right away)\b|\b(bald|zeitnah|ohne zu warten|pronto|sin esperar|rapidement|sans attendre|wkrótce|bez czekania)\b|\b(nie czekając|beklemeden|gecikmeden|ertelemeden|vakit kaybetmeden|senza aspettare|al più presto|sem esperar|o quanto antes|em breve|beklemeyin|beklemeyiniz|en kısa (?:sürede|zamanda)|vakit geçirmeden)(?![\p{L}])|(?:دون|بدون) انتظار|لا تنتظر|في أقرب وقت|قريب(?:ا|ًا|اً)/iu;
 /** Sentences end at . ! ? before a space (a URL's dots do not end one). */
 const sentencesIn = (para: string) => para.trim().split(/(?<=[.!?。！？])\s+/u).filter(Boolean);
 

@@ -230,6 +230,12 @@ describe("the post kit (KM-110, KM-111, KM-112, KM-114, KM-118)", () => {
     ["tr", "DE", "Sızı dakikalarca sürüyorsa, kontrolü beklemeden hekiminize gösterin."],
     ["ar", "AE", "إذا استمر النزيف أو زاد التورم، اعرضه على طبيب الأسنان قريباً دون انتظار موعد الفحص الدوري."],
     ["ar", "SA", "إذا تكرر النزيف، افحصه قريبًا دون انتظار زيارتك الدورية."],
+    // Review round 2: "don't wait" and "as soon as possible" as Turkish and Arabic say them.
+    ["tr", "TR", "Kanama tekrar ediyorsa, rutin kontrolünüzü beklemeyin; diş hekiminize gösterin."],
+    ["tr", "TR", "Şişlik artıyorsa en kısa sürede kontrol ettirin."],
+    ["tr", "TR", "Ağrı geçmiyorsa vakit geçirmeden diş hekiminize gösterin."],
+    ["ar", "AE", "إذا زاد الألم، افحصه في أقرب وقت ولا تنتظر موعد الفحص الدوري."],
+    ["ar", "SA", "إذا زاد التورم فلا تنتظر الفحص الدوري واعرضه على طبيب الأسنان."],
   ])("KM-110 r1: the warning sentence stays in a %s post (%s), and losing it is flagged", (language, country, warn) => {
     const caption = `${language === "tr" ? "Diş eti kanaması çoğu zaman diş taşının işaretidir." : "نزيف اللثة غالبًا علامة على الجير."}\n\n${language === "tr" ? "Günlük fırçalama ve diş ipi diş etini rahatlatır." : "التنظيف اليومي بالفرشاة والخيط يريح اللثة."}\n\n${warn}`;
     const { trimClosing } = postKit;
@@ -238,6 +244,14 @@ describe("the post kit (KM-110, KM-111, KM-112, KM-114, KM-118)", () => {
     const kit = buildPostKit({ caption, hashtags: ["klinik"] }, profile, { slot: { index: 0, week: "2026-12-07" } });
     expect(kit.instagram).toContain(warn);
     expect(postKitProblems({ ...kit, instagram: kit.instagram.replace(warn, "") }, country, caption).join(" ")).toMatch(/warning-sign sentence dropped/);
+  });
+
+  it("KM-110 r2: 'promptly' marks the warning sentence too", () => {
+    const warn = "If pain keeps getting worse, have it checked promptly, before your next routine checkup.";
+    const caption = `${v4.caption.split("\n\n")[0]}\n\n${warn}`;
+    const kit = buildPostKit({ caption, hashtags: v4.hashtags }, US, { slot: { index: 3, week: "2026-12-07" } });
+    expect(kit.instagram).toContain(warn);
+    expect(postKitProblems({ ...kit, instagram: kit.instagram.replace(warn, "") }, "US", caption).join(" ")).toMatch(/warning-sign sentence dropped/);
   });
 
   it("KM-111: a caption that already sends the viewer to ask gets no second invitation", () => {
@@ -403,6 +417,16 @@ describe("KM-101 r1: only the claim is sent back, never its correction, a myth h
     ["de", "Nach der Wurzelbehandlung ist der Zahn nicht hohl: die Kanäle werden gefüllt."],
     ["ar", "في علاج العصب يتم تنظيف القنوات وتجفيفها ثم حشوها."],
     ["ar", "بعد علاج العصب السن ليس مجوفًا، فالقنوات تُحشى وتُغلق."],
+    // Review round 2: Turkish formal negatives, anatomy lines, a treatment step, a worry being set up.
+    ["tr", "Kanal tedavisinden sonra dişin içi boş kalmayacaktır."],
+    ["tr", "Dişin içi boş kalmamaktadır, kanallar doldurulur."],
+    ["tr", "Kanal tedavisinden sonra dişin içinin boş olmadığı unutulmamalıdır."],
+    ["de", "Jeder Zahn ist innen hohl, dort sitzt der Nerv."],
+    ["de", "Im Inneren ist der Zahn hohl, dort liegt das Zahnmark."],
+    ["en", "Inside, every tooth is hollow: that is where the nerve lives."],
+    ["en", "A root canal cleans out the hollow inside of the tooth."],
+    ["en", "The canals are cleaned, dried out and sealed."],
+    ["en", "Many patients worry the tooth turns hollow after a root canal, but the canals are filled and sealed."],
   ])("passes (%s): %s", (language, text) => {
     expect(km101(text, language)).toBe(false);
   });
@@ -425,6 +449,15 @@ describe("KM-101 r1: only the claim is sent back, never its correction, a myth h
     ["tr", "Kanal tedavisinden sonra dişin içi boş kalır."],
     ["pl", "Po leczeniu kanałowym ząb jest pusty w środku."],
     ["ar", "بعد علاج العصب يصبح السن مجوفًا."],
+    // Review round 2: the narrowed forms still catch the claim.
+    ["tr", "Kanal tedavisinden sonra dişin içi boş kalacaktır."],
+    ["tr", "Kanal tedavisinden sonra dişin içi boş kalması normaldir."],
+    ["en", "Inside, it's hollow now."],
+    ["en", "The tooth is hollow inside now."],
+    ["en", "After a root canal, the tooth is dried out."],
+    ["en", "Without its nerve, the tooth gets dried out and brittle."],
+    ["de", "Nach der Wurzelbehandlung ist der Zahn innen hohl."],
+    ["de", "Der Zahn bleibt innen hohl, wenn der Nerv entfernt ist."],
   ])("still catches the claim (%s): %s", (language, text) => {
     expect(km101(text, language)).toBe(true);
   });
