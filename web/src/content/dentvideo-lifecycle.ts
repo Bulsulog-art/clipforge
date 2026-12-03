@@ -28,7 +28,10 @@ export type LifecycleBase = {
     subject: string;
     preheader: string;
     title: string;
+    /** Thanks and "your plan is active": the one paragraph above the button. */
     intro: string;
+    /** The line that opens the steps, under the button. */
+    next: string;
     steps: { title: string; body: string }[];
     /** The "reply to this email" panel; replaces the shared help line in the welcome. */
     help: string;
@@ -62,7 +65,8 @@ const BASE_COPY: Record<string, LifecycleBase> = {
       subject: "Welcome to DentVideo: here's what happens next",
       preheader: "Your first videos are on their way (usually within an hour). Here's how review, approval and posting work.",
       title: "Welcome, you're all set",
-      intro: "Thank you for choosing DentVideo. Your plan is active. Here is what happens next:",
+      intro: "Thank you for choosing DentVideo. Your plan is active.",
+      next: "Here is what happens next:",
       steps: [
         { title: "Today: your first videos", body: "We're making this week's videos now. It's usually done within an hour, and we'll email you the moment they're ready." },
         { title: "Review and approve", body: "Every video has had a software-assisted check for clinical accuracy and health-advertising rules. You approve each one with a tap, and nothing is published until you do." },
@@ -96,7 +100,8 @@ const BASE_COPY: Record<string, LifecycleBase> = {
       subject: "Willkommen bei DentVideo: so geht es weiter",
       preheader: "Ihre ersten Videos entstehen gerade (meist innerhalb einer Stunde). So funktionieren Prüfung, Freigabe und Posten.",
       title: "Willkommen, alles ist bereit",
-      intro: "Vielen Dank für Ihr Vertrauen. Ihr Tarif ist aktiv. So geht es weiter:",
+      intro: "Vielen Dank für Ihr Vertrauen. Ihr Tarif ist aktiv.",
+      next: "So geht es weiter:",
       steps: [
         { title: "Heute: Ihre ersten Videos", body: "Die Videos dieser Woche entstehen gerade. Das dauert meist höchstens eine Stunde; sobald sie fertig sind, bekommen Sie eine E-Mail." },
         { title: "Ansehen und freigeben", body: "Jedes Video wird softwaregestützt auf fachliche Richtigkeit und Heilmittelwerberecht geprüft. Freigeben können Sie es mit einem Tippen. Ohne Ihre Freigabe wird nichts veröffentlicht." },
@@ -130,7 +135,8 @@ const BASE_COPY: Record<string, LifecycleBase> = {
       subject: "Te damos la bienvenida a DentVideo",
       preheader: "Tus primeros vídeos ya se están creando (suele tardar menos de una hora). Así funcionan la revisión, la aprobación y la publicación.",
       title: "Todo listo para empezar",
-      intro: "Gracias por elegir DentVideo. Tu plan está activo. Esto es lo que pasa ahora:",
+      intro: "Gracias por elegir DentVideo. Tu plan está activo.",
+      next: "Esto es lo que pasa ahora:",
       steps: [
         { title: "Hoy: tus primeros vídeos", body: "Estamos creando los vídeos de esta semana. Suele tardar menos de una hora y te escribimos en cuanto estén listos." },
         { title: "Revisa y aprueba", body: "Cada vídeo pasa una revisión asistida por software de exactitud clínica y normas de publicidad sanitaria. Tú lo apruebas con un toque, y no se publica nada sin tu aprobación." },
@@ -164,7 +170,8 @@ const BASE_COPY: Record<string, LifecycleBase> = {
       subject: "DentVideo'ya hoş geldiniz: sırada ne var",
       preheader: "İlk videolarınız hazırlanıyor (genellikle bir saat içinde). İnceleme, onay ve paylaşım böyle işler.",
       title: "Hoş geldiniz, her şey hazır",
-      intro: "DentVideo'yu seçtiğiniz için teşekkürler. Planınız aktif. Bundan sonra olacaklar:",
+      intro: "DentVideo'yu seçtiğiniz için teşekkürler. Planınız aktif.",
+      next: "Bundan sonra olacaklar:",
       steps: [
         { title: "Bugün: ilk videolarınız", body: "Bu haftanın videolarını şu anda hazırlıyoruz. Genellikle bir saat içinde biter; hazır olunca size e-posta göndeririz." },
         { title: "İnceleyin ve onaylayın", body: "Her video, klinik doğruluk ve sağlık reklamı kuralları açısından yazılım destekli bir kontrolden geçer. Onayı tek dokunuşla siz verirsiniz. Siz onaylamadan hiçbir şey yayınlanmaz." },
@@ -198,7 +205,8 @@ const BASE_COPY: Record<string, LifecycleBase> = {
       subject: "Bienvenue chez DentVideo : voici la suite",
       preheader: "Vos premières vidéos sont en cours (en général moins d'une heure). Voici comment les regarder, les valider et les publier.",
       title: "Bienvenue, tout est prêt",
-      intro: "Merci d'avoir choisi DentVideo. Votre formule est active. Voici la suite :",
+      intro: "Merci d'avoir choisi DentVideo. Votre formule est active.",
+      next: "Voici la suite :",
       steps: [
         { title: "Aujourd'hui : vos premières vidéos", body: "Nous réalisons en ce moment les vidéos de cette semaine. Cela prend en général moins d'une heure, et nous vous écrivons dès qu'elles sont prêtes." },
         { title: "Regardez et validez", body: "Chaque vidéo passe une vérification assistée par logiciel (exactitude clinique et règles de publicité en santé), puis vous la validez d'un geste. Rien n'est publié sans votre accord." },
@@ -232,7 +240,8 @@ const BASE_COPY: Record<string, LifecycleBase> = {
       subject: "DentVideoへようこそ：今後の流れのご案内",
       preheader: "最初の動画を制作中です（通常1時間以内）。確認・承認・投稿の流れをご案内します。",
       title: "ご準備が整いました",
-      intro: "DentVideoをお選びいただき、ありがとうございます。プランが有効になりました。今後の流れは次のとおりです。",
+      intro: "DentVideoをお選びいただき、ありがとうございます。プランが有効になりました。",
+      next: "今後の流れは次のとおりです。",
       steps: [
         { title: "本日：最初の動画", body: "今週の動画をただいま制作しています。通常1時間以内に完成し、完成次第メールでお知らせします。" },
         { title: "確認して承認", body: "すべての動画は、臨床的な正確さと医療広告のルールについてソフトウェアによるチェックを受けています。承認はワンタップで、先生が承認されるまで何も公開されません。" },
@@ -266,7 +275,8 @@ const BASE_COPY: Record<string, LifecycleBase> = {
       subject: "أهلاً بكم في DentVideo: الخطوات التالية",
       preheader: "يجري إعداد أول فيديوهاتكم (عادةً خلال ساعة). إليكم كيف تتم المراجعة والاعتماد والنشر.",
       title: "أهلاً بكم، كل شيء جاهز",
-      intro: "شكراً لاختياركم DentVideo. باقتكم مفعّلة، وإليكم ما سيحدث بعد ذلك:",
+      intro: "شكراً لاختياركم DentVideo. باقتكم مفعّلة.",
+      next: "إليكم ما سيحدث بعد ذلك:",
       steps: [
         { title: "اليوم: أول فيديوهاتكم", body: "نُعدّ الآن فيديوهات هذا الأسبوع. تجهز عادةً خلال ساعة، وسنراسلكم فور جاهزيتها." },
         { title: "شاهدوا واعتمدوا", body: "يخضع كل فيديو لفحص بمساعدة البرمجيات للدقة السريرية وقواعد الإعلان الصحي، وتعتمدونه بلمسة واحدة. لا يُنشر شيء قبل اعتمادكم." },
@@ -300,7 +310,8 @@ const BASE_COPY: Record<string, LifecycleBase> = {
       subject: "Witamy w DentVideo: co dalej",
       preheader: "Pierwsze filmy właśnie powstają (zwykle w ciągu godziny). Oto jak wygląda przegląd, akceptacja i publikacja.",
       title: "Witamy, wszystko gotowe",
-      intro: "Dziękujemy za wybór DentVideo. Plan jest aktywny. Oto, co będzie dalej:",
+      intro: "Dziękujemy za wybór DentVideo. Plan jest aktywny.",
+      next: "Oto, co będzie dalej:",
       steps: [
         { title: "Dziś: pierwsze filmy", body: "Właśnie przygotowujemy filmy na ten tydzień. Zwykle trwa to mniej niż godzinę, a gdy będą gotowe, od razu wyślemy e-mail." },
         { title: "Obejrzeć i zaakceptować", body: "Każdy film przechodzi wspomaganą przez oprogramowanie kontrolę poprawności klinicznej i zasad reklamy usług medycznych, a akceptacja to jedno dotknięcie. Bez Państwa akceptacji nic nie zostanie opublikowane." },
