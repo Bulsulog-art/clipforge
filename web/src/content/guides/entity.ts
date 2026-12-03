@@ -1,5 +1,6 @@
 import type { Faq, Locale } from "../dentvideo";
 import { DV_CURRENCIES, dvTierPrice } from "@/lib/dentvid/pricing";
+import { OPERATOR } from "./operator";
 
 /** "$49 / €49 / 1.490 TL": a tier's list price in every billing currency, from pricing.ts (never typed here). */
 const PRICE = {
@@ -41,9 +42,10 @@ export const VIDEO_LANGUAGES = ["en", "de", "es", "fr", "it", "pt", "tr", "ja", 
 
 /**
  * Other spellings people type for the brand. Emitted as `alternateName` on the
- * WebSite and SoftwareApplication nodes so "dent video" resolves to DentVideo.
+ * WebSite, Brand and SoftwareApplication nodes so "dent video" and the bare
+ * domain resolve to DentVideo. Always write the brand itself as one word.
  */
-export const ALTERNATE_NAMES = ["Dent Video", "DentVideo app"] as const;
+export const ALTERNATE_NAMES = ["Dent Video", "DentVideo.com", "DentVideo app"] as const;
 
 /**
  * Official profiles of DentVideo elsewhere (LinkedIn, Crunchbase, G2, Product
@@ -54,6 +56,19 @@ export const ALTERNATE_NAMES = ["Dent Video", "DentVideo app"] as const;
  * confirmed live: add them here only once they are.
  */
 export const SAME_AS: readonly string[] = ["https://www.instagram.com/dentvideo/"];
+
+/*
+ * sameAs TODO (docs/BRAND_SEARCH_PLAN.md). None of these exists yet, so none
+ * is listed above; add each URL only after the owner has created the profile
+ * and it shows the same name, definition and website as this file:
+ *   - LinkedIn company page "DentVideo"
+ *   - Crunchbase organization or product profile
+ *   - Product Hunt product page
+ *   - G2 product profile, Capterra listing
+ *   - AlternativeTo and SaaSHub entries
+ *   - YouTube @dentvideoapp and TikTok @dentvideo (reserved, not confirmed live)
+ *   - Wikidata item (only once an independent source exists)
+ */
 
 const BASE: Record<Locale, EntityFacts> = {
   en: {
@@ -74,7 +89,7 @@ const BASE: Record<Locale, EntityFacts> = {
       { label: "Who decides", value: "The dentist. Nothing is published until the clinic approves it, and DentVideo does not post to social networks itself: the clinic downloads approved videos and posts them." },
       { label: "Legal status of the checks", value: "A careful filter, not legal advice. The clinic remains responsible for what it publishes and should check its national rules." },
       { label: "Price", value: `Paid plans, monthly, excluding tax: Starter ${PRICE.starter}, Practice ${PRICE.practice} (US dollars in most countries, euros in the euro area, Turkish lira in Türkiye: the billing country decides). Groups and multi-location practices: priced per location, on request at hello@dentvideo.com. No discounts. Monthly, with no minimum term. Before paying, a clinic sees a live preview of its own branded videos with its logo and colors; its first week of videos is made right after payment.` },
-      { label: "Publisher", value: "Bulsu Labs (bulsulabs.com)." },
+      { label: "Publisher", value: `Bulsu Labs (bulsulabs.com), the brand of ${OPERATOR.legalName}, a company registered in Podgorica, Montenegro. Contact: ${OPERATOR.productEmail}.` },
       { label: "Website", value: "dentvideo.com, in English, German, Spanish, Turkish, French, Japanese, Arabic and Polish." },
     ],
     sections: [
@@ -118,7 +133,7 @@ const BASE: Record<Locale, EntityFacts> = {
       { label: "Wer entscheidet", value: "Die Praxis. Nichts wird veröffentlicht, bevor sie es freigibt, und DentVideo postet nicht selbst: Freigegebene Videos werden heruntergeladen und von der Praxis gepostet." },
       { label: "Rechtlicher Stellenwert", value: "Ein sorgfältiger Filter, keine Rechtsberatung. Verantwortlich für Veröffentlichungen bleibt die Praxis." },
       { label: "Preis", value: `Monatliche Tarife zzgl. Steuern: Starter ${PRICE.starter}, Practice ${PRICE.practice} (Euro im Euroraum, Türkische Lira in der Türkei, sonst US-Dollar: das Rechnungsland entscheidet). Praxisgruppen und Praxen mit mehreren Standorten: Preis pro Standort, auf Anfrage an hello@dentvideo.com. Keine Rabatte. Monatlich, ohne Mindestlaufzeit. Vor der Zahlung sieht eine Praxis eine Live-Vorschau ihrer eigenen Videos mit Logo und Farben; die erste Woche Videos entsteht direkt nach der Zahlung.` },
-      { label: "Anbieter", value: "Bulsu Labs (bulsulabs.com)." },
+      { label: "Anbieter", value: `Bulsu Labs (bulsulabs.com), eine Marke der ${OPERATOR.legalName}, eingetragen in Podgorica, Montenegro. Kontakt: ${OPERATOR.productEmail}.` },
       { label: "Website", value: "dentvideo.com, auf Deutsch, Englisch, Spanisch, Türkisch, Französisch, Japanisch, Arabisch und Polnisch." },
     ],
     sections: [
@@ -162,7 +177,7 @@ const BASE: Record<Locale, EntityFacts> = {
       { label: "Quién decide", value: "La clínica. Nada se publica sin su aprobación, y DentVideo no publica en redes por sí mismo: la clínica descarga los vídeos aprobados y los publica." },
       { label: "Valor jurídico", value: "Un filtro cuidadoso, no asesoramiento jurídico. La clínica sigue siendo responsable de lo que publica." },
       { label: "Precio", value: `Planes mensuales, impuestos no incluidos: Starter ${PRICE.starter}, Practice ${PRICE.practice} (euros en la zona euro, liras turcas en Turquía y dólares estadounidenses en el resto: decide el país de facturación). Grupos y clínicas con varias sedes: precio por sede; escríbenos a hello@dentvideo.com. Sin descuentos. Mensuales y sin permanencia. Antes de pagar, la clínica ve una vista previa en directo de sus propios vídeos con su logo y sus colores; su primera semana de vídeos se crea justo después del pago.` },
-      { label: "Empresa", value: "Bulsu Labs (bulsulabs.com)." },
+      { label: "Empresa", value: `Bulsu Labs (bulsulabs.com), marca de ${OPERATOR.legalName}, sociedad registrada en Podgorica (Montenegro). Contacto: ${OPERATOR.productEmail}.` },
       { label: "Web", value: "dentvideo.com, en español, inglés, alemán, turco, francés, japonés, árabe y polaco." },
     ],
     sections: [
@@ -206,7 +221,7 @@ const BASE: Record<Locale, EntityFacts> = {
       { label: "Kim karar verir", value: "Klinik. Onaylanmadan hiçbir şey yayınlanmaz ve DentVideo sosyal ağlarda kendisi paylaşım yapmaz: klinik onayladığı videoları indirir ve kendisi paylaşır." },
       { label: "Hukuki niteliği", value: "Özenli bir filtre; hukuki danışmanlık değildir. Yayınlanan içerikten klinik sorumludur." },
       { label: "Ücret", value: `Aylık planlar, vergiler hariç: Starter ${PRICE.starter}, Practice ${PRICE.practice} (Türkiye'de Türk lirası, Euro Bölgesi'nde avro, diğer ülkelerde ABD doları: fatura ülkesi belirler). Gruplar ve birden fazla şubesi olan klinikler: şube başına fiyatlandırılır; hello@dentvideo.com adresine yazın. İndirim yoktur. Aylık, asgari süre yok. Klinik, ödeme yapmadan önce kendi videolarının logosu ve renkleriyle canlı önizlemesini görür; ilk haftanın videoları ödemenin hemen ardından hazırlanır.` },
-      { label: "Geliştiren", value: "Bulsu Labs (bulsulabs.com)." },
+      { label: "Geliştiren", value: `Bulsu Labs (bulsulabs.com), Podgorica'da (Karadağ) kayıtlı ${OPERATOR.legalName} şirketinin markasıdır. İletişim: ${OPERATOR.productEmail}.` },
       { label: "Web sitesi", value: "dentvideo.com: Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, Japonca, Arapça ve Lehçe." },
     ],
     sections: [
@@ -250,7 +265,7 @@ const BASE: Record<Locale, EntityFacts> = {
       { label: "Qui décide", value: "Le cabinet. Rien n'est publié sans sa validation, et DentVideo ne publie pas lui-même sur les réseaux : le cabinet télécharge les vidéos validées et les publie." },
       { label: "Portée juridique", value: "Un filtre attentif, pas un conseil juridique. Le cabinet reste responsable de ce qu'il publie." },
       { label: "Prix", value: `Formules mensuelles, hors taxes : Starter ${PRICE.starter}, Practice ${PRICE.practice} (en euros dans la zone euro, en livres turques en Turquie, en dollars américains ailleurs : le pays de facturation décide). Groupes et cabinets à plusieurs sites : tarif par site, sur demande à hello@dentvideo.com. Aucune remise. Mensuelles, sans engagement. Avant de payer, le cabinet voit un aperçu en direct de ses propres vidéos, à son logo et à ses couleurs ; sa première semaine de vidéos est réalisée dès le paiement.` },
-      { label: "Éditeur", value: "Bulsu Labs (bulsulabs.com)." },
+      { label: "Éditeur", value: `Bulsu Labs (bulsulabs.com), marque de la société ${OPERATOR.legalName}, immatriculée à Podgorica (Monténégro). Contact : ${OPERATOR.productEmail}.` },
       { label: "Site", value: "dentvideo.com, en français, anglais, allemand, espagnol, turc, japonais, arabe et polonais." },
     ],
     sections: [
@@ -294,7 +309,7 @@ const BASE: Record<Locale, EntityFacts> = {
       { label: "判断するのは", value: "院長先生です。医院が承認するまで何も公開されず、DentVideoがSNSに投稿することもありません。承認した動画は医院がダウンロードして投稿します。" },
       { label: "チェックの位置づけ", value: "丁寧なフィルターであり、法的助言ではありません。公開する内容の責任は医院にあり、国内のルールのご確認をお願いしています。" },
       { label: "料金", value: `有料プラン（月額・税別）：Starter ${PRICE.starter}、Practice ${PRICE.practice}（ユーロ圏はユーロ、トルコはトルコリラ、その他の国は米ドル。通貨は請求先の国で決まります）。グループや複数拠点の医院は拠点ごとの料金です（hello@dentvideo.com までお問い合わせください）。割引はありません。月単位の契約で、最低契約期間はありません。お支払いの前に、医院のロゴとカラーで仕上げた動画のライブプレビューを確認でき、初週の動画はお支払い後すぐに制作されます。` },
-      { label: "提供元", value: "Bulsu Labs（bulsulabs.com）" },
+      { label: "提供元", value: `Bulsu Labs（bulsulabs.com）。運営会社は${OPERATOR.legalName}（モンテネグロ・ポドゴリツァで登記）。お問い合わせ：${OPERATOR.productEmail}` },
       { label: "ウェブサイト", value: "dentvideo.com（日本語、英語、ドイツ語、スペイン語、トルコ語、フランス語、アラビア語、ポーランド語）" },
     ],
     sections: [
@@ -338,7 +353,7 @@ const BASE: Record<Locale, EntityFacts> = {
       { label: "من يقرّر", value: "طبيب الأسنان. لا يُنشر شيء قبل أن تعتمده العيادة، ولا ينشر DentVideo على الشبكات الاجتماعية بنفسه: تنزّل العيادة الفيديوهات المعتمدة وتنشرها." },
       { label: "الصفة القانونية للمراجعة", value: "مرشّح دقيق، وليست استشارة قانونية. تبقى العيادة مسؤولة عمّا تنشره وعن تصاريح الإعلان المطلوبة لديها، وعليها التحقق من الضوابط المحلية." },
       { label: "السعر", value: `باقات مدفوعة شهرية دون الضرائب: Starter بسعر ${PRICE.starter}، وPractice بسعر ${PRICE.practice} (باليورو في منطقة اليورو، وبالليرة التركية في تركيا، وبالدولار الأمريكي في سائر البلدان، بحسب بلد الفوترة). المجموعات والعيادات متعددة الفروع: السعر حسب عدد الفروع، تواصلوا معنا على hello@dentvideo.com. لا توجد خصومات. اشتراك شهري دون حد أدنى للمدة. قبل الدفع تشاهد العيادة معاينة حية لفيديوهاتها بشعارها وألوانها، ويُعدّ أسبوعها الأول فور الدفع.` },
-      { label: "الناشر", value: "Bulsu Labs (bulsulabs.com)." },
+      { label: "الناشر", value: `Bulsu Labs (bulsulabs.com)، علامة تجارية لشركة ${OPERATOR.legalName} المسجلة في بودغوريتسا، الجبل الأسود. للتواصل: ${OPERATOR.productEmail}` },
       { label: "الموقع", value: "dentvideo.com بالعربية والإنجليزية والألمانية والإسبانية والتركية والفرنسية واليابانية والبولندية." },
     ],
     sections: [
@@ -382,7 +397,7 @@ const BASE: Record<Locale, EntityFacts> = {
       { label: "Kto decyduje", value: "Lekarz dentysta. Nic nie zostaje opublikowane bez akceptacji gabinetu, a DentVideo samo niczego nie publikuje w mediach społecznościowych: gabinet pobiera zatwierdzone filmy i publikuje je sam." },
       { label: "Charakter prawny kontroli", value: "Staranny filtr, a nie porada prawna. Za publikowane treści odpowiada gabinet, który powinien sprawdzić obowiązujące go zasady." },
       { label: "Cena", value: `Płatne plany miesięczne, bez podatków: Starter ${PRICE.starter}, Practice ${PRICE.practice} (w euro w strefie euro, w lirach tureckich w Turcji, w dolarach amerykańskich w pozostałych krajach: decyduje kraj rozliczenia). Sieci i gabinety z kilkoma placówkami: cena za placówkę, na zapytanie pod adresem hello@dentvideo.com. Bez rabatów. Rozliczenie miesięczne, bez minimalnego okresu umowy. Przed płatnością gabinet widzi podgląd na żywo własnych filmów z logo i kolorami; pierwszy tydzień filmów powstaje zaraz po płatności.` },
-      { label: "Wydawca", value: "Bulsu Labs (bulsulabs.com)." },
+      { label: "Wydawca", value: `Bulsu Labs (bulsulabs.com), marka spółki ${OPERATOR.legalName} zarejestrowanej w Podgoricy (Czarnogóra). Kontakt: ${OPERATOR.productEmail}.` },
       { label: "Strona", value: "dentvideo.com: po polsku, angielsku, niemiecku, hiszpańsku, turecku, francusku, japońsku i arabsku." },
     ],
     sections: [

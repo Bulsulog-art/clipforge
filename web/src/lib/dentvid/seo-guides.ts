@@ -63,12 +63,30 @@ export const SITE_UPDATED = "2026-11-08";
  * footer link or a style tweak, so search engines can keep trusting lastmod.
  */
 export const LANDING_UPDATED = "2026-11-22"; // definition names the weekly delivery (five videos every Monday); pricing intro defines the product; the one-sentence definition under the hero facts; TR rules-guide links (#200); first-week time (#192)
-export const ABOUT_UPDATED = "2026-11-22"; // definition names the weekly delivery; Instagram sameAs; definition reworded without dashes; agency/Canva and voice FAQs (#167)
+export const ABOUT_UPDATED = "2026-12-03"; // publisher fact names the company, city and contact; Brand and WebSite nodes (#seo-brand-dec03); definition names the weekly delivery; Instagram sameAs; definition reworded without dashes; agency/Canva and voice FAQs (#167)
 
 // Stable node ids, so every page's graph describes the same organisation and product.
 export const ORG_ID = `${PUBLISHER_URL}/#organization`;
 export const softwareId = () => `${absoluteUrl(LANDING_PATH.en)}#software`;
 export const websiteId = () => `${absoluteUrl(LANDING_PATH.en)}#website`;
+export const brandId = () => `${absoluteUrl(LANDING_PATH.en)}#brand`;
+
+/**
+ * DentVideo as a brand of the publisher: its name, other spellings, logo,
+ * site and the profiles that exist (SAME_AS, never invented). Nested in the
+ * Organization node so every page that names the publisher names the brand.
+ */
+export function brandNode() {
+  return {
+    "@type": "Brand",
+    "@id": brandId(),
+    name: "DentVideo",
+    alternateName: [...ALTERNATE_NAMES],
+    url: absoluteUrl(LANDING_PATH.en),
+    logo: absoluteUrl("/dentvideo/icon-512.png"),
+    ...(SAME_AS.length ? { sameAs: [...SAME_AS] } : {}),
+  };
+}
 
 /** The publisher: Bulsu Labs, with the legal fields of the company that trades under it (content/guides/entity OPERATOR). */
 export function organizationNode() {
@@ -76,6 +94,8 @@ export function organizationNode() {
     "@type": "Organization",
     "@id": ORG_ID,
     name: PUBLISHER_NAME,
+    // The trading company behind the brand, as people may search for it ("BLS AI AUTOMATION DOO").
+    alternateName: [OPERATOR.shortName, "BLS AI AUTOMATION DOO"],
     legalName: OPERATOR.legalName,
     url: PUBLISHER_URL,
     email: OPERATOR.companyEmail,
@@ -92,7 +112,7 @@ export function organizationNode() {
     // The brand mark (a square image, as Google asks of an Organization logo) and where to write.
     logo: { "@type": "ImageObject", url: absoluteUrl("/dentvideo/icon-512.png"), width: 512, height: 512 },
     contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: OPERATOR.productEmail, availableLanguage: [...LOCALES] },
-    brand: { "@type": "Brand", name: "DentVideo" },
+    brand: brandNode(),
   };
 }
 
@@ -194,6 +214,7 @@ export function softwareNode(locale: Locale) {
     inLanguage: [...VIDEO_LANGUAGES],
     audience: { "@type": "BusinessAudience", audienceType: "Dental clinics and dentists" },
     publisher: { "@id": ORG_ID },
+    creator: { "@id": ORG_ID },
     // Google requires a price on a SoftwareApplication offer: the self-serve plans, from billing.
     offers: planOffers(locale),
   };
@@ -454,7 +475,9 @@ export function aboutJsonLd(locale: Locale) {
         mainEntity: { "@id": softwareId() },
         publisher: { "@id": ORG_ID },
       },
-      { ...organizationNode(), brand: { "@type": "Brand", name: "DentVideo" } },
+      // The same site node as the landings, so the About page also tells search engines the site's name.
+      websiteNode(locale),
+      organizationNode(),
       softwareNode(locale),
       ...faqNodes(e.faq, locale),
       breadcrumb([

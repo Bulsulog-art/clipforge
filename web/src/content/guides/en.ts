@@ -695,7 +695,7 @@ export const GUIDES_EN: Guide[] = [
       {
         heading: "Paid ads: the platforms have rules too",
         paragraphs: [
-          "Separately from the law, Meta and TikTok apply their own advertising policies to paid posts. Both restrict health and cosmetic ads that promise unlikely results, and Meta's standards restrict before-and-after imagery and content that plays on insecurities about appearance. An ad can be rejected or an account restricted even where the law would allow it, so check the current policy before you boost a post. Organic posts made with AI have labeling rules of their own; see [do AI-made dental videos need a label?](guide:do-ai-dental-videos-need-a-label)",
+          "Separately from the law, Meta and TikTok apply their own advertising policies to paid posts. Both restrict health and cosmetic ads that promise unlikely results, and Meta's standards restrict before-and-after imagery and content that plays on insecurities about appearance. An ad can be rejected or an account restricted even where the law would allow it, so check the current policy before you boost a post. Organic posts made with AI have labeling rules of their own; see [do AI-made dental videos need a label?](guide:do-ai-dental-videos-need-a-label). If your team drafts posts with a general AI chatbot, [can dentists use ChatGPT for social media posts?](guide:chatgpt-for-dental-social-media-hipaa) covers where HIPAA draws the line, and [do dental practice videos need captions?](guide:captions-for-dental-videos-ada-accessibility) covers disability law for video.",
         ],
       },
       {

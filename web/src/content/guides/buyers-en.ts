@@ -546,7 +546,7 @@ const US_PRACTICES: Guide = {
         "Which licensed dentist is responsible for the advertisement.",
       ],
       after: [
-        "Our [US dental advertising rules guide](guide:dental-advertising-rules-us) quotes the rules of three large states, Texas, Florida and California, and the federal FTC rules that apply on top of them. Patient education videos that make no offers, show no prices and use no testimonials stay clear of most of these provisions.",
+        "Our [US dental advertising rules guide](guide:dental-advertising-rules-us) quotes the rules of three large states, Texas, Florida and California, and the federal FTC rules that apply on top of them. Patient education videos that make no offers, show no prices and use no testimonials stay clear of most of these provisions. Two further US questions have guides of their own: [captions and disability law](guide:captions-for-dental-videos-ada-accessibility), and [Spanish patient education videos](guide:spanish-dental-patient-education-videos) for practices with Spanish-speaking patients.",
       ],
     },
     {
