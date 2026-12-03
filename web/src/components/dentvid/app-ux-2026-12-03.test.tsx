@@ -16,7 +16,7 @@ import { POSTING_TEXT } from "@/content/dentvideo-posting";
 import { versionLabel } from "@/content/dentvideo-practice";
 import { Library, NextStep, WEEK_START_WAIT_MS, nextToPostIn, postingOrder, weekStartWaiting, type LibraryItem } from "./library";
 import { ReviewPlayer } from "./review-player";
-import { FunnelAccount, Onboarding, recapStacks, submittedFrom } from "./onboarding";
+import { FunnelAccount, Onboarding, recapStacks, submitFromTop } from "./onboarding";
 import { byPostingTime, slotLabel, weekSchedule } from "@/lib/dentvid/posting";
 import { savedNote } from "./share-kit";
 import { keepRange } from "./record-upload";
@@ -123,7 +123,7 @@ describe("the wizard's preview step: 'Looks good' right under the preview on a p
   it.each(LOCALES)("%s: a second submit button sits under the preview (phones and tablets), tied to the step's form", (l: Locale) => {
     const t = APP_TEXT[l].onboarding;
     const h = html(<Onboarding locale={l} step="preview" plans={[]} initial={{ name: "Sample Dental Practice", country: "GB", language: l, services: ["Implants"] }} />);
-    const top = h.match(/<div class="([^"]*)" data-preview-next="top"><button type="submit" form="([^"]+)"[^>]*>([\s\S]*?)<\/button>/);
+    const top = h.match(/<div class="([^"]*)" data-preview-next="top"><button type="button" aria-controls="([^"]+)"[^>]*>([\s\S]*?)<\/button>/);
     expect(top, l).not.toBeNull();
     // Hidden from lg, where the preview and the form sit side by side.
     expect(top![1]).toContain("lg:hidden");
@@ -135,22 +135,33 @@ describe("the wizard's preview step: 'Looks good' right under the preview on a p
 });
 
 describe("the preview step: a failed save says why under the button that was tapped", () => {
-  const tap = (submitter: unknown) => ({ nativeEvent: { submitter } });
-  const el = (inTop: boolean) => ({ closest: (sel: string) => (inTop && sel === '[data-preview-next="top"]' ? {} : null) });
-
-  it("the top button (phones) is 'top'; the form's own button, Enter in a field, or an old browser is 'bottom'", () => {
-    expect(submittedFrom(tap(el(true)))).toBe("top");
-    expect(submittedFrom(tap(el(false)))).toBe("bottom");
-    expect(submittedFrom(tap(null))).toBe("bottom");
-    expect(submittedFrom({ nativeEvent: {} })).toBe("bottom");
-    expect(submittedFrom({})).toBe("bottom");
-    expect(submittedFrom(tap({}))).toBe("bottom");
+  it("the top button (phones) marks its own submit only; Enter in a field (the default button is the form's own) is 'bottom'", () => {
+    const mark = { current: false };
+    const seen: boolean[] = [];
+    submitFromTop({ requestSubmit: () => seen.push(mark.current) }, mark);
+    expect(seen).toEqual([true]);
+    expect(mark.current).toBe(false);
+    // Old Safari: a plain submit event, the mark set while it is dispatched.
+    submitFromTop({ dispatchEvent: (e: Event) => (seen.push(mark.current && e.type === "submit"), true) }, mark);
+    expect(seen).toEqual([true, true]);
+    expect(mark.current).toBe(false);
+    // A throwing submit or a missing form never leaves the mark on (the next Enter would be counted as "top").
+    expect(() => submitFromTop({ requestSubmit: () => { throw new Error("x"); } }, mark)).toThrow();
+    expect(mark.current).toBe(false);
+    submitFromTop(null, mark);
+    expect(mark.current).toBe(false);
+    // The top button is not a submit button, so it cannot become the form's default (implicit) submitter.
+    const src = readFileSync(path.join(DIR, "onboarding.tsx"), "utf8");
+    expect(src).toMatch(/data-preview-next="top">\s*<button type="button" aria-controls=\{formId\} onClick=\{\(\) => submitFromTop\(document\.getElementById\(formId\), topTap\)\}/);
+    expect(src).toContain('setFrom(topTap.current ? "top" : "bottom");');
+    // An error that lands off screen (Enter in the name field: the form's foot is a screen below) is brought into view.
+    expect(src).toMatch(/<p ref=\{alertRef\} [^>]*role="alert"/);
+    expect(src).toMatch(/if \(r\.top < 0 \|\| r\.bottom > window\.innerHeight\) a\.scrollIntoView\(/);
   });
 
   it("the error renders under the top button when it was tapped, else above the form's own button; never both", () => {
     const src = readFileSync(path.join(DIR, "onboarding.tsx"), "utf8");
-    const step = src.slice(src.indexOf("function PreviewStep("), src.indexOf("export function submittedFrom("));
-    expect(step).toContain("setFrom(submittedFrom(e));");
+    const step = src.slice(src.indexOf("function PreviewStep("), src.indexOf("export function submitFromTop("));
     const top = step.indexOf('data-preview-next="top"');
     const form = step.indexOf("<ValidatingForm id={formId}");
     const topErr = step.indexOf('{from === "top" && saveError}');

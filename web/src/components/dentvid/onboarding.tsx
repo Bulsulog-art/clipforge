@@ -286,15 +286,27 @@ function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft:
   // Unchanged since the last save: nothing to upload, just move on.
   const { busy, error, submit } = useSave(draft, onDone);
   // A failed save says why under the "Looks good" that was tapped (the phone's top one is two screens up).
+  // Set only while the top button's own click submits the form. That button is type="button", so it is never
+  // the form's default button: Enter in a field (desktop, or a phone keyboard's Go) is always "bottom",
+  // where the error shows beside the field. Reading the event's submitter put it in the hidden top box (lg).
   const [from, setFrom] = useState<"top" | "bottom">("bottom");
+  const topTap = useRef(false);
   const next = (e: React.FormEvent) => {
-    setFrom(submittedFrom(e));
+    setFrom(topTap.current ? "top" : "bottom");
     return draft.dirty ? submit(e) : (e.preventDefault(), onDone());
   };
   const formId = `${useId()}-preview-form`;
+  // A failed save off screen (Enter in the name field leaves the form's foot a screen below): bring it into view.
+  const alertRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const a = alertRef.current;
+    if (!error || !a) return;
+    const r = a.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) a.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [error, from]);
   const saveError = error && (
     <>
-      <p className="mt-6 rounded-xl bg-[#fbeaea] px-4 py-3 text-sm text-[#8a1f1f]" role="alert">{error}</p>
+      <p ref={alertRef} className="mt-6 rounded-xl bg-[#fbeaea] px-4 py-3 text-sm text-[#8a1f1f]" role="alert">{error}</p>
       <HelpLine locale={locale} code="clinic-save" message={error} />
     </>
   );
@@ -310,7 +322,7 @@ function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft:
           <p className="mx-auto mt-6 max-w-sm text-center text-xs leading-relaxed text-dv-muted">{t.previewNote}</p>
           {/* Phones: "Looks good" under the preview too (the form below is two screens long); it submits that form. */}
           <div className="mx-auto mt-5 max-w-sm lg:hidden" data-preview-next="top">
-            <button type="submit" form={formId} disabled={busy} className="dv-btn dv-btn-primary group w-full px-7 py-4 text-base">
+            <button type="button" aria-controls={formId} onClick={() => submitFromTop(document.getElementById(formId), topTap)} disabled={busy} className="dv-btn dv-btn-primary group w-full px-7 py-4 text-base">
               {busy ? f.saving : t.previewNext}
               {!busy && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />}
             </button>
@@ -353,10 +365,21 @@ function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft:
   );
 }
 
-/** Which of the preview step's two "Looks good" buttons sent the form: "top" for the phone's one under the preview. */
-export function submittedFrom(e: { nativeEvent?: unknown }): "top" | "bottom" {
-  const submitter = (e.nativeEvent as { submitter?: Element | null } | undefined)?.submitter;
-  return typeof submitter?.closest === "function" && submitter.closest('[data-preview-next="top"]') ? "top" : "bottom";
+/**
+ * The phone's top "Looks good" (under the preview): submits the step's form with `mark` set for exactly the
+ * length of that submit (requestSubmit dispatches synchronously), so the form's onSubmit knows it came from
+ * here. A browser without requestSubmit (Safari < 16) gets a plain submit event, which React handles alike.
+ */
+export function submitFromTop(form: unknown, mark: { current: boolean }): void {
+  const f = form as { requestSubmit?: () => void; dispatchEvent?: (e: Event) => boolean } | null;
+  if (!f) return;
+  mark.current = true;
+  try {
+    if (typeof f.requestSubmit === "function") f.requestSubmit();
+    else f.dispatchEvent?.(new Event("submit", { bubbles: true, cancelable: true }));
+  } finally {
+    mark.current = false;
+  }
 }
 
 /** A name with a word of 10+ letters does not fit beside the plan step's "Back" on a phone (8–13 fit). */
