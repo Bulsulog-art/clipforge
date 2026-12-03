@@ -174,7 +174,8 @@ describe("DentVideo public pages: browser bundle", () => {
       // 183: the funnel follow-up (2026-12-03): the teaser brings the preview into view after a name or a logo
       // and counts a logo it cannot read (~2 KB), and five new browser events in the shared allow-list
       // (consent shown and answered, preview failed, sample played, samples link; ~1.3 KB); 182.75 with all.
-      expect(kb(g.client)).toBeLessThan(183);
+      // 184: the same, merged with #314's device kind on every event (lib/dentvid/device.ts); 183.15 with all.
+      expect(kb(g.client)).toBeLessThan(184);
     });
   }
 
