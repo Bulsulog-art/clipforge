@@ -285,8 +285,19 @@ function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft:
   const f = text.form;
   // Unchanged since the last save: nothing to upload, just move on.
   const { busy, error, submit } = useSave(draft, onDone);
-  const next = (e: React.FormEvent) => (draft.dirty ? submit(e) : (e.preventDefault(), onDone()));
+  // A failed save says why under the "Looks good" that was tapped (the phone's top one is two screens up).
+  const [from, setFrom] = useState<"top" | "bottom">("bottom");
+  const next = (e: React.FormEvent) => {
+    setFrom(submittedFrom(e));
+    return draft.dirty ? submit(e) : (e.preventDefault(), onDone());
+  };
   const formId = `${useId()}-preview-form`;
+  const saveError = error && (
+    <>
+      <p className="mt-6 rounded-xl bg-[#fbeaea] px-4 py-3 text-sm text-[#8a1f1f]" role="alert">{error}</p>
+      <HelpLine locale={locale} code="clinic-save" message={error} />
+    </>
+  );
   return (
     <>
       <StepHeader title={t.previewTitle} lead={t.previewLead} />
@@ -303,6 +314,7 @@ function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft:
               {busy ? f.saving : t.previewNext}
               {!busy && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />}
             </button>
+            {from === "top" && saveError}
           </div>
         </div>
 
@@ -326,12 +338,7 @@ function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft:
               <NarratorVoiceField draft={draft} locale={locale} heading={{ title: voiceText(locale).heading, lead: voiceText(locale).lead }} />
             </div>
           </div>
-          {error && (
-            <>
-              <p className="mt-6 rounded-xl bg-[#fbeaea] px-4 py-3 text-sm text-[#8a1f1f]" role="alert">{error}</p>
-              <HelpLine locale={locale} code="clinic-save" message={error} />
-            </>
-          )}
+          {from === "bottom" && saveError}
           <button type="submit" disabled={busy} className="dv-btn dv-btn-primary group mt-8 w-full px-7 py-4 text-base">
             {busy ? f.saving : t.previewNext}
             {!busy && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />}
@@ -344,6 +351,12 @@ function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft:
       </div>
     </>
   );
+}
+
+/** Which of the preview step's two "Looks good" buttons sent the form: "top" for the phone's one under the preview. */
+export function submittedFrom(e: { nativeEvent?: unknown }): "top" | "bottom" {
+  const submitter = (e.nativeEvent as { submitter?: Element | null } | undefined)?.submitter;
+  return typeof submitter?.closest === "function" && submitter.closest('[data-preview-next="top"]') ? "top" : "bottom";
 }
 
 /** A name with a word of 10+ letters does not fit beside the plan step's "Back" on a phone (8–13 fit). */

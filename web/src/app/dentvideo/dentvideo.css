@@ -338,6 +338,10 @@
   :where(.dv .dv-field):is(input, select, textarea) {
     font-size: max(1rem, 1em);
   }
+  /* At 16px a select grew to 51px beside 48px inputs. */
+  :where(.dv .dv-field):is(select) {
+    height: 3rem;
+  }
 }
 
 /* Fine film grain over tinted surfaces (SVG turbulence, no image request). */

@@ -30,7 +30,7 @@ import {
   type PostedMarks,
 } from "@/lib/dentvid/app-ui";
 import { earlierWeeksHref, LIBRARY_WEEKS, nextDeliveryWeek, notMadeTopics, planEndsBefore, withEarlierPosts } from "@/lib/dentvid/library-weeks";
-import { slotLabel, weekSchedule, type PostTexts } from "@/lib/dentvid/posting";
+import { byPostingTime, slotLabel, weekSchedule, type PostTexts } from "@/lib/dentvid/posting";
 import { postingText } from "@/content/dentvideo-posting";
 import type { HelpId } from "@/content/dentvideo-help-links";
 import { HelpLink } from "./help-link";
@@ -216,7 +216,8 @@ export function Library({
     const out = new Map<string, string>();
     // Oldest first (the library lists newest first), generated videos only — the same order as the email.
     const made = view.filter((i) => i.kind === "generated").reverse();
-    for (const [id, slot] of weekSchedule(made, currentWeek, { country, locale })) out.set(id, slotLabel(slot, locale, country));
+    // By the clock (Practice's seven reuse Mon and Tue): the map's order is the posting order.
+    for (const [id, slot] of byPostingTime(weekSchedule(made, currentWeek, { country, locale }))) out.set(id, slotLabel(slot, locale, country));
     return out;
   }, [view, currentWeek, locale, country]);
   const thisWeek = view.filter((i) => i.week_of === currentWeek);
@@ -227,6 +228,19 @@ export function Library({
   const delay = delayNote(weekDelay, counted);
   const action = nextAction({ locked, canStartWeek, thisWeek: counted, delayed: !!delay });
   const s = weekSummary(counted);
+  // When "Make this week's videos" was tapped: the card says "being made" and the poller below looks again,
+  // until the week leaves "start", a new week, or WEEK_START_WAIT_MS (then the button is back).
+  const [weekStarted, setWeekStarted] = useState<number | null>(null);
+  const startedPolling = weekStartWaiting(weekStarted, action, Date.now());
+  useEffect(() => {
+    if (weekStarted !== null && action !== "start") setWeekStarted(null);
+  }, [action, weekStarted]);
+  useEffect(() => setWeekStarted(null), [currentWeek]);
+  useEffect(() => {
+    if (weekStarted === null) return;
+    const timer = setTimeout(() => setWeekStarted(null), Math.max(0, weekStarted + WEEK_START_WAIT_MS - Date.now()));
+    return () => clearTimeout(timer);
+  }, [weekStarted]);
 
   // The tab says how many videos are waiting, so a pinned tab (or the home-screen app) shows there is something to do.
   // Next writes the page's <title> after hydration, so the count is re-applied whenever the title changes.
@@ -250,7 +264,7 @@ export function Library({
   const busy = items.some((i) => {
     const c = cardState(i);
     return c === "making" || c === "updating" || changeRunning(i);
-  }) || !!delay;
+  }) || !!delay || startedPolling;
   useEffect(() => {
     if (!busy || review) return;
     const timer = setInterval(() => router.refresh(), 20_000);
@@ -277,6 +291,11 @@ export function Library({
           country={country}
           clinicName={clinicName}
           level={heroLevel}
+          started={startedPolling}
+          onStarted={() => {
+            setWeekStarted(Date.now());
+            router.refresh();
+          }}
           onReview={() => openReview(currentWeek)}
           onPost={(id) => openReview(currentWeek, id)}
         />
@@ -429,11 +448,17 @@ export function NextStep({
   country = null,
   clinicName,
   level = 2,
+  started = false,
+  onStarted,
   onReview,
   onPost,
 }: {
   locale: Locale;
   action: Exclude<ReturnType<typeof nextAction>, "locked">;
+  /** This week was started from this card and its videos are not in yet (Library owns it, and the refresh). */
+  started?: boolean;
+  /** "Make this week's videos" went through. */
+  onStarted?: () => void;
   /** The Monday the next five videos arrive (YYYY-MM-DD); by default the Monday after this week. */
   nextWeek?: string;
   /** Weeks before the loaded ones with a posted video (lib/dentvid/items.ts postedWeeks): the streak counts on through them. */
@@ -466,13 +491,14 @@ export function NextStep({
   const toApprove = approvableIds(counted);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  // Started here: no rows until the worker begins, so the button goes and the page looks again ("they will appear here").
-  const [started, setStarted] = useState(false);
+  // "Being made" goes once the card moves on (videos in, a delay, the wait over); errors stay.
+  const dropOk = () => setMessage((m) => (m?.kind === "ok" ? null : m));
+  useEffect(dropOk, [action]);
   useEffect(() => {
-    if (!started || action !== "start") return;
-    const timer = setInterval(() => router.refresh(), 20_000);
-    return () => clearInterval(timer);
-  }, [started, action, router]);
+    if (!started) dropOk();
+  }, [started]);
+  // Started here: being made, though no rows exist until the worker writes them.
+  const shown = started && action === "start" ? "making" : action;
   const progress = postingProgress(thisWeek, marks);
   const streak = postingStreak(withEarlierPosts(marks, earlierPosted), currentWeek);
   // In the checklist's posting order: "Post the next one" opened a version listed last while Tuesday's was next.
@@ -487,8 +513,8 @@ export function NextStep({
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       setMessage(res.ok ? { kind: "ok", text: t.started } : { kind: "error", text: body.error ?? text.errors.couldNotStart });
       if (res.ok) {
-        setStarted(true);
-        router.refresh();
+        if (action === "start" && onStarted) onStarted();
+        else router.refresh();
       }
     } catch {
       setMessage({ kind: "error", text: text.errors.couldNotStart });
@@ -517,13 +543,13 @@ export function NextStep({
     : fmt(libraryWeeksText(locale).nextDelivery, { date: weekLabelDate(next, locale, country) });
   const title =
     action === "review" ? (pending === 1 ? h.reviewOne : fmt(h.reviewMany, { n: pending }))
-    : action === "making" ? h.makingTitle
+    : shown === "making" ? h.makingTitle
     : action === "start" ? h.startTitle
     : action === "share" ? (allPosted ? t.post.allPosted : h.shareTitle)
     : h.idleTitle;
   const lead =
     action === "review" ? h.reviewLead
-    : action === "making" ? h.makingLead
+    : shown === "making" ? h.makingLead
     : action === "start" ? h.startLead
     : action === "share" ? (allPosted ? nextLine : h.shareLead)
     : nextLine;
@@ -541,13 +567,13 @@ export function NextStep({
             {clinicName ? (
               <>
                 <span className="flex min-w-0 items-center gap-2 max-sm:basis-full">
-                  {action === "making" && <MakingDot />}
+                  {shown === "making" && <MakingDot />}
                   <span dir="auto" className="font-medium text-dv-ink">{clinicName}</span>
                 </span>
                 <span aria-hidden="true" className="max-sm:hidden">·</span>
               </>
             ) : (
-              action === "making" && <MakingDot />
+              shown === "making" && <MakingDot />
             )}
             <span className="whitespace-nowrap">
               {h.thisWeek}
@@ -557,7 +583,7 @@ export function NextStep({
           </p>
           <Title className="dv-display dv-h-page mt-2 text-dv-ink">{title}</Title>
           <p className="mt-2 max-w-xl text-[0.9375rem] leading-relaxed text-dv-body">{delay ? (delay === "delayed" ? h.delayDelayed : h.delayRetrying) : lead}</p>
-          <HelpLink locale={locale} id={heroHelp(action, delay)} className="mt-1" />
+          <HelpLink locale={locale} id={heroHelp(shown, delay)} className="mt-1" />
           {total > 1 && action !== "share" && (
             <div className="mt-5 max-w-sm">
               <div aria-hidden="true" className="flex gap-1">
@@ -615,7 +641,8 @@ export function NextStep({
         />
       )}
       {message && (
-        <p role={message.kind === "error" ? "alert" : "status"} className={`mt-4 rounded-xl px-4 py-3 text-sm ${message.kind === "error" ? "bg-[#fbeaea] text-[#8a1f1f]" : "bg-dv-teal-50 text-dv-teal"}`}>
+        // Under a "being made" heading the note is for screen readers only.
+        <p role={message.kind === "error" ? "alert" : "status"} className={`mt-4 rounded-xl px-4 py-3 text-sm ${message.kind === "error" ? "bg-[#fbeaea] text-[#8a1f1f]" : "bg-dv-teal-50 text-dv-teal"} ${message.kind === "ok" && shown !== action ? "sr-only" : ""}`}>
           {message.text}
         </p>
       )}
@@ -637,12 +664,20 @@ function slotOrder(slots: Map<string, string> | undefined, id: string): number {
   return n < 0 ? Number.MAX_SAFE_INTEGER : n;
 }
 
+/** How long a week started from the card counts as being made before the button comes back (the copy says "usually within an hour"). */
+export const WEEK_START_WAIT_MS = 90 * 60_000;
+
+/** Started from the card, videos not in yet: "being made", no button, Library polls. Not past the cap (all topics turned down: "start" again). */
+export function weekStartWaiting(startedAt: number | null, action: string, now: number): boolean {
+  return startedAt !== null && action === "start" && now - startedAt < WEEK_START_WAIT_MS;
+}
+
 /** What "Post the next one" opens: the first unticked video in posting order, else the first. */
 export function nextToPostIn<T extends { id: string }>(toPost: T[], marks: PostedMarks = {}): T | undefined {
   return toPost.find((i) => !marks[i.id]) ?? toPost[0];
 }
 
-/** Posting order: the schedule map runs Monday → Friday; videos without a day keep their order, last. */
+/** Posting order: the schedule map runs by day and time (byPostingTime); videos without a day keep their order, last. */
 export function postingOrder<T extends { id: string }>(items: T[], slots: Map<string, string> | undefined): T[] {
   return [...items].sort((a, b) => slotOrder(slots, a.id) - slotOrder(slots, b.id));
 }

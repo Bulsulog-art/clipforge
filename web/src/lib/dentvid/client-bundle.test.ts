@@ -244,6 +244,8 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // lines in eight languages), "Looks good" under the wizard's preview, the plan step's name line, the
     // second-language label in the player and checklist, the started week, the code card's heading: ~7 KB
     // of source. 1134.8 with it.
-    expect(kb(g.client)).toBeLessThan(1136);
+    // 1140 (its review): the copy checked inside the player's dialog, the started week as one capped poll
+    // paused by the player, the save error under the button tapped, posting order by the clock. 1138.6.
+    expect(kb(g.client)).toBeLessThan(1140);
   });
 });

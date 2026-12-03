@@ -36,8 +36,8 @@ function uploadWithProgress(path: string, signToken: string, file: File, content
   });
 }
 
-/** "1–10" held together (a line broke after "1–" on a phone). */
-export const keepRange = (s: string) => s.replace(/(\d)–(\d)/g, "$1–\u2060$2");
+/** "1–10" held together (a line broke after "1–" on a phone), and Japanese "1〜10分" ("1〜" ended a line). */
+export const keepRange = (s: string) => s.replace(/(\d)([–〜～~])(?=\d)/g, "$1$2\u2060");
 
 export function RecordUpload({ locale }: { locale: Locale }) {
   const { record: t, errors } = appText(locale);
