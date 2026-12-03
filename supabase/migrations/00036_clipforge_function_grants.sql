@@ -50,12 +50,33 @@ end $$;
 -- "revoke all ... from public", as Liman's 0017 does.
 alter default privileges in schema clipforge revoke execute on functions from anon, authenticated;
 
+-- The same default (00001: "grant all on tables to anon, authenticated") with 00001's policy "profile self
+-- update" (no column list) lets a signed-in user set their own credits_balance and tier: PATCH
+-- /rest/v1/profiles?id=eq.<own id> {"credits_balance": 100000, "tier": "pro"} (final recheck of round
+-- 2026-12-03, C9b; replayed on PostgreSQL 16). Liman's 0017 already allows only the columns below. A
+-- column grant does nothing while the table-wide UPDATE stands, so the table privilege goes first.
+-- The server writes everything else (tier, credits, signup_source) with the service key.
+revoke insert, update, delete on clipforge.profiles from anon, authenticated;
+grant update (display_name, avatar_url, niche, brand_color, push_preferences) on clipforge.profiles to authenticated;
+-- music_tracks has no row-level security on the cloud project (00007), so the same default let anon and
+-- any user rewrite the catalogue the worker reads (storage_path included). Read only, as on Liman.
+revoke insert, update, delete on clipforge.music_tracks from anon, authenticated;
+
 -- Checks (run after applying) -------------------------------------------------
 -- Who may call what (expect anon false everywhere; authenticated true only for redeem_referral and
 -- redeem_promo):
 -- select p.oid::regprocedure, has_function_privilege('anon', p.oid, 'execute') as anon,
 --        has_function_privilege('authenticated', p.oid, 'execute') as authenticated
 --   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'clipforge' order by 1;
+--
+-- Profile columns a signed-in user may update (expect exactly: avatar_url, brand_color, display_name,
+-- niche, push_preferences) and no table-wide write on profiles or music_tracks for anon/authenticated
+-- (expect 0):
+-- select column_name from information_schema.column_privileges where table_schema = 'clipforge'
+--    and table_name = 'profiles' and grantee = 'authenticated' and privilege_type = 'UPDATE' order by 1;
+-- select count(*) from information_schema.role_table_grants where table_schema = 'clipforge'
+--    and table_name in ('profiles', 'music_tracks') and grantee in ('anon', 'authenticated')
+--    and privilege_type in ('INSERT', 'UPDATE', 'DELETE');
 --
 -- Credits granted outside the server (read-only; kinds the server never writes from a user call):
 -- select kind, count(*), sum(amount) from clipforge.credit_events

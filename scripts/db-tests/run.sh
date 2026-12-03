@@ -97,9 +97,17 @@ storage_before="${storage_before/unpaid account, direct logo upload|refused/unpa
 
 grants_after="anon consume_credits|refused
 anon grant_credits|refused
+anon music_tracks insert|refused
+anon profiles credits_balance|refused
+anon profiles display_name|refused
+anon profiles tier|refused
 anon reap_stuck_jobs|refused
 authenticated consume_credits|refused
 authenticated grant_credits|refused
+authenticated music_tracks insert|refused
+authenticated profiles credits_balance|refused
+authenticated profiles display_name|allowed
+authenticated profiles tier|refused
 authenticated reap_stuck_jobs|refused"
 grants_before="${grants_after//refused/allowed}"
 

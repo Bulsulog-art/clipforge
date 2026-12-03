@@ -25,7 +25,12 @@ select r || ' ' || f, pg_temp.try(r, c)
        (values
          ('grant_credits', $c$select clipforge.grant_credits('11111111-1111-4111-8111-111111111111', 100000, 'purchase', 'poc', null)$c$),
          ('consume_credits', $c$select clipforge.consume_credits('11111111-1111-4111-8111-111111111111', 1, 'poc', null)$c$),
-         ('reap_stuck_jobs', $c$select clipforge.reap_stuck_jobs('0 seconds')$c$)
+         ('reap_stuck_jobs', $c$select clipforge.reap_stuck_jobs('0 seconds')$c$),
+         -- C9b (final recheck): cloud 00001 + "profile self update" let a user set their own credits and tier.
+         ('profiles credits_balance', $c$update clipforge.profiles set credits_balance = 100000 where id = '11111111-1111-4111-8111-111111111111'$c$),
+         ('profiles display_name', $c$update clipforge.profiles set display_name = 'x' where id = '11111111-1111-4111-8111-111111111111'$c$),
+         ('profiles tier', $c$update clipforge.profiles set tier = tier where id = '11111111-1111-4111-8111-111111111111'$c$),
+         ('music_tracks insert', $c$insert into clipforge.music_tracks (name, duration_sec, storage_path) values ('poc', 1, 'poc.mp3')$c$)
        ) calls(f, c);
 
 \pset tuples_only on
