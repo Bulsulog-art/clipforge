@@ -320,6 +320,65 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     why: "a hedge tacked onto the end of a card (\", often\", \", a menudo\") reads as an afterthought, not as the language",
     fix: "put the qualifier where English puts it (\"Often: teeth with big fillings\", or a heading \"Crowns are often advised for\" and the item \"Teeth with big fillings\")",
   },
+  {
+    id: "KM-125",
+    code: "tr_empty_deferral",
+    languages: ["tr"],
+    where: ["screen", "narration", "caption"],
+    // All three Turkish samples on dentvideo.com/tr closed on the same empty
+    // sentence (owner, 2026-12-03: "bilgiler çok mantıksız ve gereksiz"):
+    // "Sizde hangi aşamanın geçerli olduğunu kontrolünüzde hekiminiz söyler.",
+    // "Diş taşı ve kanama için size neyin uygun olduğunu kontrolünüzde
+    // hekiminize sorun.", "Sizin durumunuzda neyin normal olduğunu
+    // kontrolünüzde hekiminiz açıklar.", card "Beyazlatma sonrası sizin için
+    // normal olanı hekiminiz söyler." The video's last spoken words teach
+    // nothing, and the RG 33075 notice under the video already says to ask the
+    // doctor. "neyin", "hangi aşama", "normal olanı" name no question.
+    all: [
+      re(
+        "(?:neyin|nelerin|hangi (?:aşama|adım|süre|yöntem|seçenek|yol|durum)\\p{L}*)(?: [\\p{L}]+){0,3}? (?:uygun|normal|geçerli|doğru) olduğunu|(?:uygun|normal|geçerli) olan(?:ı|ları)",
+      ),
+      re("hekim\\p{L}*|diş hekim\\p{L}*|doktor\\p{L}*"),
+    ],
+    why: "an empty deferral (\"size neyin uygun olduğunu hekiminiz söyler\"): it names no question, teaches nothing, and repeats the notice under the video",
+    fix: "close on something concrete: the one question to ask (\"Geçici diş takılıp takılmayacağını hekiminize sorun.\"), or the sign to show them (\"Sızı bir haftayı geçerse hekiminize gösterin.\")",
+  },
+  {
+    id: "KM-126",
+    code: "tr_filler_sentence",
+    languages: ["tr"],
+    where: ALL,
+    // TR samples, 2026-12-03: "Bu bekleme boşuna değildir." (implant),
+    // "Bir de size verilen önerilere uyun." and the list item "Hekiminizin
+    // talimatını izleyin" (cleaning). A sentence that would fit any video:
+    // which wait, which advice? Plus the stock lines models reach for in
+    // Turkish health copy.
+    all: [
+      re(
+        "boşuna değil\\p{L}*|^(?:bir de\\s+)?(?:size verilen\\s+|hekiminizin\\s+|doktorunuzun\\s+)?(?:önerilere|önerilerine|talimat\\p{L}*)\\s+(?:uyun|izleyin|uygulayın)[.!]?$|unutmayın|unutmamak gerek\\p{L}*|çok önemli(?:dir)?|büyük önem taşı\\p{L}*|önemli bir rol oynar|ihmal etmeyin|göz ardı etmeyin|sağlığınız için önemli\\p{L}*",
+      ),
+    ],
+    why: "filler: it fits any video and tells the viewer nothing (which wait, which advice?)",
+    fix: "cut it, or say the specific thing (\"Kemiğin implantı sarması birkaç ay sürer.\", \"İlk gün sert fırçalamayın.\")",
+  },
+  {
+    id: "KM-127",
+    code: "tr_calque",
+    languages: ["tr"],
+    where: ALL,
+    // TR samples, 2026-12-03: "Soğukla sıcak daha çok hissettirir." (cold-with-
+    // hot makes-feel-more), "sonra diş etleri sakinleşir" (gums calm down),
+    // "Amaç, kemiğin implantı taşımasıdır." (the aim is…), "İlk günlerde kısa
+    // sürer." (lasts short in the first days: says nothing). Each is English
+    // grammar in Turkish words; no Turkish dentist says it.
+    all: [
+      re(
+        "soğukla sıcak|(?:diş ?eti|diş ?etleri|diş ?etiniz|dişler\\p{L}*|bölge)\\s+sakinleş\\p{L}*|daha (?:çok|fazla) hissettirir|[iİ]lk günlerde kısa sürer|^amaç,",
+      ),
+    ],
+    why: "reads as translated from English, not as spoken Turkish",
+    fix: "say it the way a Turkish dentist would: \"Özellikle soğukta ve sıcakta sızlar.\", \"Diş eti birkaç günde toparlanır.\", \"Kemiğin implantı sarması için beklenir.\", \"Genelde ilk birkaç gün sürer.\"",
+  },
 ];
 
 /**

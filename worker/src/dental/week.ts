@@ -1,4 +1,5 @@
 import type OpenAI from "openai";
+import { countMismatch } from "./script-logic.js";
 import { planFromPrompt } from "../remotion/plan-from-prompt.js";
 import { narrate, voiceSlipExcess, voiceSlips, type VoiceProfile } from "./narrate.js";
 import { AGENT_MODEL } from "./llm.js";
@@ -288,7 +289,9 @@ export function hedgingRule(language: string | undefined): string {
   if ((language ?? "").toLowerCase().slice(0, 2) !== "tr") return "";
   return [
     `Turkish hedging: "-ebilir/-abilir", "olabilir", "genelde" go ONLY where the outcome really differs from person to person (how long sensitivity lasts, whether a side effect comes, how many sessions). At most one or two such sentences per video.`,
-    `What the treatment is, what is well established and what to do are said plainly: "Diş taşı fırçayla çıkmaz; temizliği hekim yapar." "Beyazlatmadan sonraki ilk günlerde koyu renkli içecekleri sınırlayın." "Hassasiyet beyazlatmanın bilinen bir yan etkisidir." — not "çıkmayabilir", "sınırlamak faydalı olabilir", "görülebilir".`,
+    // KM-132: these were whole example sentences ("Beyazlatmadan sonraki ilk günlerde koyu renkli içecekleri
+    // sınırlayın.") and came back word for word, one in a video about sensitivity, where it has no place.
+    `What the treatment is, what is well established and what to do are said plainly: "çıkmaz", not "çıkmayabilir"; "sınırlayın", not "sınırlamak faydalı olabilir"; "bilinen bir yan etkisidir", not "görülebilir".`,
     `Plain is not absolute: never "kesin", "garanti", "hiç ağrımaz", "tamamen zararsız", "kalıcı" or a promised result.`,
   ].join(" ");
 }
@@ -387,7 +390,10 @@ export function scriptBrief(
     `Every word on screen is in ${profile.language}: never an English "Not quite." or "Here's why", or any other language's words, on a ${profile.language} card.`,
     `Never mention prices, discounts, guarantees, "painless", "permanent", "best", before/after results or patient stories.`,
     `Words the reviewers always reject — never use them on screen or in narration: ${AVOID_WORDS[profile.language] ?? AVOID_WORDS.en}.`,
-    `Aftercare and instructions: only what dentists normally tell patients for THIS procedure, and say to follow the dentist's own instructions. Do not invent timeframes or extra restrictions. Reference:\n${AFTERCARE_GUIDE}`,
+    // KM-126: "say to follow the dentist's own instructions" became "Bir de size verilen önerilere uyun." and the card "Hekiminizin talimatını izleyin".
+    `Aftercare and instructions: only what dentists normally tell patients for THIS procedure; name the instruction itself. Where it differs between patients, say so inside that instruction ("…, unless your dentist told you otherwise"), never as a stand-alone "follow your dentist's instructions" line or card. Do not invent timeframes or extra restrictions; the typical ones in the reference below may be said (and shown). Reference:\n${AFTERCARE_GUIDE}`,
+    // The TR samples (owner, 2026-12-03: "bilgiler çok mantıksız ve gereksiz") said the same order three times and closed on "what is right for you, your dentist will tell you".
+    `Usefulness test for every scene and every spoken sentence: would the viewer miss it if it were cut? Each one must give something a patient actually wants to know about THIS question — how long it takes, what they will feel, what to do or avoid and why, what is normal and what is not. Cut sentences that only announce ("The process works like this", "This wait has a purpose"), repeat an earlier point in other words, or fit any video. Numbers and counts must agree everywhere: a video that says "two steps" shows and says two. Give at least one concrete, mainstream detail (a typical timeframe from the reference, the one thing to do at home), not only that "it depends".`,
     // KM-102: outside Türkiye "call your own dentist" reads as "not us" in the clinic's own video.
     profile.country.toUpperCase() === "TR"
       ? `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up. That is safety advice, not sales pressure, and never a push towards this clinic.`
@@ -584,6 +590,12 @@ export function scriptProblems(
   for (const k of scanWorkerKnownMistakes({ hook, screen: lines.filter((l) => l !== hook), narration }, profile.language, undefined, profile.country)) out.push(knownMistakeFix(k));
   for (const b of brandsNotOffered(`${screen}\n${narration}`, profile.services))
     out.push(`"${b}" is a brand name the practice does not list among its services — say what the treatment or product is ("clear aligners", "a sensitivity toothpaste"), never the brand (known mistake KM-77)`);
+  // KM-128: "Yani süreç iki adımdır." then four stages aloud and three on a card.
+  const count = countMismatch(plan, profile.language);
+  if (count)
+    out.push(
+      `"${count.said}" announces ${count.stated}, but ${count.where} has ${count.counted} — the viewer hears a contradiction; make the number and the steps agree, or drop the number (known mistake KM-128)`,
+    );
   return out;
 }
 

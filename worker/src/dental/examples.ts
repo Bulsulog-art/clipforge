@@ -63,13 +63,13 @@ export const EXAMPLES: ScriptExample[] = [
       { kind: "statement", text: "Macundaki florür, dişin üstünde biraz kalırsa daha çok işe yarayabilir." },
       { kind: "compare", left: { label: "Suyla çalkalamak", text: "Florürün çoğu akıp gider." }, right: { label: "Sadece tükürmek", text: "Florür dişte biraz daha kalır." } },
       { kind: "statement", text: "Köpüğü tükürün, suyla çalkalamayın. Hafif macun tadı normal." },
-      { kind: "cta", text: "Size uygun macunu bir sonraki kontrolünüzde hekiminize sorabilirsiniz." },
+      { kind: "cta", text: "Macununuzda ne kadar florür olduğunu hekiminize sorabilirsiniz." },
     ],
     narration:
       "Dişlerinizi fırçaladınız, sonra hemen ağzınızı suyla çalkaladınız. Çoğumuz böyle yapıyoruz. Ama küçük bir ayrıntı var. " +
       "Macundaki florür, dişin üstünde biraz kalırsa daha çok işe yarayabilir; suyla çalkalayınca da büyük kısmı akıp gidiyor. " +
       "O yüzden köpüğü tükürmeniz yeterli. Ağzınızda hafif bir macun tadı kalırsa, bu gayet normal. " +
-      "Hangi macunun size uygun olduğunu bir sonraki kontrolünüzde hekiminize sorabilirsiniz.",
+      "Kullandığınız macunda yeterince florür var mı, emin değilseniz bunu hekiminize sorabilirsiniz.",
   },
   {
     id: "tr-root-canal-temporary",
@@ -86,14 +86,14 @@ export const EXAMPLES: ScriptExample[] = [
       { kind: "hook", text: "Kanal bitti ama diş daha hazır değil." },
       { kind: "list", heading: "Kalıcı dolguya kadar", items: ["O taraftan sert şey çiğnemeyin.", "Birkaç gün hafif hassasiyet olabilir.", "Şişlik ya da artan ağrıda hekiminizi arayın."] },
       { kind: "statement", text: "Geçici dolgu uzun süre dayanmak için yapılmaz; sonraki randevuyu ertelemeyin." },
-      { kind: "cta", text: "Size özel talimatları tedavinizi yapan hekiminize sorun." },
+      { kind: "cta", text: "O tarafla ne zaman rahatça çiğneyebileceğinizi hekiminize sorun." },
     ],
     narration:
       "Kanal tedavisi bitti, uyuşukluk geçti, her şey yolunda görünüyor. Ama diş çoğu zaman henüz tam hazır değil. " +
       "Üstünde genellikle geçici bir dolgu oluyor ve kalıcı dolgu yapılana kadar o taraftan sert şeyler çiğnememek daha güvenli. " +
       "Birkaç gün hafif bir hassasiyet olabilir; bu sık görülen bir durum. Şişlik olursa ya da ağrı giderek artıyorsa hekiminizi arayın. " +
-      "Bir de şu var: geçici dolgu uzun süre dayanmak için yapılmaz, o yüzden sonraki randevuyu ertelememek gerekiyor. " +
-      "Size özel talimatları tedavinizi yapan hekiminize sorun.",
+      "Geçici dolgu da uzun süre dayanmak için yapılmaz, o yüzden sonraki randevuyu ertelememek gerekiyor. " +
+      "O tarafla ne zaman rahatça çiğneyebileceğinizi tedavinizi yapan hekiminize sorun.",
   },
   {
     id: "es-acid-then-brush",

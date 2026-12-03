@@ -215,7 +215,8 @@ export function droppedHedges(screen: string[], narration: string, language: str
     const claim = line.replace(/^[^:]{1,24}:\s+/u, "");
     // Labels and list items ("Wasser, Joghurt") carry no claim to hedge.
     // Questions ask, they do not claim ("Whitening ruins enamel?").
-    if (tokens(claim, l).size < 3 || hedgeCount(line, l) > 0 || /[?？؟]\s*$/u.test(claim)) continue;
+    // A card with a frequency word ("çoğu kişide", which HEDGES does not list) keeps its qualifier (KM-133).
+    if (tokens(claim, l).size < 3 || hedgeCount(line, l) > 0 || frequencyCount(line, l) > 0 || /[?？؟]\s*$/u.test(claim)) continue;
     let best: string | undefined;
     let bestShare = 0;
     for (const c of clauses) {

@@ -1,0 +1,46 @@
+[
+  {
+    "slug": "implant-asamalari",
+    "topic": "İmplant aşamaları",
+    "question": "İmplant takıldı, dişim neden hemen takılmıyor?",
+    "takeaway": "İmplant önce kemikle kaynaşır; bu çoğu kişide birkaç ay sürer, kalıcı diş ondan sonra takılır.",
+    "scenes": [
+      { "kind": "hook", "text": "İmplant takıldı, diş neden hemen gelmiyor?", "seconds": 3 },
+      { "kind": "statement", "text": "İmplant önce çene kemiğiyle kaynaşmalı.", "seconds": 4 },
+      { "kind": "compare", "left": { "label": "İlk aylar", "text": "Kemik implantı sarar." }, "right": { "label": "Ardından", "text": "Kalıcı diş takılır." }, "seconds": 5 },
+      { "kind": "footage", "source": { "type": "stock", "query": "dental implant model" }, "caption": "Kaynaşma çoğu kişide birkaç ay sürer.", "seconds": 4 },
+      { "kind": "statement", "text": "Ön dişlerde bu arada genellikle geçici diş kullanılır.", "seconds": 4 },
+      { "kind": "cta", "text": "Sizde geçici diş olup olmayacağını hekiminize sorun.", "seconds": 4 }
+    ],
+    "narration": "İmplant yerleşti ama üstüne hemen diş konmadı, çünkü önce kemiğin işini bitirmesi gerekiyor. İmplantın çene kemiğiyle kaynaşması lazım, çiğnerken yükü o kemik taşıyacak. Bu kaynaşma çoğu kişide birkaç ay sürüyor, kalıcı diş de ondan sonra takılıyor. Ön dişlerde bu arada genellikle geçici bir diş kullanılıyor. Sizde geçici diş olup olmayacağını hekiminize sorun."
+  },
+  {
+    "slug": "dis-tasi-temizligi",
+    "topic": "Diş taşı temizliği",
+    "question": "Diş taşı temizliği dişlerimi aşındırır mı, aralarını açar mı?",
+    "takeaway": "Temizlik mineyi aşındırmaz; açılmış gibi görünen aralığı taş dolduruyordu.",
+    "scenes": [
+      { "kind": "hook", "text": "Diş taşı temizliği dişleri aşındırır mı?", "seconds": 3 },
+      { "kind": "statement", "text": "Temizlik mineyi aşındırmaz, yalnızca taşı alır.", "seconds": 4 },
+      { "kind": "footage", "source": { "type": "stock", "query": "dental floss close up" }, "caption": "O aralık zaten vardı, taş onu dolduruyordu.", "seconds": 5 },
+      { "kind": "compare", "left": { "label": "Taş varken", "text": "Diş eti şişer, kolay kanar." }, "right": { "label": "Temizlikten sonra", "text": "Kanama genelde bir iki haftada azalır." }, "seconds": 5 },
+      { "kind": "statement", "text": "Kanayan yeri de yumuşak fırçayla temizlemeye devam edin.", "seconds": 4 },
+      { "kind": "cta", "text": "Kanama iki haftada geçmezse hekiminize gösterin.", "seconds": 4 }
+    ],
+    "narration": "Diş taşı temizliği dişleri aşındırmaz, yalnızca dişin üstüne yapışmış taşı alır. Temizlikten sonra aralar açılmış gibi gelebilir, ama o aralık zaten vardı, taş onu dolduruyordu. Taş gidince şişmiş diş eti toparlanır ve kanama genelde bir iki haftada azalır. Bu sürede fırçalamayı bırakmayın, kanayan yeri de yumuşak fırçayla temizleyin. Kanama iki haftada geçmezse bunu hekiminize gösterin."
+  },
+  {
+    "slug": "beyazlatma-hassasiyet",
+    "topic": "Beyazlatma ve hassasiyet",
+    "question": "Beyazlatmadan sonra dişlerim sızlıyor, ne yapmalıyım?",
+    "takeaway": "Sızı sık görülür ve çoğu kişide birkaç günde geçer; hassas diş macunu ve ılık su işe yarar.",
+    "scenes": [
+      { "kind": "hook", "text": "Beyazlatmadan sonra dişleriniz sızlıyor mu?", "seconds": 3 },
+      { "kind": "statement", "text": "Bu sızı sık görülür, çoğu kişide birkaç günde geçer.", "seconds": 4 },
+      { "kind": "footage", "source": { "type": "stock", "query": "teeth whitening tray" }, "caption": "En çok soğuk ve sıcak içerken hissedilir.", "seconds": 4 },
+      { "kind": "list", "heading": "Bu birkaç günde", "items": ["Hassas diş macunu kullanın", "Ilık suyla fırçalayın", "Çok soğuğa ve sıcağa ara verin"], "seconds": 6 },
+      { "kind": "cta", "text": "Sızı bir haftayı geçerse hekiminize gösterin.", "seconds": 4 }
+    ],
+    "narration": "Beyazlatmadan sonra dişleriniz sızlıyorsa bu sık görülen bir durum ve çoğu kişide birkaç günde geçiyor. Sızı en çok soğuk ya da sıcak bir şey içerken hissediliyor. Bu günlerde hassas dişler için yapılmış bir macun kullanın ve dişlerinizi ılık suyla fırçalayın. Çok soğuk ve çok sıcak içeceklere de birkaç gün ara verin. Sızı bir haftayı geçerse ya da giderek artarsa hekiminize gösterin."
+  }
+]
