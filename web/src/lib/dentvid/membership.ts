@@ -15,12 +15,16 @@
  *                                        set at sign-up): kept out of the funnel and ad conversions
  *   app_metadata.meta_withdrawn_at        a Meta ad-measurement withdrawal reached the account
  *                                        (lib/dentvid/meta-server): no Meta event for older consent
+ *   app_metadata.dv_first_touch           the sign-up visit's utm tags, written once (lib/dentvid/first-touch):
+ *                                        the campaign credit when a later step comes from another tab or device
  *
  * The database checks the same marker: migration 0008 limits the DentVideo
  * tables and storage to users whose app_metadata.product is "dentvideo".
  *
  * Pure: no I/O, so the rules are unit-tested (membership.test.ts).
  */
+
+import { firstTouchPatch, type FirstTouch } from "./first-touch";
 
 export const DV_PRODUCT = "dentvideo";
 
@@ -33,11 +37,14 @@ export const DV_PRODUCT = "dentvideo";
  * removed, and change-email would be refused (membership.test.ts checks the
  * writers' keys against this list).
  */
-export const DV_APP_METADATA_KEYS = ["product", "email_verified_at", "email_verified_for", "email_verified_via", "internal", "meta_withdrawn_at"] as const;
+export const DV_APP_METADATA_KEYS = ["product", "email_verified_at", "email_verified_for", "email_verified_via", "internal", "meta_withdrawn_at", "dv_first_touch"] as const;
 
-/** The app_metadata a new DentVideo sign-up gets (/api/dentvideo/signup). */
-export function signupAppMetadata(internal: boolean): Record<string, unknown> {
-  return { product: DV_PRODUCT, ...(internal ? { internal: true } : {}) };
+/**
+ * The app_metadata a new DentVideo sign-up gets (/api/dentvideo/signup), with the visit's first touch
+ * when it had one (lib/dentvid/first-touch firstTouchFrom: utm tags only, already checked).
+ */
+export function signupAppMetadata(internal: boolean, firstTouch?: FirstTouch | null): Record<string, unknown> {
+  return { product: DV_PRODUCT, ...(internal ? { internal: true } : {}), ...(firstTouchPatch(null, firstTouch ?? null) ?? {}) };
 }
 
 export type AuthUserLike = {

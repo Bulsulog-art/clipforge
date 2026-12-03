@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { BUCKET } from "./supabase";
 import { subscriptionEnded, type DodoSubscription } from "./dodo-account";
 import { isDentvideoOnly, withoutDentvideo } from "./membership";
+import type { FirstTouch } from "./first-touch";
 
 /**
  * Self-serve account control for a DentVideo clinic: export everything we
@@ -75,7 +76,8 @@ export type AccountExport = {
   format: "dentvideo-export/1";
   exported_at: string;
   links_expire_at: string;
-  account: { id: string; email: string | null; created_at: string | null };
+  /** first_touch: the sign-up visit's utm tags kept with the account (lib/dentvid/first-touch), when it had any. */
+  account: { id: string; email: string | null; created_at: string | null; first_touch?: FirstTouch };
   clinic: Row | null;
   videos: (Row & { links: { video?: string; thumbnail?: string; source?: string } })[];
   files: { path: string; size: number | null; content_type: string | null; url: string | null }[];
@@ -138,7 +140,7 @@ export async function loadAccountRecords(admin: SupabaseClient, clinicId: string
  */
 export async function buildAccountExport(
   db: SupabaseClient,
-  user: { id: string; email?: string | null; created_at?: string | null },
+  user: { id: string; email?: string | null; created_at?: string | null; first_touch?: FirstTouch | null },
   now: Date = new Date(),
   /** Reads the service-role tables (loadAccountRecords); omitted → `records` is null. */
   records?: (clinicId: string | null) => Promise<AccountRecords>,
@@ -176,7 +178,7 @@ export async function buildAccountExport(
     format: "dentvideo-export/1",
     exported_at: now.toISOString(),
     links_expire_at: new Date(now.getTime() + EXPORT_LINK_TTL_SEC * 1000).toISOString(),
-    account: { id: owner, email: user.email ?? null, created_at: user.created_at ?? null },
+    account: { id: owner, email: user.email ?? null, created_at: user.created_at ?? null, ...(user.first_touch ? { first_touch: user.first_touch } : {}) },
     clinic: clinicRow ? { ...clinicRow, logo_url: link(clinicRow.logo_path) ?? null } : null,
     videos: rows.map((r) => ({
       ...r,
