@@ -83,7 +83,7 @@ final class LogoAndFileTests: XCTestCase {
         XCTAssertNotNil(preview.logo)
         XCTAssertEqual(preview.logoPlate, LogoPlate.Decision(cleaned: true, treatment: .dark))
         XCTAssertEqual(preview.chipFill, .color(LogoPlate.darkChip), "a white mark is never shown on white")
-        preview.showStored(try marked(#"{"v":1,"mode":"cleaned","treatment":"light","plate":"#C62828"}"#))
+        preview.showStored(try marked(##"{"v":1,"mode":"cleaned","treatment":"light","plate":"#C62828"}"##))
         XCTAssertEqual(preview.chipFill, .color("#C62828"), "a logo's own box colour")
         preview.showStored(try marked(#"{"v":1,"mode":"original","treatment":"none"}"#))
         XCTAssertEqual(preview.chipFill, .clear)

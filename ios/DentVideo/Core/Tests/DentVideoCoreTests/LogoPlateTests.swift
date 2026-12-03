@@ -71,7 +71,7 @@ final class LogoPlateTests: XCTestCase {
             #"{"v":1,"mode":"cleaned","treatment":"grey"}"#,
             #"{"v":1,"mode":"cleaned"}"#,
             #"{"v":1,"mode":"cleaned","treatment":"light","plate":"red"}"#,
-            #"{"v":1,"mode":"cleaned","treatment":"light","plate":"#12345"}"#,
+            ##"{"v":1,"mode":"cleaned","treatment":"light","plate":"#12345"}"##,
             #"{"v":1,"mode":"cleaned","treatment":"light","plate":null}"#,
             #"{"v":1,"mode":"cleaned","treatment":"light""#,
         ] {
@@ -80,7 +80,7 @@ final class LogoPlateTests: XCTestCase {
         // Another tEXt chunk is not ours; keys the web does not know are left out.
         XCTAssertNil(LogoPlate.decision(inPNG: try with(chunk("Software\u{0}DentVideo"))))
         XCTAssertEqual(
-            LogoPlate.decision(inPNG: try with(chunk(marker(#"{"v":1,"mode":"original","treatment":"light","plate":"#a1b2c3","note":"x"}"#)))),
+            LogoPlate.decision(inPNG: try with(chunk(marker(##"{"v":1,"mode":"original","treatment":"light","plate":"#a1b2c3","note":"x"}"##)))),
             LogoPlate.Decision(cleaned: false, treatment: .light, plate: "#A1B2C3"))
     }
 
