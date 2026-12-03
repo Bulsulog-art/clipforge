@@ -686,7 +686,7 @@ extension Demo {
         func be(_ v: UInt32) -> [UInt8] { [UInt8(v >> 24 & 0xFF), UInt8(v >> 16 & 0xFF), UInt8(v >> 8 & 0xFF), UInt8(v & 0xFF)] }
         let typed = Array("tEXt".utf8) + body
         let chunk = be(UInt32(body.count)) + typed + be(LogoPlate.crc32(typed))
-        return Data(b[0..<33] + chunk + b[33...])
+        return Data(Array(b[0..<33]) + chunk + Array(b[33...]))
     }
 }
 
