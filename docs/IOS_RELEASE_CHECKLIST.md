@@ -22,7 +22,7 @@ Raising the minimum again needs the same evidence on the new oldest version.
 | Devices in CI | CI job `tests` | iPhone 17 Pro Max and iPad Pro 13" on iOS 26, iPhone SE (3rd generation) on iOS 18 (smallest screen, oldest supported iOS) |
 | Screenshots of every screen | CI job `screens` | all screens and states, 8 languages, light/dark, AX5, iPad, for a human to look at |
 | App Store set | CI job `store-frames` (needs `screens`, Linux) | the seven store screenshots per language in a drawn device frame under a headline (artifact `dentvideo-appstore-screenshots`), checked for size and that the printed captions are the listing's |
-| App ↔ web copy | Core `WebParityTests` | the paywall's plan copy, the "Spanish version" label, the voice cards and samples and the second-language rule are read from `web/src` and must match |
+| App ↔ web copy | Core `WebParityTests` | the paywall's plan copy, the "Spanish version" label, the voice cards and samples and the second-language rule are read from `web/src` and must match; so are the logo's chip rules and the marker the web writes into a cleaned logo (`logo-chip.ts`, `logo-marker.ts`; Core `LogoPlateTests` reads PNGs written by the web's own writer), and the download names (`download-name.ts`: a saved or shared video is `<clinic>-<week>-<n>-<title>.mp4`, its subtitles `.srt`) |
 
 Not covered by CI, because a simulator cannot do it: the real camera and microphone, real APNs
 pushes, the real Photos library on a device, Instagram and TikTok being installed, a real
@@ -46,7 +46,9 @@ Automated
 - [ ] Screenshots of this run looked at by a person: every screen in English light and dark,
       Arabic, German and Japanese key screens, AX5, iPad. Nothing clipped, overlapping,
       untranslated or misaligned. Includes the Practice screens: `video-version` (the "Spanish
-      version" label), `second-language`, `voices` (both voice cards, Listen / Stop).
+      version" label), `second-language`, `voices` (both voice cards, Listen / Stop, the line
+      between them from the card's edge), and `preview-plate` (a web-cleaned white logo on its
+      dark chip, in the row and in the video's corner).
 
 Server
 
@@ -106,7 +108,8 @@ Write "ok" or what happened next to each step.
     allow Photos (add only). "Saved to Photos. Text copied." Tap "Open Instagram": Instagram
     opens (on the new post with the video where Instagram supports it, otherwise at its home);
     create a Reel with the newest video, paste the caption: the text and hashtags are complete.
-    Do not publish unless it is the clinic's own test account.
+    Do not publish unless it is the clinic's own test account. "More apps…" → Save to Files: the
+    file is named like the web's download (`<clinic>-<week>-<number>-<title>.mp4`), not a code.
 12. **Post to TikTok.** Same with "TikTok & Shorts" and "Open TikTok": TikTok opens; paste: the
     short text with three hashtags.
 13. **Photos refused.** iOS Settings → DentVideo → Photos → None. Post again: the sentence
@@ -155,6 +158,12 @@ Write "ok" or what happened next to each step.
 31. **Delete account** (only on a throwaway test account): Settings → Delete account → the
     button stays off until the clinic name is typed; Cancel works; delete → signed out; the
     account is gone on the web.
+32. **Logo colours** (new test account, "See it with your logo"): pick a strongly coloured image
+    in Display P3 from Photos (a photo taken with the iPhone camera is one, e.g. of the printed
+    logo). After the first week is made, the logo's colours in the video match the picture on the
+    same phone (no shift towards dull or brighter). A logo uploaded on the web
+    that is a white mark (its background removed there) shows on a dark chip in the app's
+    preview, not as an empty white square.
 
 ### Crash-free and stability
 
