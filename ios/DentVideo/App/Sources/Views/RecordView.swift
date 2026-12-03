@@ -201,9 +201,12 @@ struct UploadRow: View {
                 HStack(spacing: 16) {
                     if entry.problem != .tooLarge && entry.problem != .type && entry.problem != .needsPlan {
                         Button(L("common.retry")) { model.uploads.retry(entry.id) }.frame(minHeight: 44)
+                            // VoiceOver says which upload: several can be listed.
+                            .accessibilityLabel("\(L("common.retry")): \(entry.title)")
                             .accessibilityIdentifier("upload.retry")
                     }
                     Button(L("upload.remove"), role: .destructive) { model.uploads.remove(entry.id) }.frame(minHeight: 44)
+                        .accessibilityLabel("\(L("upload.remove")): \(entry.title)")
                         .accessibilityIdentifier("upload.remove")
                 }
                 .font(.subheadline.weight(.semibold))

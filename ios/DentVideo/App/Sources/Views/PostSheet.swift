@@ -166,8 +166,10 @@ struct PostSheet: View {
             } else {
                 throw PhotoSaver.Failure.failed
             }
-            file = local
-            assetID = try await PhotoSaver.saveVideo(at: local)
+            // The web's download name ("sample-dental-2026-11-16-2-bleeding-gums.mp4"), not the cache's id.
+            let named = VideoCache.shareCopy(of: local, named: current.videoFileName)
+            file = named
+            assetID = try await PhotoSaver.saveVideo(at: named)
             UIPasteboard.general.string = text
             step = .ready
             UIAccessibility.post(notification: .announcement, argument: L("post.ready"))

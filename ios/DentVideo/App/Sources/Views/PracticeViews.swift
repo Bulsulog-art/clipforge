@@ -130,6 +130,9 @@ struct VoiceRow: View {
             }
         }
         .padding(.vertical, 2)
+        // The separator under the card starts at the row's edge, as under Tone and Address; left to
+        // the list it began at the Listen button (the first text it found).
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
     }
 }
 
