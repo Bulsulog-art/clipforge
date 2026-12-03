@@ -1396,7 +1396,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       howItWorks: "Nasıl çalışır",
       pricing: "Fiyatlandırma",
       openApp: "Uygulamayı aç",
-      footer: "Her metin yazılımla kontrol edilir; siz onaylamadan hiçbir şey yayınlanmaz.",
+      footer: "Her metin yazılımla kontrol edilir; siz onaylamadan hiçbir şey yayımlanmaz.",
     },
     start: {
       metaTitle: "Başlayın",
@@ -1421,7 +1421,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       weekOf: "{date} haftası",
       reviewOne: "1 video onayınızı bekliyor",
       reviewMany: "{n} video onayınızı bekliyor",
-      reviewLead: "Her birini izleyip onaylayın. Siz onaylamadan hiçbir şey yayınlanmaz.",
+      reviewLead: "Her birini izleyip onaylayın. Siz onaylamadan hiçbir şey yayımlanmaz.",
       makingTitle: "Videolarınız hazırlanıyor",
       makingLead: "Genellikle bir saat içinde hazır olur. Bu sayfa kendiliğinden yenilenir; videolar hazır olunca size e-posta göndeririz.",
       delayRetrying: "Her zamankinden biraz uzun sürüyor. Otomatik olarak yeniden deniyoruz, sizin bir şey yapmanıza gerek yok.",
@@ -1519,7 +1519,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
         },
         tips: {
           instagram: ["Instagram'ı açın, + simgesine dokunup Reels'i seçin.", "Videoyu galerinizden seçin.", "Açıklamayı yapıştırıp paylaşın."],
-          tiktok: ["TikTok'u açıp + simgesine dokunun.", "Videoyu galerinizden seçin.", "Açıklamayı yapıştırıp yayınlayın."],
+          tiktok: ["TikTok'u açıp + simgesine dokunun.", "Videoyu galerinizden seçin.", "Açıklamayı yapıştırıp yayımlayın."],
           facebook: ["Kişisel profilinize değil, kliniğinizin sayfasına geçin.", "Bir Reel oluşturup videoyu seçin.", "Açıklamayı yapıştırıp paylaşın."],
           whatsapp: ["WhatsApp'ı açıp Güncellemeler sekmesine gidin.", "Durum ekleyip videoyu galerinizden seçin.", "“Sorularınız için bize yazın.” gibi kısa bir not ekleyip gönderin."],
         },

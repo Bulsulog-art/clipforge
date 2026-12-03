@@ -182,7 +182,7 @@ const VISUALS: Guide = {
           ["Kaynak bilgisi", "7/1-g", "Görselin ilgili hekime ve gerçek bir hastaya mı ait olduğu, yoksa alıntı mı olduğu ve alıntıysa kaynağı belirtilir."],
           ["Zorunlu uyarı", "7/1-k", "Yurt içi tanıtımda kolay okunur biçimde: “Her cerrahi veya girişimsel işlemde sonuçlar kişiden kişiye değişiklik gösterebilir. İşlem öncesinde hekiminizden detaylı görüş almanız önerilir.”"],
           ["İlgisiz görüntü yok", "7/1-ı", "Yapılan işlemle ve işlem yapılan bölgeyle ilgisi olmayan hiçbir görüntü ve ifade görsele eklenmez."],
-          ["Sponsorsuz paylaşım", "7/1-j", "Görsel içerik hiçbir mecrada sponsorlu ya da ücret verilerek yayınlatılamaz."],
+          ["Sponsorsuz paylaşım", "7/1-j", "Görsel içerik hiçbir mecrada sponsorlu ya da ücret verilerek yayımlatılamaz."],
           ["Paylaşımı kurum yapar", "7/1-i", "Paylaşımı sağlık tesisi ya da hekim kendisi yapar. Başkasının paylaşması sorumluluğu kaldırmaz."],
         ],
         note: "Kaynak: Resmî Gazete 33075, madde 7. Koşulların hepsi birlikte aranır. Birinin eksik olması paylaşımı aykırı hâle getirebilir.",

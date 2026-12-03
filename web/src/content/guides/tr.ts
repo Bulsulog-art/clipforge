@@ -105,7 +105,7 @@ export const GUIDES_TR: Guide[] = [
       {
         heading: "DentVideo nasıl yardımcı olur",
         paragraphs: [
-          "[DentVideo](landing:), kliniğinizin sunduğu tedavilerden ve hastaların sorduğu sorulardan her hafta beş kısa video hazırlar. Yazar, seslendirir, logonuz ve renklerinizle altyazılar. Her senaryo klinik doğruluk ve tanıtım kurallarına göre iki kez denetlenir. Kendi kaydınızdaki sözleri değiştirmez, dikkat gerektiren yeri gerekçesiyle işaretler. Siz onaylamadan hiçbir şey yayınlanmaz. [Ödemeden önce logonuzla canlı önizlemeyi görün](start:).",
+          "[DentVideo](landing:), kliniğinizin sunduğu tedavilerden ve hastaların sorduğu sorulardan her hafta beş kısa video hazırlar. Yazar, seslendirir, logonuz ve renklerinizle altyazılar. Her senaryo klinik doğruluk ve tanıtım kurallarına göre iki kez denetlenir. Kendi kaydınızdaki sözleri değiştirmez, dikkat gerektiren yeri gerekçesiyle işaretler. Siz onaylamadan hiçbir şey yayımlanmaz. [Ödemeden önce logonuzla canlı önizlemeyi görün](start:).",
         ],
       },
     ],
@@ -181,7 +181,7 @@ export const GUIDES_TR: Guide[] = [
         ],
       },
       {
-        heading: "Yayınlamadan önce kontrol listesi",
+        heading: "Yayımlamadan önce kontrol listesi",
         paragraphs: ["Her paylaşımdan önce bu soruları sorun. Biri bile “evet” ise metni yeniden yazın:"],
         list: [
           "Metinde ya da görselde fiyat, indirim, taksit, kampanya veya hediye var mı?",
@@ -508,7 +508,7 @@ export const GUIDES_TR: Guide[] = [
       {
         heading: "Sorumluluk her zaman kliniktedir",
         paragraphs: [
-          "İçeriği kim üretirse üretsin, paylaşım kliniğin ve hekimin adına yapılır. Bir ajansın hazırladığı kampanya duyurusu yüzünden yaptırım gelirse muhatap kliniktir. Bu nedenle yazılı bir onay süreci kurun: hiçbir içerik hekim görmeden yayınlanmasın. Neye dikkat edeceğinizi [diş hekimi reklam yasağı rehberindeki](guide:dis-hekimi-reklam-yasagi) kontrol listesi özetliyor.",
+          "İçeriği kim üretirse üretsin, paylaşım kliniğin ve hekimin adına yapılır. Bir ajansın hazırladığı kampanya duyurusu yüzünden yaptırım gelirse muhatap kliniktir. Bu nedenle yazılı bir onay süreci kurun: hiçbir içerik hekim görmeden yayımlanmasın. Neye dikkat edeceğinizi [diş hekimi reklam yasağı rehberindeki](guide:dis-hekimi-reklam-yasagi) kontrol listesi özetliyor.",
         ],
       },
       {

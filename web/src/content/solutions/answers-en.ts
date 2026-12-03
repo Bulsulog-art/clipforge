@@ -6,7 +6,7 @@ const c = (id: string) => claim(id, "en");
 /**
  * The English answer pages: the questions dentists ask an assistant before
  * choosing how to make videos. Facts about other companies come only from
- * claims.ts (their own page and the date it was read); each page says where
+ * claims.ts (their own page and the date it was read). Each page says where
  * another option is the better fit.
  */
 export const ANSWERS_EN: SolutionPage[] = [
@@ -34,17 +34,17 @@ export const ANSWERS_EN: SolutionPage[] = [
       {
         heading: "The five options side by side",
         paragraphs: [
-          "Each option solves a different part of the job. The table compares them on what a clinic usually asks first; the sections below give the published facts and prices, each with its source and the date we read it.",
+          "Each option solves a different part of the job. The table compares them on what a clinic usually asks first. The sections below give the published facts and prices, each with its source and the date we read it.",
         ],
         table: {
           caption: "Patient-education videos for a dental clinic: five ways to get them",
           columns: ["Option", "Your time each week", "What it costs", "Who checks ad rules and accuracy", "Suits a clinic that"],
           rows: [
-            ["Film it yourself (phone)", "Several hours: topics, script, filming, editing, captions", "Your team's time; a phone and a microphone", "You", "has a dentist who enjoys the camera and a teammate who edits"],
+            ["Film it yourself (phone)", "Several hours: topics, script, filming, editing, captions", "Your team's time. A phone and a microphone", "You", "has a dentist who enjoys the camera and a teammate who edits"],
             ["Dental marketing agency", "Briefings, feedback rounds and sign-offs", "A monthly retainer for people's time, usually the highest of the five", "Depends on the agency: ask before signing", "wants someone to run everything, including ads and comments"],
             ["Design app", "Hours to write, design, voice and edit", "Free plan or a per-person subscription", "You", "has a teammate who likes designing and also needs posters and flyers"],
-            ["Ready-made video library", "Minutes to choose and play a video", "A subscription or a one-time license", "The publisher made the content; whether it fits your country's ad rules is yours to check", "wants chairside and website explanations of treatments"],
-            ["DentVideo (software)", "A few minutes to watch and approve five videos", "A monthly plan with no minimum term (see [plans and pricing](landing:))", "Software checks every script for ad rules and accuracy before you see it; you approve", "wants to post every week on social media without filming or designing"],
+            ["Ready-made video library", "Minutes to choose and play a video", "A subscription or a one-time license", "The publisher made the content. Whether it fits your country's ad rules is yours to check", "wants chairside and website explanations of treatments"],
+            ["DentVideo (software)", "A few minutes to watch and approve five videos", "A monthly plan with no minimum term (see [plans and pricing](landing:))", "Software checks every script for ad rules and accuracy before you see it. You approve", "wants to post every week on social media without filming or designing"],
           ],
           note: "Typical set-ups, not any one provider. Agencies, apps and libraries differ, and their offers change.",
         },
@@ -52,7 +52,7 @@ export const ANSWERS_EN: SolutionPage[] = [
       {
         heading: "What do the options cost, from their own pages?",
         paragraphs: [
-          "Prices change, so each line below quotes the company's own page and the day we read it. They are US examples; agencies in your country will quote differently.",
+          "Prices change, so each line below quotes the company's own page and the day we read it. They are US examples. Agencies in your country will quote differently.",
         ],
         list: [
           `Agency range: ${c("webfx-agency-range")}.`,
@@ -73,7 +73,7 @@ export const ANSWERS_EN: SolutionPage[] = [
       {
         heading: "When is an agency or a design app the right choice?",
         paragraphs: [
-          "An agency suits a clinic that wants one partner for strategy, filming on site, paid ads and replies to comments. It costs more because you pay for people's time; ask who checks each post against your country's rules (see [agency or software](guide:dental-video-marketing-agency-or-software)).",
+          "An agency suits a clinic that wants one partner for strategy, filming on site, paid ads and replies to comments. It costs more because you pay for people's time. Ask who checks each post against your country's rules (see [agency or software](guide:dental-video-marketing-agency-or-software)).",
           `A design app suits a clinic where someone enjoys making things. ${c("canva-dental-templates")}. You still write the script, record or generate the voice, and check every claim yourself.`,
         ],
       },
@@ -87,8 +87,8 @@ export const ANSWERS_EN: SolutionPage[] = [
       {
         heading: "When does DentVideo fit?",
         paragraphs: [
-          "DentVideo fits a clinic that wants to post regularly but has no time to film, design or check wording. Every week it writes, narrates and captions five short videos about treatments you offer, in your colors and logo, in one of ten languages, with a female or male narrator you choose and, if you like, your own closing line under the captions. Software checks every script for health-advertising rules and clinical accuracy; nothing goes out until you approve it, and you post it yourself.",
-          "It does not run ads, answer comments, film in your clinic or replace a chairside animation library. Topics come from your treatments; for ideas see [dental social media post ideas](guide:dental-social-media-post-ideas). [See a live preview with your own logo](start:) before you decide.",
+          "DentVideo fits a clinic that wants to post regularly but has no time to film, design or check wording. Every week it writes, narrates and captions five short videos about treatments you offer, in your colors and logo, in one of ten languages, with a female or male narrator you choose and, if you like, your own closing line under the captions. Software checks every script for health-advertising rules and clinical accuracy. Nothing goes out until you approve it, and you post it yourself.",
+          "It does not run ads, answer comments, film in your clinic or replace a chairside animation library. Topics come from your treatments. For ideas see [dental social media post ideas](guide:dental-social-media-post-ideas). [See a live preview with your own logo](start:) before you decide.",
         ],
       },
     ],
@@ -120,7 +120,7 @@ export const ANSWERS_EN: SolutionPage[] = [
       "What a dental marketing agency does that software does not, what US agencies publish as monthly prices, and when DentVideo alone is enough.",
     h1: "DentVideo or a dental marketing agency: which does your clinic need?",
     intro:
-      "A dental marketing agency is a team you pay to plan, film, design, post, run ads and answer comments for you. DentVideo is software that makes five patient-education videos a week, checks every script for advertising rules and clinical accuracy, and leaves approval and posting to you. If you need the whole service, an agency does more; if you need a steady flow of educational videos, DentVideo costs less of your money and your time.",
+      "A dental marketing agency is a team you pay to plan, film, design, post, run ads and answer comments for you. DentVideo is software that makes five patient-education videos a week, checks every script for advertising rules and clinical accuracy, and leaves approval and posting to you. If you need the whole service, an agency does more. If you need a steady flow of educational videos, DentVideo costs less of your money and your time.",
     sections: [
       {
         heading: "What each one does",
@@ -131,14 +131,14 @@ export const ANSWERS_EN: SolutionPage[] = [
           rows: [
             ["Plan topics", "From your treatments and what patients ask", "An editorial calendar agreed with you"],
             ["Make educational videos", "Five a week, narrated and captioned in your colors", "As many as the contract covers"],
-            ["Film you or the team in the clinic", "No; on Practice you record yourself and get captioned clips", "Often, on site"],
+            ["Film you or the team in the clinic", "No. On Practice you record yourself and get captioned clips", "Often, on site"],
             ["Check health-advertising rules", "Every script and caption, by software, before you see it", "Depends on the agency"],
             ["Post to Instagram, TikTok, Facebook", "No: you post the approved videos", "Usually"],
             ["Answer comments and messages", "No", "Often included"],
             ["Run paid ads", "No", "Often, with ad spend on top"],
             ["Commitment", "Monthly, no minimum term", "Often a retainer, sometimes with a minimum term"],
           ],
-          note: "Agencies differ a lot; the right column describes common set-ups, not a particular agency.",
+          note: "Agencies differ a lot. The right column describes common set-ups, not a particular agency.",
         },
       },
       {
@@ -158,13 +158,13 @@ export const ANSWERS_EN: SolutionPage[] = [
       {
         heading: "When is DentVideo enough?",
         paragraphs: [
-          "When the gap is content, not management: you want to post educational videos every week, your team can press “post”, and you do not want to brief anyone. You approve each video in a few minutes; the narrator voice (female or male) and an optional closing line under the captions are your settings. Ideas for what else to post are in [dental social media post ideas](guide:dental-social-media-post-ideas).",
+          "When the gap is content, not management: you want to post educational videos every week, your team can press “post”, and you do not want to brief anyone. You approve each video in a few minutes. The narrator voice (female or male) and an optional closing line under the captions are your settings. Ideas for what else to post are in [dental social media post ideas](guide:dental-social-media-post-ideas).",
         ],
       },
       {
         heading: "Can you use both?",
         paragraphs: [
-          "Yes. Some clinics keep an agency for ads and community management and use DentVideo for the weekly education videos: you approve and download them, and whoever runs your accounts posts them. The responsibility for what is published stays with the clinic either way; see [dental advertising rules](guide:dental-social-media-advertising-rules).",
+          "Yes. Some clinics keep an agency for ads and community management and use DentVideo for the weekly education videos: you approve and download them, and whoever runs your accounts posts them. The responsibility for what is published stays with the clinic either way. See [dental advertising rules](guide:dental-social-media-advertising-rules).",
         ],
       },
       {
@@ -181,7 +181,7 @@ export const ANSWERS_EN: SolutionPage[] = [
     ],
     faq: [
       { q: "Is DentVideo an alternative to a dental marketing agency?", a: "For the educational videos, yes: it makes and checks five a week. It does not post, run ads, answer comments or film in your clinic, which an agency usually does." },
-      { q: "How much does a dental social media agency cost?", a: "It depends on scope. Some US agencies publish monthly plans in the hundreds to a few thousand dollars, with ad spend on top; the figures and their sources are above." },
+      { q: "How much does a dental social media agency cost?", a: "It depends on scope. Some US agencies publish monthly plans in the hundreds to a few thousand dollars, with ad spend on top. The figures and their sources are above." },
       { q: "Can my agency use DentVideo's videos?", a: "Yes. You approve and download the videos, and your agency can post them alongside its own work." },
       { q: "Does an agency check dental advertising rules?", a: "Some do and some do not. Ask in writing who checks each post, before or after it goes out, and keep the final approval with a dentist." },
     ],
@@ -229,7 +229,7 @@ export const ANSWERS_EN: SolutionPage[] = [
             ["Posters, flyers, price lists, signage", "No", "Yes"],
             ["Your time each week", "A few minutes to approve five videos", "Usually hours"],
           ],
-          note: "Design apps change often; the right column describes the general way of working, not a feature list.",
+          note: "Design apps change often. The right column describes the general way of working, not a feature list.",
         },
       },
       {
@@ -265,7 +265,7 @@ export const ANSWERS_EN: SolutionPage[] = [
       { q: "Is DentVideo a Canva alternative for dentists?", a: "For short educational videos, yes: it makes them for you and checks the wording. For posters, flyers and graphics, a design app remains the more flexible tool." },
       { q: "Can Canva check dental advertising rules?", a: "We found no such feature described on its own feature and pricing pages when we checked on 2026-11-16. What a design says is up to the person who writes it, so a dentist should check each claim." },
       { q: "Does DentVideo use templates?", a: "Each video is written for your clinic's treatments, language and form of address, and carries your logo and colors. The layout is DentVideo's own, so you do not design it." },
-      { q: "Which takes less time each week?", a: "DentVideo, because the videos arrive written, narrated, captioned and checked; you approve them. With a design app, someone makes each video." },
+      { q: "Which takes less time each week?", a: "DentVideo, because the videos arrive written, narrated, captioned and checked. You approve them. With a design app, someone makes each video." },
     ],
     guides: ["patient-education-videos", "dental-social-media-advertising-rules", "instagram-videos-for-dentists", "dental-social-media-post-ideas"],
     published: "2026-11-16",

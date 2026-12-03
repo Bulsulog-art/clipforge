@@ -86,7 +86,7 @@ export const ANSWERS_TR: SolutionPage[] = [
       {
         heading: "DentVideo ne zaman uyar?",
         paragraphs: [
-          "DentVideo, düzenli paylaşım yapmak isteyen ama çekim, tasarım ya da metin kontrolüne zaman ayıramayan bir kliniğe uyar. Her hafta sunduğunuz tedavilerle ilgili beş kısa video yazar, seslendirir ve altyazılar. Videolar logonuz ve renklerinizle, Türkçe “siz” ya da “sen” hitabıyla, seçtiğiniz kadın ya da erkek sesle hazırlanır, isterseniz açıklama metinlerinin altına kendi kapanış cümlenizi ekler. Yazılım her metni tanıtım kuralları ve klinik doğruluk açısından denetler. Onayınız olmadan hiçbir şey yayınlanmaz ve paylaşımı siz yaparsınız.",
+          "DentVideo, düzenli paylaşım yapmak isteyen ama çekim, tasarım ya da metin kontrolüne zaman ayıramayan bir kliniğe uyar. Her hafta sunduğunuz tedavilerle ilgili beş kısa video yazar, seslendirir ve altyazılar. Videolar logonuz ve renklerinizle, Türkçe “siz” ya da “sen” hitabıyla, seçtiğiniz kadın ya da erkek sesle hazırlanır, isterseniz açıklama metinlerinin altına kendi kapanış cümlenizi ekler. Yazılım her metni tanıtım kuralları ve klinik doğruluk açısından denetler. Onayınız olmadan hiçbir şey yayımlanmaz ve paylaşımı siz yaparsınız.",
           "Reklam yönetmez, yorumlara cevap vermez, kliniğinizde çekim yapmaz ve koltuk başı animasyon kütüphanesinin yerini tutmaz. Bu videoların neyi anlattığı [hasta bilgilendirme videoları](guide:hasta-bilgilendirme-videolari) rehberinde. Karar vermeden önce [kendi logonuzla canlı önizlemeyi görün](start:).",
         ],
       },

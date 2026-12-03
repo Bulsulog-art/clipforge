@@ -210,10 +210,10 @@ export const EXAMPLES_UI: Record<Locale, ExamplesUi> = {
     seoDescription: "DentVideo'nun demo diş klinikleri için sekiz dilde hazırladığı hasta bilgilendirme videolarını izleyin: seslendirilmiş, altyazılı, yazılımla kontrollü.",
     h1: "Diş klinikleri için hasta bilgilendirme videosu örnekleri",
     intro:
-      "Bunlar DentVideo'nun kurgusal demo klinikler için hazırladığı gerçek videolar; her dilde üç tane, web için sıkıştırma dışında düzenlenmeden. Her biri hastaların sorduğu bir soruyu seslendirme, altyazı ve kısa bir kontrol listesiyle yanıtlar. Abone olan bir klinik her hafta bunlar gibi beş yeni video alır; kendi adı, logosu, renkleri ve diliyle.",
+      "Bunlar DentVideo'nun kurgusal demo klinikler için hazırladığı gerçek videolar. Her dilde üç tane var ve web için sıkıştırma dışında hiçbir düzenleme yapılmadı. Her biri hastaların sorduğu bir soruyu seslendirme, altyazı ve kısa bir kontrol listesiyle yanıtlar. Abone olan bir klinik her hafta bunlar gibi beş yeni videoyu kendi adı, logosu, renkleri ve diliyle alır.",
     demoNote: "Kurgusal bir demo klinik için hazırlandı: ekrandaki ad, hesap adı ve renkler gerçek bir kliniğe değil, demo kliniğe aittir.",
     viewOnly: "Burada DentVideo'nun ne ürettiğine örnek olarak gösterilir. Bu videolar indirme veya yeniden kullanım için sunulmaz.",
-    disclaimer: "Genel bilgilendirmedir; diş hekimi muayenesinin yerini tutmaz.",
+    disclaimer: "Genel bilgilendirmedir, diş hekimi muayenesinin yerini tutmaz.",
     summaryHeading: "Video neyi anlatıyor",
     onScreenHeading: "Ekrandaki metin",
     seconds: "{s} saniye",
@@ -223,7 +223,7 @@ export const EXAMPLES_UI: Record<Locale, ExamplesUi> = {
     seeAll: "Tüm örnek videoları görün",
     cta: {
       title: "Bunun gibi videoları her hafta kliniğinizin adı, logosu ve diliyle alın",
-      text: "DentVideo, sunduğunuz tedaviler hakkında her hafta beş kısa hasta bilgilendirme videosu yazar, seslendirir ve altyazılar; her birini tanıtım kuralları ve klinik doğruluk açısından yazılımla kontrol eder. Her videoyu kullanılmadan önce siz onaylarsınız.",
+      text: "DentVideo, sunduğunuz tedaviler hakkında her hafta beş kısa hasta bilgilendirme videosu yazar, seslendirir ve altyazılar. Her birini tanıtım kuralları ve klinik doğruluk açısından yazılımla kontrol eder. Her videoyu kullanılmadan önce siz onaylarsınız.",
       button: "Önizlemenizi görün",
       secondary: "Paketler ve fiyatlar",
     },
@@ -238,11 +238,11 @@ export const EXAMPLES_UI: Record<Locale, ExamplesUi> = {
       },
       {
         q: "Videolarda hasta ya da yapay zekâ avatarı var mı?",
-        a: "Hayır. Seslendirme sentetik bir sestir; görüntüde metin, nesneler ve kliniğin renkleri yer alır. Avatar yüzü, oyuncu ya da hasta yoktur.",
+        a: "Hayır. Seslendirme sentetik bir sestir. Görüntüde metin, nesneler ve kliniğin renkleri yer alır. Avatar yüzü, oyuncu ya da hasta yoktur.",
       },
       {
         q: "Videolar hangi dillerde olabilir?",
-        a: "Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Portekizce, Japonca, Arapça ve Lehçe; kliniğin tercihine göre siz ya da sen hitabıyla.",
+        a: "Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Portekizce, Japonca, Arapça ve Lehçe. Hitap, kliniğin tercihine göre siz ya da sen olur.",
       },
     ],
   },

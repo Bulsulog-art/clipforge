@@ -59,7 +59,7 @@ export const tr: HelpContent = {
     },
     approve: {
       q: "Bir videoyu nasıl onaylarım?",
-      a: "Siz onaylamadan hiçbir şey yayınlanmaz. Onay yalnızca videoyu paylaşıma hazır olarak işaretler. Sizin adınıza asla paylaşım yapmayız.",
+      a: "Siz onaylamadan hiçbir şey yayımlanmaz. Onay yalnızca videoyu paylaşıma hazır olarak işaretler. Sizin adınıza asla paylaşım yapmayız.",
       steps: [
         "Videolar'ı açın ve “İzle ve onayla”ya dokunun.",
         "Her videoyu izleyin, sonra “Onayla”ya, uygun değilse “Reddet”e dokunun.",
@@ -80,7 +80,7 @@ export const tr: HelpContent = {
     },
     responsibility: {
       q: "Paylaştıklarımızdan kim sorumlu?",
-      a: "Kliniğiniz. Her videoyu siz onaylar ve kendi hesaplarınızdan paylaşırsınız. Bu yüzden ülkenizin sağlık reklamı kuralları dahil yayınladıklarınızın sorumluluğu sizde kalır.\n\nYazılım kontrolü sık görülen sorunları fark etmenize yardım eder, ancak kendi değerlendirmenizin ya da hukuki görüşün yerini tutmaz. Bir konu ya da ifadeden emin değilseniz videoyu reddedin veya paylaşmadan önce meslek odanıza danışın.",
+      a: "Kliniğiniz. Her videoyu siz onaylar ve kendi hesaplarınızdan paylaşırsınız. Bu yüzden ülkenizin sağlık reklamı kuralları dahil yayımladıklarınızın sorumluluğu sizde kalır.\n\nYazılım kontrolü sık görülen sorunları fark etmenize yardım eder, ancak kendi değerlendirmenizin ya da hukuki görüşün yerini tutmaz. Bir konu ya da ifadeden emin değilseniz videoyu reddedin veya paylaşmadan önce meslek odanıza danışın.",
     },
     "wrong-video": {
       q: "Bir video hatalı. Ne yapabilirim?",
@@ -117,7 +117,7 @@ export const tr: HelpContent = {
     },
     "google-business": {
       q: "Videoları Google İşletme Profilimize ekleyebilir miyim?",
-      a: "DentVideo'nun Google ile doğrudan bir bağlantısı yok, ama kaydettiğiniz bir videoyu kendiniz yükleyebilirsiniz: Google Arama'da ya da Haritalar'da İşletme Profilinizi açın, fotoğraf veya video ekleyin ve dosyayı seçin.\n\nGoogle videoları yayınlamadan önce inceler ve yalnızca kısa klipleri kabul eder. Güncel sınırları Google'ın kendi yardım sayfalarından kontrol edin. Bir video kabul edilmezse onu diğer kanallarınızda paylaşın. Etiketlerin orada bir etkisi yoktur, eklemeyin.",
+      a: "DentVideo'nun Google ile doğrudan bir bağlantısı yok, ama kaydettiğiniz bir videoyu kendiniz yükleyebilirsiniz: Google Arama'da ya da Haritalar'da İşletme Profilinizi açın, fotoğraf veya video ekleyin ve dosyayı seçin.\n\nGoogle videoları yayımlamadan önce inceler ve yalnızca kısa klipleri kabul eder. Güncel sınırları Google'ın kendi yardım sayfalarından kontrol edin. Bir video kabul edilmezse onu diğer kanallarınızda paylaşın. Etiketlerin orada bir etkisi yoktur, eklemeyin.",
     },
     "posting-times": {
       q: "Ne zaman paylaşmak iyi olur?",

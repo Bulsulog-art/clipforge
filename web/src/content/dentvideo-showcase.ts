@@ -96,7 +96,7 @@ export const SHOWCASE: Record<Locale, ShowcaseCopy> = {
     feed: {
       eyebrow: "Profiliniz",
       heading: "Profilinizde dört pazartesi",
-      text: "Hastalar randevu almadan önce sizi internette arar. Bir demo kliniğin profili çoğu zaman böyle başlar; DentVideo ile dört hafta sonra ise paylaşıma hazır, kontrol edilmiş yirmi video vardır. Hangisinin ne zaman yayınlanacağına siz karar verirsiniz.",
+      text: "Hastalar randevu almadan önce sizi internette arar. Burada bir demo kliniğin profilini iki halde görüyorsunuz: çoğu profilin başlangıçtaki hali ve DentVideo ile dört hafta sonrası. Dört haftanın sonunda paylaşıma hazır, kontrol edilmiş yirmi video olur. Hangisini ne zaman paylaşacağınıza siz karar verirsiniz.",
       clinic: "Demo Diş Kliniği",
       today: "Bugün",
       todayCaption: "Aylar arayla birkaç paylaşım",
@@ -108,7 +108,7 @@ export const SHOWCASE: Record<Locale, ShowcaseCopy> = {
       heading: "Ülkenizin kuralları da",
       text: "Her metin, sağlık tanıtımına ilişkin genel kurallara göre yazılımla kontrol edilir. Bu pazarlarda yazılım denetçimiz ülkenin kendi kurallarını da uygular:",
       gulf: "Körfez ülkeleri",
-      note: "Bir hukuk bürosu değiliz ve onayınız olmadan hiçbir şey yayınlanmaz. Alışılmadık durumları meslek kuruluşunuza danışın.",
+      note: "Bir hukuk bürosu değiliz ve onayınız olmadan hiçbir şey yayımlanmaz. Alışılmadık durumları meslek kuruluşunuza danışın.",
     },
     videoOf: "Video {n} / 5",
   },
