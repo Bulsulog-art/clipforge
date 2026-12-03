@@ -83,10 +83,13 @@ export function welcomeEmail(args: { language: string; clinicName: string; appUr
     hello: tidy(fill(c.hello, vars)),
     blocks: [
       { kind: "p", text: fill(c.welcome.intro, vars) },
+      { kind: "p", text: fill(c.welcome.next, vars) },
       { kind: "steps", items: c.welcome.steps.map((s) => ({ title: fill(s.title, vars), body: fill(s.body, vars) })) },
       { kind: "panel", text: fill(c.welcome.help, vars) },
     ],
     button: { label: c.welcome.button, url: args.appUrl },
+    // On a phone's first screen, right under "your plan is active"; what happens next follows.
+    buttonAfter: 0,
     // The panel above already says how to reach us.
     help: false,
     // Everything a new clinic wonders in the first week, answered step by step.
@@ -124,6 +127,7 @@ export function startEmail(args: NudgeArgs): Rendered {
       { kind: "p", text: s.next },
     ],
     button: { label: s.button, url: args.url },
+    buttonAfter: 0,
     ...marketing(lang, c, args, c.nudgeFooter),
   });
 }
@@ -146,6 +150,8 @@ export function sampleEmail(args: NudgeArgs & { titles: string[] }): Rendered {
       { kind: "panel", text: s.whyUs },
     ],
     button: { label: s.button, url: args.url },
+    // Right under the clinic's own titles (or the first line when there are none).
+    buttonAfter: titles.length ? 1 : 0,
     ...marketing(lang, c, args, c.nudgeFooter),
   });
 }
@@ -167,6 +173,7 @@ export function objectionsEmail(args: NudgeArgs & { from: DvMoney }): Rendered {
       { kind: "qa", items: s.qa.map((x) => ({ q: x.q, a: fill(x.a, vars) })) },
     ],
     button: { label: s.button, url: args.url },
+    buttonAfter: 0,
     ...marketing(lang, c, args, c.nudgeFooter),
   });
 }
@@ -183,8 +190,9 @@ export function notPostedEmail(args: NudgeArgs & { approved: number; pending: nu
     preheader: s.preheader,
     title: s.title,
     hello: tidy(fill(c.hello, { clinic })),
-    blocks: [{ kind: "list", items: lines }, { kind: "p", text: fill(s.how, { post: appLabels(lang).post }) }, { kind: "p", text: s.gentle, muted: true }],
+    blocks: [{ kind: "p", text: s.lead }, { kind: "list", items: lines }, { kind: "p", text: fill(s.how, { post: appLabels(lang).post }) }, { kind: "p", text: s.gentle, muted: true }],
     button: { label: s.button, url: args.url },
+    buttonAfter: 1,
     helpLink: helpCenterLink(lang, "share"),
     ...marketing(lang, c, args, s.footer),
   });
@@ -241,6 +249,8 @@ export function monthlyEmail(args: NudgeArgs & { year: number; month: number; st
       ...(line ? [{ kind: "p" as const, text: line }] : []),
     ],
     button: { label: s.button, url: args.url },
+    // Under the numbers; the thank-you follows.
+    buttonAfter: 1,
     ...marketing(lang, c, args, s.footer),
   });
 }
@@ -275,6 +285,8 @@ export function paymentProblemEmail(args: { language: string; clinicName: string
       { kind: "panel", text: how },
     ],
     button: { label: e.button, url },
+    // What happened, then the one action; the panel below says what to do once there.
+    buttonAfter: 0,
     helpLink: helpCenterLink(lang, "payment-failed"),
     // One signature in every DentVideo email (the billing copy has its own spelling of it in a few languages).
     signoff: lifecycleText(lang).copy.signoff,

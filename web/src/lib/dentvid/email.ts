@@ -18,6 +18,7 @@ import { deliveryNoticesText, hasDeliveryNotices, type DeliveryNotices } from "@
 import { dateLocale } from "./app-ui";
 import type { Locale } from "@/content/dentvideo-locales";
 import { WEEK_VIDEOS } from "./week-job";
+import { PRACTICE_WEEK_VIDEOS } from "./entitlements";
 
 export type ReadyKind = "week" | "recording";
 export type ReadyCounts = { ready: number; flagged: number };
@@ -37,12 +38,18 @@ type Copy = {
   recordingTitle: string;
   approveAsk: string;
   approveAll: string;
+  /**
+   * Practice: the week's second-language versions, which the dentist approves in the app (the
+   * approve-all link and the per-video links cover the first-language videos only). `language` is
+   * the language's name in the email's language ("Spanish", "Spanisch", "スペイン語").
+   */
+  versionsLine: (n: number, language: string) => string;
 };
 
 const COPY: Record<string, Copy> = {
   en: {
-    weekSubject: (n) => `${n} new videos are ready for your review`,
-    recordingSubject: (n) => `${n} clips from your recording are ready`,
+    weekSubject: (n) => (n === 1 ? "1 new video is ready for your review" : `${n} new videos are ready for your review`),
+    recordingSubject: (n) => (n === 1 ? "1 clip from your recording is ready" : `${n} clips from your recording are ready`),
     hello: (c) => `Hello ${c},`,
     weekBody: "This week's patient-education videos are made and software-checked; the final say is yours.",
     recordingBody: "We turned your recording into short captioned clips.",
@@ -55,10 +62,11 @@ const COPY: Record<string, Copy> = {
     recordingTitle: "Your clips are ready",
     approveAsk: "Already happy with the ready ones?",
     approveAll: "Approve all ready videos",
+    versionsLine: (n, l) => (n === 1 ? `1 ${l} version, to approve in the app` : `${n} ${l} versions, to approve in the app`),
   },
   de: {
-    weekSubject: (n) => `${n} neue Videos warten auf Ihre Freigabe`,
-    recordingSubject: (n) => `${n} Clips aus Ihrer Aufnahme sind fertig`,
+    weekSubject: (n) => (n === 1 ? "1 neues Video wartet auf Ihre Freigabe" : `${n} neue Videos warten auf Ihre Freigabe`),
+    recordingSubject: (n) => (n === 1 ? "1 Clip aus Ihrer Aufnahme ist fertig" : `${n} Clips aus Ihrer Aufnahme sind fertig`),
     hello: (c) => `Guten Tag, ${c},`,
     weekBody: "die Patientenvideos dieser Woche sind erstellt und softwaregestützt geprüft; das letzte Wort haben Sie.",
     recordingBody: "wir haben Ihre Aufnahme in kurze Clips mit Untertiteln geschnitten.",
@@ -71,15 +79,16 @@ const COPY: Record<string, Copy> = {
     recordingTitle: "Ihre Clips sind fertig",
     approveAsk: "Schon zufrieden?",
     approveAll: "Alle fertigen Videos freigeben",
+    versionsLine: (n, l) => `${n} ${n === 1 ? "Fassung" : "Fassungen"} auf ${l}, zur Freigabe in der App`,
   },
   es: {
-    weekSubject: (n) => `${n} vídeos nuevos esperan tu revisión`,
-    recordingSubject: (n) => `${n} clips de tu grabación están listos`,
+    weekSubject: (n) => (n === 1 ? "1 vídeo nuevo espera tu revisión" : `${n} vídeos nuevos esperan tu revisión`),
+    recordingSubject: (n) => (n === 1 ? "1 clip de tu grabación está listo" : `${n} clips de tu grabación están listos`),
     hello: (c) => `Hola, ${c}:`,
     weekBody: "Los vídeos educativos de esta semana ya están hechos y revisados por software; la última palabra es tuya.",
     recordingBody: "Hemos convertido tu grabación en clips cortos con subtítulos.",
-    readyLine: (n) => `${n} listos para aprobar`,
-    flaggedLine: (n) => `${n} marcados para un vistazo rápido, con el motivo`,
+    readyLine: (n) => (n === 1 ? "1 listo para aprobar" : `${n} listos para aprobar`),
+    flaggedLine: (n) => (n === 1 ? "1 marcado para un vistazo rápido, con el motivo" : `${n} marcados para un vistazo rápido, con el motivo`),
     approval: "No se publica nada hasta que tú lo apruebes.",
     button: "Revisar los vídeos",
     footer: "Recibes este correo porque tu clínica usa DentVideo.",
@@ -87,14 +96,15 @@ const COPY: Record<string, Copy> = {
     recordingTitle: "Tus clips están listos",
     approveAsk: "¿Ya te convencen?",
     approveAll: "Aprobar todos los vídeos listos",
+    versionsLine: (n, l) => `${n} ${n === 1 ? "versión" : "versiones"} en ${l}, para aprobar en la app`,
   },
   fr: {
-    weekSubject: (n) => `${n} nouvelles vidéos attendent votre validation`,
-    recordingSubject: (n) => `${n} clips de votre enregistrement sont prêts`,
+    weekSubject: (n) => (n === 1 ? "1 nouvelle vidéo attend votre validation" : `${n} nouvelles vidéos attendent votre validation`),
+    recordingSubject: (n) => (n === 1 ? "1 clip de votre enregistrement est prêt" : `${n} clips de votre enregistrement sont prêts`),
     hello: (c) => `Bonjour ${c},`,
     weekBody: "Les vidéos patients de cette semaine sont prêtes et vérifiées par logiciel ; le dernier mot vous revient.",
     recordingBody: "Nous avons transformé votre enregistrement en clips courts sous-titrés.",
-    readyLine: (n) => `${n} prêtes à valider`,
+    readyLine: (n) => (n === 1 ? "1 prête à valider" : `${n} prêtes à valider`),
     flaggedLine: (n) => `${n} à revoir rapidement, avec la raison`,
     approval: "Rien n'est publié sans votre validation.",
     button: "Voir les vidéos",
@@ -103,14 +113,15 @@ const COPY: Record<string, Copy> = {
     recordingTitle: "Vos clips sont prêts",
     approveAsk: "Elles vous conviennent déjà ?",
     approveAll: "Valider toutes les vidéos prêtes",
+    versionsLine: (n, l) => `${n} ${n === 1 ? "version" : "versions"} en ${l}, à valider dans l'application`,
   },
   it: {
-    weekSubject: (n) => `${n} nuovi video attendono la Sua approvazione`,
-    recordingSubject: (n) => `${n} clip dalla Sua registrazione sono pronte`,
+    weekSubject: (n) => (n === 1 ? "1 nuovo video attende la Sua approvazione" : `${n} nuovi video attendono la Sua approvazione`),
+    recordingSubject: (n) => (n === 1 ? "1 clip dalla Sua registrazione è pronta" : `${n} clip dalla Sua registrazione sono pronte`),
     hello: (c) => `Buongiorno ${c},`,
     weekBody: "i video per i pazienti di questa settimana sono pronti e verificati.",
     recordingBody: "abbiamo trasformato la Sua registrazione in brevi clip sottotitolate.",
-    readyLine: (n) => `${n} pronti da approvare`,
+    readyLine: (n) => (n === 1 ? "1 pronto da approvare" : `${n} pronti da approvare`),
     flaggedLine: (n) => `${n} da ricontrollare, con il motivo`,
     approval: "Nulla viene pubblicato senza la Sua approvazione.",
     button: "Vedere i video",
@@ -119,15 +130,16 @@ const COPY: Record<string, Copy> = {
     recordingTitle: "Le Sue clip sono pronte",
     approveAsk: "Le vanno già bene?",
     approveAll: "Approvare tutti i video pronti",
+    versionsLine: (n, l) => `${n} ${n === 1 ? "versione" : "versioni"} in ${l}, da approvare nell'app`,
   },
   pt: {
-    weekSubject: (n) => `${n} vídeos novos aguardam a tua revisão`,
-    recordingSubject: (n) => `${n} clipes da tua gravação estão prontos`,
+    weekSubject: (n) => (n === 1 ? "1 vídeo novo aguarda a tua revisão" : `${n} vídeos novos aguardam a tua revisão`),
+    recordingSubject: (n) => (n === 1 ? "1 clipe da tua gravação está pronto" : `${n} clipes da tua gravação estão prontos`),
     hello: (c) => `Olá, ${c}:`,
     weekBody: "Os vídeos educativos desta semana estão feitos e verificados.",
     recordingBody: "Transformámos a tua gravação em clipes curtos com legendas.",
-    readyLine: (n) => `${n} prontos para aprovar`,
-    flaggedLine: (n) => `${n} assinalados para uma revisão rápida, com o motivo`,
+    readyLine: (n) => (n === 1 ? "1 pronto para aprovar" : `${n} prontos para aprovar`),
+    flaggedLine: (n) => (n === 1 ? "1 assinalado para uma revisão rápida, com o motivo" : `${n} assinalados para uma revisão rápida, com o motivo`),
     approval: "Nada é publicado sem a tua aprovação.",
     button: "Rever os vídeos",
     footer: "Recebes este e-mail porque a tua clínica usa a DentVideo.",
@@ -135,6 +147,7 @@ const COPY: Record<string, Copy> = {
     recordingTitle: "Os teus clipes estão prontos",
     approveAsk: "Já estão do teu agrado?",
     approveAll: "Aprovar todos os vídeos prontos",
+    versionsLine: (n, l) => `${n} ${n === 1 ? "versão" : "versões"} em ${l}, para aprovar na app`,
   },
   tr: {
     weekSubject: (n) => `${n} yeni video onayınızı bekliyor`,
@@ -151,6 +164,7 @@ const COPY: Record<string, Copy> = {
     recordingTitle: "Klipleriniz hazır",
     approveAsk: "Hazır olanları zaten beğendiyseniz:",
     approveAll: "Hazır videoların tümünü onaylayın",
+    versionsLine: (n, l) => `${n} videonun ${l} sürümü uygulamada onayınızı bekliyor`,
   },
   ja: {
     weekSubject: (n) => `新しい動画${n}本のご確認をお願いします`,
@@ -167,6 +181,7 @@ const COPY: Record<string, Copy> = {
     recordingTitle: "クリップができました",
     approveAsk: "内容に問題がなければ",
     approveAll: "準備済みの動画をまとめて承認する",
+    versionsLine: (n, l) => `${l}版：${n}本（アプリで承認できます）`,
   },
   ar: {
     weekSubject: (n) => `فيديوهات جديدة بانتظار مراجعتكم: ${n}`,
@@ -183,6 +198,7 @@ const COPY: Record<string, Copy> = {
     recordingTitle: "مقاطعكم جاهزة",
     approveAsk: "راضون عنها بالفعل؟",
     approveAll: "اعتماد كل الفيديوهات الجاهزة",
+    versionsLine: (n, l) => `النسخ ${l}: ${n}، للاعتماد في التطبيق`,
   },
   pl: {
     weekSubject: (n) => `Nowe filmy czekają na Państwa akceptację: ${n}`,
@@ -199,10 +215,24 @@ const COPY: Record<string, Copy> = {
     recordingTitle: "Państwa klipy są gotowe",
     approveAsk: "Wszystko się zgadza?",
     approveAll: "Zaakceptuj wszystkie gotowe filmy",
+    versionsLine: (n, l) => `Wersje (${l}): ${n}, do akceptacji w aplikacji`,
   },
 };
 
 export const EMAIL_LANGUAGES = Object.keys(COPY);
+
+/**
+ * A language's name in the email's language, as a sentence uses it mid-line ("Spanish", "Spanisch",
+ * "español", "İspanyolca", "スペイン語", "الإسبانية"). Falls back to the code.
+ */
+export function languageName(lang: string, code: string): string {
+  try {
+    const name = new Intl.DisplayNames([lang], { type: "language" }).of(code);
+    return name && name !== code ? name : code;
+  } catch {
+    return code;
+  }
+}
 
 /** Which of a clinic's own settings the first-week email may suggest (only ones not set yet). */
 export type SettingsNudge = "handle" | "closingLine" | "both";
@@ -252,6 +282,11 @@ export function readyEmail(args: {
   /** First week only: settings the clinic has not filled in yet that the email may mention. */
   nudge?: SettingsNudge | null;
   /**
+   * Practice: the week's second-language versions in the library (ready or marked for a look) and
+   * their language code. Weeks only; absent or 0 says nothing.
+   */
+  versions?: { count: number; language: string } | null;
+  /**
    * How many of the week's five were left out. Weeks only; 0 or absent says
    * nothing. Never a promise of a remake or a credit.
    */
@@ -278,24 +313,29 @@ export function readyEmail(args: {
   const subject = first && n ? n.first.subject : week ? c.weekSubject(total) : c.recordingSubject(total);
   const body = first && n ? n.first.welcome : week ? c.weekBody : c.recordingBody;
   const lines = [args.counts.ready > 0 ? c.readyLine(args.counts.ready) : "", args.counts.flagged > 0 ? c.flaggedLine(args.counts.flagged) : ""].filter(Boolean);
-  const videos = week ? (args.videos ?? []).filter((v) => /^https?:\/\//.test(v.href)).slice(0, 6) : [];
+  // A Practice week is seven: every one of them is listed (the counts above include all of them).
+  const videos = week ? (args.videos ?? []).filter((v) => /^https?:\/\//.test(v.href)).slice(0, PRACTICE_WEEK_VIDEOS) : [];
   const thumbs = week && !videos.length ? (args.thumbs ?? []).filter((t) => /^https:\/\//.test(t.url)).slice(0, 4) : [];
   const name = args.clinicName.replace(/\s+/g, " ").trim().slice(0, 80);
   const approveAll = !!args.approveUrl && args.counts.ready > 0;
   const next = first && n && args.nextDate ? deliveryDate(args.nextDate, lang, args.country) : null;
+  const versions = week && args.versions && args.versions.count > 0 && /^[a-z]{2}$/.test(args.versions.language) ? args.versions : null;
+  // The summary: what is waiting, and (Practice) the second-language versions, approved in the app.
+  const summary = versions ? [...lines, c.versionsLine(versions.count, languageName(lang, versions.language))] : lines;
+  const short = missing && n ? n.short[args.missingReason === "checks" ? "checks" : "unfinished"][missing as 1 | 2 | 3 | 4] : null;
   return renderEmail({
     lang,
     subject,
-    // The inbox line says what is waiting, not the first sentence again.
-    preheader: `${lines.join(" · ")}. ${c.approval}`,
+    // The inbox line says what is waiting, not the first sentence again (in Japanese with its own punctuation).
+    preheader: lang === "ja" ? `${lines.join("、")}。${c.approval}` : `${lines.join(" · ")}. ${c.approval}`,
     title: first && n ? n.first.title : week ? c.weekTitle : c.recordingTitle,
     hello: c.hello(name).replace(/\s+([,،:])/g, "$1"),
     blocks: [
       { kind: "p", text: body },
       // What is waiting comes first; each video then has its own one-tap action.
-      { kind: "list", items: lines },
+      { kind: "list", items: summary },
       // A short week says so, once, plainly: how many were left out and why.
-      ...(missing && n ? [{ kind: "p" as const, text: n.short[args.missingReason === "checks" ? "checks" : "unfinished"][missing as 1 | 2 | 3 | 4] }] : []),
+      ...(short ? [{ kind: "p" as const, text: short }] : []),
       ...(first && n ? firstWeekSteps(n, lang, { approveAll, ready: args.counts.ready }) : []),
       ...(videos.length ? [{ kind: "videos" as const, heading: postingText(lang).email.heading, items: videos }] : []),
       ...(thumbs.length ? [{ kind: "thumbs" as const, items: thumbs }] : []),
@@ -303,6 +343,8 @@ export function readyEmail(args: {
       ...(first && n && args.nudge ? [{ kind: "panel" as const, text: fmt(n.first.nudge[args.nudge], { settings: appText(lang as Locale).chrome.settings }) }] : []),
     ],
     button: { label: c.button, url: args.appUrl },
+    // On a phone's first screen: right after what is waiting (and a short week's line); the steps and the videos follow.
+    buttonAfter: short ? 2 : 1,
     // "Approve all" opens the signed approve page (one confirming tap there; never a flagged video).
     secondary: approveAll ? { ask: c.approveAsk, label: c.approveAll, url: args.approveUrl!, style: "button" } : undefined,
     afterButton: [c.approval],

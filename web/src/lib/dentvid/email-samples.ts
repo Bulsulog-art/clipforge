@@ -13,6 +13,7 @@ import {
 } from "./lifecycle-email";
 import { pickPreviews } from "./preview-library";
 import { resetEmail } from "./reset-email";
+import { retentionEmail } from "./retention-email";
 import { codeEmail } from "./verify-email-message";
 import { videoRows } from "./ready-notice";
 import { samplePostTexts } from "./posting-samples";
@@ -34,6 +35,7 @@ export const SAMPLE_KINDS = [
   "ready-first",
   "ready-short",
   "ready-recording",
+  "ready-practice",
   "week-late",
   "first-week-late",
   "not-posted",
@@ -42,6 +44,8 @@ export const SAMPLE_KINDS = [
   "payment-hold",
   "plan-cancelled",
   "plan-changed",
+  "retention-14",
+  "retention-1",
 ] as const;
 export type SampleKind = (typeof SAMPLE_KINDS)[number];
 
@@ -59,7 +63,7 @@ export function sampleEmailFor(kind: SampleKind, language: string, opts: { brand
   const plan = `${BASE}/start?step=plan&lang=${language}`;
   switch (kind) {
     case "code":
-      return codeEmail({ language, code: "482913" });
+      return codeEmail({ language, code: "482913", base: BASE });
     case "reset":
       return resetEmail({ language, link: `${BASE}/reset?token_hash=pkce_0123456789abcdef&lang=${language}` });
     case "welcome":
@@ -74,22 +78,28 @@ export function sampleEmailFor(kind: SampleKind, language: string, opts: { brand
     case "ready":
     case "ready-first":
     case "ready-short":
-    case "ready-recording": {
+    case "ready-recording":
+    case "ready-practice": {
       // ready-first: the clinic's first week (welcome, three steps, next Monday, the Settings nudge).
       // ready-short: a routine week with four of its five videos (one the checks refused).
+      // ready-practice: a Practice week, seven videos and their seven Spanish versions (German for a Spanish clinic).
+      // ready-recording: clips from the clinic's own recording; no approve-all link (ready-notice.ts makes one for weeks only).
       const short = kind === "ready-short";
+      const practice = kind === "ready-practice";
+      const recording = kind === "ready-recording";
       return readyEmail({
-        kind: kind === "ready-recording" ? "recording" : "week",
-        counts: short ? { ready: 3, flagged: 1 } : { ready: 4, flagged: 1 },
+        kind: recording ? "recording" : "week",
+        counts: short ? { ready: 3, flagged: 1 } : practice ? { ready: 6, flagged: 1 } : { ready: 4, flagged: 1 },
         clinicName,
         language,
         appUrl: `${BASE}/app`,
-        thumbs: ["Proper brushing", "Whitening myths", "Caring for aligners", "Kids' teeth"].map((title) => ({ url: IMG, title, href: `${BASE}/app` })),
-        approveUrl: `${BASE}/api/dentvideo/approve?t=${CLINIC}.2026-11-09.1790000000.sample-signature`,
-        videos: kind === "ready-recording" ? undefined : sampleVideos(language, short ? 4 : 5),
+        thumbs: sampleTitles(language, 4).map((title) => ({ url: IMG, title, href: `${BASE}/app` })),
+        approveUrl: recording ? null : `${BASE}/api/dentvideo/approve?t=${CLINIC}.2026-11-09.1790000000.sample-signature`,
+        videos: recording ? undefined : sampleVideos(language, short ? 4 : practice ? 7 : 5),
         brand,
         ...(kind === "ready-first" ? { first: true, nextDate: "2026-11-16", nudge: "both" as const } : {}),
         ...(short ? { missing: 1, missingReason: "checks" as const } : {}),
+        ...(practice ? { versions: { count: 7, language: language === "es" ? "de" : "es" } } : {}),
       })!;
     }
     case "week-late":
@@ -109,15 +119,38 @@ export function sampleEmailFor(kind: SampleKind, language: string, opts: { brand
     case "plan-changed":
       // A switch to Practice through the self-serve plan change, which Dodo prorates at once.
       return planChangedEmail({ language, clinicName, tier: "practice", prorated: true, appUrl: `${BASE}/app`, brand });
+    case "retention-14":
+    case "retention-1":
+      // Before a cancelled clinic's library is deleted: 14 days before, then the day before (retention-email.ts).
+      return retentionEmail({
+        language,
+        clinicName,
+        days: kind === "retention-14" ? 14 : 1,
+        endedAt: new Date("2026-12-10T12:00:00Z"),
+        deleteOn: new Date("2027-03-10T12:00:00Z"),
+        timeZone: "UTC",
+        appUrl: `${BASE}/app`,
+        brand,
+      });
   }
 }
 
-/** The week's videos as the ready email lists them: all ready (approve & share) but the fourth, flagged for a look. */
+/**
+ * Video titles as the clinic would see them, in its own language (the preview
+ * library's sample titles), so a design review reads a real email, not
+ * English titles in a Japanese one. Seven for a Practice week.
+ */
+function sampleTitles(language: string, count: number): string[] {
+  const pool = pickPreviews(["Implants", "Teeth whitening", "Cleanings", "Orthodontics", "Kids", "Gum disease", "Crowns"], language, 10).map((e) => e.title);
+  return Array.from({ length: count }, (_, i) => pool[i % Math.max(1, pool.length)] ?? "Video");
+}
+
+/** The week's videos as the ready email lists them: all ready (approve & share) but the fourth, flagged for a look (seven on Practice). */
 function sampleVideos(language: string, count = 5) {
   const texts = samplePostTexts(asLocale(language) ?? "en");
-  const titles = ["Proper brushing", "Whitening myths", "Caring for aligners", "Kids' teeth", "Bleeding gums"].slice(0, count);
+  const titles = sampleTitles(language, count);
   const items = titles.map((title, n) => ({
-    id: `00000000-0000-4000-8000-00000000000${n + 1}`,
+    id: `00000000-0000-4000-8000-${String(n + 1).padStart(12, "0")}`,
     title,
     week_of: "2026-11-09",
     thumb_path: `sample/${n}.jpg`,

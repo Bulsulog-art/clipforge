@@ -14,7 +14,7 @@ import { DELIVERY_NOTICES } from "@/content/dentvideo-delivery-notices";
  * the process: `send` is a spy.
  */
 const CLINIC = "5f1e2d3c-4b5a-4968-8776-655443322110";
-type Item = { id: string; title: string; week_of: string; thumb_path: string | null; status: string; approval: string; copy: unknown; kind: string; created_at: string; clinic_id: string; error?: string | null };
+type Item = { id: string; title: string; week_of: string; thumb_path: string | null; status: string; approval: string; copy: unknown; kind: string; created_at: string; clinic_id: string; error?: string | null; topic?: unknown };
 type SendRow = { clinic_id: string; kind: string; status: "sent" | "failed" };
 
 let n = 0;
@@ -45,6 +45,8 @@ function fakeDb(opts: {
   sendsError?: boolean;
   /** Extra clinic columns, e.g. library_deleted_at. */
   clinic?: Record<string, unknown>;
+  /** The read of the week's second-language versions (kind "translation") answers with an error. */
+  versionsError?: boolean;
 }) {
   const counted: (Filter[] & { table?: string })[] = [];
   const query = (table: string) => {
@@ -68,6 +70,7 @@ function fakeDb(opts: {
         if (opts.countError) return { count: null, error: { message: "boom" } };
         return { count: opts.items.filter(match).length, error: null };
       }
+      if (opts.versionsError && filters.some((f) => f.col === "kind" && f.v === "translation")) return { data: null, error: { message: "boom" } };
       let rows = opts.items.filter(match);
       for (const o of [...orders].reverse()) rows = [...rows].sort((a, b) => String(a[o.col as keyof Item]).localeCompare(String(b[o.col as keyof Item])) * (o.asc ? 1 : -1));
       return { data: rows.slice(0, limit), error: null };
@@ -120,7 +123,7 @@ describe("sendReadyNotice: is this the clinic's first week?", () => {
     const [, msg, opts] = mailed();
     expect(msg.subject).toBe(EN.first.subject);
     expect(msg.text).toContain(EN.first.welcome);
-    expect(msg.text).toContain("“Approve all ready videos” below does it in one tap.");
+    expect(msg.text).toContain("“Approve all ready videos” above does it in one tap.");
     expect(msg.text).toContain("tap “Post it” on an approved video. One more tap saves the video to your phone and copies its caption.");
     expect(msg.text).toContain("Your next week of videos arrives on Monday 23 November.");
     expect(msg.text).toContain("If you like, add your Instagram or TikTok handle and your own closing line in Settings.");
@@ -238,6 +241,44 @@ describe("sendReadyNotice: a short week", () => {
   it("a full week says nothing, even when this run made only the missing ones (its counts are one run's)", async () => {
     await sendReadyNotice(fakeDb({ items: [...week("2026-11-09", 5), ...week("2026-11-16", 5), item("2026-11-16", "rejected")] }).db, CLINIC, "week", { ready: 2, flagged: 0 }, { send, recordFunnel: false });
     expect(mailed()[1].text).not.toMatch(/of this week's five videos/);
+  });
+});
+
+describe("sendReadyNotice: a Practice week", () => {
+  const version = (w: string, status = "ready", over: Partial<Item> = {}) => item(w, status, { kind: "translation", topic: { language: "es" }, thumb_path: null, ...over });
+
+  it("lists all seven videos and counts the week's second-language versions, to approve in the app", async () => {
+    const items = [
+      ...week("2026-11-09", 7),
+      ...week("2026-11-16", 7),
+      ...Array.from({ length: 6 }, () => version("2026-11-16")),
+      version("2026-11-16", "flagged"),
+      // Not this week's, not usable, not this clinic's: never counted.
+      version("2026-11-09"),
+      version("2026-11-16", "rejected"),
+      version("2026-11-16", "ready", { clinic_id: "99999999-9999-4999-8999-999999999999" }),
+    ];
+    await sendReadyNotice(fakeDb({ items }).db, CLINIC, "week", { ready: 7, flagged: 0 }, { send, recordFunnel: false });
+    const [, msg] = mailed();
+    expect(msg.subject).toBe("7 new videos are ready for your review");
+    expect(msg.text).toContain("7 Spanish versions, to approve in the app");
+    // One row, with its own action, for each of the seven; the versions have none (they are approved in the app).
+    expect(msg.html.match(/class="dv-chip"/g)).toHaveLength(7);
+  });
+
+  it("a Spanish clinic reads the language of its versions in Spanish; one version reads right", async () => {
+    await sendReadyNotice(fakeDb({ items: [...week("2026-11-09", 7), ...week("2026-11-16", 7), version("2026-11-16", "ready", { topic: { language: "en" } })], profile: { language: "es" } }).db, CLINIC, "week", { ready: 7, flagged: 0 }, { send, recordFunnel: false });
+    expect(mailed()[1].text).toContain("1 versión en inglés, para aprobar en la app");
+  });
+
+  it("versions that cannot be read: the email still goes, and says nothing about them", async () => {
+    const items = [...week("2026-11-09", 7), ...week("2026-11-16", 7), ...Array.from({ length: 7 }, () => version("2026-11-16"))];
+    expect(await sendReadyNotice(fakeDb({ items, versionsError: true }).db, CLINIC, "week", { ready: 7, flagged: 0 }, { send, recordFunnel: false })).toEqual({ sent: true });
+    expect(mailed()[1].text).not.toMatch(/version/i);
+    // A Starter week has none: no line either.
+    send.mockClear();
+    await sendReadyNotice(fakeDb({ items: [...week("2026-11-09", 5), ...week("2026-11-16", 5)] }).db, CLINIC, "week", { ready: 5, flagged: 0 }, { send, recordFunnel: false });
+    expect(mailed()[1].text).not.toMatch(/version/i);
   });
 });
 

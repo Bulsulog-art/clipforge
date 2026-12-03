@@ -11,6 +11,7 @@ import { leadSentence, postTexts, slotLabel, weekSchedule } from "./posting";
 import { asLocale } from "./locale";
 import { postingText } from "@/content/dentvideo-posting";
 import { WEEK_VIDEOS } from "./week-job";
+import { PRACTICE_WEEK_VIDEOS } from "./entitlements";
 
 /**
  * "Your videos are ready" to a clinic's owner, in the clinic's language. Used
@@ -21,10 +22,12 @@ import { WEEK_VIDEOS } from "./week-job";
  * For a week: up to four posters of the week's videos (generated videos only;
  * a recording can show people, so it never gets thumbnails) and a signed
  * one-tap approve link (approve-link.ts) for the videos that are ready.
- * Each of the week's videos is listed with its poster, the start of its
- * ready-to-post caption, its suggested posting day and its own link: "Approve
- * & share" (post-link.ts, the same signed token scoped to one video) for a
- * ready one, "Check it in the app" for one flagged for a look.
+ * Each of the week's videos (all seven of a Practice week) is listed with its
+ * poster, the start of its ready-to-post caption, its suggested posting day
+ * and its own link: "Approve & share" (post-link.ts, the same signed token
+ * scoped to one video) for a ready one, "Check it in the app" for one flagged
+ * for a look. A Practice week's second-language versions (kind "translation")
+ * are counted in the summary, to approve in the app.
  * The clinic's logo and colour brand the email. Test accounts (e2e-…) get
  * nothing.
  *
@@ -64,7 +67,7 @@ export function videoRows(
   const locale = asLocale(args.language) ?? "en";
   const p = postingText(locale);
   const schedule = weekSchedule(items.map((i) => ({ ...i, approval: i.approval ?? "pending" })), args.week, { country: args.country, locale });
-  return items.slice(0, 6).map((i) => {
+  return items.slice(0, PRACTICE_WEEK_VIDEOS).map((i) => {
     const caption = postTexts(i.copy as never)?.instagram.split(/\n\s*\n/)[0];
     const slot = schedule.get(i.id);
     const shareable = i.status === "ready" && i.approval !== "rejected" && !!args.secret;
@@ -77,6 +80,25 @@ export function videoRows(
       action: !shareable ? p.email.lookInApp : i.approval === "approved" ? p.email.share : p.email.approveShare,
     };
   });
+}
+
+/**
+ * Practice: the week's second-language versions that are in the library (ready or marked for a
+ * look), and their language (topic.language, worker jobs.ts makeTranslations). null: none, or
+ * they could not be read (the email then says nothing about them).
+ */
+export async function weekVersions(db: SupabaseClient, clinicId: string, week: string): Promise<{ count: number; language: string } | null> {
+  const { data, error } = await db
+    .from("dentvid_items")
+    .select("id, topic, status")
+    .eq("clinic_id", clinicId)
+    .eq("kind", "translation")
+    .eq("week_of", week)
+    .in("status", ["ready", "flagged"])
+    .limit(50);
+  if (error || !Array.isArray(data) || data.length === 0) return null;
+  const language = (data as { topic?: { language?: unknown } | null }[]).map((r) => r.topic?.language).find((l): l is string => typeof l === "string" && /^[a-z]{2}$/.test(l));
+  return language ? { count: data.length, language } : null;
 }
 
 /** How many of the week's five are missing from its usable videos (0 when none, or when there is nothing to count). */
@@ -182,6 +204,7 @@ export async function sendReadyNotice(
   let missing = 0;
   let missingReason: ShortReason = "unfinished";
   let nextDate: string | null = null;
+  let versions: { count: number; language: string } | null = null;
   try {
     const paths: string[] = [];
     let items: ItemRow[] = [];
@@ -197,7 +220,7 @@ export async function sendReadyNotice(
         .limit(24);
       const rows = (data ?? []) as ItemRow[];
       ({ week, items } = latestWeek(rows));
-      for (const i of items.slice(0, 6)) if (i.thumb_path) paths.push(i.thumb_path);
+      for (const i of items.slice(0, PRACTICE_WEEK_VIDEOS)) if (i.thumb_path) paths.push(i.thumb_path);
       if (week) {
         missing = missingFromWeek(items);
         missingReason = shortReason(
@@ -206,6 +229,7 @@ export async function sendReadyNotice(
         );
         first = await isFirstWeek(db, clinicId, week, rows).catch(() => false);
         nextDate = first ? nextWeekOf(week) : null;
+        versions = await weekVersions(db, clinicId, week).catch(() => null);
       }
     }
     if (typeof clinic.logo_path === "string") paths.push(clinic.logo_path);
@@ -243,6 +267,7 @@ export async function sendReadyNotice(
     nudge: first ? settingsNudge(profile) : null,
     missing,
     missingReason,
+    versions,
   });
   if (!msg) return { sent: false, reason: "nothing ready" };
   const sent = await (opts.send ?? sendEmail)(email, msg, { log: { clinicId, kind: kind === "week" ? "ready_week" : "ready_recording", language: profile.language ?? null } });
