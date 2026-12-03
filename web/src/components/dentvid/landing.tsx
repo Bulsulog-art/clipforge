@@ -93,6 +93,39 @@ function Dash({ className = "" }: { className?: string }) {
   );
 }
 
+/**
+ * The part of a real app screen that a step is about, as a clean card: below the app's own header bar
+ * (CROP_H native rows of the 540×960 capture, from CROP_TOP), at a size where its words can be read.
+ * No device frame: a phone frame shrunk to a column read as a grey capsule on phones (owner, 2026-12-03),
+ * and its screen's words were too small to read. Sized, lazy, never part of the first paint.
+ */
+/** Where each capture's useful part starts (native px), chosen so no field or card is cut mid-way. */
+const CROP_TOP: Record<(typeof SHOTS)[number] | "review", number> = { setup: 155, week: 194, card: 165, review: 500 };
+const CROP_H = 640;
+function ScreenCrop({ locale, name, alt, className = "" }: { locale: Locale; name: (typeof SHOTS)[number] | "review"; alt: string; className?: string }) {
+  return (
+    <div
+      className={`dv-shot relative overflow-hidden rounded-2xl bg-white ring-1 ring-dv-line ${className}`}
+      style={{ aspectRatio: `${SHOT_W} / ${CROP_H}` }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- a fixed-size WebP; next/image would add a client hop for nothing */}
+      <img
+        src={shotSrc(locale, name)}
+        alt={alt}
+        width={SHOT_W}
+        height={SHOT_H}
+        loading="lazy"
+        decoding="async"
+        className="absolute left-0 h-auto w-full max-w-none"
+        style={{ top: `${(-CROP_TOP[name] / CROP_H) * 100}%` }}
+      />
+      {/* The crop ends wherever each language's screen happens to be: a soft fade into the app's own background
+          makes that edge read as deliberate instead of a line cut in half. */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[13%] bg-gradient-to-t from-[#f9f5ef] via-[#f9f5ef]/80 to-transparent" />
+    </div>
+  );
+}
+
 /** A real screen of the app, in the phone frame. Sized, lazy, never part of the first paint. */
 function Screen({ locale, name, alt, className = "" }: { locale: Locale; name: (typeof SHOTS)[number] | "review"; alt: string; className?: string }) {
   return (
@@ -363,16 +396,14 @@ function How({ locale }: { locale: Locale }) {
   return (
     <Section id="how" labelledBy="how-heading" className="border-t border-dv-line">
       <H2 id="how-heading">{h.heading}</H2>
-      <ol className="mt-10 grid gap-10 lg:mt-14 lg:grid-cols-3 lg:gap-6">
+      <ol className="mt-8 grid gap-12 sm:mt-10 lg:mt-14 lg:grid-cols-3 lg:gap-6">
         {h.steps.map((s, i) => (
-          // Phones and tablets: the words beside a real screen; from lg: a card whose screen rises out of a tinted
-          // panel (dentvideo.css .dv-step), the words under it.
-          // content-start: a step whose text runs shorter than its neighbour's must not stretch its rows, or its
-          // number and title drop below the others' (the three columns share one row height).
-          // Below 360px (iPhone SE 1st gen) a smaller screen, so the words keep a readable measure (~150px before).
-          <li key={s.title} className="dv-step grid grid-cols-[minmax(0,1fr)_7.5rem] content-start items-start gap-5 max-[359px]:grid-cols-[minmax(0,1fr)_6rem] max-[359px]:gap-4 sm:grid-cols-[minmax(0,1fr)_9rem] sm:items-center sm:gap-10 lg:grid-cols-1 lg:items-start lg:gap-0">
+          // Phones and tablets: the words, then the part of the real screen they describe, wide enough to read.
+          // From lg: a card whose screen rises out of a tinted panel (dentvideo.css .dv-step), the words under it.
+          // content-start: a step whose text runs shorter than its neighbour's must not stretch its rows.
+          <li key={s.title} className="dv-step grid content-start gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-10 lg:grid-cols-1 lg:items-start lg:gap-0">
             <div className="dv-step-panel order-2 lg:order-none">
-              <Screen locale={locale} name={SHOTS[i]} alt={h.shots[i]} className="w-full" />
+              <ScreenCrop locale={locale} name={SHOTS[i]} alt={h.shots[i]} className="mx-auto w-full max-w-[22rem] shadow-[0_18px_40px_-24px_rgba(8,46,45,0.45)] lg:max-w-none" />
             </div>
             <div className="sm:max-w-md lg:max-w-none lg:px-7 lg:pb-8 lg:pt-6">
               <span aria-hidden="true" className="dv-index">{i + 1}</span>
