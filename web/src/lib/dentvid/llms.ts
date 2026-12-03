@@ -72,6 +72,10 @@ const SOCIAL_VIDEO_QUESTIONS: { q: string; slug: string }[] = [
   { q: "Do AI-made dental videos need a label on Instagram, Facebook, TikTok or YouTube?", slug: "do-ai-dental-videos-need-a-label" },
   { q: "What music can a dental practice use in its social media videos?", slug: "music-for-dental-videos" },
   { q: "Where can a dental practice find free patient education videos, and may it repost them?", slug: "free-dental-patient-education-videos" },
+  // US practice questions (2026-12-03): captions and disability law, AI chatbots and HIPAA, Spanish videos.
+  { q: "Do a US dental practice's videos need captions?", slug: "captions-for-dental-videos-ada-accessibility" },
+  { q: "Can dentists use ChatGPT for social media posts under HIPAA?", slug: "chatgpt-for-dental-social-media-hipaa" },
+  { q: "Where can a US dental practice get patient education videos in Spanish?", slug: "spanish-dental-patient-education-videos" },
 ];
 
 function socialVideoAnswers(): string[] {

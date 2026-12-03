@@ -624,3 +624,17 @@ mostly the video).
 The next content gap in section 6 (week 8, FR "répondre aux avis Google, chirurgien-dentiste") needs the
 official French texts (CSP R.4127-206 and R.4127-215-1, Code de la consommation on fake reviews, ONCD letters)
 read at source; the sandbox could not reach them tonight, so the guide was not written from search snippets.
+
+## 16. Brand search and three US guides (2026-12-03, branch `claude/seo-brand-dec03`)
+
+- **Measured:** all 231 sitemap URLs pass (200 for browsers and crawler user agents, canonical, one H1, hreflang with
+  x-default, JSON-LD parses, no noindex, internal links resolve). Free web search returned no dentvideo.com page for
+  the brand: the problem is indexing and corroboration, not on-page SEO. Details and the owner's order of actions:
+  `docs/BRAND_SEARCH_PLAN.md` (it supersedes the profile text in OFFSITE_PLAN §(d)3).
+- **Entity:** `ALTERNATE_NAMES` adds "DentVideo.com"; the Organization carries `alternateName` "BLS AI Automation DOO"
+  and a full `Brand` node (logo, url, sameAs); the SoftwareApplication names the company as `creator`; About pages
+  emit the WebSite node; the About "Publisher" fact names the company, city and contact in all eight languages.
+- **Guides** (`web/src/content/guides/us-practice-en.ts`, tests in `us-practice-en.test.ts`):
+  `captions-for-dental-videos-ada-accessibility`, `chatgpt-for-dental-social-media-hipaa`,
+  `spanish-dental-patient-education-videos`, each with a llms.txt quick answer and inbound links from the US rules,
+  review-reply, waiting room and US patient-education guides.
