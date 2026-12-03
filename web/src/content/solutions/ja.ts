@@ -45,9 +45,9 @@ export const SOLUTIONS_JA: SolutionPage[] = [
         after: ["このチェックは慎重なフィルターであり、法的助言ではありません。公開する内容の責任は医院にあります。"],
       },
       {
-        heading: "使われている場面",
+        heading: "動画の使いどころ",
         paragraphs: [
-          "多くの医院はInstagramのリール、TikTok、YouTube ショート、LINE 公式アカウントで配信しています。同じ動画を、ホームページの診療案内ページや、予約前に送るメッセージ、縦置きにした待合室のモニターでも使えます。投稿テーマの選び方は「[歯科医院はSNSで何を投稿できるか](guide:shika-iin-sns-toko-naiyo)」にまとめています。",
+          "Instagramのリール、TikTok、YouTube ショート、LINE 公式アカウントでの配信を想定しています。同じ動画を、ホームページの診療案内ページや、予約前に送るメッセージ、縦置きにした待合室のモニターでも使えます。投稿テーマの選び方は「[歯科医院はSNSで何を投稿できるか](guide:shika-iin-sns-toko-naiyo)」にまとめています。",
         ],
       },
       {

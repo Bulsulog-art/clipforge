@@ -58,9 +58,9 @@ export const SOLUTIONS_EN: SolutionPage[] = [
         ],
       },
       {
-        heading: "Where clinics use the videos",
+        heading: "Where the videos fit",
         paragraphs: [
-          "Most clinics post them as Instagram Reels, TikTok videos, YouTube Shorts and Facebook posts. The same videos work on treatment pages of your website, in a message to a patient before an appointment, or on a portrait screen in the waiting room. Our guide to [patient-education videos](guide:patient-education-videos) covers where each kind of video helps most, and the [dental social media post ideas](guide:dental-social-media-post-ideas) guide shows how they fit into a month of posts.",
+          "They are made for Instagram Reels, TikTok, YouTube Shorts and Facebook posts. The same videos work on treatment pages of your website, in a message to a patient before an appointment, or on a portrait screen in the waiting room. Our guide to [patient-education videos](guide:patient-education-videos) covers where each kind of video helps most, and the [dental social media post ideas](guide:dental-social-media-post-ideas) guide shows how they fit into a month of posts.",
         ],
       },
       {
@@ -196,7 +196,7 @@ export const SOLUTIONS_EN: SolutionPage[] = [
       },
       {
         q: "Can I use DentVideo together with Canva or ChatGPT?",
-        a: "Yes. Many clinics keep Canva for posters and flyers and use an assistant for newsletters, while DentVideo supplies the weekly videos.",
+        a: "Yes. You can keep Canva for posters and flyers and an assistant for newsletters, and let DentVideo supply the weekly videos.",
       },
       {
         q: "Can my agency post DentVideo's videos?",

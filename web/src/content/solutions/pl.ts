@@ -45,9 +45,9 @@ export const SOLUTIONS_PL: SolutionPage[] = [
         after: ["Kontrola jest starannym filtrem, a nie poradą prawną. Odpowiedzialność za publikacje pozostaje po stronie gabinetu."],
       },
       {
-        heading: "Gdzie gabinety używają filmów",
+        heading: "Gdzie te filmy się sprawdzą",
         paragraphs: [
-          "Najczęściej jako Reels na Instagramie, na Facebooku, TikToku i YouTube Shorts. Te same filmy sprawdzą się na podstronach zabiegów, w wiadomości przed wizytą lub na pionowym ekranie w poczekalni. Pomysły na tematy znajdą Państwo w poradniku [co może publikować gabinet stomatologiczny](guide:co-publikowac-gabinet-stomatologiczny).",
+          "Przede wszystkim jako Reels na Instagramie, na Facebooku, TikToku i YouTube Shorts. Te same filmy sprawdzą się na podstronach zabiegów, w wiadomości przed wizytą lub na pionowym ekranie w poczekalni. Pomysły na tematy znajdą Państwo w poradniku [co może publikować gabinet stomatologiczny](guide:co-publikowac-gabinet-stomatologiczny).",
         ],
       },
       {

@@ -47,9 +47,9 @@ export const SOLUTIONS_AR: SolutionPage[] = [
         ],
       },
       {
-        heading: "أين تستخدم العيادات هذه الفيديوهات",
+        heading: "أين تُستخدم هذه الفيديوهات",
         paragraphs: [
-          "غالباً على Instagram (Reels) وTikTok وSnapchat وYouTube Shorts، وفي رسائل WhatsApp للمرضى قبل الموعد. وتصلح الفيديوهات نفسها لصفحات العلاجات في موقعكم أو لشاشة عمودية في غرفة الانتظار. أفكار المواضيع في دليل [ماذا تنشر عيادة الأسنان على وسائل التواصل؟](guide:madha-tanshur-iyadat-al-asnan).",
+          "هي معدّة لـ Instagram (Reels) وTikTok وSnapchat وYouTube Shorts، وفي رسائل WhatsApp للمرضى قبل الموعد. وتصلح الفيديوهات نفسها لصفحات العلاجات في موقعكم أو لشاشة عمودية في غرفة الانتظار. أفكار المواضيع في دليل [ماذا تنشر عيادة الأسنان على وسائل التواصل؟](guide:madha-tanshur-iyadat-al-asnan).",
         ],
       },
       {

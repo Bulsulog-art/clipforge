@@ -55,9 +55,9 @@ export const SOLUTIONS_DE: SolutionPage[] = [
         ],
       },
       {
-        heading: "Wo Praxen die Videos einsetzen",
+        heading: "Wo die Videos hinpassen",
         paragraphs: [
-          "Meist als Instagram-Reels, TikTok-Videos, YouTube Shorts oder Facebook-Beiträge. Dieselben Videos passen auf Leistungsseiten Ihrer Website, in eine Nachricht vor dem Termin oder auf einen Hochkant-Bildschirm im Wartezimmer. Wie Aufklärungsvideos im Praxisalltag helfen, steht im Ratgeber [Patientenaufklärung mit Videos](guide:patientenaufklaerung-videos-zahnarztpraxis); Themen für einen ganzen Monat finden Sie in [Social-Media-Ideen für Zahnarztpraxen](guide:social-media-zahnarztpraxis-ideen).",
+          "Gedacht sind sie für Instagram-Reels, TikTok, YouTube Shorts und Facebook-Beiträge. Dieselben Videos passen auf Leistungsseiten Ihrer Website, in eine Nachricht vor dem Termin oder auf einen Hochkant-Bildschirm im Wartezimmer. Wie Aufklärungsvideos im Praxisalltag helfen, steht im Ratgeber [Patientenaufklärung mit Videos](guide:patientenaufklaerung-videos-zahnarztpraxis); Themen für einen ganzen Monat finden Sie in [Social-Media-Ideen für Zahnarztpraxen](guide:social-media-zahnarztpraxis-ideen).",
         ],
       },
       {
@@ -166,7 +166,7 @@ export const SOLUTIONS_DE: SolutionPage[] = [
     ],
     faq: [
       { q: "Ist DentVideo günstiger als eine Agentur?", a: "In der Regel ja, weil es Software ist und keine Arbeitszeit. Die Tarife stehen auf der [DentVideo-Startseite](landing:). Eine Agentur kann mehr (Dreh, Anzeigen, Community), vergleichen Sie also nach Bedarf, nicht nur nach Preis." },
-      { q: "Kann ich DentVideo zusammen mit Canva oder ChatGPT nutzen?", a: "Ja. Viele Praxen behalten Canva für Plakate und Flyer und einen Assistenten für Newsletter, während DentVideo die wöchentlichen Videos liefert." },
+      { q: "Kann ich DentVideo zusammen mit Canva oder ChatGPT nutzen?", a: "Ja. Sie können Canva für Plakate und Flyer und einen Assistenten für Newsletter behalten, und DentVideo liefert die wöchentlichen Videos." },
       { q: "Kann unsere Agentur die DentVideo-Videos posten?", a: "Ja. Sie geben die Videos in DentVideo frei und laden sie herunter; wer Ihre Kanäle betreut, kann sie posten." },
       { q: "Sind die Videos dann sicher rechtskonform?", a: "Das kann niemand seriös zusagen. DentVideo filtert häufig unzulässige Aussagen und markiert Auffälliges; Sie geben jedes Video frei und bleiben verantwortlich." },
     ],

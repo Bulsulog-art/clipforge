@@ -47,9 +47,9 @@ export const SOLUTIONS_ES: SolutionPage[] = [
         ],
       },
       {
-        heading: "Dónde usan las clínicas los vídeos",
+        heading: "Dónde encajan los vídeos",
         paragraphs: [
-          "Sobre todo como Reels de Instagram, vídeos de TikTok, YouTube Shorts y publicaciones de Facebook. Los mismos vídeos sirven en las páginas de tratamientos de tu web, en un mensaje antes de la cita o en una pantalla vertical en la sala de espera. Cómo aprovechar cada formato lo cuenta la guía de [vídeos educativos para pacientes](guide:videos-educativos-pacientes-dentales), y las [ideas de contenido para Instagram](guide:ideas-contenido-instagram-clinica-dental) te ayudan a completar el mes.",
+          "Están pensados para Reels de Instagram, TikTok, YouTube Shorts y publicaciones de Facebook. Los mismos vídeos sirven en las páginas de tratamientos de tu web, en un mensaje antes de la cita o en una pantalla vertical en la sala de espera. Cómo aprovechar cada formato lo cuenta la guía de [vídeos educativos para pacientes](guide:videos-educativos-pacientes-dentales), y las [ideas de contenido para Instagram](guide:ideas-contenido-instagram-clinica-dental) te ayudan a completar el mes.",
         ],
       },
       {
@@ -158,7 +158,7 @@ export const SOLUTIONS_ES: SolutionPage[] = [
     ],
     faq: [
       { q: "¿DentVideo cuesta menos que una agencia?", a: "Normalmente sí, porque es software y no horas de trabajo; los planes están en la [página de DentVideo](landing:). Una agencia puede hacer más (grabación, anuncios, comentarios), así que compara según lo que necesitas, no solo por precio." },
-      { q: "¿Puedo usar DentVideo junto con Canva o ChatGPT?", a: "Sí. Muchas clínicas mantienen Canva para carteles y folletos y un asistente para boletines, mientras DentVideo aporta los vídeos de cada semana." },
+      { q: "¿Puedo usar DentVideo junto con Canva o ChatGPT?", a: "Sí. Puedes seguir con Canva para carteles y folletos y con un asistente para boletines, y dejar los vídeos de cada semana a DentVideo." },
       { q: "¿Mi agencia puede publicar los vídeos de DentVideo?", a: "Sí. Apruebas los vídeos en DentVideo y los descargas; quien gestione tus cuentas puede publicarlos." },
       { q: "¿Los vídeos cumplen seguro la normativa?", a: "Nadie puede prometerlo con honestidad. DentVideo filtra las afirmaciones que suelen estar restringidas y marca lo dudoso; tú apruebas cada vídeo y sigues siendo responsable." },
     ],
