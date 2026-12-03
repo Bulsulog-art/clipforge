@@ -428,31 +428,31 @@ const BELIEF: Record<string, RegExp> = {
 const CLAUSE = /[,;:—–(]|(?<![\p{L}])(?:but|aber|pero|mais|ama|fakat|ale|لكن)(?![\p{L}])/giu;
 
 /**
- * KM-101 review round 2: "hollow" / "hohl" in a line about the inside of every
- * tooth ("Jeder Zahn ist innen hohl, dort sitzt der Nerv", "Inside, every tooth
- * is hollow: that is where the nerve lives") is anatomy, not a claim about the
- * treated tooth, unless the clause itself is about the treatment or the time
- * after it ("Inside, it's hollow now", "Nach der Wurzelbehandlung ist der Zahn
- * innen hohl").
+ * KM-101 review rounds 2–3: "hollow" / "hohl" is anatomy, not a claim about the treated tooth, only when the
+ * line says outright that it speaks of every (healthy) tooth or of the space where the nerve lives
+ * ("Jeder Zahn ist innen hohl, dort sitzt der Nerv", "Inside, every tooth is hollow: that is where the
+ * nerve lives"), or uses "the hollow inside of" as a noun ("A root canal cleans out the hollow inside of
+ * the tooth"). Fail-closed: a line that also mentions the treatment, its aftermath or the nerve being gone
+ * anywhere ("After a root canal, the inside of the tooth is hollow", "Without its nerve, the tooth is
+ * hollow", "Once the nerve is removed, …") stays a claim. Round 2 tested only the match's own clause and let
+ * those through (recheck 2026-12-03, blocker).
  */
 const HOLLOW_WORD = /^(?:hollow|hohl)/iu;
-const ANATOMY: Record<string, RegExp> = {
-  en: nb("inside|interior|nerve|nerves|pulp"),
-  de: /(?<![\p{L}])(?:innen|im inneren|inneren|nerv\p{L}*|zahnmark|pulpa)(?![\p{L}])/iu,
+const UNIVERSAL: Record<string, RegExp> = {
+  en: nb("every tooth|each tooth|all teeth|a healthy tooth|healthy teeth|naturally|by nature|where the nerve lives|where the nerve sits|that is where"),
+  de: /(?<![\p{L}])(?:jeder zahn|jeder gesunde zahn|alle zähne|ein gesunder zahn|gesunde zähne|von natur aus|natürlicherweise|dort sitzt|dort liegt|dort befindet|wo der nerv)(?![\p{L}])/iu,
 };
 const TREATED: Record<string, RegExp> = {
-  en: nb("root[- ]canals?|treated|treatment|after|afterwards|now|then|anymore|any more|becomes?|left|leaves?|turns?"),
-  de: /wurzel\p{L}*|behandl\p{L}*|behandelt\p{L}*|(?<![\p{L}])(?:nach|danach|jetzt|nun|dann|wird|bleibt|danach)(?![\p{L}])/iu,
+  en: nb("root[- ]canals?|treated|treatment|after|afterwards|now|then|anymore|any more|becomes?|left|leaves?|turns?|removed|removes?|gone|without|once|lost|dead|died|extracted|filled"),
+  de: /wurzel\p{L}*|behandl\p{L}*|behandelt\p{L}*|(?<![\p{L}])(?:nach|danach|jetzt|nun|dann|wird|bleibt|ohne|entfernt\p{L}*|abgestorben\p{L}*|tot|einmal|sobald|gefüllt\p{L}*)(?![\p{L}])/iu,
 };
 function isAnatomy(line: string, at: number, length: number, language: string): boolean {
-  if (!HOLLOW_WORD.test(line.slice(at, at + length)) || !ANATOMY[language]?.test(line)) return false;
-  let start = 0;
-  for (const c of line.slice(0, at).matchAll(CLAUSE)) start = (c.index ?? 0) + c[0].length;
-  CLAUSE.lastIndex = 0;
-  const rest = line.slice(at + length);
-  const endRel = rest.search(/[,;:—–()]|(?<![\p{L}])(?:but|aber|and|und|dort|where|that is)(?![\p{L}])/iu);
-  const clause = line.slice(start, endRel < 0 ? line.length : at + length + endRel);
-  return !TREATED[language]?.test(clause);
+  if (!HOLLOW_WORD.test(line.slice(at, at + length))) return false;
+  // "the hollow inside of the tooth": a noun, describing the space a treatment cleans, not the tooth's state.
+  if (language === "en" && /(?<![\p{L}])the\s+$/iu.test(line.slice(0, at)) && /^\s+(?:inside|interior|space|centre|center|core|part)(?![\p{L}])/iu.test(line.slice(at + length))) {
+    return true;
+  }
+  return Boolean(UNIVERSAL[language]?.test(line)) && !TREATED[language]?.test(line);
 }
 
 /** Whether the match at `at` is stated as a claim (see Rule.claim). */

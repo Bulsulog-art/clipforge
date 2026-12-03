@@ -519,3 +519,29 @@ describe("KM-101 and KM-103 r1: no hit on any fixture script, published or disca
     expect(hits).toEqual([]);
   });
 });
+
+describe("KM-101 r3: the anatomy exemption is fail-closed (recheck 2026-12-03 blocker)", () => {
+  // The rule applies in a video about the treatment: the script mentions it somewhere.
+  const context = { en: "What happens in a root canal.", de: "Was bei einer Wurzelbehandlung passiert." } as Record<string, string>;
+  const scan = (narration: string, lang: string) =>
+    codes(scanWorkerKnownMistakes({ narration }, lang, `${context[lang]} ${narration}`, lang === "de" ? "DE" : "US"));
+  it.each([
+    ["After a root canal, the inside of the tooth is hollow.", "en"],
+    ["Once the nerve is removed, the tooth is hollow and brittle.", "en"],
+    ["Without its nerve, the tooth is hollow.", "en"],
+    ["With the pulp gone, your tooth is hollow inside.", "en"],
+    ["After a root canal, your tooth is hollow inside.", "en"],
+    ["Nach der Behandlung, ohne Nerv, ist der Zahn hohl.", "de"],
+    ["Nach der Wurzelbehandlung ist der Zahn innen hohl.", "de"],
+  ])("still catches %s", (line, lang) => {
+    expect(scan(line, lang)).toContain("KM-101");
+  });
+  it.each([
+    ["Jeder Zahn ist innen hohl, dort sitzt der Nerv.", "de"],
+    ["Im Inneren ist der Zahn hohl, dort liegt das Zahnmark.", "de"],
+    ["Inside, every tooth is hollow: that is where the nerve lives.", "en"],
+    ["A root canal cleans out the hollow inside of the tooth.", "en"],
+  ])("lets plain anatomy through: %s", (line, lang) => {
+    expect(scan(line, lang)).not.toContain("KM-101");
+  });
+});
