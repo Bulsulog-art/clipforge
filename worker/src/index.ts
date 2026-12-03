@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/node";
 import { logger } from "./logger.js";
 import { supabase } from "./supabase.js";
 import { runVideoPipeline } from "./pipeline.js";
+import { CLIP_MAX_STALLED_COUNT, handleFailedClipJob } from "./clip-job-failure.js";
 import { configureClipSpend } from "./steps/clip-spend.js";
 import { runGenerate } from "./generate.js";
 import { configureSpend, countActiveClinics, countWeeklyNarrations, dentvidDb, runDentvidChange, runDentvidRecording, runDentvidRestyle, runDentvidWeek, SpendRefusedError, WEEK_VIDEOS } from "./dentvid/jobs.js";
@@ -86,7 +87,8 @@ const videoWorker = new Worker(
   "video-pipeline",
   async (job) => {
     try {
-      await runVideoPipeline(job.data);
+      // Attempt context: only the last attempt fails the job and refunds.
+      await runVideoPipeline(job.data, { attemptsMade: job.attemptsMade, attempts: job.opts.attempts ?? 1 });
     } catch (e) {
       Sentry.captureException(e, { tags: { queue: "video-pipeline", jobId: job.id } });
       throw e;
@@ -96,6 +98,8 @@ const videoWorker = new Worker(
     connection,
     autorun: ROLES.has("video-pipeline"),
     concurrency: Number(process.env.VIDEO_CONCURRENCY ?? 2),
+    // A shared deploy or an OOM restart must not strand a render on its first stall.
+    maxStalledCount: CLIP_MAX_STALLED_COUNT,
     metrics: { maxDataPoints: MetricsTime.ONE_HOUR },
     removeOnComplete: { count: 1000, age: 24 * 3600 },
     removeOnFail: { count: 5000, age: 7 * 24 * 3600 },
@@ -393,7 +397,7 @@ const derivativeWorker = new Worker(
   "derivative",
   async (job) => {
     try {
-      await runDerivative(job.data);
+      await runDerivative(job.data, { attemptsMade: job.attemptsMade, attempts: job.opts.attempts ?? 1 });
     } catch (e) {
       Sentry.captureException(e, { tags: { queue: "derivative", jobId: job.id } });
       throw e;
@@ -414,9 +418,11 @@ const derivativeWorker = new Worker(
 // zero usage (avatar_jobs was empty in production). Keeping a paid, advertised
 // feature that cannot work is exactly what got the app rejected before.
 
-videoWorker.on("failed", (job, err) =>
-  logger.error({ jobId: job?.id, err: err.message }, "video job failed"),
-);
+videoWorker.on("failed", (job, err) => {
+  logger.error({ jobId: job?.id, err: err.message }, "video job failed");
+  // A final failure the pipeline's catch never saw (stalled): fail the row, refund once.
+  void handleFailedClipJob(job, err);
+});
 generateWorker.on("failed", (job, err) =>
   logger.error({ jobId: job?.id, err: err.message }, "generate job failed"),
 );

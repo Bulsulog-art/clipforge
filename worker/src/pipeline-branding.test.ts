@@ -22,23 +22,28 @@ const createSignedUrl = vi.fn(async (_p: string, _s: number) => ({ data: { signe
 vi.mock("./supabase.js", () => ({
   supabase: {
     rpc: async () => ({ data: 5, error: null }),
-    from: (table: string) => ({
-      select: () => ({
-        eq: () => ({
-          single: async () => ({ data: { tier: "starter", credits_balance: 10, watermark_enabled: true } }),
-          maybeSingle: async () => ({ data: table === "clip_branding" ? brandingRow : null }),
-        }),
-      }),
-      update: () => ({ eq: async () => ({ error: null }) }),
-      insert: async () => ({ error: null }),
-    }),
+    from: (table: string) => {
+      const q: Record<string, unknown> = {
+        select: () => q,
+        eq: () => q,
+        like: () => q,
+        order: () => q,
+        update: () => q,
+        delete: () => q,
+        insert: async () => ({ error: null }),
+        single: async () => ({ data: { tier: "starter", credits_balance: 10, watermark_enabled: true } }),
+        maybeSingle: async () => ({ data: table === "clip_branding" ? brandingRow : null }),
+        then: (r: (v: { data: unknown[]; error: null }) => void) => r({ data: [], error: null }),
+      };
+      return q;
+    },
     storage: { from: () => ({ createSignedUrl: (p: string, s: number) => createSignedUrl(p, s) }) },
   },
 }));
 const warn = vi.fn();
 vi.mock("./logger.js", () => ({ logger: { info: vi.fn(), warn: (...a: unknown[]) => warn(...a), error: vi.fn() } }));
 vi.mock("./steps/download.js", () => ({
-  downloadSource: async () => ({ path: "/tmp/src.mp4", durationSec: 20, title: "t" }),
+  downloadSource: async () => ({ path: "/tmp/src.mp4", durationSec: 20, title: "t", hasAudio: true }),
   SourceBlockedError: class extends Error {},
   SourceDownloadError: class extends Error {},
 }));

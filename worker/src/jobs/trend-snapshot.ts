@@ -35,9 +35,11 @@ export async function buildTrendSnapshot(niche: string) {
         role: "system",
         content:
           `You curate short-form video trend reports for the "${niche}" niche on TikTok/Reels/Shorts.\n` +
-          `Return JSON: { "items": [{ "title": string, "hook": string, "format": "talking_head|listicle|story|stitch|duet|tutorial|reaction|skit", "platform": "tiktok|instagram|youtube", "evidence": string, "why_it_works": string }] }\n` +
+          `Return JSON: { "items": [{ "title": string, "hook": string, "format": "talking_head|listicle|story|stitch|duet|tutorial|reaction|skit", "platform": "tiktok|instagram|youtube", "why_it_works": string }] }\n` +
           `Generate 10 fresh, currently-trending hook formats. Make them specific, not generic. ` +
-          `'evidence' must reference a real viral example (channel handle or video pattern). ` +
+          // Never presented as sourced fact: these are ideas, and a model asked for
+          // "a real viral example" invents channel handles (CF-IOS-4).
+          `Do not name real creators, channels or videos. ` +
           `'hook' < 12 words.`,
       },
       {

@@ -61,7 +61,10 @@ export async function POST(req: Request) {
       upsert: true,
     });
   if (upErr) {
-    return NextResponse.json({ error: upErr.message }, { status: 500 });
+    // The raw storage error ("Bucket not found" on the live project, CF-BUG-1)
+    // is for the log, not the person.
+    console.error("[branding/upload] storage upload failed", upErr.message);
+    return NextResponse.json({ error: "Upload failed. Please try again." }, { status: 500 });
   }
 
   // Persist metadata
@@ -76,7 +79,8 @@ export async function POST(req: Request) {
     { onConflict: "user_id" },
   );
   if (rowErr) {
-    return NextResponse.json({ error: rowErr.message }, { status: 500 });
+    console.error("[branding/upload] branding row failed", rowErr.message);
+    return NextResponse.json({ error: "Upload failed. Please try again." }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true, logoPath: path });

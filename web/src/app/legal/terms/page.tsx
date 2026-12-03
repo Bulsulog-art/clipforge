@@ -28,7 +28,7 @@ export default function TermsPage() {
 
       <h2>3. Subscriptions, credits, and refunds</h2>
       <ul>
-        <li><strong>Plus subscriptions</strong> renew automatically until you cancel via App Store. Cancellation takes effect at the end of the current period.</li>
+        <li><strong>Plus subscriptions</strong> renew automatically until you cancel via the App Store (iOS purchases) or Dodo Payments (web purchases). Cancellation takes effect at the end of the current period.</li>
         <li><strong>Credit packs</strong> are consumable: once spent on a video render or AI tool, they cannot be refunded.</li>
         <li><strong>Apple-issued refunds</strong>: if Apple refunds a purchase, the corresponding unused credits are revoked from your balance.</li>
         <li><strong>Free tier</strong> is a one-time taste — 1 free clip set per account, lifetime.</li>

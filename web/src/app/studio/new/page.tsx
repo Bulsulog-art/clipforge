@@ -6,14 +6,21 @@ import { Link2, Upload, Loader2, ArrowLeft, ChevronDown, Sparkles } from "lucide
 import { toast } from "sonner";
 import Link from "next/link";
 import { isYouTubeSourceUrl, YOUTUBE_BLOCKED_MESSAGE } from "@/lib/source-url";
-import { jobErrorMessage, NETWORK_ERROR, uploadSizeError } from "@/lib/new-job";
+import { jobErrorMessage, needsCredits, NETWORK_ERROR, uploadSizeError } from "@/lib/new-job";
 import { CLIP_CREDIT_RULE } from "@/lib/credit-pricing";
 
 /** The new job's id, or null after showing why there is none. */
 async function jobIdFrom(res: Response, fallback: string): Promise<string | null> {
-  const body = (await res.json().catch(() => ({}))) as { jobId?: unknown; error?: unknown };
+  const body = (await res.json().catch(() => ({}))) as { jobId?: unknown; error?: unknown; code?: unknown };
   if (!res.ok || typeof body.jobId !== "string") {
-    toast.error(jobErrorMessage(res.status, body.error, fallback));
+    const message = jobErrorMessage(res.status, body.error, fallback);
+    if (needsCredits(res.status, body.code)) {
+      toast.error(message, {
+        action: { label: "Get credits", onClick: () => location.assign("/dashboard/billing") },
+      });
+    } else {
+      toast.error(message);
+    }
     return null;
   }
   return body.jobId;
@@ -29,7 +36,9 @@ export default function NewProjectPage() {
   const [tab, setTab] = useState<"url" | "upload">("upload");
   const [url, setUrl] = useState("");
   const [niche, setNiche] = useState("motivation");
-  const [language, setLanguage] = useState("en");
+  // The spoken language is detected by the worker (CF-FR-6); the old
+  // "Caption language" select forced transcription and read like translation.
+  const language = "auto";
   const [clipPrompt, setClipPrompt] = useState("");
   // "" = Auto: the niche template picks the best caption style automatically.
   const [captionStyle, setCaptionStyle] = useState("");
@@ -90,9 +99,14 @@ export default function NewProjectPage() {
 
   return (
     <main className="container max-w-2xl py-10">
-      <Link href="/dashboard" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> Back to studio
-      </Link>
+      <div className="mb-6 flex items-center justify-between gap-4 text-sm">
+        <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-2 text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" /> Back to studio
+        </Link>
+        <Link href="/dashboard/billing" className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground">
+          Billing
+        </Link>
+      </div>
 
       <h1 className="text-3xl font-bold">New clips</h1>
       <p className="mt-1 text-sm text-muted-foreground">Upload a video and pick your topic — we&apos;ll do the rest.</p>
@@ -247,22 +261,9 @@ export default function NewProjectPage() {
                 </p>
               </div>
 
-              <div>
-                <label htmlFor="caption-language" className="text-sm font-medium">Caption language</label>
-                <select
-                  id="caption-language"
-                  value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand/40"
-                >
-                  <option value="en">English</option>
-                  <option value="tr">Türkçe</option>
-                  <option value="es">Español</option>
-                  <option value="fr">Français</option>
-                  <option value="de">Deutsch</option>
-                  <option value="pt">Português</option>
-                </select>
-              </div>
+              <p className="text-xs text-muted-foreground">
+                Captions follow the language spoken in the video. We detect it for you.
+              </p>
             </div>
           )}
         </div>

@@ -4,6 +4,7 @@ import { Film, Sparkles, BarChart3, Wand2, Scissors } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatDuration, startOfMonthUtc } from "@/lib/utils";
 import { PRICING } from "@/lib/site";
+import { planLine } from "@/lib/dashboard-copy";
 import { DashboardNav } from "@/components/dashboard-nav";
 import { ShowcaseStrip } from "@/components/generate/showcase-strip";
 
@@ -43,9 +44,16 @@ export default async function DashboardPage() {
           <div>
             <h1 className="text-3xl font-bold text-foreground">Studio</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {tier === "free"
-                ? `Free plan · upgrade to Plus for no watermark and sources up to ${PRICING.plus.sourceMinutes} minutes`
-                : `${tier.charAt(0).toUpperCase() + tier.slice(1)} plan`}
+              {planLine(tier, profile?.credits_balance)}
+              {tier === "free" && (
+                <>
+                  {" · "}
+                  <Link href="/dashboard/billing" className="font-medium text-brand underline-offset-2 hover:underline">
+                    Upgrade to Plus
+                  </Link>{" "}
+                  for no watermark and sources up to {PRICING.plus.sourceMinutes} minutes
+                </>
+              )}
             </p>
           </div>
           {/* Two doors, named by what they do. The old single "New project"
@@ -76,13 +84,15 @@ export default async function DashboardPage() {
 
         <h2 className="mt-12 text-lg font-semibold text-foreground">Recent projects</h2>
         {jobs && jobs.length > 0 ? (
-          <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          // overflow-x-auto, not hidden: on a phone the table used to be
+          // clipped and every "Open" link was off-screen (CF-MW-2).
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
             <table className="w-full text-sm">
               <thead className="bg-muted text-left text-xs uppercase text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium">Title</th>
-                  <th className="px-4 py-3 font-medium">Source</th>
-                  <th className="px-4 py-3 font-medium">Duration</th>
+                  <th className="hidden px-4 py-3 font-medium sm:table-cell">Source</th>
+                  <th className="hidden px-4 py-3 font-medium sm:table-cell">Duration</th>
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 text-right font-medium">Action</th>
                 </tr>
@@ -90,15 +100,19 @@ export default async function DashboardPage() {
               <tbody>
                 {jobs.map((j) => (
                   <tr key={j.id} className="border-t border-border transition hover:bg-accent">
-                    <td className="px-4 py-3 font-medium text-foreground">{j.title ?? "Untitled"}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{SOURCE_LABELS[j.source_type] ?? j.source_type}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    <td className="break-words px-4 py-3 font-medium text-foreground [overflow-wrap:anywhere]">
+                      <Link href={`/studio/${j.id}`} className="hover:text-brand hover:underline">
+                        {j.title ?? "Untitled"}
+                      </Link>
+                    </td>
+                    <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{SOURCE_LABELS[j.source_type] ?? j.source_type}</td>
+                    <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">
                       {j.duration_seconds ? formatDuration(j.duration_seconds) : "—"}
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={j.status} progress={j.progress} />
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
                       <Link href={`/studio/${j.id}`} className="text-sm font-medium text-brand transition hover:underline">
                         Open →
                       </Link>

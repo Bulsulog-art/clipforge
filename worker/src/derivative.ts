@@ -1,4 +1,5 @@
 import path from "node:path";
+import { UnrecoverableError } from "bullmq";
 import fs from "node:fs/promises";
 import os from "node:os";
 import { supabase } from "./supabase.js";
@@ -27,7 +28,10 @@ export function derivativeCost(_kind: DerivativePayload["kind"]): number {
   return TRANSLATION_CREDITS;
 }
 
-export async function runDerivative(p: DerivativePayload) {
+export async function runDerivative(
+  p: DerivativePayload,
+  ctx: { attemptsMade: number; attempts: number } = { attemptsMade: 0, attempts: 1 },
+) {
   const work = await fs.mkdtemp(path.join(os.tmpdir(), `cfd-${p.derivativeId}-`));
   logger.info({ p, work }, "derivative start");
 
@@ -51,7 +55,8 @@ export async function runDerivative(p: DerivativePayload) {
         .from("clip_derivatives")
         .update({ status: "failed", error_message: "Not enough credits" })
         .eq("id", p.derivativeId);
-      throw new Error("insufficient_credits");
+      // Retrying cannot pay for it, and nothing was charged: no refund either.
+      throw new UnrecoverableError("insufficient_credits");
     }
     throw e;
   }
@@ -113,7 +118,12 @@ export async function runDerivative(p: DerivativePayload) {
     logger.info({ derivativeId: p.derivativeId, kind: p.kind }, "derivative ready");
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    logger.error({ derivativeId: p.derivativeId, err: msg }, "derivative failed");
+    // Only the last attempt fails and refunds. Refunding on attempt 1 made
+    // attempt 2 free: consume_credits is idempotent per reference, so the
+    // retry was not charged again (CF-COST-1).
+    const final = e instanceof UnrecoverableError || ctx.attemptsMade + 1 >= ctx.attempts;
+    logger.error({ derivativeId: p.derivativeId, err: msg, final }, "derivative failed");
+    if (!final) throw e;
     await supabase
       .from("clip_derivatives")
       .update({ status: "failed", error_message: msg.slice(0, 500) })

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const inserts: unknown[] = [];
 const queued: unknown[] = [];
+const profile = { credits_balance: 1 as number | undefined };
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) } }),
@@ -14,7 +15,7 @@ vi.mock("@/lib/supabase/server", () => ({
         select: () => q,
         eq: () => q,
         single: async () => ({ data: table === "v_user_quota" ? { videos_used: 0, videos_limit: 3 } : null }),
-        maybeSingle: async () => ({ data: { tier: "free" } }),
+        maybeSingle: async () => ({ data: { tier: "free", credits_balance: profile.credits_balance } }),
         insert: (row: unknown) => {
           inserts.push(row);
           return { select: () => ({ single: async () => ({ data: { id: "job1" }, error: null }) }) };
@@ -40,6 +41,16 @@ describe("POST /api/jobs", () => {
   beforeEach(() => {
     inserts.length = 0;
     queued.length = 0;
+    profile.credits_balance = 1;
+  });
+
+  it("someone with no credits is told before a job is created or queued", async () => {
+    profile.credits_balance = 0;
+    const res = await POST(req("https://www.tiktok.com/@a/video/123", "tiktok_url"));
+    expect(res.status).toBe(402);
+    expect((await res.json()).code).toBe("no_credits");
+    expect(inserts).toHaveLength(0);
+    expect(queued).toHaveLength(0);
   });
 
   it("refuses a YouTube link up front with a message that points at upload", async () => {

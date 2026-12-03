@@ -3,7 +3,15 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { videoQueue } from "@/lib/queue";
 import { allowedOrigins, isBadOrigin } from "@/lib/origin-guard";
 import { API_GLOBAL_PER_IP, MemoryStore, clientIp, slidingWindow } from "@/lib/rate-limit";
-import { NO_CREDITS_MESSAGE, contentLengthError, fileSizeError } from "@/lib/upload-guard";
+import {
+  NO_CREDITS_MESSAGE,
+  contentLengthError,
+  contentTypeFor,
+  fileSizeError,
+  normaliseExtension,
+} from "@/lib/upload-guard";
+import { isOwnedStoragePath } from "@/lib/security";
+import { sizeBucket, type UploadRefusal } from "@/lib/upload-refusal";
 
 // This route is excluded from the middleware matcher (src/middleware.ts): with
 // middleware in front, Next.js hands a route only the first 10 MB of the body,
@@ -12,13 +20,47 @@ import { NO_CREDITS_MESSAGE, contentLengthError, fileSizeError } from "@/lib/upl
 // run here instead, before any auth or database work.
 const buckets = new MemoryStore(50_000);
 
+/**
+ * Record one refused upload (CF-FR-1: 9 of 12 people who pressed Start never
+ * got a job row, and nothing said why). Writes one app_events row and one log
+ * line. Never throws and never changes the response: a logging failure is
+ * swallowed. 429s are logged only, so a flood cannot become a flood of writes.
+ * No token, email or file name is recorded.
+ */
+async function recordRefusal(req: Request, code: UploadRefusal, status: number, userId: string | null) {
+  const props = {
+    code,
+    status,
+    size_bucket: sizeBucket(req.headers.get("content-length")),
+    client: (req.headers.get("authorization") ?? "").toLowerCase().startsWith("bearer ") ? "ios" : "web",
+  };
+  console.warn("[jobs/upload] refused", JSON.stringify(props));
+  if (status === 429) return;
+  try {
+    await createServiceClient().from("app_events").insert({ user_id: userId, event: "upload_refused", props });
+  } catch {
+    // Logging must never change what the caller gets back.
+  }
+}
+
+async function refuse(
+  req: Request,
+  code: UploadRefusal,
+  status: number,
+  userId: string | null,
+  body: Record<string, unknown>,
+  headers?: Record<string, string>,
+) {
+  await recordRefusal(req, code, status, userId);
+  return NextResponse.json(body, { status, headers });
+}
+
 export async function POST(req: Request) {
   const limited = await slidingWindow(buckets, `upload:${clientIp(req.headers)}`, API_GLOBAL_PER_IP);
   if (!limited.ok) {
-    return NextResponse.json(
-      { error: "Too many requests" },
-      { status: 429, headers: { "Retry-After": String(limited.retryAfterSec) } },
-    );
+    return refuse(req, "rate_limited", 429, null, { error: "Too many requests" }, {
+      "Retry-After": String(limited.retryAfterSec),
+    });
   }
   if (
     isBadOrigin({
@@ -29,17 +71,17 @@ export async function POST(req: Request) {
       allowed: allowedOrigins(process.env),
     })
   ) {
-    return NextResponse.json({ error: "Bad Origin" }, { status: 403 });
+    return refuse(req, "bad_origin", 403, null, { error: "Bad Origin" });
   }
   // Refuse an oversized upload before reading a byte of it.
   const declaredTooBig = contentLengthError(req.headers.get("content-length"));
   if (declaredTooBig) {
-    return NextResponse.json({ error: declaredTooBig, code: "too_big" }, { status: 413 });
+    return refuse(req, "too_big_declared", 413, null, { error: declaredTooBig, code: "too_big" });
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return refuse(req, "unauthorized", 401, null, { error: "Unauthorized" });
 
   // Enforce the monthly video quota BEFORE we parse the (up to 4GB) body and
   // upload it to storage. The URL-source route (api/jobs/route.ts) already does
@@ -53,10 +95,7 @@ export async function POST(req: Request) {
     .eq("user_id", user.id)
     .single();
   if (quota && quota.videos_used >= quota.videos_limit) {
-    return NextResponse.json(
-      { error: "Monthly limit reached. Upgrade your plan to continue." },
-      { status: 402 },
-    );
+    return refuse(req, "quota", 402, user.id, { error: "Monthly limit reached. Upgrade your plan to continue." });
   }
 
   // The worker charges one credit per render and fails a job it cannot pay
@@ -68,7 +107,7 @@ export async function POST(req: Request) {
     .maybeSingle();
   const balance = (balanceRow as { credits_balance?: number } | null)?.credits_balance;
   if (typeof balance === "number" && balance < 1) {
-    return NextResponse.json({ error: NO_CREDITS_MESSAGE, code: "no_credits" }, { status: 402 });
+    return refuse(req, "no_credits", 402, user.id, { error: NO_CREDITS_MESSAGE, code: "no_credits" });
   }
 
   let form: FormData;
@@ -77,10 +116,10 @@ export async function POST(req: Request) {
   } catch {
     // A body cut off in transit or a malformed multipart payload. Without this
     // the route threw and the app could only say "Server returned 500".
-    return NextResponse.json(
-      { error: "The upload did not arrive complete. Check your connection and try again.", code: "bad_body" },
-      { status: 400 },
-    );
+    return refuse(req, "bad_body", 400, user.id, {
+      error: "The upload did not arrive complete. Check your connection and try again.",
+      code: "bad_body",
+    });
   }
   const file = form.get("file");
   const niche = String(form.get("niche") ?? "motivation");
@@ -105,25 +144,40 @@ export async function POST(req: Request) {
       : undefined;
 
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: "file missing" }, { status: 400 });
+    return refuse(req, "missing_file", 400, user.id, { error: "file missing" });
   }
   const sizeError = fileSizeError(file.size);
   if (sizeError) {
-    return NextResponse.json({ error: sizeError, code: file.size > 0 ? "too_big" : "empty" }, { status: file.size > 0 ? 413 : 400 });
+    const tooBig = file.size > 0;
+    return refuse(req, tooBig ? "too_big" : "empty", tooBig ? 413 : 400, user.id, {
+      error: sizeError,
+      code: tooBig ? "too_big" : "empty",
+    });
   }
 
-  const ext = (file.name.split(".").pop() ?? "mp4").toLowerCase();
+  // The extension goes into a storage path, so it must be one of the known
+  // video containers (CF-SEC-1: a "%2e%2e" file name used to reach the storage
+  // URL unencoded and could plant files in any bucket or folder). A name with
+  // no dot, or an unknown extension, is stored as mp4: ffmpeg reads the
+  // container, not the name, so legitimate uploads keep working.
+  const ext = normaliseExtension(file.name.includes(".") ? file.name.split(".").pop() : "mp4") ?? "mp4";
   const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+  if (!isOwnedStoragePath(path, user.id)) {
+    return refuse(req, "bad_type", 400, user.id, { error: "Use an mp4, mov, m4v, webm or mkv file", code: "bad_type" });
+  }
+  // Re-type the Blob without copying it: storage-js ignores the contentType
+  // option for Blob bodies, so a client-chosen type (text/html) would stick.
+  const body = file.slice(0, file.size, contentTypeFor(ext));
 
   const { error: upErr } = await svc.storage
     .from("clipforge-videos-raw")
-    .upload(path, file, { contentType: file.type, upsert: false });
+    .upload(path, body, { contentType: contentTypeFor(ext), upsert: false });
   if (upErr) {
     console.error("[jobs/upload] storage upload failed", upErr.message);
-    return NextResponse.json(
-      { error: "We could not store the video. Please try again in a minute.", code: "storage" },
-      { status: 500 },
-    );
+    return refuse(req, "storage", 500, user.id, {
+      error: "We could not store the video. Please try again in a minute.",
+      code: "storage",
+    });
   }
 
   const { data: job, error } = await svc
@@ -141,7 +195,11 @@ export async function POST(req: Request) {
     })
     .select("id")
     .single();
-  if (error || !job) return NextResponse.json({ error: error?.message ?? "db" }, { status: 500 });
+  if (error || !job) {
+    if (error) console.error("[jobs/upload] job insert failed", error.message);
+    await svc.storage.from("clipforge-videos-raw").remove([path]).then(() => {}, () => {});
+    return refuse(req, "db", 500, user.id, { error: "We could not start the job. Please try again." });
+  }
 
   // Match the URL-source priority bands (see api/jobs/route.ts). Plus
   // users render first when the queue is congested.
@@ -181,7 +239,7 @@ export async function POST(req: Request) {
       .update({ status: "failed", error_message: "Could not start the job — please try again" })
       .eq("id", job.id);
     await svc.storage.from("clipforge-videos-raw").remove([path]).then(() => {}, () => {});
-    return NextResponse.json({ error: "Could not enqueue job, please try again" }, { status: 503 });
+    return refuse(req, "queue", 503, user.id, { error: "Could not enqueue job, please try again" });
   }
 
   return NextResponse.json({ jobId: job.id });

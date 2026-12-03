@@ -161,7 +161,7 @@ export default function LandingPage() {
             />
             <Faq
               q="Can I cancel anytime?"
-              a="Yes, anytime: on the web from Billing, in the iOS app from Settings → Manage subscription. You keep Plus until the end of the period you paid for."
+              a="Yes, anytime. On the web: use the 'Manage subscription' link in your Dodo Payments receipt email, or email us at info@bulsulabs.com and we cancel it for you. In the iOS app: Settings → Manage subscription. You keep Plus until the end of the period you paid for."
             />
             <Faq
               q="How do refunds work?"

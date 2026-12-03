@@ -1,5 +1,13 @@
 import type { VideoJob } from "@/lib/supabase/types";
 import { isYouTubeSourceUrl, YOUTUBE_BLOCKED_MESSAGE } from "@/lib/source-url";
+import { isAllowedSourceUrl, isOwnedStoragePath } from "@/lib/security";
+
+/**
+ * A row's source is not one its owner could have created through our routes:
+ * a storage path outside their folder (or with an encoded "..") or a link that
+ * is not an allowed TikTok/YouTube URL. Such a row is never queued (CF-SEC-2).
+ */
+export const UNSAFE_SOURCE_MESSAGE = "This job can't be retried. Upload the video again.";
 
 /**
  * Decides how a failed job should be re-run.
@@ -65,6 +73,9 @@ export function planRetry(job: RetryableJob): RetryPlan {
     return { queue: null, error: YOUTUBE_BLOCKED_MESSAGE };
   }
   if (job.source_type === "generate") {
+    if ((job.source_asset_paths ?? []).some((p) => !isOwnedStoragePath(p, job.user_id))) {
+      return { queue: null, error: UNSAFE_SOURCE_MESSAGE };
+    }
     if (!job.clip_prompt?.trim()) {
       return { queue: null, error: "This video has no prompt to rebuild from. Start a new one." };
     }
@@ -91,6 +102,17 @@ export function planRetry(job: RetryableJob): RetryPlan {
       // a reason retrying will not fix, and every attempt costs real CPU.
       options: { attempts: 2, backoffDelay: 8000 },
     };
+  }
+
+  if (job.source_type === "upload") {
+    if (!job.storage_path || !isOwnedStoragePath(job.storage_path, job.user_id)) {
+      return { queue: null, error: UNSAFE_SOURCE_MESSAGE };
+    }
+  } else {
+    const url = job.source_url ?? "";
+    if (!isAllowedSourceUrl(url) || url.trim().startsWith("-")) {
+      return { queue: null, error: UNSAFE_SOURCE_MESSAGE };
+    }
   }
 
   return {

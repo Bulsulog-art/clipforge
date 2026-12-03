@@ -2,42 +2,24 @@ import { redirect } from "next/navigation";
 import { Check, Sparkles, Zap } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { DashboardNav } from "@/components/dashboard-nav";
+import { checkoutErrorMessage } from "@/lib/checkout-errors";
+import {
+  CANCEL_HOW,
+  CREDIT_PACKS,
+  PLUS_FEATURES,
+  PLUS_PLANS,
+  SUPPORT_EMAIL,
+  TOPUP_NOTE,
+  paidBanner,
+} from "@/lib/billing-plans";
+import { CheckoutRefresh } from "./checkout-refresh";
 
-// Must match the public /pricing page and the products the webhook credits
-// (lib/revenuecat-products). Plans: weekly to try it, yearly to commit.
-const PLUS_PLANS = [
-  {
-    product: "clipforge_plus_yearly",
-    name: "Plus yearly",
-    price: "$49.99",
-    cadence: "/yr",
-    credits: "1,200 credits a year · about $5/mo",
-    highlight: true,
-  },
-  {
-    product: "clipforge_plus_weekly",
-    name: "Plus weekly",
-    price: "$6.99",
-    cadence: "/wk",
-    credits: "30 credits every week",
-  },
-];
-
-const PLUS_FEATURES = [
-  "No watermark",
-  "Hour-long sources (free is capped at 5 minutes)",
-  "Tell it what to clip · prompt-driven",
-  "5 caption styles + niche-tuned looks",
-  "Speaker-tracked vertical framing",
-  "Translate a clip's captions into 14 languages",
-  "Credits refill every billing cycle",
-];
-
-const CREDIT_PACKS = [
-  { product: "clipforge_credits_topup", name: "Top-up", price: "$4.99", credits: 40, best: true },
-];
-
-export default async function BillingPage() {
+export default async function BillingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ checkout?: string; checkout_error?: string }>;
+}) {
+  const query = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -47,6 +29,9 @@ export default async function BillingPage() {
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
   const isPlus = (profile?.tier ?? "free") !== "free";
   const credits = (profile?.credits_balance as number | undefined) ?? 0;
+  const justPaid = query.checkout === "done";
+  // Looked up in a fixed map: the query string is never echoed into the page.
+  const checkoutError = checkoutErrorMessage(query.checkout_error);
 
   return (
     <div className="min-h-screen bg-background">
@@ -65,6 +50,21 @@ export default async function BillingPage() {
           </span>
         </div>
 
+        {justPaid && (
+          <div role="status" className="mt-6 rounded-2xl border border-green-300 bg-green-50 p-4 text-sm text-green-900">
+            <p className="font-medium">{paidBanner(isPlus)}</p>
+            {!isPlus && <CheckoutRefresh />}
+          </div>
+        )}
+        {checkoutError && (
+          <div role="alert" className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <p>{checkoutError}</p>
+            <p className="mt-1">
+              Need help? <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2">{SUPPORT_EMAIL}</a>
+            </p>
+          </div>
+        )}
+
         {/* Plus subscription */}
         <section className="mt-8">
           <h2 className="text-lg font-semibold">
@@ -73,6 +73,12 @@ export default async function BillingPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             One subscription drops the watermark and refills your credits every cycle.
           </p>
+          {isPlus && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              {CANCEL_HOW}{" "}
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-brand underline-offset-2 hover:underline">{SUPPORT_EMAIL}</a>
+            </p>
+          )}
 
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {PLUS_FEATURES.map((f) => (
@@ -92,7 +98,7 @@ export default async function BillingPage() {
               >
                 {p.highlight && (
                   <span className="absolute -top-3 left-6 rounded-full bg-brand px-3 py-1 text-xs font-medium text-white">
-                    Most popular
+                    Recommended
                   </span>
                 )}
                 <h3 className="text-lg font-semibold text-foreground">{p.name}</h3>
@@ -101,16 +107,24 @@ export default async function BillingPage() {
                   <span className="text-base font-normal text-muted-foreground">{p.cadence}</span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{p.credits}</p>
-                <a
-                  href={`/api/billing/checkout?product=${p.product}`}
-                  className={`mt-5 block rounded-full px-4 py-2.5 text-center text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand/40 ${
-                    p.highlight
-                      ? "bg-brand text-white hover:bg-brand-glow"
-                      : "border border-border bg-card text-foreground hover:bg-accent"
-                  }`}
-                >
-                  {isPlus ? "Switch to this" : "Choose"}
-                </a>
+                {/* A member gets no checkout here: a second checkout would start a
+                    second subscription (CF-MW-5). */}
+                {isPlus ? (
+                  <p className="mt-5 rounded-full border border-border px-4 py-2.5 text-center text-sm text-muted-foreground">
+                    To change plans, cancel your current plan first
+                  </p>
+                ) : (
+                  <a
+                    href={`/api/billing/checkout?product=${p.product}`}
+                    className={`mt-5 block rounded-full px-4 py-2.5 text-center text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                      p.highlight
+                        ? "bg-brand text-white hover:bg-brand-glow"
+                        : "border border-border bg-card text-foreground hover:bg-accent"
+                    }`}
+                  >
+                    Choose
+                  </a>
+                )}
               </div>
             ))}
           </div>
@@ -121,7 +135,7 @@ export default async function BillingPage() {
         <section className="mt-12">
           <h2 className="text-lg font-semibold text-foreground">Top up credits</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            One-time packs for when you need credits right now. Credits never expire.
+            {TOPUP_NOTE}
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             {CREDIT_PACKS.map((pack) => (

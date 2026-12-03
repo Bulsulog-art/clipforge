@@ -3,12 +3,22 @@ import { PRICING } from "./site";
 
 export type AuthMode = "login" | "signup";
 
+/**
+ * Google sign-in is shown only when NEXT_PUBLIC_AUTH_GOOGLE=1. The provider is
+ * off on the Supabase project, so the button landed on a raw 400 JSON page
+ * (CF-MW-1). Set the flag once Google OAuth is configured there.
+ */
+export function googleSignInEnabled(flag: string | undefined = process.env.NEXT_PUBLIC_AUTH_GOOGLE): boolean {
+  return flag === "1";
+}
+
 /** What the sign-in and sign-up screens say. They share one form. */
-export function authCopy(mode: AuthMode) {
+export function authCopy(mode: AuthMode, google: boolean = googleSignInEnabled()) {
+  const how = google ? "a magic link or Google" : "a magic link";
   if (mode === "signup") {
     return {
       heading: "Create your free account",
-      sub: `Your first clip set is free: one video up to ${PRICING.free.sourceMinutes} minutes, no card. Sign up with a magic link or Google.`,
+      sub: `Your first clip set is free: one video up to ${PRICING.free.sourceMinutes} minutes, no card. Sign up with ${how}.`,
       submit: "Email me a sign-up link",
       switchPrompt: "Already have an account?",
       switchLink: "Log in",
@@ -16,7 +26,7 @@ export function authCopy(mode: AuthMode) {
   }
   return {
     heading: "Welcome back",
-    sub: "Sign in with a magic link or Google.",
+    sub: `Sign in with ${how}.`,
     submit: "Send magic link",
     switchPrompt: "New here?",
     switchLink: "Create an account",

@@ -4,7 +4,7 @@ import { absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Log in",
-  description: "Log in to ClipForge with a magic link or Google.",
+  description: "Log in to ClipForge with a magic link.",
   alternates: { canonical: absoluteUrl("/login") },
   robots: { index: false, follow: true },
 };

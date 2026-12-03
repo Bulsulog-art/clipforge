@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { isClipforgeOnly, leaveClipforgePatch } from "@/lib/clipforge-membership";
+import { RAW_BUCKET } from "@/lib/upload-guard";
 
 /**
  * DELETE /api/account — permanently delete the authenticated user.
@@ -12,7 +13,7 @@ import { isClipforgeOnly, leaveClipforgePatch } from "@/lib/clipforge-membership
  *   - auth.users row (cascades to clipforge.profiles via FK on delete cascade)
  *   - Profile cascade removes: video_jobs, clips, publishes, social_accounts,
  *     avatar_jobs, credit_events, push_tokens (all via on delete cascade)
- *   - Storage buckets: clip videos + thumbnails + faces under {userId}/...
+ *   - Storage buckets: raw uploads + clip videos + thumbnails + faces under {userId}/...
  *     are removed best-effort. RevenueCat subscription state is left intact —
  *     Apple receipt is owned by the Apple ID, not the ClipForge account, and
  *     re-installs can restore.
@@ -61,7 +62,10 @@ export async function DELETE() {
   // Best-effort: remove the user's storage objects. We use list+remove rather
   // than the catch-all "rm -rf {prefix}" because Supabase doesn't support
   // recursive prefix delete in one call.
+  // The raw uploads (the person's original videos) were missing from this list
+  // and survived deletion (CF-SEC-4).
   const buckets = [
+    RAW_BUCKET,
     "clipforge-videos-rendered",
     "clipforge-thumbnails",
     "clipforge-faces",
