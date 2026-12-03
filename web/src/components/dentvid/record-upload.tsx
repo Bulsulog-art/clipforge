@@ -36,6 +36,9 @@ function uploadWithProgress(path: string, signToken: string, file: File, content
   });
 }
 
+/** "1–10" held together (a line broke after "1–" on a phone), and Japanese "1〜10分" ("1〜" ended a line). */
+export const keepRange = (s: string) => s.replace(/(\d)([–〜～~])(?=\d)/g, "$1$2\u2060");
+
 export function RecordUpload({ locale }: { locale: Locale }) {
   const { record: t, errors } = appText(locale);
   const [file, setFile] = useState<File | null>(null);
@@ -108,7 +111,7 @@ export function RecordUpload({ locale }: { locale: Locale }) {
 
   return (
     <div className="dv-card p-5 sm:p-8">
-      <p id="rec-label" className="text-sm font-semibold text-dv-ink">{t.fileLabel}</p>
+      <p id="rec-label" className="text-sm font-semibold text-dv-ink">{keepRange(t.fileLabel)}</p>
       {/* A styled picker: the native control would speak the browser's language, not the clinic's. */}
       <label
         className={`mt-3 flex min-h-[7.5rem] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition ${
@@ -127,7 +130,7 @@ export function RecordUpload({ locale }: { locale: Locale }) {
         ) : (
           <>
             <span className="font-semibold text-dv-teal">{t.choose}</span>
-            <span className="text-sm text-dv-muted">{fmt(t.limits, { mb: RECORDING_MAX_MB })}</span>
+            <span className="text-sm text-dv-muted">{keepRange(fmt(t.limits, { mb: RECORDING_MAX_MB }))}</span>
           </>
         )}
         <input

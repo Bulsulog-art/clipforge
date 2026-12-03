@@ -687,7 +687,7 @@ export function HandleField({ draft, t }: { draft: ClinicDraft; t: AppText["form
     <label className={label}>
       {t.handle}
       <span dir="ltr" className="relative mt-0 block">
-        <span aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 mt-[3px] -translate-y-1/2 text-dv-muted">@</span>
+        <span aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 mt-[3px] -translate-y-1/2 text-dv-muted [@media(pointer:coarse)]:text-base">@</span>
         <input
           value={draft.p.handle.replace(/^@/, "")}
           onChange={(e) => draft.update("handle", e.target.value.replace(/^@/, "").replace(/\s/g, ""))}

@@ -30,13 +30,14 @@ import {
   type PostedMarks,
 } from "@/lib/dentvid/app-ui";
 import { earlierWeeksHref, LIBRARY_WEEKS, nextDeliveryWeek, notMadeTopics, planEndsBefore, withEarlierPosts } from "@/lib/dentvid/library-weeks";
-import { slotLabel, weekSchedule, type PostTexts } from "@/lib/dentvid/posting";
+import { byPostingTime, slotLabel, weekSchedule, type PostTexts } from "@/lib/dentvid/posting";
 import { postingText } from "@/content/dentvideo-posting";
 import type { HelpId } from "@/content/dentvideo-help-links";
 import { HelpLink } from "./help-link";
 import { ChangeNote, ChangeRequest, TopicRequests, type ChangeView, type TopicView } from "./clinic-requests";
 import { reviewText } from "@/content/dentvideo-review";
 import { CheckedLine, type Checked, type ScriptLine } from "./video-checks";
+import { copyText } from "@/lib/dentvid/copy-text";
 
 export type LibraryItem = {
   id: string;
@@ -215,7 +216,8 @@ export function Library({
     const out = new Map<string, string>();
     // Oldest first (the library lists newest first), generated videos only — the same order as the email.
     const made = view.filter((i) => i.kind === "generated").reverse();
-    for (const [id, slot] of weekSchedule(made, currentWeek, { country, locale })) out.set(id, slotLabel(slot, locale, country));
+    // By the clock (Practice's seven reuse Mon and Tue): the map's order is the posting order.
+    for (const [id, slot] of byPostingTime(weekSchedule(made, currentWeek, { country, locale }))) out.set(id, slotLabel(slot, locale, country));
     return out;
   }, [view, currentWeek, locale, country]);
   const thisWeek = view.filter((i) => i.week_of === currentWeek);
@@ -226,6 +228,19 @@ export function Library({
   const delay = delayNote(weekDelay, counted);
   const action = nextAction({ locked, canStartWeek, thisWeek: counted, delayed: !!delay });
   const s = weekSummary(counted);
+  // When "Make this week's videos" was tapped: the card says "being made" and the poller below looks again,
+  // until the week leaves "start", a new week, or WEEK_START_WAIT_MS (then the button is back).
+  const [weekStarted, setWeekStarted] = useState<number | null>(null);
+  const startedPolling = weekStartWaiting(weekStarted, action, Date.now());
+  useEffect(() => {
+    if (weekStarted !== null && action !== "start") setWeekStarted(null);
+  }, [action, weekStarted]);
+  useEffect(() => setWeekStarted(null), [currentWeek]);
+  useEffect(() => {
+    if (weekStarted === null) return;
+    const timer = setTimeout(() => setWeekStarted(null), Math.max(0, weekStarted + WEEK_START_WAIT_MS - Date.now()));
+    return () => clearTimeout(timer);
+  }, [weekStarted]);
 
   // The tab says how many videos are waiting, so a pinned tab (or the home-screen app) shows there is something to do.
   // Next writes the page's <title> after hydration, so the count is re-applied whenever the title changes.
@@ -249,7 +264,7 @@ export function Library({
   const busy = items.some((i) => {
     const c = cardState(i);
     return c === "making" || c === "updating" || changeRunning(i);
-  }) || !!delay;
+  }) || !!delay || startedPolling;
   useEffect(() => {
     if (!busy || review) return;
     const timer = setInterval(() => router.refresh(), 20_000);
@@ -276,6 +291,11 @@ export function Library({
           country={country}
           clinicName={clinicName}
           level={heroLevel}
+          started={startedPolling}
+          onStarted={() => {
+            setWeekStarted(Date.now());
+            router.refresh();
+          }}
           onReview={() => openReview(currentWeek)}
           onPost={(id) => openReview(currentWeek, id)}
         />
@@ -428,11 +448,17 @@ export function NextStep({
   country = null,
   clinicName,
   level = 2,
+  started = false,
+  onStarted,
   onReview,
   onPost,
 }: {
   locale: Locale;
   action: Exclude<ReturnType<typeof nextAction>, "locked">;
+  /** This week was started from this card and its videos are not in yet (Library owns it, and the refresh). */
+  started?: boolean;
+  /** "Make this week's videos" went through. */
+  onStarted?: () => void;
   /** The Monday the next five videos arrive (YYYY-MM-DD); by default the Monday after this week. */
   nextWeek?: string;
   /** Weeks before the loaded ones with a posted video (lib/dentvid/items.ts postedWeeks): the streak counts on through them. */
@@ -465,9 +491,19 @@ export function NextStep({
   const toApprove = approvableIds(counted);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  // "Being made" goes once the card moves on (videos in, a delay, the wait over); errors stay.
+  const dropOk = () => setMessage((m) => (m?.kind === "ok" ? null : m));
+  useEffect(dropOk, [action]);
+  useEffect(() => {
+    if (!started) dropOk();
+  }, [started]);
+  // Started here: being made, though no rows exist until the worker writes them.
+  const shown = started && action === "start" ? "making" : action;
   const progress = postingProgress(thisWeek, marks);
   const streak = postingStreak(withEarlierPosts(marks, earlierPosted), currentWeek);
-  const nextToPost = thisWeek.find((i) => cardState(i) === "approved" && !marks[i.id]) ?? thisWeek.find((i) => cardState(i) === "approved");
+  // In the checklist's posting order: "Post the next one" opened a version listed last while Tuesday's was next.
+  const toPost = postingOrder(thisWeek.filter((i) => cardState(i) === "approved"), slots);
+  const nextToPost = nextToPostIn(toPost, marks);
 
   async function startWeek() {
     setWorking(true);
@@ -476,7 +512,10 @@ export function NextStep({
       const res = await fetch("/api/dentvideo/week", { method: "POST" });
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       setMessage(res.ok ? { kind: "ok", text: t.started } : { kind: "error", text: body.error ?? text.errors.couldNotStart });
-      if (res.ok) router.refresh();
+      if (res.ok) {
+        if (action === "start" && onStarted) onStarted();
+        else router.refresh();
+      }
     } catch {
       setMessage({ kind: "error", text: text.errors.couldNotStart });
     }
@@ -504,13 +543,13 @@ export function NextStep({
     : fmt(libraryWeeksText(locale).nextDelivery, { date: weekLabelDate(next, locale, country) });
   const title =
     action === "review" ? (pending === 1 ? h.reviewOne : fmt(h.reviewMany, { n: pending }))
-    : action === "making" ? h.makingTitle
+    : shown === "making" ? h.makingTitle
     : action === "start" ? h.startTitle
     : action === "share" ? (allPosted ? t.post.allPosted : h.shareTitle)
     : h.idleTitle;
   const lead =
     action === "review" ? h.reviewLead
-    : action === "making" ? h.makingLead
+    : shown === "making" ? h.makingLead
     : action === "start" ? h.startLead
     : action === "share" ? (allPosted ? nextLine : h.shareLead)
     : nextLine;
@@ -528,13 +567,13 @@ export function NextStep({
             {clinicName ? (
               <>
                 <span className="flex min-w-0 items-center gap-2 max-sm:basis-full">
-                  {action === "making" && <MakingDot />}
+                  {shown === "making" && <MakingDot />}
                   <span dir="auto" className="font-medium text-dv-ink">{clinicName}</span>
                 </span>
                 <span aria-hidden="true" className="max-sm:hidden">·</span>
               </>
             ) : (
-              action === "making" && <MakingDot />
+              shown === "making" && <MakingDot />
             )}
             <span className="whitespace-nowrap">
               {h.thisWeek}
@@ -544,7 +583,7 @@ export function NextStep({
           </p>
           <Title className="dv-display dv-h-page mt-2 text-dv-ink">{title}</Title>
           <p className="mt-2 max-w-xl text-[0.9375rem] leading-relaxed text-dv-body">{delay ? (delay === "delayed" ? h.delayDelayed : h.delayRetrying) : lead}</p>
-          <HelpLink locale={locale} id={heroHelp(action, delay)} className="mt-1" />
+          <HelpLink locale={locale} id={heroHelp(shown, delay)} className="mt-1" />
           {total > 1 && action !== "share" && (
             <div className="mt-5 max-w-sm">
               <div aria-hidden="true" className="flex gap-1">
@@ -570,7 +609,7 @@ export function NextStep({
             )}
           </div>
         )}
-        {action === "start" && (
+        {action === "start" && !started && (
           <button type="button" onClick={startWeek} disabled={working} className="dv-btn dv-btn-primary w-full shrink-0 px-6 py-3 lg:w-auto">
             {working && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {working ? t.starting : t.makeWeek}
@@ -597,16 +636,13 @@ export function NextStep({
           progress={progress}
           streak={streak}
           synced={synced}
-          plan={thisWeek
-            .filter((i) => cardState(i) === "approved")
-            // In posting order (Monday first): the schedule map is built Monday → Friday.
-            .sort((a, b) => slotOrder(slots, a.id) - slotOrder(slots, b.id))
-            .map((i) => ({ id: i.id, title: i.title, slot: slots?.get(i.id), posted: !!marks[i.id] }))}
+          plan={toPost.map((i) => ({ id: i.id, title: i.title, slot: slots?.get(i.id), posted: !!marks[i.id], version: i.kind === "translation" && i.lang ? versionLabel(locale, i.lang) : undefined }))}
           onPost={onPost}
         />
       )}
       {message && (
-        <p role={message.kind === "error" ? "alert" : "status"} className={`mt-4 rounded-xl px-4 py-3 text-sm ${message.kind === "error" ? "bg-[#fbeaea] text-[#8a1f1f]" : "bg-dv-teal-50 text-dv-teal"}`}>
+        // Under a "being made" heading the note is for screen readers only.
+        <p role={message.kind === "error" ? "alert" : "status"} className={`mt-4 rounded-xl px-4 py-3 text-sm ${message.kind === "error" ? "bg-[#fbeaea] text-[#8a1f1f]" : "bg-dv-teal-50 text-dv-teal"} ${message.kind === "ok" && shown !== action ? "sr-only" : ""}`}>
           {message.text}
         </p>
       )}
@@ -628,6 +664,24 @@ function slotOrder(slots: Map<string, string> | undefined, id: string): number {
   return n < 0 ? Number.MAX_SAFE_INTEGER : n;
 }
 
+/** How long a week started from the card counts as being made before the button comes back (the copy says "usually within an hour"). */
+export const WEEK_START_WAIT_MS = 90 * 60_000;
+
+/** Started from the card, videos not in yet: "being made", no button, Library polls. Not past the cap (all topics turned down: "start" again). */
+export function weekStartWaiting(startedAt: number | null, action: string, now: number): boolean {
+  return startedAt !== null && action === "start" && now - startedAt < WEEK_START_WAIT_MS;
+}
+
+/** What "Post the next one" opens: the first unticked video in posting order, else the first. */
+export function nextToPostIn<T extends { id: string }>(toPost: T[], marks: PostedMarks = {}): T | undefined {
+  return toPost.find((i) => !marks[i.id]) ?? toPost[0];
+}
+
+/** Posting order: the schedule map runs by day and time (byPostingTime); videos without a day keep their order, last. */
+export function postingOrder<T extends { id: string }>(items: T[], slots: Map<string, string> | undefined): T[] {
+  return [...items].sort((a, b) => slotOrder(slots, a.id) - slotOrder(slots, b.id));
+}
+
 /** The week's posting checklist: a bar, "2 of 4 posted this week", and the streak once there is one. */
 function PostingChecklist({
   t,
@@ -643,8 +697,8 @@ function PostingChecklist({
   progress: { total: number; posted: number };
   streak: number;
   synced: boolean;
-  /** The week's approved videos in posting order, each with its suggested time. */
-  plan: { id: string; title: string; slot?: string; posted: boolean }[];
+  /** The week's approved videos in posting order, each with its suggested time (a version: its language). */
+  plan: { id: string; title: string; slot?: string; posted: boolean; version?: string }[];
   onPost: (id: string) => void;
 }) {
   const label = fmt(t.progress, { n: progress.posted, total: progress.total });
@@ -673,6 +727,7 @@ function PostingChecklist({
               <span className="min-w-0 flex-1">
                 <span dir="auto" className={`line-clamp-2 text-start text-sm font-medium [overflow-wrap:anywhere] ${v.posted ? "text-dv-muted line-through decoration-dv-edge" : "text-dv-ink"}`}>{v.title}</span>
                 {v.slot && <span className="block text-xs text-dv-muted">{fmt(ps.suggested, { slot: v.slot })}</span>}
+                {v.version && <span className="block text-xs text-dv-muted" data-version>{v.version}</span>}
               </span>
               <span className="sr-only">{v.posted ? t.posted : t.markPosted}</span>
               <ChevronRight className="h-4 w-4 shrink-0 text-dv-muted rtl:-scale-x-100" aria-hidden="true" />
@@ -889,8 +944,10 @@ export function ItemCard({
                 <Send className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                 {t.review.openPost}
               </button>
-              <button type="button" disabled={busy} onClick={() => choose("pending")} aria-label={t.undo} title={t.undo} className="dv-btn dv-btn-secondary w-11 shrink-0 px-0 text-dv-muted">
+              {/* In words, as "Decline" beside "Approve": a bare arrow read as "refresh" on a phone. */}
+              <button type="button" disabled={busy} onClick={() => choose("pending")} data-undo-approval className="dv-btn shrink-0 gap-1.5 px-3 py-2.5 text-sm font-medium text-dv-muted hover:bg-dv-sand hover:text-dv-ink">
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                {t.undo}
               </button>
             </div>
           )}
@@ -936,7 +993,7 @@ export function ItemCard({
             <ChevronRight className="h-4 w-4 shrink-0 text-dv-muted transition-transform group-open/more:rotate-90 rtl:-scale-x-100 rtl:group-open/more:-rotate-90" aria-hidden="true" />
           </summary>
           <div className="divide-y divide-dv-line">
-            {item.caption && <CaptionText post={postText(item)} t={t} />}
+            {item.caption && <CaptionText post={postText(item)} t={t} locale={locale} />}
             {canRestyle && (
               <div className="px-3 sm:px-4">
                 <BackgroundPicker itemId={item.id} photos={item.photos!} t={t.photos} onChanged={onChanged} />
@@ -949,27 +1006,31 @@ export function ItemCard({
   );
 }
 
-function CaptionText({ post, t }: { post: string; t: AppText["library"] }) {
+function CaptionText({ post, t, locale }: { post: string; t: AppText["library"]; locale: Locale }) {
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   return (
     <div className="px-3 pb-1 sm:px-4">
-      <p dir="auto" className="whitespace-pre-line text-start text-dv-body">{post}</p>
+      <p dir="auto" className="select-text whitespace-pre-line text-start text-dv-body">{post}</p>
       <button
         type="button"
         onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(post);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          } catch {
-            /* the text is on screen to copy by hand */
-          }
+          const ok = await copyText(post);
+          setFailed(!ok);
+          if (!ok) return;
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
         }}
         className="mb-1 mt-1 inline-flex min-h-11 items-center gap-1.5 font-medium text-dv-teal underline-offset-4 hover:underline"
       >
         {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
         <span aria-live="polite">{copied ? t.copied : t.copyCaption}</span>
       </button>
+      {failed && (
+        <p role="alert" data-copy-failed className="mb-2 text-xs font-medium text-[#8a1f1f]">
+          {postingText(locale).copyFailed}
+        </p>
+      )}
     </div>
   );
 }

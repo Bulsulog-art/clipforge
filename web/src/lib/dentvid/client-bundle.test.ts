@@ -248,8 +248,16 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // (remotion/logo-normalise.ts, ~60 KB) and its marker stay out of it, fetched when a logo is chosen.
     // The round 3 reviews' topic rules for the photos (stems in eight languages, the allow-list for
     // instruments, KM-99): ~11 KB of commented source in suggest.ts. 1127.5 with all three.
+    // 1136 (2026-12-03, the app on a phone): copying that says when it did not copy (copy-text.ts and two
+    // lines in eight languages), "Looks good" under the wizard's preview, the plan step's name line, the
+    // second-language label in the player and checklist, the started week, the code card's heading: ~7 KB
+    // of source. 1134.8 with it.
+    // 1140 (its review): the copy checked inside the player's dialog, the started week as one capped poll
+    // paused by the player, the save error under the button tapped, posting order by the clock. 1138.6.
     // 1131 (2026-12-03): the live preview counts a preview it cannot load or draw (preview_failed) and the
     // shared event allow-list names five new browser events (~0.6 KB); 1130.08 with both.
-    expect(kb(g.client)).toBeLessThan(1131);
+    // 1142: both merged (the phone pass's review, the five new events, #313's emails) with the wizard's
+    // Enter fix (the top button's own submit, the error scrolled into view); 1141.22 with all.
+    expect(kb(g.client)).toBeLessThan(1142);
   });
 });

@@ -177,7 +177,7 @@ export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCar
     }
   }
 
-  const leadParts = v.lead.split("{email}");
+  const leadParts = keepPrefix(v.lead).split("{email}");
   const errId = `${ids}-err`;
   const hintId = `${ids}-hint`;
 
@@ -188,8 +188,8 @@ export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCar
           <MailCheck className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id={`${ids}-title`} className="text-lg font-semibold leading-snug text-dv-ink">
-            {v.title}
+          <h2 id={`${ids}-title`} className="text-balance text-lg font-semibold leading-snug text-dv-ink">
+            {keepPrefix(v.title)}
           </h2>
           <p className="mt-1 text-pretty text-sm leading-relaxed text-dv-body">
             {leadParts[0]}
@@ -326,6 +326,9 @@ export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCar
 });
 
 /** The card's place once the code matched. */
+/** A one-character prefix stays with its hyphen: no line ends in "e-" (e-mail, E-Mail, E-posta, 6-digit). */
+export const keepPrefix = (s: string) => s.replace(/(^|\s)([\p{L}\p{N}])-(?=[\p{L}\p{N}])/gu, "$1$2-\u2060");
+
 export function VerifiedNote({ locale }: { locale: Locale }) {
   return (
     <p role="status" className="mx-auto flex max-w-[60rem] items-center gap-2 rounded-xl bg-[#e6f2ef] px-4 py-3 text-sm font-medium text-[#0f5c5c]">
