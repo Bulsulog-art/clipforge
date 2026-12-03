@@ -62,8 +62,13 @@ describe("warning signs: the narrator and the compliance reviewer agree", () => 
   it("outside Türkiye the narrator gets the warning-sign rule without the Türkiye line", async () => {
     const { client, systems } = recorder({ text: "Night pain is a signal." });
     await narrate(client, profile("US", "en"), TOPIC, PLAN);
-    expect(systems[0]).toMatch(/looked at by their own dentist soon/);
+    // KM-102: outside Türkiye the narrator is the viewer's dentist, so "have it checked soon", never "your own dentist".
+    expect(systems[0]).toMatch(/is to be checked \("have it checked soon"; never "your own dentist": you are their dentist\) soon/);
+    expect(systems[0]).not.toMatch(/looked at by their own dentist soon/);
     expect(systems[0]).not.toMatch(/In Türkiye/);
+    // F9 / F11 (KM-107, KM-106): scene order and card strength.
+    expect(systems[0]).toMatch(/Voice the scenes in the order they appear on screen/);
+    expect(systems[0]).toMatch(/when a card forbids something \("No straws"\), say it as firmly \("don't use a straw"\)/);
   });
 
   for (const [country, language] of <const>[

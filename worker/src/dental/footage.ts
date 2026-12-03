@@ -48,6 +48,11 @@ export const SERVICE_SHOTS: readonly (readonly [RegExp, readonly string[]])[] = 
     ["tooth model close up", "dental model teeth", "dental x ray", "molar tooth model", "tooth anatomy model", "tooth cross section model", "dental crown model"],
   ],
   [
+    // F18 (2026-12-03): a "Crowns" video about root canals got an electric toothbrush.
+    /crown|krone|corona|coroa|couronne|korona|\bkron|クラウン|تاج/i,
+    ["dental crown model", "tooth model close up", "molar tooth model", "dental model teeth", "tooth anatomy model", "dental x ray"],
+  ],
+  [
     /child|kinder|niñ|odontopedi|çocuk|pédodont|pedodon|bambin|crian|小児|子ども|子供|أطفال|dziec/i,
     ["child toothbrush", "colorful toothbrushes", "kids toothpaste", "toothbrushes in a cup", "small toothbrush close up", "toy teeth model", "toothpaste on small toothbrush"],
   ],
@@ -92,8 +97,23 @@ const rotate = <T>(list: readonly T[], by: number): T[] => {
   return [...list.slice(k), ...list.slice(0, k)];
 };
 
-function choices(service: string, rotation?: ShotRotation): string[] {
+/**
+ * Shots of a treatment with no home-care step on film: a toothbrush or floss
+ * clip over "a root canal saves the tooth" reads as the wrong video (F18).
+ */
+const TREATMENT_ONLY = /root(?! ?plan)|wurzel|endodon|kanal|kanał|canal|devital|根管|عصب|crown|krone|corona|coroa|couronne|korona|\bkron|クラウン|تاج/i;
+const HOME_CARE = /\b(?:toothbrush\w*|toothpaste|floss\w*|mouthwash|interdental)\b/i;
+const TREATMENT_OBJECT = /\b(?:models?|crowns?|implants?|x ?-?rays?|molars?|anatomy|cross section)\b/i;
+const homeCareOnly = (query: string) => HOME_CARE.test(query) && !TREATMENT_OBJECT.test(query);
+
+/** The topic's own shots: the service's, else (a "Crowns" service with no pool of its own) the title's. */
+function ownShots(service: string, title?: string): readonly string[] {
   const own = serviceShots(service);
+  return own.length || !title ? own : serviceShots(title);
+}
+
+function choices(service: string, rotation?: ShotRotation, title?: string): string[] {
+  const own = ownShots(service, title);
   if (!rotation) return [...own, ...GENERAL_SHOTS];
   // The clinic starts at its own place in each list and moves one shot along every week.
   const by = rotationHash(`${rotation.seed}|${service.trim().toLowerCase()}`) + Math.trunc(Number.isFinite(rotation.turn) ? rotation.turn! : 0);
@@ -117,12 +137,20 @@ export function dentalQuery(query: string): boolean {
  * query that has to be replaced takes the service's next shot; with a
  * rotation (produceWeek), where the clinic is in its rotation that week.
  */
-export function guardFootage(plan: ScenePlan, service: string, used: Set<string>, rotation?: ShotRotation): ScenePlan {
-  const options = choices(service, rotation);
+export function guardFootage(plan: ScenePlan, service: string, used: Set<string>, rotation?: ShotRotation, title?: string): ScenePlan {
+  const options = choices(service, rotation, title);
+  const treatment = TREATMENT_ONLY.test(service) || (!!title && TREATMENT_ONLY.test(title));
   const scenes = plan.scenes.map((s) => {
     if (s.kind !== "footage" || s.source.type !== "stock") return s;
     let query = s.source.query.trim().toLowerCase();
-    if (!dentalQuery(query) || used.has(query)) {
+    if (!dentalQuery(query) || used.has(query) || (treatment && homeCareOnly(query))) {
+      const own = ownShots(service, title);
+      if (treatment && own.length) {
+        const pool = options.filter((q) => own.includes(q));
+        query = pool.find((q) => !used.has(q)) ?? pool[0];
+        used.add(query);
+        return { ...s, source: { ...s.source, query } };
+      }
       // Every shot used already: repeat a dental one rather than keep a non-dental query.
       query = options.find((q) => !used.has(q)) ?? (dentalQuery(query) ? query : options[0]);
     }

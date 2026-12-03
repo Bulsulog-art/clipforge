@@ -61,9 +61,34 @@ describe("fitPlanToVoice", () => {
     expect(fitted.scenes[2].seconds).toBeGreaterThan(fitted.scenes[0].seconds);
   });
 
-  it("never shrinks a plan for a short narration (text must stay readable)", () => {
+  it("shortens a plan far longer than a short narration, but never below 3/4 of the model's timing (text stays readable)", () => {
+    const fitted = fitPlanToVoice(plan([3, 4, 5]), 5);
+    expect(totalSeconds(fitted)).toBeGreaterThanOrEqual(0.75 * 12 - 0.15);
+    expect(totalSeconds(fitted)).toBeLessThan(12);
+  });
+
+  it("leaves a plan that ends within a second of the voice alone", () => {
     const p = plan([3, 4, 5]);
-    expect(fitPlanToVoice(p, 5)).toBe(p);
+    expect(fitPlanToVoice(p, 12 - TAIL_SECONDS)).toBe(p);
+    expect(fitPlanToVoice(p, 12 - TAIL_SECONDS - 0.9)).toBe(p);
+  });
+
+  it("F7 (2026-12-03): a 28.5 s plan over 23.67 s of voice no longer ends on seconds of silence", () => {
+    // v2/v3 of the Maple Grove test week ended 4.3 s and 5.2 s after the last word.
+    const p = { ...plan([3.5, 4, 7, 6, 3, 5]) };
+    expect(totalSeconds(p)).toBe(28.5);
+    const fitted = fitPlanToVoice(p, 23.67);
+    expect(totalSeconds(fitted)).toBeLessThanOrEqual(25);
+    expect(totalSeconds(fitted)).toBeGreaterThanOrEqual(23.67 + TAIL_SECONDS - 0.2);
+    // The closing card keeps a reading hold; every scene stays within the limits.
+    expect(fitted.scenes.at(-1)!.seconds).toBeGreaterThanOrEqual(2);
+    for (const s of fitted.scenes) expect(s.seconds).toBeGreaterThanOrEqual(LIMITS.sceneSeconds.min);
+  });
+
+  it("a missing or zero voice length changes nothing", () => {
+    const p = plan([3, 4, 5]);
+    expect(fitPlanToVoice(p, 0)).toBe(p);
+    expect(fitPlanToVoice(p, Number.NaN)).toBe(p);
   });
 
   it("respects the per-scene ceiling by spreading time to scenes with room", () => {

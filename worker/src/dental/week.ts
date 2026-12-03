@@ -44,7 +44,7 @@ import { topicDrift } from "./topic-drift.js";
 import { mixedAddress, screenLines, type RubricScene } from "./rubric.js";
 import { firstSentence, spreadQuestionKinds, weekVoiceBrief, type PastTopic, type WeekVoice } from "./memory.js";
 import { spreadServiceFamilies } from "./families.js";
-import { droppedHedges, hedgeRatio, notQuite, offRegister, overHedged, practiceClaims, stackedHedges, wrongLanguage } from "./claims.js";
+import { droppedHedges, hedgeRatio, narrationOrder, notQuite, offRegister, overHedged, practiceClaims, softenedProhibitions, stackedHedges, wrongLanguage } from "./claims.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
 import { brandsNotOffered, scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
 
@@ -388,7 +388,12 @@ export function scriptBrief(
     `Never mention prices, discounts, guarantees, "painless", "permanent", "best", before/after results or patient stories.`,
     `Words the reviewers always reject — never use them on screen or in narration: ${AVOID_WORDS[profile.language] ?? AVOID_WORDS.en}.`,
     `Aftercare and instructions: only what dentists normally tell patients for THIS procedure, and say to follow the dentist's own instructions. Do not invent timeframes or extra restrictions. Reference:\n${AFTERCARE_GUIDE}`,
-    `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up. That is safety advice, not sales pressure, and never a push towards this clinic.`,
+    // KM-102: outside Türkiye "call your own dentist" reads as "not us" in the clinic's own video.
+    profile.country.toUpperCase() === "TR"
+      ? `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up. That is safety advice, not sales pressure, and never a push towards this clinic.`
+      : `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them checked soon ("have it checked soon", "get it looked at"), without waiting for the next routine check-up. Never "your own dentist" or "their own dentist": this clinic is the viewer's dentist. That is safety advice, not sales pressure.`,
+    // KM-101: a root-canal video called the tooth "hollow" and "drier".
+    `Root canal treatment: the canals are cleaned, filled and sealed, so the tooth is never "hollow" or "empty", and "it dries out / gets brittle" is outdated. What weakens it is the structure already lost to decay, a big filling or a crack; until the final crown or filling is on, go easy chewing on that side.`,
     `Warning signs take at most one scene or line, and only the one or two that fit THIS topic: never a stacked checklist of red flags. No asides the takeaway does not need (fees, "results vary" boilerplate, side effects of a different treatment).`,
     marketRules(profile.country) ? `This market's advertising rules: ${marketRules(profile.country)}` : "",
     `Never invent statistics or percentages ("80% of patients…"); say "most people" or leave it out. A number is allowed only for a guideline interval or timeframe (every 6 months, the first 48 hours).`,
@@ -576,7 +581,7 @@ export function scriptProblems(
   const known = scanKnownMistakes({ hook, screen: lines.filter((l) => l !== hook), narration }, profile.language);
   for (const k of known) if (!(k.code === "clickbait" && k.where === "hook")) out.push(knownMistakeFix(k));
   // The register's rules that are not mirrored to the web yet (known-mistakes-worker.ts).
-  for (const k of scanWorkerKnownMistakes({ hook, screen: lines.filter((l) => l !== hook), narration }, profile.language)) out.push(knownMistakeFix(k));
+  for (const k of scanWorkerKnownMistakes({ hook, screen: lines.filter((l) => l !== hook), narration }, profile.language, undefined, profile.country)) out.push(knownMistakeFix(k));
   for (const b of brandsNotOffered(`${screen}\n${narration}`, profile.services))
     out.push(`"${b}" is a brand name the practice does not list among its services — say what the treatment or product is ("clear aligners", "a sensitivity toothpaste"), never the brand (known mistake KM-77)`);
   return out;
@@ -667,6 +672,17 @@ export function softScriptProblems(plan: ScenePlan, profile: Pick<ClinicProfile,
   if (narration) {
     const stacked = stackedHedges(narration, profile.language);
     if (stacked) out.push(`narration: ${stacked}`);
+    // KM-106: the card forbids, the voice only asks to go easy.
+    for (const p of softenedProhibitions(screenLines(scenes), narration, profile.language))
+      out.push(
+        `narration "${p.spoken}" softens what the screen forbids (${p.lines.map((x) => `"${x}"`).join(", ")}) — say it as firmly as the card ("don't rinse hard, spit or use a straw") (known mistake KM-106)`,
+      );
+    // KM-107: the voice says the cards' points in another order.
+    const order = narrationOrder(scenes, narration, profile.language);
+    if (order)
+      out.push(
+        `the narration says "${order.second.slice(0, 60)}" before "${order.first.slice(0, 60)}", but the screen shows them the other way round — voice the scenes in the order they appear (known mistake KM-107)`,
+      );
   }
   return out;
 }
@@ -790,7 +806,7 @@ export function captionProblems(
     for (const a of addresseeProblems({ caption }, profile.language, profile.address)) out.push(a);
     for (const k of scanKnownMistakes({ caption }, profile.language)) out.push(knownMistakeFix(k));
     // The approved script's reasons count: a caption that says "only water" after a script that gave the decay reason is fine.
-    for (const k of scanWorkerKnownMistakes({ caption }, profile.language, narration)) out.push(knownMistakeFix(k));
+    for (const k of scanWorkerKnownMistakes({ caption }, profile.language, narration, country)) out.push(knownMistakeFix(k));
     for (const b of brandsNotOffered(caption, profile.services))
       out.push(`"${b}" is a brand name the practice does not list among its services — name the treatment or product, not the brand (known mistake KM-77)`);
   }
@@ -900,7 +916,7 @@ export async function produceVideo(
   // Objects only, never people or a clinic in stock footage; no repeats.
   // In a week, a replaced query follows the clinic's rotation, like its clips.
   const clipRotation = visual?.footage ? { seed: visual.footage.seed, turn: visual.footage.turn } : undefined;
-  const guarded = guardFootage(script.value, topic.service, usedFootage, clipRotation);
+  const guarded = guardFootage(script.value, topic.service, usedFootage, clipRotation, topic.title);
   // Library photos behind the text: 10–20 ranked suggestions are kept for the
   // clinic to choose from; the top few go in by default (dentvid/backgrounds).
   const bgInput = {

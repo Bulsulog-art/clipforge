@@ -9,16 +9,43 @@ import { FPS, LIMITS, totalSeconds, type ScenePlan } from "./scene-plan.js";
  * The plan's scene lengths are the model's guess at reading speed; real
  * speech is whatever length it is. Rendered as-is, a narration longer than
  * the video is cut off mid-sentence. So the plan is stretched to the
- * narration (never shrunk below the model's timing, which is what keeps
- * text on screen long enough to read), within the renderer's limits.
+ * narration, within the renderer's limits. A plan that runs on more than
+ * SILENT_END_SLACK past the voice is shortened in proportion (never below
+ * MIN_SHRINK of the model's timing, which is what keeps text readable).
  */
 
 /** Seconds of video kept after the last word, so it does not end abruptly. */
 export const TAIL_SECONDS = 0.8;
 
+/**
+ * A plan longer than the voice by more than this is shortened (F7, 2026-12-03:
+ * two videos of a test week ended on 4.3 s and 5.2 s of silence after the last
+ * word, because the plan was only ever stretched).
+ */
+export const SILENT_END_SLACK = 1.0;
+/** Shortening never goes below this share of the model's timing, so text stays readable. */
+export const MIN_SHRINK = 0.75;
+/** The last card stays at least this long, so the closing line can still be read after the voice ends. */
+export const END_HOLD_SECONDS = 2.0;
+
+function shrinkPlan(plan: ScenePlan, current: number, target: number): ScenePlan {
+  const factor = Math.max(MIN_SHRINK, target / current);
+  const { min, max } = LIMITS.sceneSeconds;
+  const round = (n: number) => Math.round(n * 10) / 10;
+  const last = plan.scenes.length - 1;
+  const scenes = plan.scenes.map((s, i) => {
+    const floor = i === last ? Math.min(s.seconds, Math.max(min, END_HOLD_SECONDS)) : min;
+    return { ...s, seconds: Math.min(max, Math.max(floor, round(s.seconds * factor))) };
+  });
+  const total = scenes.reduce((a, s) => a + s.seconds, 0);
+  if (total < LIMITS.totalSeconds.min || !(total < current)) return plan;
+  return { ...plan, scenes } as ScenePlan;
+}
+
 export function fitPlanToVoice(plan: ScenePlan, voiceSeconds: number): ScenePlan {
   const current = totalSeconds(plan);
   const target = Math.min(LIMITS.totalSeconds.max, voiceSeconds + TAIL_SECONDS);
+  if (voiceSeconds > 0 && current > target + SILENT_END_SLACK) return shrinkPlan(plan, current, target);
   if (!(target > current)) return plan;
 
   const factor = target / current;

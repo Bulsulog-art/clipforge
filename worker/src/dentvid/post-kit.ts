@@ -22,6 +22,8 @@ import { INSTAGRAM_MAX_HASHTAGS } from "../lib/hashtags.js";
  *              lib/hashtags.ts), the clinic's own first, then local ones
  *   short      one line for TikTok / YouTube Shorts: the caption's first
  *              sentence, the same invitation, the required warning, 3 hashtags
+ *   title      a YouTube Shorts title of at most 100 characters (the video's
+ *              title, or the caption's first sentence), cut at a word
  *
  * Stored inside dentvid_items.copy as `post` (jsonb, no migration); the web
  * app shows it and falls back to caption + hashtags for older videos.
@@ -31,6 +33,12 @@ export type PostKit = {
   v: 1;
   instagram: string;
   short: string;
+  /**
+   * A YouTube Shorts title: at most 100 characters (YouTube's limit), cut at a
+   * word, no hashtags (KM-118: the "TikTok · Shorts" text is 146-206 characters,
+   * so pasted as a title it broke mid-word, "…not that something is w").
+   */
+  title?: string;
   /** Without "#", at most INSTAGRAM_MAX_HASHTAGS (5), the clinic's own tag first. */
   hashtags: string[];
   /** The closing invitation used in both texts. */
@@ -112,10 +120,21 @@ export function ctaVariants(profile: Pick<ClinicProfile, "language" | "country" 
  * rules, market rules, the CTA rules; in Türkiye nothing that steers to the
  * clinic); otherwise one of ours, chosen by `seed` (the video's caption).
  */
-export function softCta(profile: Pick<ClinicProfile, "language" | "country" | "address"> & { closingLine?: string }, seed = ""): string {
+export function softCta(
+  profile: Pick<ClinicProfile, "language" | "country" | "address"> & { closingLine?: string },
+  seed = "",
+  /**
+   * The video's place in its week and the week (KM-112). A hash of each
+   * caption is not a rotation: with three lines and five posts, the same line
+   * closed v1, v2 and v4 of the paid quality week (2026-12-03). By position,
+   * neighbours always differ and no line is used more than twice in five.
+   */
+  slot?: { index: number; week?: string },
+): string {
   const own = profile.closingLine?.trim();
   if (own && closingLineProblems(own, profile.country).length === 0) return own;
   const all = ctaVariants(profile);
+  if (slot && Number.isInteger(slot.index) && slot.index >= 0) return all[(pick(slot.week ?? "", all.length) + slot.index) % all.length];
   return all[pick(seed, all.length)];
 }
 
@@ -147,13 +166,17 @@ export function tagWord(s: string, language?: string): string {
   return l === "ar" ? t.replace(/[\s-]+/g, "_").replace(/[^\p{L}\p{N}_]/gu, "") : t.replace(/[^\p{L}\p{N}]/gu, "");
 }
 
-/** The city as a tag, and "dentist in <city>" the way people search it in that language. */
+/**
+ * The city as a tag, and "dentist in <city>" the way people search it in that
+ * language. English puts the city first ("#columbusdentist", as US and UK
+ * accounts tag it; "#dentistcolumbus" read non-native, KM-114).
+ */
 export function localTags(profile: Pick<ClinicProfile, "city" | "language">): string[] {
   const l = langOf(profile.language);
   const city = profile.city ? tagWord(profile.city, l) : "";
   if (city.length < 2) return [];
   const combo: Record<Lang, string> = {
-    en: `dentist${city}`,
+    en: `${city}dentist`,
     de: `zahnarzt${city}`,
     es: `dentista${city}`,
     fr: `dentiste${city}`,
@@ -184,10 +207,21 @@ export function postHashtags(raw: string[], profile: Pick<ClinicProfile, "city" 
   const spell = (h: string) => (l === "tr" || l === "pl" ? tagWord(cleanTag(h), l) : cleanTag(h));
   const own = raw.slice(0, 1).map(cleanTag);
   const rest = raw.slice(1).map(spell);
-  const all = [...own, ...localTags(profile), ...rest, ...GENERIC_TAGS[langOf(profile.language)]];
+  const local = localTags(profile);
+  // KM-114 (paid quality week 2026-12-03): every post led with "#columbus
+  // #dentistcolumbus", and the copywriter's "#columbusohio" was cut by the cap
+  // on all five. A bare city is ambiguous (Columbus GA, IN, the explorer); the
+  // copywriter's city-qualified tag ("columbusohio") replaces it when given.
+  const city = local[0];
+  const qualified = city ? rest.find((h) => h.startsWith(city) && h.length - city.length >= 3 && !/dent|zahn|dish|stomat/.test(h.slice(city.length))) : undefined;
+  const places = qualified ? [local[1], qualified] : local;
+  // The same place tag in the other word order ("dentistcolumbus" next to
+  // "columbusdentist") is one tag said twice.
+  const sameAs = (a: string, b: string) => a === b || (!!city && a.length === b.length && a.includes(city) && b.includes(city) && a.replace(city, "") === b.replace(city, ""));
+  const all = [...own, ...places, ...rest, ...GENERIC_TAGS[langOf(profile.language)]];
   const out: string[] = [];
   for (const h of all) {
-    if (!TAG_OK.test(h) || !tagCompliant(h) || out.includes(h)) continue;
+    if (!h || !TAG_OK.test(h) || !tagCompliant(h) || out.some((o) => sameAs(o, h))) continue;
     out.push(h);
     if (out.length >= INSTAGRAM_MAX_HASHTAGS) break;
   }
@@ -255,15 +289,50 @@ export function trimClosing(caption: string, language?: string, bookingUrl?: str
     return kept.join("\n\n").trim();
   }
   const last = paras[paras.length - 1];
-  if (/https?:\/\//i.test(last) || !BOOKING.test(last) || last.length > 220) return caption.trim();
+  // A warning-sign sentence always stays (KM-61), with or without a booking
+  // link (KM-110): "If pain or swelling keeps getting worse, have it checked
+  // soon, without waiting for your routine checkup." names a check-up, and the
+  // kit cut it from the posts of both warning-sign videos of the paid quality
+  // week (2026-12-03), whose clinic had no booking link.
+  if (/https?:\/\//i.test(last) || !BOOKING.test(last) || KEEP_SOON.test(last) || last.length > 220) return caption.trim();
   return paras.slice(0, -1).join("\n\n").trim();
 }
+
+/**
+ * The caption already ends by sending the viewer to ask (KM-111): "…so it's a
+ * good question for your dentist." with the kit's "Wondering how this applies to
+ * you? Ask us at your next visit." under it (US root-canal post, paid quality week
+ * 2026-12-03) is two invitations in a row, by two different parties. The kit's
+ * own line is then left out of the Instagram text.
+ */
+const ENDS_ASKING =
+  /\b(question for (your|the) dentist|ask (us|your dentist|the dentist)|talk to (us|your dentist)|check with (us|your dentist)|send us|message us|dm us|let us know|your dentist can tell you)\b[^.!?]*[.!?]?\s*\p{Extended_Pictographic}*\s*$/iu;
+export function endsAsking(body: string, language?: string): boolean {
+  if (langOf(language) !== "en") return false;
+  const last = sentencesIn(body.trim().split(/\n\s*\n/).pop() ?? "").pop() ?? "";
+  return ENDS_ASKING.test(last);
+}
+
+/** A YouTube Shorts title: at most 100 characters, cut at a word, no hashtags (KM-118). */
+export const SHORTS_TITLE_MAX = 100;
+export function shortsTitle(text: string): string {
+  const clean = text.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/\s+/g, " ").trim();
+  return firstSentence(clean, SHORTS_TITLE_MAX);
+}
+
+export type KitOptions = {
+  /** The video's title (the topic), used as the YouTube title when it fits. */
+  title?: string;
+  /** The video's place in its week, for the closing rotation (KM-112). */
+  slot?: { index: number; week?: string };
+};
 
 export function buildPostKit(
   copy: { caption: string; hashtags: string[] },
   profile: Pick<ClinicProfile, "name" | "city" | "language" | "country" | "address"> & { closingLine?: string; bookingUrl?: string },
+  opts: KitOptions = {},
 ): PostKit {
-  const cta = softCta(profile, copy.caption);
+  const cta = softCta(profile, copy.caption, opts.slot);
   const hashtags = postHashtags(copy.hashtags, profile);
   // A required warning is a fixed line of the kit, never cut with the body.
   const notice = captionNotice(profile.country);
@@ -275,23 +344,37 @@ export function buildPostKit(
   // the clinic gave a link and the caption does not already carry it.
   const booking =
     profile.bookingUrl && (profile.country ?? "").toUpperCase() !== "TR" && !body.includes(profile.bookingUrl) ? `🔗 ${profile.bookingUrl}` : "";
-  const tail = [notice ?? "", cta, booking, place ? `📍 ${place}` : "", tags(hashtags)].filter(Boolean).join("\n\n");
+  const asked = endsAsking(body, profile.language);
+  const tail = [notice ?? "", asked ? "" : cta, booking, place ? `📍 ${place}` : "", tags(hashtags)].filter(Boolean).join("\n\n");
   const room = 2200 - tail.length - 2;
   const instagram = `${body.length > room ? `${body.slice(0, room - 1).trimEnd()}…` : body}\n\n${tail}`;
-  // Short: the opening sentence, the invitation and three tags (local first, then the topic).
-  const shortTags = [...localTags(profile).filter((h) => hashtags.includes(h)), ...hashtags.slice(1)].filter((h, i, a) => a.indexOf(h) === i).slice(0, 3);
+  // Short: the opening sentence, the invitation and three tags: the practice's
+  // own, the local "dentist" one, then the topic (KM-114: the practice's tag was left out).
+  const dentistTag = localTags(profile)[1];
+  const shortTags = [...hashtags.slice(0, 1), ...hashtags.filter((h) => h === dentistTag), ...hashtags.slice(1)].filter((h, i, a) => a.indexOf(h) === i).slice(0, 3);
   const short = `${firstSentence(body)} ${cta}${notice ? `\n${notice}` : ""}\n${tags(shortTags)}`.trim();
-  return { v: 1, instagram, short, hashtags, cta };
+  const wanted = opts.title?.trim();
+  const title = shortsTitle(wanted && wanted.length <= SHORTS_TITLE_MAX ? wanted : body);
+  return { v: 1, instagram, short, title, hashtags, cta };
 }
 
 /** What the fixed parts of a kit would get wrong: hard-rule hits and blocking CTA findings (tests run this for every market). */
-export function postKitProblems(kit: PostKit, country: string | undefined): string[] {
+export function postKitProblems(
+  kit: PostKit,
+  country: string | undefined,
+  /** The reviewed caption: every warning-sign sentence in it must reach the Instagram text (KM-110). */
+  caption?: string,
+): string[] {
   const fixed = `${kit.cta}\n${kit.hashtags.join(" ")}`;
   const out = [...scanHardRules(fixed), ...scanMarketRules(fixed, country)].map((h) => `${h.rule}: "${h.match}"`);
   // The market's required warning must be in both texts, word for word.
   const notice = captionNotice(country);
   if (notice && !(kit.instagram.includes(notice) && kit.short.includes(notice))) out.push(`notice missing: "${notice}"`);
   for (const p of ctaProblems(kit.cta, country)) if (BLOCKING_CTA.has(p.code) || p.code === "generic" || p.code === "exclamation") out.push(`cta ${p.code}: ${p.detail}`);
+  if (caption)
+    for (const para of caption.split(/\n\s*\n/).slice(1))
+      for (const sentence of sentencesIn(para)) if (KEEP_SOON.test(sentence) && !kit.instagram.includes(sentence)) out.push(`warning-sign sentence dropped: "${sentence}"`);
+  if (kit.title !== undefined && (kit.title.length > SHORTS_TITLE_MAX || kit.title.includes("#"))) out.push(`title over ${SHORTS_TITLE_MAX} characters or with a hashtag: "${kit.title}"`);
   return out;
 }
 
@@ -303,12 +386,14 @@ export function postKitProblems(kit: PostKit, country: string | undefined): stri
 export function withPostKit(
   row: ItemRow,
   profile: Pick<ClinicProfile, "name" | "city" | "language" | "country" | "address"> & { closingLine?: string; bookingUrl?: string },
+  /** The video's place in its week (the week job), for the closing rotation (KM-112). */
+  slot?: { index: number; week?: string },
 ): ItemRow {
   const copy = row.copy as { caption?: unknown; hashtags?: unknown } | undefined;
   if (!copy || typeof copy.caption !== "string" || !copy.caption.trim()) return row;
   try {
     const hashtags = Array.isArray(copy.hashtags) ? copy.hashtags.filter((h): h is string => typeof h === "string") : [];
-    return { ...row, copy: { ...copy, post: buildPostKit({ caption: copy.caption, hashtags }, profile) } };
+    return { ...row, copy: { ...copy, post: buildPostKit({ caption: copy.caption, hashtags }, profile, { title: row.title, slot }) } };
   } catch {
     return row;
   }
