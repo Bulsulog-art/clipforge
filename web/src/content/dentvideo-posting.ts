@@ -17,6 +17,10 @@ export type PostingText = {
   short: string;
   copy: string;
   copied: string;
+  /** A copy button whose text did not reach the clipboard (an in-app browser refused it): how to copy by hand. */
+  copyFailed: string;
+  /** The video was saved or shared, but its caption did not reach the clipboard: never "caption copied". */
+  notCopied: string;
   suggested: string;
   syncedNote: string;
   nextVideo: string;
@@ -56,6 +60,8 @@ const en: PostingText = {
   short: "TikTok · Shorts",
   copy: "Copy",
   copied: "Copied",
+  copyFailed: "Copying didn't work here. Press and hold the text to copy it.",
+  notCopied: "Video saved. The caption wasn't copied here: tap Copy next to the caption.",
   suggested: "Best time: {slot}",
   syncedNote: "Saved to your account, the same on every device.",
   nextVideo: "Next video",
@@ -94,6 +100,8 @@ const de: PostingText = {
   short: "TikTok · Shorts",
   copy: "Kopieren",
   copied: "Kopiert",
+  copyFailed: "Kopieren hat hier nicht geklappt. Halten Sie den Text gedrückt, um ihn zu kopieren.",
+  notCopied: "Video gesichert. Der Text konnte hier nicht kopiert werden: Tippen Sie neben dem Text auf „Kopieren“.",
   suggested: "Beste Zeit: {slot}",
   syncedNote: "In Ihrem Konto gespeichert, auf jedem Gerät gleich.",
   nextVideo: "Nächstes Video",
@@ -132,6 +140,8 @@ const es: PostingText = {
   short: "TikTok · Shorts",
   copy: "Copiar",
   copied: "Copiado",
+  copyFailed: "Aquí no se ha podido copiar. Mantén pulsado el texto para copiarlo.",
+  notCopied: "Vídeo guardado. El texto no se ha copiado aquí: toca «Copiar» junto al texto.",
   suggested: "Mejor momento: {slot}",
   syncedNote: "Guardado en tu cuenta: igual en todos tus dispositivos.",
   nextVideo: "Siguiente vídeo",
@@ -170,6 +180,8 @@ const fr: PostingText = {
   short: "TikTok · Shorts",
   copy: "Copier",
   copied: "Copié",
+  copyFailed: "La copie n'a pas fonctionné ici. Appuyez longuement sur le texte pour le copier.",
+  notCopied: "Vidéo enregistrée. Le texte n'a pas été copié ici : touchez « Copier » à côté du texte.",
   suggested: "Meilleur moment : {slot}",
   syncedNote: "Enregistré dans votre compte, identique sur tous vos appareils.",
   nextVideo: "Vidéo suivante",
@@ -208,6 +220,8 @@ const tr: PostingText = {
   short: "TikTok · Shorts",
   copy: "Kopyala",
   copied: "Kopyalandı",
+  copyFailed: "Burada kopyalanamadı. Metne basılı tutarak kopyalayabilirsiniz.",
+  notCopied: "Video kaydedildi ama açıklama burada kopyalanamadı: açıklamanın yanındaki Kopyala'ya dokunun.",
   suggested: "En iyi zaman: {slot}",
   syncedNote: "Hesabınıza kaydedildi, her cihazda aynı.",
   nextVideo: "Sonraki video",
@@ -246,6 +260,8 @@ const ja: PostingText = {
   short: "TikTok・ショート",
   copy: "コピー",
   copied: "コピーしました",
+  copyFailed: "ここではコピーできませんでした。文章を長押ししてコピーしてください。",
+  notCopied: "動画を保存しました。文章はここではコピーできなかったため、文章の横の「コピー」をタップしてください。",
   suggested: "おすすめの時間：{slot}",
   syncedNote: "アカウントに保存されます。どの端末でも同じです。",
   nextVideo: "次の動画",
@@ -285,6 +301,8 @@ const ar: PostingText = {
   short: "TikTok · Shorts",
   copy: "نسخ",
   copied: "تم النسخ",
+  copyFailed: "تعذّر النسخ هنا. اضغطوا مطولاً على النص لنسخه.",
+  notCopied: "تم حفظ الفيديو، لكن لم يُنسخ النص هنا: اضغطوا «نسخ» بجانب النص.",
   suggested: "أفضل وقت: {slot}",
   syncedNote: "محفوظ في حسابكم، وهو نفسه على كل الأجهزة.",
   nextVideo: "الفيديو التالي",
@@ -323,6 +341,8 @@ const pl: PostingText = {
   short: "TikTok · Shorts",
   copy: "Kopiuj",
   copied: "Skopiowano",
+  copyFailed: "Nie udało się tu skopiować. Przytrzymaj tekst, aby go skopiować.",
+  notCopied: "Wideo zapisane, ale opis nie został tu skopiowany: stuknij „Kopiuj” obok opisu.",
   suggested: "Najlepszy czas: {slot}",
   syncedNote: "Zapisane na koncie, tak samo na każdym urządzeniu.",
   nextVideo: "Następne wideo",

@@ -170,6 +170,18 @@ export function weekSchedule<T extends { id: string; status: string; approval: s
   return new Map(made.flatMap((i, n) => (i.approval === "rejected" ? [] : [[i.id, slots[n]] as [string, Slot]])));
 }
 
+/**
+ * A week's schedule by the clock: day, then time. Past five videos (Practice's seven) days are reused, so
+ * the id order behind weekSchedule runs Mon … Fri, Mon, Tue; the checklist and "Post the next one" follow this.
+ */
+export function byPostingTime(schedule: Map<string, Slot>): [string, Slot][] {
+  const minutes = (t: string) => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(t);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : Number.MAX_SAFE_INTEGER;
+  };
+  return [...schedule].sort(([, a], [, b]) => (a.date < b.date ? -1 : a.date > b.date ? 1 : minutes(a.time) - minutes(b.time)));
+}
+
 /** Does this clinic read a 12-hour clock ("7:00 PM")? English clinics in the US, Canada, Australia and New Zealand do; everyone else reads 24 hours. */
 export function twelveHourClock(locale: string, country?: string | null): boolean {
   return locale === "en" && dateLocale(locale, country) !== "en-GB";

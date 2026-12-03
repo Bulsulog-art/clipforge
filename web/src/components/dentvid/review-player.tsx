@@ -29,6 +29,7 @@ import {
 import type { LibraryItem } from "./library";
 import { ChangeNote, ChangeRequest, SubtitlesLink } from "./clinic-requests";
 import { checkedText } from "@/content/dentvideo-checked";
+import { versionLabel } from "@/content/dentvideo-practice";
 import { CheckedLine, ScriptText } from "./video-checks";
 
 /**
@@ -220,6 +221,12 @@ export function ReviewPlayer({
                 <p dir="auto" className="truncate text-start text-sm font-semibold">{item.title}</p>
                 <p className="text-xs text-white/75" aria-live="polite">
                   {fmt(r.position, { n: index + 1, total: queue.length })}
+                  {item.kind === "translation" && item.lang && (
+                    <span data-version={item.lang}>
+                      <span aria-hidden="true"> · </span>
+                      {versionLabel(locale, item.lang)}
+                    </span>
+                  )}
                 </p>
               </div>
             </header>
@@ -495,7 +502,7 @@ export function ReviewPanel({
     id: item.id,
     text: postText(item),
     prefetch: !changing && (state === "review" || state === "approved"),
-    labels: { sharedHint: p.sharedHint, downloadedHint: p.downloadedHint, failed: t.shareFailed },
+    labels: { sharedHint: p.sharedHint, downloadedHint: p.downloadedHint, failed: t.shareFailed, notCopied: p.notCopied },
   });
   const [declining, setDeclining] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -817,7 +824,7 @@ export function DeclineForm({
       <label htmlFor={`${id}-note`} className="mt-4 block text-sm font-medium text-dv-ink">
         {t.noteLabel}
       </label>
-      <textarea id={`${id}-note`} rows={2} maxLength={400} value={words} onChange={(e) => setWords(e.target.value)} placeholder={t.notePlaceholder} className="dv-field resize-none text-sm" />
+      <textarea id={`${id}-note`} rows={2} maxLength={400} value={words} onChange={(e) => setWords(e.target.value)} placeholder={t.notePlaceholder} className="dv-field resize-none text-sm [@media(pointer:coarse)]:text-base" />
       {changeFirst && (
         <div ref={offer} className="scroll-mb-4">
           <button type="button" onClick={() => changeInstead!.onChoose(reason!, words)} aria-describedby={`${id}-keeps`} className="dv-btn dv-btn-primary mt-3 w-full px-5 py-2.5 text-sm">
@@ -901,9 +908,15 @@ export function PostPanel({
     id: item.id,
     text: postText(item),
     prefetch: !given,
-    labels: { sharedHint: ps.sharedHint, downloadedHint: ps.downloadedHint, failed: t.shareFailed },
+    labels: { sharedHint: ps.sharedHint, downloadedHint: ps.downloadedHint, failed: t.shareFailed, notCopied: ps.notCopied },
   });
   const share = given ?? own;
+  // Caption not copied: open "More options", where its Copy button is.
+  const more = useRef<HTMLDetailsElement>(null);
+  const captionCopied = share.captionCopied;
+  useEffect(() => {
+    if (captionCopied === false && more.current) more.current.open = true;
+  }, [captionCopied]);
   const texts = postTextsOf(item);
   const [tab, setTab] = useState<PostPlatform>("instagram");
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -1001,7 +1014,7 @@ export function PostPanel({
       {slot && <SlotLine label={fmt(ps.suggested, { slot })} />}
       {change}
 
-      <details className="group/more mt-3 rounded-xl ring-1 ring-inset ring-dv-line">
+      <details ref={more} className="group/more mt-3 rounded-xl ring-1 ring-inset ring-dv-line">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium text-dv-ink [&::-webkit-details-marker]:hidden">
           {rv.moreOptions}
           <ChevronRight className="h-4 w-4 shrink-0 text-dv-muted transition-transform group-open/more:rotate-90 rtl:-scale-x-100 rtl:group-open/more:-rotate-90" aria-hidden="true" />
