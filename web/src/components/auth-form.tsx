@@ -6,10 +6,10 @@ import Link from "next/link";
 import { Scissors, Mail, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import { authCallbackPath, authCopy, authErrorMessage, type AuthMode } from "@/lib/auth-copy";
+import { authCallbackPath, authCopy, authErrorMessage, googleSignInEnabled, type AuthMode } from "@/lib/auth-copy";
 
 /**
- * Sign-in and sign-up share one form (magic link or Google: an account is
+ * Sign-in and sign-up share one form (magic link, or Google when enabled: an account is
  * created on first sign-in either way), but not one greeting. /signup used to
  * re-export /login, so someone who clicked "Start free" was met with
  * "Welcome back".
@@ -19,7 +19,8 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const copy = authCopy(mode);
+  const google = googleSignInEnabled();
+  const copy = authCopy(mode, google);
   const linkFailed = params.get("error") === "link";
 
   function callbackUrl(): string {
@@ -128,20 +129,24 @@ function AuthForm({ mode }: { mode: AuthMode }) {
         </form>
       )}
 
-      <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="h-px flex-1 bg-border" aria-hidden="true" />
-        OR
-        <span className="h-px flex-1 bg-border" aria-hidden="true" />
-      </div>
+      {google && (
+        <>
+          <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            OR
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          </div>
 
-      <button
-        type="button"
-        onClick={handleGoogle}
-        disabled={loading}
-        className="w-full rounded-full border border-border bg-card py-2.5 text-sm font-medium text-foreground transition hover:bg-accent disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-      >
-        Continue with Google
-      </button>
+          <button
+            type="button"
+            onClick={handleGoogle}
+            disabled={loading}
+            className="w-full rounded-full border border-border bg-card py-2.5 text-sm font-medium text-foreground transition hover:bg-accent disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
+            Continue with Google
+          </button>
+        </>
+      )}
 
       {mode === "signup" && (
         <p className="mt-4 text-center text-xs text-muted-foreground">

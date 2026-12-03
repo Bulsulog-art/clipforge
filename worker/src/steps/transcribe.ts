@@ -1,4 +1,7 @@
 import fs from "node:fs";
+import http from "node:http";
+import https from "node:https";
+import * as Sentry from "@sentry/node";
 
 export type Word = { word: string; start: number; end: number };
 export type Transcript = { language: string; text: string; words: Word[] };
@@ -21,21 +24,49 @@ export type Transcript = { language: string; text: string; words: Word[] };
  *
  *   WHISPER_NO_FALLBACK=1 — local only, throw on a miss (no ElevenLabs call).
  *   ELEVENLABS_STT_MODEL  — Scribe model id (default scribe_v1).
+ *
+ * `language` "auto" lets the transcriber detect the spoken language (ClipForge:
+ * a creator's video can be in any language). A real code (DentVideo passes the
+ * clinic's) is passed through unchanged.
+ *
+ * Both calls are bounded by a timeout scaled to the audio length
+ * (`opts.audioSec`). The local call used to inherit Node fetch's fixed 300 s
+ * header timeout, so any transcription that took longer on CPU fell back to
+ * the paid Scribe call (CF-COST-6). `opts.noFallback` makes one caller local-only
+ * without changing the process-wide WHISPER_NO_FALLBACK.
  */
-export async function transcribe(filePath: string, language = "en"): Promise<Transcript> {
+export type TranscribeOptions = { audioSec?: number; noFallback?: boolean };
+
+/** Wall time allowed for a local CPU transcription: about 0.4 s per audio second, at least 5 min. */
+export function localTimeoutMs(audioSec = 600): number {
+  return Math.max(300_000, 120_000 + Math.max(0, audioSec) * 400);
+}
+
+/** Wall time allowed for the Scribe call. */
+export function scribeTimeoutMs(audioSec = 600): number {
+  return 120_000 + Math.max(0, audioSec) * 200;
+}
+
+export async function transcribe(filePath: string, language = "en", opts: TranscribeOptions = {}): Promise<Transcript> {
   const localUrl = (process.env.WHISPER_LOCAL_URL ?? "").trim();
   if (localUrl) {
     try {
-      return await transcribeLocal(localUrl, filePath, language);
+      return await transcribeLocal(localUrl, filePath, language, localTimeoutMs(opts.audioSec));
     } catch (err) {
-      if (process.env.WHISPER_NO_FALLBACK === "1") throw err;
+      if (process.env.WHISPER_NO_FALLBACK === "1" || opts.noFallback) throw err;
+      const reason = (err as Error).message;
       // eslint-disable-next-line no-console
-      console.warn(
-        `[transcribe] local whisper-service failed (${(err as Error).message}); falling back to ElevenLabs Speech-to-Text`,
-      );
+      console.warn(`[transcribe] local whisper-service failed (${reason}); falling back to ElevenLabs Speech-to-Text`);
+      // A paid fallback must be visible, not only a log line.
+      Sentry.captureMessage("transcribe: Scribe fallback", {
+        level: "warning",
+        extra: { reason: reason.slice(0, 200), audioSec: opts.audioSec ?? null },
+      });
     }
+  } else if (opts.noFallback) {
+    throw new Error("transcription failed: no local whisper-service configured and the paid fallback is off");
   }
-  return transcribeEleven(filePath, language);
+  return transcribeEleven(filePath, language, process.env, fetch, scribeTimeoutMs(opts.audioSec));
 }
 
 // ── Local faster-whisper service ─────────────────────────────────────────────
@@ -47,6 +78,7 @@ async function transcribeLocal(
   baseUrl: string,
   filePath: string,
   language: string,
+  timeoutMs: number,
 ): Promise<Transcript> {
   const form = new FormData();
   const buf = await fs.promises.readFile(filePath);
@@ -58,12 +90,11 @@ async function transcribeLocal(
   form.append("timestamp_granularities", "word");
 
   const url = `${baseUrl.replace(/\/$/, "")}/v1/audio/transcriptions`;
-  const res = await fetch(url, { method: "POST", body: form as unknown as BodyInit });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`whisper-service ${res.status}: ${body.slice(0, 200)}`);
+  const res = await postForm(url, form, timeoutMs);
+  if (res.status < 200 || res.status >= 300) {
+    throw new Error(`whisper-service ${res.status}: ${res.body.slice(0, 200)}`);
   }
-  const r = (await res.json()) as {
+  const r = JSON.parse(res.body) as {
     language: string;
     text: string;
     words?: Word[];
@@ -76,6 +107,38 @@ async function transcribeLocal(
       r.words ??
       (r.segments ?? []).map((s) => ({ word: s.text.trim(), start: s.start, end: s.end })),
   };
+}
+
+/**
+ * POST a multipart form with node:http and one overall timeout. Node's fetch
+ * cannot take a longer header timeout without the undici package, and a long
+ * CPU transcription answers only when it is done.
+ */
+async function postForm(url: string, form: FormData, timeoutMs: number): Promise<{ status: number; body: string }> {
+  const encoded = new Request(url, { method: "POST", body: form });
+  const contentType = encoded.headers.get("content-type") ?? "multipart/form-data";
+  const payload = Buffer.from(await encoded.arrayBuffer());
+  const target = new URL(url);
+  const lib = target.protocol === "https:" ? https : http;
+  return new Promise((resolve, reject) => {
+    const req = lib.request(
+      target,
+      { method: "POST", headers: { "content-type": contentType, "content-length": String(payload.length) } },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (c: Buffer) => chunks.push(c));
+        res.on("end", () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8") }));
+        res.on("error", reject);
+      },
+    );
+    const timer = setTimeout(() => req.destroy(new Error(`whisper-service timed out after ${Math.round(timeoutMs / 1000)} s`)), timeoutMs);
+    req.on("close", () => clearTimeout(timer));
+    req.on("error", (e) => {
+      clearTimeout(timer);
+      reject(e);
+    });
+    req.end(payload);
+  });
 }
 
 // ── ElevenLabs Speech-to-Text (Scribe) fallback ──────────────────────────────
@@ -92,16 +155,29 @@ export function fromScribe(r: ScribeReply, requested: string): Transcript {
   const words: Word[] = (r.words ?? [])
     .filter((w) => (w.type ?? "word") === "word" && typeof w.text === "string" && w.text.trim() && Number.isFinite(w.start) && Number.isFinite(w.end))
     .map((w) => ({ word: w.text!.trim(), start: w.start!, end: w.end! }));
-  // Scribe answers ISO 639-3 ("eng"); the pipeline speaks ISO 639-1, which the caller asked in.
+  // Scribe answers ISO 639-3 ("eng"); the pipeline speaks ISO 639-1.
   const code = (r.language_code ?? "").toLowerCase();
-  return { language: code.length === 2 ? code : requested, text, words: restorePunctuation(words, text) };
+  const iso1 = code.length === 2 ? code : ISO_639_3_TO_1[code];
+  const fallback = requested && requested !== "auto" ? requested : "en";
+  return { language: iso1 ?? fallback, text, words: restorePunctuation(words, text) };
 }
+
+/** Scribe's ISO 639-3 codes for the languages people actually upload in. */
+const ISO_639_3_TO_1: Record<string, string> = {
+  eng: "en", tur: "tr", spa: "es", por: "pt", fra: "fr", deu: "de", ita: "it", ara: "ar",
+  rus: "ru", nld: "nl", pol: "pl", hin: "hi", jpn: "ja", kor: "ko", zho: "zh", cmn: "zh",
+  ukr: "uk", srp: "sr", hrv: "hr", bos: "bs", ron: "ro", ell: "el", swe: "sv", nor: "no",
+  dan: "da", fin: "fi", ces: "cs", hun: "hu", ind: "id", vie: "vi", tha: "th", heb: "he",
+  fas: "fa", urd: "ur", ben: "bn", msa: "ms", fil: "tl", tgl: "tl", bul: "bg", slk: "sk",
+  slv: "sl", cat: "ca", aze: "az", kaz: "kk", sqi: "sq", mkd: "mk",
+};
 
 export async function transcribeEleven(
   filePath: string,
   language: string,
   env: Record<string, string | undefined> = process.env,
   fetchImpl: typeof fetch = fetch,
+  timeoutMs = scribeTimeoutMs(),
 ): Promise<Transcript> {
   const apiKey = env.ELEVENLABS_API_KEY?.trim();
   if (!apiKey) throw new Error("transcription failed: ELEVENLABS_API_KEY is not set (and no local whisper-service answered)");
@@ -110,7 +186,8 @@ export async function transcribeEleven(
   const form = new FormData();
   form.append("file", new Blob([buf]), `audio.${ext}`);
   form.append("model_id", env.ELEVENLABS_STT_MODEL?.trim() || DEFAULT_ELEVEN_STT_MODEL);
-  if (language) form.append("language_code", language);
+  // "auto": no code, Scribe detects the spoken language.
+  if (language && language !== "auto") form.append("language_code", language);
   form.append("timestamps_granularity", "word");
   form.append("tag_audio_events", "false");
   form.append("diarize", "false");
@@ -118,6 +195,7 @@ export async function transcribeEleven(
     method: "POST",
     headers: { "xi-api-key": apiKey },
     body: form as unknown as BodyInit,
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");

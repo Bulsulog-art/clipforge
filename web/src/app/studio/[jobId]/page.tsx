@@ -22,6 +22,11 @@ export default async function StudioJobPage({ params }: { params: Promise<{ jobI
 
   if (!job) notFound();
 
+  // Only clips that rendered and were stored. Failed rows used to show as
+  // playable cards whose Play and Save led to a JSON 400 (CF-MW-10).
+  const readyClips = (clips ?? []).filter((c) => c.status === "ready" && c.storage_path);
+  const unrendered = (clips ?? []).length - readyClips.length;
+
   return (
     <div className="min-h-screen bg-background">
       <DashboardNav profile={profile ?? null} />
@@ -46,7 +51,7 @@ export default async function StudioJobPage({ params }: { params: Promise<{ jobI
             )}
           </div>
 
-          {SOCIAL_PUBLISHING && clips && clips.length > 0 && (
+          {SOCIAL_PUBLISHING && readyClips.length > 0 && (
             <Link
               href={`/studio/${jobId}/schedule`}
               className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white outline-none transition hover:bg-brand-glow focus-visible:ring-2 focus-visible:ring-brand/40"
@@ -56,17 +61,34 @@ export default async function StudioJobPage({ params }: { params: Promise<{ jobI
           )}
         </div>
 
-        <JobStatusBar job={job} />
+        {/* Keyed on status so a retry's router.refresh() remounts the bar and
+            polling starts again (it stopped for good at the first "failed"). */}
+        <JobStatusBar key={job.status} job={job} />
 
-        {clips && clips.length > 0 ? (
+        {readyClips.length > 0 ? (
           <>
             <h2 className="mt-10 text-lg font-semibold">
               {job.source_type === "generate"
                 ? "Your video"
-                : `${clips.length} clips · sorted by viral score`}
+                : `${readyClips.length} clip${readyClips.length === 1 ? "" : "s"} · sorted by viral score`}
             </h2>
-            <ClipsGrid clips={clips} />
+            {unrendered > 0 && job.source_type !== "generate" && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {unrendered} clip{unrendered === 1 ? "" : "s"} could not be rendered.
+              </p>
+            )}
+            <ClipsGrid clips={readyClips} />
           </>
+        ) : job.status === "ready" ? (
+          <div className="mt-10 rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <p className="font-medium text-foreground">No clips could be made from this video.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Try another video.{" "}
+              <Link href="/dashboard" className="text-brand underline-offset-2 hover:underline">
+                Back to studio
+              </Link>
+            </p>
+          </div>
         ) : job.status === "failed" ? (
           <div className="mt-10 rounded-2xl border border-red-200 bg-red-50 p-6 shadow-sm">
             <div className="flex items-center gap-2">

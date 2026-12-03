@@ -36,14 +36,17 @@ export function ClipsGrid({ clips }: { clips: Clip[] }) {
                 />
               )
             )}
-            <Link
-              href={`/api/storage/sign?path=${encodeURIComponent(c.storage_path ?? "")}&bucket=clipforge-videos-rendered`}
-              target="_blank"
-              aria-label={`Play clip${c.hook ? `: ${c.hook}` : ""}`}
-              className="absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/30 focus-visible:bg-black/30 focus-visible:outline-none"
-            >
-              <Play className="h-10 w-10 text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" />
-            </Link>
+            {/* No stored file (a clip that failed to render): no Play link to a 400. */}
+            {c.storage_path && (
+              <Link
+                href={`/api/storage/sign?path=${encodeURIComponent(c.storage_path)}&bucket=clipforge-videos-rendered`}
+                target="_blank"
+                aria-label={`Play clip${c.hook ? `: ${c.hook}` : ""}`}
+                className="absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/30 focus-visible:bg-black/30 focus-visible:outline-none"
+              >
+                <Play className="h-10 w-10 text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" />
+              </Link>
+            )}
 
             {c.viral_score !== null && (
               <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-xs text-white backdrop-blur">
@@ -61,12 +64,16 @@ export function ClipsGrid({ clips }: { clips: Clip[] }) {
             {c.caption && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.caption}</p>}
 
             <div className="mt-3 flex items-center gap-2">
-              <Link
-                href={`/api/storage/sign?path=${encodeURIComponent(c.storage_path ?? "")}&bucket=clipforge-videos-rendered&download=1`}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-card py-1.5 text-xs font-medium text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-              >
-                <Download className="h-3.5 w-3.5" /> Save
-              </Link>
+              {c.storage_path ? (
+                <Link
+                  href={`/api/storage/sign?path=${encodeURIComponent(c.storage_path)}&bucket=clipforge-videos-rendered&download=1`}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-card py-1.5 text-xs font-medium text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                >
+                  <Download className="h-3.5 w-3.5" /> Save
+                </Link>
+              ) : (
+                <span className="flex-1 text-center text-xs text-muted-foreground">Could not be rendered</span>
+              )}
               {SOCIAL_PUBLISHING && <Link
                 href={`/studio/clips/${c.id}/publish`}
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand py-1.5 text-xs font-medium text-white transition hover:bg-brand-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"

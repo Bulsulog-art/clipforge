@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Scissors, Sparkles, Apple } from "lucide-react";
+import { CLIPFORGE_APP_STORE_URL } from "@/lib/clipforge-links";
 
 /**
  * Web fallback for the Universal Links
@@ -41,7 +42,7 @@ export function FallbackLanding({
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <a
-            href="https://apps.apple.com/app/clipforge/id0"
+            href={CLIPFORGE_APP_STORE_URL}
             aria-label="Get ClipForge on the App Store"
             className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-glow focus-visible:ring-2 focus-visible:ring-brand/40 outline-none"
           >

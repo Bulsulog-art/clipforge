@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import { isOwnAssetPath } from "./lib/source-guard.js";
 import os from "node:os";
 import path from "node:path";
 import { createReadStream } from "node:fs";
@@ -143,11 +144,7 @@ async function getProfile(userId: string) {
  * leaves, so "<me>/../<victim>/clip.mp4" would fetch another account's upload.
  * The web route checks the same; this covers retries of rows stored before.
  */
-export function isOwnAssetPath(storagePath: unknown, userId: string): boolean {
-  if (typeof storagePath !== "string" || storagePath.length > 512 || !userId) return false;
-  const parts = storagePath.split("/");
-  return parts.length >= 2 && parts[0] === userId && parts.every((s) => /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,199}$/.test(s));
-}
+export { isOwnAssetPath };
 
 async function fetchUserAssets(paths: string[], workDir: string, userId: string): Promise<string[]> {
   const local: string[] = [];

@@ -28,7 +28,8 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/queue", () => {
   const add = async (...a: unknown[]) => void queued.push(a);
-  return { videoQueue: { add }, generateQueue: { add } };
+  const getJob = async () => undefined;
+  return { videoQueue: { add, getJob }, generateQueue: { add, getJob } };
 });
 
 const retry = (await import("@/app/api/jobs/[jobId]/retry/route")).POST;

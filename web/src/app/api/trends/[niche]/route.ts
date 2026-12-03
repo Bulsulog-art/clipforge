@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { withoutEvidence } from "@/lib/trend-items";
 
 /**
  * Return the latest cached trend snapshot for a niche.
@@ -24,8 +25,12 @@ export async function GET(
     .eq("niche", niche)
     .maybeSingle();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("[trends] read failed", error.message);
+    return NextResponse.json({ error: "Trends are not available right now." }, { status: 500 });
+  }
   if (!data) return NextResponse.json({ niche, generated_at: null, items: [] });
 
-  return NextResponse.json(data);
+  return NextResponse.json({ ...data, items: withoutEvidence(data.items) });
 }
+

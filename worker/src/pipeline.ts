@@ -3,10 +3,18 @@ import { loadBranding } from "./steps/branding-logo.js";
 import { MAX_CLIP_SEC, isWholeVideoSource, processWindowSec, tooShortError, wholeVideoMoment } from "./source-limits.js";
 import fs from "node:fs/promises";
 import os from "node:os";
+import { UnrecoverableError } from "bullmq";
 import { logger } from "./logger.js";
 import { supabase } from "./supabase.js";
-import { downloadSource, SourceBlockedError, SourceDownloadError } from "./steps/download.js";
-import { transcribe } from "./steps/transcribe.js";
+import {
+  downloadSource,
+  NoAudioError,
+  SourceBlockedError,
+  SourceDownloadError,
+  SourceNotAllowedError,
+} from "./steps/download.js";
+import { transcribe, type Transcript } from "./steps/transcribe.js";
+import { planCharge, readJobLedger } from "./clip-credits.js";
 import { extractAudio } from "./steps/extract-audio.js";
 import { selectMoments } from "./steps/select-moments.js";
 import type { Moment } from "./steps/score.js";
@@ -57,6 +65,58 @@ const STAGE_RANGES = {
 
 type Stage = keyof typeof STAGE_RANGES;
 
+/**
+ * Which BullMQ attempt this is. Every clips job is queued with attempts: 3, so
+ * a failure is final only on the last attempt or when retrying cannot help.
+ */
+export type AttemptContext = { attemptsMade: number; attempts: number };
+
+/**
+ * Every clip render failed. Not retried (the same source fails the same way,
+ * and each retry would pay transcription and selection again); the job fails
+ * and the credit is refunded by the catch below.
+ */
+export class RenderAllFailedError extends UnrecoverableError {
+  readonly userMessage =
+    "We couldn't render any clips from this video. Your credit has been refunded — please try again or upload a different file.";
+  constructor() {
+    super("no clip could be rendered");
+    this.name = "RenderAllFailedError";
+  }
+}
+
+/** Errors that will fail the same way on every attempt: not retried by BullMQ. */
+function permanent(message: string): UnrecoverableError {
+  return new UnrecoverableError(message);
+}
+
+/** The plain message a person sees for this error. */
+export function userMessageFor(e: unknown): string {
+  if (
+    e instanceof SourceBlockedError ||
+    e instanceof SourceDownloadError ||
+    e instanceof NoAudioError ||
+    e instanceof SourceNotAllowedError ||
+    e instanceof RenderAllFailedError
+  ) {
+    return e.userMessage;
+  }
+  return e instanceof Error ? e.message : String(e);
+}
+
+function isPermanent(e: unknown): boolean {
+  return (
+    e instanceof UnrecoverableError ||
+    e instanceof SourceBlockedError ||
+    e instanceof SourceDownloadError ||
+    e instanceof NoAudioError ||
+    e instanceof SourceNotAllowedError
+  );
+}
+
+/** Stored transcript plus the window it covers, so a retry or remix can reuse it. */
+type StoredTranscript = Transcript & { windowSec?: number };
+
 async function setProgress(jobId: string, stage: Stage, fraction = 0, extra: Record<string, unknown> = {}) {
   const [lo, hi] = STAGE_RANGES[stage];
   const pct = Math.min(hi, Math.max(lo, Math.round(lo + (hi - lo) * fraction)));
@@ -66,7 +126,7 @@ async function setProgress(jobId: string, stage: Stage, fraction = 0, extra: Rec
 async function setFailed(jobId: string, message: string) {
   await supabase
     .from("video_jobs")
-    .update({ status: "failed", progress: 0, error_message: message.slice(0, 1000) })
+    .update({ status: "failed", progress: 0, error_message: message.slice(0, 1000), finished_at: new Date().toISOString() })
     .eq("id", jobId);
 }
 
@@ -93,10 +153,14 @@ async function consumeCredits(userId: string, amount: number, reason: string, re
   return data as number;
 }
 
-export async function runVideoPipeline(p: Payload) {
+export async function runVideoPipeline(p: Payload, ctx: AttemptContext = { attemptsMade: 0, attempts: 1 }) {
   // Credits taken beyond the upfront one (a source longer than 15 minutes);
   // refunded with it if the job fails.
   let extraCharged = 0;
+  // True once this run holds its upfront credit. A job refused for lack of
+  // credits never had one, so it must not be "refunded" one.
+  let charged = false;
+  let chargeRef = p.jobId;
   const work = await fs.mkdtemp(path.join(os.tmpdir(), `cf-${p.jobId}-`));
   // Niche template = the smart defaults for any axis the user didn't pick.
   const tpl = resolveNicheTemplate(p.niche);
@@ -104,19 +168,29 @@ export async function runVideoPipeline(p: Payload) {
 
   try {
     const profile = await getProfile(p.userId);
-    if (!profile) throw new Error("profile not found");
+    if (!profile) throw permanent("profile not found");
 
     // Reserve 1 credit upfront so we don't burn API costs on an empty wallet.
+    // The reference is per run (clip-credits.ts): a BullMQ retry keeps the
+    // charge its first attempt took; a re-run after a refund pays again.
+    const charge = planCharge(await readJobLedger(p.userId, p.jobId), p.jobId);
+    chargeRef = charge.reference;
     try {
-      await consumeCredits(p.userId, 1, "video processing", p.jobId);
+      await consumeCredits(p.userId, 1, "video processing", chargeRef);
+      charged = true;
     } catch (e) {
       if ((e as Error).message === "insufficient_credits") {
         // Shown to the user as the job's error. It used to promise "10 credits/week"
         // (Plus gives 30) and told paying members they had used their *free* clip.
-        throw new Error(outOfCreditsMessage(profile.tier));
+        throw permanent(outOfCreditsMessage(profile.tier));
       }
       throw e;
     }
+
+    // A re-run (stall, BullMQ retry, "Try again") replaces the earlier
+    // attempt's clip rows instead of adding to them, and clears its error.
+    const { error: clearErr } = await supabase.from("clips").delete().eq("job_id", p.jobId);
+    if (clearErr) throw new Error(`could not clear earlier clips: ${clearErr.message}`);
 
     const watermark = profile.tier === "free" || profile.watermark_enabled !== false;
     const aiThumbnails = profile.tier === "starter" || profile.tier === "pro" || profile.tier === "agency";
@@ -128,18 +202,22 @@ export async function runVideoPipeline(p: Payload) {
     // The logo must be the user's own branding file (lib/branding-path.ts isOwnBrandingLogoPath, checked in steps/branding-logo.ts loadBranding).
     const brandingArgs = profile.tier !== "free" ? await loadBranding(supabase, p, work) : undefined;
 
-    await setProgress(p.jobId, "transcribing", 0);
+    await setProgress(p.jobId, "transcribing", 0, { error_message: null });
     const local = await downloadSource(p, work);
-    logger.info({ jobId: p.jobId, dur: local.durationSec, title: local.title }, "downloaded");
+    logger.info({ jobId: p.jobId, dur: local.durationSec, title: local.title, hasAudio: local.hasAudio }, "downloaded");
+
+    // Nothing to transcribe or caption, and the render needs an audio stream.
+    // Stopped before any paid step or extra charge.
+    if (!local.hasAudio) throw new NoAudioError();
 
     const tooShort = tooShortError(local.durationSec);
-    if (tooShort) throw new Error(tooShort);
+    if (tooShort) throw permanent(tooShort);
 
     // Free accounts: the first 5 minutes of a longer source are clipped
     // instead of refusing the whole video (source-limits.ts).
     const windowSec = processWindowSec(local.durationSec, maxSourceSec, profile.tier === "free");
     if (windowSec === null) {
-      throw new Error(`Source video is too long (${Math.round(local.durationSec / 60)} min). Max 90 min.`);
+      throw permanent(`Source video is too long (${Math.round(local.durationSec / 60)} min). Max 90 min.`);
     }
     const trimmed = windowSec < local.durationSec;
 
@@ -149,11 +227,11 @@ export async function runVideoPipeline(p: Payload) {
     if (extra > 0) {
       try {
         // Own reference: consume_credits is idempotent per reference.
-        await consumeCredits(p.userId, extra, "video processing (long source)", `${p.jobId}:length`);
+        await consumeCredits(p.userId, extra, "video processing (long source)", `${chargeRef}:length`);
         extraCharged = extra;
       } catch (e) {
         if ((e as Error).message === "insufficient_credits") {
-          throw new Error(longSourceCreditsMessage(windowSec, extra + 1));
+          throw permanent(longSourceCreditsMessage(windowSec, extra + 1));
         }
         throw e;
       }
@@ -165,12 +243,30 @@ export async function runVideoPipeline(p: Payload) {
       .eq("id", p.jobId);
 
     await setProgress(p.jobId, "transcribing", 0.4);
-    // Transcribe from a small extracted audio track (falls back to the full
-    // source on failure) so we don't buffer a multi-GB video in memory.
-    const audioPath = await extractAudio(local.path, work, trimmed ? { maxSec: windowSec } : {});
-    const transcript = await transcribe(audioPath, p.language ?? "en");
-    await supabase.from("video_jobs").update({ transcript }).eq("id", p.jobId);
-    logger.info({ jobId: p.jobId, words: transcript.words.length }, "transcribed");
+    // A retry, "Try again" or a remix of the same source reuses the stored
+    // transcript when it covers the same window: transcription is the paid
+    // step when local whisper is down (CF-COST-5).
+    const { data: prev } = await supabase.from("video_jobs").select("transcript").eq("id", p.jobId).maybeSingle();
+    const stored = (prev?.transcript ?? null) as StoredTranscript | null;
+    let transcript: Transcript;
+    if (stored?.words?.length && stored.windowSec === windowSec && stored.language) {
+      transcript = stored;
+      logger.info({ jobId: p.jobId }, "reusing stored transcript");
+    } else {
+      // Transcribe from a small extracted audio track (falls back to the full
+      // source on failure) so we don't buffer a multi-GB video in memory.
+      const audioPath = await extractAudio(local.path, work, trimmed ? { maxSec: windowSec } : {});
+      // The spoken language is detected, never forced: older iOS builds always
+      // send "en" and the web defaulted to it, so p.language is not a real
+      // choice (CF-FR-6). Forcing "en" gave non-English speech wrong captions.
+      transcript = await transcribe(audioPath, "auto", { audioSec: windowSec });
+      const detected = /^[a-z]{2,3}$/.test(transcript.language ?? "") ? transcript.language : undefined;
+      await supabase
+        .from("video_jobs")
+        .update({ transcript: { ...transcript, windowSec }, ...(detected ? { language: detected } : {}) })
+        .eq("id", p.jobId);
+    }
+    logger.info({ jobId: p.jobId, words: transcript.words.length, language: transcript.language }, "transcribed");
 
     await setProgress(p.jobId, "scoring", 0);
     // A source under the 25 s clip minimum becomes one captioned clip of the
@@ -209,7 +305,7 @@ export async function runVideoPipeline(p: Payload) {
       }
     }
     if (moments.length === 0) {
-      throw new Error("No viral moments found. Try a longer or more dynamic source video.");
+      throw permanent("No viral moments found. Try a longer or more dynamic source video.");
     }
     logger.info({ jobId: p.jobId, moments: moments.length }, "scored");
 
@@ -258,6 +354,9 @@ export async function runVideoPipeline(p: Payload) {
 
     await setProgress(p.jobId, "rendering", 0);
 
+    // Clips actually stored as ready. A job where none rendered is a failure,
+    // not a "ready" job with a broken card (CF-FR-3).
+    let readyCount = 0;
     for (let i = 0; i < moments.length; i++) {
       const m = moments[i];
       try {
@@ -323,7 +422,7 @@ export async function runVideoPipeline(p: Payload) {
         // cleanup local mp4 only after thumbnail is built
         await fs.unlink(render.renderedFilePath).catch(() => {});
 
-        await supabase.from("clips").insert({
+        const { error: insertErr } = await supabase.from("clips").insert({
           job_id: p.jobId,
           user_id: p.userId,
           index_in_job: i,
@@ -340,11 +439,14 @@ export async function runVideoPipeline(p: Payload) {
           status: "ready",
           bg_music_track_id: pickedTrackPath ? pickedTrack?.id ?? null : null,
         });
+        // A clip that was never saved must not count as rendered.
+        if (insertErr) throw new Error(`clip row not saved: ${insertErr.message}`);
+        readyCount++;
         logger.info({ jobId: p.jobId, clip: i }, "clip rendered");
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         logger.error({ jobId: p.jobId, clip: i, error: msg }, "clip render failed — skipping");
-        await supabase.from("clips").insert({
+        const { error: failedInsertErr } = await supabase.from("clips").insert({
           job_id: p.jobId,
           user_id: p.userId,
           index_in_job: i,
@@ -357,12 +459,17 @@ export async function runVideoPipeline(p: Payload) {
           aspect_ratio: "9:16",
           status: "failed",
         });
+        if (failedInsertErr) {
+          logger.error({ jobId: p.jobId, clip: i, error: failedInsertErr.message }, "failed-clip row not saved");
+        }
       }
       await setProgress(p.jobId, "rendering", (i + 1) / moments.length);
     }
 
-    await setProgress(p.jobId, "ready", 1, { finished_at: new Date().toISOString() });
-    logger.info({ jobId: p.jobId, clips: moments.length }, "pipeline ready");
+    if (moments.length > 0 && readyCount === 0) throw new RenderAllFailedError();
+
+    await setProgress(p.jobId, "ready", 1, { finished_at: new Date().toISOString(), error_message: null });
+    logger.info({ jobId: p.jobId, clips: moments.length, readyCount }, "pipeline ready");
 
     // Push notification — include the top clip's thumbnail so the alert
     // renders as a rich notification (image inline + larger expansion).
@@ -370,7 +477,7 @@ export async function runVideoPipeline(p: Payload) {
       const thumbnailUrl = await pickThumbnailForJob(p.jobId);
       await sendPush(p.userId, {
         title: "Your clips are ready! 🎬",
-        body: `${moments.length} viral clip${moments.length === 1 ? "" : "s"} just dropped. Tap to share.`,
+        body: `${readyCount} clip${readyCount === 1 ? "" : "s"} ready. Tap to share.`,
         data: { jobId: p.jobId, kind: "job_ready" },
         attachmentUrl: thumbnailUrl,
       });
@@ -401,31 +508,48 @@ export async function runVideoPipeline(p: Payload) {
     }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    logger.error({ jobId: p.jobId, err: message }, "pipeline failed");
     // A platform block is not a crash — it is a situation the user can act on.
     // Store the plain instruction instead of a yt-dlp stack trace, which reads
     // like the app is broken and is the fastest way to lose a first-time user.
-    const userFacing = e instanceof SourceBlockedError || e instanceof SourceDownloadError ? e.userMessage : message;
+    const userFacing = userMessageFor(e);
+    const permanentError = isPermanent(e);
+    // Only the last attempt (or an error retrying cannot fix) fails the job
+    // and refunds. An interim failure used to mark the row failed and refund,
+    // so the UI showed a final failure that a later attempt then overwrote,
+    // and an attempt that succeeded after the refund was free (CF-FR-4).
+    const final = permanentError || ctx.attemptsMade + 1 >= ctx.attempts;
+    logger.error({ jobId: p.jobId, err: message, attempt: ctx.attemptsMade + 1, of: ctx.attempts, final }, "pipeline failed");
+
+    if (!final) {
+      // Back to the queue: the row shows the job is still waiting, not failed.
+      await setProgress(p.jobId, "queued", 0).catch(() => {});
+      throw e;
+    }
+
     await setFailed(p.jobId, userFacing);
 
-    // Refund the upfront credit on failure
-    await supabase.rpc("grant_credits", {
-      p_user_id: p.userId,
-      p_amount: 1,
-      p_kind: "admin_grant",
-      p_reason: "pipeline failure refund",
-      p_reference: p.jobId,
-    }).then(() => {}, () => {});
+    // Refund the upfront credit, only if this run holds one.
+    if (charged) {
+      await supabase.rpc("grant_credits", {
+        p_user_id: p.userId,
+        p_amount: 1,
+        p_kind: "admin_grant",
+        p_reason: "pipeline failure refund",
+        p_reference: chargeRef,
+      }).then(() => {}, () => {});
+    }
     if (extraCharged > 0) {
       await supabase.rpc("grant_credits", {
         p_user_id: p.userId,
         p_amount: extraCharged,
         p_kind: "admin_grant",
         p_reason: "pipeline failure refund (long source)",
-        p_reference: `${p.jobId}:length`,
+        p_reference: `${chargeRef}:length`,
       }).then(() => {}, () => {});
     }
 
+    // BullMQ must not retry an error that will fail the same way again.
+    if (permanentError && !(e instanceof UnrecoverableError)) throw new UnrecoverableError(userFacing);
     throw e;
   } finally {
     void fs.rm(work, { recursive: true, force: true }).catch(() => {});

@@ -37,3 +37,14 @@ describe("jobErrorMessage", () => {
     expect(jobErrorMessage(400, { nested: true }, "Failed to create job")).toBe("Failed to create job");
   });
 });
+
+describe("needsCredits (CF-MW-3)", () => {
+  it("offers a way to buy credits on a 402 / no_credits refusal", async () => {
+    const { needsCredits } = await import("./new-job");
+    expect(needsCredits(402, "no_credits")).toBe(true);
+    expect(needsCredits(402, undefined)).toBe(true);
+    expect(needsCredits(400, "bad_body")).toBe(false);
+    expect(needsCredits(413, "too_big")).toBe(false);
+    expect(needsCredits(500, undefined)).toBe(false);
+  });
+});

@@ -14,7 +14,8 @@ import { PROTOCOL_WHITELIST } from "../lib/media-input.js";
  * is unchanged while the file shrinks to a few MB.
  *
  * Falls back to the original path if extraction fails, so transcription never
- * breaks because of this optimization. No new dependency — fluent-ffmpeg is
+ * breaks because of this optimization, except when the source has no audio
+ * stream: then it throws instead of uploading a silent video to the transcriber. No new dependency — fluent-ffmpeg is
  * already used by download/render.
  */
 export async function extractAudio(
@@ -37,7 +38,9 @@ export async function extractAudio(
         .audioCodec("libmp3lame")
         .audioQuality(9)
         .on("end", () => resolve())
-        .on("error", (e) => reject(e))
+        // fluent-ffmpeg's message is only the last stderr lines; the "no
+        // stream" line comes earlier, so the full stderr is kept for the check.
+        .on("error", (e: Error, _stdout: string | null, stderr: string | null) => reject(Object.assign(e, { stderr: stderr ?? "" })))
         .save(out);
     });
     return out;
@@ -45,6 +48,10 @@ export async function extractAudio(
     // With a window, the full file must not be transcribed instead: that is
     // the part of the video this job did not pay for.
     if (opts.maxSec) throw e;
+    // No audio stream at all: the full file has nothing to transcribe either,
+    // and sending a whole video to the transcriber costs money for nothing.
+    const detail = `${(e as Error).message ?? ""}\n${(e as { stderr?: string }).stderr ?? ""}`;
+    if (/does not contain any stream|matches no streams|no audio/i.test(detail)) throw e;
     logger.warn(
       { err: (e as Error).message },
       "audio extraction failed — transcribing the full source file instead",

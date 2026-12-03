@@ -45,3 +45,21 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage({ status: 400, message: "  " })).toBe("Sign-in failed. Please try again.");
   });
 });
+
+// CF-MW-1: Google is off on the Supabase project; the button led to a raw 400.
+describe("Google sign-in flag", () => {
+  it("is off unless NEXT_PUBLIC_AUTH_GOOGLE is exactly 1", async () => {
+    const { googleSignInEnabled } = await import("./auth-copy");
+    expect(googleSignInEnabled(undefined)).toBe(false);
+    expect(googleSignInEnabled("0")).toBe(false);
+    expect(googleSignInEnabled("true")).toBe(false);
+    expect(googleSignInEnabled("1")).toBe(true);
+  });
+
+  it("the copy promises Google only when it is enabled", async () => {
+    const { authCopy } = await import("./auth-copy");
+    expect(authCopy("login", false).sub).toBe("Sign in with a magic link.");
+    expect(authCopy("signup", false).sub).not.toMatch(/Google/);
+    expect(authCopy("login", true).sub).toMatch(/Google/);
+  });
+});

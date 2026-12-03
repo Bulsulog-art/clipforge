@@ -52,7 +52,7 @@ const FREE: Plan = {
     "Word-by-word captions",
     "Auto-generated hook + thumbnail",
     "Watermark and a short outro on free renders",
-    "Making a video from a prompt needs credits — see Plus",
+    "Making a video from a prompt costs 1 credit (Plus credits refill every cycle)",
   ],
 };
 
@@ -85,7 +85,7 @@ const PLANS: Plan[] = [
     features: [
       "Everything in weekly",
       `Works out to ${PRICING.yearly.perMonth} a month`,
-      "Credits never expire while you are subscribed",
+      "Credits don't expire",
       "Cancel anytime",
     ],
   },
@@ -208,7 +208,7 @@ export default function PricingPage() {
       }}>
         <h2 style={{ fontSize: 15, margin: "0 0 6px" }}>Run out mid-month?</h2>
         <p style={{ margin: 0, opacity: 0.8 }}>
-          Add {PRICING.topup.credits} more credits for {PRICING.topup.price}. They never expire while you are subscribed. Top-ups are
+          Add {PRICING.topup.credits} more credits for {PRICING.topup.price}. Credits don&apos;t expire. Top-ups are
           for members only — credits on their own don&apos;t lift the watermark or the source-length
           cap, so a pack without a plan would be a dead end.
         </p>
@@ -225,8 +225,10 @@ export default function PricingPage() {
           you turn off auto-renew at least 24 hours before the current period ends. Manage or
           cancel it any time in Settings → Apple ID → Subscriptions. Prices are shown in
           USD; Apple bills in your local currency at its own price tiers. On the web, Plus is
-          bought from Billing in your account and you can cancel it there; you keep Plus until
-          the end of the period you paid for.
+          bought from Billing in your account; to cancel, use the &ldquo;Manage subscription&rdquo; link in
+          your Dodo Payments receipt email, or email us at{" "}
+          <a href="mailto:info@bulsulabs.com" style={{ textDecoration: "underline" }}>info@bulsulabs.com</a> and we
+          cancel it for you. You keep Plus until the end of the period you paid for.
         </p>
         <p style={{ margin: 0 }}>
           <Link href="/legal/terms" style={{ textDecoration: "underline" }}>Terms of Use</Link>

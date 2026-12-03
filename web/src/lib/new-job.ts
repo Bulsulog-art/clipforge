@@ -30,3 +30,12 @@ export function jobErrorMessage(status: number, apiError: unknown, fallback: str
   if (status >= 500) return `${fallback}. Our side had a problem; please try again in a minute.`;
   return fallback;
 }
+
+/**
+ * True when a refused job is about credits, so the message gets a way to buy
+ * them. A 402 used to end in a toast with no link, and on a phone there was no
+ * route to Billing at all (CF-MW-3).
+ */
+export function needsCredits(status: number, code: unknown): boolean {
+  return code === "no_credits" || (status === 402 && code !== "quota");
+}

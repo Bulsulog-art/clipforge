@@ -58,4 +58,28 @@ describe("runDerivative credits", () => {
     await expect(runDerivative(payload)).rejects.toThrow("boom");
     expect(amounts("grant_credits")).toEqual([2]);
   });
+
+  it("an interim failure (attempt 1 of 3) is retried: not failed, not refunded", async () => {
+    runTranslation.mockRejectedValue(new Error("boom"));
+    await expect(runDerivative(payload, { attemptsMade: 0, attempts: 3 })).rejects.toThrow("boom");
+    expect(amounts("grant_credits")).toEqual([]);
+  });
+
+  it("the last attempt refunds once", async () => {
+    runTranslation.mockRejectedValue(new Error("boom"));
+    await expect(runDerivative(payload, { attemptsMade: 2, attempts: 3 })).rejects.toThrow("boom");
+    expect(amounts("grant_credits")).toEqual([2]);
+  });
+
+  it("not enough credits: unrecoverable, nothing refunded", async () => {
+    const { UnrecoverableError } = await import("bullmq");
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "consume_credits") throw Object.assign(new Error("insufficient"), { code: "P0001" });
+      return { data: 3, error: null };
+    });
+    const err = await runDerivative(payload, { attemptsMade: 0, attempts: 3 }).catch((e) => e);
+    expect(err).toBeInstanceOf(UnrecoverableError);
+    expect(amounts("grant_credits")).toEqual([]);
+    expect(runTranslation).not.toHaveBeenCalled();
+  });
 });

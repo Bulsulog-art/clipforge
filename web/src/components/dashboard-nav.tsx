@@ -49,6 +49,14 @@ export function DashboardNav({ profile }: { profile: Profile | null }) {
           </button>
         </div>
       </div>
+      {/* Phones: the desktop nav is hidden below 640px, which left no way to
+          reach Billing (CF-MW-3). Same links, 44px tap targets. */}
+      <nav aria-label="Studio" className="container flex gap-6 pb-1 text-sm sm:hidden">
+        <Link href="/dashboard" className="inline-flex min-h-11 items-center font-medium text-foreground transition hover:text-brand">Studio</Link>
+        {SOCIAL_PUBLISHING && <Link href="/dashboard/social" className="inline-flex min-h-11 items-center text-muted-foreground transition hover:text-foreground">Channels</Link>}
+        {SOCIAL_PUBLISHING && <Link href="/dashboard/analytics" className="inline-flex min-h-11 items-center text-muted-foreground transition hover:text-foreground">Analytics</Link>}
+        <Link href="/dashboard/billing" className="inline-flex min-h-11 items-center text-muted-foreground transition hover:text-foreground">Billing</Link>
+      </nav>
     </header>
   );
 }

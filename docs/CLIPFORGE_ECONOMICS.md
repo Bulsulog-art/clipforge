@@ -127,8 +127,9 @@ still says voice clone.
 | iOS `UploadVideoSheet`, `UploadService`, `ClipActionsSheet` | button shows "Start render · N credits" from the video's length; voice-clone toggle removed; TR/ES strings added | **not compiled here**: needs an Xcode build and `docs/IOS_RELEASE_CHECKLIST.md` |
 
 Ledger detail: `consume_credits` and `grant_credits` are idempotent per (reference, kind), so each
-extra charge and each partial refund has its own reference. A job that is retried with the same id
-is not charged again (unchanged behaviour).
+extra charge and each partial refund has its own reference. Since 2026-12-03 a clips job is charged
+per run (section 5): a BullMQ retry of the same run is not charged again, a re-run after a refunded
+failure ("Try again") is.
 
 ## 4. Open risks and owner decisions
 
@@ -145,3 +146,55 @@ is not charged again (unchanged behaviour).
    Connect is checked.
 5. To re-measure: per job, `estimateUsd`/`spentUsd` in the worker log and `ttsChars` for narration;
    per day, the `cf:spend:actual:millicents:<day>` Redis counter.
+
+## 5. ClipForge round of 2026-12-03 (behaviour that changed)
+
+**Credits and attempts (worker).**
+
+- A clips job is charged per run (`worker/src/clip-credits.ts`). The first run uses the job id as
+  reference, a re-run after a refund uses `<job>:run2`, `<job>:run3` ..., the long-source extra
+  `<run ref>:length`. Before, attempt 1 refunded on failure and attempt 2 hit the idempotent
+  consume, so a job that succeeded on a retry, and every "Try again", was free.
+- Only the final BullMQ attempt (or an error retrying cannot fix: no credits, too short/long, no
+  audio, link refused, nothing rendered) marks the job failed and refunds. An interim failure puts
+  the row back to `queued` and keeps the charge for the next attempt. Same rule for translations
+  (`derivative.ts`).
+- A job BullMQ ends without the pipeline's catch (stalled after a restart or OOM) is marked failed
+  and its open charges refunded by the queue's `failed` handler (`clip-job-failure.ts`);
+  `maxStalledCount` is 2.
+- A job where no clip rendered is a refunded failure, not "ready" with broken cards. The ready push
+  counts only rendered clips.
+- A source with no audio stops before any paid step with a plain message, and is refunded.
+- A stored transcript for the same window is reused on a retry or remix (`video_jobs.transcript`
+  carries `windowSec`); remix copies the source job's transcript.
+- The spoken language is detected (`"auto"`), never forced from the payload. Scribe gets no
+  `language_code` then; its ISO 639-3 answer is mapped to ISO 639-1.
+- Local whisper gets a timeout scaled to the audio (about 0.4 s per second, at least 5 min) instead
+  of Node fetch's fixed 300 s, so a long CPU transcription no longer falls back to paid Scribe. A
+  Scribe fallback raises a Sentry warning.
+- Rendered clips get a peak bitrate cap for their length (`clipMaxVideoKbps`, about 45 MB at 70 s)
+  and a file over the 50 MB storage object cap is refused before upload. DentVideo's
+  `renderClipFile` calls are unchanged (no cap unless asked).
+
+**Web.**
+
+- `POST /api/jobs/[id]/retry`: checks the balance (402), refuses while the previous BullMQ job is
+  still running (409), removes it before re-adding under the same id (BullMQ silently dropped the
+  add before), resets `created_at` so the reaper's 60 minutes start again, and puts the row back to
+  failed if the queue is down (503). The re-run is charged.
+- `POST /api/jobs` and remix check the balance first (402). Remix only follows the caller's own
+  source job.
+- Upload refusals are recorded as `app_events` rows `upload_refused` with `{code, status,
+  size_bucket, client}` (never the file name); 429s are only logged.
+- Voice cloning (`POST /api/voice-clones`) and referral/promo codes return 410: those features are
+  not on sale; delete and read paths still work.
+- Web checkout failures redirect to `/dashboard/billing?checkout_error=<code>` with a fixed message
+  per code; a top-up needs a plan and a second subscription is refused.
+- The Google button on sign-in shows only when `NEXT_PUBLIC_AUTH_GOOGLE=1` (build time), after the
+  provider is enabled on Liman.
+
+**Database (draft, not applied).** `supabase/drafts/0034_clipforge_credit_hardening.sql`: the
+reaper refunds per run reference net of earlier refunds, credit idempotency is scoped to the user,
+clients can no longer insert `video_jobs` rows or update any clip column but `is_favorite`.
+Until it is applied, the reaper refunds only the first run's reference.
+

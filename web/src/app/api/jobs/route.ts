@@ -4,6 +4,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { videoQueue } from "@/lib/queue";
 import { isAllowedSourceUrl } from "@/lib/security";
 import { isYouTubeSourceUrl, YOUTUBE_BLOCKED_MESSAGE } from "@/lib/source-url";
+import { NO_CREDITS_MESSAGE } from "@/lib/upload-guard";
 
 const SourceUrl = z
   .string()
@@ -60,10 +61,15 @@ export async function POST(req: Request) {
   // (v_user_quota may not surface the tier column reliably).
   const { data: profile } = await svc
     .from("profiles")
-    .select("tier")
+    .select("tier, credits_balance")
     .eq("id", user.id)
     .maybeSingle();
   const userTier = (profile?.tier as string | undefined) ?? "free";
+  // The worker charges 1 credit per run; without one the job would only fail.
+  const balance = (profile as { credits_balance?: number } | null)?.credits_balance;
+  if (typeof balance === "number" && balance < 1) {
+    return NextResponse.json({ error: NO_CREDITS_MESSAGE, code: "no_credits" }, { status: 402 });
+  }
 
   const { data: job, error } = await svc
     .from("video_jobs")

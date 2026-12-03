@@ -51,6 +51,12 @@ type Args = {
   bgMusicPath?: string | null;
   /** Music level (0..1). Defaults to 0.16 for plenty of headroom under voice. */
   bgMusicVolume?: number;
+  /**
+   * Optional peak video bitrate (kbit/s). CRF quality is kept; only peaks are
+   * capped so a clip stays under the storage object limit. Absent (DentVideo):
+   * the encode is unchanged.
+   */
+  maxVideoKbps?: number;
   /** Plus-tier custom branding. Logo image is composited as a corner watermark. */
   branding?: {
     localLogoPath: string;
@@ -84,8 +90,34 @@ export type LocalClip = {
  */
 export type RenderClipFileArgs = Omit<Args, "userId" | "jobId">;
 
+/** Supabase Free plan: storage refuses any object over 50 MB (CF-FR-7). */
+export const STORAGE_OBJECT_MAX_BYTES = 50 * 1024 * 1024;
+
+/**
+ * Peak video bitrate that keeps a clip of this length near 45 MB with 192k
+ * audio: about 4.9 Mbit/s at 70 s, never below 1.5 or above 5 Mbit/s.
+ */
+export function clipMaxVideoKbps(durationSec: number): number {
+  const budgetKbps = Math.floor((45e6 * 8) / 1000 / Math.max(1, durationSec)) - 192;
+  return Math.min(5000, Math.max(1500, budgetKbps));
+}
+
+export class ClipTooLargeError extends Error {
+  constructor(bytes: number) {
+    super(`rendered clip over the storage cap (${Math.round(bytes / 1024 / 1024)} MB)`);
+    this.name = "ClipTooLargeError";
+  }
+}
+
 export async function renderClip(a: Args): Promise<RenderResult> {
-  const local = await renderClipFile(a);
+  const clipSec = a.moment.end - a.moment.start;
+  const local = await renderClipFile({ ...a, maxVideoKbps: a.maxVideoKbps ?? clipMaxVideoKbps(clipSec) });
+  // Storage would refuse it with an opaque 413: say what happened instead.
+  const { size } = await fs.stat(local.videoPath);
+  if (size > STORAGE_OBJECT_MAX_BYTES) {
+    await fs.unlink(local.thumbPath).catch(() => {});
+    throw new ClipTooLargeError(size);
+  }
   // Upload both to Supabase Storage
   const storagePath = `${a.userId}/${a.jobId}/clip-${a.index}.mp4`;
   const thumbPath = `${a.userId}/${a.jobId}/clip-${a.index}.jpg`;
@@ -249,6 +281,9 @@ export async function renderClipFile(a: RenderClipFileArgs): Promise<LocalClip> 
         "-c:v", "libx264",
         "-preset", "veryfast",
         "-crf", "20",
+        ...(a.maxVideoKbps && a.maxVideoKbps > 0
+          ? ["-maxrate", `${Math.round(a.maxVideoKbps)}k`, "-bufsize", `${Math.round(a.maxVideoKbps * 2)}k`]
+          : []),
         "-c:a", "aac",
         "-b:a", "192k",
         "-ar", "44100",

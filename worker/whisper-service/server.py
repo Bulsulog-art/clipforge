@@ -52,7 +52,7 @@ def health() -> dict:
 
 
 @app.post("/v1/audio/transcriptions")
-async def transcribe(
+def transcribe(
     file: UploadFile = File(...),
     language: Optional[str] = Form("en"),
     # OpenAI compatibility — accepted but ignored (we always emit verbose_json with words)
@@ -72,7 +72,7 @@ async def transcribe(
     """
     # Read upload into a temp file. faster-whisper accepts file path or bytes — we
     # use the path form because the underlying ffmpeg call streams better that way.
-    data = await file.read()
+    data = file.file.read()
     if not data:
         raise HTTPException(status_code=400, detail="empty audio body")
 
