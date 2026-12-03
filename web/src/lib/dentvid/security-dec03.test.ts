@@ -43,16 +43,21 @@ vi.mock("@/lib/dentvid/supabase", () => ({
   dvAdmin: () => ({
     storage: {
       from: () => ({
-        // Liman's Storage API: a folder listing (one level; files carry an id and metadata.size).
+        // Liman's Storage API: a folder listing, one level deep. Files carry an id and metadata.size;
+        // a sub-folder (recordings/) comes back as an entry without id or metadata, as the real API
+        // returns it, so the handler has to walk into it to count what is stored there.
         list: async (prefix: string) => {
           lists += 1;
           const n = lists;
           await tick();
           if (listFails(n)) return { data: null, error: { message: "storage unavailable" } };
-          const data = [...folder.entries()]
-            .filter(([p]) => p.startsWith(`${prefix}/`) && !p.slice(prefix.length + 1).includes("/"))
+          const below = [...folder.entries()].filter(([p]) => p.startsWith(`${prefix}/`));
+          const files = below
+            .filter(([p]) => !p.slice(prefix.length + 1).includes("/"))
             .map(([p, o]) => ({ id: p, name: p.slice(prefix.length + 1), metadata: { size: o.size, mimetype: o.contentType }, created_at: null }));
-          return { data, error: null };
+          const folders = [...new Set(below.map(([p]) => p.slice(prefix.length + 1)).filter((r) => r.includes("/")).map((r) => r.split("/")[0]))]
+            .map((name) => ({ id: null, name, metadata: null }));
+          return { data: [...folders, ...files], error: null };
         },
         // The object exists once the upload has finished (it takes a moment on the wire).
         upload: async (path: string, bytes: Uint8Array, o: { contentType: string; upsert: boolean }) => {
@@ -129,6 +134,10 @@ describe("security: D1 parallel logo uploads cannot pass the storage quota", () 
     clinic = { plan: "active", plan_tier: "practice", profile: { language: "en" }, logo_path: null };
     for (let i = 0; i < 12; i++) folder.set(`${OWNER}/recordings/17331000000${10 + i}.mp4`, { size: 400 * 1024 * 1024, contentType: "video/mp4" });
     expect((await upload(200_000)).status).toBe(200);
+    // The 4.8 GB of recordings were counted (the listing walked into recordings/): the same folder
+    // is over an unpaid account's quota, so the plan really decides here.
+    clinic = { plan: "trial", plan_tier: null, profile: { language: "en" }, logo_path: null };
+    expect(await upload(200_000)).toMatchObject({ status: 413, body: { code: "quota" } });
   });
 
   it("fails closed: when the folder cannot be counted after the upload, the file is removed and the answer is 503", async () => {

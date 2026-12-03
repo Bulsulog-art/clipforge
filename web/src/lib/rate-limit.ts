@@ -257,6 +257,11 @@ export const LIMITS = {
   revenuecatWebhookIp: { limit: 600, windowSec: MIN },
   // The iPhone app's sign-up: the web's sign-up limits apply too (same keys); this is the app's own ceiling.
   mobileSignupGlobal: { limit: 300, windowSec: HOUR },
+  // ClipForge "Try again" (POST /api/jobs/[id]/retry): a retry of a refunded job runs without a charge
+  // (consume_credits is idempotent per job id), through transcription and paid model calls. A person
+  // retries a failure or two; this only stops a script looping it (round 2026-12-03).
+  jobRetryUser: { limit: 10, windowSec: HOUR },
+  jobRetryUserDay: { limit: 30, windowSec: DAY },
   // /api/health?deep=1 makes outbound calls (Supabase, Redis, Anthropic, ElevenLabs).
   healthDeepIp: { limit: 10, windowSec: MIN },
 } satisfies Record<string, Rule>;

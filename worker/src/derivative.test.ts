@@ -8,6 +8,8 @@ let row: Record<string, unknown> = {};
 let clipRow: Record<string, unknown> = {};
 let jobRow: Record<string, unknown> = {};
 const updates: Record<string, unknown>[] = [];
+/** credit_events for owedFor; unreadable by default (the refund then falls back to the cost). */
+let ledger: { data: unknown[] | null; error: unknown } = { data: null, error: { message: "not in this test" } };
 
 vi.mock("./supabase.js", () => ({
   supabase: {
@@ -18,6 +20,7 @@ vi.mock("./supabase.js", () => ({
     from: (table: string) => ({
       update: (u: Record<string, unknown>) => ({ eq: async () => (updates.push(u), { error: null }) }),
       select: () => ({
+        in: async () => (table === "credit_events" ? ledger : { data: [], error: null }),
         eq: () => ({
           single: async () => {
             if (table === "clip_derivatives") return { data: row, error: null };
@@ -44,6 +47,7 @@ beforeEach(() => {
   clipRow = { user_id: "u1", storage_path: "u1/j/clip-0.mp4", job_id: "j", start_seconds: 0, end_seconds: 30 };
   jobRow = { user_id: "u1", transcript: { words: [{ word: "hi", start: 0, end: 1 }] }, niche: "default" };
   updates.length = 0;
+  ledger = { data: null, error: { message: "not in this test" } };
 });
 
 describe("runDerivative credits", () => {
@@ -60,6 +64,20 @@ describe("runDerivative credits", () => {
   });
 
   it("refunds the 2 credits when translation fails", async () => {
+    runTranslation.mockRejectedValue(new Error("boom"));
+    await expect(runDerivative(payload)).rejects.toThrow("boom");
+    expect(amounts("grant_credits")).toEqual([2]);
+  });
+
+  it("security: a translation the stuck-job reaper already refunded gives nothing back again when it fails", async () => {
+    ledger = { data: [{ kind: "consume", amount: -2 }, { kind: "refund", amount: 2 }], error: null };
+    runTranslation.mockRejectedValue(new Error("boom"));
+    await expect(runDerivative(payload)).rejects.toThrow("boom");
+    expect(amounts("grant_credits")).toEqual([]);
+  });
+
+  it("an ordinary failure with a readable ledger refunds the 2 credits", async () => {
+    ledger = { data: [{ kind: "consume", amount: -2 }], error: null };
     runTranslation.mockRejectedValue(new Error("boom"));
     await expect(runDerivative(payload)).rejects.toThrow("boom");
     expect(amounts("grant_credits")).toEqual([2]);

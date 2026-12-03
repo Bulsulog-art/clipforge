@@ -27,6 +27,7 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/queue", () => ({ videoQueue: { add: async (...a: unknown[]) => void queued.push(a) } }));
 
 const { POST } = await import("./route");
+const { normaliseSourceUrl: workerNormaliseSourceUrl } = await import("../../../../../worker/src/lib/clipforge-ownership");
 
 function req(sourceUrl: string, sourceType = "youtube") {
   return new Request("https://clipforge.bulsulabs.com/api/jobs", {
@@ -58,5 +59,36 @@ describe("POST /api/jobs", () => {
     const res = await POST(req("https://www.tiktok.com/@a/video/123", "tiktok_url"));
     expect(res.status).toBeLessThan(300);
     expect(inserts).toHaveLength(1);
+  });
+
+  /**
+   * Security round 2026-12-03, C2 (as reviewed). This route checked the host with the WHATWG parser
+   * and the worker handed the same raw string to yt-dlp, whose Python parser reads a backslash
+   * differently: these links passed here and yt-dlp connected to the address after "@" (the cloud
+   * metadata service, a loopback port, an internal container). Any free account could send them.
+   */
+  it.each([
+    "http://www.tiktok.com\\@169.254.169.254/latest/meta-data/",
+    "https://www.tiktok.com\\@127.0.0.1:8765/x.mp4",
+    "https://vm.tiktok.com\\@supabase-kong:8000/storage/v1/object/public/x/y.mp4",
+    "https://user:pass@www.tiktok.com/@a/video/1",
+    "https://www.tiktok.com:8443/@a/video/1",
+    "https://www.tiktok.com/@a/video/1 --exec id",
+  ])("security: C2 refuses %j before quota, insert or queue", async (url) => {
+    const res = await POST(req(url, "tiktok_url"));
+    expect(res.status).toBe(400);
+    expect(inserts).toHaveLength(0);
+    expect(queued).toHaveLength(0);
+  });
+
+  it("a padded link from the iPhone app is stored and queued trimmed, in the form the worker accepts", async () => {
+    const res = await POST(req("  https://www.tiktok.com/@a/video/123?lang=en\n", "tiktok_url"));
+    expect(res.status).toBeLessThan(300);
+    const stored = (inserts[0] as { source_url: string }).source_url;
+    const sent = (queued[0] as [string, { sourceUrl: string }])[1].sourceUrl;
+    expect(stored).toBe("https://www.tiktok.com/@a/video/123?lang=en");
+    expect(sent).toBe(stored);
+    // The worker's own check (worker/src/lib/clipforge-ownership.ts) takes it unchanged.
+    expect(workerNormaliseSourceUrl(sent)).toBe(sent);
   });
 });

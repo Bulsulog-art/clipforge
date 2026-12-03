@@ -28,8 +28,11 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/queue", () => {
   const add = async (...a: unknown[]) => void queued.push(a);
-  return { videoQueue: { add }, generateQueue: { add } };
+  // The retry route removes a failed job BullMQ still holds before adding it again (none held here).
+  const getJob = async () => undefined;
+  return { videoQueue: { add, getJob }, generateQueue: { add, getJob } };
 });
+vi.mock("@/lib/rate-limit-server", () => ({ rateLimited: async () => null }));
 
 const retry = (await import("@/app/api/jobs/[jobId]/retry/route")).POST;
 const remix = (await import("@/app/api/clips/[clipId]/remix/route")).POST;

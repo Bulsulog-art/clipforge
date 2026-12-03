@@ -62,11 +62,14 @@ create policy "publish self read" on clipforge.publishes
   for select to authenticated using ((select auth.uid()) = user_id);
 revoke insert, update, delete on clipforge.publishes from authenticated, anon;
 
--- Belt and braces: RLS stays on (a no-op when it already is).
-alter table clipforge.clips enable row level security;
-alter table clipforge.video_jobs enable row level security;
-alter table clipforge.clip_derivatives enable row level security;
-alter table clipforge.publishes enable row level security;
+-- The cloud's 00001 default privileges gave anon and authenticated ALL on these tables (TRUNCATE,
+-- REFERENCES and TRIGGER too, which row-level security does not filter). Liman's 0017 never granted
+-- them; this brings the cloud to the same set: nothing for anon, and for authenticated only what
+-- is listed in the header.
+revoke all on clipforge.clips, clipforge.video_jobs, clipforge.clip_derivatives, clipforge.publishes from anon;
+revoke truncate, references, trigger on clipforge.clips, clipforge.video_jobs, clipforge.clip_derivatives, clipforge.publishes from authenticated;
+
+-- RLS is already on for all four tables (00001; clip_derivatives since 00003); nothing to change there.
 
 -- Checks (run after applying) -------------------------------------------------
 -- Table privileges left to the app's roles (expect: clips DELETE, SELECT; clip_derivatives SELECT;

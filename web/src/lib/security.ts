@@ -16,14 +16,41 @@ export const ALLOWED_SOURCE_HOSTS = new Set([
   "vt.tiktok.com",
 ]);
 
-export function isAllowedSourceUrl(u: string): boolean {
+/** A backslash, any whitespace (Unicode spaces included) or a control character. None belongs inside a link. */
+const UNSAFE_IN_LINK = /[\\\s\u0000-\u001f\u007f-\u009f]/;
+
+/**
+ * The form of a source link we store, queue and hand to yt-dlp, or null when it may not be used.
+ * Same rule as the worker (worker/src/lib/clipforge-ownership.ts normaliseSourceUrl), so nothing
+ * is queued that the worker refuses:
+ *  - the ends are trimmed (JS trim, so a non-breaking space too: the iPhone app sends the text field
+ *    as typed);
+ *  - then no backslash, whitespace or control character may be left anywhere. In
+ *    `http://www.tiktok.com\@169.254.169.254/` this parser sees host www.tiktok.com (the backslash
+ *    is a path separator to it) while yt-dlp's Python urlsplit sees a user name and connects to
+ *    169.254.169.254 (security round 2026-12-03, C2);
+ *  - an http(s) URL on an allowed host, without credentials or a port;
+ *  - the answer is `new URL(link).href`, the one form both parsers read the same way.
+ */
+export function normaliseSourceUrl(u: unknown): string | null {
+  if (typeof u !== "string") return null;
+  const link = u.trim();
+  if (!link || link.length > 2048 || UNSAFE_IN_LINK.test(link) || !/^https?:\/\//i.test(link)) return null;
+  let parsed: URL;
   try {
-    const parsed = new URL(u);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
-    return ALLOWED_SOURCE_HOSTS.has(parsed.hostname.toLowerCase());
+    parsed = new URL(link);
   } catch {
-    return false;
+    return null;
   }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+  if (parsed.username || parsed.password || parsed.port) return null;
+  if (!ALLOWED_SOURCE_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+  return parsed.href;
+}
+
+/** A source link we may use (see normaliseSourceUrl; store and queue the normalised form). */
+export function isAllowedSourceUrl(u: unknown): boolean {
+  return normaliseSourceUrl(u) !== null;
 }
 
 /**

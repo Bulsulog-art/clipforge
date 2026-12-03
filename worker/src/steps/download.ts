@@ -4,7 +4,7 @@ import { create as createYtDlp } from "youtube-dl-exec";
 import ffmpeg from "fluent-ffmpeg";
 import { UnrecoverableError } from "bullmq";
 import { supabase } from "../supabase.js";
-import { isAllowedSourceUrl, isOwnStoragePath } from "../lib/clipforge-ownership.js";
+import { isOwnStoragePath, normaliseSourceUrl } from "../lib/clipforge-ownership.js";
 
 const ytdl = createYtDlp(process.env.YTDLP_PATH ?? "yt-dlp");
 
@@ -78,13 +78,18 @@ function sourceAuthOptions(): Record<string, string> {
  * folder, or a link that is not an allowed http(s) address. Both reach the queue from rows the user can
  * write themselves (a video_jobs row inserted through PostgREST, then "try again" or "remix"), so the
  * worker checks them here, before the service role touches storage or yt-dlp runs (security round
- * 2026-12-03, C2). Permanent: retrying cannot make it allowed.
+ * 2026-12-03, C2). Permanent: retrying cannot make it allowed. A refused link gets its own advice:
+ * someone who pasted a link has no file to upload "again".
  */
 export class SourceNotAllowedError extends UnrecoverableError {
-  readonly userMessage = "This video's source can't be used. Upload the file again to start a new job.";
-  constructor(detail: string) {
+  readonly userMessage: string;
+  constructor(detail: string, kind: "file" | "link" = "file") {
     super(`source refused: ${detail}`);
     this.name = "SourceNotAllowedError";
+    this.userMessage =
+      kind === "link"
+        ? "This link can't be used. Copy the video's link with TikTok's Share button and start a new project with it."
+        : "This video's source can't be used. Upload the file again to start a new job.";
   }
 }
 
@@ -104,12 +109,17 @@ export async function downloadSource(
 
   if (!p.sourceUrl) throw new Error("sourceUrl missing");
   // yt-dlp takes the link as its first argument: anything but an allowed http(s) link is refused
-  // (a leading "-" would be one of its options; any other address would be fetched from this server).
-  if (!isAllowedSourceUrl(p.sourceUrl)) throw new SourceNotAllowedError("link not on an allowed host");
+  // (a leading "-" would be one of its options; any other address would be fetched from this server),
+  // and it gets the normalised form (trimmed, WHATWG href), never the raw string: Python reads a
+  // backslash differently from the parser that checked the host (lib/clipforge-ownership.ts).
+  // No --use-extractors default,-generic: the generic extractor is what follows tiktok.com/…,
+  // m.tiktok.com/… and tiktok.com/t/… to www.tiktok.com, links POST /api/jobs accepts (docs/SECURITY.md).
+  const link = normaliseSourceUrl(p.sourceUrl);
+  if (!link) throw new SourceNotAllowedError("link not on an allowed host", "link");
   const local = path.join(workDir, "input.mp4");
   let info: unknown;
   try {
-    info = await ytdl(p.sourceUrl, {
+    info = await ytdl(link, {
       output: local,
       format: "bv*[height<=1080]+ba/b[height<=1080]",
       mergeOutputFormat: "mp4",

@@ -187,4 +187,94 @@ describe("security: C2 a crafted job row is not queued again", () => {
     const plan = planRetry({ ...base, user_id: ME, source_asset_paths: [`${ME}/generate-assets/a.mp4`, `${VICTIM}/generate-assets/b.mp4`, `${ME}/../${VICTIM}/c.mp4`] });
     expect(plan.queue === "generate" && plan.payload.assetPaths).toEqual([`${ME}/generate-assets/a.mp4`]);
   });
+
+  /**
+   * As reviewed: the host was read with the WHATWG parser, the raw string reached yt-dlp, and Python
+   * reads `www.tiktok.com\` before "@" as a user name. These passed planRetry and were queued.
+   */
+  it.each([
+    "http://www.tiktok.com\\@169.254.169.254/latest/meta-data/",
+    "https://www.tiktok.com\\@127.0.0.1:8765/x.mp4",
+    "https://vm.tiktok.com\\@supabase-kong:8000/storage/v1/object/public/x/y.mp4",
+    "https://user:pass@www.tiktok.com/@a/video/1",
+    "https://www.tiktok.com:8443/@a/video/1",
+  ])("security: C2 refuses a backslash-@, credentials or a port (%j), with link advice", (source_url) => {
+    const plan = planRetry({ ...crafted, source_type: "tiktok_url", storage_path: null, source_url });
+    expect(plan.queue).toBeNull();
+    expect(plan.queue === null && plan.error).toMatch(/link/i);
+    expect(plan.queue === null && plan.error).not.toMatch(/upload/i);
+  });
+
+  it("a link stored padded or unnormalised is queued in the form the worker accepts", () => {
+    for (const [source_url, expected] of [
+      [" https://www.tiktok.com/@a/video/1\n", "https://www.tiktok.com/@a/video/1"],
+      [" https://vm.tiktok.com/ZMabc123/", "https://vm.tiktok.com/ZMabc123/"],
+      ["HTTPS://WWW.TIKTOK.COM/@a/video/1", "https://www.tiktok.com/@a/video/1"],
+    ]) {
+      const plan = planRetry({ ...crafted, source_type: "tiktok_url", storage_path: null, source_url });
+      expect(plan.queue === "video" && plan.payload.sourceUrl, source_url).toBe(expected);
+      expect(plan.queue === "video" && plan.payload.storagePath).toBeUndefined();
+    }
+  });
+});
+
+/**
+ * As reviewed: planRetry checked the source but not the input limits of the routes that create jobs.
+ * A row inserted through "job self insert" (source_type generate, status failed, a 500 KB prompt)
+ * was queued as it was, and the worker sent the prompt to the paid planner (twice with the repair
+ * round), before anything could fail. The niche reaches the scoring system prompt the same way.
+ */
+describe("security: a stored row is held to the limits of the route that creates it", () => {
+  it.each([
+    ["x".repeat(501), /longer than 500/],
+    ["y".repeat(500_000), /longer than 500/],
+    ["ab", /no prompt/],
+    ["  a  ", /no prompt/],
+  ])("refuses a generate prompt POST /api/generate refuses (%#)", (clip_prompt, message) => {
+    const plan = planRetry({ ...base, clip_prompt });
+    expect(plan.queue).toBeNull();
+    expect(plan.queue === null && plan.error).toMatch(message);
+  });
+
+  it("takes a prompt of exactly 500 characters, and queues it trimmed", () => {
+    const plan = planRetry({ ...base, clip_prompt: `  ${"z".repeat(500)}\n` });
+    expect(plan.queue === "generate" && plan.payload.prompt).toBe("z".repeat(500));
+  });
+
+  it("refuses an aspect POST /api/generate does not offer", () => {
+    for (const aspect_ratio of ["4:5", "9:16; drop table", "x".repeat(1000)]) {
+      const plan = planRetry({ ...base, aspect_ratio });
+      expect(plan.queue, aspect_ratio).toBeNull();
+    }
+    for (const aspect_ratio of ["9:16", "1:1", "16:9", null]) {
+      expect(planRetry({ ...base, aspect_ratio }).queue, String(aspect_ratio)).toBe("generate");
+    }
+  });
+
+  it("takes the plan's theme only when it is one of the five", () => {
+    for (const theme of ["neon", "x".repeat(10_000), "Midnight", " candy"]) {
+      const plan = planRetry({ ...base, scene_plan: { theme, scenes: [] } });
+      expect(plan.queue === "generate" && plan.payload.theme, theme.slice(0, 20)).toBeUndefined();
+    }
+    for (const theme of ["midnight", "sunrise", "mono", "candy", "editorial"]) {
+      const plan = planRetry({ ...base, scene_plan: { theme, scenes: [] } });
+      expect(plan.queue === "generate" && plan.payload.theme).toBe(theme);
+    }
+  });
+
+  it("refuses more attachments than POST /api/generate takes (8)", () => {
+    const paths = Array.from({ length: 9 }, (_, i) => `user-1/generate-assets/${i}.mp4`);
+    expect(planRetry({ ...base, source_asset_paths: paths }).queue).toBeNull();
+    expect(planRetry({ ...base, source_asset_paths: paths.slice(0, 8) }).queue).toBe("generate");
+  });
+
+  it("a clipping job's niche and language are held to POST /api/jobs's limits (2-40, 2-8), else the defaults", () => {
+    const upload: RetryableJob = { ...base, source_type: "upload", storage_path: "user-1/source.mp4", clip_prompt: null };
+    const long = planRetry({ ...upload, niche: "n".repeat(100_000), language: "l".repeat(9) });
+    expect(long.queue === "video" && [long.payload.niche, long.payload.language]).toEqual(["motivation", "en"]);
+    const ok = planRetry({ ...upload, niche: " fitness ", language: "pt-BR" });
+    expect(ok.queue === "video" && [ok.payload.niche, ok.payload.language]).toEqual(["fitness", "pt-BR"]);
+    const edge = planRetry({ ...upload, niche: "n".repeat(40), language: "e" });
+    expect(edge.queue === "video" && [edge.payload.niche, edge.payload.language]).toEqual(["n".repeat(40), "en"]);
+  });
 });

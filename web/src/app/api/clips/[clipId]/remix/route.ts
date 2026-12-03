@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isYouTubeSourceUrl, YOUTUBE_BLOCKED_MESSAGE } from "@/lib/source-url";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { videoQueue } from "@/lib/queue";
-import { remixableSource } from "@/lib/retry-job";
+import { languageToQueue, nicheToQueue, queueableSource } from "@/lib/retry-job";
 
 /**
  * POST /api/clips/:clipId/remix
@@ -50,14 +50,23 @@ export async function POST(
     .eq("id", clip.job_id as string)
     .eq("user_id", user.id)
     .maybeSingle();
-  if (!srcJob || !remixableSource(srcJob, user.id)) {
+  if (!srcJob) {
     return NextResponse.json({ error: "Source job missing" }, { status: 410 });
+  }
+  // A source the job could not have been created with, or none (a clip made from a description):
+  // 409 with words the person can act on (the iPhone app shows the server's message for 409/422).
+  const source = queueableSource(srcJob, user.id);
+  if (!source.ok) {
+    return NextResponse.json({ error: source.error, code: "source_not_allowed" }, { status: 409 });
   }
   // YouTube blocks downloads from our servers: a remix of a YouTube job would fail.
   // The URL decides, not source_type: TikTok links were once saved as "youtube".
-  if (isYouTubeSourceUrl((srcJob.source_url as string | null) ?? "")) {
+  if (isYouTubeSourceUrl(source.sourceUrl ?? "")) {
     return NextResponse.json({ error: YOUTUBE_BLOCKED_MESSAGE, code: "youtube_blocked" }, { status: 422 });
   }
+  // POST /api/jobs's limits on what reaches the scoring prompt and the transcriber.
+  const niche = nicheToQueue(srcJob.niche);
+  const language = languageToQueue(srcJob.language);
 
   // 3. Insert a NEW job_id pointing at the same source. status='queued'
   //    so the user immediately sees a fresh row in Studio.
@@ -66,10 +75,11 @@ export async function POST(
     .insert({
       user_id: user.id,
       source_type: srcJob.source_type,
-      source_url: srcJob.source_url,
-      storage_path: srcJob.storage_path,
-      niche: srcJob.niche,
-      language: srcJob.language,
+      // Stored as queued: the normalised link or the checked file, never the row's raw value.
+      source_url: source.sourceUrl ?? null,
+      storage_path: source.storagePath ?? null,
+      niche,
+      language,
       status: "queued",
       bg_music_enabled: srcJob.bg_music_enabled,
       bg_music_mood: srcJob.bg_music_mood,
@@ -90,10 +100,10 @@ export async function POST(
         jobId: newJob.id,
         userId: user.id,
         sourceType: srcJob.source_type as "upload" | "youtube" | "tiktok_url",
-        sourceUrl: (srcJob.source_url as string | null) ?? undefined,
-        storagePath: (srcJob.storage_path as string | null) ?? undefined,
-        niche: (srcJob.niche as string | null) ?? "motivation",
-        language: (srcJob.language as string | null) ?? "en",
+        sourceUrl: source.sourceUrl,
+        storagePath: source.storagePath,
+        niche,
+        language,
       },
       { jobId: newJob.id, attempts: 3, backoff: { type: "exponential", delay: 5000 } },
     );

@@ -6,6 +6,8 @@ import os from "node:os";
 import { logger } from "./logger.js";
 import { supabase } from "./supabase.js";
 import { downloadSource, SourceBlockedError, SourceDownloadError, SourceNotAllowedError } from "./steps/download.js";
+import { owedFor } from "./lib/credit-ledger.js";
+import { isOwnStoragePath } from "./lib/clipforge-ownership.js";
 import { transcribe } from "./steps/transcribe.js";
 import { extractAudio } from "./steps/extract-audio.js";
 import { selectMoments } from "./steps/select-moments.js";
@@ -93,7 +95,31 @@ async function consumeCredits(userId: string, amount: number, reason: string, re
   return data as number;
 }
 
+/**
+ * POST /api/jobs's limits on the two job fields that come straight from a stored row ("try again",
+ * remix): the niche reaches the scoring system prompt and the language the transcriber. A row is
+ * its user's to write until migration 0034 is applied, and the legacy multipart upload never bounded
+ * them, so they are cut to 40 and 8 characters here (security round 2026-12-03, as reviewed).
+ */
+export function withInputLimits(p: Payload): Payload {
+  const clamp = (v: unknown, max: number) => {
+    const t = typeof v === "string" ? v.trim().slice(0, max) : "";
+    return t.length >= 2 ? t : undefined;
+  };
+  return { ...p, niche: clamp(p.niche, 40), language: clamp(p.language, 8) ?? "en" };
+}
+
+/**
+ * Credits this clips job still has to give back (its id and its ":length" part); see owedFor.
+ * Granted whatever happened before security round 2026-12-03, which minted a credit when the
+ * charge itself had failed and refunded twice after the stuck-job reaper.
+ */
+const owedForJob = (jobId: string) => owedFor([jobId, `${jobId}:length`]);
+
 export async function runVideoPipeline(p: Payload) {
+  p = withInputLimits(p);
+  // The upfront credit is held for this job (charged now, or by an earlier run of it).
+  let upfrontHeld = false;
   // Credits taken beyond the upfront one (a source longer than 15 minutes);
   // refunded with it if the job fails.
   let extraCharged = 0;
@@ -109,6 +135,7 @@ export async function runVideoPipeline(p: Payload) {
     // Reserve 1 credit upfront so we don't burn API costs on an empty wallet.
     try {
       await consumeCredits(p.userId, 1, "video processing", p.jobId);
+      upfrontHeld = true;
     } catch (e) {
       if ((e as Error).message === "insufficient_credits") {
         // Shown to the user as the job's error. It used to promise "10 credits/week"
@@ -367,7 +394,7 @@ export async function runVideoPipeline(p: Payload) {
     // Push notification — include the top clip's thumbnail so the alert
     // renders as a rich notification (image inline + larger expansion).
     try {
-      const thumbnailUrl = await pickThumbnailForJob(p.jobId);
+      const thumbnailUrl = await pickThumbnailForJob(p.jobId, p.userId);
       await sendPush(p.userId, {
         title: "Your clips are ready! 🎬",
         body: `${moments.length} viral clip${moments.length === 1 ? "" : "s"} just dropped. Tap to share.`,
@@ -408,18 +435,25 @@ export async function runVideoPipeline(p: Payload) {
     const userFacing = e instanceof SourceBlockedError || e instanceof SourceDownloadError || e instanceof SourceNotAllowedError ? e.userMessage : message;
     await setFailed(p.jobId, userFacing);
 
-    // Refund the upfront credit on failure
-    await supabase.rpc("grant_credits", {
-      p_user_id: p.userId,
-      p_amount: 1,
-      p_kind: "admin_grant",
-      p_reason: "pipeline failure refund",
-      p_reference: p.jobId,
-    }).then(() => {}, () => {});
-    if (extraCharged > 0) {
+    // Refund what the job still holds, never more (owedForJob): nothing when the charge failed or
+    // the reaper already gave it back. An unreadable ledger falls back to what this run itself
+    // knows it holds, which can never be a credit that was not taken.
+    const owed = await owedForJob(p.jobId);
+    const upfront = owed === null ? (upfrontHeld ? 1 : 0) : Math.min(1, owed);
+    const extra = owed === null ? extraCharged : Math.max(0, owed - upfront);
+    if (upfront > 0) {
       await supabase.rpc("grant_credits", {
         p_user_id: p.userId,
-        p_amount: extraCharged,
+        p_amount: upfront,
+        p_kind: "admin_grant",
+        p_reason: "pipeline failure refund",
+        p_reference: p.jobId,
+      }).then(() => {}, () => {});
+    }
+    if (extra > 0) {
+      await supabase.rpc("grant_credits", {
+        p_user_id: p.userId,
+        p_amount: extra,
         p_kind: "admin_grant",
         p_reason: "pipeline failure refund (long source)",
         p_reference: `${p.jobId}:length`,
@@ -437,22 +471,32 @@ export async function runVideoPipeline(p: Payload) {
  * Prefer the highest viral_score clip with a thumbnail_path; sign that path
  * for 24h. Returns undefined if no thumb is available — sendPush will then
  * fall back to a plain text alert.
+ *
+ * Only the job owner's own clip rows, and only a path in the owner's folder (security round
+ * 2026-12-03, as reviewed): clips rows are writable by their user until migration 0034 is applied
+ * (job_id, status, viral_score, thumbnail_path), and this read ignores row-level security, so a row
+ * of the attacker's pointed at their running job with thumbnail_path = another account's
+ * "<uid>/<job>/clip-0.mp4" had that private rendered video signed for 24 hours and pushed to the
+ * attacker's phone as the notification attachment. Signed from clipforge-thumbnails, where the
+ * thumbnails are (render.ts, thumbnail.ts): from the rendered-videos bucket the real thumbnail was
+ * never found, so the rich notification never had its image.
  */
-async function pickThumbnailForJob(jobId: string): Promise<string | undefined> {
+export async function pickThumbnailForJob(jobId: string, userId: string): Promise<string | undefined> {
   const { data: clip } = await supabase
     .from("clips")
     .select("thumbnail_path")
     .eq("job_id", jobId)
+    .eq("user_id", userId)
     .eq("status", "ready")
     .not("thumbnail_path", "is", null)
     .order("viral_score", { ascending: false })
     .limit(1)
     .maybeSingle();
   const thumbPath = clip?.thumbnail_path as string | undefined;
-  if (!thumbPath) return undefined;
+  if (!thumbPath || !isOwnStoragePath(thumbPath, userId)) return undefined;
 
   const { data: signed } = await supabase.storage
-    .from("clipforge-videos-rendered")
+    .from("clipforge-thumbnails")
     .createSignedUrl(thumbPath, 24 * 60 * 60);
   return signed?.signedUrl;
 }

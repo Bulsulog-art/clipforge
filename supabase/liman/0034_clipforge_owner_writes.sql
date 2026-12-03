@@ -62,11 +62,7 @@ create policy "publish self read" on clipforge.publishes
   for select to authenticated using ((select auth.uid()) = user_id);
 revoke insert, update, delete on clipforge.publishes from authenticated, anon;
 
--- Belt and braces: RLS stays on (a no-op when it already is).
-alter table clipforge.clips enable row level security;
-alter table clipforge.video_jobs enable row level security;
-alter table clipforge.clip_derivatives enable row level security;
-alter table clipforge.publishes enable row level security;
+-- RLS is already on for all four tables (0017); nothing to change there.
 
 -- Checks (run after applying) -------------------------------------------------
 -- Table privileges left to the app's roles (expect: clips DELETE, SELECT; clip_derivatives SELECT;

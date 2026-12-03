@@ -122,4 +122,44 @@ describe("security: C2 downloadSource only fetches what the job's user may use",
     await downloadSource({ userId: ME, sourceType: "tiktok_url", sourceUrl: "https://www.tiktok.com/@a/video/1" }, "/tmp").catch(() => null);
     expect(ytdlCalls.map((c) => c[0])).toEqual(["https://www.tiktok.com/@a/video/1"]);
   });
+
+  /**
+   * The review of this round's first fix (PR #311): the host was checked with the WHATWG parser and
+   * yt-dlp was handed the raw string. In `http://www.tiktok.com\@169.254.169.254/…` WHATWG reads the
+   * backslash as a path separator (host www.tiktok.com, allowed), and yt-dlp (Python urlsplit) reads
+   * `www.tiktok.com\` as a user name and connects to the address after "@". POST /api/jobs accepted
+   * such a link from any free account. Measured offline with yt-dlp 2026.11.23's own URL code: the raw
+   * strings below go to 169.254.169.254, 127.0.0.1 and supabase-kong.
+   */
+  it.each([
+    "http://www.tiktok.com\\@169.254.169.254/latest/meta-data/",
+    "https://www.tiktok.com\\@127.0.0.1:8765/x.mp4",
+    "https://vm.tiktok.com\\@supabase-kong:8000/storage/v1/object/public/x/y.mp4",
+    "https://www.tiktok.com\\\\@10.0.0.5/",
+    "https://www.tiktok.com/@a/video/1\\@127.0.0.1",
+    "https://www.tiktok.com/@a/video/1 --exec id",
+    "https://www.tiktok.com/@a/\tvideo/1",
+    "https://www.tiktok.com/@a/video/1\u0000",
+  ])("security: C2 a backslash, inner whitespace or control character never reaches yt-dlp (%j)", async (sourceUrl) => {
+    const err = await downloadSource({ userId: ME, sourceType: "tiktok_url", sourceUrl }, "/tmp").catch((e) => e);
+    expect(err).toBeInstanceOf(SourceNotAllowedError);
+    expect(ytdlCalls).toEqual([]);
+  });
+
+  it("a refused link gets link advice, never 'upload the file again'", async () => {
+    const err = await downloadSource({ userId: ME, sourceType: "tiktok_url", sourceUrl: "http://www.tiktok.com\\@169.254.169.254/" }, "/tmp").catch((e) => e);
+    expect(err.userMessage).toMatch(/link/i);
+    expect(err.userMessage).not.toMatch(/upload/i);
+  });
+
+  it.each([
+    [" https://www.tiktok.com/@a/video/1", "https://www.tiktok.com/@a/video/1"],
+    ["https://vm.tiktok.com/ZMabc123/\n", "https://vm.tiktok.com/ZMabc123/"],
+    [" \thttps://www.tiktok.com/@a/video/1?lang=en \r\n", "https://www.tiktok.com/@a/video/1?lang=en"],
+    ["HTTPS://WWW.TIKTOK.COM/@a/video/1", "https://www.tiktok.com/@a/video/1"],
+    ["https://www.tiktok.com:443/@a/video/1", "https://www.tiktok.com/@a/video/1"],
+  ])("a padded or differently written allowed link reaches yt-dlp trimmed and normalised (%j)", async (sourceUrl, expected) => {
+    await downloadSource({ userId: ME, sourceType: "tiktok_url", sourceUrl }, "/tmp").catch(() => null);
+    expect(ytdlCalls.map((c) => c[0])).toEqual([expected]);
+  });
 });

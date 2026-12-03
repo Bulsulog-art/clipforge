@@ -1,0 +1,94 @@
+-- ============================================================
+-- ClipForge: the stuck-job reaper refunds what a job still holds, never more (cloud project).
+-- NOT applied automatically. Only if ClipForge still runs on the cloud project: review, then apply
+-- by hand (the project's SQL editor) and run the checks at the bottom. Idempotent (create or replace).
+-- Same change for Liman:
+-- supabase/liman/0035_clipforge_reaper_refund.sql.
+--
+-- Why (security round 2026-12-03, C7; docs/SECURITY.md): 00029's reap_stuck_jobs refunds everything
+-- ever consumed under the job's id, under kind 'refund'. The worker's failure refunds use kind
+-- 'admin_grant', and grant_credits dedupes only per (reference, kind), so the two never see each
+-- other:
+--   * a clips or generate job failed (the worker refunded 1, 'admin_grant'); "Try again" queued it
+--     again (free: consume_credits is idempotent per reference); the reaper went by created_at,
+--     which is the ORIGINAL job's, so on its next pass (every 10 minutes) it timed the rerun out
+--     and refunded 1 more. Repeatable per job: one paid credit came back as many.
+--   * a generate job whose narration was refunded (reference '<id>:narration') and that then got
+--     stuck was refunded its full charge, narration included, a second time;
+--   * a clips job that also paid for a long source (reference '<id>:length') got only the upfront
+--     credit back from the reaper (an under-refund).
+-- Now: owed = consumed under the job's id and its sub-references ('<id>:%') minus what was
+-- already given back under them (kinds 'refund' and 'admin_grant'); only that is granted, under
+-- the job's id, kind 'refund' (as before). The workers do the same sum before their own refunds
+-- (worker/src/lib/credit-ledger.ts), so the order of the two no longer matters.
+-- Signature, default and grants are unchanged (create or replace keeps the ACL).
+-- ============================================================
+
+set lock_timeout = '5s';
+
+create or replace function clipforge.reap_stuck_jobs(p_older_than interval default '60 minutes')
+returns integer language plpgsql security definer set search_path to 'clipforge', 'public' as $$
+declare
+  r record;
+  reaped integer := 0;
+  owed integer;
+begin
+  for r in
+    select id, user_id, 'video_jobs'::text as tbl from clipforge.video_jobs
+    where status in ('queued','transcribing','scoring','rendering','planning','gathering','uploading')
+      and finished_at is null
+      and created_at < now() - p_older_than
+    union all
+    select id, user_id, 'avatar_jobs' from clipforge.avatar_jobs
+    where status in ('queued','synthesizing_voice','lipsyncing','rendering')
+      and finished_at is null
+      and created_at < now() - p_older_than
+    union all
+    select id, user_id, 'clip_derivatives' from clipforge.clip_derivatives
+    where status in ('queued','processing')
+      and finished_at is null
+      and created_at < now() - p_older_than
+  loop
+    if r.tbl = 'video_jobs' then
+      update clipforge.video_jobs
+        set status = 'failed', error_message = 'Timed out — please try again', finished_at = now()
+        where id = r.id;
+    elsif r.tbl = 'avatar_jobs' then
+      update clipforge.avatar_jobs
+        set status = 'failed', error_message = 'Timed out — please try again', finished_at = now()
+        where id = r.id;
+    else
+      update clipforge.clip_derivatives
+        set status = 'failed', error_message = 'Timed out — please try again', finished_at = now()
+        where id = r.id;
+    end if;
+
+    -- consume rows carry a negative amount, grants a positive one: owed is minus their sum.
+    select coalesce(-sum(amount), 0) into owed
+      from clipforge.credit_events
+      where (reference = r.id::text or reference like r.id::text || ':%')
+        and kind in ('consume', 'refund', 'admin_grant');
+    if owed > 0 then
+      perform clipforge.grant_credits(r.user_id, owed, 'refund', 'stuck job auto-refund', r.id::text);
+    end if;
+    reaped := reaped + 1;
+  end loop;
+
+  return reaped;
+end;
+$$;
+
+-- Checks (run after applying) -------------------------------------------------
+-- Still callable only by service_role (expect exactly one row: service_role):
+-- select grantee from information_schema.routine_privileges
+--  where routine_schema = 'clipforge' and routine_name = 'reap_stuck_jobs' and grantee <> 'postgres';
+--
+-- The new body is in place (expect true):
+-- select pg_get_functiondef('clipforge.reap_stuck_jobs(interval)'::regprocedure) like '%admin_grant%';
+--
+-- Jobs that were refunded more than they paid so far (read-only; for the owner's records, expect
+-- few or none; each row is one double refund that happened before this file):
+-- select reference_root, sum(amount) as net
+--   from (select split_part(reference, ':', 1) as reference_root, amount from clipforge.credit_events
+--          where kind in ('consume', 'refund', 'admin_grant') and reference ~ '^[0-9a-f-]{36}(:|$)') e
+--  group by 1 having sum(amount) > 0 order by 2 desc limit 50;

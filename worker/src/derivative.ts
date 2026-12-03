@@ -2,6 +2,7 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import os from "node:os";
 import { supabase } from "./supabase.js";
+import { owedFor } from "./lib/credit-ledger.js";
 import { logger } from "./logger.js";
 import { runTranslation } from "./steps/translate.js";
 import { TRANSLATION_CREDITS } from "./credit-pricing.js";
@@ -127,11 +128,14 @@ export async function runDerivative(p: DerivativePayload) {
       .update({ status: "failed", error_message: msg.slice(0, 500) })
       .eq("id", p.derivativeId);
 
-    // refund credits on failure
-    await supabase
+    // Refund on failure, never more than the derivative still holds: the stuck-job reaper may have
+    // refunded it while this run was going (security round 2026-12-03). Unreadable ledger: the cost.
+    const owed = await owedFor([p.derivativeId]);
+    const refund = owed === null ? cost : Math.min(cost, owed);
+    if (refund > 0) await supabase
       .rpc("grant_credits", {
         p_user_id: p.userId,
-        p_amount: cost,
+        p_amount: refund,
         p_kind: "admin_grant",
         p_reason: `${p.kind} failure refund`,
         p_reference: p.derivativeId,

@@ -42,20 +42,41 @@ export const ALLOWED_SOURCE_HOSTS: ReadonlySet<string> = new Set([
   "vt.tiktok.com",
 ]);
 
+/** A backslash, any whitespace (Unicode spaces included) or a control character. None belongs inside a link. */
+const UNSAFE_IN_LINK = /[\\\s\u0000-\u001f\u007f-\u009f]/;
+
 /**
- * A link yt-dlp may be given: an http(s) URL on an allowed host, written as one (no leading space
- * or dash, no credentials, no port). yt-dlp gets it as its first argument, so a value starting with
- * "-" would be read as one of yt-dlp's own options, and its generic extractor fetches any address,
- * inside the server's network too.
+ * The form of a source link that yt-dlp is given, or null when the link may not be fetched.
+ *
+ * The ends are trimmed first (JS trim, so a non-breaking space too): the iPhone app sends the text
+ * field as typed, and yt-dlp always trimmed it. What is left must be an http(s) URL on an allowed
+ * host, with no backslash, whitespace or control character anywhere, no credentials and no port.
+ * The answer is the WHATWG serialisation (`new URL(link).href`), and that string, not the one in the
+ * row, is what yt-dlp gets. The host check reads the URL the way a browser does, but yt-dlp reads it
+ * with Python's urlsplit: in `http://www.tiktok.com\@169.254.169.254/` the browser parser treats
+ * the backslash as a path separator (host www.tiktok.com) while Python treats `www.tiktok.com\` as
+ * a user name and connects to 169.254.169.254 (security round 2026-12-03, C2). A backslash is
+ * refused, and the href has none: in it the host is the one that was checked, for both parsers.
+ * Since yt-dlp takes the link as its first argument, "-…" (one of its own options) cannot pass the
+ * scheme test. Same rule as web/src/lib/security.ts normaliseSourceUrl.
  */
-export function isAllowedSourceUrl(u: unknown): u is string {
-  if (typeof u !== "string" || u.length > 2048 || u !== u.trim() || !/^https?:\/\//i.test(u)) return false;
+export function normaliseSourceUrl(u: unknown): string | null {
+  if (typeof u !== "string") return null;
+  const link = u.trim();
+  if (!link || link.length > 2048 || UNSAFE_IN_LINK.test(link) || !/^https?:\/\//i.test(link)) return null;
+  let parsed: URL;
   try {
-    const parsed = new URL(u);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
-    if (parsed.username || parsed.password || parsed.port) return false;
-    return ALLOWED_SOURCE_HOSTS.has(parsed.hostname.toLowerCase());
+    parsed = new URL(link);
   } catch {
-    return false;
+    return null;
   }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+  if (parsed.username || parsed.password || parsed.port) return null;
+  if (!ALLOWED_SOURCE_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+  return parsed.href;
+}
+
+/** A link yt-dlp may be given (see normaliseSourceUrl; fetch the normalised form, never the raw string). */
+export function isAllowedSourceUrl(u: unknown): u is string {
+  return normaliseSourceUrl(u) !== null;
 }
