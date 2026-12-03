@@ -30,6 +30,7 @@ import { raiseOwnerAlert } from "@/lib/dentvid/ops-server";
 import { alerts, cleanError } from "@/lib/dentvid/ops-alert";
 import { isInternalEmail } from "@/lib/dentvid/internal-traffic";
 import { markedInternal } from "@/lib/dentvid/internal-request";
+import { firstTouchFrom, type FirstTouch } from "@/lib/dentvid/first-touch";
 
 // One sign-up for both front doors: the web form (POST /api/dentvideo/signup,
 // session cookie) and the iPhone app (POST /api/dentvideo/mobile/v1/signup,
@@ -79,6 +80,13 @@ import { markedInternal } from "@/lib/dentvid/internal-request";
 // A step that fails for a real clinic (account not created, server sign-in
 // failed, no verification code) is logged and the owner is alerted (once a
 // day per step; lib/dentvid/ops-alert signupBroken).
+//
+// The visit's utm tags become the account's first touch (lib/dentvid/first-touch):
+// app_metadata.dv_first_touch, written with the new account (or when an
+// existing login joins DentVideo here) and never again. Later steps taken in
+// another tab or on another device fall back to it for their campaign credit.
+// The browser's device kind rides in `attribution` (lib/dentvid/attribution
+// readAttribution) and reaches signup_completed through the event allow-list.
 const Body = z.object({
   email: z.string().trim().toLowerCase().email().max(200),
   password: z.string().min(8).max(200),
@@ -156,13 +164,16 @@ export async function signup(req: Request, channel: SignupChannel): Promise<Next
   // Also our scripts' marker (x-dv-internal: 1, or utm_source=internal in the tab's first touch). Not the
   // bot rule: the iPhone app's own requests carry no browser user agent.
   const internal = testAccount || body.internal === true || isInternalEmail(body.email) || markedInternal(req.headers, body.attribution) !== null;
+  // Only the visit's utm tags, each checked by the event allow-list's rules (lib/dentvid/first-touch).
+  const firstTouch = firstTouchFrom(body.attribution);
   let metaEventId: string | null = null;
   const { data: created, error } = await dvAdmin().auth.admin.createUser({
     email: body.email,
     password: body.password,
     email_confirm: true,
-    // Server-only metadata: the account stays internal for its whole life (events, ad conversions).
-    app_metadata: signupAppMetadata(internal),
+    // Server-only metadata: the account stays internal for its whole life (events, ad conversions),
+    // and keeps the campaign it came from.
+    app_metadata: signupAppMetadata(internal, firstTouch),
   });
   if (error) {
     const exists = /already|registered|exists/i.test(error.message);
@@ -177,7 +188,7 @@ export async function signup(req: Request, channel: SignupChannel): Promise<Next
       // theirs: sign in here and add DentVideo to it. Otherwise mail the
       // address a reset link, which proves it from the mailbox instead.
       const here = await signInHere(body.email, body.password, channel);
-      if (here.ok && (await joinSignedIn(channel, here))) {
+      if (here.ok && (await joinSignedIn(channel, here, firstTouch))) {
         return NextResponse.json({ ok: true, existing: true, signedIn: true, ...(mobile && here.tokens ? { session: here.tokens } : {}) });
       }
       await mailExistingOwner(body.email, locale);
@@ -260,18 +271,22 @@ async function brakes(body: z.infer<typeof Body>, ip: string, err: Awaited<Retur
   );
 }
 
-/** The account just signed in here becomes a DentVideo account (it proved its password). */
-async function joinSignedIn(channel: SignupChannel, signedIn: SignIn): Promise<boolean> {
+/**
+ * The account just signed in here becomes a DentVideo account (it proved its password). Joining now
+ * is its DentVideo sign-up, so it may take the visit's first touch; an account that is already
+ * DentVideo's keeps the one it has (or none).
+ */
+async function joinSignedIn(channel: SignupChannel, signedIn: SignIn, firstTouch: FirstTouch | null): Promise<boolean> {
   try {
     if (channel === "mobile") {
       // The app's session is a token set, not a cookie: the user comes back with the sign-in itself.
       const user = signedIn.tokens ? signedIn.tokens.user : null;
       if (!user) return false;
-      return signedIn.dentvideo === true || (await joinDentvideo(user.id));
+      return signedIn.dentvideo === true || (await joinDentvideo(user.id, firstTouch));
     }
     const { data } = await dvServer(await cookies()).auth.getUser();
     if (!data?.user) return false;
-    return isDentvideoUser(data.user) || (await joinDentvideo(data.user.id));
+    return isDentvideoUser(data.user) || (await joinDentvideo(data.user.id, firstTouch));
   } catch (e) {
     console.error("[dentvideo signup] join failed", (e as Error).message);
     return false;

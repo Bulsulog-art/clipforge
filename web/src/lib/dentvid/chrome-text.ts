@@ -9,6 +9,7 @@ import type { LegalKind } from "@/content/legal/types";
 import { HELP_LINK_TEXT } from "@/content/dentvideo-help-links";
 import { LANDING } from "@/content/dentvideo";
 import { HEADER_TEXT } from "@/content/dentvideo-header-cta";
+import { typesetAll } from "./typeset";
 
 /**
  * The words the DentVideo header and footer show, in one language: the
@@ -35,6 +36,8 @@ export type ChromeWords = AppText["chrome"] & {
   start: string;
   /** The visually hidden skip link, first on every page. */
   skip: string;
+  /** The footer's Instagram icon link, as heard ("DentVideo on Instagram"). */
+  instagram: string;
   legal: string;
   legalNav: Record<LegalKind, string>;
 };
@@ -42,7 +45,8 @@ export type ChromeWords = AppText["chrome"] & {
 export type ChromeText = Record<Locale, ChromeWords>;
 
 export function chromeWords(locale: Locale): ChromeWords {
-  return {
+  // With each language's no-break spaces (lib/dentvid/typeset): the footer's line in Polish and French.
+  return typesetAll(locale, {
     ...appText(locale).chrome,
     guides: GUIDE_UI[locale].guides,
     about: GUIDE_UI[locale].about,
@@ -52,9 +56,10 @@ export function chromeWords(locale: Locale): ChromeWords {
     signIn: SOLUTION_UI[locale].signIn,
     start: LANDING[locale].hero.cta,
     skip: HEADER_TEXT[locale].skip,
+    instagram: HEADER_TEXT[locale].instagram,
     legal: LEGAL_NAV[locale].legal,
     legalNav: LEGAL_NAV[locale].nav,
-  };
+  });
 }
 
 export function chromeText(): ChromeText {

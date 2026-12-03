@@ -80,6 +80,24 @@ describe("email template", () => {
     expect(m.html).toMatch(/<!--\[if mso\]><style>[^<]*font-family:Arial[^<]*h1\{font-family:Georgia/);
   });
 
+  it("Outlook: a no-wrap word inside a headline (e-mail, a Japanese date) keeps the headline's font, not Arial", () => {
+    const mso = (lang: string, title: string) => {
+      const m = renderEmail({ lang, subject: "S", preheader: "P", title, blocks: [], footer: "F" });
+      return { html: m.html, css: /<!--\[if mso\]><style>([^<]*)<\/style>/.exec(m.html)![1] };
+    };
+    const fr = mso("fr", "Confirmez votre adresse e-mail");
+    expect(fr.html).toMatch(/<h1 [^>]*>[^<]*<span style="white-space:nowrap">e-mail<\/span><\/h1>/);
+    // The span rule is more specific than "span{Arial}" and so wins in Outlook's cascade.
+    expect(fr.css).toContain("span{font-family:Arial");
+    expect(fr.css).toContain("h1 span{font-family:Georgia,serif!important}");
+    const ja = mso("ja", "プランは2026年12月10日に終了します");
+    expect(ja.html).toMatch(/<h1 [^>]*>[^<]*<span style="white-space:nowrap">2026年12月10日<\/span>/);
+    // Japanese keeps its own headline stack (no Georgia), for the span too.
+    expect(ja.css).not.toContain("h1{font-family:Georgia");
+    expect(ja.css).toContain("h1 span{font-family:'Hiragino Mincho ProN'");
+    expect(mso("ar", "عنوان").css).toContain("h1 span{font-family:'Geeza Pro'");
+  });
+
   it("every email is signed DentVideo, ends with a human help line, DentVideo's address and the operator's registered name", () => {
     const base = { subject: "S", preheader: "P", blocks: [], footer: "F" };
     for (const lang of ["en", "tr", "de", "ar", "ja", "fr", "es", "pl"]) {

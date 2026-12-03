@@ -14,6 +14,7 @@ import { DentVideoLanding } from "@/components/dentvid/landing";
 import { landingJsonLd } from "@/lib/dentvid/seo";
 import { aboutJsonLd } from "@/lib/dentvid/seo-guides";
 import { LLMS_UPDATED, llmsTxt } from "@/lib/dentvid/llms";
+import { typeset } from "@/lib/dentvid/typeset";
 
 /**
  * GEO round 2026-11-20: one quotable definition of DentVideo, the same words on
@@ -48,7 +49,9 @@ describe("the DentVideo definition", () => {
     const at = page.indexOf("data-definition");
     expect(at).toBeGreaterThan(page.indexOf("data-hero-points"));
     expect(at).toBeLessThan(page.indexOf("<video"));
-    const escaped = renderToStaticMarkup(createElement("p", null, ENTITY[l].definition)).slice(3, -4);
+    // The same words; on the page with the language's no-break spaces (lib/dentvid/typeset: Polish one-letter words).
+    const escaped = renderToStaticMarkup(createElement("p", null, typeset(l, ENTITY[l].definition))).slice(3, -4);
+    expect(typeset(l, ENTITY[l].definition).replace(/\u00a0/g, " ")).toBe(ENTITY[l].definition);
     expect(page.slice(at, at + escaped.length + 200)).toContain(escaped);
   });
 });

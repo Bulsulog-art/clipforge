@@ -169,7 +169,13 @@ describe("DentVideo public pages: browser bundle", () => {
       // 177: the logo step (score and hint, before and after, the way back to the original) in the
       // landing's teaser, ~0.1 KB over 176 once merged with the 2026-12-02 polish (#303); the pipeline
       // itself and its marker are chunks fetched only when a logo is chosen.
-      expect(kb(g.client)).toBeLessThan(177);
+      // 179: the phone pass (2026-12-03): the footer's Instagram link, prefetch={false} on the footer and
+      // phone-menu links, and the samples row's posters waiting for the row (~1.2 KB of source; 178.2 with all).
+      // 183: the funnel follow-up (2026-12-03): the teaser brings the preview into view after a name or a logo
+      // and counts a logo it cannot read (~2 KB), and five new browser events in the shared allow-list
+      // (consent shown and answered, preview failed, sample played, samples link; ~1.3 KB); 182.75 with all.
+      // 184: the same, merged with #314's device kind on every event (lib/dentvid/device.ts); 183.15 with all.
+      expect(kb(g.client)).toBeLessThan(184);
     });
   }
 
@@ -196,7 +202,9 @@ describe("DentVideo public pages: browser bundle", () => {
     // The account form still carries the app's and the sign-up's interface text (every language).
     // 401: the Meta shell (layout) and the form's lazy Meta signal, ~0.4 KB (docs/ADS_TRACKING.md §9).
     // 403: Practice's plan card now says seven videos and the second language, in every language (~0.5 KB of text).
-    expect(kb(g.client)).toBeLessThan(403);
+    // 404: the footer's Instagram link and its links' prefetch={false} (chrome.tsx, ~0.4 KB of source).
+    // 405: five new browser events in the shared allow-list (events.ts, ~0.3 KB here; 404.31 with them).
+    expect(kb(g.client)).toBeLessThan(405);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {
@@ -246,6 +254,9 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // of source. 1134.8 with it.
     // 1140 (its review): the copy checked inside the player's dialog, the started week as one capped poll
     // paused by the player, the save error under the button tapped, posting order by the clock. 1138.6.
-    expect(kb(g.client)).toBeLessThan(1140);
+    // 1131 (2026-12-03): the live preview counts a preview it cannot load or draw (preview_failed) and the
+    // shared event allow-list names five new browser events (~0.6 KB); 1130.08 with both.
+    // 1141: both merged (the phone pass's review and the five new events), with the wizard's Enter fix.
+    expect(kb(g.client)).toBeLessThan(1141);
   });
 });

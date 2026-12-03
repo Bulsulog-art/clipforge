@@ -1,4 +1,5 @@
 import { externalReferrerHost } from "./events";
+import { deviceKind } from "./device";
 
 /**
  * First-touch attribution for the sign-up funnel, without a cookie or an id.
@@ -65,8 +66,14 @@ function store(): Store | null {
   }
 }
 
-/** What this tab came in with, or {} (no storage, nothing kept, or a malformed value). */
-export function readAttribution(s: Store | null = store()): Attribution {
+/** What this tab came in with, plus the device kind (never stored): what funnel requests send. */
+export function readAttribution(s: Store | null = store()): Attribution & { device?: string } {
+  const device = typeof window === "undefined" ? undefined : deviceKind(window);
+  return device ? { ...stored(s), device } : stored(s);
+}
+
+/** The tab's kept source, or {} (no storage, nothing kept, or a malformed value). */
+function stored(s: Store | null): Attribution {
   try {
     const raw = s?.getItem(ATTR_KEY);
     if (!raw) return {};
@@ -81,7 +88,7 @@ export function readAttribution(s: Store | null = store()): Attribution {
 
 /** Keep this visit's source for the tab, unless the tab already has one (first touch wins). Returns what is kept. */
 export function captureAttribution(visit: Attribution, s: Store | null = store()): Attribution {
-  const had = readAttribution(s);
+  const had = stored(s);
   if (Object.keys(had).length > 0 || Object.keys(visit).length === 0) return had;
   try {
     s?.setItem(ATTR_KEY, JSON.stringify(visit));

@@ -4,6 +4,7 @@ import { recordEvent } from "./events-server";
 import { recordPaidConversion } from "./ad-conversions-server";
 import { recordMetaPurchase } from "./meta-server";
 import { ownerIsInternal } from "./internal-server";
+import { ownerFirstTouch, type FirstTouch } from "./first-touch";
 import { alerts, cleanError, type ClinicRef, type OwnerAlert } from "./ops-alert";
 import { clinicRefFor, markPaid, raiseOwnerAlert } from "./ops-server";
 
@@ -34,6 +35,11 @@ export type ActivationDeps = {
    * Internal owners never produce a Google Ads conversion, and their payment event is tagged internal.
    */
   ownerInternal?: (db: SupabaseClient, ownerId: string) => Promise<boolean>;
+  /**
+   * The owner's account first touch (lib/dentvid/first-touch ownerFirstTouch): the payment event's
+   * campaign tags, since the webhook's request carries none. Best effort: null when it cannot be read.
+   */
+  ownerFirstTouch?: (db: SupabaseClient, ownerId: string) => Promise<FirstTouch | null>;
   now?: () => Date;
   /** How long queueing the week may take before it counts as failed (default ENQUEUE_TIMEOUT_MS). */
   enqueueTimeoutMs?: number;
@@ -48,6 +54,9 @@ export type ActivationDeps = {
  * queued — the owner is told and the worker's watchdog re-queues it.
  */
 export const ENQUEUE_TIMEOUT_MS = 5_000;
+
+/** How long the payment event waits for the owner's first touch before it is recorded without it. */
+export const FIRST_TOUCH_TIMEOUT_MS = 1_500;
 
 /** Rejects after `ms` (the underlying call keeps running; a late success is harmless — same job id). */
 export function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
@@ -119,7 +128,12 @@ export async function afterPaid(db: SupabaseClient, deps: ActivationDeps, a: Pai
   const activated = a.from !== "active";
   const out: PaidResult = {};
   // Internal traffic (owner, QA, e2e): looked up only when a payment lands, never on other events.
-  const internal = await (deps.ownerInternal ?? ownerIsInternal)(db, a.clinic.owner_id).catch(() => false);
+  // Beside it, this clinic's own owner's first touch, for the payment event's campaign tags (bounded:
+  // a slow lookup only means the event goes without them; the clinic's first touch still credits it).
+  const [internal, firstTouch] = await Promise.all([
+    (deps.ownerInternal ?? ownerIsInternal)(db, a.clinic.owner_id).catch(() => false),
+    withTimeout((deps.ownerFirstTouch ?? ownerFirstTouch)(db, a.clinic.owner_id), FIRST_TOUCH_TIMEOUT_MS, "first touch").catch(() => null),
+  ]);
   if (activated) {
     // Every activation, not only the first: a clinic back from on hold / cancelled is owed its week
     // just the same, and the worker's watchdog only checks the clinics it is told about.
@@ -140,6 +154,7 @@ export async function afterPaid(db: SupabaseClient, deps: ActivationDeps, a: Pai
     clinicId: a.clinic.id,
     props: { tier: a.tier, interval: a.interval, first: a.first, activated, event: a.event, source: a.source, ...(a.props ?? {}) },
     internal,
+    firstTouch,
   });
 
   if (!activated) return out;

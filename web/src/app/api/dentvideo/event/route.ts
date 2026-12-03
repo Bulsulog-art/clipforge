@@ -8,6 +8,7 @@ import { hotStepForEvent } from "@/lib/dentvid/hot-leads";
 import { demoRequestSkip, raiseHotLead } from "@/lib/dentvid/hot-leads-server";
 import { isInternalUser } from "@/lib/dentvid/internal-traffic";
 import { internalRequestReason } from "@/lib/dentvid/internal-request";
+import { firstTouchOf, withAccountFirstTouch } from "@/lib/dentvid/first-touch";
 
 /**
  * POST /api/dentvideo/event — first-party funnel events from the browser
@@ -46,6 +47,8 @@ export async function POST(req: Request) {
         row.clinic_id = (data?.id as string | undefined) ?? null;
         // The session is read anyway: an internal account tags its events even from an unflagged browser.
         if (isInternalUser(user)) row.props.internal = true;
+        // …and a tab without utm tags (another tab or device) falls back to this account's own first touch.
+        row.props = withAccountFirstTouch(row.props, firstTouchOf(user));
       }
     } catch {
       // no session / backend: the event still counts, without a clinic

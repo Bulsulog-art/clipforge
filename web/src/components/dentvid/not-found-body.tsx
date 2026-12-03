@@ -62,6 +62,7 @@ export function NotFoundBody({ fonts }: { fonts: Partial<Record<Locale, ReactNod
             {LOCALES.map((l) => (
               <li key={l}>
                 <Link
+                  prefetch={false}
                   href={dvHref(LANDING_PATH[l])}
                   hrefLang={l}
                   lang={l}
