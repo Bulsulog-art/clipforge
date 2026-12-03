@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isYouTubeSourceUrl, YOUTUBE_BLOCKED_MESSAGE } from "@/lib/source-url";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { videoQueue } from "@/lib/queue";
+import { remixableSource } from "@/lib/retry-job";
 
 /**
  * POST /api/clips/:clipId/remix
@@ -40,12 +41,16 @@ export async function POST(
 
   // 2. Pull the original job's payload so we can re-enqueue with identical
   //    source + niche + audio prefs.
+  //    The clip row is writable by its user (policy "clip self update" covers job_id), and this read
+  //    ignores row-level security: only the caller's own job, never one a rewritten job_id names, and
+  //    only a source that job could have been created with (security round 2026-12-03, C1).
   const { data: srcJob } = await svc
     .from("video_jobs")
     .select("source_type, source_url, storage_path, niche, language, bg_music_enabled, bg_music_mood")
     .eq("id", clip.job_id as string)
+    .eq("user_id", user.id)
     .maybeSingle();
-  if (!srcJob) {
+  if (!srcJob || !remixableSource(srcJob, user.id)) {
     return NextResponse.json({ error: "Source job missing" }, { status: 410 });
   }
   // YouTube blocks downloads from our servers: a remix of a YouTube job would fail.

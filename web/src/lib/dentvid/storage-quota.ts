@@ -45,6 +45,18 @@ export function quotaFor(plan: DvPlanState | string | null | undefined) {
   return plan === "active" ? STORAGE_QUOTA.active : STORAGE_QUOTA.unpaid;
 }
 
+/**
+ * True when a folder's usage, counted AFTER an upload landed, is past the plan's quota.
+ * decideUpload checks before an upload against a listing that cannot see uploads still in
+ * flight: requests sent in parallel all pass it against the same listing (security round
+ * 2026-12-03, D1). Counting again once the file is stored, and removing it when over,
+ * bounds the folder whatever the timing: the last upload kept saw every other kept file.
+ */
+export function overQuotaAfterUpload(plan: DvPlanState | string | null | undefined, usage: Usage): boolean {
+  const q = quotaFor(plan);
+  return usage.files > q.files || usage.bytes > q.bytes;
+}
+
 export type UploadDecision = { ok: true } | { ok: false; reason: "plan" | "type" | "size" | "quota" };
 
 export function decideUpload(args: {

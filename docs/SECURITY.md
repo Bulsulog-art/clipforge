@@ -41,9 +41,9 @@ signed = provider signature. **Limit** after this change; ⚠ = a gap found
 | login (browser → Liman GoTrue directly) | anon | GoTrue CPU | GoTrue's own `GOTRUE_RATE_LIMIT_*`; Cloudflare | *open*: the app never sees it — owner step (Cloudflare rule on `/auth/v1/token`) |
 | `POST /clinic` | user | DB upsert; storage list + remove (service role) | 30/10 min per user; logo path must be exactly `<uid>/logo-<epoch ms>.<ext>` (legacy `<uid>/logo.<ext>` accepted); the new logo must exist and be ≤ 5 MB; the **previous logo file is deleted** after the save | ⚠ prefix-only path check; ⚠ (audit H3) replacing a logo failed: `upsert` over `<uid>/logo.<ext>` needs an UPDATE policy the bucket does not have |
 | `POST /upload-url` (new) | user with `app_metadata.product = "dentvideo"` | storage list of the owner folder + 1 signed upload URL | **recordings only** (logos: `/logo`); 30/10 min per user; **only for an active Practice/Group clinic**; mp4/mov/webm/m4v ≤ 500 MB; **per-owner quota** unpaid 20 files / 50 MB, active 3000 files / 25 GB (`lib/dentvid/storage-quota.ts`); **≤ 3 unused signed URLs per owner** (Redis slots, 2 h — `lib/dentvid/upload-slots.ts`); the server picks the path | (audit H4) storage could be filled by any signed-in account — recordings were uploaded straight to Liman before the plan check; ⚠ (audit 2026-11-15) a signed URL cannot carry a size, so a "logo" URL took up to the bucket's 500 MB and 30 unused URLs per 10 min each slipped past the quota (≈ 15 GB of VPS disk per free account per 10 min) |
-| `POST /logo` (new) | user with `app_metadata.product = "dentvideo"` | storage list + 1 service-role upload (≤ 5 MB) | 30/10 min per user (shared with `/upload-url`); body read with a hard 5 MB cap; PNG/JPEG/WebP by magic bytes, must match the declared type; quota on the real size; oversized leftovers in the folder are deleted first; versioned path picked by the server, never overwritten | — |
+| `POST /logo` (new) | user with `app_metadata.product = "dentvideo"` | storage list + 1 service-role upload (≤ 5 MB) + 1 storage list | 30/10 min per user (shared with `/upload-url`); body read with a hard 5 MB cap; PNG/JPEG/WebP by magic bytes, must match the declared type; quota on the real size, **counted again after the upload** (over → removed, 413; not countable → removed, 503); oversized leftovers in the folder are deleted first; versioned path picked by the server, never overwritten | ⚠ (round 2026-12-03, D1) uploads sent at once all passed the quota check against the same listing: 30 × 5 MB per free account |
 | `POST /verify-email` (send / confirm / change) | user | send: 1 Resend email; confirm: Redis get/set + admin `updateUserById`; change: admin `updateUserById` + 1 email | send: 1 per 60 s per user (code record), 6/h per user, 6/h per address, 20/h per IP, 300/h global; confirm: 5 tries per code (then re-send), 15/10 min per user, 60/10 min per IP; change: 3/h per user, unverified accounts only. Only an HMAC of the code is stored (Redis `dv:verify:<uid>`, 15-min TTL) | `/signup` creates Liman-confirmed accounts, so ownership is tracked separately in **`app_metadata.email_verified_at/for/via`** (server-only). ⚠ (audit H2) it was in `user_metadata`, which any signed-in user can rewrite with `PUT /auth/v1/user` — anyone could mark themselves verified and pass the checkout gate. Send also 4/h + 10/day per address |
-| `POST /password-reset` | anon | admin `generateLink` + 1 email | 5/h per IP, 3/h + 6/day per address (shared with the sign-up "existing account" mail), 200/h global; only accounts with `app_metadata.product = "dentvideo"` are mailed | marker read from `user_metadata` (user-editable) before |
+| `POST /password-reset` | anon | admin `generateLink` + 1 email | 5/h per IP, 3/h + 6/day per address (shared with the sign-up "existing account" mail), 200/h global; any Liman login gets the link (since #103, 2026-11-13: opening it from that mailbox proves the address, and the exchange adds DentVideo to another app's login), the answer is the same whether or not the address has one | marker read from `user_metadata` (user-editable) before; (round 2026-12-03) this row said only DentVideo accounts were mailed, which #103 changed on purpose |
 | `POST /password-reset/exchange` | anon (holder of a reset link) | GoTrue `verifyOtp` + admin `updateUserById` (+ `signOut(others)`) | 20/h per IP | A successful recovery exchange proves the address and marks it verified; **if the account was unverified, every other session is ended** — the owner of a squatted address reclaims it by resetting the password (audit M7) |
 | `POST /checkout` | user | 1–2 Dodo API calls | 10/10 min per user, 30/h per IP; **403 unless the address is verified** | ⚠ none |
 | `POST /recording` (after browser upload to Liman) | paying (Practice/Group) | queues **recording** job: download, ffprobe, transcription (local Whisper = CPU; API fallback $0.006/min), LLM scoring + reviews, up to 6 renders | 6/h + 5/day per user; strict path regex; worker: spend guard, ≤ 600 MB, ≤ 30 min | ⚠ unlimited; ⚠ `..` in path only prefix-checked; ⚠ no size/duration cap server-side |
@@ -497,8 +497,9 @@ The compose file loads both services from `web/.env`, so in Coolify add them to 
    7. Plan the move of DentVideo to **its own Supabase project** — the shared auth users, service-role key and storage are the remaining cross-app risk (§1 Shared Liman).
    8. Apply **`supabase/liman/0013_dentvid_security_audit.sql`** (after 0008–0011; independent of 0012), run its checks, then save a clinic, upload a logo and (Practice) a recording to confirm. Decide the cross-app account-confirmation issue (§1 Audit 2026-11-13).
    9. **Deploy the web app** with Next 15.5.28 (audit 2026-11-15, critical), then apply **`supabase/liman/0020_dentvid_security_hardening.sql`** — first on a staging Liman if you have one (its checks include a direct 6 MB logo upload that must be refused and leave no file behind).
-   10. Optional: Turnstile keys (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`, rebuild for the public key). (The legal pages are live; the sign-up consent line is on by default.)
+   10. **Before paid ad traffic** (was optional): Turnstile keys (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`, rebuild for the public key). Production had it off on 2026-12-03 (its CSP has no `challenges.cloudflare.com`), so the web sign-up's only bot brakes were the honeypot, the 2.5 s fill time and the rate limits. (The legal pages are live; the sign-up consent line is on by default.)
    11. ClipForge N5: **after the web deploy**, apply **`supabase/liman/0028_clipforge_dodo_subscriptions.sql`** (creates and backfills the Dodo subscription ledger) and run its checks; the last check lists paid users with no active Dodo row, which should only be App Store (RevenueCat) payers.
+   12. ClipForge C1–C3 (round 2026-12-03): **after the web and worker deploy**, apply **`supabase/liman/0034_clipforge_owner_writes.sql`** (and `supabase/migrations/00034_clipforge_owner_writes.sql` if ClipForge still runs on the cloud project) and run its checks; then mark a clip as favourite on the web and in the iPhone app, and start an upload, a remix, a translation and a publish.
 
 1. **Provider hard caps** — since 2026-12-01 there is no OpenAI: delete the OpenAI API keys (platform.openai.com → API keys) and remove `OPENAI_API_KEY` from Coolify. Anthropic: console.anthropic.com → Limits, a monthly spend limit; ElevenLabs: keep usage-based overage **off** so the plan's character quota is the cap. (Old OpenAI wording kept for reference:) set a monthly **budget** above the guard's monthly ceiling (≥ $300, or active clinics × $5.15 + ClipForge usage) and email alerts at 50% / 80%. Use a separate **project** + key for the worker so a leaked ClipForge key cannot drain DentVideo's budget and vice versa. This is the backstop behind everything in this document.
 2. **Rotate the Coolify API token** — it appeared in a session scratchpad. Coolify → Keys & Tokens → revoke and create a new one; update anywhere it is used.
@@ -830,3 +831,109 @@ cloud copy `supabase/migrations/00033_clip_branding_owner_path.sql`) written for
 
 Owner actions: review and apply 0033 on Liman (and the cloud project if it is still used) by hand, run its
 checks, then validate the constraint. The code fix does not depend on it.
+
+### Round 2026-12-03 (before paid ad traffic: what an unpaid visitor can reach, #286–#310, #308-style paths)
+
+Branch `claude/security-dec03`. Scope: everything an ad visitor reaches without paying (sign-up and the
+email code, the free preview, the logo upload, the demo links, the Meta consent / pixel / Conversions
+API routes, the checkout redirect, the Dodo webhook, the iPhone API), with the question "can a script
+make us pay for Claude, ElevenLabs or render CPU?" first; then #286, #288, #293, #296, #297, #299 (auth
+and storage paths only), #305, #308 (the same pattern elsewhere), #310; cross-clinic access and open
+redirects. Migration `supabase/liman/0034_clipforge_owner_writes.sql` (and its cloud copy
+`supabase/migrations/00034_clipforge_owner_writes.sql`) written for review, **not applied**; no env change.
+
+Answer to the first question: **no**. Nothing an unpaid account or an anonymous visitor can call
+reaches Claude, ElevenLabs or a render. The live preview is drawn in the browser from static,
+already-reviewed plans and narrations (`/dentvideo/preview/<lang>/…`; the app's `mobile/v1/preview`
+returns the same static paths), the voice samples are static files, and every paid job (week,
+recording, restyle, change) is refused by the worker before any budget is reserved unless the clinic is
+`active`, not paused by the owner and not the App Review demo, however the job reached the queue (new
+test below). What an unpaid script can spend is email (Resend), VPS disk and Liman rows: see D1 and
+the residuals.
+
+Findings (each fixed one has a test named `security: …` that fails with the fix removed; mutation-checked):
+
+| ID | Sev | Where | Finding | Status / test |
+|---|---|---|---|---|
+| D1 | Low | `web/src/lib/dentvid/handlers/logo-upload.ts storeLogo` (`POST /api/dentvideo/logo` and the iPhone app's `mobile/v1/logo`) | The per-owner storage quota (unpaid: 20 files, 50 MB) was checked against a listing taken **before** the upload. Uploads sent at once all saw the same folder and all fitted: one free account stored 30 × 5 MB = 150 MB (the route's 30-per-10-minutes limit) instead of 50 MB, so an account farm (sign-up is free; the app's sign-up has no human check and the web's Turnstile was off in production) filled three times the shared VPS disk the quota was meant to allow. | **Fixed**: the folder is counted again once the file is stored; over the quota → the new file is removed and the answer is 413 `quota`; when it cannot be counted → removed, 503 (fail closed). However the requests interleave, the last upload kept has seen every other kept file, so the folder never ends past the quota (`overQuotaAfterUpload`, `lib/dentvid/storage-quota.ts`). Test `web/src/lib/dentvid/security-dec03.test.ts` "security: D1 …" (fake storage that sees only finished uploads; 30 parallel 5 MB uploads: 157,286,400 bytes stored before, ≤ 52,428,800 after; 30 small ones: ≤ 20 files; re-count failure → removed, 503). |
+| C1 | Medium | ClipForge `POST /api/clips/[clipId]/remix` | The route checked that the clip was the caller's, then read the clip's job **with the service role by `clip.job_id` alone**. A clip row is writable by its user through PostgREST (policy "clip self update" covers every column; the foreign key passes for any existing job because it ignores row-level security), so a user pointed one of their own clips at another account's job and remixed it: the worker downloaded that account's private source video with the service role and cut new clips of it into the attacker's account. Needs the victim's job id, which is in every rendered clip path (`<uid>/<jobId>/clip-0.mp4`, so in every shared signed URL) and every thumbnail path (`clipforge-thumbnails` is a public bucket). | **Fixed**: the job is read with `user_id = <caller>` and its source must be one the caller could have started it with (`lib/retry-job.ts remixableSource`: an upload in their own folder, or a link `POST /api/jobs` accepts); the worker checks again (C2). Test `web/src/app/api/clips/[clipId]/remix/route.test.ts` "security: C1 …". |
+| C2 | Medium | ClipForge `POST /api/jobs/[jobId]/retry` (`lib/retry-job.ts planRetry`), worker `steps/download.ts downloadSource` | "Try again" queued whatever the job row said, and `video_jobs` rows can be **inserted by their user** (policy "job self insert": any `storage_path`, `source_url`, `status`, as long as `user_id` is theirs). A crafted row (`status: failed`) was queued: (a) `source_type: upload` with another account's raw upload path → downloaded with the service role and clipped into the attacker's account (needs that path); (b) any `source_url` at all past `POST /api/jobs`'s YouTube/TikTok allow-list (only YouTube was refused) → handed to yt-dlp on our server: its generic extractor fetches any address from inside the VPS network (blind SSRF; a direct media URL there would even come back as clips), and since the link is yt-dlp's first argument, a value starting with `-` is read as **one of yt-dlp's own options** (argument injection). Not tried against production. The worker image's yt-dlp is root-owned and the worker runs as `node`, so `--update-to <repo>` (self-update from any repository) fails on file permissions; no other option was proven harmless. Each run costs the attacker 1 credit (charged per new job id). | **Fixed** in the web (`planRetry` refuses a stored file outside the user's folder and any link `POST /api/jobs` would refuse; generate attachments are kept only from the user's folder) and in the worker, which covers every way a job reaches the queue: `downloadSource` refuses, before storage or yt-dlp is touched, a stored file outside `<userId>/` (plain segments only: no `..`, `%`, `?`, `#`, `\`, control characters) and any value that is not an `http(s)` URL on the allowed hosts (no credentials, no port, no leading space or dash) — `SourceNotAllowedError`, an `UnrecoverableError` (not retried) with a plain message for the user (`lib/clipforge-ownership.ts`). The legacy multipart upload now keeps only a plain-alphanumeric extension, so its paths always pass that check (`web/src/app/api/jobs/upload/route.test.ts` "keeps only a plain extension …"). Tests `web/src/lib/retry-job.test.ts` "security: C2 …", `worker/src/steps/download.test.ts` "security: C2 …" (internal addresses, `--exec=…`, `--update-to=…`, `-o…`, a look-alike host, credentials, a port: yt-dlp is never called; with the two checks removed 19 tests fail). |
+| C3 | Low | ClipForge worker `derivative.ts` (translate), `publish.ts` (+ `POST /api/publishes/[id]/retry`) | The same #308 pattern on the other rows the worker trusts: `clips.storage_path` / `job_id` ("clip self update"), `clip_derivatives.source_clip_id` ("derivative self all"), `publishes.clip_id` ("publish self all"; the publish retry re-queues the row's `clip_id`). A translation of one's own clip pointed at another account's rendered file (its path is in any shared signed URL; the job's other clips follow from it) or another account's clip id came back as a captioned copy, with that job's transcript; a publish posted it to the attacker's own social account. | **Fixed** in the worker: a translation uses only the payload user's own derivative row, clip (same `user_id`, file in their own folder) and job (same `user_id`); a publish posts only the publishing user's own clip and file; anything else fails before any download, signing or post (a translation's 2 credits are refunded). Tests `worker/src/derivative.test.ts` "security: C3 …", `worker/src/publish.test.ts`. |
+
+**Root cause of C1–C3, removed by migration 0034 (not applied):** 0017 (and the cloud's 00001) let a
+signed-in user write ClipForge rows that only the server should write. After 0034: `clips` — select,
+delete, and update of `is_favorite` only (the favourite routes are the only user-session writes);
+`video_jobs` — select, delete (no insert: every job is created by an API route with the service role);
+`clip_derivatives`, `publishes` — select only. Checked 2026-12-03: the iPhone app and the web pages only
+read these tables. The code fixes do not depend on it.
+
+Residuals and observations (not changed; owner decisions):
+
+- **ClipForge: a refunded job's "try again" runs for free, without limit.** `consume_credits` is idempotent
+  per job id and the failure refund is granted once, so after a failed (refunded) run every retry of
+  that job runs the whole pipeline without a charge, as long as it keeps failing; only the
+  middleware's 300 requests/min per IP bounds it. It costs us only if a source fails *after* the paid
+  steps (transcription fallback, Claude scoring); no such source was found or built. A per-user limit
+  on `POST /api/jobs/[id]/retry` or a retry count per job would close it.
+- **Email volume**: an unpaid script can make us send a code (or an "existing account" reset link) per
+  sign-up, plus code and reset mails, within the per-IP / per-network / per-address limits and the
+  global ceilings (sign-up 1,500/h, code sends 300/h, resets 200/h: ~2,000 mails an hour at most, from a
+  large botnet). Nothing else is reachable. Turnstile on the web form and a Resend daily cap / usage
+  alert are the brakes (owner checklist §6, items 0.10 and 6).
+- **Disposable addresses**: not refused. They gain nothing an address that can receive mail does not:
+  a proven address still has to pay, and nothing is made before payment. Refusing them would also
+  refuse some clinics' forwarding addresses; left to the owner.
+- **Mobile sign-up** still has no bot check a script cannot fake (App Attest proposal above).
+
+Checked and found safe (do not redo):
+
+- **Unpaid accounts cannot make DentVideo pay** (worker backstop): week, recording and restyle jobs for a
+  clinic on trial, cancelled, paused, paused by the owner, or with no row reserve no budget and make no
+  model, voice or render call. New test `worker/src/dentvid/security-dec03-unpaid.test.ts` (with the
+  paying gate removed, 12 of its 15 tests fail); the change job's own test covers it there.
+- **Caps under parallel requests, on a real Redis** (new test `web/src/lib/rate-limit-redis.test.ts`,
+  throwaway `redis-server`): 60 sign-ups at once from one address → exactly 5 pass; 40 code sends at once
+  for one account → exactly 6; 40 parallel wrong guesses at an email code → at most 4 counted as
+  "wrong" and the right code is dead after; a right code inside a parallel burst of ten is refused. The
+  spend guard's Lua reservation: `worker/src/dentvid/spend-guard-redis.test.ts` (50 concurrent → exactly 7)
+  runs against a real `redis-server` here too.
+- **The free preview and the voices** (#288): static files only; nothing generated, no model called.
+- **#299 logo pipeline, auth and storage paths**: `logo_quality` and `logo_original_path` are written only
+  with the service role after the route's checks (0032 pins both for owners; the original must be a
+  versioned logo in the owner's folder, never the logo itself or the one being replaced); the worker
+  renders only `logo_path`, and only when it is the owner's logo key (`isOwnerLogoKey`); the `.or()` filter
+  in `recordLogoQuality` interpolates only a key that passed that exact pattern.
+- **#308 pattern in DentVideo**: every user-writable path (`dentvid_clinics.logo_path`, item paths,
+  `plan.backgrounds`, the demo logo) is pinned by a database guard and re-checked in code before any
+  service-role use (`isOwnLogoPath`, `isOwnerLogoKey`, `ownedKey`, `isOwnPath`, the demo path regex). In
+  ClipForge: C1–C3 above; `brand_kits` is never read by the code; `voice_clones.sample_path` (deleted with
+  the service role) has no owner write policy; account deletion lists the user's own folders.
+- **#310 JSON-LD and HTML**: every JSON-LD block is built from static content (`jsonLdHtml` escapes `<`;
+  the landing page's plain `JSON.stringify` is of static content only); no demo, clinic or video text
+  reaches `dangerouslySetInnerHTML`; download names go through `attachmentHeader` (ASCII allow-list plus
+  RFC 5987 encoding), so a clinic name cannot break the `Content-Disposition` header.
+- **#296 / #293**: the app's second-language route is the web's handler (owner id from the token, strict
+  body, allow-list); `versionOf` is only ever an id of the same owner's own week videos.
+- **#286 / #297 Meta**: `POST /api/dentvideo/meta` always answers 204, needs a consent signal, refuses bots
+  and internal traffic, is rate limited; `DELETE` removes only the caller's own row. M2 (client-asserted
+  Lead) stands as recorded.
+- **Monitor addresses** (`e2e-monitor+…@<any domain>`): without the monitor token they go through every
+  brake; they are never mailed, so such an account can never prove its address or pay.
+- **Open redirects**: `POST /api/dentvideo/reload` turns the Referer into a path only (`//` refused; the
+  route is behind the Origin guard); sign-in `next`/`step` take named screens only; ClipForge
+  `safeLocalPath` / `oauthReturnUrl`; the portal and checkout return URLs come from env. Production:
+  `/start?next=https://evil.example/` → 200, no redirect.
+- **Production (GET only, 2026-12-03)**: CSP, HSTS preload, `X-Frame-Options: DENY`, nosniff, Referrer-Policy,
+  Permissions-Policy and COOP on `/`, `/start` and `/api/health`; `/api/health` → `{ok, ts}` only;
+  `robots.txt` disallows `/app`, `/start`, `/dev/`, `/api/`; an unknown demo's logo → 404;
+  `mobile/v1/me` without a bearer → 401. The CSP has no `challenges.cloudflare.com`: **Turnstile is off.**
+  The POST and OPTIONS probes of earlier rounds were not repeated (this session's rules refused them);
+  their results stand.
+
+Owner actions (round 2026-12-03):
+
+1. **Turn Turnstile on before the ads start** (§6 item 0.10): it was off in production.
+2. Deploy the web app **and the worker** (the worker changed: ClipForge download, translation, publish).
+3. Then review and apply `supabase/liman/0034_clipforge_owner_writes.sql` (and the cloud copy if ClipForge
+   still runs there), run its checks, and try a favourite, an upload, a remix, a translation and a publish.
+4. Optional: a limit on ClipForge retries (residual above); a Resend daily cap / alert (§6 item 6).

@@ -1,5 +1,24 @@
 import type { VideoJob } from "@/lib/supabase/types";
 import { isYouTubeSourceUrl, YOUTUBE_BLOCKED_MESSAGE } from "@/lib/source-url";
+import { isAllowedSourceUrl, isOwnedStoragePath } from "@/lib/security";
+
+/** Said when a job's stored source is not one its user could have started it with. */
+export const SOURCE_NOT_ALLOWED_MESSAGE = "This video's source can't be used again. Upload the file to start a new job.";
+
+/**
+ * May this job's source be queued again for its user? A "try again" and a "remix" used to queue
+ * whatever the job row said, and the row is the user's to write: video_jobs has the policy "job self
+ * insert" (any storage_path or source_url, as long as user_id is theirs) and a clip's job_id can be
+ * rewritten (policy "clip self update"). That queued another account's private upload (downloaded
+ * with the service role), or any link at all past POST /api/jobs's YouTube/TikTok allow-list, straight
+ * to yt-dlp on our server, where a value starting with "-" is one of its options (security round
+ * 2026-12-03, C1/C2). So: an upload must be a file in the user's own folder, a link must be one
+ * POST /api/jobs would accept. The worker checks the same before it fetches anything.
+ */
+export function remixableSource(job: Pick<VideoJob, "source_type" | "source_url" | "storage_path">, userId: string): boolean {
+  if (job.source_type === "upload") return typeof job.storage_path === "string" && isOwnedStoragePath(job.storage_path, userId);
+  return typeof job.source_url === "string" && isAllowedSourceUrl(job.source_url);
+}
 
 /**
  * Decides how a failed job should be re-run.
@@ -75,8 +94,9 @@ export function planRetry(job: RetryableJob): RetryPlan {
         userId: job.user_id,
         prompt: job.clip_prompt,
         // The clips the person attached. Without these a retry silently
-        // returns a different video with their footage missing.
-        assetPaths: job.source_asset_paths ?? [],
+        // returns a different video with their footage missing. Only files in
+        // their own folder (the row is theirs to write; the worker checks too).
+        assetPaths: (job.source_asset_paths ?? []).filter((p) => isOwnedStoragePath(p, job.user_id)),
         aspect: job.aspect_ratio ?? undefined,
         // The look was their choice. It survives on the plan when the job got
         // far enough to write one; otherwise the model picks again, which is
@@ -93,6 +113,9 @@ export function planRetry(job: RetryableJob): RetryPlan {
     };
   }
 
+  if (!remixableSource(job, job.user_id)) {
+    return { queue: null, error: SOURCE_NOT_ALLOWED_MESSAGE };
+  }
   return {
     queue: "video",
     payload: {

@@ -5,6 +5,7 @@ import { supabase } from "./supabase.js";
 import { logger } from "./logger.js";
 import { runTranslation } from "./steps/translate.js";
 import { TRANSLATION_CREDITS } from "./credit-pricing.js";
+import { isOwnStoragePath } from "./lib/clipforge-ownership.js";
 
 // Face swap was removed: it was the only paid third-party dependency (FAL) in
 // the pipeline, nobody had ever used it, and it was the cause of two App Review
@@ -64,20 +65,27 @@ export async function runDerivative(p: DerivativePayload) {
       .eq("id", p.derivativeId)
       .single();
     if (dErr || !derivative) throw new Error("derivative not found");
+    // The derivative row and the clip row are both writable by their user (policies "derivative self
+    // all", "clip self update"): source_clip_id, storage_path and job_id could name another account's
+    // clip, file or transcript, and the reads below ignore row-level security. Only the payload's own
+    // user's rows and files are used (security round 2026-12-03, C3).
+    if (derivative.user_id !== p.userId) throw new Error("derivative does not belong to this user");
 
     const { data: clip, error: cErr } = await supabase
       .from("clips")
-      .select("storage_path, job_id, start_seconds, end_seconds")
+      .select("user_id, storage_path, job_id, start_seconds, end_seconds")
       .eq("id", derivative.source_clip_id)
       .single();
     if (cErr || !clip?.storage_path) throw new Error("source clip not found");
+    if (clip.user_id !== p.userId || !isOwnStoragePath(clip.storage_path, p.userId)) throw new Error("source clip does not belong to this user");
 
     // pull parent job for transcript
     const { data: job } = await supabase
       .from("video_jobs")
-      .select("transcript, niche")
+      .select("user_id, transcript, niche")
       .eq("id", clip.job_id)
       .single();
+    if (job && job.user_id !== p.userId) throw new Error("source job does not belong to this user");
     const transcript = job?.transcript as { words: { word: string; start: number; end: number }[] } | null;
     if (!transcript?.words) throw new Error("source transcript missing");
 

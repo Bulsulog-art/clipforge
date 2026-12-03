@@ -2,7 +2,9 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import { create as createYtDlp } from "youtube-dl-exec";
 import ffmpeg from "fluent-ffmpeg";
+import { UnrecoverableError } from "bullmq";
 import { supabase } from "../supabase.js";
+import { isAllowedSourceUrl, isOwnStoragePath } from "../lib/clipforge-ownership.js";
 
 const ytdl = createYtDlp(process.env.YTDLP_PATH ?? "yt-dlp");
 
@@ -71,11 +73,27 @@ function sourceAuthOptions(): Record<string, string> {
   return opts;
 }
 
+/**
+ * Thrown when a job names a source this account may not use: a stored file outside the job owner's
+ * folder, or a link that is not an allowed http(s) address. Both reach the queue from rows the user can
+ * write themselves (a video_jobs row inserted through PostgREST, then "try again" or "remix"), so the
+ * worker checks them here, before the service role touches storage or yt-dlp runs (security round
+ * 2026-12-03, C2). Permanent: retrying cannot make it allowed.
+ */
+export class SourceNotAllowedError extends UnrecoverableError {
+  readonly userMessage = "This video's source can't be used. Upload the file again to start a new job.";
+  constructor(detail: string) {
+    super(`source refused: ${detail}`);
+    this.name = "SourceNotAllowedError";
+  }
+}
+
 export async function downloadSource(
-  p: { sourceType: string; sourceUrl?: string; storagePath?: string },
+  p: { userId: string; sourceType: string; sourceUrl?: string; storagePath?: string },
   workDir: string,
 ): Promise<DownloadResult> {
   if (p.sourceType === "upload" && p.storagePath) {
+    if (!isOwnStoragePath(p.storagePath, p.userId)) throw new SourceNotAllowedError("stored file outside the owner's folder");
     const { data, error } = await supabase.storage.from("clipforge-videos-raw").download(p.storagePath);
     if (error || !data) throw new Error(error?.message ?? "download fail");
     const local = path.join(workDir, "input.mp4");
@@ -85,6 +103,9 @@ export async function downloadSource(
   }
 
   if (!p.sourceUrl) throw new Error("sourceUrl missing");
+  // yt-dlp takes the link as its first argument: anything but an allowed http(s) link is refused
+  // (a leading "-" would be one of its options; any other address would be fetched from this server).
+  if (!isAllowedSourceUrl(p.sourceUrl)) throw new SourceNotAllowedError("link not on an allowed host");
   const local = path.join(workDir, "input.mp4");
   let info: unknown;
   try {

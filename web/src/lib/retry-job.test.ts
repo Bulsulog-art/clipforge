@@ -132,3 +132,59 @@ describe("a YouTube job", () => {
     expect(planRetry({ ...yt, source_type: "tiktok_url", source_url: "https://www.tiktok.com/@a/video/1" }).queue).toBe("video");
   });
 });
+
+/**
+ * Security round 2026-12-03, C2. A video_jobs row can be inserted by its own user straight through
+ * PostgREST (policy "job self insert": any columns, as long as user_id is theirs), and "try again"
+ * queued whatever such a row said. So a crafted row (status "failed") got another account's private
+ * upload downloaded with the service role, or any link at all past POST /api/jobs's YouTube/TikTok
+ * allow-list handed to yt-dlp on our server: an internal address, or a value starting with "-",
+ * which yt-dlp reads as one of its own options.
+ */
+describe("security: C2 a crafted job row is not queued again", () => {
+  const ME = "11111111-1111-4111-8111-111111111111";
+  const VICTIM = "22222222-2222-4222-8222-222222222222";
+  const crafted: RetryableJob = { ...base, user_id: ME, source_type: "upload", clip_prompt: null, storage_path: `${ME}/0b8a3c6e-1d2f-4a5b-9c8d-7e6f5a4b3c2d.mp4` };
+
+  it("an upload of the user's own file still retries", () => {
+    expect(planRetry(crafted).queue).toBe("video");
+  });
+
+  it.each([
+    `${VICTIM}/7d1e2f3a-4b5c-4d6e-8f7a-9b0c1d2e3f4a.mp4`,
+    `${ME}/../${VICTIM}/7d1e2f3a-4b5c-4d6e-8f7a-9b0c1d2e3f4a.mp4`,
+    `${ME}/%2e%2e/${VICTIM}/x.mp4`,
+    `${ME}/.%2e/${VICTIM}/x.mp4`,
+    `${ME}/x?/../${VICTIM}/x.mp4`,
+    `/${ME}/x.mp4`,
+    `${ME}`,
+  ])("refuses an upload outside the user's own folder (%s)", (storage_path) => {
+    const plan = planRetry({ ...crafted, storage_path });
+    expect(plan.queue).toBeNull();
+    expect(plan.queue === null && plan.error).toMatch(/can't be used/);
+  });
+
+  it("refuses an upload row without a file (it would fall through to the link branch)", () => {
+    expect(planRetry({ ...crafted, storage_path: null, source_url: "http://10.0.0.5/a.mp4" }).queue).toBeNull();
+  });
+
+  it.each([
+    "http://127.0.0.1:8000/admin",
+    "http://169.254.169.254/latest/meta-data/",
+    "http://supabase-kong:8000/storage/v1/object/public/x/y.mp4",
+    "https://evil.example/video.mp4",
+    "--exec=touch /tmp/pwned",
+    "--update-to=someone/fork@x",
+    "-o/tmp/x",
+    "file:///etc/passwd",
+    "https://www.tiktok.com.evil.example/@a/video/1",
+  ])("refuses a link POST /api/jobs would refuse (%s)", (source_url) => {
+    const plan = planRetry({ ...crafted, source_type: "tiktok_url", storage_path: null, source_url });
+    expect(plan.queue).toBeNull();
+  });
+
+  it("drops a generate attachment outside the user's folder (the worker drops it too)", () => {
+    const plan = planRetry({ ...base, user_id: ME, source_asset_paths: [`${ME}/generate-assets/a.mp4`, `${VICTIM}/generate-assets/b.mp4`, `${ME}/../${VICTIM}/c.mp4`] });
+    expect(plan.queue === "generate" && plan.payload.assetPaths).toEqual([`${ME}/generate-assets/a.mp4`]);
+  });
+});

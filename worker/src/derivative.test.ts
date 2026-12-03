@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.fn();
 const runTranslation = vi.fn();
 let row: Record<string, unknown> = {};
+let clipRow: Record<string, unknown> = {};
+let jobRow: Record<string, unknown> = {};
+const updates: Record<string, unknown>[] = [];
 
 vi.mock("./supabase.js", () => ({
   supabase: {
@@ -13,13 +16,13 @@ vi.mock("./supabase.js", () => ({
       return { throwOnError: () => p, then: (f: (v: unknown) => unknown, r?: (e: unknown) => unknown) => p.then(f, r) };
     },
     from: (table: string) => ({
-      update: () => ({ eq: async () => ({ error: null }) }),
+      update: (u: Record<string, unknown>) => ({ eq: async () => (updates.push(u), { error: null }) }),
       select: () => ({
         eq: () => ({
           single: async () => {
             if (table === "clip_derivatives") return { data: row, error: null };
-            if (table === "clips") return { data: { storage_path: "u/c.mp4", job_id: "j", start_seconds: 0, end_seconds: 30 }, error: null };
-            return { data: { transcript: { words: [{ word: "hi", start: 0, end: 1 }] }, niche: "default" }, error: null };
+            if (table === "clips") return { data: clipRow, error: null };
+            return { data: jobRow, error: null };
           },
         }),
       }),
@@ -37,7 +40,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   rpc.mockResolvedValue({ data: 3, error: null });
   runTranslation.mockResolvedValue({ storagePath: "u/out.mp4" });
-  row = { id: "d1", source_clip_id: "c1", target_language: "tr", voice_clone: false };
+  row = { id: "d1", user_id: "u1", source_clip_id: "c1", target_language: "tr", voice_clone: false };
+  clipRow = { user_id: "u1", storage_path: "u1/j/clip-0.mp4", job_id: "j", start_seconds: 0, end_seconds: 30 };
+  jobRow = { user_id: "u1", transcript: { words: [{ word: "hi", start: 0, end: 1 }] }, niche: "default" };
+  updates.length = 0;
 });
 
 describe("runDerivative credits", () => {
@@ -57,5 +63,53 @@ describe("runDerivative credits", () => {
     runTranslation.mockRejectedValue(new Error("boom"));
     await expect(runDerivative(payload)).rejects.toThrow("boom");
     expect(amounts("grant_credits")).toEqual([2]);
+  });
+});
+
+/**
+ * Security round 2026-12-03, C3. The derivative row ("derivative self all") and the clip row ("clip
+ * self update": every column) are both writable by their user, and the worker reads them with the
+ * service role. A user could point their own clip's storage_path at another account's rendered clip
+ * (the path is in every shared signed URL: <uid>/<jobId>/clip-0.mp4) and its job_id at that job, then
+ * ask for a translation: the victim's video, captioned in the attacker's language, came back to the
+ * attacker along with the victim's transcript.
+ */
+describe("security: C3 a translation only uses the user's own clip, file and transcript", () => {
+  const refused = async () => {
+    await expect(runDerivative(payload)).rejects.toThrow(/does not belong to this user/);
+    expect(runTranslation).not.toHaveBeenCalled();
+    // The 2 credits taken up front go back, and the row says it failed.
+    expect(amounts("grant_credits")).toEqual([2]);
+    expect(updates.at(-1)).toMatchObject({ status: "failed" });
+  };
+
+  it("a clip whose storage_path names another account's file", async () => {
+    clipRow = { ...clipRow, storage_path: "victim/job-v/clip-0.mp4" };
+    await refused();
+  });
+
+  it("a storage_path that climbs out of the user's folder", async () => {
+    clipRow = { ...clipRow, storage_path: "u1/../victim/job-v/clip-0.mp4" };
+    await refused();
+  });
+
+  it("a clip row of another account (the derivative's source_clip_id rewritten)", async () => {
+    clipRow = { ...clipRow, user_id: "victim", storage_path: "victim/job-v/clip-0.mp4" };
+    await refused();
+  });
+
+  it("a clip whose job_id names another account's job (its transcript)", async () => {
+    jobRow = { ...jobRow, user_id: "victim" };
+    await refused();
+  });
+
+  it("a derivative row that is not the payload user's", async () => {
+    row = { ...row, user_id: "victim" };
+    await refused();
+  });
+
+  it("the user's own clip still translates", async () => {
+    await runDerivative(payload);
+    expect(runTranslation.mock.calls[0][0]).toMatchObject({ userId: "u1", sourceClipPath: "u1/j/clip-0.mp4" });
   });
 });

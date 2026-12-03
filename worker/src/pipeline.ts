@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import { logger } from "./logger.js";
 import { supabase } from "./supabase.js";
-import { downloadSource, SourceBlockedError, SourceDownloadError } from "./steps/download.js";
+import { downloadSource, SourceBlockedError, SourceDownloadError, SourceNotAllowedError } from "./steps/download.js";
 import { transcribe } from "./steps/transcribe.js";
 import { extractAudio } from "./steps/extract-audio.js";
 import { selectMoments } from "./steps/select-moments.js";
@@ -405,7 +405,7 @@ export async function runVideoPipeline(p: Payload) {
     // A platform block is not a crash — it is a situation the user can act on.
     // Store the plain instruction instead of a yt-dlp stack trace, which reads
     // like the app is broken and is the fastest way to lose a first-time user.
-    const userFacing = e instanceof SourceBlockedError || e instanceof SourceDownloadError ? e.userMessage : message;
+    const userFacing = e instanceof SourceBlockedError || e instanceof SourceDownloadError || e instanceof SourceNotAllowedError ? e.userMessage : message;
     await setFailed(p.jobId, userFacing);
 
     // Refund the upfront credit on failure
