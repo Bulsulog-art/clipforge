@@ -14,6 +14,7 @@ import { isInternalUser } from "@/lib/dentvid/internal-traffic";
 import { isDentvideoOnly } from "@/lib/dentvid/membership";
 import { requestCountry } from "@/lib/dentvid/geo-ip";
 import { applyMetaWithdrawal, recordMetaRegistration } from "@/lib/dentvid/meta-server";
+import { firstTouchOf } from "@/lib/dentvid/first-touch";
 
 // The shared body of POST /api/dentvideo/verify-email (web, cookie session) and
 // POST /api/dentvideo/mobile/v1/verify-email (iPhone app, bearer session): the
@@ -100,8 +101,9 @@ export async function verifyEmail(user: User | null | undefined, req: Request): 
       return json({ error, reason: res.reason, ...(res.reason === "wrong" ? { attemptsLeft: res.attemptsLeft } : {}) }, 400);
     }
     if (!(await markEmailVerified(user.id, email, "code"))) return json({ error: v.failed }, 503);
-    // Funnel: the address was confirmed (no address, no user id stored).
-    void recordEvent("code_verified", { locale, props: body.attribution, geo: requestCountry(req.headers), internal: isInternalUser(user) });
+    // Funnel: the address was confirmed (no address, no user id stored). The tab's tags and device;
+    // without tags (another tab or device), the account's own first touch (lib/dentvid/first-touch).
+    void recordEvent("code_verified", { locale, props: body.attribution, geo: requestCountry(req.headers), internal: isInternalUser(user), firstTouch: firstTouchOf(user) });
     await metaAfterVerified(user, body.metaWithdrawn === true);
     return json({ ok: true, verified: true, email });
   }

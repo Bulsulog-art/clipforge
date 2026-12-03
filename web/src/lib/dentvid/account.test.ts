@@ -379,6 +379,15 @@ describe("buildAccountExport", () => {
     expect(out.clinic).toBeNull();
     expect(JSON.stringify(out)).not.toContain(B);
   });
+
+  it("lists the sign-up's campaign tags kept with the account (lib/dentvid/first-touch), only when there are some", async () => {
+    const first_touch = { utm_source: "meta", utm_medium: "paid", utm_campaign: "dv_us_lpv", utm_content: "final" };
+    const out = await buildAccountExport(fakeSupabase().db, { id: A, email: "dr@a.example", created_at: "2026-01-01T00:00:00Z", first_touch });
+    expect(out.account).toEqual({ id: A, email: "dr@a.example", created_at: "2026-01-01T00:00:00Z", first_touch });
+    for (const none of [null, undefined]) {
+      expect((await buildAccountExport(fakeSupabase().db, { id: A, first_touch: none })).account).not.toHaveProperty("first_touch");
+    }
+  });
 });
 
 describe("export: billing, email and event records (GDPR art. 15)", () => {

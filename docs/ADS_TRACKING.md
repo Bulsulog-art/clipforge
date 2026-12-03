@@ -21,7 +21,8 @@ Database: `supabase/liman/0019_dentvid_ad_conversions.sql` (apply by hand before
   passes; do **not** use `{keyword}` — Turkish/German keywords with non-ASCII letters are dropped by the
   sanitiser, and keyword text does not belong in our data anyway.
 - Final URLs can be any public page now: `/tr`, `/de`, `/tr/ad-checker`, `/de/examples`, `/videos/<slug>`,
-  guides. Every DentVideo page keeps the first-touch source for the tab, and `/start` sends it with the sign-up.
+  guides. Every DentVideo page keeps the first-touch source for the tab, and `/start` sends it with the sign-up;
+  the new account keeps it too, so later steps on another device still count for the campaign (§10).
 
 ## 2. Conversion actions (create before launch)
 
@@ -256,3 +257,31 @@ as the answer (180 days), longer than any consent row (90 days).
 5. Signed-out withdrawal: sign up again (new throwaway, Accept), sign out, withdraw on the privacy page
    ("…the next time you sign in on this browser"), sign in: the row is deleted before the next screen.
 6. Delete the test accounts (their consent rows go with them).
+
+## 10. Campaign credit across tabs and devices (2026-12-03)
+
+The browser keeps a visit's utm tags for one tab only (`sessionStorage["dv-attr"]`). A dentist who signs up on
+a phone inside Instagram and saves the clinic, opens the checkout or pays later on a computer, or from an
+email link, used to lose the campaign's credit for those steps. Code: `web/src/lib/dentvid/first-touch.ts`.
+
+- **Kept with the account.** The sign-up's tags are stored once in `app_metadata.dv_first_touch`: only
+  `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, each through the event allow-list's
+  rule (short slug), and only when one of the first three is there. Written by the server when the account is
+  created, or when a login from another Bulsu Labs app joins DentVideo with its password; never overwritten.
+  `app_metadata` is written only with the service role: `user_metadata` and request bodies are never read
+  for it. No referrer, no click id (`gclid`, `fbclid`), nothing Meta-specific.
+- **Fallback, not override.** `code_verified`, `clinic_saved`, `checkout_opened`, `payment_succeeded` and a
+  signed-in clinic's own browser events (`plan_viewed`, `plan_clicked`, ...) take the account's tags only when
+  the request has no utm tag of its own; they are then marked `utm_from: "account"` (set by the server only;
+  the browser cannot send it). A request with its own tags keeps them. Anonymous events never get any.
+  `payment_succeeded` reads the paying clinic's owner (lookup bounded at 1.5 s; a failure only means the event
+  goes without tags, the activation is unaffected).
+- **Device kind.** Funnel events carry `device`: `mobile`, `tablet` or `desktop`, from the pointer type and
+  screen size (`web/src/lib/dentvid/device.ts`). The user agent is never stored.
+- **Where it shows.** `/admin` credits an event by its own tags, else by the clinic's earliest sourced event,
+  so the fallback events now count for the campaign that brought the account. The account export lists
+  `first_touch`; it is DentVideo's key (`membership.ts DV_APP_METADATA_KEYS`), removed with the account or when a
+  shared login leaves DentVideo. Privacy §2 ("Usage events") says this in all 8 languages.
+- **Not covered.** The iOS app sends no tags or device; a login that joins DentVideo through a password-reset
+  link keeps no first touch; the checkout button sends the tab's tags and device only once the plan step's
+  request includes `attribution` (otherwise `checkout_opened` uses the account fallback).
