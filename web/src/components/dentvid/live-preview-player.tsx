@@ -128,6 +128,14 @@ function quote(lang: string, s: string): string {
 
 // MARK: - Component
 
+/** Inside the player's error fallback: counts the failed render (preview_failed), once per tab and place. */
+function RenderFailed({ track, locale }: { track?: "landing" | "wizard"; locale: string }) {
+  useEffect(() => {
+    if (track) trackDv("preview_failed", { locale, props: { where: track, stage: "render" }, once: `preview-fail:${track}:render` });
+  }, [track, locale]);
+  return null;
+}
+
 export default function LivePreviewPlayer({
   profile,
   backgrounds,
@@ -189,6 +197,10 @@ export default function LivePreviewPlayer({
       live = false;
     };
   }, [entry, entries, index, lang, attempt]);
+  // Funnel: a preview that could not load (its plan or fonts), once per tab and place.
+  useEffect(() => {
+    if (failed && track) trackDv("preview_failed", { locale: profile.language, props: { where: track, stage: "load" }, once: `preview-fail:${track}:load` });
+  }, [failed, track, profile.language]);
 
   // The look: colour and logo settle for a moment before the frame repaints,
   // so dragging a colour picker or typing a hex does not thrash the player.
@@ -521,6 +533,7 @@ export default function LivePreviewPlayer({
                 // Anything the composition cannot draw: the same calm message and a retry, never a stack trace.
                 errorFallback={() => (
                   <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-[#0b2423] p-6 text-center text-sm text-white/85">
+                    <RenderFailed track={track} locale={profile.language} />
                     <p>{text.failed}</p>
                     <button type="button" onClick={() => setAttempt((a) => a + 1)} className="dv-btn h-11 bg-white px-5 text-sm font-semibold text-dv-ink">
                       {retryText}

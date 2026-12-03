@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { writeMetaConsent } from "@/lib/dentvid/meta-ads";
+import { trackDv } from "@/lib/dentvid/events-client";
+import { CONSENT_BUTTON, consentBarClass, useConsentLayout } from "./consent-layout";
 
 /**
  * The Meta consent prompt. Loaded on demand by MetaPixel (meta-pixel.tsx)
@@ -116,38 +118,49 @@ function pageLocale(): string {
 export function MetaConsentPrompt({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
   const [locale] = useState(pageLocale);
   const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  // Clear of the page's main button (consent-layout.ts); counted once settled, ours, not Meta's.
+  const { layout, settled } = useConsentLayout(ref);
   const c = COPY[locale] ?? COPY.en;
+  useEffect(() => {
+    if (settled) trackDv("meta_consent_shown", { locale, props: { layout }, once: "meta-consent-shown" });
+  }, [settled, layout, locale]);
   const answer = (yes: boolean) => {
     writeMetaConsent(yes ? "granted" : "denied");
+    trackDv("meta_consent_answered", { locale, props: { answer: yes ? "accepted" : "declined", layout }, once: "meta-consent-answered" });
     onAnswer(yes);
   };
   // Accept and Decline look and weigh the same.
-  const btn =
-    "inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-white px-4 text-sm font-semibold text-dv-ink ring-1 ring-dv-edge transition hover:bg-dv-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dv-teal";
-  const link = "text-dv-teal underline underline-offset-2";
-  // A compact bottom bar: at most about a fifth of a 390 × 844 phone screen in every language, so the
-  // hero's button stays in view (the full card covered ~40% and hid it in TR and DE). The first layer
+  const btn = CONSENT_BUTTON;
+  // dv-hit: a 44px tap around the small inline links; the 14px gap above the buttons keeps it off them.
+  const link = "dv-hit text-dv-teal underline underline-offset-2";
+  // A compact bar: at most about a fifth of a 390 × 844 phone screen in every language. The first layer
   // names Meta, the cookies, the hashed email and the withdrawal; "Details" opens the full notice.
   return (
     <div
+      ref={ref}
       role="dialog"
       aria-modal="false"
       aria-labelledby="dv-meta-consent-title"
       aria-describedby="dv-meta-consent-short"
       lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
-      data-meta-consent
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-dv-line bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_24px_rgba(0,0,0,0.08)] sm:inset-x-auto sm:bottom-4 sm:end-4 sm:max-w-md sm:rounded-2xl sm:border-0 sm:p-4 sm:shadow-lg sm:ring-1 sm:ring-dv-line"
+      data-meta-consent={layout}
+      className={consentBarClass(layout)}
     >
       <p className="text-[0.8125rem] leading-snug text-dv-body">
         <strong id="dv-meta-consent-title" className="font-semibold text-dv-ink">
           {c.title}
         </strong>{" "}
-        <span id="dv-meta-consent-short">{c.short}</span>{" "}
-        <button type="button" aria-expanded={open} aria-controls="dv-meta-consent-details" onClick={() => setOpen((o) => !o)} className={`${link} font-medium`} data-meta-consent-details>
-          {c.details}
-        </button>
-        <span aria-hidden="true"> · </span>
+        <span id="dv-meta-consent-short" className={layout === "compact" ? "sr-only" : undefined}>
+          {c.short}
+        </span>{" "}
+        <span className="whitespace-nowrap">
+          <button type="button" aria-expanded={open} aria-controls="dv-meta-consent-details" onClick={() => setOpen((o) => !o)} className={`${link} font-medium`} data-meta-consent-details>
+            {c.details}
+          </button>
+          <span aria-hidden="true">&nbsp;·</span>
+        </span>{" "}
         <a href={privacyHref(locale)} className={link}>
           {c.privacy}
         </a>
@@ -157,7 +170,7 @@ export function MetaConsentPrompt({ onAnswer }: { onAnswer: (yes: boolean) => vo
           {c.text}
         </p>
       )}
-      <div className="mt-2.5 flex gap-2">
+      <div className="mt-3.5 flex gap-2">
         <button type="button" className={btn} onClick={() => answer(true)} data-meta-consent-accept>
           {c.accept}
         </button>
