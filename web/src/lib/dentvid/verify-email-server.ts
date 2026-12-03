@@ -3,6 +3,7 @@ import { kvStore } from "@/lib/rate-limit-server";
 import { sendEmail } from "./email";
 import { DV_SUPABASE_ANON, DV_SUPABASE_URL, dvAdmin } from "./supabase";
 import { codeEmail } from "./verify-email-message";
+import { lifecycleConfig } from "./lifecycle";
 import { isDentvideoUser } from "./membership";
 import { joinDentvideo } from "./join";
 import { isMonitorEmail } from "./monitor-account";
@@ -44,7 +45,8 @@ export async function sendVerificationCode(args: {
     return { ok: false, reason: "unavailable" };
   }
   if (!issued.ok) return issued;
-  const sent = await (args.send ?? sendEmail)(args.email, codeEmail({ language: args.language, code: issued.code }));
+  // "Continue your setup" links to the public DentVideo address, like every other email (absolute https).
+  const sent = await (args.send ?? sendEmail)(args.email, codeEmail({ language: args.language, code: issued.code, base: lifecycleConfig().base }));
   if (!sent) {
     console.error("[dentvideo verify] code email not sent");
     return { ok: false, reason: "not sent" };

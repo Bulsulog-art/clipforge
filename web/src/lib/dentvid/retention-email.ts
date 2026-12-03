@@ -67,6 +67,8 @@ export function retentionEmail(args: {
       { kind: "panel", text: t.keep },
     ],
     button: { label: t.button, url: args.appUrl },
+    // Under the date; how to keep the videos follows.
+    buttonAfter: 0,
     helpLink: helpCenterLink(lang, "after-cancel"),
     signoff: c.signoff,
     footer: t.footer,
