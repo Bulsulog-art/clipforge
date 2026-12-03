@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PRACTICE_WEEK_VIDEOS } from "./entitlements";
 import { LIFECYCLE_COPY, LIFECYCLE_LANGUAGES, lifecycleText } from "@/content/dentvideo-lifecycle";
 import { LOCALES } from "@/content/dentvideo";
 import { appLabels, money, monthLabel, notPostedEmail, objectionsEmail, sampleEmail, startEmail, unsubscribePage, welcomeEmail } from "./lifecycle-email";
@@ -83,7 +84,7 @@ describe("every email, every language", () => {
         expect(m.subject.length, at).toBeLessThanOrEqual(90);
         expect(m.subject.trim(), at).not.toBe("");
         // Language and direction: Arabic flips, the brand and links stay LTR.
-        const shown = (LOCALES as readonly string[]).includes(lang) || ["ready", "ready-recording"].includes(kind) ? lang : "en";
+        const shown = (LOCALES as readonly string[]).includes(lang) || ["ready", "ready-recording", "ready-practice"].includes(kind) ? lang : "en";
         expect(m.html, at).toContain(`<html lang="${shown}" dir="${shown === "ar" ? "rtl" : "ltr"}"`);
         expect(m.html, at).toContain('<span dir="ltr"');
         // Preheader, title, dark mode, mobile, accessible tables.
@@ -130,8 +131,9 @@ describe("every email, every language", () => {
         expect(pre, at).not.toBe(m.subject);
         for (const [, href] of m.html.matchAll(/href="([^"]+)"/g)) expect(href, at).not.toMatch(/bit\.ly|tinyurl|t\.co\/|goo\.gl|ow\.ly|rebrand\.ly|lnkd\.in/);
         // Images are a handful of posters at most; the words carry the message (and survive images off).
+        // A Practice week has seven videos: the mark and one poster each.
         const imgs = m.html.match(/<img /g)?.length ?? 0;
-        expect(imgs, at).toBeLessThanOrEqual(6);
+        expect(imgs, at).toBeLessThanOrEqual(kind === "ready-practice" ? 1 + PRACTICE_WEEK_VIDEOS : 6);
         expect(m.text.length, at).toBeGreaterThan(200 + imgs * 60);
         // Every email says how to reach a person.
         expect(m.text, at).toContain("hello@dentvideo.com");

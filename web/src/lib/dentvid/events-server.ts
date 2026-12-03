@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildEventRow, type DvEventName, type DvEventRow } from "./events";
+import { DV_SERVER_EVENTS, buildEventRow, type DvEventName, type DvEventRow } from "./events";
+import { withAccountFirstTouch, type FirstTouch } from "./first-touch";
 
 /**
  * Store a funnel event (table dentvid_events, migration
@@ -46,10 +47,16 @@ export function recordEvent(
     geo?: string;
     /** Internal traffic (lib/dentvid/internal-traffic): the account or browser is ours. Stored as props.internal = true. */
     internal?: boolean;
+    /**
+     * The acting account's own stored first touch (lib/dentvid/first-touch firstTouchOf / ownerFirstTouch):
+     * the event's campaign tags only when `props` carries none of its own. Funnel events only.
+     */
+    firstTouch?: FirstTouch | null;
   } = {},
 ): Promise<boolean> {
   const row = buildEventRow({ name, locale: opts.locale, props: opts.props, clinicId: opts.clinicId, geo: opts.geo, internal: opts.internal });
   if (!row) return Promise.resolve(false);
+  if (opts.firstTouch && !(DV_SERVER_EVENTS as readonly string[]).includes(name)) row.props = withAccountFirstTouch(row.props, opts.firstTouch);
   return insertEventRow(row, opts.db).catch(() => false);
 }
 
