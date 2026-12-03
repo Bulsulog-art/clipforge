@@ -256,7 +256,8 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // paused by the player, the save error under the button tapped, posting order by the clock. 1138.6.
     // 1131 (2026-12-03): the live preview counts a preview it cannot load or draw (preview_failed) and the
     // shared event allow-list names five new browser events (~0.6 KB); 1130.08 with both.
-    // 1141: both merged (the phone pass's review and the five new events), with the wizard's Enter fix.
-    expect(kb(g.client)).toBeLessThan(1141);
+    // 1142: both merged (the phone pass's review, the five new events, #313's emails) with the wizard's
+    // Enter fix (the top button's own submit, the error scrolled into view); 1141.22 with all.
+    expect(kb(g.client)).toBeLessThan(1142);
   });
 });
