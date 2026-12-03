@@ -11,7 +11,7 @@ export const tr: LandingContent = {
   hero: {
     eyebrow: "Diş klinikleri için · Tanıtım değil, bilgilendirme",
     h1: "Kliniğiniz için her pazartesi beş hasta bilgilendirme videosu.",
-    lead: "Seslendirilmiş, altyazılı videolar logonuz ve renklerinizle hazır gelir. Senaryolar Türkiye'deki sağlık tanıtım kurallarına göre yazılır, size gelmeden önce klinik doğruluk açısından da kontrol edilir. Siz yalnızca onaylar ve kendi hesabınızdan paylaşırsınız.",
+    lead: "Seslendirilmiş, altyazılı videolar logonuz ve renklerinizle hazır gelir. Senaryolar Türkiye'deki sağlık tanıtım kuralları gözetilerek yazılır, size gelmeden önce klinik doğruluk açısından da kontrol edilir. Siz yalnızca onaylar ve kendi hesabınızdan paylaşırsınız.",
     cta: "Logonuzla görün",
     ctaHint: "Ücretsiz logo önizlemesi · hesap gerekmez",
     samplesLink: "Üç örnek videoyu izleyin",
