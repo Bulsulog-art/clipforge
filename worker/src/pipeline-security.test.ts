@@ -9,7 +9,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const ME = "11111111-1111-4111-8111-111111111111";
 const VICTIM = "22222222-2222-4222-8222-222222222222";
 
-type Event = { kind: string; amount: number; reference: string };
+/** A ledger row; `user_id` defaults to ME, the job's user. */
+type Event = { kind: string; amount: number; reference: string; user_id?: string };
 let ledger: Event[] | "unreadable";
 let consumeRefused = false;
 const rpcCalls: [string, Record<string, unknown>][] = [];
@@ -28,7 +29,8 @@ function query(table: string) {
     if (table === "credit_events") {
       if (ledger === "unreadable") return { data: null, error: { message: "timeout" } };
       const refs = (filters.find(([k]) => k === "in:reference")?.[1] ?? []) as string[];
-      return { data: ledger.filter((e) => refs.includes(e.reference)), error: null };
+      const user = filters.find(([k]) => k === "user_id");
+      return { data: ledger.filter((e) => refs.includes(e.reference) && (!user || (e.user_id ?? ME) === user[1])), error: null };
     }
     if (table === "clips") {
       clipFilters.push(filters);
@@ -173,6 +175,15 @@ describe("security: the clips job refunds what it holds, never more", () => {
     ];
     await expect(runVideoPipeline(linkJob)).rejects.toThrow();
     expect(grants()).toEqual([[2, "job-1:length"]]);
+  });
+
+  it("security (re-review 2, C7b): another account's charge under the same reference is never refunded to this job's user", async () => {
+    // Until 0034 a user can insert a video_jobs row whose id is another account's paid translation
+    // (consume_credits is idempotent per reference for every account, so the run is free) and queue it
+    // with "Try again"; when it failed, the refund paid out the other account's 2 credits.
+    ledger = [{ kind: "consume", amount: -2, reference: "job-1", user_id: VICTIM }];
+    await expect(runVideoPipeline(linkJob)).rejects.toThrow();
+    expect(grants()).toEqual([]);
   });
 
   it("re-review: the reaper refunded everything under the job id (0035): nothing more, ':length' included", async () => {

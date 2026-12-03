@@ -60,10 +60,21 @@ export function planRefund(rows: LedgerRow[], references: string[]): [string, nu
   return references.filter((r) => plan.has(r)).map((r) => [r, plan.get(r)!]);
 }
 
-/** planRefund over the ledger rows of `references`; null when the ledger cannot be read. */
-export async function refundPlanFor(references: string[]): Promise<[string, number][] | null> {
+/**
+ * planRefund over `userId`'s own ledger rows under `references`; null when the ledger cannot be read.
+ *
+ * Only the job owner's rows (security round 2026-12-03, re-review 2, C7b): consume_credits is
+ * idempotent per reference for EVERY account, and until migration 0034 a user can insert a
+ * video_jobs row with an id of their choosing and queue it with "Try again". A row reusing the id
+ * of another account's paid translation ran free and, failing, was refunded that account's charge.
+ */
+export async function refundPlanFor(userId: string, references: string[]): Promise<[string, number][] | null> {
   try {
-    const { data, error } = await supabase.from("credit_events").select("reference, kind, amount").in("reference", references);
+    const { data, error } = await supabase
+      .from("credit_events")
+      .select("reference, kind, amount")
+      .eq("user_id", userId)
+      .in("reference", references);
     if (error || !Array.isArray(data)) return null;
     return planRefund(data, references);
   } catch {

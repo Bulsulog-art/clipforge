@@ -264,8 +264,10 @@ export const LIMITS = {
   jobRetryUserDay: { limit: 30, windowSec: DAY },
   // ClipForge caption translation (POST /api/clips/[clipId]/translate): each one is a paid model call,
   // and a failed one is refunded, so a loop costs the caller nothing. A person translates a clip into
-  // a few languages (round 2026-12-03, re-review).
-  translateUser: { limit: 20, windowSec: HOUR },
+  // a few languages (round 2026-12-03, re-review). One tap is one clip and one language, and a clips job
+  // makes up to 12 clips: 40 an hour fits a whole job in two languages (24 taps; at 20 the 21st was
+  // refused, re-review 2); the day cap still stops a loop.
+  translateUser: { limit: 40, windowSec: HOUR },
   translateUserDay: { limit: 60, windowSec: DAY },
   // /api/health?deep=1 makes outbound calls (Supabase, Redis, Anthropic, ElevenLabs).
   healthDeepIp: { limit: 10, windowSec: MIN },

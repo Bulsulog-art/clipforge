@@ -17,9 +17,18 @@
 --     stuck was refunded its full charge, narration included, a second time;
 --   * a clips job that also paid for a long source (reference '<id>:length') got only the upfront
 --     credit back from the reaper (an under-refund).
--- Now: owed = consumed under the job's id and its sub-references ('<id>:%') minus what was
--- already given back under them (kinds 'refund' and 'admin_grant'); only that is granted, under
--- the job's id, kind 'refund' (as before). The workers do the same sum before their own refunds
+-- Now: owed = consumed under the job's id and, for a video job, its sub-references ('<id>:%'),
+-- minus what was already given back under them (kinds 'refund' and 'admin_grant'), counting only
+-- the job owner's own ledger rows; only that is granted, under the job's id, kind 'refund' (as before).
+-- Re-review 2 (C7b): the first version of this file summed every account's rows under the id and the
+-- ':%' sub-references for all three tables, so a user-written avatar_jobs row that reused the id of
+-- a finished, paid video job was refunded that job's full charge. A row whose id is also in another
+-- of the three tables is now never refunded. On its own this file leaves one case, which 00034 closes
+-- by taking away the users' insert on avatar_jobs, video_jobs and clip_derivatives: a row reusing the
+-- id of the user's OWN deleted, paid job (1 credit per job; the old reaper gave 7 in the same test).
+-- So this file is safe to apply before 00034, and 00034 finishes the job.
+-- Test: scripts/db-tests/reaper-attack-scenarios.sql (run by scripts/db-tests/run.sh).
+-- The workers do the same sum over their own job's references before their own refunds
 -- (worker/src/lib/credit-ledger.ts), so the order of the two no longer matters.
 -- Signature, default and grants are unchanged (create or replace keeps the ACL).
 -- ============================================================
@@ -63,11 +72,24 @@ begin
         where id = r.id;
     end if;
 
+    -- Only what THIS job was charged (re-review 2, C7b): the job owner's own ledger rows, under the
+    -- job's id, plus the ':length' / ':narration' sub-references for a video job only (avatar and
+    -- translation charges have none). And nothing at all when the id also names a row in another of
+    -- the three tables: the server makes every id with gen_random_uuid(), so a shared id is a row a
+    -- user wrote to collect another job's charge (a finished, paid one).
     -- consume rows carry a negative amount, grants a positive one: owed is minus their sum.
-    select coalesce(-sum(amount), 0) into owed
-      from clipforge.credit_events
-      where (reference = r.id::text or reference like r.id::text || ':%')
-        and kind in ('consume', 'refund', 'admin_grant');
+    if (select count(*) from (
+          select 1 from clipforge.video_jobs where id = r.id
+          union all select 1 from clipforge.avatar_jobs where id = r.id
+          union all select 1 from clipforge.clip_derivatives where id = r.id) same_id) = 1 then
+      select coalesce(-sum(amount), 0) into owed
+        from clipforge.credit_events
+        where user_id = r.user_id
+          and (reference = r.id::text or (r.tbl = 'video_jobs' and reference like r.id::text || ':%'))
+          and kind in ('consume', 'refund', 'admin_grant');
+    else
+      owed := 0;
+    end if;
     if owed > 0 then
       perform clipforge.grant_credits(r.user_id, owed, 'refund', 'stuck job auto-refund', r.id::text);
     end if;
@@ -85,6 +107,9 @@ $$;
 --
 -- The new body is in place (expect true):
 -- select pg_get_functiondef('clipforge.reap_stuck_jobs(interval)'::regprocedure) like '%admin_grant%';
+--
+-- The re-review 2 body (owner's rows only, no refund for an id shared between tables; expect true):
+-- select pg_get_functiondef('clipforge.reap_stuck_jobs(interval)'::regprocedure) like '%same_id%user_id = r.user_id%';
 --
 -- Jobs that were refunded more than they paid so far (read-only; for the owner's records, expect
 -- few or none; each row is one double refund that happened before this file):

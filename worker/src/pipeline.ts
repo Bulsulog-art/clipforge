@@ -433,7 +433,7 @@ export async function runVideoPipeline(p: Payload) {
     // take it (an earlier attempt's refund under the job id would swallow a second one). An
     // unreadable ledger falls back to what this run itself knows it holds, which can never be a
     // credit that was not taken.
-    const plan = (await refundPlanFor([p.jobId, `${p.jobId}:length`])) ?? [
+    const plan = (await refundPlanFor(p.userId, [p.jobId, `${p.jobId}:length`])) ?? [
       ...(upfrontHeld ? [[p.jobId, 1] as [string, number]] : []),
       ...(extraCharged > 0 ? [[`${p.jobId}:length`, extraCharged] as [string, number]] : []),
     ];

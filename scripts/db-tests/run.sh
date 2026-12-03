@@ -30,10 +30,12 @@ newdb() { # name uuid_schema
   "${psql_q[@]}" -d "$d" -v uuid_schema="$2" -f "$here/supabase-stubs.sql" >/dev/null
   echo "$d"
 }
+# Both take $without (a file name, optional) to leave one of the base migrations out.
 liman() { # name [extra migration files...]
   local d; d="$(newdb "liman_$1" extensions)"; shift
   for f in "$repo"/supabase/liman/*.sql; do
     case "$f" in *0015_studio_*|*0035_clipforge_reaper_refund.sql|*0036_dentvid_storage_no_direct_logo.sql) continue ;; esac
+    [[ -n "${without:-}" && "$f" == *"/$without" ]] && continue
     "${psql_q[@]}" -d "$d" -f "$f" >/dev/null 2>&1 || { echo "could not apply $f" >&2; exit 1; }
   done
   for f in "$@"; do "${psql_q[@]}" -d "$d" -f "$f" >/dev/null 2>&1 && "${psql_q[@]}" -d "$d" -f "$f" >/dev/null 2>&1; done # twice: idempotent
@@ -43,6 +45,7 @@ cloud() { # name [extra migration files...]
   local d; d="$(newdb "cloud_$1" public)"; shift
   for f in "$repo"/supabase/migrations/*.sql; do
     case "$f" in *00009_storage_rls.sql|*00035_*|*00036_*) continue ;; esac # 00009: storage policies only, not replayable here
+    [[ -n "${without:-}" && "$f" == *"/$without" ]] && continue
     grep -viE "create extension.*pg_cron" "$f" | "${psql_q[@]}" -d "$d" >/dev/null 2>&1 || { echo "could not apply $f" >&2; exit 1; }
   done
   for f in "$@"; do "${psql_q[@]}" -d "$d" -f "$f" >/dev/null 2>&1 && "${psql_q[@]}" -d "$d" -f "$f" >/dev/null 2>&1; done
@@ -65,6 +68,24 @@ reaper_before="${reaper_after/A retried job, refunded by the worker before|net=0
 reaper_before="${reaper_before/B generate, narration refunded, then stuck|net=0/B generate, narration refunded, then stuck|net=2}"
 reaper_before="${reaper_before/C clips job with a long-source charge, stuck|net=0/C clips job with a long-source charge, stuck|net=-2}"
 
+# The reaper attacked with user-written rows (C7b): the writes are refused once 0034 is in, and the reaper
+# alone (0035 without 0034) refunds neither another account's charges nor a job whose id is in two
+# tables; what is left then (1: an avatar row reusing the id of one's own DELETED paid job) is why 0034
+# goes first.
+attack_after="1 avatar row on own paid clips job|refused
+2 avatar row on victim's paid job|refused
+3 avatar row on own deleted job|refused
+4 avatar row on victim's deleted job|refused
+5 translation row on own generate job|refused
+6 job row on own paid translation|refused
+7 paid translation made stuck again|refused
+attacker got back|0
+victim got back|0
+paid jobs still ready|3"
+attack_before="${attack_after//refused/allowed}"
+attack_before="${attack_before/attacker got back|0/attacker got back|7}"
+attack_reaper_only="${attack_before/attacker got back|7/attacker got back|1}"
+
 storage_after="paying Practice clinic, direct logo upload|refused
 paying Practice clinic, direct recording upload|allowed
 paying clinic, a file in another account's folder|refused
@@ -86,6 +107,13 @@ expect "Liman reaper before 0035 (double refunds: the bug)" "$(liman reaper_old)
 expect "Liman reaper after 0035" "$(liman reaper_new "$repo/supabase/liman/0035_clipforge_reaper_refund.sql")" reaper-scenarios.sql "$reaper_after"
 expect "cloud reaper before 00035 (the bug)" "$(cloud reaper_old)" reaper-scenarios.sql "$reaper_before"
 expect "cloud reaper after 00035" "$(cloud reaper_new "$repo/supabase/migrations/00035_clipforge_reaper_refund.sql")" reaper-scenarios.sql "$reaper_after"
+expect "Liman reaper attacked, before 0034 and 0035 (the bug)" "$(without=0034_clipforge_owner_writes.sql liman attack_old)" reaper-attack-scenarios.sql "$attack_before"
+expect "Liman reaper attacked, 0034 only" "$(liman attack_0034)" reaper-attack-scenarios.sql "$attack_after"
+expect "Liman reaper attacked, 0035 without 0034" "$(without=0034_clipforge_owner_writes.sql liman attack_0035 "$repo/supabase/liman/0035_clipforge_reaper_refund.sql")" reaper-attack-scenarios.sql "$attack_reaper_only"
+expect "Liman reaper attacked, 0034 and 0035" "$(liman attack_new "$repo/supabase/liman/0035_clipforge_reaper_refund.sql")" reaper-attack-scenarios.sql "$attack_after"
+expect "cloud reaper attacked, before 00034 and 00035 (the bug)" "$(without=00034_clipforge_owner_writes.sql cloud attack_old)" reaper-attack-scenarios.sql "$attack_before"
+expect "cloud reaper attacked, 00035 without 00034" "$(without=00034_clipforge_owner_writes.sql cloud attack_0035 "$repo/supabase/migrations/00035_clipforge_reaper_refund.sql")" reaper-attack-scenarios.sql "$attack_reaper_only"
+expect "cloud reaper attacked, 00034 and 00035" "$(cloud attack_new "$repo/supabase/migrations/00035_clipforge_reaper_refund.sql")" reaper-attack-scenarios.sql "$attack_after"
 expect "dentvid direct uploads before 0036 (the bug)" "$(liman storage_old)" storage-scenarios.sql "$storage_before"
 expect "dentvid direct uploads after 0036" "$(liman storage_new "$repo/supabase/liman/0036_dentvid_storage_no_direct_logo.sql")" storage-scenarios.sql "$storage_after"
 expect "cloud credit functions before 00036 (the bug)" "$(cloud grants_old)" function-grants-scenarios.sql "$grants_before"
