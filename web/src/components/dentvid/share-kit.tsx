@@ -8,6 +8,7 @@ import { trackDv } from "@/lib/dentvid/events-client";
 import { downloadBase } from "@/lib/dentvid/download-name";
 import { sharePayload, shareMethod, type PostTexts, type ShareMethod } from "@/lib/dentvid/posting";
 import { currentInAppBrowser, type InAppBrowser } from "@/lib/dentvid/in-app-browser";
+import { copyText } from "@/lib/dentvid/copy-text";
 import { IN_APP_NAMES, inAppText } from "@/content/dentvideo-in-app";
 
 /**
@@ -45,7 +46,7 @@ export function useSaveAndCopy(args: {
   text: string;
   prefetch?: boolean;
   track?: boolean;
-  labels: { sharedHint: string; downloadedHint: string; failed: string };
+  labels: { sharedHint: string; downloadedHint: string; failed: string; notCopied?: string };
 }) {
   const track = args.track !== false;
   const [method, setMethod] = useState<ShareMethod>("download");
@@ -54,6 +55,8 @@ export function useSaveAndCopy(args: {
   const [note, setNote] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   /** Set by a tap inside an app's built-in browser: the "open in Safari / Chrome" instruction shows. */
   const [inApp, setInApp] = useState<{ app: InAppBrowser; ios: boolean } | null>(null);
+  /** The last save copied the caption (null: not tried). */
+  const [captionCopied, setCaptionCopied] = useState<boolean | null>(null);
   const file = useRef<File | null>(null);
   const loading = useRef<Promise<File> | null>(null);
   const timer = useRef<number | null>(null);
@@ -127,14 +130,19 @@ export function useSaveAndCopy(args: {
     if (track) trackDv("video_shared", { props: { method: method === "share-file" ? "share" : "download" } });
     // The clipboard first, while the tap still counts — not awaited, so the share sheet can open in the same tap.
     const hasClipboard = !!args.text && typeof navigator.clipboard?.writeText === "function";
-    const copied = hasClipboard ? navigator.clipboard.writeText(args.text).then(() => true, () => false) : Promise.resolve(false);
+    // Without the Clipboard API copyText makes the selection copy synchronously, still inside the tap.
+    const copied = copyText(args.text);
+    const hint = async (done: string) => {
+      const ok = await copied;
+      if (args.text) setCaptionCopied(ok);
+      return savedNote(done, ok, args.text, args.labels.notCopied);
+    };
     if (method === "download") {
       setBusy(true);
       let saved = false;
       try {
         save(await load());
-        await copied;
-        flash({ kind: "ok", text: args.labels.downloadedHint });
+        flash({ kind: "ok", text: await hint(args.labels.downloadedHint) });
         saved = true;
       } catch {
         window.open(args.videoUrl, "_blank", "noopener");
@@ -157,7 +165,7 @@ export function useSaveAndCopy(args: {
     try {
       await navigator.share(sharePayload(f, args.text, hasClipboard));
       setAgain(false);
-      flash({ kind: "ok", text: args.labels.sharedHint });
+      flash({ kind: "ok", text: await hint(args.labels.sharedHint) });
       return "share";
     } catch (e) {
       const n = (e as Error).name;
@@ -177,7 +185,7 @@ export function useSaveAndCopy(args: {
       return;
     }
     if (track) trackDv("video_shared", { props: { method: "download" } });
-    if (args.text) await navigator.clipboard?.writeText(args.text).catch(() => {});
+    if (args.text) setCaptionCopied(await copyText(args.text));
     try {
       save(await load());
     } catch {
@@ -185,7 +193,12 @@ export function useSaveAndCopy(args: {
     }
   }
 
-  return { method, busy, again, note, inApp, run, download };
+  return { method, busy, again, note, inApp, captionCopied, run, download };
+}
+
+/** The note once a save went through: never "caption copied" when it was not. */
+export function savedNote(done: string, copied: boolean, text: string, notCopied?: string): string {
+  return copied || !text ? done : (notCopied ?? done);
 }
 
 /**
@@ -197,12 +210,7 @@ export function OpenInBrowser({ locale, inApp, className = "mt-2" }: { locale: L
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   if (!inApp) return null;
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied("ok");
-    } catch {
-      setCopied("failed");
-    }
+    setCopied((await copyText(window.location.href)) ? "ok" : "failed");
   }
   return (
     <div role="alert" data-in-app={inApp.app} className={`${className} rounded-xl bg-[#fdf1dc] px-3 py-3 text-sm text-[#5c3900] ring-1 ring-inset ring-[#f0dcb5]`}>
@@ -226,20 +234,19 @@ export function CaptionTabs({ texts, locale, onCopy }: { texts: PostTexts; local
   const p = postingText(locale);
   const [tab, setTab] = useState<"instagram" | "short">("instagram");
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const id = useId();
   const tabs = ["instagram", "short"] as const;
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const text = texts[tab];
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      onCopy?.(tab);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* the text is on screen to copy by hand */
-    }
+    const ok = await copyText(text);
+    setFailed(!ok);
+    if (!ok) return;
+    setCopied(true);
+    onCopy?.(tab);
+    window.setTimeout(() => setCopied(false), 2000);
   }
 
   return (
@@ -261,6 +268,7 @@ export function CaptionTabs({ texts, locale, onCopy }: { texts: PostTexts; local
               onClick={() => {
                 setTab(k);
                 setCopied(false);
+                setFailed(false);
               }}
               onKeyDown={(e) => {
                 const rtl = dirOf(locale) === "rtl";
@@ -282,7 +290,12 @@ export function CaptionTabs({ texts, locale, onCopy }: { texts: PostTexts; local
           <span aria-live="polite">{copied ? p.copied : p.copy}</span>
         </button>
       </div>
-      <p id={`${id}-panel`} role="tabpanel" tabIndex={0} aria-labelledby={`${id}-${tab}`} dir="auto" className="mt-1 max-h-40 overflow-y-auto whitespace-pre-line text-sm leading-relaxed text-dv-body">
+      {failed && (
+        <p role="alert" data-copy-failed className="mt-1 text-xs font-medium text-[#8a1f1f]">
+          {p.copyFailed}
+        </p>
+      )}
+      <p id={`${id}-panel`} role="tabpanel" tabIndex={0} aria-labelledby={`${id}-${tab}`} dir="auto" className="mt-1 max-h-40 select-text overflow-y-auto whitespace-pre-line text-sm leading-relaxed text-dv-body">
         {text}
       </p>
     </div>

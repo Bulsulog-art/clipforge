@@ -23,7 +23,7 @@ export function RichText({ text, locale }: { text: string; locale: Locale }) {
             {part.label}
           </a>
         ) : (
-          <Link key={i} href={dvHref(href)} className={cls}>
+          <Link prefetch={false} key={i} href={dvHref(href)} className={cls}>
             {part.label}
           </Link>
         );
@@ -45,7 +45,7 @@ export function Breadcrumbs({ items, locale }: { items: { name: string; href?: s
             {it.href ? (
               // A 44px-tall tap area without moving the line: the padding is taken back by the negative margin.
               // dv-hit widens a short crumb's tap (أدلة, Guías) to 44px without spacing the chevrons apart.
-              <Link href={dvHref(it.href)} className="dv-hit -my-3 inline-flex min-h-11 items-center whitespace-nowrap rounded-md font-medium text-dv-teal underline-offset-4 hover:underline">
+              <Link prefetch={false} href={dvHref(it.href)} className="dv-hit -my-3 inline-flex min-h-11 items-center whitespace-nowrap rounded-md font-medium text-dv-teal underline-offset-4 hover:underline">
                 {it.name}
               </Link>
             ) : (

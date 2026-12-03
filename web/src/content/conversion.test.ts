@@ -98,7 +98,8 @@ const WITHIN_HOUR: Record<string, RegExp> = {
   fr: /moins d'une heure/,
   ja: /1時間以内/,
   ar: /خلال ساعة/,
-  pl: /w ciągu godziny/,
+  // \s: the landing binds Polish one-letter words to the next with a no-break space (lib/dentvid/typeset).
+  pl: /w\sciągu godziny/,
 };
 
 describe("landing copy, every language", () => {

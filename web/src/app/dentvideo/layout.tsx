@@ -8,6 +8,7 @@ import { AdCapture } from "@/components/dentvid/ad-consent";
 import { MetaPixel } from "@/components/dentvid/meta-pixel";
 import { metaPixelId } from "@/lib/dentvid/meta-ads";
 import { DV_OPEN_GRAPH, DV_TWITTER } from "@/lib/dentvid/site-share";
+import { SAME_AS } from "@/content/guides/entity";
 import "./dentvideo.css";
 
 // `subsets` decides what is preloaded; every unicode-range slice is declared either way. Only Latin is
@@ -63,6 +64,9 @@ const GUIDE_LOCALES: Record<string, Locale> = Object.fromEntries([...GUIDES, ...
 // The header's and footer's words in every language: passed down, so the content modules they come from stay on the server.
 const CHROME_TEXT = chromeText();
 
+// DentVideo's Instagram, the one profile that exists (the structured data's sameAs too): linked from the footer.
+const INSTAGRAM = SAME_AS.find((u) => /^https:\/\/(www\.)?instagram\.com\//.test(u));
+
 // The footer links every language's commercial pages (only their paths and short labels reach the browser).
 const COMMERCIAL: CommercialNav = Object.fromEntries(LOCALES.map((l) => [l, solutionsFor(l).map((p) => ({ href: solutionPath(p), label: p.nav }))]));
 
@@ -71,7 +75,7 @@ export default function DentVideoLayout({ children }: { children: React.ReactNod
     <div className={`dv ${sans.variable} ${serif.variable} flex min-h-screen flex-col bg-dv-paper text-dv-ink antialiased`}>
       <DvHeader guideLocales={GUIDE_LOCALES} text={CHROME_TEXT} />
       <div className="flex-1">{children}</div>
-      <DvFooter guideLocales={GUIDE_LOCALES} text={CHROME_TEXT} commercial={COMMERCIAL} />
+      <DvFooter guideLocales={GUIDE_LOCALES} text={CHROME_TEXT} commercial={COMMERCIAL} instagram={INSTAGRAM} />
       {/* First-touch source on every entry page, and the ad-click consent prompt (paid EU visitors only). */}
       <AdCapture />
       {/* Meta ad measurement: only when NEXT_PUBLIC_META_PIXEL_ID is set, and then nothing loads before consent (docs/ADS_TRACKING.md §9). */}

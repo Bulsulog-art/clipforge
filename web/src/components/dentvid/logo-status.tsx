@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LOGO_TEXT, logoNotes, logoProblemText, logoQualityText, type LogoText } from "@/content/dentvideo-logo";
-import { prepareLogo, type PreparedLogo } from "@/lib/dentvid/logo-prepare";
+import { prepareLogo, type LogoProblem, type PreparedLogo } from "@/lib/dentvid/logo-prepare";
 import type { Locale } from "@/content/dentvideo-locales";
 import type { LogoQuality } from "@/remotion/logo-normalise";
 import type { LogoStyle } from "@/remotion/logo-style";
@@ -36,10 +36,10 @@ export function TeaserLogoStatus({ st, set, show, locale }: { st: LogoState; set
 }
 
 /** Prepares a chosen logo and words the outcome in the visitor's language (the landing loads this lazily). */
-export async function readLogo(file: File, locale: Locale, brandColor?: string): Promise<{ text: LogoText; error?: string; prepared?: PreparedLogo; original?: File | null; notes: string[] }> {
+export async function readLogo(file: File, locale: Locale, brandColor?: string): Promise<{ text: LogoText; error?: string; problem?: LogoProblem; prepared?: PreparedLogo; original?: File | null; notes: string[] }> {
   const text = LOGO_TEXT[locale];
   const r = await prepareLogo(file, { brandColor });
-  if (!r.ok) return { text, error: logoProblemText(text, r.problem), notes: [] };
+  if (!r.ok) return { text, error: logoProblemText(text, r.problem), problem: r.problem, notes: [] };
   const original = r.cleaned ? await r.original?.().catch(() => null) : null;
   return { text, prepared: r, original, notes: logoNotes(text, r) };
 }
