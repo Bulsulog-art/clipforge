@@ -47,7 +47,7 @@
    }
   ],
   "narration": "İmplant yapıldı ama diş hemen hazır olmaz. İmplant önce kemiğe tutunur, sonra üst parça eklenir. Yani süreç iki adımdır. Önce implant çene kemiğine yerleştirilir. Ardından üst yapı takılır. Bu bekleme boşuna değildir. Amaç, kemiğin implantı taşımasıdır. Süreç genelde böyle ilerler: muayene ve planlama, yerleştirme, iyileşme ve üst yapı. Sizde hangi aşamanın geçerli olduğunu kontrolünüzde hekiminiz söyler.",
-  "known": ["KM-125", "KM-126", "KM-127", "KM-128"]
+  "known": ["KM-125", "KM-126", "KM-127", "KM-128", "KM-136"]
  },
  {
   "id": "tr/beyazlatma-hassasiyet",
@@ -93,7 +93,7 @@
    }
   ],
   "narration": "Beyazlatmadan sonra dişleriniz sızladı mı? Bu hassasiyet, işlemin bilinen bir yan etkisidir. İlk günlerde kısa sürer. Soğukla sıcak daha çok hissettirir. Çoğu kişide birkaç gün içinde azalır. Uzarsa ya da artarsa hekiminize söyleyin. İlk günlerde koyu içecekleri sınırlayın. Sizin durumunuzda neyin normal olduğunu kontrolünüzde hekiminiz açıklar.",
-  "known": ["KM-125", "KM-127"]
+  "known": ["KM-125", "KM-127", "KM-136"]
  },
  {
   "id": "tr/dis-tasi-temizligi",
@@ -144,7 +144,7 @@
    }
   ],
   "narration": "Fırçalarken kanama mı oluyor? Bazen sebep diş taşıdır. Fırça evde plağı alır ama taşlaşanı sökmez. O birikim diş etini tahriş eder, kanamayı artırabilir. Bu temizliği hekim yapar. Sonrasında hafif hassasiyet olabilir, sonra diş etleri sakinleşir. Bir de size verilen önerilere uyun. Diş taşı ve kanama için size neyin uygun olduğunu kontrolünüzde hekiminize sorun.",
-  "known": ["KM-125", "KM-126", "KM-127"]
+  "known": ["KM-125", "KM-126", "KM-127", "KM-136"]
  },
  {
   "id": "tr-preview/implant-implant-sonrasi-bakim",
@@ -1537,7 +1537,8 @@
   ],
   "narration": "Arka azılardaki çürüğü her zaman fark eder misiniz? Gece fırçalama, önemli adımlardan biridir. Çünkü gece kullanılan florürlü macun, bir süre diş yüzeyinde etkisini sürdürebilir. Gündüz şeker daha sık temas eder. Macunu yaşa göre seçin, fırçalamayı siz yönetin, sık atıştırmayı azaltın. Şikayet olmasa bile arka dişler, rutin kontrolde değerlendirilebilir. Yaşa uygun düzeni hekiminiz söyler.",
   "known": [
-   "KM-21"
+   "KM-21",
+   "KM-136"
   ]
  },
  {

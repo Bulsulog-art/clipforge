@@ -52,8 +52,9 @@ describe("warning signs: the narrator and the compliance reviewer agree", () => 
     await narrate(client, profile("TR", "tr"), TOPIC, PLAN);
     const sys = systems[0];
     expect(sys).not.toMatch(/only point to asking their own dentist at a check-up/);
-    expect(sys).toMatch(/In Türkiye, point the viewer to their own dentist/);
-    expect(sys).toMatch(/for a warning sign, say calmly to have it looked at by their own dentist without waiting for the routine check-up/);
+    // KM-136: the video ends on the tip; the warning sign comes before it, with its trigger.
+    expect(sys).toMatch(/In Türkiye, end on the concrete tip itself/);
+    expect(sys).toMatch(/A warning sign \(with its trigger.*\) is said calmly as one sentence BEFORE the closing tip: have it looked at by their own dentist, without waiting for the routine check-up/);
     expect(sys).toMatch(/looked at by their own dentist soon, without waiting for the routine check-up/);
     // Still never towards this clinic.
     expect(sys).toMatch(/Never tell viewers to contact or book with this clinic/);

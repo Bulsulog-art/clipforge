@@ -12,7 +12,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ScenePlan } from "../remotion/scene-plan.js";
 import { scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
-import { choppyNarration, countMismatch, listReadAloud, sequenceToldTwice } from "./script-logic.js";
+import { choppyNarration, countMismatch, listReadAloud, referralClosing, sequenceToldTwice } from "./script-logic.js";
 import { hedgingRule, narrationProblems, scriptBrief, scriptProblems, smootherVoice, softScriptProblems } from "./week.js";
 import { SPOKEN_CUES, voiceSlips } from "./narrate.js";
 import { closingMoves, ctaGuide } from "./style.js";
@@ -224,5 +224,62 @@ describe("KM-133: a Turkish card that keeps 'çoğu kişide' is not a dropped he
     const narration = "Bu kaynaşma çoğu kişide birkaç ay sürüyor, kalıcı diş de ondan sonra takılıyor.";
     expect(droppedHedges(["Kaynaşma çoğu kişide birkaç ay sürer."], narration, "tr")).toEqual([]);
     expect(droppedHedges(["Kaynaşma birkaç ay sürer, kalıcı diş sonra takılır."], narration, "tr")).toHaveLength(1);
+  });
+});
+
+describe("KM-136: a Turkish video ends on the tip (owner decision 2026-12-03)", () => {
+  const scenes = (cta: string, warning?: string) =>
+    [
+      { kind: "hook", text: "Diş taşı temizliği dişleri aşındırır mı?", seconds: 3 },
+      { kind: "statement", text: "Aşındırmaz. Yalnızca dişe yapışmış taşı alır.", seconds: 4 },
+      { kind: "compare", left: { label: "Taş varken", text: "Diş eti şişer, kolay kanar." }, right: { label: "Temizlikten sonra", text: "Kanama genellikle bir iki haftada azalır." }, seconds: 5 },
+      ...(warning ? [{ kind: "statement", text: warning, seconds: 3 }] : []),
+      { kind: "cta", text: cta, seconds: 4 },
+    ] as unknown as RubricScene[];
+  const narration = (last: string) =>
+    `Diş taşı temizliği dişi aşındırmaz, yalnızca üstüne yapışmış taşı alır. Taş gidince şişmiş diş eti toparlanır, kanama da genellikle bir iki haftada azalır. ${last}`;
+
+  it.each([
+    "Diş taşı ve kanama için size neyin uygun olduğunu hekiminize sorun.",
+    "Sizde geçici diş olup olmayacağını hekiminize sorun.",
+    "Merak ettiğiniz bir şey varsa bir sonraki kontrolünüzde hekiminize sorabilirsiniz.",
+    "Kalıcı dişin ne zaman takılacağını hekiminiz söyler.",
+  ])("a bare referral as the closing is sent back: %s", (cta) => {
+    expect(referralClosing(cta, narration(cta), "tr")).toEqual({ line: cta, trigger: false });
+    expect(scriptProblems(planOf(scenes(cta), narration(cta)), TR).join("\n")).toMatch(/known mistake KM-136/);
+  });
+
+  it("the tip as the closing, with the warning sign and its trigger before it, passes", () => {
+    const cta = "Kanıyor diye fırçalamayı bırakmayın.";
+    const plan = planOf(scenes(cta, "İki haftada azalmazsa hekiminize gösterin."), narration("Kanama iki haftada azalmazsa hekiminize gösterin. Bu sürede kanıyor diye fırçalamayı bırakmayın."));
+    expect(referralClosing(cta, plan.voiceover!.text, "tr")).toBeUndefined();
+    expect(scriptProblems(plan, TR)).toEqual([]);
+    expect(softScriptProblems(plan, TR)).toEqual([]);
+  });
+
+  it("a warning sign with its trigger as the closing is asked once to move before the tip, never blocked", () => {
+    const cta = "Kanama iki haftada azalmazsa hekiminize gösterin.";
+    const plan = planOf(scenes(cta), narration(cta));
+    expect(referralClosing(cta, cta, "tr")).toEqual({ line: cta, trigger: true });
+    expect(scriptProblems(plan, TR).join("\n")).not.toMatch(/KM-136/);
+    expect(softScriptProblems(plan, TR).join("\n")).toMatch(/ends on the referral .*KM-136/);
+  });
+
+  it("only Turkish: other markets keep their own closing moves", () => {
+    expect(referralClosing("Ask your dentist which brush fits you.", "Ask your dentist which brush fits you.", "en")).toBeUndefined();
+    const us = { ...TR, country: "US", language: "en" as const };
+    const en = [
+      { kind: "hook", text: "Bleeding when you floss?", seconds: 3 },
+      { kind: "statement", text: "Gums that bleed are usually inflamed, and gentle daily flossing helps.", seconds: 4 },
+      { kind: "cta", text: "Ask us about flossing at your next visit.", seconds: 3 },
+    ] as unknown as RubricScene[];
+    expect(scriptProblems(planOf(en, "Bleeding when you floss? Gums that bleed are usually inflamed, and gentle daily flossing helps them settle. Ask us about flossing at your next visit."), us).join("\n")).not.toMatch(/KM-136/);
+  });
+
+  it("the three final rewrites end on the tip and pass", () => {
+    for (const r of REWRITES) {
+      const cta = r.scenes.find((s) => s.kind === "cta")?.text;
+      expect(referralClosing(cta, r.narration, "tr"), r.slug).toBeUndefined();
+    }
   });
 });

@@ -176,3 +176,33 @@ export function sequenceToldTwice(narration: string, language: string | undefine
   const adverbial = [...narration.matchAll(/(?<![\p{L}])(\p{L}+\s+)?önce(?![\p{L}])/giu)].filter((m) => !/(?:dan|den|tan|ten)\s+$/iu.test(m[1] ?? ""));
   return adverbial.length >= 2;
 }
+
+/** The viewer sent to a dentist: "hekiminize sorun / danışın / gösterin", "hekiminiz söyler". */
+const TR_REFERRAL = /(?<![\p{L}])(?:diş hekim|hekim|doktor)\p{L}*\s+(?:\p{L}+\s+){0,2}?(?:sor|danış|göster|söyle|başvur|anlat|konuş|git|açıkla|belirle|karar ver)\p{L}*/iu;
+/**
+ * A concrete trigger: a Turkish conditional verb ("geçerse", "azalmazsa",
+ * "zonklarsa", "artarsa"). The empty ones are not triggers: "varsa"
+ * ("sorunuz varsa"), "isterseniz", "merak ederseniz", "emin değilseniz".
+ */
+const TR_TRIGGER = /(?<![\p{L}])(?!(?:varsa|yoksa|isterseniz|istersen|ederseniz|değilseniz|değilsen)(?![\p{L}]))\p{L}{2,}(?:se|sa)(?:niz|nız)?(?![\p{L}])/iu;
+
+export type ReferralClosing = { line: string; trigger: boolean };
+
+/**
+ * Owner decision, 2026-12-03 (KM-136): a Turkish video ends on the useful
+ * tip itself. The RG 33075 notice under every Turkish video already tells
+ * the viewer to consult their doctor, so a closing "hekiminize sorun" says it
+ * a second time and teaches nothing. A referral stays only for a real
+ * warning sign, with its trigger ("İki haftada azalmazsa hekiminize
+ * gösterin."), and goes BEFORE the final tip.
+ *
+ * Looks at the closing card and the last spoken sentence. `trigger: false`
+ * is a bare referral (blocking); `trigger: true` is a warning-sign referral
+ * in the wrong place (a wording fix asked for once).
+ */
+export function referralClosing(cta: string | undefined, narration: string, language: string | undefined): ReferralClosing | undefined {
+  if (lang2(language) !== "tr") return undefined;
+  const last = sentencesOf(narration).at(-1);
+  const found = [cta, last].filter((s): s is string => !!s?.trim()).map((s) => ({ line: s.trim(), trigger: TR_TRIGGER.test(s) })).filter((c) => TR_REFERRAL.test(c.line));
+  return found.find((c) => !c.trigger) ?? found[0];
+}

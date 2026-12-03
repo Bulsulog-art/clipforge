@@ -660,23 +660,26 @@ describe("the week is the one being made, not the day the job runs", () => {
 });
 
 describe("Türkiye's moves agree with its market rule", () => {
-  it("every Turkish move ends on the viewer's own dentist, never this clinic", () => {
+  // Owner decision 2026-12-03 (KM-136): a Turkish video ends on the concrete tip; the RG 33075
+  // notice under it already says to consult the doctor. A referral stays for warning signs, before the tip.
+  it("every Turkish move ends on the concrete tip, never on a dentist and never on this clinic", () => {
     for (const moves of [closingMoves("TR", "tr"), closingMoves("TR", "en"), closingMoves(undefined, "tr")]) {
       expect(moves).toHaveLength(5);
       for (const m of moves) {
-        expect(m).toMatch(/their own dentist \(hekiminiz\)/);
-        expect(m).toMatch(/never (to )?this clinic|not this clinic/);
+        expect(m).not.toMatch(/hekiminiz|their own dentist|this clinic|ask us|book/i);
       }
     }
-    expect(ctaGuide("TR")).toMatch(/always ends by pointing the viewer to their own dentist \(hekiminiz\), never to this clinic/);
+    expect(ctaGuide("TR")).toMatch(/The closing line is the concrete tip itself/);
+    expect(ctaGuide("TR")).toMatch(/only for a real warning sign, with its trigger .* in the scene BEFORE the closing tip/);
+    expect(ctaGuide("TR")).toMatch(/Never "randevu alın\/planlayın"/);
   });
 
   it("each Turkish brief carries the market rule and a move that ends where it says", () => {
     const week: WeekVoice = { openers: [], closings: [] };
     for (const index of [0, 1, 2, 3, 4]) {
       const brief = scriptBrief(TR, TOPIC, [], week, undefined, { seed: `${TR.name}|2026-11-23`, index });
-      expect(brief).toMatch(/close by pointing the viewer to their own dentist/);
-      expect(moveIn(brief)).toMatch(/own dentist \(hekiminiz\)/);
+      expect(brief).toMatch(/end on the concrete tip itself, never on a bare \\"hekiminize sorun\\"|end on the concrete tip itself, never on a bare "hekiminize sorun"/);
+      expect(moveIn(brief)).not.toMatch(/hekiminiz|own dentist/);
     }
   });
 });

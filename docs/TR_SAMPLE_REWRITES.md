@@ -5,7 +5,7 @@ kaliteli değil, ai gibi, çok mantıksız ve gereksiz". This file holds the sen
 verdict, what made the voice sound artificial, and the rewritten scripts for the re-render. The
 rewrites are also a test fixture (`worker/src/dental/fixtures/tr-rewrites-2026-12-03.json`): each
 must pass every deterministic check (`tr-samples-2026-12-03.test.ts`). Register rows: KM-125 to
-KM-135 in `docs/KNOWN_MISTAKES.md`.
+KM-136 in `docs/KNOWN_MISTAKES.md`.
 
 Method, no paid call: narration transcribed with local faster-whisper (small and medium), checked
 against the published render plans (`fixtures/published-samples.json`, word for word the same);
@@ -100,84 +100,131 @@ expressive, higher as more even), ~150 characters each. ElevenLabs offers Turkis
 between takes; used for Japanese only) and `eleven_flash_v2_5` / `eleven_turbo_v2_5` (cheaper,
 lower quality). Keep v2 unless the listening test says otherwise.
 
-## The rewrites
+## Owner decisions of 2026-12-03
 
-One point per video, the patient's real question, spoken Turkish, a concrete closing. Every one
-passes `scriptProblems`, `softScriptProblems`, `narrationProblems`, `voiceSlips` and the new rules.
+1. **A Turkish video ends on the useful tip itself.** No generic "hekiminize sorun" closing: the
+   legal notice under every video already says it. A referral stays only for a real warning sign,
+   with its trigger (bleeding past two weeks, pain past a week or in one tooth), in the scene
+   BEFORE the closing tip. Enforced by KM-136 (`script-logic.ts` `referralClosing`): a referral
+   closing without a trigger blocks a TR script, a closing that is a triggered referral is asked
+   once (soft). KM-125 (the empty deferral "neyin uygun olduğunu hekiminiz söyler") stays.
+2. **Re-render approved, cap $1**, run by the coordinator from the scripts below (TTS only, no
+   Claude call).
 
-### İmplant aşamaları
+## The rewrites (final, reviewed by Fable, 2026-12-03)
 
-Hook (card): **İmplant takıldı, diş neden hemen gelmiyor?**
+The source of truth is `worker/src/dental/fixtures/tr-rewrites-2026-12-03.json`; every script
+passes `scriptProblems`, `softScriptProblems`, `narrationProblems` and `voiceSlips`
+(`tr-samples-2026-12-03.test.ts`). Changes against Fable's texts, all so the checks pass or the
+video renders: the implant duration is "çoğu zaman üç ila altı ay" (coordinator); the cleaning card
+keeps "genellikle" because the narration hedges it (dropped-hedge check); the whitening closing was
+split into a two-item list plus a closing card, because the clinic sign-off renders on the closing
+card and a plan without one has no sign-off. Footage scenes render as caption cards on the brand
+background in the TTS-only path (no stock call); the query is kept for a later full render.
 
-Cards: "İmplant önce çene kemiğiyle kaynaşmalı." · İlk aylar: "Kemik implantı sarar." / Ardından:
-"Kalıcı diş takılır." · footage (dental implant model): "Kaynaşma çoğu kişide birkaç ay sürer." ·
-"Ön dişlerde bu arada genellikle geçici diş kullanılır." · closing: "Sizde geçici diş olup
-olmayacağını hekiminize sorun."
+### İmplant aşamaları (446 characters spoken)
 
-Narration (363 characters, 52 words):
+Hook card: **İmplant yapıldı. Diş neden hemen takılmıyor?**
 
-> İmplant yerleşti ama üstüne hemen diş konmadı, çünkü önce kemiğin işini bitirmesi gerekiyor.
-> İmplantın çene kemiğiyle kaynaşması lazım, çiğnerken yükü o kemik taşıyacak. Bu kaynaşma çoğu
-> kişide birkaç ay sürüyor, kalıcı diş de ondan sonra takılıyor. Ön dişlerde bu arada genellikle
-> geçici bir diş kullanılıyor. Sizde geçici diş olup olmayacağını hekiminize sorun.
+Cards: "Önce implant çene kemiğiyle kaynaşmalı." · İlk aylar: "İmplant kemikle kaynaşır." / Sonra:
+"Kalıcı diş takılır." · footage (dental implant model): "Kaynaşma çoğu zaman üç ila altı ay
+sürer." · "Ön bölgede bu sürede çoğu zaman geçici diş kullanılır." · closing card: "Beklerken: sert
+ısırmayın, temiz tutun, sigaradan uzak durun."
 
-### Diş taşı temizliği
+> İmplantınız yapıldı ama üstüne diş neden hemen takılmıyor? Çünkü implantın önce çene kemiğiyle
+> kaynaşması gerekiyor, çiğnerken bütün yükü o kemik taşıyacak. Bu kaynaşma çoğu zaman üç ila altı
+> ay sürüyor, kalıcı diş de ondan sonra takılıyor. İmplant ön bölgedeyse bu sürede çoğu zaman
+> geçici bir diş kullanılıyor. Beklerken o tarafla sert bir şey ısırmayın, bölgeyi de temiz tutun.
+> Sigaradan da uzak durun, çünkü sigara kaynaşmayı zorlaştırabilir.
 
-Hook: **Diş taşı temizliği dişleri aşındırır mı?**
+### Diş taşı temizliği (410 characters spoken)
 
-Cards: "Temizlik mineyi aşındırmaz, yalnızca taşı alır." · footage (dental floss close up): "O aralık
-zaten vardı, taş onu dolduruyordu." · Taş varken: "Diş eti şişer, kolay kanar." / Temizlikten
-sonra: "Kanama genelde bir iki haftada azalır." · "Kanayan yeri de yumuşak fırçayla temizlemeye
-devam edin." · closing: "Kanama iki haftada geçmezse hekiminize gösterin."
+Hook card: **Diş taşı temizliği dişleri aşındırır mı?**
 
-Narration (390 characters, 55 words):
+Cards: "Aşındırmaz. Yalnızca dişe yapışmış taşı alır." · footage (dental model teeth): "O boşluk
+zaten vardı, taş dolduruyordu." · Taş varken: "Diş eti şişer, kolay kanar." / Temizlikten
+sonra: "Kanama genellikle bir iki haftada azalır." · "İki haftada azalmazsa hekiminize gösterin." ·
+closing card: "Kanıyor diye fırçalamayı bırakmayın."
 
-> Diş taşı temizliği dişleri aşındırmaz, yalnızca dişin üstüne yapışmış taşı alır. Temizlikten
-> sonra aralar açılmış gibi gelebilir, ama o aralık zaten vardı, taş onu dolduruyordu. Taş gidince
-> şişmiş diş eti toparlanır ve kanama genelde bir iki haftada azalır. Bu sürede fırçalamayı
-> bırakmayın, kanayan yeri de yumuşak fırçayla temizleyin. Kanama iki haftada geçmezse bunu
-> hekiminize gösterin.
+> Diş taşı temizliği dişi aşındırmaz, yalnızca üstüne yapışmış taşı alır. Temizlikten sonra
+> dişlerin arası açılmış gibi gelebilir ama o boşluk zaten vardı, taş dolduruyordu. Taş gidince
+> şişmiş diş eti toparlanır, kanama da genellikle bir iki haftada azalır. Kanama iki haftada
+> azalmazsa hekiminize gösterin. Bu sürede kanıyor diye fırçalamayı bırakmayın, kanayan yeri
+> yumuşak bir fırçayla bastırmadan temizleyin.
 
-### Beyazlatma ve hassasiyet
+### Beyazlatma ve hassasiyet (401 characters spoken)
 
-Hook: **Beyazlatmadan sonra dişleriniz sızlıyor mu?**
+Hook card: **Beyazlatmadan sonra dişleriniz sızlıyor mu?**
 
-Cards: "Bu sızı sık görülür, çoğu kişide birkaç günde geçer." · footage (teeth whitening tray): "En
-çok soğuk ve sıcak içerken hissedilir." · list "Bu birkaç günde": "Hassas diş macunu kullanın" /
-"Ilık suyla fırçalayın" / "Çok soğuğa ve sıcağa ara verin" · closing: "Sızı bir haftayı geçerse
-hekiminize gösterin."
+Cards: "Beklenen bir durum. Çoğu kişide birkaç günde geçer." · footage (teeth whitening gel): "Jel
+dişi kısa bir süre hassaslaştırır." · "Bir haftayı geçerse ya da tek dişte zonklarsa hekiminize
+gösterin." · list "Bu birkaç gün": "Hassas diş macunu kullanın" / "Çok soğuk ve çok sıcaktan
+kaçının" · closing card: "Ekşi yiyecek ve içeceklere de ara verin."
 
-Narration (387 characters, 61 words):
+> Beyazlatmadan sonra dişleriniz sızlıyorsa bu beklenen bir durum, çoğu kişide birkaç günde geçer.
+> Sızı dişin bozulduğunu göstermez, beyazlatma jeli dişi kısa bir süre hassaslaştırır. Bir haftayı
+> geçerse ya da tek bir dişte zonklamaya dönerse hekiminize gösterin. O zamana kadar hassas dişler
+> için üretilmiş bir macun kullanın. Çok soğuk, çok sıcak ve ekşi yiyecek ve içeceklere de birkaç
+> gün ara verin.
 
-> Beyazlatmadan sonra dişleriniz sızlıyorsa bu sık görülen bir durum ve çoğu kişide birkaç günde
-> geçiyor. Sızı en çok soğuk ya da sıcak bir şey içerken hissediliyor. Bu günlerde hassas dişler
-> için yapılmış bir macun kullanın ve dişlerinizi ılık suyla fırçalayın. Çok soğuk ve çok sıcak
-> içeceklere de birkaç gün ara verin. Sızı bir haftayı geçerse ya da giderek artarsa hekiminize
-> gösterin.
+Clinical basis (mainstream patient guidance): osseointegration commonly takes about three to six
+months before the final crown, with a temporary tooth commonly provided in the visible zone;
+avoiding hard biting on the side, keeping the site clean and not smoking support healing (smoking
+raises implant failure risk). Professional scaling does not wear enamel; spaces that appear after
+it were filled by calculus; gingival bleeding usually settles within one to two weeks with regular
+gentle brushing. Whitening sensitivity is common and transient (days), eased by desensitising
+toothpaste and avoiding temperature extremes and acidic food and drink; pain past a week or
+throbbing in one tooth needs a look. A dentist should still read the three before they go live.
 
-Clinical basis (mainstream patient guidance): osseointegration usually takes a few months before
-the final crown, with a temporary tooth commonly provided in the visible zone; professional scaling
-does not wear enamel, spaces that appear after it were filled by calculus, gingival bleeding
-usually settles within one to two weeks of cleaning and regular brushing; whitening sensitivity is
-common and transient (days), eased by desensitising (potassium nitrate) toothpaste and avoiding
-temperature extremes. A dentist should still read the three before they are voiced.
-
-## Re-render cost (needs the owner's approval)
-
-Recommended path, as in the sixth pass of `docs/PREVIEW_RERENDER.md`: build each video's plan from
-the rewrite (keeping the published renders' brand colour, logo and photos), synthesise only the
-narration on the production voice, master it, render locally with Remotion, compress
-(`compressSample`), new poster, contact sheet and Whisper check, then update the TR previews.
+## Re-render (approved 2026-12-03, cap $1)
 
 | Item | Amount | Cost |
 |---|---|---|
-| Claude | none (the scripts are written) | $0 |
-| ElevenLabs narration, Burcu, one take each | 1,140 characters | ~$0.25 at the Creator rate ($0.22 / 1k) |
-| One retake per video, if a take is off | +1,140 characters | ~$0.25 |
-| Optional stability A/B before (2 × ~150 characters) | 300 characters | ~$0.07 |
-| **Total** | **~2,600 characters** | **~$0.57**, under 2% of the monthly 130k-character plan; suggested cap $1 |
+| Claude | none (the scripts are fixed) | $0 |
+| ElevenLabs narration, Burcu, one take each | 1,257 characters | ~$0.28 at $0.22 / 1k |
+| One retake per video, only if a take is off | +1,257 characters | ~$0.28 |
+| **Worst case** | **2,514 characters** | **~$0.55**, under the $1 cap |
 
-Running the full pipeline instead (`cli.ts --render`, new scripts from the improved prompts) would
-add Claude: about $0.13 a video measured on the 2026-12-03 test weeks ($1.34 for 10 videos), so
-~$0.40-0.80 for three plus the same ElevenLabs characters; the scripts would then be new, not the
-reviewed rewrites above.
+Voice: ElevenLabs `eleven_multilingual_v2`, Turkish female voice Burcu `ZgndNiUCwSn9oAFrs6rJ`
+(`resolveEleven("tr","female")`, stability 0.6, similarity 0.8, style 0), the production voice.
+The script runs `prepareNarration` with `tries: 1`, so a failed call is never repeated
+automatically; a retake is a deliberate second run with the slug as argument.
+
+Tooling (outside the repo, in `/home/user/dv-preview-sources/tr-rewrites-2026-12-03/`):
+`rerender.mts` (checks, character count, TTS, mastering, local Remotion render, and the
+`plan.json` / `render-plan.json` / `week.json` / `selection-tr.json` the preview builder needs;
+`--dry-run` and `--fake-audio` make no network call), `preview-tr.sh` + `merge-manifest.mjs`
+(rebuild the three TR previews and put back the two TR previews whose sources are not on this
+machine, `implant-implant-sonrasi-bakim` and `aligners-seffaf-plak-ve-icecekler`). The preview
+path was tested end to end with `--fake-audio` (silent narration, no call) and reverted.
+
+```bash
+cd /home/user/wt-trquality/worker
+export TMPDIR=/tmp/tr-rr && mkdir -p $TMPDIR        # media-input reads media only under TMPDIR
+S=/home/user/dv-preview-sources/tr-rewrites-2026-12-03
+npx tsx $S/rerender.mts --dry-run                   # free: checks clean, 1,257 characters
+ELEVENLABS_API_KEY=… npx tsx $S/rerender.mts        # paid: ~$0.28, writes $TMPDIR/tr-rerender/<slug>/video.mp4
+# a retake of one video only: ELEVENLABS_API_KEY=… npx tsx $S/rerender.mts dis-tasi-temizligi
+for s in implant-asamalari dis-tasi-temizligi beyazlatma-hassasiyet; do
+  npx tsx ../scripts/compress-dentvideo-sample.mts $TMPDIR/tr-rerender/$s/video.mp4 \
+    ../web/public/dentvideo/samples/tr/$s.mp4 --poster ../web/public/dentvideo/samples/tr/$s.jpg
+done
+$S/preview-tr.sh /home/user/wt-trquality $TMPDIR/tr-rerender   # free: TR previews + manifest
+```
+
+Then, before anything ships: contact sheet (one frame per scene, first and last) and a local
+Whisper transcript of each sample, compared word for word with the narration above; loudness
+about -14 LUFS, peaks below -1 dBFS.
+
+Web files that change:
+
+- `web/public/dentvideo/samples/tr/{implant-asamalari,dis-tasi-temizligi,beyazlatma-hassasiyet}.{mp4,jpg}`
+- `web/src/content/dentvideo-samples.ts`: the three TR entries' `name` (the new hooks) and
+  `seconds` (the new lengths); implant is the hero, check `hero.start`.
+- `web/public/dentvideo/preview/tr/{implant-implant-tedavisinin-asamalari,cleaning-dis-tasi-ve-dis-eti-kanamasi,whitening-beyazlatma-sonrasi-hassasiyet}.{json,mp3}`
+  and `web/src/lib/dentvid/preview-manifest.ts` (TR seconds), both written by `preview-tr.sh`.
+- `web/src/content/dentvideo-examples.ts` (TR example texts) and
+  `web/src/app/dentvideo/dev/checks/page.tsx` (TR lines) if they quote the old narration.
+- Worker, after the new samples are live: `fixtures/published-samples.json` TR entries get the new
+  texts and `known: []`, the LIVE map in `known-mistakes-worker.test.ts` drops the TR hits, and the
+  live note in `docs/KNOWN_MISTAKES.md` says KM-125 to KM-136 are fixed on the site.

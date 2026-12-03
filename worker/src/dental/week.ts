@@ -1,5 +1,5 @@
 import type OpenAI from "openai";
-import { countMismatch } from "./script-logic.js";
+import { countMismatch, referralClosing } from "./script-logic.js";
 import { planFromPrompt } from "../remotion/plan-from-prompt.js";
 import { narrate, voiceSlipExcess, voiceSlips, type VoiceProfile } from "./narrate.js";
 import { AGENT_MODEL } from "./llm.js";
@@ -396,7 +396,7 @@ export function scriptBrief(
     `Usefulness test for every scene and every spoken sentence: would the viewer miss it if it were cut? Each one must give something a patient actually wants to know about THIS question — how long it takes, what they will feel, what to do or avoid and why, what is normal and what is not. Cut sentences that only announce ("The process works like this", "This wait has a purpose"), repeat an earlier point in other words, or fit any video. Numbers and counts must agree everywhere: a video that says "two steps" shows and says two. Give at least one concrete, mainstream detail (a typical timeframe from the reference, the one thing to do at home), not only that "it depends".`,
     // KM-102: outside Türkiye "call your own dentist" reads as "not us" in the clinic's own video.
     profile.country.toUpperCase() === "TR"
-      ? `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up. That is safety advice, not sales pressure, and never a push towards this clinic.`
+      ? `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up, with the trigger ("İki haftada azalmazsa…", "Bir haftayı geçerse…"), in the scene before the closing tip, never as the closing (KM-136). That is safety advice, not sales pressure, and never a push towards this clinic.`
       : `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them checked soon ("have it checked soon", "get it looked at"), without waiting for the next routine check-up. Never "your own dentist" or "their own dentist": this clinic is the viewer's dentist. That is safety advice, not sales pressure.`,
     // KM-101: a root-canal video called the tooth "hollow" and "drier".
     `Root canal treatment: the canals are cleaned, filled and sealed, so the tooth is never "hollow" or "empty", and "it dries out / gets brittle" is outdated. What weakens it is the structure already lost to decay, a big filling or a crack; until the final crown or filling is on, go easy chewing on that side.`,
@@ -596,6 +596,13 @@ export function scriptProblems(
     out.push(
       `"${count.said}" announces ${count.stated}, but ${count.where} has ${count.counted} — the viewer hears a contradiction; make the number and the steps agree, or drop the number (known mistake KM-128)`,
     );
+  // KM-136 (owner, 2026-12-03): a Turkish video ends on the tip; "hekiminize sorun" with no trigger says nothing new.
+  const turkish = (profile.country ?? "").toUpperCase() === "TR" || (!profile.country && (profile.language ?? "").toLowerCase().startsWith("tr"));
+  const referral = turkish ? referralClosing(cta, narration, profile.language) : undefined;
+  if (referral && !referral.trigger)
+    out.push(
+      `closing "${referral.line}" sends the viewer to the dentist with no reason — end on the concrete tip itself (the notice under every Turkish video already says to consult the doctor); keep a referral only for a real warning sign, with its trigger ("İki haftada azalmazsa hekiminize gösterin."), in the scene before the closing (known mistake KM-136)`,
+    );
   return out;
 }
 
@@ -673,11 +680,16 @@ export function withoutReflexiveNotQuite(plan: ScenePlan, language: string | und
  * still judge the script. (Blocking them lost three of five videos a week in
  * the bench, mostly on near misses.)
  */
-export function softScriptProblems(plan: ScenePlan, profile: Pick<ClinicProfile, "language">): string[] {
+export function softScriptProblems(plan: ScenePlan, profile: Pick<ClinicProfile, "language"> & { country?: string }): string[] {
   const scenes = plan.scenes as unknown as RubricScene[];
   const hook = scenes.find((s) => s.kind === "hook")?.text ?? "";
   const narration = plan.voiceover?.text ?? "";
   const out: string[] = [];
+  // KM-136: a warning-sign referral is right, but before the final tip, not as the closing.
+  const cta = scenes.find((s) => s.kind === "cta")?.text;
+  const referral = (profile.country ?? "").toUpperCase() === "TR" || (profile.language ?? "").toLowerCase().startsWith("tr") ? referralClosing(cta, narration, profile.language) : undefined;
+  if (referral?.trigger)
+    out.push(`closing "${referral.line}" ends on the referral — say the warning sign in the scene before, and end on the concrete tip (known mistake KM-136)`);
   // The hook is allowed to provoke (the body answers it); the claims are the rest.
   for (const d of droppedHedges(screenLines(scenes).filter((l) => l !== hook), narration, profile.language))
     out.push(`on screen "${d.line}" states as certain what the narration hedges ("${d.spoken}") — keep the same qualifier on screen`);

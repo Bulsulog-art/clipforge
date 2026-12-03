@@ -195,7 +195,7 @@ export function ctaGuide(country: string | undefined, address: "formal" | "infor
   // move and names the subject-specific part; the post-check rejects a copy.
   const shared = `Write it fresh for THIS video: name its subject (the implant, the aligners, the bleeding gums…) so it could not close any other video. Never copy an example sentence, never the same wording as the clinic's other videos this week, never the clinic's name (the handle is shown on screen), no exclamation mark, no urgency.`;
   if (c === "TR")
-    return `The closing line only informs, and it always ends by pointing the viewer to their own dentist (hekiminiz), never to this clinic, with something concrete: the question to ask or the sign to show them. Never the empty "size neyin uygun / normal olduğunu hekiminiz söyler", "hangi aşamanın geçerli olduğunu hekiminiz söyler" (it teaches nothing, and the notice under every Turkish video already says to ask the doctor; known mistake KM-125). Moves that work, each ending there: the one thing to remember, a small step at home, the moment this matters, a sign worth mentioning to their own dentist, a question worth asking them. ${shared} Never "randevu alın/planlayın", "muayene planlayın", "bize ulaşın/yazın/sorun", "iletişime geçin", "kliniğimiz", and never ask viewers to like, comment on or share the post — Türkiye's rules (RG 33075) forbid steering viewers to book or to a clinic.`;
+    return `The closing line is the concrete tip itself: the one thing to do, keep doing or avoid for THIS subject, said plainly (owner decision 2026-12-03, known mistake KM-136). It never sends the viewer to a dentist with no reason ("hekiminize sorun", "size neyin uygun olduğunu hekiminiz söyler", KM-125): the notice under every Turkish video already says to consult the doctor. A referral to their own dentist (hekiminiz) stays only for a real warning sign, with its trigger ("İki haftada azalmazsa hekiminize gösterin."), in the scene BEFORE the closing tip. Moves that work: the one thing to remember, a small step at home, the moment this matters and what to do then, the one mistake to avoid, the habit to keep while it heals. ${shared} Never "randevu alın/planlayın", "muayene planlayın", "bize ulaşın/yazın/sorun", "iletişime geçin", "kliniğimiz", and never ask viewers to like, comment on or share the post — Türkiye's rules (RG 33075) forbid steering viewers to book or to a clinic.`;
   const sign = address === "informal" ? "a sign worth mentioning at your next check-up" : "a sign worth mentioning at the next check-up";
   return `The closing line is one calm, specific sentence tied to THIS video's subject, in the clinic's language. Moves that work: the one thing to remember, a small step at home, ${sign}, passing the video on to someone it would help, keeping it for the moment it applies, or a plain invitation to ask the practice about this subject. It may invite the viewer to ask the practice or book a check-up, but never a generic "for more information, contact us". ${shared}`;
 }
@@ -210,10 +210,11 @@ export function ctaGuide(country: string | undefined, address: "formal" | "infor
  *
  * Türkiye (RG 33075) gets information-only moves: nothing that sends the
  * viewer to this clinic, and no request to like, comment on or share the
- * post (md. 7/1-ğ). Its market rule (locale.ts marketRules) tells the writer,
- * the narrator and the compliance reviewer that a Turkish video closes by
- * pointing the viewer to their own dentist, so every Turkish move still ends
- * there: the move changes what comes before it, never where it ends. A
+ * post (md. 7/1-ğ). Since the owner's decision of 2026-12-03 (KM-136) a
+ * Turkish video ends on the concrete tip itself: the RG 33075 notice under
+ * every Turkish video already tells the viewer to consult their doctor, so a
+ * closing "hekiminize sorun" only repeated it. A referral to their own
+ * dentist stays for a real warning sign, with its trigger, before the tip. A
  * Turkish-language clinic with no country set gets the same, to be safe.
  *
  * The takeaway move names the recap openers on purpose: a short closing
@@ -226,11 +227,11 @@ export function closingMoves(country: string | undefined, language: string | und
   const step = `one small step at home: a concrete, everyday thing to do that fits THIS subject, said as plain advice and never as a promise of a result`;
   if (c === "TR" || (!c && lang2(language) === "tr"))
     return [
-      `${remember}, and it ends by pointing the viewer to their own dentist (hekiminiz) with the one concrete question it raises, never to this clinic and never "what applies to you" (KM-125).`,
-      `a question worth asking their own dentist (hekiminiz) about THIS subject, one the viewer could ask word for word (their own dentist, not this clinic).`,
-      `${step}, ending with the one thing to ask their own dentist (hekiminiz) about that step, named (which brush, how long, whether…), never this clinic and never "what fits you" (KM-125).`,
-      `a sign worth mentioning to their own dentist (hekiminiz), never this clinic: one specific thing about THIS subject the viewer might notice themselves.`,
-      `the moment this matters: name when THIS applies to the viewer (after a whitening session, the first days with an implant…), as information and not as a call to act, ending with what exactly to raise with their own dentist (hekiminiz) then, never this clinic.`,
+      `${remember}, as the tip itself; no "ask your dentist" after it (KM-136).`,
+      `${step}, and the step is the last thing said (KM-136).`,
+      `the one mistake to avoid with THIS subject, said as plain advice ("Kanıyor diye fırçalamayı bırakmayın."), never as a scare.`,
+      `the moment this matters: name when THIS applies to the viewer (after a whitening session, the first days with an implant…) and the one thing to do then, as information, not a call to act.`,
+      `the habit to keep while it heals or settles (the first days, the healing months): one concrete thing, said plainly.`,
     ];
   const takeaway = `${remember}.`;
   const home = `${step}.`;
