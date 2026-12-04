@@ -116,7 +116,7 @@ const TR_UNITS: [string, Unit][] = [
   ["yaş", U("duration", YEAR)], ["puan", U("percent")], ["kat", U("times")], ["kez", U("times")], ["kere", U("times")],
   ["defa", U("times")], ["seans", U("visit")], ["ziyaret", U("visit")], ["randevu", U("visit")], ["vaka", U("cases")], ["diş", U("teeth")],
 ];
-const TR_UNIT_SUFFIX = /^(?:l[ıiuü]k)?(?:l[ae]r)?(?:y?[ıiuü]|s[ıiuü]|n?[ıiuü]n|y?[ae]|n?[dt][ae]|n?[dt][ae]n|[ıiuü]nd[ae]|d[ıiuü]r|t[ıiuü]r|[ıiuü]nd[ae]n)?(?:d[ıiuü]r)?$/;
+const TR_UNIT_SUFFIX = /^(?:l[ıiuü]k)?(?:l[ae]r)?(?:y?[ıiuü]|s[ıiuü]|n?[ıiuü]n|y?[ae]|n?[dt][ae]|n?[dt][ae]n|[ıiuü]nd[ae]|[ıiuü]n[ae]|d[ıiuü]r|t[ıiuü]r|[ıiuü]nd[ae]n)?(?:d[ıiuü]r)?$/;
 /** Hedge words that may sit inside a ratio ("her 3 kişiden yaklaşık 2'si"). */
 const APPROX = ["yaklaşık", "aşağı", "yukarı", "about", "around", "roughly", "approximately"];
 /** Idioms where a number word is not a figure: "two-way", "iki yönlü", "iki yanındaki". */

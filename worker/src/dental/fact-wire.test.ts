@@ -5,7 +5,8 @@ import { BRUSHING_NARRATION, BRUSHING_PLAN, fakeClaude, US_CLINIC, type FakeAnsw
 import type { Agent } from "./cost-model.js";
 import type { Topic } from "./strategist.js";
 import type { ClinicProfile } from "./profile.js";
-import { scriptCard } from "./facts/index.js";
+import { FACT_MARKETS, scriptCard, scriptCards } from "./facts/index.js";
+import { RANGE_SUBJECTS } from "./fact-subjects.js";
 import { factBrief, factCardFor, factLockedText, factMarket, figureFindings, gateBudget, isReferral, pickCard, safeDrop, strategistFactsBrief, STRATEGIST_FACTS_MAX, unverifiedFigures } from "./fact-wire.js";
 
 /**
@@ -642,6 +643,177 @@ describe("fact wiring: Gate A second review (same thing measured, or only logged
     const p = figureFindings(text, us("implant-healing"), "en").enforce;
     expect(p).toEqual([{ sentence: "Healing takes 3 to 8 months (sometimes 14 months).", figures: ["14"], mixed: true }]);
     expect(safeDrop(text, p, "en")).toBeNull();
+  });
+});
+
+describe("fact wiring: Gate A third review (Turkish coverage: what each range measures)", () => {
+  const us = (id: string) => scriptCard(id, "en-US", { includeUnreviewed: true })!;
+  const tr = (id: string) => scriptCard(id, "tr", { includeUnreviewed: true })!;
+  const verdict = (sentence: string, card: ReturnType<typeof us>, language: string) => {
+    const f = figureFindings(sentence, card, language);
+    return f.enforce.length ? "flag" : f.report.length ? "log" : "pass";
+  };
+  const rangesOf = (market: (typeof FACT_MARKETS)[number], allowOutcomeStats = false) =>
+    scriptCards(market, { includeUnreviewed: true, allowOutcomeStats }).flatMap((c) =>
+      c.facts.flatMap((f) => f.numbers.filter((r) => r.role !== "follow-up").map((r) => ({ card: c.id, key: `${f.id}:${r.what}` }))),
+    );
+
+  it("every range on every card, in every market, says what it measures (or is marked never enforced)", () => {
+    const missing = FACT_MARKETS.flatMap((m) => rangesOf(m, true)).filter((r) => RANGE_SUBJECTS[r.key] === undefined);
+    expect(missing).toEqual([]);
+  });
+
+  /** One typical Turkish sentence with a wrong figure for every enforced range of a card that applies to tr. */
+  const TR_WRONG: Record<string, [card: string, sentence: string]> = {
+    "BRU-01:brushing frequency": ["brushing-fluoride", "Dişlerinizi günde üç kez fırçalayın."],
+    "BRU-01:brushing time": ["brushing-fluoride", "Dişlerinizi her seferinde beş dakika fırçalayın."],
+    "BRU-02:fluoride in toothpaste (WHO)": ["brushing-fluoride", "Diş macununda 500 ppm florür yeterli."],
+    "BRU-05:prescription toothpaste": ["brushing-fluoride", "Hekiminiz 9000 ppm florürlü bir macun yazabilir."],
+    "PTB-02:brushing": ["powered-vs-manual-brush", "Günde bir kez fırçalamak yeterli."],
+    "IDC-03:interdental cleaning": ["interdental-cleaning", "Diş aralarını haftada bir kez temizleyin."],
+    "MWH-02:no food or drink after fluoride mouthwash": ["mouthwash-timing", "Florürlü gargaradan sonra 5 dakika bir şey yiyip içmeyin."],
+    "ERO-02:wait before brushing after acid": ["acid-erosion", "Asitli bir içecekten sonra fırçalamak için 5 dakika bekleyin."],
+    "CHK-01:recall intervals compared": ["checkup-intervals", "Sağlıklı yetişkinler 3 yılda bir diş hekimine gidebilir."],
+    "CHK-02:fixed recall": ["checkup-intervals", "Her üç ayda bir kontrole gelin."],
+    "HAL-02:tongue cleaning": ["bad-breath", "Dilinizi haftada bir kez temizleyin."],
+    "HAL-02:brushing": ["bad-breath", "Günde bir kez fırçalamak yeterli."],
+    "GUM-04:brushing": ["bleeding-gums", "Diş etiniz kanıyorsa günde bir kez fırçalayın."],
+    "PER-04:supportive periodontal care interval": ["periodontitis", "Tedaviden sonra destekleyici bakım seansları yılda bir kez yeterli."],
+    "WHD-01:upper estimate of whitening effect": ["whitening-results", "Beyazlatmanın etkisi 10 yıl sürer."],
+    "WHD-02:home tray whitening course": ["whitening-results", "Evde plakla beyazlatma 6 ay sürer."],
+    "WHD-02:laser whitening appointments": ["whitening-results", "Lazerle beyazlatma 5 seans sürer."],
+    "WHD-02:laser whitening appointment (NHS, reviewed Aug 2025)": ["whitening-results", "Klinikte lazerle beyazlatma 6 saat sürer."],
+    "IMH-02:conventional load-free healing": ["implant-healing", "İmplant iki haftada kemikle kaynaşır."],
+    "IMH-02:typical healing before the crown (OHF)": ["implant-healing", "Kron takılmadan önce implantın iyileşmesi 2 yıl sürer."],
+    "IMH-03:immediate loading": ["implant-healing", "Uygun durumda hemen yükleme ile diş 2 ay içinde takılır."],
+    "IMC-04:odds of implant failure in smokers (OR 1.96, CI 1.68-2.30)": ["implant-care", "Sigara içenlerde implant kaybı riski 10 kat daha fazla."],
+    "RCT-03:treatment visits (often more)": ["root-canal-treatment", "Kanal tedavisi genellikle 6 seans sürer."],
+    "RCA-01:tenderness usually improving": ["root-canal-aftercare", "Kanal tedavisinden sonraki hassasiyet genellikle 3 hafta sürer."],
+    "CRN-02:typical crown visits": ["crowns", "Kron genellikle 5 seansta tamamlanır."],
+    "ALN-01:aligner wear time": ["clear-aligners", "Şeffaf plakları günde 12 saat takın."],
+    "ALN-04:time per aligner set": ["clear-aligners", "Her plağı 4 hafta kullanın."],
+    "BRC-01:fixed brace treatment time": ["braces", "Tel tedavisi genellikle 6 ay sürer."],
+    "DNT-01:denture cleaning": ["dentures", "Protezinizi haftada bir kez fırçalayın."],
+    "EXT-01:protect the clot": ["extraction-aftercare", "Pıhtıyı korumak için 2 saat ağzınızı çalkalamayın."],
+    "EXT-02:pressure on gauze": ["extraction-aftercare", "Gazlı bezi 5 dakika ısırın."],
+    "EXT-04:upper duration of symptoms": ["extraction-aftercare", "Zor bir çekimden sonra ağrı 2 ay sürebilir."],
+    "KFV-01:latest first visit": ["first-dental-visit", "Çocuğunuzu ilk kez 3 yaşında diş hekimine götürün."],
+    "KFV-02:first tooth": ["first-dental-visit", "İlk süt dişi genellikle 2 yaşında çıkar."],
+    "KFT-01:upper age for smear": ["children-toothpaste", "Pirinç tanesi kadar macunu 8 yaşına kadar kullanın."],
+    "KFT-01:minimum fluoride under 3": ["children-toothpaste", "3 yaşından küçük çocuklarda 500 ppm florürlü macun yeterli."],
+    "KFT-02:pea-sized amount": ["children-toothpaste", "Bezelye tanesi kadar macun 10 yaşından itibaren kullanılır."],
+    "KFT-04:supervise at least until": ["children-toothpaste", "Çocuğunuzun fırçalamasına 3 yaşına kadar yardım edin."],
+    "KVA-03:no food or drink after varnish (approximate)": ["fluoride-varnish", "Vernikten sonra 4 saat bir şey yiyip içmeyin."],
+    "KSE-03:first molars": ["fissure-sealants", "Fissür örtücü ilk azı dişlerine 2 yaşında uygulanır."],
+    "KSE-03:second molars": ["fissure-sealants", "İkinci azı dişlerine fissür örtücü 18 yaşında uygulanır."],
+    "KSE-04:sealant lasts up to (NHS)": ["fissure-sealants", "Fissür örtücü 20 yıl korur."],
+    "KBT-03:age after which thumb sucking is assessed": ["baby-teeth-habits", "Parmak emme 8 yaşına kadar sorun değildir."],
+    "KBT-04:permanent teeth erupted by": ["baby-teeth-habits", "Kalıcı dişlerin hepsi 12 yaşına kadar çıkar."],
+    "EMK-03:replant / reach a dentist": ["knocked-out-tooth", "Dişi 2 saat içinde yerine taktırın."],
+    "PRG-03:wait before brushing after vomiting": ["pregnancy", "Kustuktan sonra fırçalamak için 5 dakika bekleyin."],
+    "DIA-01:relative likelihood of periodontitis": ["diabetes", "Diyabeti olanlarda diş eti hastalığı riski 10 kat daha fazla."],
+    "SMK-01:relative risk of gum disease": ["smoking", "Sigara içenlerde diş eti hastalığı riski 10 kat daha fazla."],
+    "ORC-01:ulcer duration": ["oral-cancer-check", "Ağızdaki bir yara 3 ay geçmezse hekime gidin."],
+  };
+
+  it("the Turkish table covers every enforced range of a tr card", () => {
+    const enforced = [...new Set(rangesOf("tr").filter((r) => RANGE_SUBJECTS[r.key] !== null).map((r) => r.key))];
+    expect(enforced.filter((k) => !TR_WRONG[k])).toEqual([]);
+  });
+
+  it.each(Object.entries(TR_WRONG))("tr %s: a wrong figure is caught", (_key, [card, sentence]) => {
+    expect(verdict(sentence, tr(card), "tr")).toBe("flag");
+  });
+
+  // The same ranges with their own figures: nothing to act on.
+  it.each([
+    ["brushing-fluoride", "Dişlerinizi günde iki kez, iki dakika fırçalayın."],
+    ["bad-breath", "Dilinizi günde bir kez temizleyin, dişlerinizi de günde iki kez fırçalayın."],
+    ["mouthwash-timing", "Florürlü gargaradan sonra 30 dakika bir şey yiyip içmeyin."],
+    ["checkup-intervals", "Sağlıklı yetişkinler iki yılda bir diş hekimine gidebilir."],
+    ["periodontitis", "Tedaviden sonra destekleyici bakım seansları 3 ila 6 ayda bir yapılır."],
+    ["implant-healing", "İmplant genellikle 3 ila 8 ayda kemikle kaynaşır. Bu süre bazen 4 ay kadardır."],
+    ["implant-healing", "Uygun durumda hemen yükleme ile diş aynı gün ya da bir hafta içinde takılabilir."],
+    ["clear-aligners", "Şeffaf plakları günde 20 ila 22 saat takın. Her plağı 1 ila 2 hafta kullanın."],
+    ["braces", "Tel tedavisi genellikle 1 ila 2 yıl sürer."],
+    ["extraction-aftercare", "Gazlı bezi 20 dakika ısırın. İlk 24 saat ağzınızı çalkalamayın."],
+    ["first-dental-visit", "İlk süt dişi 6 ayda çıkar; çocuğunuzu en geç 1 yaşında diş hekimine götürün."],
+    ["children-toothpaste", "3 yaşına kadar pirinç tanesi kadar, 1000 ppm florürlü macun kullanın."],
+    ["knocked-out-tooth", "Dişi 15 dakika içinde yerine takın."],
+    ["root-canal-aftercare", "Ağrı iki haftada azalmazsa hekiminize gösterin."],
+    ["oral-cancer-check", "Ağızdaki bir yara 3 haftada geçmezse hekiminize gösterin."],
+  ] as const)("tr %s: the card's own figures pass: %s", (card, sentence) => {
+    expect(verdict(sentence, tr(card), "tr")).toBe("pass");
+  });
+
+  // The reviewer's gate3.ts table, plus every input of the third review.
+  it.each([
+    ["tr", "clear-aligners", "Şeffaf plakları günde 12 saat takın.", "flag"],
+    ["en", "clear-aligners", "Wear your aligners 12 hours a day.", "flag"],
+    ["tr", "clear-aligners", "Her plağı 4 hafta kullanın.", "flag"],
+    ["en", "clear-aligners", "Switch to the next aligner set every 4 weeks.", "flag"],
+    ["tr", "extraction-aftercare", "Gazlı bezi 5 dakika ısırın.", "flag"],
+    ["en", "extraction-aftercare", "Bite on the gauze for 5 minutes.", "flag"],
+    ["tr", "extraction-aftercare", "Pıhtıyı korumak için 2 saat ağzınızı çalkalamayın.", "flag"],
+    ["en", "extraction-aftercare", "Don't rinse for 2 hours to protect the clot.", "flag"],
+    ["tr", "children-toothpaste", "3 yaşından küçük çocuklarda 500 ppm florürlü macun yeterli.", "flag"],
+    ["en", "children-toothpaste", "Under 3, a toothpaste with 500 ppm fluoride is enough.", "flag"],
+    ["tr", "acid-erosion", "Asitli bir içecekten sonra fırçalamak için 5 dakika bekleyin.", "flag"],
+    ["tr", "root-canal-aftercare", "Kanal tedavisinden sonraki hassasiyet genellikle 3 hafta sürer.", "flag"],
+    ["en", "root-canal-aftercare", "Tenderness after a root canal usually lasts 3 weeks.", "flag"],
+    // M2: replanting, braces, "bonds"/"tutunur" and "implant treatment" are about healing.
+    ["tr", "implant-healing", "İmplant iki haftada kemiğe tutunur.", "flag"],
+    ["en", "implant-healing", "The implant bonds to the bone in 2 weeks.", "flag"],
+    ["en", "implant-healing", "Implant treatment takes 2 weeks.", "flag"],
+    ["tr", "braces", "Tel tedavisi genellikle 6 ay sürer.", "flag"],
+    ["en", "braces", "Braces usually take 6 months.", "flag"],
+    ["tr", "knocked-out-tooth", "Dişi 2 saat içinde yerine taktırın.", "flag"],
+    ["en", "knocked-out-tooth", "Get the tooth back in within 2 hours.", "flag"],
+    ["tr", "whitening-results", "Beyazlatmanın etkisi 10 yıl sürer.", "flag"],
+    // M3: "diş hekimine gidebilir", "kontrole gel/git" name a visit.
+    ["tr", "checkup-intervals", "Sağlıklı yetişkinler 3 yılda bir diş hekimine gidebilir.", "flag"],
+    ["tr", "checkup-intervals", "Yılda dört kez kontrole gelin.", "flag"],
+    ["tr", "checkup-intervals", "Yılda dört kez kontrole gidin.", "flag"],
+    // L2: the immediate-loading week needs loading, not only "same-day".
+    ["en", "implant-healing", "Same-day implants heal fully in 1 week.", "flag"],
+    ["en", "implant-healing", "A tooth is fitted by immediate loading within 1 week.", "pass"],
+    // L1: the trigger exemption times a symptom, never the treatment, and stops at ve/ama/fakat.
+    ["en", "implant-healing", "If your implant has not fused after 2 weeks, see your dentist.", "flag"],
+    ["tr", "implant-healing", "İmplant iki haftada kaynaşır ve ağrı geçmezse hekiminize gösterin.", "flag"],
+    ["tr", "implant-healing", "İmplant iki haftada kaynaşır ama ağrı geçmezse hekiminize gösterin.", "flag"],
+    ["tr", "implant-healing", "İki haftada kaynaşmazsa hekiminize gösterin.", "flag"],
+    // KM-136 examples stay exempt.
+    ["en", "bleeding-gums", "If it bleeds for more than 2 weeks, get it checked.", "pass"],
+    ["en", "bleeding-gums", "If your gums still bleed after 2 weeks, see your dentist.", "pass"],
+    ["en", "implant-healing", "If the pain lasts more than 3 days, call us.", "pass"],
+    ["tr", "bleeding-gums", "İki haftada azalmazsa hekiminize gösterin.", "pass"],
+    ["tr", "bleeding-gums", "Bir haftayı geçerse hekiminize gösterin.", "pass"],
+    ["tr", "implant-healing", "İki haftada azalmazsa hekiminize gösterin.", "pass"],
+    ["tr", "implant-healing", "Ağrı iki haftada geçmezse hekiminize gösterin.", "pass"],
+  ] as const)("%s %s: %s -> %s", (language, id, sentence, want) => {
+    expect(verdict(sentence, language === "tr" ? tr(id) : us(id), language)).toBe(want);
+  });
+
+  it("L3: a sentence whose subject only points back takes the subject of the sentence before", () => {
+    const card = tr("implant-healing");
+    // Alone it says nothing of healing; after a healing sentence it is about healing.
+    expect(verdict("Bu süre bazen iki yıl sürer.", card, "tr")).toBe("log");
+    expect(figureFindings("İmplant genellikle üç ila sekiz ayda kemikle kaynaşır. Bu süre bazen iki yıl sürer.", card, "tr").enforce).toEqual([
+      { sentence: "Bu süre bazen iki yıl sürer.", figures: ["iki"] },
+    ]);
+    expect(figureFindings("İmplant kemikle kaynaşır. Bu tedavi iki hafta sürer.", card, "tr").enforce).toHaveLength(1);
+    const en = us("implant-healing");
+    expect(figureFindings("The implant fuses with the bone. It takes 2 weeks.", en, "en").enforce).toHaveLength(1);
+    expect(figureFindings("The implant fuses with the bone. This period lasts 2 weeks.", en, "en").enforce).toHaveLength(1);
+    // A sentence with its own subject is not tied to the one before.
+    expect(verdict("Avoid hot drinks for 24 hours.", en, "en")).toBe("log");
+    expect(figureFindings("The implant fuses with the bone. Avoid hot drinks for 24 hours.", en, "en").enforce).toEqual([]);
+  });
+
+  it("a range about what the sentence names decides before another range that happens to fit", () => {
+    // Tongue cleaning is once a day on the same card; brushing is twice.
+    expect(verdict("Günde bir kez fırçalamak yeterli.", tr("bad-breath"), "tr")).toBe("flag");
+    expect(verdict("Dilinizi günde bir kez temizleyin.", tr("bad-breath"), "tr")).toBe("pass");
   });
 });
 

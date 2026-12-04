@@ -119,12 +119,19 @@ When it is unsure, it logs. It never rejects a topic by itself.
     interval are compared as reciprocals: "twice a year" = every 6 months, "once a year" = 12
     months, with 2% slack for month lengths.
   - *contradicts*: the figure has a known unit and a range that plausibly measures the **same
-    thing** does not hold it. "Same thing" means the sentence shares a subject with the range's
-    `what`, with English and Turkish folded together (heal/fuse/kaynaş/iyileş, check-up/visit/come
-    back/kontrol/muayene, brush/fırça, load/yükle, crown/kron/kaplama). A frequency is compared
-    with an interval only when its own clause names a visit ("Come in 3 times a year"; not "Brush
-    twice a day and see us every 6 months"). A bare "0" / "zero" / "sıfır" (zero risk) always
-    contradicts.
+    thing** does not hold it. "Same thing" means the sentence names that range's subject, from
+    `worker/src/dental/fact-subjects.ts`: English and Turkish subject words for every range, keyed
+    by fact id and range (gauze/gazlı bez/ısır, clot/rinse/pıhtı/çalkala, brace/tel/ortodonti,
+    replant/back in/yerine tak, heal/fuse/bond/kaynaş/tutun/iyileş, check-up/kontrol/diş hekimine
+    gid-, ...). `null` there means a range is never enforced (counts and calendar years). A range
+    without an entry (none today; a test fails if one appears) falls back to the old shared-stem
+    fold. A range about what the sentence names decides first: "Günde bir kez fırçalamak yeterli"
+    is held to the brushing range even though the same card's tongue-cleaning range says once a
+    day. A sentence that only points back ("Bu süre…", "Bu tedavi…", "This period…", "It…") takes
+    the subject of the sentence before it. A frequency is compared with an interval only when its
+    own clause names a visit or that range's subject ("Come in 3 times a year", "destekleyici bakım
+    seansları yılda bir kez"; not "Brush twice a day and see us every 6 months"). A bare "0" /
+    "zero" / "sıfır" (zero risk) always contradicts.
   - *unsure*: everything else: no unit, an unknown unit ("mos", "fortnights", "decades"), a vague
     word, or no range about the same thing ("avoid hot drinks for 24 hours" on the implant-healing
     card). Unsure figures are only logged.
@@ -133,15 +140,21 @@ When it is unsure, it logs. It never rejects a topic by itself.
   figure. A range with `onlyWith` confirms only when its cue is within about four words of the
   figure: IMH-03's 1-week range needs immediate loading by name ("immediately loaded", "same-day
   teeth", "the same day or", "aynı gün diş", "hemen yükleme"; not "right away", not "hemen
-  hemen"), so "implants heal in 1 week" fails.
+  hemen"), and also its subject (loading, "yükle", "fitted"), so "implants heal in 1 week" and
+  "same-day implants heal fully in 1 week" fail.
   Referrals (KM-136) are never dropped, and only the warning-sign timing inside the trigger is
   exempt: "**İki haftada** azalmazsa hekiminize gösterin", "if it bleeds **for more than 2 weeks**,
   get it checked". Turkish needs the KM-136 detector with its trigger verb
-  (`referralClosing(...).trigger`), and the figure before that verb in the same clause. English
-  needs a referral to the dentist or clinic ("see/ask/visit/call your dentist/us/the clinic", "get
-  it checked") and an if/unless warning sign, and the figure right after "for more than", "longer
-  than" or "after". Every other figure in a referral sentence is checked ("Hekiminize sorun:
-  implant iki haftada kaynaşır" is flagged).
+  (`referralClosing(...).trigger`), and the figure before that verb in the same clause, with no
+  comma, "ve", "ama" or "fakat" between them. English needs a referral to the dentist or clinic
+  ("see/ask/visit/call your dentist/us/the clinic", "get it checked") and an if/unless warning
+  sign, and the figure right after "for more than", "longer than" or "after". In both languages
+  the warning sign must be a symptom (bleeding, pain, swelling, sensitivity, kanama, ağrı, şişlik,
+  hassasiyet, or a Turkish symptom verb: azalmazsa, geçmezse, artarsa, sürerse), never the
+  treatment: "If your implant has not fused after 2 weeks, see your dentist", "İki haftada
+  kaynaşmazsa hekiminize gösterin" and "İmplant iki haftada kaynaşır ve ağrı geçmezse…" are
+  checked. Every other figure in a referral sentence is checked ("Hekiminize sorun: implant iki
+  haftada kaynaşır" is flagged).
 - **What Gate A does with a contradiction.** It enforces in **English and Turkish only**. A video
   gets **at most one extra model call for Gate A in all** (`GATE_EXTRA_CALLS`), shared by:
   - Screen, checked before anything is narrated: a contradicting figure on screen gets one
@@ -185,8 +198,9 @@ When it is unsure, it logs. It never rejects a topic by itself.
   - Gate A cannot bind a figure to its noun. It reads what a sentence is about, not which noun a
     figure belongs to: a figure passes when any eligible range of the card holds it ("Healing takes
     6 months" passes on a card whose only 6-month figure is the recall interval), and contradicts
-    only when the sentence shares a subject with a range that does not hold it. Turkish subjects
-    outside the folded list are mostly unsure, so Turkish enforces less than English.
+    only when the sentence names the subject of a range that does not hold it. The subject words
+    are a list: a Turkish or English phrasing outside it is only logged. Every enforced range of a
+    card that applies to `tr` has a Turkish wrong-figure sentence in the tests.
   - A range that starts at 0 still accepts any shorter duration with a unit ("0-1 week" accepts
     "half an hour"). A bare number or one with an unknown unit is only logged, so it is not
     accepted either.

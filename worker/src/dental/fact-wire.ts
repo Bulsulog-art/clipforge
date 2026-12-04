@@ -38,6 +38,7 @@ import type { ClinicProfile } from "./profile.js";
 import type { Topic } from "./strategist.js";
 import type { ScenePlan } from "../remotion/scene-plan.js";
 import { screenLines, type RubricScene } from "./rubric.js";
+import { RANGE_SUBJECTS, rangeKey } from "./fact-subjects.js";
 
 type Env = Record<string, string | undefined>;
 type Log = (msg: string, extra?: Record<string, unknown>) => void;
@@ -400,14 +401,30 @@ export function isReferral(sentence: string, language: string | undefined): bool
 function triggerFigure(sentence: string, pos: number, language: string | undefined): boolean {
   if (!isReferral(sentence, language)) return false;
   const l = lang2(language);
-  if (l === "en") return EN_TRIGGER_FIGURE.test(sentence.slice(0, pos));
+  if (l === "en") {
+    const lead = EN_TRIGGER_FIGURE.exec(sentence.slice(0, pos));
+    if (!lead) return false;
+    // The warning sign must be a symptom ("if bleeding lasts more than…"), not the treatment
+    // ("if your implant has not fused after 2 weeks" is a timing claim and is checked).
+    const clause = sentence.slice(lead.index).split(/[.,;:]/)[0]!;
+    return EN_SYMPTOM.test(clause);
+  }
   if (l === "tr") {
     const at = trTriggerAt(sentence);
-    // Before its trigger verb, in the same clause: "İki haftada azalmazsa".
-    return at > pos && !/[,;:]/.test(sentence.slice(pos, at));
+    // Before its trigger verb, in the same clause: "İki haftada azalmazsa". A "ve/ama/fakat"
+    // between them starts a new claim ("İki haftada kaynaşır ve ağrı geçmezse…").
+    if (!(at > pos) || /[,;:]|\s(?:ve|ama|fakat)\s/iu.test(sentence.slice(pos, at))) return false;
+    const verb = /^\p{L}+/u.exec(sentence.slice(at))?.[0] ?? "";
+    return TR_SYMPTOM.test(sentence.slice(0, at)) || TR_SYMPTOM_VERB.test(verb);
   }
   return false;
 }
+
+/** Symptoms a warning-sign trigger may time (KM-136): the exemption never covers a treatment's own timing. */
+const EN_SYMPTOM = /\b(?:bleed\w*|blood|pain\w*|hurt\w*|ache\w*|aching|swell\w*|swollen|sensitiv\w*|sore\w*|tender\w*|throb\w*|numb\w*|discomfort|symptoms?|ulcers?|it lasts|it persists|persists?|lasts?|keeps?|gets worse|does not settle|doesn't settle|won't settle|does not go|doesn't go|won't go)\b/i;
+const TR_SYMPTOM = /kanama|kanaması|ağrı|şişlik|şişme|hassasiyet|sızı|uyuşukluk|yara|belirti/iu;
+/** Turkish trigger verbs that time a symptom: "azalmazsa", "geçmezse", "artarsa", "sürerse", "kanarsa". */
+const TR_SYMPTOM_VERB = /^(?:azal|geç|art|kana|şiş|ağrı|sızla|sür|devam|düzel|iyileşme|kötüleş|zonkla)/iu;
 
 const DAY = 1440;
 const YEAR = 365.25 * DAY;
@@ -429,7 +446,7 @@ const SUBJECTS: [string, readonly string[]][] = [
 ];
 /** Stems that name the card's subject or a time, not what a figure measures ("implant", "patients", "typical"). */
 const GENERIC = new Set(["impla", "patie", "peopl", "adult", "child", "typic", "usual", "upper", "under", "minim", "maxim", "after", "befor", "first", "year", "month", "week", "hour", "time", "durat", "more", "less", "about", "least", "one", "estim", "count", "study", "trial", "hasta", "kişi", "insan", "genel", "süre", "yıl", "ay", "hafta", "gün", "saat"]);
-const VISIT_PHRASE = /\b(?:see|visit) (?:a |your |the )?dentist\b|\bsee us\b|\b(?:come|go) (?:in|back)\b|\bdiş hekimine git\p{L}*/giu;
+const VISIT_PHRASE = /\b(?:see|visit) (?:a |your |the )?dentist\b|\bsee us\b|\b(?:come|go) (?:in|back)\b|\bdiş hekimine gi[dt]\p{L}*|\bkontrole (?:gel|git|gid)\p{L}*/giu;
 
 /** What a text talks about: its content stems, subjects folded together ("kaynaşır" and "heals" are both "heal"). */
 function subjects(text: string, language: string | undefined): Set<string> {
@@ -457,20 +474,45 @@ function near(sentence: string, pos: number, len: number, words = 4): string {
   return `${before} ${sentence.slice(pos, pos + len)} ${after}`;
 }
 
-type Eligible = { r: NumericRange; dim: Dim; factor: number };
+type Eligible = { r: NumericRange; key: string; dim: Dim; factor: number };
 
-/** The card's ranges that may confirm a figure: no study follow-ups, and a range's own cue next to the figure. */
-function eligible(card: ScriptCard, around: string): Eligible[] {
+/**
+ * Whether a range measures what the text talks about. Ranges with an entry in
+ * fact-subjects.ts need one of its subject words (null: never); a range
+ * without one falls back to the shared-stem fold.
+ */
+function about(key: string, what: string, context: string, language: string | undefined): boolean {
+  const subject = RANGE_SUBJECTS[key];
+  if (subject === null) return false;
+  if (subject) return subject.test(context);
+  return shares(subjects(context, language), subjects(what, "en"));
+}
+
+/**
+ * The card's ranges that may confirm a figure: no study follow-ups, and a
+ * range's own cue next to the figure. A range with a cue also needs its
+ * subject: "same-day implants heal in 1 week" is about healing, not loading.
+ */
+function eligible(card: ScriptCard, around: string, context: string, language: string | undefined): Eligible[] {
   const out: Eligible[] = [];
   for (const f of card.facts)
     for (const r of f.numbers) {
       if (r.role === "follow-up") continue;
-      if (r.onlyWith && !r.onlyWith.test(around)) continue;
+      const key = rangeKey(f.id, r.what);
+      if (r.onlyWith && !(r.onlyWith.test(around) && about(key, r.what, context, language))) continue;
       const [dim, factor] = rangeDim(r);
-      out.push({ r, dim, factor });
+      out.push({ r, key, dim, factor });
     }
   return out;
 }
+
+/**
+ * A sentence whose subject is only a pointer back ("Bu süre bazen iki yıl
+ * sürer.", "It takes 2 years.") is about what the sentence before it named.
+ */
+const ANAPHOR = /^(?:bu|şu|o)\s+(?:süre|süreç|dönem|tedavi|işlem|aşama)\p{L}*|^(?:this|that|the)\s+(?:period|process|stage|phase|treatment|time)\b|^(?:it|this|that|bu|bunu|bunun|bu da)(?![\p{L}])/iu;
+export const contextFor = (sentence: string, previous: string | undefined) =>
+  previous && ANAPHOR.test(sentence.trim()) ? `${previous} ${sentence}` : sentence;
 
 /** Month and year lengths differ by a hair between conventions (twice a year = 6 months): 2% slack. */
 const inside = (v: number, min: number, max: number) => v >= min * 0.98 && v <= max * 1.02;
@@ -479,49 +521,67 @@ const inside = (v: number, min: number, max: number) => v >= min * 0.98 && v <= 
 const INTERVAL = /interval|recall|every|between|apart|gap|check-up/i;
 
 type Verdict = "ok" | "contradicts" | "unsure";
-type Place = { sentence: string; pos: number; len: number; language: string | undefined };
+type Place = {
+  sentence: string;
+  pos: number;
+  len: number;
+  language: string | undefined;
+  /** The sentence, with the one before it when it opens with a pointer back ("Bu süre…", "It…"). */
+  context?: string;
+};
 
 /**
  * One figure against the card:
  *  - ok: some eligible range holds it (durations converted; a frequency and an
  *    interval compared as reciprocals, "twice a year" = every 6 months);
  *  - contradicts: it has a known unit, and a range of that kind that
- *    plausibly measures the SAME thing (the sentence shares a subject with the
- *    range's `what`; a frequency meets an interval only when its own clause
- *    names a visit) does not hold it; or it is a bare "zero" (zero risk);
+ *    plausibly measures the SAME thing (the sentence names that range's
+ *    subject, fact-subjects.ts; a frequency meets an interval only when its
+ *    own clause names a visit) does not hold it; or it is a bare "zero";
  *  - unsure: everything else (no unit, an unknown unit, a vague word, or no
  *    range about the same thing). Unsure figures are only logged.
  */
 function judge(fig: Figure, at: Place, card: ScriptCard): Verdict {
   if (fig.kind === "vague") return "unsure";
-  const about = subjects(at.sentence, at.language);
-  const relevant = (what: string) => shares(about, subjects(what, "en"));
+  const context = at.context ?? at.sentence;
+  const relevant = (e: { key: string; r: { what: string } }) => about(e.key, e.r.what, context, at.language);
   if (fig.kind === "ratio") {
-    const ratios = card.facts.flatMap((f) => f.ratios);
-    if (ratios.some((r) => r.count === fig.count && r.outOf === fig.outOf)) return "ok";
-    return ratios.some((r) => relevant(r.what)) ? "contradicts" : "unsure";
+    const ratios = card.facts.flatMap((f) => f.ratios.map((r) => ({ r, key: rangeKey(f.id, r.what) })));
+    if (ratios.some(({ r }) => r.count === fig.count && r.outOf === fig.outOf)) return "ok";
+    return ratios.some(relevant) ? "contradicts" : "unsure";
   }
   if (!fig.unit) return fig.value === 0 ? "contradicts" : "unsure";
-  const ranges = eligible(card, near(at.sentence, at.pos, at.len));
+  const ranges = eligible(card, near(at.sentence, at.pos, at.len), context, at.language);
   const dim = fig.unit.dim;
+  // A range about what the sentence names decides first: "Günde bir kez fırçalayın" is held to the
+  // brushing range even though the tongue-cleaning range on the same card says once a day.
+  const rel = ranges.filter(relevant);
   if (isRate(dim)) {
     const perYear = fig.value * PER_YEAR[dim]!;
-    const rates = ranges.filter((e) => isRate(e.dim));
     const intervals = ranges.filter((e) => e.dim === "duration" && INTERVAL.test(e.r.what));
-    if (rates.some((e) => inside(perYear, e.r.min * PER_YEAR[e.dim]!, e.r.max * PER_YEAR[e.dim]!))) return "ok";
-    if (perYear > 0 && intervals.some((e) => inside(YEAR / perYear, e.r.min * e.factor, e.r.max * e.factor))) return "ok";
-    const visit = subjects(clauseAt(at.sentence, at.pos), at.language).has("recal");
-    return rates.some((e) => relevant(e.r.what)) || (visit && intervals.length) ? "contradicts" : "unsure";
+    const holds = (e: Eligible) =>
+      isRate(e.dim)
+        ? inside(perYear, e.r.min * PER_YEAR[e.dim]!, e.r.max * PER_YEAR[e.dim]!)
+        : perYear > 0 && intervals.includes(e) && inside(YEAR / perYear, e.r.min * e.factor, e.r.max * e.factor);
+    // A frequency meets an interval only when its own clause names a visit, or that range's subject
+    // ("destekleyici bakım seansları yılda bir kez"); "Brush twice a day and see us…" is not about visits.
+    const clause = clauseAt(at.sentence, at.pos);
+    const visit =
+      subjects(clause, at.language).has("recal") || intervals.some((e) => about(e.key, e.r.what, clause, at.language));
+    if (rel.some(holds) || (visit && intervals.some(holds))) return "ok";
+    if (rel.some((e) => isRate(e.dim)) || (visit && intervals.length)) return "contradicts";
+    return ranges.some(holds) ? "ok" : "unsure";
   }
-  const same = ranges.filter((e) => e.dim === dim);
-  if (same.some((e) => valueFits(fig, e.r))) return "ok";
-  if (dim === "duration") {
-    // "every 6 months" against a "twice a year" fact.
-    const minutes = fig.value * fig.unit.factor;
-    const rates = ranges.filter((e) => isRate(e.dim));
-    if (minutes > 0 && rates.some((e) => inside(YEAR / minutes, e.r.min * PER_YEAR[e.dim]!, e.r.max * PER_YEAR[e.dim]!))) return "ok";
-  }
-  return same.some((e) => relevant(e.r.what)) ? "contradicts" : "unsure";
+  const minutes = fig.value * fig.unit.factor;
+  const holds = (e: Eligible) =>
+    e.dim === dim
+      ? // 1 year against "12 months" differs by a hair between month conventions: same 2% slack.
+        valueFits(fig, e.r) || (dim === "duration" && inside(minutes, e.r.min * e.factor, e.r.max * e.factor))
+      : // "every 6 months" against a "twice a year" fact.
+        dim === "duration" && isRate(e.dim) && minutes > 0 && inside(YEAR / minutes, e.r.min * PER_YEAR[e.dim]!, e.r.max * PER_YEAR[e.dim]!);
+  if (rel.some(holds)) return "ok";
+  if (rel.some((e) => e.dim === dim)) return "contradicts";
+  return ranges.some(holds) ? "ok" : "unsure";
 }
 
 export type FigureProblem = {
@@ -562,7 +622,10 @@ const MENTION_UNIT: Record<NonNullable<Mention["unit"]>, (n: number) => string> 
 export function figureFindings(text: string, card: ScriptCard, language: string | undefined): FigureFindings {
   const out: FigureFindings = { enforce: [], report: [] };
   const enforced = ENFORCED.has(lang2(language));
+  let previous: string | undefined;
   for (const sentence of sentencesForPacing(text)) {
+    const context = contextFor(sentence, previous);
+    previous = sentence;
     const contradict: string[] = [];
     const unsure: string[] = [];
     let ok = 0;
@@ -575,7 +638,7 @@ export function figureFindings(text: string, card: ScriptCard, language: string 
         if (pos < 0) pos = Math.max(0, low.indexOf(t));
         cursor = pos + t.length;
         if (triggerFigure(sentence, pos, language)) continue;
-        const v = judge(fig, { sentence, pos, len: t.length, language }, card);
+        const v = judge(fig, { sentence, pos, len: t.length, language, context }, card);
         if (v === "contradicts") contradict.push(fig.text);
         else if (v === "unsure") unsure.push(fig.text);
         else ok++;
