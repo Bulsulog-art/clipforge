@@ -975,6 +975,9 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
         },
       );
 
+    // Each made video's place in the week (videos already in the library first), so
+    // the post kits' closing lines rotate across the week instead of by a hash (KM-112).
+    let slot = already;
     const toRows = async (pkgs: VideoPackage[]): Promise<ItemRow[]> => {
       const rows: ItemRow[] = [];
       for (const pkg of pkgs) {
@@ -982,7 +985,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
           const stored = await storeWithRetry(db, ownerId, pkg.videoPath);
           // The ready-to-paste Instagram / Shorts texts (post-kit.ts: deterministic, no model call).
           if (stored) {
-            const row: ItemRow = withPostKit(rowFromPackage(pkg, ids, stored), profile);
+            const row: ItemRow = withPostKit(rowFromPackage(pkg, ids, stored), profile, { index: slot++, week });
             uploaded.push(stored.videoPath);
             if (stored.thumbPath) {
               // A render rows.ts turned away (silent despite a voice) keeps its video for the owner,

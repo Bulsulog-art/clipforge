@@ -196,22 +196,39 @@ function sharedShare(a: string, b: string, l: string): number {
  * its words with; when that sentence hedges and the line does not, the
  * qualifier was dropped on the way to the screen.
  */
+/**
+ * A compare side's label that is itself the qualifier ("Common: Short-lived
+ * sensitivity", "Häufig: …"): the card hedges in its label (review round 1,
+ * en/whitening-myths-debunked).
+ */
+const LABEL_QUALIFIER = /(?<!\p{L})(?:common|most common|typical|frequent|usual|likely|often|usually|häufig|meist\p{L}*|typisch|gewöhnlich|común|frecuente|habitual|a menudo|fréquent\p{L}*|courant\p{L}*|habituel\p{L}*|souvent|częst\p{L}*|typow\p{L}*|comune|frequente|comum)(?!\p{L})|çoğu|sık|yaygın|genelde|genellikle/iu;
+
 export function droppedHedges(screen: string[], narration: string, language: string | undefined): { line: string; spoken: string }[] {
   const l = lang2(language);
   if (!HEDGES[l] || !narration.trim()) return [];
   // Matched clause by clause: "it usually has a temporary filling, so avoid
   // chewing hard things there" hedges the filling, not the instruction.
-  const clauses = splitSentences(narration).flatMap((s) => s.split(/[,;:–—]\s+/u)).map((c) => c.trim()).filter(Boolean);
+  // Whole sentences count too: "Inside, it's hollow now, and usually drier and
+  // weaker than before." spreads the card's words over three clauses (KM-101).
+  const sents = splitSentences(narration);
+  const clauses = [...sents.flatMap((s) => s.split(/[,;:–—]\s+/u)), ...sents].map((c) => c.trim()).filter(Boolean);
   const out: { line: string; spoken: string }[] = [];
   for (const line of screen) {
+    // A compare side's label ("After: A hollow tooth that's drier and weaker")
+    // names the case; the claim is what follows it, so the label is taken off
+    // instead of skipping the line (KM-101, US root-canal card, 2026-12-03).
+    // A label with a short case ("Gut: helle Speisen", "Bigger break: filling
+    // or crown") leaves too few words to claim anything and still passes.
+    const claim = line.replace(/^[^:]{1,24}:\s+/u, "");
+    if (claim !== line && LABEL_QUALIFIER.test(line.slice(0, line.length - claim.length))) continue;
     // Labels and list items ("Wasser, Joghurt") carry no claim to hedge.
     // Questions ask, they do not claim ("Whitening ruins enamel?").
-    // Labels ("Gut: helle Speisen", "Bigger break: filling or crown") name a case, they do not claim.
-    if (tokens(line, l).size < 3 || hedgeCount(line, l) > 0 || /[?？؟]\s*$/u.test(line) || /^[^:]{1,24}:\s/u.test(line)) continue;
+    // A card with a frequency word ("çoğu kişide", which HEDGES does not list) keeps its qualifier (KM-133).
+    if (tokens(claim, l).size < 3 || hedgeCount(line, l) > 0 || frequencyCount(line, l) > 0 || /[?？؟]\s*$/u.test(claim)) continue;
     let best: string | undefined;
     let bestShare = 0;
     for (const c of clauses) {
-      const share = sharedShare(line, c, l);
+      const share = sharedShare(claim, c, l);
       if (share > bestShare) {
         best = c;
         bestShare = share;
@@ -220,6 +237,127 @@ export function droppedHedges(screen: string[], narration: string, language: str
     if (best && bestShare >= 0.6 && frequencyCount(best, l) > 0) out.push({ line, spoken: best });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Cards against the voice: order and strength
+
+/** The words a card and a spoken sentence are compared on, not the glue words. */
+const ORDER_STOP = new Set(
+  "that this with your have from they them will what when then than there their about more just like been into also only very some most many much make makes made does doesn want here these those which while where would could should after before over under again being because".split(" "),
+);
+
+/** Content-word stems: "skipping"/"skip", "drinks"/"drink", "worse"/"worse". */
+function contentStems(s: string, l: string): Set<string> {
+  const out = new Set<string>();
+  for (const raw of s.toLocaleLowerCase(l || "en").replace(/[^\p{L}\p{N}]+/gu, " ").split(" ")) {
+    if (raw.length < 4 || ORDER_STOP.has(raw)) continue;
+    let w = raw;
+    if (l === "en") {
+      if (/ies$/.test(w) && w.length > 5) w = `${w.slice(0, -3)}y`;
+      else if (/ing$/.test(w) && w.length > 5) w = w.slice(0, -3);
+      else if (/ed$/.test(w) && w.length > 4) w = w.slice(0, -2);
+      else if (/s$/.test(w) && !/ss$/.test(w) && w.length > 4) w = w.slice(0, -1);
+      if (/([b-df-hj-np-tv-z])\1$/.test(w)) w = w.slice(0, -1);
+    }
+    out.add(w.slice(0, 6));
+  }
+  return out;
+}
+
+type OrderScene = {
+  kind: string;
+  text?: string;
+  heading?: string;
+  caption?: string;
+  sub?: string;
+  items?: string[];
+  left?: { label?: string; text?: string };
+  right?: { label?: string; text?: string };
+};
+
+/**
+ * The narration voices the cards in another order (KM-107). US whitening
+ * video, paid quality week 2026-12-03: the compare card "Usually: Sensitivity
+ * that fades / Worth a call: Pain that gets worse" came first and the list
+ * "Ease the zing: Skip very hot or cold drinks, Ask about sensitivity
+ * toothpaste…" second, while the voice said the tips first and the warning
+ * second, so for about 11 s the viewer read one thing and heard the other.
+ * Moving a cut cannot fix that; the order has to be the same.
+ *
+ * Each body card (not the hook or the closing) is matched to the narration
+ * sentence holding the largest share of its content words (at least two words
+ * and a third of the card); cards with no clear match are left out. The matched
+ * sentences must come in screen order. Returns the first pair that does not.
+ *
+ * English only: the word matching has no stemming for other languages, and on
+ * the published TR, ES and DE samples it paired cards with the wrong sentence
+ * (5 false positives; quality-week-2026-12-03.test.ts).
+ */
+export function narrationOrder(scenes: readonly OrderScene[], narration: string, language: string | undefined): { first: string; second: string } | undefined {
+  const l = lang2(language);
+  if (l !== "en") return undefined;
+  const sents = splitSentences(narration).map((t) => contentStems(t, l));
+  if (sents.length < 3) return undefined;
+  const shared = (words: Set<string>, ws: Set<string>) => {
+    let n = 0;
+    for (const w of words) if (ws.has(w)) n++;
+    return n;
+  };
+  // Review round 1: a sentence that restates the hook ("Think whitening wears
+  // your enamel down?") shares the topic's words with every card, so it is no
+  // card's sentence.
+  const hookWords = contentStems(scenes.filter((sc) => sc.kind === "hook").map((sc) => sc.text ?? "").join(" "), l);
+  const restatesHook = sents.map((ws) => hookWords.size >= 2 && shared(hookWords, ws) >= 2 && shared(hookWords, ws) / hookWords.size >= 1 / 3);
+  const matched: { card: string; at: number }[] = [];
+  for (const sc of scenes) {
+    if (sc.kind === "hook" || sc.kind === "cta") continue;
+    const card = [sc.text, sc.heading, sc.caption, sc.sub, ...(sc.items ?? []), sc.left?.label, sc.left?.text, sc.right?.label, sc.right?.text].filter(Boolean).join(" / ");
+    const words = contentStems(card, l);
+    if (words.size < 2) continue;
+    const counts = sents.map((ws, i) => (restatesHook[i] ? 0 : shared(words, ws)));
+    const bestN = Math.max(...counts);
+    const at = counts.indexOf(bestN);
+    // Two sentences equally close: no clear match, so the card says nothing about the order.
+    if (counts.filter((n) => n === bestN).length > 1) continue;
+    if (bestN >= 2 && bestN / words.size >= 1 / 3) matched.push({ card, at });
+  }
+  for (let i = 1; i < matched.length; i++) if (matched[i].at < matched[i - 1].at) return { first: matched[i - 1].card, second: matched[i].card };
+  return undefined;
+}
+
+/** "go easy on", "try not to": a softer instruction than a card's "No …". */
+const SOFTENED: Record<string, RegExp> = {
+  en: /\b(go easy on|take it easy on|try not to|try to avoid|limit|cut back on|cut down on|keep [^.,;]{0,24} to a minimum|easy on)\b/iu,
+};
+
+/**
+ * A card that forbids ("No spitting", "No straws") while the voice only asks to
+ * go easy (KM-106). US implant-recovery video, paid quality week 2026-12-03:
+ * list "Your first 24 hours: No vigorous rinsing / No spitting / No straws",
+ * narration "For day one, go easy on rinsing, spitting and straws; they can
+ * disturb the healing spot." The voice is weaker than the card and than the
+ * usual first-day instructions, and "go easy on straws" is not English.
+ * Returns each softening narration sentence once, with the cards it softens.
+ */
+export function softenedProhibitions(screen: readonly string[], narration: string, language: string | undefined): { spoken: string; lines: string[] }[] {
+  const l = lang2(language);
+  const soft = SOFTENED[l];
+  if (!soft || !narration.trim()) return [];
+  const sents = splitSentences(narration);
+  const found = new Map<string, string[]>();
+  for (const line of screen) {
+    const m = line.match(/^(?:[^:]{1,30}:\s*)?no\s+(\p{L}[^.!?]*)$/iu);
+    if (!m) continue;
+    const words = contentStems(m[1], l);
+    if (!words.size) continue;
+    const spoken = sents.find((t) => {
+      const ws = contentStems(t, l);
+      return [...words].some((w) => ws.has(w)) && soft.test(t);
+    });
+    if (spoken) found.set(spoken, [...(found.get(spoken) ?? []), line]);
+  }
+  return [...found].map(([spoken, lines]) => ({ spoken, lines }));
 }
 
 /**

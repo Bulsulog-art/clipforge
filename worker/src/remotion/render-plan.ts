@@ -344,7 +344,7 @@ async function renderStaged(
 
   const footageScenes = plan.scenes.filter((s) => s.kind === "footage").length;
   const missingFootage = footageScenes - Object.keys(footage).length;
-  if (missingFootage > 0) onWarn?.(`${missingFootage} footage scene(s) without a clip; captions shown on the brand look`);
+  if (missingFootage > 0) onWarn?.(`${missingFootage} footage scene(s) without a clip; captions shown as statement cards`);
   // A footage scene with no clip and no caption would be an empty frame.
   const filled = withoutEmptyFootage(plan, footage);
 
@@ -435,12 +435,25 @@ export { sceneOffsets };
 
 /**
  * A footage scene whose clip could not be had (no PEXELS_API_KEY, no result,
- * a failed download) still shows its caption on the brand look. One with no
+ * a failed download) is drawn as a statement card with its caption. One with no
  * caption either would ship an empty frame — never acceptable — so its time
  * goes to the scene before it (or after it, for the first scene), keeping
  * the total length the narration was timed to. Footage indices are remapped.
  */
 export function withoutEmptyFootage(plan: ScenePlan, footage: Record<string, string>): { plan: ScenePlan; footage: Record<string, string> } {
+  const folded = foldEmptyFootage(plan, footage);
+  // F17 (2026-12-03): a captioned footage scene whose clip could not be had
+  // drew its caption over a dimmed, empty brand background, which reads as
+  // filler. It becomes the statement card it effectively is.
+  const clipless = (s: ScenePlan["scenes"][number], i: number) => s.kind === "footage" && !folded.footage[String(i)] && !!s.caption?.trim();
+  if (!folded.plan.scenes.some(clipless)) return folded;
+  const scenes = folded.plan.scenes.map((s, i) =>
+    clipless(s, i) && s.kind === "footage" ? { kind: "statement" as const, text: s.caption!.trim(), seconds: s.seconds } : s,
+  );
+  return { plan: { ...folded.plan, scenes } as ScenePlan, footage: folded.footage };
+}
+
+function foldEmptyFootage(plan: ScenePlan, footage: Record<string, string>): { plan: ScenePlan; footage: Record<string, string> } {
   const empty = (i: number) => {
     const s = plan.scenes[i];
     return s.kind === "footage" && !footage[String(i)] && !s.caption?.trim();

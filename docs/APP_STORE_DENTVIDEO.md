@@ -377,4 +377,9 @@ History
   narrator voice cards with samples), store screenshots in a device frame with headlines (seven per
   language, CI job `store-frames`), subtitles and keywords researched, IAP descriptions updated for
   Practice, owner steps in Turkish. Branch `claude/ios-dec02`. Nothing submitted.
+- 2026-12-03: logos sent in sRGB, the logo preview's chip from the web-cleaned file's own marker,
+  saved and shared videos and subtitles under the web's download names, the Latin American
+  Spanish voice samples for a Spanish clinic in the Americas (as the web), voice-card separator,
+  tap targets and Dynamic Type fixes from the screenshot review. Branch `claude/ios-dec03`.
+  Nothing submitted.
 

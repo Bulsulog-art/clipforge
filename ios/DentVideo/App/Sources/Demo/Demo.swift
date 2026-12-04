@@ -22,7 +22,7 @@ enum Demo {
         // In-app purchase (Billing/, Views/PaywallView.swift); "noclinic" is the new clinic form.
         "signup", "signup-code", "verify", "paywall", "paywall-unavailable", "activating", "confirming", "settings-appstore",
         // "See it with your logo" before the plans, and the clinic's own requests.
-        "preview-start", "preview", "preview-failed", "topics", "change", "change-sent",
+        "preview-start", "preview", "preview-plate", "preview-failed", "topics", "change", "change-sent",
     ]
 
     static var screen: String? {
@@ -51,7 +51,7 @@ enum Demo {
         let profile = ClinicProfile(name: c.clinic, city: c.city, country: c.country, language: lang, services: c.services, tone: "warm", address: "formal", handle: nil, bookingUrl: "https://sample.example/book", closingLine: c.closing, narratorVoice: "female", secondLanguage: DemoContent.secondLanguage(for: lang))
         let plan: PlanInfo
         switch screen {
-        case "noplan", "verify", "paywall", "paywall-unavailable", "activating", "confirming", "preview-start", "preview", "preview-failed": plan = PlanInfo(state: .cancelled, tier: nil, canMake: false, adminPaused: false, recordings: false, renewsAt: nil)
+        case "noplan", "verify", "paywall", "paywall-unavailable", "activating", "confirming", "preview-start", "preview", "preview-plate", "preview-failed": plan = PlanInfo(state: .cancelled, tier: nil, canMake: false, adminPaused: false, recordings: false, renewsAt: nil)
         case "paused": plan = PlanInfo(state: .paused, tier: "practice", canMake: false, adminPaused: true, recordings: true, renewsAt: nil)
         case "record-locked": plan = PlanInfo(state: .active, tier: "starter", canMake: true, adminPaused: false, recordings: false, renewsAt: nil)
         default: plan = PlanInfo(state: .active, tier: "practice", canMake: true, adminPaused: false, recordings: true, renewsAt: nil)
@@ -70,7 +70,7 @@ enum Demo {
         case "noclinic": server.plan = "noclinic"
         case "paused": server.plan = "paused"
         case "verify": server.plan = "noplan"; server.billingMode = "none"; server.emailVerified = false
-        case "paywall", "paywall-unavailable", "activating", "confirming", "preview-start", "preview": server.plan = "noplan"; server.billingMode = "none"
+        case "paywall", "paywall-unavailable", "activating", "confirming", "preview-start", "preview", "preview-plate": server.plan = "noplan"; server.billingMode = "none"
         case "preview-failed": server.plan = "noplan"; server.billingMode = "none"; server.logoMode = "fail"
         case "settings-appstore": server.billingMode = "apple"
         default: break
@@ -663,6 +663,30 @@ extension Demo {
         let r = ImageRenderer(content: art)
         r.scale = 1
         return r.uiImage?.pngData() ?? Data()
+    }
+
+    /// The same logo as the web's cleaning leaves it: the white "S" with its red background removed,
+    /// marked "dark" in the PNG (worker/src/remotion/logo-marker.ts), so it needs its dark chip.
+    static func cleanedLogo() -> Data {
+        let art = Text(verbatim: "S")
+            .font(.system(size: 130, weight: .bold, design: .serif))
+            .foregroundStyle(.white)
+            .frame(width: 240, height: 240)
+        let r = ImageRenderer(content: art)
+        r.scale = 1
+        guard let png = r.uiImage?.pngData() else { return Data() }
+        return marked(png, #"{"v":1,"mode":"cleaned","treatment":"dark"}"#)
+    }
+
+    /// The PNG with the web's tEXt marker right after IHDR (withLogoDecision).
+    static func marked(_ png: Data, _ json: String) -> Data {
+        let b = [UInt8](png)
+        guard b.count > 33 else { return png }
+        let body = Array("\(LogoPlate.markerKeyword)\0\(json)".utf8)
+        func be(_ v: UInt32) -> [UInt8] { [UInt8(v >> 24 & 0xFF), UInt8(v >> 16 & 0xFF), UInt8(v >> 8 & 0xFF), UInt8(v & 0xFF)] }
+        let typed = Array("tEXt".utf8) + body
+        let chunk = be(UInt32(body.count)) + typed + be(LogoPlate.crc32(typed))
+        return Data(Array(b[0..<33]) + chunk + Array(b[33...]))
     }
 }
 
