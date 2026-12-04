@@ -9,7 +9,8 @@
 // transparent background at device scale 2 (the landing never shows it wider than it was laid out, so it is >= 2x),
 // without its shadow (the landing adds one), and with the help links ("How this works") and the week card's buttons
 // hidden: a help link inside a section called "How it works" and a big green button that does nothing on the landing
-// both read wrong there. The card is laid out at 768 px, where its thumbnail is 7rem wide instead of 5.5rem.
+// both read wrong there. The card is laid out at 780 px (two columns, so it is 358 px wide like the other two) where its thumbnail is 7rem
+// wide instead of 5.5rem. The ja, ar and pl samples carry no clinic logo (they were rendered without one).
 //
 // Writes web/public/dentvideo/landing/<locale>/how-{setup,week,card}.webp and the sizes in
 // web/src/content/landing/how-shots.ts (the landing's width/height attributes; how-shots.test.ts checks them).
@@ -43,8 +44,8 @@ const QUALITY = 0.82;
 const THUMB_AT = {
   en: ["proper-brushing-technique", 8.3],
   de: ["bleaching-zahnschmelz", 9.3],
-  es: ["limpieza-dental", 5.3],
-  fr: ["detartrage", 5.3],
+  es: ["primer-diente", 5.3],
+  fr: ["blanchiment-email", 9.3],
   tr: ["dis-tasi-temizligi", 3.3],
   ja: ["ha-ga-nuketa-mama", 4.3],
   ar: ["qahwa-baad-altabyid", 5.3],
@@ -63,7 +64,7 @@ const DPR = 2;
 const SHOTS = {
   setup: { url: (l) => `/dev/app?screen=settings&lang=${l}`, width: 390 },
   week: { url: (l) => `/dev/app?state=five&lang=${l}`, width: 390 },
-  card: { url: (l) => `/dev/app?state=five&lang=${l}`, width: 768 },
+  card: { url: (l) => `/dev/app?state=five&lang=${l}`, width: 780 },
 };
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome" });
@@ -83,7 +84,7 @@ for (const locale of langs) {
     await page.evaluate(() => document.fonts.ready);
     // The dev overlay, sticky bars (they would cover an element scrolled under them) and every help link.
     await page.addStyleTag({ content: "nextjs-portal{display:none!important} .sticky,.fixed{position:static!important} [data-help-link]{display:none!important}" });
-    const problem = await page.evaluate((name) => {
+    const problem = await page.evaluate(({ name, thumb }) => {
       const mark = (el) => el?.setAttribute("data-how-shot", "");
       if (name === "setup") {
         const card = document.querySelector("main section.dv-card");
@@ -111,8 +112,9 @@ for (const locale of langs) {
         actions.style.display = "none";
         mark(card);
       } else {
-        const card = document.querySelector("main li.dv-card");
-        if (!card) return "no video card";
+        // The card of the video whose frame reads best as a thumbnail (THUMB_AT), not simply the first one.
+        const card = document.querySelector(`main img[src^="${thumb}"]`)?.closest("li.dv-card");
+        if (!card) return `no video card with ${thumb}`;
         mark(card);
       }
       const el = document.querySelector("[data-how-shot]");
@@ -124,7 +126,7 @@ for (const locale of langs) {
       }
       for (let a = el.parentElement; a; a = a.parentElement) a.style.background = "transparent";
       return null;
-    }, name);
+    }, { name, thumb: `/dentvideo/samples/${locale}/${THUMB_AT[locale][0]}` });
     if (problem) throw new Error(`${locale} ${name}: ${problem}`);
     if (name === "card") {
       const f = frame(locale);

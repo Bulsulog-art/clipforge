@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "@/content/dentvideo-locales";
 import { HOW_SHOT_SIZES } from "@/content/landing/how-shots";
+import { APP_TEXT, countText } from "@/content/dentvideo-app";
 
 /**
  * "How it works" shows, per step, the one element of a real app screen the step is about, whole and sharp.
@@ -60,9 +61,8 @@ describe("How it works section", () => {
       const file = path.join(PUBLIC, l, `how-${s}.webp`);
       const [w, h] = webpSize(file);
       expect([w, h], `${l} ${s}`).toEqual([...HOW_SHOT_SIZES[l][s]]);
-      // Laid out at 344-360 CSS px and captured at device scale 2.
-      expect(w, `${l} ${s}`).toBeGreaterThanOrEqual(688);
-      expect(w, `${l} ${s}`).toBeLessThanOrEqual(720);
+      // All three laid out 358 CSS px wide and captured at device scale 2, so their edges line up on phones and tablets.
+      expect(w, `${l} ${s}`).toBe(716);
       // Tall enough to hold a card, never a whole long screen again.
       expect(h / w, `${l} ${s}`).toBeGreaterThan(0.5);
       expect(h / w, `${l} ${s}`).toBeLessThan(1.6);
@@ -87,5 +87,25 @@ describe("dev harness: the five-video week", () => {
     expect(five).toMatch(/demoWeek\(locale\)\.map/);
     expect(five).toContain('i.id === "t1"');
     expect(page).toMatch(/\{ \.\.\.base\("t1", 1, thisWeek\) \}/);
+  });
+});
+
+/** Step 2's shot is the week card's heading: a sentence with the count in it, in each language's plural forms. */
+describe("week card heading", () => {
+  it.each(LOCALES)("%s: 'N videos are waiting' is a sentence, never 'label: N'", (l) => {
+    for (let n = 2; n <= 25; n++) {
+      const t = countText(APP_TEXT[l].home.reviewMany, n, l);
+      expect(t, `${l} ${n}`).not.toMatch(/[:：]\s*\d+\s*$/);
+      if (n > 2) expect(t, `${l} ${n}`).toContain(String(n));
+    }
+  });
+
+  it("uses the plural forms Polish and Arabic need", () => {
+    expect(countText(APP_TEXT.pl.home.reviewMany, 3, "pl")).toBe("3 filmy czekają na Państwa akceptację");
+    expect(countText(APP_TEXT.pl.home.reviewMany, 5, "pl")).toBe("5 filmów czeka na Państwa akceptację");
+    expect(countText(APP_TEXT.pl.home.reviewMany, 22, "pl")).toBe("22 filmy czekają na Państwa akceptację");
+    expect(countText(APP_TEXT.ar.home.reviewMany, 2, "ar")).toBe("فيديوهان بانتظار اعتمادكم");
+    expect(countText(APP_TEXT.ar.home.reviewMany, 5, "ar")).toBe("5 فيديوهات بانتظار اعتمادكم");
+    expect(countText(APP_TEXT.ar.home.reviewMany, 11, "ar")).toBe("11 فيديو بانتظار اعتمادكم");
   });
 });

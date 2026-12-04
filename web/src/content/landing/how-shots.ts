@@ -7,41 +7,41 @@ export const HOW_SHOT_SIZES: Record<Locale, Record<HowShot, readonly [number, nu
   "en": {
     "setup": [716, 862],
     "week": [716, 554],
-    "card": [704, 778]
+    "card": [716, 778]
   },
   "de": {
     "setup": [716, 1050],
     "week": [716, 554],
-    "card": [704, 804]
+    "card": [716, 778]
   },
   "es": {
     "setup": [716, 1050],
     "week": [716, 554],
-    "card": [704, 778]
+    "card": [716, 778]
   },
   "fr": {
     "setup": [716, 1050],
     "week": [716, 554],
-    "card": [704, 778]
+    "card": [716, 778]
   },
   "tr": {
     "setup": [716, 1050],
     "week": [716, 478],
-    "card": [704, 778]
+    "card": [716, 778]
   },
   "ja": {
     "setup": [716, 1058],
     "week": [716, 560],
-    "card": [704, 778]
+    "card": [716, 778]
   },
   "ar": {
     "setup": [716, 1034],
     "week": [716, 570],
-    "card": [704, 778]
+    "card": [716, 778]
   },
   "pl": {
     "setup": [716, 1050],
     "week": [716, 602],
-    "card": [704, 780]
+    "card": [716, 778]
   }
 };
