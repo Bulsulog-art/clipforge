@@ -542,7 +542,7 @@ export function NextStep({
     ? fmt(text.billing.ends, { date: weekLabelDate(endsDay, locale, country) })
     : fmt(libraryWeeksText(locale).nextDelivery, { date: weekLabelDate(next, locale, country) });
   const title =
-    action === "review" ? (pending === 1 ? h.reviewOne : fmt(h.reviewMany, { n: pending }))
+    action === "review" ? countText(h.reviewMany, pending, locale)
     : shown === "making" ? h.makingTitle
     : action === "start" ? h.startTitle
     : action === "share" ? (allPosted ? t.post.allPosted : h.shareTitle)

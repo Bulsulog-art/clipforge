@@ -34,8 +34,8 @@ export type AppText = {
     thisWeek: string;
     lastWeek: string;
     weekOf: string;
-    reviewOne: string;
-    reviewMany: string;
+    /** "N videos are waiting for your approval", in the language's plural forms (countText): never "label: n". */
+    reviewMany: CountText;
     reviewLead: string;
     makingTitle: string;
     makingLead: string;
@@ -357,8 +357,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       thisWeek: "This week",
       lastWeek: "Last week",
       weekOf: "Week of {date}",
-      reviewOne: "1 video is waiting for your approval",
-      reviewMany: "{n} videos are waiting for your approval",
+      reviewMany: { one: "1 video is waiting for your approval", other: "{n} videos are waiting for your approval" },
       reviewLead: "Watch each one and approve it. Nothing is published until you do.",
       makingTitle: "Your videos are being made",
       makingLead: "It's usually done within an hour. This page updates by itself, and we'll email you when they're ready.",
@@ -709,8 +708,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       thisWeek: "Diese Woche",
       lastWeek: "Letzte Woche",
       weekOf: "Woche vom {date}",
-      reviewOne: "1 Video wartet auf Ihre Freigabe",
-      reviewMany: "{n} Videos warten auf Ihre Freigabe",
+      reviewMany: { one: "1 Video wartet auf Ihre Freigabe", other: "{n} Videos warten auf Ihre Freigabe" },
       reviewLead: "Sehen Sie sich jedes Video an und geben Sie es frei. Veröffentlicht wird erst danach.",
       makingTitle: "Ihre Videos werden erstellt",
       makingLead: "Das dauert in der Regel höchstens eine Stunde. Diese Seite aktualisiert sich von selbst, und Sie bekommen eine E-Mail, sobald alles fertig ist.",
@@ -1064,8 +1062,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       thisWeek: "Esta semana",
       lastWeek: "La semana pasada",
       weekOf: "Semana del {date}",
-      reviewOne: "1 vídeo espera tu aprobación",
-      reviewMany: "{n} vídeos esperan tu aprobación",
+      reviewMany: { one: "1 vídeo espera tu aprobación", other: "{n} vídeos esperan tu aprobación" },
       reviewLead: "Mira cada uno y apruébalo. No se publica nada hasta que lo hagas.",
       makingTitle: "Estamos creando tus vídeos",
       makingLead: "Suele tardar menos de una hora. Esta página se actualiza sola y te avisaremos por correo cuando estén listos.",
@@ -1419,8 +1416,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       thisWeek: "Bu hafta",
       lastWeek: "Geçen hafta",
       weekOf: "{date} haftası",
-      reviewOne: "1 video onayınızı bekliyor",
-      reviewMany: "{n} video onayınızı bekliyor",
+      reviewMany: { one: "1 video onayınızı bekliyor", other: "{n} video onayınızı bekliyor" },
       reviewLead: "Her birini izleyip onaylayın. Siz onaylamadan hiçbir şey yayınlanmaz.",
       makingTitle: "Videolarınız hazırlanıyor",
       makingLead: "Genellikle bir saat içinde hazır olur. Bu sayfa kendiliğinden yenilenir; videolar hazır olunca size e-posta göndeririz.",
@@ -1774,8 +1770,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       thisWeek: "Cette semaine",
       lastWeek: "La semaine dernière",
       weekOf: "Semaine du {date}",
-      reviewOne: "1 vidéo attend votre validation",
-      reviewMany: "{n} vidéos attendent votre validation",
+      reviewMany: { one: "1 vidéo attend votre validation", other: "{n} vidéos attendent votre validation" },
       reviewLead: "Regardez chacune et validez-la. Rien n'est publié avant.",
       makingTitle: "Vos vidéos sont en préparation",
       makingLead: "Comptez en général moins d'une heure. Cette page se met à jour toute seule, et nous vous écrivons dès qu'elles sont prêtes.",
@@ -2129,8 +2124,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       thisWeek: "今週",
       lastWeek: "先週",
       weekOf: "{date}の週",
-      reviewOne: "1本の動画が承認をお待ちしています",
-      reviewMany: "{n}本の動画が承認をお待ちしています",
+      reviewMany: { one: "1本の動画が承認をお待ちしています", other: "{n}本の動画が承認をお待ちしています" },
       reviewLead: "1本ずつご覧になり、承認してください。承認されるまで、何も公開されません。",
       makingTitle: "動画を制作しています",
       makingLead: "通常1時間以内に完成します。このページは自動で更新され、完成したらメールでお知らせします。",
@@ -2482,8 +2476,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       thisWeek: "هذا الأسبوع",
       lastWeek: "الأسبوع الماضي",
       weekOf: "أسبوع {date}",
-      reviewOne: "فيديو واحد بانتظار اعتمادكم",
-      reviewMany: "فيديوهات بانتظار اعتمادكم: {n}",
+      reviewMany: { one: "فيديو واحد بانتظار اعتمادكم", two: "فيديوهان بانتظار اعتمادكم", few: "{n} فيديوهات بانتظار اعتمادكم", other: "{n} فيديو بانتظار اعتمادكم" },
       reviewLead: "شاهدوا كل فيديو واعتمدوه. لا يُنشر شيء قبل اعتمادكم.",
       makingTitle: "نُعِدّ فيديوهاتكم الآن",
       makingLead: "يجهز ذلك عادةً خلال ساعة. تتحدّث هذه الصفحة تلقائياً، ونرسل إليكم بريداً حين تجهز.",
@@ -2836,8 +2829,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       thisWeek: "Ten tydzień",
       lastWeek: "Poprzedni tydzień",
       weekOf: "Tydzień od {date}",
-      reviewOne: "1 film czeka na Państwa akceptację",
-      reviewMany: "Filmy czekające na akceptację: {n}",
+      reviewMany: { one: "1 film czeka na Państwa akceptację", few: "{n} filmy czekają na Państwa akceptację", many: "{n} filmów czeka na Państwa akceptację", other: "{n} filmu czeka na Państwa akceptację" },
       reviewLead: "Prosimy obejrzeć każdy film i go zatwierdzić. Nic nie zostanie opublikowane bez Państwa zgody.",
       makingTitle: "Państwa filmy są w przygotowaniu",
       makingLead: "Zwykle trwa to mniej niż godzinę. Strona odświeża się sama, a gdy filmy będą gotowe, wyślemy e-mail.",
@@ -3159,15 +3151,15 @@ export function fmt(text: string, vars: Record<string, string | number>): string
 
 /**
  * A label that changes with a count. `one` and `two` are said differently in
- * every language ("Approve video", "Approve both videos"); from three on, the
- * language's plural category (Intl.PluralRules: Polish "few" for 3-4, 22-24…)
+ * every language ("Approve video", "Approve both videos"; without `two`, the plural
+ * form says it); from three on, the language's plural category (Intl.PluralRules: Polish "few" for 3-4, 22-24…)
  * picks the form, falling back to `other`.
  */
-export type CountText = { one: string; two: string; few?: string; many?: string; other: string };
+export type CountText = { one: string; two?: string; few?: string; many?: string; other: string };
 
 export function countText(text: CountText, n: number, locale: string): string {
   if (n === 1) return fmt(text.one, { n });
-  if (n === 2) return fmt(text.two, { n });
+  if (n === 2 && text.two) return fmt(text.two, { n });
   const cat = new Intl.PluralRules(locale).select(n);
   return fmt((cat === "few" || cat === "many" ? text[cat] : undefined) ?? text.other, { n });
 }
