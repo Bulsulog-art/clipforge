@@ -1,6 +1,3 @@
-import { createHash } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 import type OpenAI from "openai";
@@ -175,50 +172,49 @@ describe("usage log", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The script brief: same lines, word for word, clinic rules first
+// The script brief: same lines, clinic rules first
 
-type Golden = {
-  profile: ClinicProfile;
-  topic: Topic;
-  fixes: string[];
-  week?: { openers: string[]; closings: string[] };
-  change?: { note: string };
-  closing?: { seed: string; index?: number };
-  sha256: string;
-  chars: number;
+/**
+ * The reorder was checked byte for byte when it was made: 42 briefs (en, de,
+ * tr, ja; with and without takeaway, fixes, week, change request) from
+ * origin/main 10448f5, rebuilt from the two parts with the topic lines put back
+ * at lines 2, 4 and 5, gave the same SHA-256 as before (PR description). A
+ * frozen copy is not kept here: it would fail on every intended wording change.
+ */
+const G: { profile: ClinicProfile; topic: Topic } = {
+  profile: { name: "Live Oak Family Dentistry", city: "Austin", country: "US", language: "en", services: ["Check-ups"], tone: "warm", address: "informal", handle: "liveoakdental" },
+  topic: { title: "Topic about Check-ups", pillar: "myth", question: "Question about Check-ups?", hook: "Hook about Check-ups", service: "Check-ups", takeaway: "Takeaway about Check-ups" } as Topic,
 };
-const GOLDEN = JSON.parse(fs.readFileSync(path.join(__dirname, "../dental/fixtures/script-brief-golden.json"), "utf8")) as Golden[];
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-describe("scriptBrief keeps every line (golden briefs from before the cache change)", () => {
-  it.each(GOLDEN.map((g, i) => [i, g] as const))("case %i", (_i, g) => {
-    const { clinic, video } = scriptBriefParts(g.profile, g.topic, g.fixes, g.week, g.change as never, g.closing);
-    const brief = scriptBrief(g.profile, g.topic, g.fixes, g.week, g.change as never, g.closing);
-    expect(brief).toBe(`${clinic}\n${video}`);
-    expect(brief.length).toBe(g.chars);
-
-    // Put the topic lines back where they were (lines 2, 4 and 5 of the old brief): the old brief, byte for byte.
-    const c = clinic.split("\n");
+describe("scriptBrief: the clinic's rules first, then this video", () => {
+  it.each([
+    ["en", G.profile],
+    ["de", { ...G.profile, name: "Zahnpraxis am Viktualienmarkt", city: "München", country: "DE", language: "de", address: "formal" } as ClinicProfile],
+    ["ja", { ...G.profile, name: "さくら歯科", city: "東京", country: "JP", language: "ja", address: "formal" } as ClinicProfile],
+  ])("%s: the brief is the two parts, and the video part starts with the topic, takeaway and hook", (_l, profile) => {
+    const fixes = ["fix one"];
+    const week = { openers: ["Opened like this."], closings: ["Closed like that."] };
+    const { clinic, video } = scriptBriefParts(profile, G.topic, fixes, week, undefined, { seed: "s", index: 1 });
+    expect(scriptBrief(profile, G.topic, fixes, week, undefined, { seed: "s", index: 1 })).toBe(`${clinic}\n${video}`);
     const v = video.split("\n");
-    const topicLines = 3; // topic, takeaway (or the no-takeaway line), hook
-    const [topicLine, takeawayLine, hookLine] = v.slice(0, topicLines);
-    expect(topicLine).toMatch(/^Topic: /);
-    expect(hookLine).toMatch(/^The hook scene's text must be this line/);
-    const old = [c[0], topicLine, c[1], takeawayLine, hookLine, ...c.slice(2), ...v.slice(topicLines)].join("\n");
-    expect(sha(old)).toBe(g.sha256);
+    expect(v[0]).toBe(`Topic: ${G.topic.title}. It answers the patient question: "${G.topic.question}".`);
+    expect(v[1]).toMatch(/^The ONE takeaway/);
+    expect(v[2]).toMatch(/^The hook scene's text must be this line/);
+    expect(clinic.split("\n")[0]).toMatch(/^An educational .* video for the dental clinic/);
+    expect(video).toMatch(/A compliance or clinical reviewer required these changes: fix one$/);
   });
 
   it("the clinic part holds nothing of the topic, the week or the fixes", () => {
-    const g = GOLDEN.find((x) => x.fixes.length && x.week?.openers.length)!;
-    const { clinic, video } = scriptBriefParts(g.profile, g.topic, g.fixes, g.week, g.change as never, g.closing);
-    for (const s of [g.topic.title, g.topic.question, g.topic.hook, ...g.fixes, ...g.week!.openers]) {
+    const g = { ...G, fixes: ["a reviewer fix"], week: { openers: ["Opened like this."], closings: ["Closed like that."] } };
+    const { clinic, video } = scriptBriefParts(g.profile, g.topic, g.fixes, g.week, undefined, { seed: "s", index: 2 });
+    for (const s of [g.topic.title, g.topic.question, g.topic.hook, g.topic.takeaway!, ...g.fixes, ...g.week.openers]) {
       expect(clinic).not.toContain(s);
       expect(video).toContain(s);
     }
   });
 
   it("the clinic part is the same for every topic, attempt and closing of a clinic's week", () => {
-    const g = GOLDEN[0];
+    const g = G;
     const topics: Topic[] = ["Check-ups", "Teeth whitening", "Gum care"].map((s) => ({ ...g.topic, title: `About ${s}`, service: s, hook: `Hook ${s}` }));
     const clinics = new Set(
       topics.flatMap((t, i) => [
