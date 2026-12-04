@@ -81,5 +81,26 @@ actor VideoCache {
     func clearAll() {
         try? FileManager.default.removeItem(at: dir)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: Self.shareDir)
+    }
+
+    /// Where a video waits under its download name while the share sheet or Photos has it.
+    static var shareDir: URL { FileManager.default.temporaryDirectory.appendingPathComponent("share", isDirectory: true) }
+
+    /// The cached video under the name the web gives its download ("sample-dental-2026-11-30-2-…
+    /// .mp4", VideoItem.videoFileName), for Photos and the share sheet: a hard link (no second copy
+    /// of the video), else a copy, else the cached file itself. The cache stays keyed by id; the
+    /// previous shared name is let go, so a link never keeps a pruned video alive for long.
+    static func shareCopy(of local: URL, named name: String) -> URL {
+        let fm = FileManager.default
+        let dir = shareDir
+        try? fm.removeItem(at: dir)
+        guard (try? fm.createDirectory(at: dir, withIntermediateDirectories: true)) != nil else { return local }
+        // One plain file name only (VideoItem's names are letters, digits and hyphens).
+        guard !name.isEmpty, !name.contains("/"), !name.hasPrefix(".") else { return local }
+        let target = dir.appendingPathComponent(name, isDirectory: false)
+        if (try? fm.linkItem(at: local, to: target)) != nil { return target }
+        if (try? fm.copyItem(at: local, to: target)) != nil { return target }
+        return local
     }
 }
