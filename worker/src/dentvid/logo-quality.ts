@@ -16,7 +16,8 @@ export type StoredQuality = Pick<LogoQuality, "v" | "score" | "grade" | "reasons
  *            (v below LOGO_PIPELINE_VERSION), of a logo it cleans: it holds no
  *            clinic choice (the worker cleans such a file again on every job
  *            anyway), only an older score, so it is measured again and
- *            replaced. Never a quality the web wrote, never mode "original"
+ *            replaced when the new measurement differs. Its mode and brand
+ *            are still read as on main meanwhile (loadClinic). Never a quality the web wrote, never mode "original"
  *            (the clinic's choice), never a browser-cleaned (marked) file:
  *            those stay fresh (KM-100: the test week's photographed print was
  *            stored as 92 "great" by pipeline 1)
@@ -49,11 +50,18 @@ export async function storedLogoQuality(db: SupabaseClient, clinicId: string, ke
   }
 }
 
+/** What a clinic or a render reads from a quality; a stale row that agrees on all of it is left as it is. */
+const MEASURED = ["score", "grade", "reasons", "fixes", "mode", "treatment", "plate", "brand"] as const;
+function sameMeasurement(a: LogoQuality, b: StoredQuality): boolean {
+  return MEASURED.every((k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null));
+}
+
 /**
  * Logs the logo's quality for ops (one line per job: the score distribution is
  * a query over these and over dentvid_clinics.logo_quality) and stores the
  * worker's measurement only when the row was read and holds none for this
- * file, or holds the worker's own stale one (an older pipeline's). The write
+ * file, or holds the worker's own stale one (an older pipeline's) that the new
+ * measurement disagrees with (the same score, reasons and brand stay). The write
  * is conditional on the row still having this logo and, for none, no quality
  * for it; for stale, exactly the stale quality read (the worker's, cleaned,
  * that version, this path). A clinic's choice saved meanwhile is never
@@ -82,7 +90,7 @@ export async function recordLogoQuality(
     },
     "dentvid: logo quality",
   );
-  const replace = stored.state === "stale" && !opts.marked && q.mode === "cleaned" && q.v > stored.quality.v;
+  const replace = stored.state === "stale" && !opts.marked && q.mode === "cleaned" && q.v > stored.quality.v && !sameMeasurement(q, stored.quality);
   if (stored.state !== "none" && !replace) return;
   try {
     // The mode and plate decision are the file's own when it carries them (a browser-cleaned PNG), else "cleaned" here.

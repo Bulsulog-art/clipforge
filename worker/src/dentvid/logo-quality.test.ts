@@ -176,6 +176,16 @@ describe("stale: the worker's own measurement by an older pipeline is measured a
     expect(updates).toHaveLength(0);
   });
 
+  it("leaves it alone when the new measurement agrees on everything but v (review round 4)", async () => {
+    const { client, updates } = db(OLD);
+    const stale = await storedLogoQuality(client, CLINIC, KEY);
+    await recordLogoQuality(client, CLINIC, KEY, { ...OLD, v: LOGO_PIPELINE_VERSION, path: undefined }, stale);
+    expect(updates).toHaveLength(0);
+    // A different brand alone is a different measurement.
+    await recordLogoQuality(client, CLINIC, KEY, { ...OLD, v: LOGO_PIPELINE_VERSION, path: undefined, brand: "#0F7590" }, stale);
+    expect(updates).toHaveLength(1);
+  });
+
   it("a refused or failing replacement never fails the job", async () => {
     const { client } = db(OLD, { message: "permission denied" });
     const stale = await storedLogoQuality(client, CLINIC, KEY);

@@ -1300,13 +1300,18 @@ function exifCamera(b: Uint8Array, t: number, end: number): LogoOrigin["camera"]
   if (!le && !(b[t] === 0x4d && b[t + 1] === 0x4d)) return undefined;
   const u16 = (o: number) => (t + o + 2 > end ? -1 : le ? b[t + o] | (b[t + o + 1] << 8) : (b[t + o] << 8) | b[t + o + 1]);
   const u32 = (o: number) => (t + o + 4 > end ? -1 : le ? (b[t + o] | (b[t + o + 1] << 8) | (b[t + o + 2] << 16) | (b[t + o + 3] << 24)) >>> 0 : ((b[t + o] << 24) | (b[t + o + 1] << 16) | (b[t + o + 2] << 8) | b[t + o + 3]) >>> 0);
-  // ASCII: at least one letter or digit (an empty Make, or spaces, says nothing).
+  // ASCII: at least one letter or digit (an empty Make, or spaces, says nothing). At most 256 bytes
+  // each, compared as char codes: with at most 2 x 512 entries read, a crafted file costs well under
+  // a millisecond (review round 4: a per-byte regex over every APP1 segment took 2.1 s at 5 MB).
   const text = (e: number) => {
     const n = u32(e + 4);
     if (n < 2 || n > 256) return false;
     const at = n <= 4 ? e + 8 : u32(e + 8);
     if (at < 0 || t + at + n > end) return false;
-    for (let k = 0; k < n; k++) if (/[A-Za-z0-9]/.test(String.fromCharCode(b[t + at + k]))) return true;
+    for (let k = 0; k < n; k++) {
+      const c = b[t + at + k];
+      if ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)) return true;
+    }
     return false;
   };
   // A rational (or an integer) that is not zero.
@@ -1373,8 +1378,9 @@ export function logoOrigin(b: Uint8Array): LogoOrigin {
         const len = (b[i + 2] << 8) | b[i + 3];
         if (marker === 0xda || len < 2) break; // the image data: no more headers
         if (marker === 0xe1 && ascii(i + 4, "Exif\0\0")) {
+          // Only the first Exif segment is read (a camera writes one): a file of many costs no more.
           const camera = exifCamera(b, i + 10, Math.min(b.length, i + 2 + len));
-          if (camera) return { format: "jpeg", camera };
+          return camera ? { format: "jpeg", camera } : { format: "jpeg" };
         }
         i += 2 + len;
       }
@@ -1383,10 +1389,14 @@ export function logoOrigin(b: Uint8Array): LogoOrigin {
     if (ascii(0, "RIFF") && ascii(8, "WEBP")) {
       let format: LogoFileFormat = "webp";
       let camera: LogoOrigin["camera"];
+      let exifSeen = false; // only the first EXIF chunk is read, as for a JPEG
       for (let i = 12; i + 8 <= b.length; ) {
         const size = (b[i + 4] | (b[i + 5] << 8) | (b[i + 6] << 16) | (b[i + 7] << 24)) >>> 0;
         if (ascii(i, "VP8L")) format = "webp-lossless";
-        if (ascii(i, "EXIF")) camera = exifCamera(b, ascii(i + 8, "Exif\0\0") ? i + 14 : i + 8, Math.min(b.length, i + 8 + size));
+        if (ascii(i, "EXIF") && !exifSeen) {
+          exifSeen = true;
+          camera = exifCamera(b, ascii(i + 8, "Exif\0\0") ? i + 14 : i + 8, Math.min(b.length, i + 8 + size));
+        }
         i += 8 + size + (size & 1);
       }
       return format === "webp" && camera ? { format, camera } : { format };
@@ -2446,13 +2456,16 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
   if (!camera.photo) return v1();
   // Measured only (the clinic's original, or a plate decided before): a print by the same test as a cleaning.
   const decided = opts.keepOriginal || opts.fixed ? cleanPrint(input, { ...opts, keepOriginal: false, fixed: undefined }) : undefined;
-  const r = cleanPrint(input, opts);
-  if (!(decided ?? r).print) return v1();
+  if (decided && !decided.print) return v1();
+  // The clinic's original of a print (or its plate decided before) is scored as the photo it is:
+  // "photo" among the reasons and the same cap as the cleaned print (review round 4: it read 80, no "photo").
+  const r = cleanPrint(input, opts, !!decided);
+  if (!r.print && !decided) return v1();
   return { ...r.result, report: { ...r.result.report, camera, print: true } };
 }
 
 /** This round's pipeline, for a camera photo: `print` when it was cleaned as a photographed print. */
-function cleanPrint(input: Rgba, opts: NormaliseOptions): { result: NormalisedLogo; print: boolean } {
+function cleanPrint(input: Rgba, opts: NormaliseOptions, knownPrint = false): { result: NormalisedLogo; print: boolean } {
   const sourceWidth = opts.sourceWidth ?? input.width;
   const sourceHeight = opts.sourceHeight ?? input.height;
   const fixes: LogoFix[] = [];
@@ -2671,7 +2684,7 @@ function cleanPrint(input: Rgba, opts: NormaliseOptions): { result: NormalisedLo
   // A busy background left as it is looks photographed when cleanPaperPhoto found paper with grain, a
   // second surface (a shadow, a textured table) and uneven light, but would not undo it.
   const photoLike = background === "complex" && !!paperTrace.photoLike;
-  const s = scoreLogo({ ...report, croppedToSign: fixes.includes("cropped-to-sign"), photographed, photoLike });
+  const s = scoreLogo({ ...report, croppedToSign: fixes.includes("cropped-to-sign"), photographed: photographed || knownPrint, photoLike });
 
   const sharpShare = Math.min(1, 1.8 / Math.max(1.8, ew));
   // Never drawn larger than its pixels allow: the cap is in the output image's

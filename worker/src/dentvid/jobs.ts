@@ -265,7 +265,10 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
       logger.warn({ clinicId, bytes: got.blob.size }, "dentvid: logo too large, ignored");
     } else {
       const stored = await storedLogoQuality(db, clinicId, key);
-      const q = stored.state === "fresh" ? stored.quality : undefined;
+      // A stale row (the worker's own, by pipeline 1) still holds what main read from it: its cleaned
+      // mode and its brand suggestion. Only its score is measured again (review round 4: dropping it
+      // lost the brand of a logo whose own analysis finds none).
+      const q = stored.state === "fresh" || stored.state === "stale" ? stored.quality : undefined;
       // A decode the machine interrupted (OOM kill, a full disk) is transient while the run will be retried.
       const ready = await readyLogoOrRetry(key, new Uint8Array(await got.blob.arrayBuffer()), workDir, opts, {
         // Not readable (before 0032, an error): the clinic's choice is unknown, so the file is drawn as it is.

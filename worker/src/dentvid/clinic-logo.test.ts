@@ -227,6 +227,21 @@ describe("loadClinic — a photographed print (KM-100)", () => {
     expect(writes[0].filters).toEqual(expect.arrayContaining(["logo_quality->>by=worker", `logo_quality->>v=1`, `logo_quality->>path=${KEY}`]));
   });
 
+  it.skipIf(!hasFfmpeg)("a stale (pipeline 1) row still lends its brand to a logo whose analysis finds none, as on main (review round 4)", { timeout: 60_000 }, async () => {
+    // The reviewer's case: a flat design whose own analysis has no brand colour; pipeline 1 stored one (0F7590).
+    const file = fs.readFileSync(path.join(import.meta.dirname, "../../test-fixtures/logo/d-grain4-beige-q85.jpg"));
+    const { readyLogo } = await import("../dental/logo.js");
+    const r = await readyLogo(new Uint8Array(file), fs.mkdtempSync(path.join(DIR, "pre-")));
+    if (!r.ok || !r.quality) throw new Error("fixture not usable");
+    expect(r.analysis.brandColor).toBeUndefined();
+    expect(r.quality.brand).toBeDefined();
+    const { db, writes } = printDb(new Uint8Array(file), { ...r.quality, v: 1, by: "worker", path: KEY, at: "2026-11-30T00:00:00Z" });
+    const c = await loadClinic(db, CLINIC, work);
+    expect(c.profile.brandColor?.replace(/^#/, "").toUpperCase()).toBe(r.quality.brand!.replace(/^#/, "").toUpperCase());
+    // The new measurement is the same but for v: nothing to replace.
+    expect(writes).toHaveLength(0);
+  });
+
   it.skipIf(!hasFfmpeg)("the clinic's own brand colour wins; the web's quality is never replaced", { timeout: 60_000 }, async () => {
     const { db, writes } = printDb(await printJpeg(), { ...STALE, by: "web", treatment: "light" }, { brandColor: "#123456" });
     const c = await loadClinic(db, CLINIC, work);

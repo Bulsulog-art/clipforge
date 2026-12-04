@@ -3,7 +3,7 @@
 // FROZEN: worker/src/remotion/logo-normalise.ts as on main 9abc383 (2026-12-04), byte for byte below this
 // header. normaliseLogo (logo-normalise.ts) sends every logo without camera evidence, and every camera
 // photo that is not a photographed print, through this file, so their result is main's exactly (review
-// round 4, KM-100). Do not edit: logo-normalise-v1.test.ts checks it against frozen expectations.
+// round 4, KM-100). Do not edit: src/dental/logo-main-invariant.test.ts checks its hash and its results.
 
 import { z } from "zod";
 import { deepBrand, luminance as hexLuminance } from "./theme";
