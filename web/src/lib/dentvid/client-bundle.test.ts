@@ -258,6 +258,8 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // shared event allow-list names five new browser events (~0.6 KB); 1130.08 with both.
     // 1142: both merged (the phone pass's review, the five new events, #313's emails) with the wizard's
     // Enter fix (the top button's own submit, the error scrolled into view); 1141.22 with all.
-    expect(kb(g.client)).toBeLessThan(1142);
+    // Logo review round 3/4: logo-prepare.ts reads the file's origin (EXIF camera, format) before the
+    // pipeline runs, ~1.5 KB of commented source; the pipeline itself still loads lazily.
+    expect(kb(g.client)).toBeLessThan(1145);
   });
 });

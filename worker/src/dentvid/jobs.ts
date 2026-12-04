@@ -29,6 +29,7 @@ import { alerts, cleanError } from "./ops-alert.js";
 import { clearProviderDown, noteProviderRefused, preflight, providerOfError, weekProviders, type Preflight } from "./provider-health.js";
 import { patientSearches } from "../dental/questions.js";
 import { brandFromLogo, logoStyleOf, readyLogo, type LogoAnalysis, type ReadyLogo } from "../dental/logo.js";
+import { logoBrandAnalysis } from "../dental/logo-brand.js";
 import { recordLogoQuality, storedLogoQuality } from "./logo-quality.js";
 import type { LogoStyle } from "../remotion/logo-style.js";
 import { UnrecoverableError } from "bullmq";
@@ -264,7 +265,10 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
       logger.warn({ clinicId, bytes: got.blob.size }, "dentvid: logo too large, ignored");
     } else {
       const stored = await storedLogoQuality(db, clinicId, key);
-      const q = stored.state === "fresh" ? stored.quality : undefined;
+      // A stale row (the worker's own, by pipeline 1) still holds what main read from it: its cleaned
+      // mode and its brand suggestion. Only its score is measured again (review round 4: dropping it
+      // lost the brand of a logo whose own analysis finds none).
+      const q = stored.state === "fresh" || stored.state === "stale" ? stored.quality : undefined;
       // A decode the machine interrupted (OOM kill, a full disk) is transient while the run will be retried.
       const ready = await readyLogoOrRetry(key, new Uint8Array(await got.blob.arrayBuffer()), workDir, opts, {
         // Not readable (before 0032, an error): the clinic's choice is unknown, so the file is drawn as it is.
@@ -278,10 +282,11 @@ export async function loadClinic(db: SupabaseClient, clinicId: string, workDir: 
       if (ready.ok) {
         logoPath = ready.file;
         // A box colour removed in the browser is no longer in the file: the stored suggestion stands in.
-        const analysis = ready.analysis.brandColor || !q?.brand ? ready.analysis : { ...ready.analysis, brandColor: q.brand };
+        // A photographed print cleaned here lends the cleaned mark's colours, not the photo's.
+        const analysis = logoBrandAnalysis(ready, q?.brand);
         const fallback = brandWithLogo(profile, analysis, clinicId);
         logoStyle = ready.style ?? fallback;
-        if (ready.quality) await recordLogoQuality(db, clinicId, key, ready.quality, stored);
+        if (ready.quality) await recordLogoQuality(db, clinicId, key, ready.quality, stored, { marked: ready.marked });
       } else {
         logger.warn({ clinicId, reason: ready.reason, err: ready.detail }, "dentvid: logo is not a usable image; rendering without it");
         // Too large, or not usable (damaged or crafted): the owner hears of it, once a day per clinic.

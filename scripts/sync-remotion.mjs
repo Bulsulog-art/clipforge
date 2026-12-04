@@ -31,6 +31,7 @@ const FILES = [
   "animation.ts",
   "logo-style.ts",
   "logo-normalise.ts",
+  "logo-normalise-v1.ts",
   "logo-marker.ts",
   "scene-plan.ts",
   "theme.ts",
