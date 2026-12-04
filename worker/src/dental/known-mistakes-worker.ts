@@ -42,6 +42,14 @@ type Rule = {
   absent?: RegExp;
   /** Markets where the wording is right and the rule is skipped (Türkiye's "kendi hekiminiz"). */
   notCountries?: readonly string[];
+  /**
+   * Only a statement of the claim counts (KM-101, review round 1): not a
+   * question ("Does a root canal leave the tooth hollow?"), not a myth or belief
+   * being set up ("Myth: …", "Many people think …"), and not a match negated in
+   * its own clause ("doesn't leave it hollow", "ne reste pas creuse", Turkish
+   * "içi boş kalmaz"). The writer brief tells writers to say exactly those.
+   */
+  claim?: boolean;
   why: string;
   fix: string;
 };
@@ -206,7 +214,6 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
   {
     id: "KM-101",
     code: "root_canal_tooth_hollow",
-    languages: "*",
     where: ALL,
     context: ROOT_CANAL,
     // Compare card "After: A hollow tooth that's drier and weaker", narration
@@ -217,13 +224,29 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     // not hollow. "Dries out" as the reason it weakens is outdated (no meaningful
     // moisture or dentine change from the treatment itself); the risk is the tooth
     // structure already lost to the cavity, filling or crack.
+    // Review round 1: a word list sent back the corrective sentences the brief
+    // asks for ("doesn't leave your tooth hollow", "dişin içi boş kalmaz"), myth
+    // hooks, and anatomy words (Hohlraum, "hollow space", el hueco, le creux,
+    // içi boşaltılan, تجفيف). Now: claim-shaped words only, and `claim` skips
+    // questions, myths and negated clauses. Japanese, Italian and Portuguese
+    // are left to the accuracy reviewer.
+    languages: ["en", "de", "es", "fr", "tr", "pl", "ar"],
+    claim: true,
     all: [
       re(
-        "hollow\\p{L}*|empty inside|empty on the inside|drier|dries out|dried out|dry and brittle|brittle and dry|dries up|içi boş\\p{L}*|kurumuş|hohl\\p{L}*|ausgetrocknet\\p{L}*|trocknet aus|trockener\\p{L}*|hueco|hueca|vacío por dentro|vacía por dentro|más sec[oa]|se seca|creux|creuse|vide à l['’]intérieur|plus sec|plus sèche|se dessèche|pust\\p{L}* w środku|wysycha|wysuszon\\p{L}*",
-        "مجوف|مجوفة|يجف|تجف",
+        [
+          "hollow(?:ed)?(?!\\s+(?:space|spaces|chamber|area|part|cent(?:er|re)|core|middle|canals?|tube|interior|inside\\s+of)(?!\\p{L}))",
+          // "dried out" only with the tooth as its subject: "the canals are cleaned, dried out and sealed" is a step of the treatment (review round 2).
+          "empty inside|empty on the inside|drier(?!\\s+mouth)|dries out|(?:tooth|teeth|it)(?:\\s+(?:is|are|was|were|gets?|becomes?|has|have|been|got))+\\s+(?:\\p{L}+\\s+)?dried out|dry and brittle|brittle and dry|dries up",
+          "hohl|hohle[nmrs]?|ausgehöhlt|ausgetrocknet\\p{L}*|trocknet aus",
+          "(?:queda|quedan|quede|quedará|está|es|se vuelve|se queda)\\s+(?:\\p{L}+\\s+)?huec[oa]s?|dientes? huec[oa]s?|vací[oa] por dentro|(?<!boca )más sec[oa]s?|(?:el|tu|su) diente se seca|se seca(?:rá)? (?:el|tu|su) diente",
+          "(?:est|devient|reste|restera|sera|deviendra|devenue?)\\s+(?:\\p{L}+\\s+)?creu(?:x|se)s?|dents? creu(?:x|se)s?|vide à l['’]intérieur|(?<!bouche )plus s(?:ec|èche)s?|se dessèche",
+          "içi boş(?!alt)\\p{L}*|diş\\p{L}* (?:\\p{L}+ )?kuru(?:r|muş|yor)|kurumuş diş\\p{L}*",
+          "pust\\p{L}* w środku|wysycha\\p{L}*",
+        ].join("|"),
+        "مجوف",
       ),
     ],
-    none: [re("not hollow|isn['’]t hollow|never hollow|not empty|isn['’]t empty|nicht hohl|no (?:está|queda) huec[oa]|n['’]est pas creu\\p{L}*|boş değil")],
     why: "says a root-canal-treated tooth is hollow, empty or dried out — wrong: the canals are filled and sealed, and the treatment itself does not dry the tooth out; it is weaker because tooth structure was already lost (a big cavity, filling or crack)",
     fix: "say why it is weaker the way the guidance does: a tooth that needs a root canal often has a big cavity or filling already, so less tooth is left and it can crack more easily; the canals are filled and sealed",
   },
@@ -258,14 +281,31 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     // Inflamed gums that sting and bleed are gingivitis, early gum disease
     // (reversible); the sentence names the condition and then says nothing is
     // wrong. KM-46's family: gum inflammation played down.
+    // Review round 1: "nothing to worry about", "nothing serious", "rien de
+    // grave" and bare Spanish "no es nada" sent back normal aftercare ("a little
+    // bleeding on the first day is nothing to worry about"), the corrective
+    // sentence itself ("doesn't mean nothing is wrong") and "no es nada raro"
+    // (= it is not unusual). Now: the reported shape only ("not that something
+    // is wrong", "nothing is wrong with you"), next to the gums themselves, not
+    // blood or swelling after a procedure.
     all: [
       re(
-        "nothing(?: is| was|['’]s)? wrong|not that (?:something|anything)(?: is|['’]s)? wrong|doesn['’]t mean (?:something|anything)(?: is|['’]s)? wrong|nothing to worry about|nothing serious|nichts schlimmes|kein grund zur sorge|nada grave|no es nada|rien de grave|rien d['’]anormal",
+        [
+          "not that (?:something|anything)(?: is|['’]s)? wrong",
+          "nothing(?: is|['’]s)? wrong(?:\\s+with\\s+(?:you|your gums|them))?(?!\\s+with)",
+          "doesn['’]t mean (?:something|anything)(?: is|['’]s)? wrong",
+          "nicht,? dass (?:etwas|was) (?:mit (?:dir|ihnen) )?nicht stimmt",
+          "no (?:es|significa) que (?:algo|haya algo) (?:esté|ande|vaya) mal",
+          "(?:pas|non) (?:parce )?que quelque chose (?:ne )?(?:va|aille) mal",
+        ].join("|"),
       ),
       re(
-        "gums?|gumline|gingiv\\p{L}*|inflam\\p{L}*|bleed\\p{L}*|swollen|zahnfleisch\\p{L}*|entzünd\\p{L}*|blut\\p{L}*|encías?|inflamad\\p{L}*|sangr\\p{L}*|gencives?|enflamm\\p{L}*|saign\\p{L}*",
+        "gums?|gumline|gingiv\\p{L}*|inflam\\p{L}*|zahnfleisch\\p{L}*|entzünd\\p{L}*|encías?|inflamad\\p{L}*|gencives?|enflamm\\p{L}*",
       ),
     ],
+    // The corrective sentence: "doesn't mean nothing is wrong", "don't assume nothing's wrong".
+    none: [/(?:n['’]t|not|never)\s+(?:\p{L}+\s+)?(?:mean|means|assume|think|say|believe)\s+(?:that\s+)?nothing/iu],
+    claim: true,
     why: "calls inflamed or bleeding gums \"nothing wrong\" — they are gingivitis, early (reversible) gum disease, and the sentence contradicts itself",
     fix: "say it is common and usually improves with daily brushing and flossing (and nothing to be embarrassed about), never that nothing is wrong",
   },
@@ -416,6 +456,79 @@ export function brandsNotOffered(text: string, services: readonly string[] = [])
 
 const lang2 = (l: string | undefined) => (l ?? "").toLowerCase().slice(0, 2);
 
+const nb = (s: string) => new RegExp(`(?<![\\p{L}])(?:${s})(?![\\p{L}])`, "iu");
+/** A negation in the clause before the match. */
+const NEGATION: Record<string, RegExp> = {
+  en: /(?<![\p{L}])(?:not|no|never|nor|without)(?![\p{L}])|n['’]t(?![\p{L}])/iu,
+  de: nb("nicht|kein\\p{L}*|nie|niemals|ohne"),
+  es: nb("no|ni|nunca|jamás|sin"),
+  fr: /(?<![\p{L}])(?:ne|pas|jamais|sans)(?![\p{L}])|(?<![\p{L}])n['’](?=\p{L})/iu,
+  pl: nb("nie|bez"),
+  tr: nb("asla|hiç|hiçbir"),
+  ar: /(?:^|\s)(?:لا|ليس|ليست|لن|لم|غير)(?:\s|$)/u,
+};
+/** Turkish negates after the word: "içi boş kalmaz", "boş değildir". */
+const NEGATION_AFTER: Record<string, RegExp> = {
+  // The negative stem with any suffix (review round 2): kalmaz, kalmayacaktır,
+  // kalmamaktadır, kalmadı, olmayan, olmadığı; never kalması / olmalı (positive).
+  tr: /^\s*(?:\p{L}+\s+)?(?:kalma[zymd]\p{L}*|kalmıyor\p{L}*|değil\p{L}*|olma[zymd]\p{L}*|olmuyor\p{L}*)(?![\p{L}])/iu,
+};
+/** A myth or belief being set up, not stated: "Myth: …", "Many people think …". */
+const BELIEF: Record<string, RegExp> = {
+  en: nb("myths?|think|thinks|believe|believes|assume|assumes|heard|worry|worries|worried|fear|fears|afraid|say|says|told"),
+  de: nb("mythos|glaub\\p{L}*|denke|denkst|denkt|denken|meinen|meint"),
+  es: nb("mitos?|cree|crees|creen|creer|piensa|piensas|piensan"),
+  fr: nb("mythes?|croi\\p{L}*|pense|penses|pensent|penser"),
+  tr: nb("efsane\\p{L}*|sanı\\p{L}*|sanar|sanır|düşünü\\p{L}*"),
+  pl: nb("mit|mity|myśl\\p{L}*|sądz\\p{L}*"),
+  ar: /خرافة|يعتقد|يظن/u,
+};
+/** Where a clause starts, within a sentence. */
+const CLAUSE = /[,;:—–(]|(?<![\p{L}])(?:but|aber|pero|mais|ama|fakat|ale|لكن)(?![\p{L}])/giu;
+
+/**
+ * KM-101 review rounds 2–3: "hollow" / "hohl" is anatomy, not a claim about the treated tooth, only when the
+ * line says outright that it speaks of every (healthy) tooth or of the space where the nerve lives
+ * ("Jeder Zahn ist innen hohl, dort sitzt der Nerv", "Inside, every tooth is hollow: that is where the
+ * nerve lives"), or uses "the hollow inside of" as a noun ("A root canal cleans out the hollow inside of
+ * the tooth"). Fail-closed: a line that also mentions the treatment, its aftermath or the nerve being gone
+ * anywhere ("After a root canal, the inside of the tooth is hollow", "Without its nerve, the tooth is
+ * hollow", "Once the nerve is removed, …") stays a claim. Round 2 tested only the match's own clause and let
+ * those through (recheck 2026-12-03, blocker).
+ */
+const HOLLOW_WORD = /^(?:hollow|hohl)/iu;
+const UNIVERSAL: Record<string, RegExp> = {
+  en: nb("every tooth|each tooth|all teeth|a healthy tooth|healthy teeth|naturally|by nature|where the nerve lives|where the nerve sits|that is where"),
+  de: /(?<![\p{L}])(?:jeder zahn|jeder gesunde zahn|alle zähne|ein gesunder zahn|gesunde zähne|von natur aus|natürlicherweise|dort sitzt|dort liegt|dort befindet|wo der nerv)(?![\p{L}])/iu,
+};
+const TREATED: Record<string, RegExp> = {
+  en: nb("root[- ]canals?|treated|treatment|after|afterwards|now|then|anymore|any more|becomes?|left|leaves?|turns?|removed|removes?|gone|without|once|lost|dead|died|extracted|filled"),
+  de: /wurzel\p{L}*|behandl\p{L}*|behandelt\p{L}*|(?<![\p{L}])(?:nach|danach|jetzt|nun|dann|wird|bleibt|ohne|entfernt\p{L}*|abgestorben\p{L}*|tot|einmal|sobald|gefüllt\p{L}*)(?![\p{L}])/iu,
+};
+function isAnatomy(line: string, at: number, length: number, language: string): boolean {
+  if (!HOLLOW_WORD.test(line.slice(at, at + length))) return false;
+  // "the hollow inside of the tooth": a noun, describing the space a treatment cleans, not the tooth's state.
+  if (language === "en" && /(?<![\p{L}])the\s+$/iu.test(line.slice(0, at)) && /^\s+(?:inside|interior|space|centre|center|core|part)(?![\p{L}])/iu.test(line.slice(at + length))) {
+    return true;
+  }
+  return Boolean(UNIVERSAL[language]?.test(line)) && !TREATED[language]?.test(line);
+}
+
+/** Whether the match at `at` is stated as a claim (see Rule.claim). */
+function isClaim(line: string, at: number, length: number, language: string): boolean {
+  const before = line.slice(0, at);
+  // A question (the hook "Does a root canal leave your tooth hollow?") sets the claim up to answer it.
+  if (/^[^.!。]*?[?？؟]/u.test(line.slice(at))) return false;
+  if (BELIEF[language]?.test(before)) return false;
+  let start = 0;
+  for (const c of before.matchAll(CLAUSE)) start = (c.index ?? 0) + c[0].length;
+  const clause = before.slice(start);
+  if (NEGATION[language]?.test(clause)) return false;
+  if (NEGATION_AFTER[language]?.test(line.slice(at + length))) return false;
+  if (isAnatomy(line, at, length, language)) return false;
+  return true;
+}
+
 function sentencesOf(text: string): string[] {
   return text
     .split(/(?<=[.!?。？！؟…])\s*|\n+/u)
@@ -455,6 +568,7 @@ export function scanWorkerKnownMistakes(
       const m = line.match(rule.all[0]);
       if (!m || !rule.all.slice(1).every((r) => r.test(line))) continue;
       if (rule.none?.some((r) => r.test(line))) continue;
+      if (rule.claim && !isClaim(line, m.index ?? 0, m[0].length, l)) continue;
       out.push({ id: rule.id, code: rule.code, where, line, match: m[0], why: rule.why, fix: rule.fix });
       // A missing reason is one problem, however many lines ask for water.
       if (rule.absent) break;

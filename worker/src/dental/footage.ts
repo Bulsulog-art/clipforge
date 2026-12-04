@@ -44,12 +44,14 @@ export const SERVICE_SHOTS: readonly (readonly [RegExp, readonly string[]])[] = 
     ["clear aligner close up", "clear aligner case", "orthodontic retainer close up", "aligner tray close up", "retainer case close up", "aligner on teeth model", "transparent aligner close up"],
   ],
   [
-    /root|wurzel|endodon|kanal|kanał|canal|devital|根管|عصب/i,
+    // Root canal, never "roots" ("Why exposed roots feel the cold" is a sensitivity video).
+    /root[- ]?canal|root treatment|wurzel|endodon|kanal|kanał|canal|devital|根管|عصب/i,
     ["tooth model close up", "dental model teeth", "dental x ray", "molar tooth model", "tooth anatomy model", "tooth cross section model", "dental crown model"],
   ],
   [
     // F18 (2026-12-03): a "Crowns" video about root canals got an electric toothbrush.
-    /crown|krone|corona|coroa|couronne|korona|\bkron|クラウン|تاج/i,
+    // Turkish "kron" (crown), never "kronik" (chronic: gum disease, bad breath).
+    /crown|krone|corona|coroa|couronne|korona|\bkron(?!ik|isk)|クラウン|تاج/i,
     ["dental crown model", "tooth model close up", "molar tooth model", "dental model teeth", "tooth anatomy model", "dental x ray"],
   ],
   [
@@ -101,7 +103,7 @@ const rotate = <T>(list: readonly T[], by: number): T[] => {
  * Shots of a treatment with no home-care step on film: a toothbrush or floss
  * clip over "a root canal saves the tooth" reads as the wrong video (F18).
  */
-const TREATMENT_ONLY = /root(?! ?plan)|wurzel|endodon|kanal|kanał|canal|devital|根管|عصب|crown|krone|corona|coroa|couronne|korona|\bkron|クラウン|تاج/i;
+const TREATMENT_ONLY = /root[- ]?canal|root treatment|wurzel|endodon|kanal|kanał|canal|devital|根管|عصب|crown|krone|corona|coroa|couronne|korona|\bkron(?!ik|isk)|クラウン|تاج/i;
 const HOME_CARE = /\b(?:toothbrush\w*|toothpaste|floss\w*|mouthwash|interdental)\b/i;
 const TREATMENT_OBJECT = /\b(?:models?|crowns?|implants?|x ?-?rays?|molars?|anatomy|cross section)\b/i;
 const homeCareOnly = (query: string) => HOME_CARE.test(query) && !TREATMENT_OBJECT.test(query);
