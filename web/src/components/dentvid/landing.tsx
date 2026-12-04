@@ -11,6 +11,7 @@ import { ENTITY } from "@/content/guides/entity";
 import { LEGAL_NAV, legalPath } from "@/content/legal/nav";
 import { GUIDES_INDEX_PATH, GUIDE_UI } from "@/content/guides/ui";
 import { RULES_GUIDE_LINKS } from "@/content/landing/rules-guides";
+import { HOW_SHOT_SIZES, type HowShot } from "@/content/landing/how-shots";
 import { LEGAL_KINDS } from "@/content/legal/types";
 import { landingJsonLd } from "@/lib/dentvid/seo";
 import { dvHref } from "@/lib/dentvid/host";
@@ -46,9 +47,12 @@ const duration = (s: number) => `0:${String(s).padStart(2, "0")}`;
 
 /** The three app screens shown in "How it works" (public/dentvideo/landing/<locale>/…), 9:16 like the phone. */
 const SHOTS = ["setup", "week", "card"] as const;
+/** "How it works": one element per step (StepShot), in step order. */
+const HOW_SHOTS = ["setup", "week", "card"] as const satisfies readonly HowShot[];
 const SHOT_W = 540;
 const SHOT_H = 960;
 const shotSrc = (locale: Locale, name: (typeof SHOTS)[number] | "review") => `/dentvideo/landing/${locale}/${name}.webp`;
+const howShotSrc = (locale: Locale, name: HowShot) => `/dentvideo/landing/${locale}/how-${name}.webp`;
 
 /* ------------------------------------------------------------------ */
 /* Type                                                                  */
@@ -90,6 +94,31 @@ function Dash({ className = "" }: { className?: string }) {
     <span aria-hidden="true" className={`mt-[0.2rem] flex h-[1.125rem] w-[1.125rem] shrink-0 items-center justify-center rounded-full bg-[#f1ece4] text-dv-muted ring-1 ring-inset ring-dv-line ${className}`}>
       <Minus className="h-3 w-3" strokeWidth={3} />
     </span>
+  );
+}
+
+/**
+ * The one element of a real app screen that a step is about (the clinic details card, the week card, a video card ready
+ * to approve), shown whole: no crop, no fade, no device frame. Captured on a transparent page at device scale 2 by
+ * scripts/dentvideo-landing-shots.mjs from the dev harness's five-video week, so its numbers agree with the step, and
+ * never shown wider than it was laid out (max-width: half its pixel width), so it is always at least 2x sharp.
+ * The card's own hairline edge is the only frame; a soft drop shadow (it follows the rounded corners) lifts it.
+ * Sized, lazy, never part of the first paint.
+ */
+function StepShot({ locale, name, alt, className = "" }: { locale: Locale; name: HowShot; alt: string; className?: string }) {
+  const [w, h] = HOW_SHOT_SIZES[locale][name];
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a fixed-size WebP; next/image would add a client hop for nothing
+    <img
+      src={howShotSrc(locale, name)}
+      alt={alt}
+      width={w}
+      height={h}
+      loading="lazy"
+      decoding="async"
+      className={`dv-shot block h-auto w-full drop-shadow-[0_16px_22px_rgba(8,46,45,0.13)] ${className}`}
+      style={{ maxWidth: `${w / 2}px` }}
+    />
   );
 }
 
@@ -363,16 +392,15 @@ function How({ locale }: { locale: Locale }) {
   return (
     <Section id="how" labelledBy="how-heading" className="border-t border-dv-line">
       <H2 id="how-heading">{h.heading}</H2>
-      <ol className="mt-10 grid gap-10 lg:mt-14 lg:grid-cols-3 lg:gap-6">
+      <ol className="mt-8 grid gap-12 sm:mt-10 sm:gap-16 lg:mt-14 lg:grid-cols-3 lg:grid-rows-[auto_auto] lg:gap-x-6 lg:gap-y-0">
         {h.steps.map((s, i) => (
-          // Phones and tablets: the words beside a real screen; from lg: a card whose screen rises out of a tinted
-          // panel (dentvideo.css .dv-step), the words under it.
-          // content-start: a step whose text runs shorter than its neighbour's must not stretch its rows, or its
-          // number and title drop below the others' (the three columns share one row height).
-          // Below 360px (iPhone SE 1st gen) a smaller screen, so the words keep a readable measure (~150px before).
-          <li key={s.title} className="dv-step grid grid-cols-[minmax(0,1fr)_7.5rem] content-start items-start gap-5 max-[359px]:grid-cols-[minmax(0,1fr)_6rem] max-[359px]:gap-4 sm:grid-cols-[minmax(0,1fr)_9rem] sm:items-center sm:gap-10 lg:grid-cols-1 lg:items-start lg:gap-0">
-            <div className="dv-step-panel order-2 lg:order-none">
-              <Screen locale={locale} name={SHOTS[i]} alt={h.shots[i]} className="w-full" />
+          // Phones: the words, then the element of the real screen they describe, whole and at its own size.
+          // Tablets: words and element side by side. From lg: a card whose element sits in a tinted panel above the
+          // words (dentvideo.css .dv-step); the three panels and the three texts share rows (subgrid), so the numbers
+          // and titles line up whatever each language's element and text measure.
+          <li key={s.title} className="dv-step grid content-start gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-10 lg:row-span-2 lg:grid-cols-1 lg:grid-rows-subgrid lg:items-stretch lg:gap-0">
+            <div className="dv-step-panel order-2 flex items-center justify-center lg:order-none">
+              <StepShot locale={locale} name={HOW_SHOTS[i]} alt={h.shots[i]} />
             </div>
             <div className="sm:max-w-md lg:max-w-none lg:px-7 lg:pb-8 lg:pt-6">
               <span aria-hidden="true" className="dv-index">{i + 1}</span>
@@ -810,9 +838,6 @@ function Trust({ locale }: { locale: Locale }) {
     <Section id="trust" labelledBy="trust-heading" className="border-t border-dv-line">
       <H2 id="trust-heading">{t.heading}</H2>
       <p className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-[0.9375rem] text-dv-body">
-        <span>
-          {t.director}: <span className="font-semibold text-dv-ink">{OPERATOR.director}</span>
-        </span>
         <span>
           {t.contact}{" "}
           <a href={`mailto:${OPERATOR.productEmail}`} className="dv-link font-semibold" dir="ltr">

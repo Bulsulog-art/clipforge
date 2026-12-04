@@ -52,7 +52,7 @@ const plan = (p: ClinicPlan["plan"], over: Partial<ClinicPlan> = {}): ClinicPlan
 describe("UI sweep 2026-12-01 (clinic app)", () => {
   it.each(LOCALES)("%s: \"3 videos are waiting\" with one that needs a look: the bulk button names the 2 it approves", (l: Locale) => {
     const h = html(<NextStep locale={l} action="review" thisWeek={[item(), item(), item({ status: "flagged", reasons: ["wording"] })]} currentWeek={WEEK} onReview={() => {}} onPost={() => {}} />);
-    expect(h).toContain(fmt(APP_TEXT[l].home.reviewMany, { n: 3 }));
+    expect(h).toContain(countText(APP_TEXT[l].home.reviewMany, 3, l));
     expect(h).toContain(countText(LIBRARY_WEEKS_TEXT[l].approveReady, 2, l));
     // "Approve both videos" under "3 videos are waiting" left the dentist guessing which two.
     expect(h).not.toContain(countText(APP_TEXT[l].library.approveAll, 2, l));

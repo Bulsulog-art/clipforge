@@ -127,7 +127,7 @@ export const GUIDE_UI: Record<Locale, GuideUi> = {
       description:
         "Diş hekimleri için rehberler: reklam yasağı ve cezaları, öncesi-sonrası onamı, Instagram'da ne paylaşılır, hasta bilgilendirme videosu nasıl hazırlanır.",
       h1: "Diş klinikleri için rehberler",
-      lead: "Pratik, temkinli ve kaynaklı: ne paylaşacağınız, beş dakikada nasıl çekeceğiniz ve yayınlamadan önce hangi tanıtım kurallarını kontrol etmeniz gerektiği.",
+      lead: "Ne paylaşacağınızı, beş dakikada nasıl çekeceğinizi ve yayımlamadan önce hangi tanıtım kurallarına bakmanız gerektiğini kaynaklarıyla anlatan rehberler.",
     },
     categories: { rules: "Tanıtım kuralları ve onam", ideas: "Ne paylaşmalı", video: "Hasta bilgilendirme videoları", tools: "Ajans, serbest çalışan ya da yazılım", treatments: "Tedaviye göre" },
     breadcrumbGuides: "Rehberler",
@@ -143,8 +143,8 @@ export const GUIDE_UI: Record<Locale, GuideUi> = {
     related: "İlgili rehberler",
     allGuides: "Tüm rehberler",
     cta: {
-      title: "Bir haftalık hasta bilgilendirme videosu, siz görmeden önce yazılımla kontrol edilmiş",
-      text: "DentVideo, haftada beş kısa videoyu sizin dilinizde ve renklerinizde yazar, seslendirir ve altyazılar; her birini klinik doğruluk ve tanıtım kurallarına göre yazılımla denetler ve sizin onayınızı bekler. Ödeme yapmadan önce logonuz ve renklerinizle canlı önizlemeyi görün.",
+      title: "Her hafta beş hasta bilgilendirme videosu, size gelmeden yazılımla kontrol edilir",
+      text: "DentVideo, haftada beş kısa videoyu sizin dilinizde ve renklerinizde yazar, seslendirir ve altyazılar. Her birini klinik doğruluk ve tanıtım kurallarına göre yazılımla denetler, sonra onayınıza sunar. Ödeme yapmadan önce logonuz ve renklerinizle canlı önizlemeyi görün.",
       button: "Önizlemenizi görün",
       more: "DentVideo nasıl çalışır",
     },

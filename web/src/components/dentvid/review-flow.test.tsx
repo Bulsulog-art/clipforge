@@ -234,7 +234,7 @@ describe("a calm home: one status, one action", () => {
         currentWeek={WEEK}
       />,
     );
-    expect(h).toMatch(new RegExp(`<h1[^>]*>${esc(fmt(home.reviewMany, { n: 3 }))}</h1>`));
+    expect(h).toMatch(new RegExp(`<h1[^>]*>${esc(countText(home.reviewMany, 3, l))}</h1>`));
     expect(h).toContain("Sample Dental Practice");
     expect(h).toContain(fmt(home.approvedOf, { n: 1, total: 5 }));
     expect(h.match(/<h1/g)).toHaveLength(1);

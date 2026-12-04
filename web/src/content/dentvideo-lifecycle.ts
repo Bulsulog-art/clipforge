@@ -174,7 +174,7 @@ const BASE_COPY: Record<string, LifecycleBase> = {
       next: "Bundan sonra olacaklar:",
       steps: [
         { title: "Bugün: ilk videolarınız", body: "Bu haftanın videolarını şu anda hazırlıyoruz. Genellikle bir saat içinde biter; hazır olunca size e-posta göndeririz." },
-        { title: "İnceleyin ve onaylayın", body: "Her video, klinik doğruluk ve sağlık reklamı kuralları açısından yazılım destekli bir kontrolden geçer. Onayı tek dokunuşla siz verirsiniz. Siz onaylamadan hiçbir şey yayınlanmaz." },
+        { title: "İnceleyin ve onaylayın", body: "Her video, klinik doğruluk ve sağlık reklamı kuralları açısından yazılım destekli bir kontrolden geçer. Onayı tek dokunuşla siz verirsiniz. Siz onaylamadan hiçbir şey yayımlanmaz." },
         { title: "Paylaşımı siz yaparsınız", body: "Onaylı bir videoda “{post}” düğmesine dokunun. Bir dokunuş daha videoyu kaydeder ve açıklama metnini kopyalar. Önerilen gün ve saati de gösteririz. DentVideo sizin adınıza paylaşım yapmaz." },
         { title: "Sonra her pazartesi", body: "Her pazartesi kütüphanenize yeni haftanın videoları gelir; hazır olduğunda size e-postayla haber veririz." },
       ],
