@@ -152,8 +152,9 @@ struct AccountStatusView: View {
                         Button(L("settings.delete"), role: .destructive) { deleting = true }
                             .buttonStyle(.dvQuiet)
                     }
+                    // The same width as the message's own buttons above (MessageView: 24 pt in, 520 wide).
+                    .padding(.horizontal, Theme.s5)
                     .frame(maxWidth: 520)
-                    .padding(.horizontal, Theme.gutter)
                 }
                 .padding(.vertical, Theme.s6)
                 .frame(maxWidth: .infinity)

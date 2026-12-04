@@ -112,7 +112,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: sizeError, code: file.size > 0 ? "too_big" : "empty" }, { status: file.size > 0 ? 413 : 400 });
   }
 
-  const ext = (file.name.split(".").pop() ?? "mp4").toLowerCase();
+  // The extension comes from the file's name: plain letters and digits only, so the path stays one the
+  // worker accepts as this user's own (worker/src/lib/clipforge-ownership.ts isOwnStoragePath).
+  const nameExt = (file.name.split(".").pop() ?? "").toLowerCase();
+  const ext = /^[a-z0-9]{1,8}$/.test(nameExt) ? nameExt : "mp4";
   const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
 
   const { error: upErr } = await svc.storage

@@ -17,6 +17,7 @@ import {
 } from "./billing-confirm-email";
 import { KindNotAllowedError, MissingSchemaError, type ClinicForMail, type LifecycleStore, type LogRow, type Sender } from "./lifecycle";
 import { noticeDate } from "./retention-email";
+import { typeset } from "./email-layout";
 
 const CLINIC = "11111111-2222-3333-4444-555555555555";
 const END = "2026-12-10T12:00:00.000Z";
@@ -138,7 +139,8 @@ describe("rendering", () => {
       const library = noticeDate(l, libraryUntil(new Date(END)), "Europe/Istanbul");
       expect(msg.text, l).toContain(end);
       expect(msg.text, l).toContain(library);
-      expect(msg.html, l).toContain(end);
+      // The HTML keeps the day and the month together (typeset: a no-break space).
+      expect(msg.html, l).toContain(typeset(l, end));
       expect(msg.subject + msg.text, l).not.toMatch(DASHES);
       expect(msg.subject + msg.text, l).not.toMatch(SHOUTS);
       expect(msg.text, l).not.toMatch(/\{(end|library|clinic)\}/);

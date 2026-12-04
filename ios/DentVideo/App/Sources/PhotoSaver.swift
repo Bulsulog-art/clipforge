@@ -20,7 +20,10 @@ enum PhotoSaver {
         do {
             try await PHPhotoLibrary.shared().performChanges {
                 let req = PHAssetCreationRequest.forAsset()
-                req.addResource(with: .video, fileURL: url, options: nil)
+                // The web's download name, so an export from Photos (AirDrop, Files) keeps it.
+                let options = PHAssetResourceCreationOptions()
+                options.originalFilename = url.lastPathComponent
+                req.addResource(with: .video, fileURL: url, options: options)
                 box.value = req.placeholderForCreatedAsset?.localIdentifier
             }
         } catch {

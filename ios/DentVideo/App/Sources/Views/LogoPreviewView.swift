@@ -82,6 +82,11 @@ struct LogoPreviewView: View {
                 preview.showScene(.list)
                 await preview.use(Demo.sampleLogo())
             }
+            // A logo the web already cleaned (a white mark, marked "dark"): shown on its own chip.
+            if model.isDemo("preview-plate") {
+                preview.showScene(.list)
+                preview.showStored(Demo.cleanedLogo())
+            }
             #endif
         }
         .onDisappear { preview.stop() }
@@ -156,7 +161,7 @@ struct LogoPreviewView: View {
     private var logoRow: some View {
         VStack(alignment: .leading, spacing: Theme.s3) {
             HStack(spacing: Theme.s4) {
-                LogoChip(logo: preview.logo, name: preview.clinicName, color: preview.color, size: 64)
+                LogoChip(logo: preview.logo, name: preview.clinicName, color: preview.color, size: 64, fill: preview.chipFill)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Theme.s2) {
                     pickButton
@@ -303,24 +308,33 @@ struct Swatch: View {
     }
 }
 
-/// The clinic's logo on a white chip, as in the videos' corner; its initials in its colour until
-/// there is a logo.
+/// The clinic's logo on its chip, as in the videos' corner: white, the plate its cleaned file names
+/// (a white mark on a dark chip, a logo's own box colour), or none for a logo that brings its own
+/// background (Core LogoPlate, the web's logo-chip.ts). Its initials in its colour until there is a logo.
 struct LogoChip: View {
     let logo: UIImage?
     let name: String
     let color: String
     var size: CGFloat = 44
+    var fill: LogoPlate.Fill = .color(LogoPlate.white)
+
+    private var chip: Color {
+        guard logo != nil, case let .color(hex) = fill else { return logo == nil ? .white : .clear }
+        return Color(rgb: PreviewLook.parse(hex) ?? RGB(1, 1, 1))
+    }
 
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
-            .fill(Color.white)
+            .fill(chip)
             .frame(width: size, height: size)
             .overlay {
                 if let logo {
                     Image(uiImage: logo)
                         .resizable()
                         .scaledToFit()
-                        .padding(size * 0.12)
+                        // Its own background: the logo is the chip, rounded like one.
+                        .padding(fill == .clear ? 0 : size * 0.12)
+                        .clipShape(RoundedRectangle(cornerRadius: fill == .clear ? size * 0.18 : 0, style: .continuous))
                 } else {
                     Text(verbatim: Self.initials(name))
                         .font(.system(size: size * 0.38, weight: .bold, design: .serif))
@@ -464,7 +478,7 @@ struct PreviewStage: View {
                     roundButton(preview.playing ? "pause.fill" : "play.fill", label: preview.playing ? L("preview.pause") : L("preview.play"), id: "preview.play", u: u, ink: ink) { preview.toggle() }
                 }
                 Spacer()
-                LogoChip(logo: preview.logo, name: preview.clinicName, color: preview.color, size: 46 * u)
+                LogoChip(logo: preview.logo, name: preview.clinicName, color: preview.color, size: 46 * u, fill: preview.chipFill)
                     .accessibilityElement()
                     .accessibilityLabel(L("preview.logo.label"))
                     .accessibilityIdentifier(preview.logo == nil ? "preview.chip.initials" : "preview.chip.logo")
@@ -626,6 +640,9 @@ final class LogoPreviewModel {
     var playing = false
     var muted = true
     var logo: UIImage?
+    /// The plate decision written into the clinic's stored logo by the web's cleaning (nil: none
+    /// known, or a logo just picked here, which the worker cleans at render).
+    var logoPlate: LogoPlate.Decision?
     var saving: Saving = .idle
     /// "0F5C5C".
     var color = PreviewLook.defaultColor
@@ -648,6 +665,8 @@ final class LogoPreviewModel {
     var clinicName: String { info?.clinic.name ?? app?.me?.clinic?.profile.name ?? "" }
     var videoRightToLeft: Bool { info?.isRightToLeft ?? false }
     var canRetryUpload: Bool { pending != nil }
+    /// The chip the logo sits on, in the row and in the video's corner.
+    var chipFill: LogoPlate.Fill { LogoPlate.fill(logo == nil ? nil : logoPlate) }
 
     /// The current sample's plan, with the clinic's name and handle filled in.
     var plan: PreviewPlan? {
@@ -700,8 +719,16 @@ final class LogoPreviewModel {
     }
 
     private func fetchLogo(_ url: URL) async {
-        guard let answer = try? await URLSession.shared.data(from: url), logo == nil, let img = UIImage(data: answer.0) else { return }
+        guard let answer = try? await URLSession.shared.data(from: url), logo == nil else { return }
+        showStored(answer.0)
+    }
+
+    /// The clinic's saved logo, as stored: drawn on the plate its file names (a web-cleaned logo
+    /// carries its decision, Core LogoPlate), its colour offered.
+    func showStored(_ data: Data) {
+        guard let img = UIImage(data: data) else { return }
         logo = img
+        logoPlate = LogoPlate.decision(inPNG: data)
         if let hex = PreparedLogo.suggestedColor(img) { fromLogo = hex }
     }
 
@@ -826,6 +853,8 @@ final class LogoPreviewModel {
             return
         }
         logo = prepared.image
+        // Sent as it is: the worker cleans it at render, so no plate is known yet (white, as the web).
+        logoPlate = nil
         lookChanges += 1
         if let hex = PreparedLogo.suggestedColor(prepared.image) {
             fromLogo = hex
@@ -872,6 +901,10 @@ struct PreparedLogo {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = false
+        // sRGB, 8 bits a channel, whatever the phone's screen: with the default range a wide-colour
+        // iPhone writes a Display P3 (or extended-range) PNG, whose stored values the web's canvas,
+        // the worker and ffmpeg read as sRGB, so the logo's colours would shift in the videos.
+        format.preferredRange = .standard
         let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in source.draw(in: CGRect(origin: .zero, size: size)) }
         if let png = image.pngData(), png.count <= 4_800_000 {
             self.image = image

@@ -43,6 +43,9 @@ final class PurchaseJourneyTests: DVTestCase {
         XCTAssertTrue(el("paywall.restore").exists)
         XCTAssertTrue(el("legal.terms").exists)
         XCTAssertTrue(el("legal.privacy").exists)
+        // Each link is a full 44 pt target, not just its small word.
+        XCTAssertGreaterThanOrEqual(el("legal.terms").frame.height, 44)
+        XCTAssertGreaterThanOrEqual(el("legal.privacy").frame.height, 44)
 
         let practice = el("paywall.buy.practice")
         scrollTo(practice)

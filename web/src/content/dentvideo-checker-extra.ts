@@ -117,8 +117,8 @@ export const CHECKER_EXTRA: Record<Locale, CheckerUiExtra> = {
       failed: "Bu tarayıcıda olmadı. Adres çubuğunu seçip oradan kopyalayın.",
       note: "Metin bağlantının içinde, # işaretinden sonra taşınır; sunucumuza hiç ulaşmaz.",
     },
-    bridge: { text: "DentVideo her hasta videosunu bu kontroller içinde yazar; onayınız olmadan hiçbir şey paylaşılmaz.", link: "Logonuzla görün" },
-    disclaimer: "Dikkatli bir filtre; hukuki görüş değildir.",
+    bridge: { text: "DentVideo her videonun metnini bu kurallara göre yazar. Onayınız olmadan hiçbir şey paylaşılmaz.", link: "Logonuzla görün" },
+    disclaimer: "Dikkatli bir filtredir, hukuki görüş değildir.",
     cardTitle: "Reklam kontrolü",
     page: {
       how: "Bir ülke seçin; her cümle bir sonuç alır: uygun, riskli ya da yasak. “Yasak” yalnızca o ülkenin resmî metni bu tür bir ifadeyi açıkça andığında kullanılır ve işaretlenen her ifade dayandığı metne bağlanır. Kuralların sık itiraz ettiği diğer ifadeler riskli olarak işaretlenir.",

@@ -41,6 +41,7 @@ vi.mock("./steps/download.js", () => ({
   downloadSource: async () => ({ path: "/tmp/src.mp4", durationSec: 20, title: "t" }),
   SourceBlockedError: class extends Error {},
   SourceDownloadError: class extends Error {},
+  SourceNotAllowedError: class extends Error {},
 }));
 vi.mock("./steps/extract-audio.js", () => ({ extractAudio: async () => "/tmp/a.wav" }));
 vi.mock("./steps/transcribe.js", () => ({ transcribe: async () => ({ language: "en", text: "hello there", words: [] }) }));

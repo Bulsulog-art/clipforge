@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { planFromPrompt } from "./plan-from-prompt.js";
+import { planFromPrompt, PLAN_PROMPT_MAX_CHARS } from "./plan-from-prompt.js";
 import { ScenePlanError } from "./scene-plan.js";
 import type OpenAI from "openai";
 
@@ -167,5 +167,30 @@ describe("user overrides", () => {
     const sent = sentText(create);
     expect(sent).toMatch(/aspect must be "1:1"/);
     expect(result.plan.aspect).toBe("1:1");
+  });
+});
+
+describe("security: the planner's size backstop (security round 2026-12-03)", () => {
+  it("refuses a request over PLAN_PROMPT_MAX_CHARS before any model call, with a showable message", async () => {
+    // A stored 500 KB generate prompt reached this call through "Try again" before the round's fix.
+    const { client, calls } = stubClient(validPlan);
+    const err = await planFromPrompt({ prompt: "p".repeat(500_000) }, client).catch((e) => e);
+    expect(err).toBeInstanceOf(ScenePlanError);
+    expect(err.userMessage).toMatch(/too long/);
+    expect(calls()).toBe(0);
+  });
+
+  it("refuses a prompt that is not a string, without calling the model", async () => {
+    const { client, calls } = stubClient(validPlan);
+    await expect(planFromPrompt({ prompt: undefined as unknown as string }, client)).rejects.toBeInstanceOf(ScenePlanError);
+    expect(calls()).toBe(0);
+  });
+
+  it("still plans DentVideo's longest measured brief (about 91,000 characters)", async () => {
+    const { client, calls } = stubClient(validPlan);
+    const result = await planFromPrompt({ prompt: "b".repeat(91_000) }, client);
+    expect(result.plan.title).toBe("Morning routines");
+    expect(calls()).toBe(1);
+    expect(PLAN_PROMPT_MAX_CHARS).toBeGreaterThan(91_000 + 2_000);
   });
 });

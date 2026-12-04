@@ -122,7 +122,9 @@ describe("clinic country: the field says what it decides", () => {
 /* --------------------------------------------- Meta consent bar */
 
 describe("Meta consent: a compact bar whose first layer is still informed consent", () => {
-  it.each(LOCALES)("%s: the always-visible line names Meta, cookies, the hashed email and withdrawal", (l) => {
+  // Where the full bar would cover the page's main button on a short screen, this line is kept for screen
+  // readers and the bar shows the title, Details and the buttons (mobile pass 2026-12-03, nextConsentLayout).
+  it.each(LOCALES)("%s: the first layer's line names Meta, cookies, the hashed email and withdrawal", (l) => {
     const c = META_CONSENT_COPY[l];
     expect(c.short, l).toMatch(/Meta/);
     expect(c.short, l).toMatch(/cookie|Cookie|çerez|ارتباط/);

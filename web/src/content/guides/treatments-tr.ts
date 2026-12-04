@@ -3,7 +3,7 @@ import type { Guide } from "../dentvideo";
 // Tedaviye göre hasta bilgilendirme videoları, Türkiye'deki klinikler için
 // yazıldı (çeviri değil): hastaların sorduğu sorular, bunları yanıtlayan kısa
 // videolar ve 2025 tarihli tanıtım yönetmeliği açısından riskli ifadeler.
-// "Siz" hitabı; fiyat, istatistik ve hasta yorumu yok. Madde numarası
+// "Siz" hitabı. Fiyat, istatistik ve hasta yorumu yok. Madde numarası
 // verilmez: resmî metinden doğrulanmadıkça yazılmaz (docs/SEO_PLAN.md §10.5).
 
 const RG = { label: "Resmî Gazete: 12 Kasım 2025 tarihli ve 33075 sayılı Resmî Gazete (Sağlık Hizmetlerinde Tanıtım ve Bilgilendirme Faaliyetleri Hakkında Yönetmelik)", url: "https://www.resmigazete.gov.tr/eskiler/2025/11/20251112.htm" };
@@ -30,7 +30,7 @@ export const TREATMENTS_TR: Guide[] = [
       {
         heading: "Hastalar implant hakkında neler soruyor?",
         paragraphs: [
-          "İmplant düşünen hastalar randevu almadan önce haftalarca araştırma yapar ve ilk muayenede neredeyse hep aynı soruları sorar. Bu soruların her biri bir video konusudur. Önce ekibinizin en sık duyduğu sorularla başlayın; aşağıdaki liste iyi bir başlangıç noktasıdır:",
+          "İmplant düşünen hastalar randevu almadan önce haftalarca araştırma yapar ve ilk muayenede neredeyse hep aynı soruları sorar. Bu soruların her biri bir video konusudur. Önce ekibinizin en sık duyduğu sorularla başlayın. Aşağıdaki liste iyi bir başlangıç noktasıdır:",
         ],
         list: [
           "İmplant tek seansta mı bitiyor, kaç randevu gerekiyor?",
@@ -55,12 +55,12 @@ export const TREATMENTS_TR: Guide[] = [
           caption: "Altı implant videosu ve en çok işe yaradığı yer",
           columns: ["Video", "Yanıtladığı soru", "En çok işe yaradığı yer"],
           rows: [
-            ["İmplant tedavisinin aşamaları", "Neden tek seans değil de birkaç randevu olduğu", "Sosyal medya; web sitesindeki implant sayfası"],
+            ["İmplant tedavisinin aşamaları", "Neden tek seans değil de birkaç randevu olduğu", "Sosyal medya, web sitesindeki implant sayfası"],
             ["İmplant bana uygun mu?", "Muayene, röntgen ya da tomografi, diş eti ve kemik durumu", "İlk muayeneden önce"],
-            ["İmplant, köprü mü, protez mi?", "Seçeneklerin tarafsız anlatımı; kararın muayeneden sonra verilmesi", "Web sitesi; muayene sonrası mesaj"],
+            ["İmplant, köprü mü, protez mi?", "Seçeneklerin tarafsız anlatımı. Kararın muayeneden sonra verilmesi", "Web sitesi, muayene sonrası mesaj"],
             ["İmplant günü", "Koltukta neler olur, lokal anestezi, ne kadar sürer", "İşlemden önce hastaya mesaj"],
-            ["İlk hafta", "Şişlik, yumuşak beslenme, temizlik, ne zaman klinik aranmalı", "Bakım mesajı; bekleme salonu ekranı"],
-            ["İmplantın uzun süreli bakımı", "Temizlik, kontroller, implant çevresindeki diş etinin bakımı", "Sosyal medya; kontrol hatırlatması"],
+            ["İlk hafta", "Şişlik, yumuşak beslenme, temizlik, ne zaman klinik aranmalı", "Bakım mesajı, bekleme salonu ekranı"],
+            ["İmplantın uzun süreli bakımı", "Temizlik, kontroller, implant çevresindeki diş etinin bakımı", "Sosyal medya, kontrol hatırlatması"],
           ],
         },
       },
@@ -73,15 +73,15 @@ export const TREATMENTS_TR: Guide[] = [
           caption: "İmplant ifadeleri: riskli ve daha güvenli",
           columns: ["Riskli ifade", "Neden sorunlu", "Daha güvenli ifade"],
           rows: [
-            ["“Ömür boyu dişler”", "Kesin sonuç vaadi; implantlar bakım ister ve kaybedilebilir", "“İyi bakım ve düzenli kontrollerle uzun süre kullanılmak üzere tasarlanır”"],
-            ["“Ağrısız implant”", "Her hasta için söz verilemeyecek kesin bir iddia", "“Lokal anestezi altında yapılır; sonrasında neler hissedebileceğinizi anlatırız”"],
-            ["“Tek günde yeni dişler” başlığı", "Yalnızca bazı vakalar için geçerliyse ve iyileşme süresini gizliyorsa yanıltıcıdır", "“Bazı durumlarda aynı gün geçici diş takılabilir; sizin için uygun olup olmadığını muayenede konuşuruz”"],
+            ["“Ömür boyu dişler”", "Kesin sonuç vaadi. İmplantlar bakım ister ve kaybedilebilir", "“İyi bakım ve düzenli kontrollerle uzun süre kullanılmak üzere tasarlanır”"],
+            ["“Ağrısız implant”", "Her hasta için söz verilemeyecek kesin bir iddia", "“Lokal anestezi altında yapılır. Sonrasında neler hissedebileceğinizi anlatırız”"],
+            ["“Tek günde yeni dişler” başlığı", "Yalnızca bazı vakalar için geçerliyse ve iyileşme süresini gizliyorsa yanıltıcıdır", "“Bazı durumlarda aynı gün geçici diş takılabilir. Sizin için uygun olup olmadığını muayenede konuşuruz”"],
             ["Hastanın önce-sonra fotoğrafları", "Tanıtım kurallarına takılabilir ve açık rıza gerektirir", "Aşamaları model ya da çizimle anlatmak"],
             ["Hasta teşekkür mesajları ve yorumları", "Teşekkür ve memnuniyet ifadeleri üzerinden reklam niteliğinde paylaşım yapılamaz", "Süreci kendi cümlelerinizle anlatmak"],
           ],
         },
         after: [
-          "Paylaşmadan önce açıklama metninizi ücretsiz [“Bu paylaşım yasak mı?” kontrol aracımıza](checker:) yapıştırarak hızlı bir ön kontrol yapabilirsiniz. Araç hukuki danışmanlık değildir; şüphede kaldığınızda il diş hekimleri odanıza danışın.",
+          "Paylaşmadan önce açıklama metninizi ücretsiz [“Bu paylaşım yasak mı?” kontrol aracımıza](checker:) yapıştırarak hızlı bir ön kontrol yapabilirsiniz. Araç hukuki danışmanlık değildir. Şüphede kaldığınızda il diş hekimleri odanıza danışın.",
         ],
       },
       {
@@ -102,7 +102,7 @@ export const TREATMENTS_TR: Guide[] = [
       {
         heading: "İmplant videoları paylaşım planında nereye oturur?",
         paragraphs: [
-          "İmplant içerikleri tek tek değil, küçük bir seri olarak daha iyi işler. Önce aşamalar videosunu, sonraki haftalarda uygunluk ve bakım videolarını paylaşın; birini bulan izleyici diğerlerine de bakar. Bunları koruyucu diş hekimliği ve günlük sorularla karıştırın: yalnızca implanttan oluşan bir hesap reklam gibi görünür. Dengeli bir ayın nasıl görüneceğini [diş hekimi Instagram paylaşım fikirleri](guide:dis-hekimi-instagram-paylasim-fikirleri) ve [52 haftalık içerik takvimi](guide:dis-klinigi-sosyal-medya-icerik-takvimi) rehberlerinde bulabilirsiniz.",
+          "İmplant içerikleri tek tek değil, küçük bir seri olarak daha iyi işler. Önce aşamalar videosunu, sonraki haftalarda uygunluk ve bakım videolarını paylaşın. Birini bulan izleyici diğerlerine de bakar. Bunları koruyucu diş hekimliği ve günlük sorularla karıştırın: yalnızca implanttan oluşan bir hesap reklam gibi görünür. Dengeli bir ayın nasıl görüneceğini [diş hekimi Instagram paylaşım fikirleri](guide:dis-hekimi-instagram-paylasim-fikirleri) ve [52 haftalık içerik takvimi](guide:dis-klinigi-sosyal-medya-icerik-takvimi) rehberlerinde bulabilirsiniz.",
           "Aynı videoları sosyal medya dışında da kullanın. İmplant muayenesini onaylayan mesaja eklenen aşamalar videosu, hasta koltuğa oturmadan ilk sorularını yanıtlar. Bekleme salonundaki ekranda dönen bakım videosu ise mevcut hastalara kontrollerin neden önemli olduğunu hatırlatır.",
           "Sağlık turizmi hastalarına hizmet veren klinikler için bu videolar ayrıca değerlidir: yurt dışından gelen hasta, tedavinin birkaç aşamadan oluştuğunu ve iyileşme süresini önceden bilirse seyahatini buna göre planlayabilir. Bu bilgiyi vaat değil, olağan süreç olarak anlatın.",
         ],
@@ -110,14 +110,14 @@ export const TREATMENTS_TR: Guide[] = [
       {
         heading: "DentVideo implant videolarını nasıl hazırlar?",
         paragraphs: [
-          "Yukarıdaki örnek, bir demo klinik için hazırlanmış gerçek bir DentVideo videosudur. [DentVideo](landing:) videoları yalnızca sizin belirttiğiniz tedavilerden planlar. İmplant hizmeti veriyorsanız aşamalar, uygunluk ve bakım gibi konular haftalık beş videonuzun içinde, koruyucu konuların yanında yer alır. Her video kendi dilinizde ve renklerinizde seslendirilir ve altyazılanır; her senaryo size ulaşmadan önce yukarıdaki ifadeler ve klinik doğruluk açısından denetlenir. Siz onaylamadan hiçbir şey yayımlanmaz. [Ödemeden önce logonuzla canlı önizlemeyi görün](start:).",
+          "Yukarıdaki örnek, bir demo klinik için hazırlanmış gerçek bir DentVideo videosudur. [DentVideo](landing:) videoları yalnızca sizin belirttiğiniz tedavilerden planlar. İmplant hizmeti veriyorsanız aşamalar, uygunluk ve bakım gibi konular haftalık beş videonuzun içinde, koruyucu konuların yanında yer alır. Her video kendi dilinizde ve renklerinizde seslendirilir ve altyazılanır. Her senaryo size ulaşmadan önce yukarıdaki ifadeler ve klinik doğruluk açısından denetlenir. Siz onaylamadan hiçbir şey yayımlanmaz. [Ödemeden önce logonuzla canlı önizlemeyi görün](start:).",
         ],
       },
     ],
     faq: [
       {
         q: "İmplant firmasının animasyonlarını klinik videolarında kullanabilir miyim?",
-        a: "Firmanın lisansı izin veriyorsa çoğu zaman evet; koşulları kontrol edin. Ancak videonun bir implant markasının ürün tanıtımına dönüşmemesine dikkat edin: tıbbi cihazların tanıtımı için ayrıca kurallar vardır.",
+        a: "Firmanın lisansı izin veriyorsa çoğu zaman evet. Koşulları kontrol edin. Ancak videonun bir implant markasının ürün tanıtımına dönüşmemesine dikkat edin: tıbbi cihazların tanıtımı için ayrıca kurallar vardır.",
       },
       {
         q: "İmplant videolarında implantın kaç yıl dayandığı söylenmeli mi?",
@@ -146,7 +146,7 @@ export const TREATMENTS_TR: Guide[] = [
     description: "Hastaların şeffaf plak tedavisi hakkında sorduğu sorular, altı kısa video önerisi, beş adımlı senaryo ve tanıtım kurallarına takılabilecek ifadeler.",
     h1: "Şeffaf plak hasta bilgilendirme videoları: ne çekmeli, neyi söylememeli?",
     intro:
-      "Şeffaf plak hasta bilgilendirme videosu, tedavinin bir bölümünü (plakların günde kaç saat takılacağını, nasıl temizleneceğini, ataşmanların ne işe yaradığını, kontrol randevularını, tedavi sonrası pekiştirme plağını) kısa ve altyazılı bir videoyla anlatır. İşe yarayan videolar hastanın tedaviye uymasına yardım eder; sonuç ya da bitiş tarihi vaat etmez, çünkü ikisi de vakaya ve plakların ne kadar düzenli takıldığına bağlıdır.",
+      "Şeffaf plak hasta bilgilendirme videosu, tedavinin bir bölümünü (plakların günde kaç saat takılacağını, nasıl temizleneceğini, ataşmanların ne işe yaradığını, kontrol randevularını, tedavi sonrası pekiştirme plağını) kısa ve altyazılı bir videoyla anlatır. İşe yarayan videolar hastanın tedaviye uymasına yardım eder. Sonuç ya da bitiş tarihi vaat etmez, çünkü ikisi de vakaya ve plakların ne kadar düzenli takıldığına bağlıdır.",
     sections: [
       {
         heading: "Hastalar şeffaf plak hakkında neler soruyor?",
@@ -171,27 +171,27 @@ export const TREATMENTS_TR: Guide[] = [
           caption: "Altı şeffaf plak videosu ve en çok işe yaradığı yer",
           columns: ["Video", "Yanıtladığı soru", "En çok işe yaradığı yer"],
           rows: [
-            ["Takma süresi neden önemli?", "Plaklar yalnızca ağızdayken işe yarar", "Tedavi başlangıç mesajı; sosyal medya"],
-            ["Plakla yemek ve içmek", "Su dışındaki her şey için çıkarmak, ardından dişleri fırçalamak", "Sosyal medya; bekleme salonu"],
+            ["Takma süresi neden önemli?", "Plaklar yalnızca ağızdayken işe yarar", "Tedavi başlangıç mesajı, sosyal medya"],
+            ["Plakla yemek ve içmek", "Su dışındaki her şey için çıkarmak, ardından dişleri fırçalamak", "Sosyal medya, bekleme salonu"],
             ["Plakları temiz ve kokusuz tutmak", "Durulama, nazik temizlik, sıcak suyun neden zararlı olduğu", "Tedavi başlangıç mesajı"],
             ["Ataşmanlar ne işe yarar?", "Plağın dişi kavramasına yardım eden diş renginde küçük çıkıntılar", "Ataşman randevusundan önce"],
-            ["Yeni plak sıkıyor", "Bir iki gün baskı hissi olağandır; ne zaman klinik aranmalı", "Sosyal medya; takip mesajı"],
-            ["Pekiştirme plağı neden gerekli?", "Dişler eski yerine dönme eğilimindedir; plak sonucu korur", "Tedavi sonu mesajı"],
+            ["Yeni plak sıkıyor", "Bir iki gün baskı hissi olağandır. Ne zaman klinik aranmalı", "Sosyal medya, takip mesajı"],
+            ["Pekiştirme plağı neden gerekli?", "Dişler eski yerine dönme eğilimindedir. Plak sonucu korur", "Tedavi sonu mesajı"],
           ],
         },
       },
       {
         heading: "Şeffaf plak videolarında hangi ifadelerden kaçınmalı?",
         paragraphs: [
-          "Şeffaf plaklar üretici firmalar tarafından yoğun biçimde pazarlanır ve klinik videoları bu dili farkında olmadan taklit edebilir. Oysa kliniğin paylaşımı, sağlık hizmeti tanıtımı olarak değerlendirilir. Kuralların genel çerçevesi için [diş hekimi reklam yasağı rehberine](guide:dis-hekimi-reklam-yasagi) bakın; aşağıdaki kalıplardan hemen her yerde kaçınmak gerekir.",
+          "Şeffaf plaklar üretici firmalar tarafından yoğun biçimde pazarlanır ve klinik videoları bu dili farkında olmadan taklit edebilir. Oysa kliniğin paylaşımı, sağlık hizmeti tanıtımı olarak değerlendirilir. Kuralların genel çerçevesi için [diş hekimi reklam yasağı rehberine](guide:dis-hekimi-reklam-yasagi) bakın. Aşağıdaki kalıplardan hemen her yerde kaçınmak gerekir.",
         ],
         table: {
           caption: "Şeffaf plak ifadeleri: riskli ve daha güvenli",
           columns: ["Riskli ifade", "Neden sorunlu", "Daha güvenli ifade"],
           rows: [
-            ["“Tamamen görünmez”", "Kesin iddia; plaklar daha az fark edilir, görünmez değildir", "“Şeffaftır ve sabit tellere göre çok daha az fark edilir”"],
-            ["“Altı ayda düz dişler”", "Vakaya ve hastaya bağlı bir sonucu ve süreyi vaat eder", "“Tedavi süresi dişlerinize göre değişir; muayeneden sonra anlatırız”"],
-            ["“Hekime gitmeden tedavi”", "Yanıltıcıdır; şeffaf plak tedavisi hekim takibi gerektirir", "“Düzenli kontrollerle dişlerinizin nasıl hareket ettiğini takip ederiz”"],
+            ["“Tamamen görünmez”", "Kesin iddia. Plaklar daha az fark edilir, görünmez değildir", "“Şeffaftır ve sabit tellere göre çok daha az fark edilir”"],
+            ["“Altı ayda düz dişler”", "Vakaya ve hastaya bağlı bir sonucu ve süreyi vaat eder", "“Tedavi süresi dişlerinize göre değişir. Muayeneden sonra anlatırız”"],
+            ["“Hekime gitmeden tedavi”", "Yanıltıcıdır. Şeffaf plak tedavisi hekim takibi gerektirir", "“Düzenli kontrollerle dişlerinizin nasıl hareket ettiğini takip ederiz”"],
             ["Marka adı başlıkta", "Bilgilendirmeyi ürün tanıtımına çevirir", "Markayı değil tedaviyi anlatmak"],
             ["Hastaların önce-sonra gülüşleri", "Tanıtım kurallarına takılabilir ve açık rıza gerektirir", "Aşamaları model ya da çizimle göstermek"],
           ],
@@ -215,7 +215,7 @@ export const TREATMENTS_TR: Guide[] = [
       {
         heading: "Şeffaf plak videoları ne zaman paylaşılmalı ya da gönderilmeli?",
         paragraphs: [
-          "Şeffaf plak videoları iki işe birden yarar. Sosyal medyada tedaviyi düşünen kişilere günlük hayatın plakla nasıl geçtiğini gösterir; bu, bir vaatten daha ikna edici ve çok daha güvenlidir. Hastanın telefonunda ise ekibinizin telefonda yanıtladığı rutin soruları azaltır. Takma süresi ve temizlik videolarını tedavi başlarken, sıkan plak videosunu ikinci ya da üçüncü plakla birlikte, pekiştirme plağı videosunu da tedavinin sonuna doğru gönderin.",
+          "Şeffaf plak videoları iki işe birden yarar. Sosyal medyada tedaviyi düşünen kişilere günlük hayatın plakla nasıl geçtiğini gösterir. Bu, bir vaatten daha ikna edici ve çok daha güvenlidir. Hastanın telefonunda ise ekibinizin telefonda yanıtladığı rutin soruları azaltır. Takma süresi ve temizlik videolarını tedavi başlarken, sıkan plak videosunu ikinci ya da üçüncü plakla birlikte, pekiştirme plağı videosunu da tedavinin sonuna doğru gönderin.",
           "Kliniğiniz haftada birkaç kez paylaşım yapıyorsa, koruyucu konuların yanında haftada bir şeffaf plak videosu yeterlidir. Videoları telefonla kendiniz çekmek isterseniz [diş hekimi videosu nasıl çekilir](guide:dis-hekimi-video-cekimi) rehberimiz adım adım anlatır.",
           "Ortodonti hastalarının önemli bir kısmı genç yetişkinler ve ebeveynlerdir. Ebeveynlere yönelik bir videoda, plakların çocuğun ya da gencin sorumluluğuna bırakılan bir tedavi olduğunu ve takma süresine uyulmazsa sürecin uzayabileceğini sade bir dille anlatmak, tedavi sırasında yaşanan pek çok sorunu önler.",
         ],
@@ -230,20 +230,20 @@ export const TREATMENTS_TR: Guide[] = [
           "Tek cümlelik yanıt; “görünmez” ifadesi ve sonuç için süre vermeden.",
           "Sınırı belirten bir cümle: “Şeffaf plağın size uygun olup olmadığını muayeneden sonra konuşuruz.”",
           "Vaat içeren etiketler yerine konuyu anlatan sade etiketler.",
-          "Profilde kliniğin unvanı, adresi ve iletişim bilgileri; tanıtımla değil bilgilendirmeyle sınırlı bir biyografi.",
+          "Profilde kliniğin unvanı, adresi ve iletişim bilgileri. Tanıtımla değil bilgilendirmeyle sınırlı bir biyografi.",
         ],
       },
       {
         heading: "DentVideo şeffaf plak videolarını nasıl hazırlar?",
         paragraphs: [
-          "Şeffaf plak tedavisini hizmetleriniz arasında belirtirseniz, [DentVideo](landing:) bu tür konuları haftalık videolarınıza ekler; kendi dilinizde ve renklerinizde seslendirir, altyazılar ve her senaryoyu size ulaşmadan önce kesin iddialar, süre vaatleri, marka tanıtımı ve klinik doğruluk açısından denetler. Her videoyu siz onaylar ve kendiniz paylaşırsınız. [Ödemeden önce canlı önizlemenizi görün](start:).",
+          "Şeffaf plak tedavisini hizmetleriniz arasında belirtirseniz, [DentVideo](landing:) bu tür konuları haftalık videolarınıza ekler. Kendi dilinizde ve renklerinizde seslendirir, altyazılar ve her senaryoyu size ulaşmadan önce kesin iddialar, süre vaatleri, marka tanıtımı ve klinik doğruluk açısından denetler. Her videoyu siz onaylar ve kendiniz paylaşırsınız. [Ödemeden önce canlı önizlemenizi görün](start:).",
         ],
       },
     ],
     faq: [
       {
         q: "Klinik videolarında şeffaf plak markası anılabilir mi?",
-        a: "Hangi sistemi kullandığınızı bilgi olarak söylemek genellikle sorun değildir. Ancak markanın etrafında kurulan ve üreticinin sloganlarını kullanan bir video ürün reklamı gibi okunur; odağı tedaviye ve hastanın sorularına verin.",
+        a: "Hangi sistemi kullandığınızı bilgi olarak söylemek genellikle sorun değildir. Ancak markanın etrafında kurulan ve üreticinin sloganlarını kullanan bir video ürün reklamı gibi okunur. Odağı tedaviye ve hastanın sorularına verin.",
       },
       {
         q: "Videolarda günlük takma süresi saat olarak verilmeli mi?",
@@ -251,7 +251,7 @@ export const TREATMENTS_TR: Guide[] = [
       },
       {
         q: "Hastaların plaklı selfie'leri kliniğin hesabında paylaşılabilir mi?",
-        a: "Yalnızca hastanın bu kullanım için açık ve yazılı rızasıyla. Ayrıca hasta görüntüsü, hasta memnuniyeti üzerinden tanıtım gibi algılanabilir; şüphede kalırsanız göstermek yerine anlatın.",
+        a: "Yalnızca hastanın bu kullanım için açık ve yazılı rızasıyla. Ayrıca hasta görüntüsü, hasta memnuniyeti üzerinden tanıtım gibi algılanabilir. Şüphede kalırsanız göstermek yerine anlatın.",
       },
     ],
     sources: [RG, KVKK],
@@ -269,7 +269,7 @@ export const TREATMENTS_TR: Guide[] = [
     description: "Hastaların diş beyazlatma hakkında sorduğu sorular, altı kısa video önerisi, beş adımlı senaryo ve estetik tedavilerde tanıtım kurallarına takılabilecek ifadeler.",
     h1: "Diş beyazlatma bilgilendirme videoları: ne çekmeli, neyi söylememeli?",
     intro:
-      "Diş beyazlatma bilgilendirme videosu, beyazlatmayla ilgili tek bir soruyu (mineye zarar verir mi, sonrasında dişler neden hassaslaşır, kron ve dolguların rengi değişir mi, marketten alınan ürünler aynı mı) kısa ve altyazılı bir videoyla yanıtlar. Beyazlatma estetik bir tedavidir; klinik videolarının reklama en kolay kaydığı konu da budur. Bu nedenle iyi videolar bilgiyi verir, kararı muayeneye bırakır.",
+      "Diş beyazlatma bilgilendirme videosu, beyazlatmayla ilgili tek bir soruyu (mineye zarar verir mi, sonrasında dişler neden hassaslaşır, kron ve dolguların rengi değişir mi, marketten alınan ürünler aynı mı) kısa ve altyazılı bir videoyla yanıtlar. Beyazlatma estetik bir tedavidir. Klinik videolarının reklama en kolay kaydığı konu da budur. Bu nedenle iyi videolar bilgiyi verir, kararı muayeneye bırakır.",
     sections: [
       {
         heading: "Hastalar diş beyazlatma hakkında neler soruyor?",
@@ -293,11 +293,11 @@ export const TREATMENTS_TR: Guide[] = [
           columns: ["Video", "Yanıtladığı soru", "En çok işe yaradığı yer"],
           rows: [
             ["Beyazlatma ve mine: mit mi gerçek mi?", "Profesyonel beyazlatmanın mineye ne yaptığı ve ne yapmadığı", "Sosyal medya"],
-            ["Beyazlatma sonrası hassasiyet", "Neden olduğu, genellikle geçici olduğu, neyin iyi geldiği", "Bakım mesajı; sosyal medya"],
+            ["Beyazlatma sonrası hassasiyet", "Neden olduğu, genellikle geçici olduğu, neyin iyi geldiği", "Bakım mesajı, sosyal medya"],
             ["Kron ve dolgular beyazlamaz", "Mevcut restorasyonların neden planlamaya dahil edilmesi gerektiği", "Muayeneden önce"],
-            ["Klinikte mi, marketten mi?", "Hekim kontrolü, plak uyumu ve ürünlerin farkı", "Sosyal medya; web sitesi"],
+            ["Klinikte mi, marketten mi?", "Hekim kontrolü, plak uyumu ve ürünlerin farkı", "Sosyal medya, web sitesi"],
             ["Beyazlatmadan sonraki ilk günler", "Renkli yiyecek ve içecekler, sigara, ne zaman aranmalı", "Bakım mesajı"],
-            ["Neden önce muayene?", "Önce çürük, diş eti sorunu ve restorasyonların değerlendirilmesi", "Web sitesi; bekleme salonu"],
+            ["Neden önce muayene?", "Önce çürük, diş eti sorunu ve restorasyonların değerlendirilmesi", "Web sitesi, bekleme salonu"],
           ],
         },
       },
@@ -312,7 +312,7 @@ export const TREATMENTS_TR: Guide[] = [
           rows: [
             ["“Sekiz ton beyaz” ya da “Hollywood gülüşü”", "Kişiden kişiye değişen bir sonucu vaat eder", "“Dişlerin ne kadar açılacağı başlangıç rengine bağlıdır”"],
             ["“Anında sonuç”", "Birkaç seans ya da gün gerekiyorsa yanıltıcıdır", "“Tedavinizin genellikle kaç seans sürdüğünü muayenede anlatırız”"],
-            ["“Hiç hassasiyet yapmaz”", "Geçici hassasiyet sık görülen bir yan etkidir", "“Bazı kişilerde geçici hassasiyet olabilir; nasıl hafifleteceğinizi anlatırız”"],
+            ["“Hiç hassasiyet yapmaz”", "Geçici hassasiyet sık görülen bir yan etkidir", "“Bazı kişilerde geçici hassasiyet olabilir. Nasıl hafifleteceğinizi anlatırız”"],
             ["Önce-sonra fotoğrafları", "Tanıtım kurallarına takılabilir ve açık rıza gerektirir", "Renk skalası ya da çizimle anlatmak"],
             ["“Yaz kampanyası” ya da indirim", "Sağlık hizmetinde fiyat ve kampanya duyurusu tanıtım kurallarına takılır", "Kampanya ve fiyatları sosyal medya videolarına koymamak"],
           ],
@@ -329,14 +329,14 @@ export const TREATMENTS_TR: Guide[] = [
           "Mit ya da soruyla açılış: “Beyazlatma sonrası dişler daha hassas mı olur?”",
           "Bir iki cümlede sade yanıt, ton sayısı vermeden.",
           "Pratik ipucu: ilk günlerde nelerden kaçınmalı ya da hassasiyete ne iyi gelir.",
-          "Sınır: kron ve dolgular rengini korur; sonuçlar kişiden kişiye değişir.",
+          "Sınır: kron ve dolgular rengini korur. Sonuçlar kişiden kişiye değişir.",
           "Satış değil davet: “Beyazlatmanın dişlerinize uygun olup olmadığını bize sorun.”",
         ],
       },
       {
         heading: "Beyazlatma videoları ne zaman paylaşılmalı?",
         paragraphs: [
-          "Beyazlatmaya ilgi düğün sezonundan, bayramlardan ve yaz tatilinden önce artar; bu dönemlerde daha fazla estetik içerik paylaşmak cazip gelir. Yine de dengeyi koruyun: yalnızca beyazlatmadan oluşan bir hesap reklam gibi görünür. Koruyucu konuların yanında ayda bir mit çürüten beyazlatma videosu makul bir ritimdir; estetik konuların yıl içinde nereye oturduğunu [içerik takvimi](guide:dis-klinigi-sosyal-medya-icerik-takvimi) gösterir.",
+          "Beyazlatmaya ilgi düğün sezonundan, bayramlardan ve yaz tatilinden önce artar. Bu dönemlerde daha fazla estetik içerik paylaşmak cazip gelir. Yine de dengeyi koruyun: yalnızca beyazlatmadan oluşan bir hesap reklam gibi görünür. Koruyucu konuların yanında ayda bir mit çürüten beyazlatma videosu makul bir ritimdir. Estetik konuların yıl içinde nereye oturduğunu [içerik takvimi](guide:dis-klinigi-sosyal-medya-icerik-takvimi) gösterir.",
           "Bakım videosu sosyal medya dışında da değerlidir: tedavi günü hastaya gönderin, öneriler evde elinin altında olsun.",
           "Beyazlatma videoları kliniğinizin nasıl düşündüğünü göstermek için de iyi bir fırsattır. Önce çürük ve diş eti sorunlarına neden baktığınızı anlatan ve sonuçların kişiden kişiye değiştiğini açıkça söyleyen bir klinik, kusursuz bir ton vaat eden klinikten daha fazla güven kazanır ve aynı zamanda kuralların doğru tarafında kalır.",
         ],
@@ -352,7 +352,7 @@ export const TREATMENTS_TR: Guide[] = [
       {
         heading: "DentVideo beyazlatma videolarını nasıl hazırlar?",
         paragraphs: [
-          "Yukarıdaki örnek, bir demo klinik için hazırlanmış gerçek bir DentVideo videosudur. Beyazlatma hizmetleriniz arasındaysa, [DentVideo](landing:) mit çürüten ve bakım odaklı konuları haftalık videolarınıza ekler; kendi dilinizde ve renklerinizde seslendirir, altyazılar ve her senaryoyu size ulaşmadan önce ton vaatleri, “anında” iddiaları, kampanya duyuruları ve klinik doğruluk açısından denetler. [Logonuzla hazırlanan önizlemeyi görün](start:).",
+          "Yukarıdaki örnek, bir demo klinik için hazırlanmış gerçek bir DentVideo videosudur. Beyazlatma hizmetleriniz arasındaysa, [DentVideo](landing:) mit çürüten ve bakım odaklı konuları haftalık videolarınıza ekler. Kendi dilinizde ve renklerinizde seslendirir, altyazılar ve her senaryoyu size ulaşmadan önce ton vaatleri, “anında” iddiaları, kampanya duyuruları ve klinik doğruluk açısından denetler. [Logonuzla hazırlanan önizlemeyi görün](start:).",
         ],
       },
     ],
@@ -399,24 +399,24 @@ export const TREATMENTS_TR: Guide[] = [
           "Çocuğumun biberonla uyuması sorun mu?",
           "Hangi atıştırmalıklar ve içecekler çocuk dişleri için daha zararlı?",
           "Diş çıkarma döneminde neler normal, ne zaman endişelenmeliyim?",
-          "Çocuğum diş hekiminden korkuyor; muayeneden önce ne söylemeliyim?",
+          "Çocuğum diş hekiminden korkuyor. Muayeneden önce ne söylemeliyim?",
           "Fissür örtücü ve flor vernik nedir?",
           "Süt dişleri nasılsa dökülecek, yine de önemli mi?",
         ],
       },
       {
         heading: "Klinik hangi çocuk diş sağlığı videolarını hazırlamalı?",
-        paragraphs: ["Bu altı video ebeveynlere yöneliktir; çocuğun ilk randevusundan önce gönderilen mesajda da sosyal medyada olduğu kadar işe yarar."],
+        paragraphs: ["Bu altı video ebeveynlere yöneliktir. Çocuğun ilk randevusundan önce gönderilen mesajda da sosyal medyada olduğu kadar işe yarar."],
         table: {
           caption: "Ebeveynlere yönelik altı video ve en çok işe yaradığı yer",
           columns: ["Video", "Yanıtladığı soru", "En çok işe yaradığı yer"],
           rows: [
-            ["İlk diş hekimi ziyareti", "Ne zaman gelinmeli, neler olur: çoğunlukla bakmak ve tanışmak", "Sosyal medya; randevu onay mesajı"],
-            ["Küçük dişleri fırçalamak", "Teknik, ebeveyn desteği, güncel öneriye uygun miktarda florürlü macun", "Sosyal medya; bekleme salonu"],
+            ["İlk diş hekimi ziyareti", "Ne zaman gelinmeli, neler olur: çoğunlukla bakmak ve tanışmak", "Sosyal medya, randevu onay mesajı"],
+            ["Küçük dişleri fırçalamak", "Teknik, ebeveyn desteği, güncel öneriye uygun miktarda florürlü macun", "Sosyal medya, bekleme salonu"],
             ["Biberon ve gece içecekleri", "Gece süt ya da meyve suyunun dişlere neden zarar verdiği", "Sosyal medya"],
-            ["Atıştırmalıklar ve sıklık", "Şekerin yalnızca miktarı değil sıklığı da önemlidir", "Sosyal medya; okul dönemi hatırlatması"],
+            ["Atıştırmalıklar ve sıklık", "Şekerin yalnızca miktarı değil sıklığı da önemlidir", "Sosyal medya, okul dönemi hatırlatması"],
             ["Korkan çocuğu hazırlamak", "İşe yarayan sözler ve ters tepen sözler", "Randevudan önce mesaj"],
-            ["Fissür örtücü ve flor vernik", "Ne oldukları ve hekimin neden önerebileceği", "Web sitesi; takip mesajı"],
+            ["Fissür örtücü ve flor vernik", "Ne oldukları ve hekimin neden önerebileceği", "Web sitesi, takip mesajı"],
           ],
         },
         after: [
@@ -432,9 +432,9 @@ export const TREATMENTS_TR: Guide[] = [
           caption: "Çocuk diş sağlığı videoları: riskli ve daha güvenli",
           columns: ["Riskli içerik ya da ifade", "Neden sorunlu", "Daha güvenli yaklaşım"],
           rows: [
-            ["Klinikte koltukta gerçek bir çocuk", "Velinin açık ve yazılı rızasını gerektirir; çocuk kendisi rıza veremez", "Çizimler, oyuncaklar, yalnızca eller ya da yüz göstermemek"],
-            ["“Hiç acımayacak”", "Kesin bir vaat; çocuğun aklına acı fikrini de sokar", "“Diş hekimi dişlerini sayacak ve aletlerini sana gösterecek”"],
-            ["Çürük süt dişlerinin korkutucu görüntüleri", "Korkuya dayalı mesaj; rahatsız edici olabilir", "Nedeni ve onu önleyen alışkanlığı anlatmak"],
+            ["Klinikte koltukta gerçek bir çocuk", "Velinin açık ve yazılı rızasını gerektirir. Çocuk kendisi rıza veremez", "Çizimler, oyuncaklar, yalnızca eller ya da yüz göstermemek"],
+            ["“Hiç acımayacak”", "Kesin bir vaat. Çocuğun aklına acı fikrini de sokar", "“Diş hekimi dişlerini sayacak ve aletlerini sana gösterecek”"],
+            ["Çürük süt dişlerinin korkutucu görüntüleri", "Korkuya dayalı mesaj. Rahatsız edici olabilir", "Nedeni ve onu önleyen alışkanlığı anlatmak"],
             ["Çocuklara yönelik çekiliş ve yarışmalar", "Sağlık hizmeti tanıtımında risklidir", "Ebeveynlere pratik bilgiyle seslenmek"],
             ["“Çocuk muayenesinde indirim”", "Sağlık hizmetinde kampanya duyurusu tanıtım kurallarına takılır", "Fiyat ve kampanyaları sosyal medya videolarına koymamak"],
           ],
@@ -446,7 +446,7 @@ export const TREATMENTS_TR: Guide[] = [
       {
         heading: "Diş hekimi korkusundan videoda nasıl söz edilir?",
         paragraphs: [
-          "Ebeveynler iyi niyetle “korkma” ya da “hiç acımayacak” der; ancak ikisi de çocuğun aklına korku ve acı fikrini yerleştirir. Ebeveynlere yönelik kısa bir video daha sakin bir dil önerebilir: olacakları tarafsız sözcüklerle anlatmak (“diş hekimi dişlerini sayacak”), önceden diş hekimine gitmeyi anlatan bir resimli kitap okumak, çocuğun sevdiği oyuncağı yanına almasına izin vermek ve kendi kaygılarını çocuğa yansıtmamak.",
+          "Ebeveynler iyi niyetle “korkma” ya da “hiç acımayacak” der. Ancak ikisi de çocuğun aklına korku ve acı fikrini yerleştirir. Ebeveynlere yönelik kısa bir video daha sakin bir dil önerebilir: olacakları tarafsız sözcüklerle anlatmak (“diş hekimi dişlerini sayacak”), önceden diş hekimine gitmeyi anlatan bir resimli kitap okumak, çocuğun sevdiği oyuncağı yanına almasına izin vermek ve kendi kaygılarını çocuğa yansıtmamak.",
           "Bu tür videolar en çok paylaşılan klinik videoları arasındadır, çünkü ebeveynlere doğrudan yardım eder ve kliniğinizin çocuklara nasıl yaklaştığını tek bir çocuk görüntüsü olmadan gösterir.",
         ],
       },
@@ -461,14 +461,14 @@ export const TREATMENTS_TR: Guide[] = [
           "Birkaç ayda bir: okul çağındaki çocukların ebeveynleri için fissür örtücü ve flor vernik videosu.",
         ],
         after: [
-          "[52 haftalık içerik takvimi](guide:dis-klinigi-sosyal-medya-icerik-takvimi) bu konuları yılın geri kalanıyla birlikte planlar; bekleme salonunda kullanım için [hasta bilgilendirme videoları rehberine](guide:hasta-bilgilendirme-videolari) bakın.",
+          "[52 haftalık içerik takvimi](guide:dis-klinigi-sosyal-medya-icerik-takvimi) bu konuları yılın geri kalanıyla birlikte planlar. Bekleme salonunda kullanım için [hasta bilgilendirme videoları rehberine](guide:hasta-bilgilendirme-videolari) bakın.",
         ],
       },
       {
         heading: "Ebeveynlere yönelik paylaşımın metni nasıl olmalı?",
         paragraphs: [
           "Ebeveynler çocuk diş sağlığı paylaşımlarını çoğu zaman kucaklarında bir çocukla, aceleyle okur. Bu yüzden metni özellikle kısa ve somut tutun: bir soru, bir yanıt, evde uygulanacak bir ipucu. Hitabı ebeveyne yapın (“çocuğunuz”), çocuğa değil. Çizgi film karakterlerine, çekilişlere ve doğrudan çocuklara seslenen kampanyalara, klinikten çocuk fotoğraflarına yer vermeyin.",
-          "Ebeveynlerin kendini tanıdığı gündelik anlar özellikle işe yarar: biberonla uykuya dalma, akşam diş fırçalama inadı, kutlamalardan sonraki şekerler. Ebeveynler bu tür paylaşımları sonra bakmak için kaydeder ve diğer ebeveynlerle paylaşır; böylece kliniğiniz, reklam yapmadan, ailelerin aklında yararlı bilgi veren yer olarak kalır.",
+          "Ebeveynlerin kendini tanıdığı gündelik anlar özellikle işe yarar: biberonla uykuya dalma, akşam diş fırçalama inadı, kutlamalardan sonraki şekerler. Ebeveynler bu tür paylaşımları sonra bakmak için kaydeder ve diğer ebeveynlerle paylaşır. Böylece kliniğiniz, reklam yapmadan, ailelerin aklında yararlı bilgi veren yer olarak kalır.",
         ],
       },
       {
@@ -481,7 +481,7 @@ export const TREATMENTS_TR: Guide[] = [
     faq: [
       {
         q: "Klinikte tedavi edilen çocukların fotoğraflarını paylaşabilir miyim?",
-        a: "Yalnızca velinin bu kullanım için açık ve yazılı rızasıyla; pek çok klinik bundan tamamen vazgeçer. Ebeveynlere yönelik videolar ekranda hiç çocuk olmadan da iyi işler.",
+        a: "Yalnızca velinin bu kullanım için açık ve yazılı rızasıyla. Pek çok klinik bundan tamamen vazgeçer. Ebeveynlere yönelik videolar ekranda hiç çocuk olmadan da iyi işler.",
       },
       {
         q: "Çocuk diş sağlığı videoları çocuklara mı ebeveynlere mi hitap etmeli?",
@@ -511,13 +511,13 @@ export const TREATMENTS_TR: Guide[] = [
     description: "Hastaların diş eti hastalığı hakkında sorduğu sorular, altı kısa video önerisi, genel sağlıkla bağlantıların korkutmadan nasıl anlatılacağı ve kaçınılacak ifadeler.",
     h1: "Diş eti hastalığı bilgilendirme videoları: ne çekmeli, neyi söylememeli?",
     intro:
-      "Diş eti hastalığı bilgilendirme videosu, diş eti sağlığıyla ilgili tek bir konuyu (diş etinin neden kanadığını, diş taşının neden temizlenmesi gerektiğini, gingivitis ile periodontitis arasındaki farkı, tedaviden sonra düzenli kontrolün önemini) kısa ve sakin bir videoyla anlatır. Diş eti hastalığı yaygındır ve erken döneminde çoğu zaman acı vermez. Bu yüzden bu videolar hastanın belirtileri erken fark etmesine yardım eder; amaçları korkutmak değil, bilgilendirmektir.",
+      "Diş eti hastalığı bilgilendirme videosu, diş eti sağlığıyla ilgili tek bir konuyu (diş etinin neden kanadığını, diş taşının neden temizlenmesi gerektiğini, gingivitis ile periodontitis arasındaki farkı, tedaviden sonra düzenli kontrolün önemini) kısa ve sakin bir videoyla anlatır. Diş eti hastalığı yaygındır ve erken döneminde çoğu zaman acı vermez. Bu yüzden bu videolar hastanın belirtileri erken fark etmesine yardım eder. Amaçları korkutmak değil, bilgilendirmektir.",
     sections: [
       {
         heading: "Hastalar diş eti hastalığı hakkında neler soruyor?",
         paragraphs: ["Pek çok hasta diş eti hastalığı olduğunu ancak muayenede öğrenir. Soruları iyi bir konu listesidir:"],
         list: [
-          "Fırçalarken diş etim kanıyor; o bölgeyi fırçalamayı bırakmalı mıyım?",
+          "Fırçalarken diş etim kanıyor. O bölgeyi fırçalamayı bırakmalı mıyım?",
           "Gingivitis ile periodontitis arasındaki fark nedir?",
           "Diş eti hastalığı geri döndürülebilir mi?",
           "Diş taşı temizliği ve derin temizlik sırasında neler olur?",
@@ -538,9 +538,9 @@ export const TREATMENTS_TR: Guide[] = [
           columns: ["Video", "Yanıtladığı soru", "En çok işe yaradığı yer"],
           rows: [
             ["Kanayan diş eti: bir uyarı işareti", "Diş etinin neden kanadığı ve nazikçe fırçalamaya neden devam edilmesi gerektiği", "Sosyal medya"],
-            ["Diş taşı neden temizlenmeli?", "Fırçanın ulaşamadığı sertleşmiş plak ve diş etine etkisi", "Sosyal medya; bekleme salonu"],
-            ["Gingivitis mi, periodontitis mi?", "Erken ve geri döndürülebilir evre ile daha derin evre", "Sosyal medya; web sitesi"],
-            ["Diş arası temizliği", "Hekimin önerisine göre ara yüz fırçası ya da diş ipi", "Bekleme salonu; sosyal medya"],
+            ["Diş taşı neden temizlenmeli?", "Fırçanın ulaşamadığı sertleşmiş plak ve diş etine etkisi", "Sosyal medya, bekleme salonu"],
+            ["Gingivitis mi, periodontitis mi?", "Erken ve geri döndürülebilir evre ile daha derin evre", "Sosyal medya, web sitesi"],
+            ["Diş arası temizliği", "Hekimin önerisine göre ara yüz fırçası ya da diş ipi", "Bekleme salonu, sosyal medya"],
             ["Kontroller neden önemli?", "Diş eti hastalığı tedaviden sonra da düzenli bakım ister", "Kontrol hatırlatması"],
             ["Sigara ve diş etleri", "Sigaranın kanamayı nasıl gizleyebildiği ve iyileşmeyi nasıl etkileyebildiği", "Sosyal medya"],
           ],
@@ -549,17 +549,17 @@ export const TREATMENTS_TR: Guide[] = [
       {
         heading: "Diş eti videolarında hangi ifadelerden kaçınmalı?",
         paragraphs: [
-          "Diş eti hastalığı, korkuya dayalı pazarlamanın en cazip olduğu konudur: rahatsız edici fotoğraflar, diş kaybı tehdidi, kalp hastalığıyla ilgili büyük iddialar. Sağlık hizmeti tanıtımında yanıltıcı ve korkutucu içerik risklidir; genel çerçeve için [diş hekimi reklam yasağı rehberine](guide:dis-hekimi-reklam-yasagi) bakın.",
+          "Diş eti hastalığı, korkuya dayalı pazarlamanın en cazip olduğu konudur: rahatsız edici fotoğraflar, diş kaybı tehdidi, kalp hastalığıyla ilgili büyük iddialar. Sağlık hizmeti tanıtımında yanıltıcı ve korkutucu içerik risklidir. Genel çerçeve için [diş hekimi reklam yasağı rehberine](guide:dis-hekimi-reklam-yasagi) bakın.",
         ],
         table: {
           caption: "Diş eti ifadeleri: riskli ve daha güvenli",
           columns: ["Riskli ifade ya da içerik", "Neden sorunlu", "Daha güvenli yaklaşım"],
           rows: [
             ["İleri diş eti hastalığının yakın çekim fotoğrafları", "Rahatsız edicidir ve izleyiciyi uzaklaştırır", "Çizimler ya da belirtilerin sakin bir anlatımı"],
-            ["“Diş eti hastalığı kalp krizine yol açar”", "Basit bir neden-sonuç değil, ilişki gösteren araştırmaları abartır", "“Araştırmalar diş eti sağlığıyla bazı genel sağlık sorunları arasında ilişki gösteriyor; sizin için ne anlama geldiğini bize sorun”"],
-            ["“Dişleriniz dökülecek”", "Korkuya dayalıdır ve her hasta için doğru değildir", "“Tedavi edilmezse dişlerde sallanmaya yol açabilir; erken fark edilirse çoğu zaman iyi yönetilebilir”"],
+            ["“Diş eti hastalığı kalp krizine yol açar”", "Basit bir neden-sonuç değil, ilişki gösteren araştırmaları abartır", "“Araştırmalar diş eti sağlığıyla bazı genel sağlık sorunları arasında ilişki gösteriyor. Sizin için ne anlama geldiğini bize sorun”"],
+            ["“Dişleriniz dökülecek”", "Korkuya dayalıdır ve her hasta için doğru değildir", "“Tedavi edilmezse dişlerde sallanmaya yol açabilir. Erken fark edilirse çoğu zaman iyi yönetilebilir”"],
             ["“Diş eti hastalığını kalıcı olarak tedavi ediyoruz”", "Periodontitis genellikle sürekli bakım gerektirir", "“Tedavi ve düzenli kontrollerle kontrol altında tutulabilir”"],
-            ["“Ağrısız derin temizlik”", "Hastanın ne hissedeceğine dair kesin bir iddia", "“Genellikle lokal anestezi altında yapılır; neler olacağını anlatırız”"],
+            ["“Ağrısız derin temizlik”", "Hastanın ne hissedeceğine dair kesin bir iddia", "“Genellikle lokal anestezi altında yapılır. Neler olacağını anlatırız”"],
           ],
         },
         after: [
@@ -581,7 +581,7 @@ export const TREATMENTS_TR: Guide[] = [
       {
         heading: "Diş eti videoları ne zaman paylaşılmalı?",
         paragraphs: [
-          "Diş eti sağlığı her aya uyar; ağız ve diş sağlığıyla ilgili farkındalık günlerini [içerik takvimimizde](guide:dis-klinigi-sosyal-medya-icerik-takvimi) bulabilirsiniz. Bir seriye kanayan diş eti videosuyla başlayın; izleyicilerin çoğu kendini en çok onda tanır. Derin temizlik videosunu randevudan önce, kontrol videosunu ise hatırlatma mesajıyla gönderin.",
+          "Diş eti sağlığı her aya uyar. Ağız ve diş sağlığıyla ilgili farkındalık günlerini [içerik takvimimizde](guide:dis-klinigi-sosyal-medya-icerik-takvimi) bulabilirsiniz. Bir seriye kanayan diş eti videosuyla başlayın. İzleyicilerin çoğu kendini en çok onda tanır. Derin temizlik videosunu randevudan önce, kontrol videosunu ise hatırlatma mesajıyla gönderin.",
           "Diş eti konuları, estetik tedavilerin ağır bastığı bir hesabı da dengeler. Koruyucu, tedavi ve ekip içeriklerini karıştıran dengeli bir ay için [diş hekimi Instagram paylaşım fikirleri](guide:dis-hekimi-instagram-paylasim-fikirleri) rehberine bakın.",
           "Diş eti konularında en inandırıcı yüz çoğu zaman ekipteki hekim ya da asistandır. Ekibinizden birinin modelde ara yüz fırçası kullanımını gösterdiği kısa bir klip, herhangi bir rahatsız edici görüntüden daha ikna edicidir ve hastalardan gelmelerini istediğiniz kontrollere tanıdık bir yüz kazandırır.",
         ],
@@ -589,7 +589,7 @@ export const TREATMENTS_TR: Guide[] = [
       {
         heading: "DentVideo diş eti videolarını nasıl hazırlar?",
         paragraphs: [
-          "Yukarıdaki “Diş taşı diş etlerinizi sessizce nasıl tehdit eder?” örneği, bir demo klinik için hazırlanmış gerçek bir DentVideo videosudur. [DentVideo](landing:) diş eti sağlığı konularını sunduğunuz hizmetlerden planlar, kendi dilinizde ve renklerinizde seslendirir, altyazılar ve her senaryoyu size ulaşmadan önce korkutucu ifadeler, abartılı sağlık iddiaları, “ağrısız” vaatleri ve klinik doğruluk açısından denetler. Rahatsız edici görüntü kullanılmaz; görüntüler nesnelerle sınırlıdır. [Canlı önizlemenizi görün](start:).",
+          "Yukarıdaki “Diş taşı diş etlerinizi sessizce nasıl tehdit eder?” örneği, bir demo klinik için hazırlanmış gerçek bir DentVideo videosudur. [DentVideo](landing:) diş eti sağlığı konularını sunduğunuz hizmetlerden planlar, kendi dilinizde ve renklerinizde seslendirir, altyazılar ve her senaryoyu size ulaşmadan önce korkutucu ifadeler, abartılı sağlık iddiaları, “ağrısız” vaatleri ve klinik doğruluk açısından denetler. Rahatsız edici görüntü kullanılmaz. Görüntüler nesnelerle sınırlıdır. [Canlı önizlemenizi görün](start:).",
         ],
       },
     ],
@@ -655,7 +655,7 @@ export const TREATMENTS_TR: Guide[] = [
           caption: "Altı kanal tedavisi videosu ve en çok işe yaradığı yer",
           columns: ["Video", "Yanıtladığı soru", "En çok işe yaradığı yer"],
           rows: [
-            ["Neden kanal tedavisi?", "İltihaplı ya da enfekte diş sinirleri ve dişi koruma amacı", "Sosyal medya; web sitesi"],
+            ["Neden kanal tedavisi?", "İltihaplı ya da enfekte diş sinirleri ve dişi koruma amacı", "Sosyal medya, web sitesi"],
             ["Koltukta neler olur?", "Lokal anestezi, kanalların temizlenmesi, doldurulması ve kapatılması", "Randevudan önce mesaj"],
             ["Tek seans mı, birkaç seans mı?", "Bunun dişe ve enfeksiyona göre neden değiştiği", "Randevudan önce mesaj"],
             ["Neden çoğu zaman kron gerekir?", "Tedaviden sonra arka dişin korunması", "Takip mesajı"],
@@ -667,15 +667,15 @@ export const TREATMENTS_TR: Guide[] = [
       {
         heading: "Kanal tedavisi videolarında hangi ifadelerden kaçınmalı?",
         paragraphs: [
-          "“Ağrısız kanal tedavisi”, diş hekimi paylaşımlarında en sık görülen sorunlu ifadelerden biridir. Hastanın ne hissedeceğine dair kesin vaatler tanıtım kurallarına takılabilir; genel çerçeve için [diş hekimi reklam yasağı rehberine](guide:dis-hekimi-reklam-yasagi) bakın.",
+          "“Ağrısız kanal tedavisi”, diş hekimi paylaşımlarında en sık görülen sorunlu ifadelerden biridir. Hastanın ne hissedeceğine dair kesin vaatler tanıtım kurallarına takılabilir. Genel çerçeve için [diş hekimi reklam yasağı rehberine](guide:dis-hekimi-reklam-yasagi) bakın.",
         ],
         table: {
           caption: "Kanal tedavisi ifadeleri: riskli ve daha güvenli",
           columns: ["Riskli ifade", "Neden sorunlu", "Daha güvenli ifade"],
           rows: [
-            ["“Ağrısız kanal tedavisi”", "Hiçbir kliniğin herkes için tutamayacağı kesin bir vaat", "“Lokal anestezi altında yapılır; pek çok hasta dolguya benzer bir deneyim olarak anlatır”"],
-            ["“Dişinizi ömür boyu kurtarır”", "Kalıcı bir sonuç vaat eder", "“Amaç kendi dişinizi korumaktır; iyi bir restorasyon ve bakımla uzun süre kullanılabilir”"],
-            ["“Kanal tedavisi ya da dişinizi kaybedersiniz!”", "Korkuyla baskı kurar", "“Diğer seçenek genellikle dişin çekilmesidir; iki yolu da anlatırız”"],
+            ["“Ağrısız kanal tedavisi”", "Hiçbir kliniğin herkes için tutamayacağı kesin bir vaat", "“Lokal anestezi altında yapılır. Pek çok hasta dolguya benzer bir deneyim olarak anlatır”"],
+            ["“Dişinizi ömür boyu kurtarır”", "Kalıcı bir sonuç vaat eder", "“Amaç kendi dişinizi korumaktır. İyi bir restorasyon ve bakımla uzun süre kullanılabilir”"],
+            ["“Kanal tedavisi ya da dişinizi kaybedersiniz!”", "Korkuyla baskı kurar", "“Diğer seçenek genellikle dişin çekilmesidir. İki yolu da anlatırız”"],
             ["Açılmış bir dişin rahatsız edici görüntüleri", "Korkuyu azaltmak yerine artırır", "Dişin katmanlarını gösteren bir çizim"],
             ["“Hiçbir şey hissetmedim” gibi hasta sözleri", "Hasta memnuniyeti üzerinden tanıtım sayılabilir", "Anesteziyi kendi cümlelerinizle anlatmak"],
           ],
@@ -710,13 +710,13 @@ export const TREATMENTS_TR: Guide[] = [
         heading: "Kaygılı hastalara randevu öncesinde ne gönderilmeli?",
         paragraphs: [
           "Kaygılı hastalar için kliniğe gelmek bile başlı başına bir eşiktir. Evde sakin bir ortamda izlenen kısa bir video, belirsizliğin bir kısmını önceden ortadan kaldırır: randevunun nasıl geçeceğini, yaklaşık ne kadar süreceğini ve istendiği an ara verilebileceğini gösterir. Kliniğin kaygıyı ciddiye aldığını ve hastanın bunu randevuda rahatça söyleyebileceğini belirten bir cümle de çok işe yarar.",
-          "“Merak etmeyin” gibi kalıplardan kaçının; bunlar kaygıyı gidermekten çok onaylar. Bunun yerine neler olacağını somut olarak anlatın ve videonun sonunda ara vermek için el kaldırma işaretini tekrarlayın.",
+          "“Merak etmeyin” gibi kalıplardan kaçının. Bunlar kaygıyı gidermekten çok onaylar. Bunun yerine neler olacağını somut olarak anlatın ve videonun sonunda ara vermek için el kaldırma işaretini tekrarlayın.",
         ],
       },
       {
         heading: "DentVideo kanal tedavisi videolarını nasıl hazırlar?",
         paragraphs: [
-          "Kanal tedavisi hizmeti veriyorsanız, [DentVideo](landing:) bu konuları haftalık videolarınıza ekler; kendi dilinizde ve renklerinizde seslendirir ve altyazılar. Her senaryo size ulaşmadan önce “ağrısız” ve diğer kesin iddialar, korkutucu dil, hasta sözleri ve klinik doğruluk açısından denetlenir; siz onaylamadan hiçbir şey yayımlanmaz. [Logonuzla canlı önizlemeyi görün](start:).",
+          "Kanal tedavisi hizmeti veriyorsanız, [DentVideo](landing:) bu konuları haftalık videolarınıza ekler. Kendi dilinizde ve renklerinizde seslendirir ve altyazılar. Her senaryo size ulaşmadan önce “ağrısız” ve diğer kesin iddialar, korkutucu dil, hasta sözleri ve klinik doğruluk açısından denetlenir. Siz onaylamadan hiçbir şey yayımlanmaz. [Logonuzla canlı önizlemeyi görün](start:).",
         ],
       },
     ],

@@ -1,3 +1,4 @@
+import { HOW_SHOT_SIZES } from "./landing/how-shots";
 import { describe, expect, it, vi } from "vitest";
 
 // next/font only works inside Next's compiler: any font is a class name here.
@@ -98,7 +99,8 @@ const WITHIN_HOUR: Record<string, RegExp> = {
   fr: /moins d'une heure/,
   ja: /1時間以内/,
   ar: /خلال ساعة/,
-  pl: /w ciągu godziny/,
+  // \s: the landing binds Polish one-letter words to the next with a no-break space (lib/dentvid/typeset).
+  pl: /w\sciągu godziny/,
 };
 
 describe("landing copy, every language", () => {
@@ -230,12 +232,12 @@ describe("landing page structure", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it.each(LOCALES)("%s: the trust section names the company, a person and the support address, and links every legal page and the DPA", (l) => {
+  it.each(LOCALES)("%s: the trust section gives the support address without the owner's name or title (owner decision 2026-12-03), and links every legal page and the DPA", (l) => {
     const page = html(l);
     const trust = page.indexOf('id="trust"');
     expect(trust).toBeGreaterThan(page.indexOf('id="pricing"'));
     const section = page.slice(trust, page.indexOf("</section>", trust));
-    expect(section).toContain(OPERATOR.director);
+    expect(section).not.toContain(OPERATOR.director);
     expect(section).toContain(`mailto:${OPERATOR.productEmail}`);
     for (const k of LEGAL_KINDS) expect(section, k).toContain(`href="${legalPath(k, l)}"`);
     expect(section).toContain(LANDING[l].trust.dpaLink);
@@ -252,9 +254,16 @@ describe("landing page structure", () => {
     expect(imgs.length).toBe(4);
     for (const i of imgs) {
       expect(i).toContain(`/dentvideo/landing/${l}/`);
-      expect(i).toMatch(/width="540"/);
-      expect(i).toMatch(/height="960"/);
       expect(i).toContain('loading="lazy"');
+    }
+    // The review screen in its phone frame, and "How it works": one element per step at its own pixel size.
+    expect(imgs.filter((i) => /width="540"/.test(i) && /height="960"/.test(i))).toHaveLength(1);
+    for (const shot of ["setup", "week", "card"] as const) {
+      const [w, h] = HOW_SHOT_SIZES[l][shot];
+      const img = imgs.find((i) => i.includes(`/dentvideo/landing/${l}/how-${shot}.webp`));
+      expect(img, shot).toBeDefined();
+      expect(img).toContain(`width="${w}"`);
+      expect(img).toContain(`height="${h}"`);
     }
   });
 

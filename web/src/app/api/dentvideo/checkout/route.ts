@@ -13,6 +13,7 @@ import { recordEvent } from "@/lib/dentvid/events-server";
 import { isInternalUser } from "@/lib/dentvid/internal-traffic";
 import { requestCountry } from "@/lib/dentvid/geo-ip";
 import { adminOrNull, checkoutBlockMessage, loadCheckoutBlock } from "@/lib/dentvid/billing-state";
+import { firstTouchOf } from "@/lib/dentvid/first-touch";
 
 // POST /api/dentvideo/checkout — open a Dodo hosted checkout for the signed-in
 // clinic owner's plan (monthly only, always at list price: there are no
@@ -26,6 +27,12 @@ const Body = z
   .object({
     plan: z.enum(DV_TIERS),
     interval: z.enum(DV_INTERVALS).default("month"),
+    /**
+     * The tab's source and device (lib/dentvid/attribution readAttribution), as the sign-up, code and
+     * clinic requests send them: for the checkout_opened event only (re-checked by the event allow-list),
+     * never part of the Dodo checkout. A malformed one is dropped: analytics never blocks a payment.
+     */
+    attribution: z.record(z.string().max(80)).optional().catch(undefined),
   })
   .strict();
 
@@ -78,14 +85,16 @@ export async function POST(req: Request) {
     locale: language,
   });
   if (!built.ok) return built.reason === "contact_sales" ? contactSales(await dvLocale(language)) : NextResponse.json({ error: err.invalidPlan }, { status: 400 });
-  // Funnel: a checkout URL was handed to the clinic (fire-and-forget).
+  // Funnel: a checkout URL was handed to the clinic (fire-and-forget). Without the tab's own tags,
+  // the owner's account first touch (lib/dentvid/first-touch): the campaign keeps its checkout.
   const opened = (url: string, via: "api" | "link") => {
     void recordEvent("checkout_opened", {
       locale: language,
       clinicId: clinic.id as string,
-      props: { tier: parsed.data.plan, interval: parsed.data.interval, via },
+      props: { ...(parsed.data.attribution ?? {}), tier: parsed.data.plan, interval: parsed.data.interval, via },
       geo: requestCountry(req.headers),
       internal: isInternalUser(user),
+      firstTouch: firstTouchOf(user),
     });
     return url;
   };

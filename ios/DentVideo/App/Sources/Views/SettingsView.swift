@@ -108,13 +108,16 @@ struct SettingsView: View {
                 Section(L("settings.help")) {
                     // Help center and terms left out on purpose: they cover billing and prices (3.1.3);
                     // support email instead. Privacy stays (5.1.1(i)).
+                    // Ink on the rows only: on the section it also turned the "Help" header black,
+                    // unlike every other header.
                     if let mail = URL(string: "mailto:\(Config.supportEmail)") {
                         Link(destination: mail) { row(L("settings.contact"), value: Config.supportEmail, icon: "envelope") }
+                            .foregroundStyle(Theme.ink)
                     }
                     Link(destination: Config.page("privacy")) { row(L("legal.privacy"), icon: "hand.raised") }
+                        .foregroundStyle(Theme.ink)
                 }
                 .dvFormRows()
-                .foregroundStyle(Theme.ink)
 
                 Section {
                     if let email = model.me?.user.email {
@@ -330,10 +333,10 @@ struct VideoSettingsForm: View {
             // Who narrates: both voices of the videos' language, each with a short sample to hear
             // first (the web's two voice cards). Playing does not choose; tapping the card does.
             Section {
-                VoiceRow(narrator: "female", chosen: (profile.narratorVoice ?? "female") == "female", language: profile.language, voices: voices) {
+                VoiceRow(narrator: "female", chosen: (profile.narratorVoice ?? "female") == "female", language: profile.language, country: profile.country, voices: voices) {
                     profile.narratorVoice = "female"
                 }
-                VoiceRow(narrator: "male", chosen: profile.narratorVoice == "male", language: profile.language, voices: voices) {
+                VoiceRow(narrator: "male", chosen: profile.narratorVoice == "male", language: profile.language, country: profile.country, voices: voices) {
                     profile.narratorVoice = "male"
                 }
             } header: {
@@ -383,7 +386,7 @@ struct VideoSettingsForm: View {
             guard model.isDemo("voices") else { return }
             try? await Task.sleep(for: .milliseconds(500))
             profile.narratorVoice = "male"
-            voices.toggle("male", language: profile.language)
+            voices.toggle("male", language: profile.language, country: profile.country)
         }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

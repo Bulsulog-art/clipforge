@@ -193,10 +193,24 @@ public enum RequestRules {
         return f.date(from: trimmed)
     }
 
-    /// "dentvideo-how-long-does-whitening-last.srt": the same name as the web's download
-    /// (web/src/lib/dentvid/subtitles.ts subtitleFileName, app-ui.ts videoFileName).
+    /// "dentvideo-how-long-does-whitening-last.srt": the web's subtitle name before downloads were
+    /// named by clinic, week and number (#303). The app uses it only when the server sends no
+    /// `file` for the video (VideoItem.subtitleFileName).
     public static func subtitleFileName(_ title: String) -> String {
-        let folded = title.replacingOccurrences(of: "ı", with: "i").replacingOccurrences(of: "İ", with: "I").replacingOccurrences(of: "ß", with: "ss")
+        let slug = asciiSlug(title, max: 48)
+        return slug.isEmpty ? "dentvideo.srt" : "dentvideo-\(slug).srt"
+    }
+
+    /// "Diş taşı temizliği" → "dis-tasi-temizligi": lower-case ASCII letters and digits in
+    /// hyphen-joined runs, at most `max` characters; "" when nothing plain is left, or when the text
+    /// is mostly in another script (a Japanese or Arabic title), as the web's asciiSlug
+    /// (lib/dentvid/download-name.ts) does.
+    public static func asciiSlug(_ text: String, max: Int) -> String {
+        let letters = text.unicodeScalars.filter { $0.properties.isAlphabetic }
+        let latin = letters.filter { $0.value < 0x250 || (0x1E00...0x1EFF).contains($0.value) }
+        if !letters.isEmpty && latin.count * 2 < letters.count { return "" }
+        var folded = text
+        for (letter, plain) in Self.latinLetters { folded = folded.replacingOccurrences(of: letter, with: plain) }
         var kept = String.UnicodeScalarView()
         for u in folded.decomposedStringWithCanonicalMapping.unicodeScalars where !(0x300...0x36F).contains(u.value) { kept.append(u) }
         var slug = ""
@@ -210,8 +224,15 @@ public enum RequestRules {
                 dash = true
             }
         }
-        slug = String(slug.prefix(48))
+        slug = String(slug.prefix(max))
         while slug.hasSuffix("-") { slug.removeLast() }
-        return slug.isEmpty ? "dentvideo.srt" : "dentvideo-\(slug).srt"
+        return slug
     }
+
+    /// Letters a plain name writes otherwise than "drop the accent" (the web's LATIN map).
+    static let latinLetters: [(String, String)] = [
+        ("ı", "i"), ("İ", "I"), ("ß", "ss"), ("ẞ", "SS"), ("æ", "ae"), ("Æ", "AE"), ("œ", "oe"), ("Œ", "OE"),
+        ("ø", "o"), ("Ø", "O"), ("ł", "l"), ("Ł", "L"), ("đ", "d"), ("Đ", "D"), ("ð", "d"), ("Ð", "D"),
+        ("þ", "th"), ("Þ", "Th"), ("ħ", "h"), ("Ħ", "H"),
+    ]
 }

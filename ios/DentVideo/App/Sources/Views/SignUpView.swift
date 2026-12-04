@@ -325,13 +325,26 @@ struct ErrorBox: View {
     }
 }
 
+/// A small text link's label with a 44 pt tap target around the word (the word alone was about 18 pt).
+struct TapTarget: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text)
+            .padding(.horizontal, Theme.s2)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+    }
+}
+
 /// Terms and Privacy on dentvideo.com, in the app's language (the paywall needs both: guideline 3.1.2).
 struct LegalLinks: View {
     var body: some View {
-        HStack(spacing: Theme.s4) {
-            Link(L("legal.terms"), destination: Config.page("terms"))
+        // No spacing of their own: each target's padding makes the 16 pt gap there was.
+        HStack(spacing: 0) {
+            Link(destination: Config.page("terms")) { TapTarget(L("legal.terms")) }
                 .accessibilityIdentifier("legal.terms")
-            Link(L("legal.privacy"), destination: Config.page("privacy"))
+            Link(destination: Config.page("privacy")) { TapTarget(L("legal.privacy")) }
                 .accessibilityIdentifier("legal.privacy")
         }
         .font(.footnote.weight(.semibold))

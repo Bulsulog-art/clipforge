@@ -53,7 +53,7 @@ ALL=(signin signin-error signin-loading forgot loading offline-first noplan paus
      settings settings-bottom clinic videos delete signout
      video-version second-language voices
      signup signup-code verify paywall paywall-unavailable activating confirming settings-appstore
-     preview-start preview preview-failed topics change change-sent)
+     preview-start preview preview-plate preview-failed topics change change-sent)
 KEY=(signin signin-error noplan week week-full week-generating week-delayed week-offline approve-all
      video-review video-look video-approved decline post-ready record camera-live settings settings-bottom videos delete
      video-version second-language voices)
@@ -66,7 +66,7 @@ QUICK=(signin week video-look post-ready record settings)
 # Sign-up and in-app purchase: the new account's screens (noclinic = the clinic form) and the plan in Settings.
 IAP=(signin signup signup-code noclinic verify paywall paywall-unavailable activating confirming noplan settings settings-appstore)
 # The logo preview before the plans, and the clinic's own requests (topic, change, subtitles in "post").
-REQUESTS=(preview-start preview preview-failed paywall topics change change-sent post)
+REQUESTS=(preview-start preview preview-plate preview-failed paywall topics change change-sent post)
 
 locale_of() {
   case $1 in en) echo en_US;; tr) echo tr_TR;; de) echo de_DE;; es) echo es_ES;; fr) echo fr_FR;;
@@ -90,7 +90,7 @@ shot() { # device-id device-label variant lang screen [store]
     -AppleLanguages "($lang)" -AppleLocale "$(locale_of "$lang")" -DVScreen "$s" >/dev/null
   # Screens pushed or presented after the first load need longer, or the shot shows the screen
   # underneath (seen: "videos" captured as Settings in tr, es, pl).
-  case $s in clinic|videos|voices|second-language|delete|signout|settings-bottom|forgot|signup|signup-code|preview|preview-failed|topics|change) sleep 5.5;; *) sleep 2.2;; esac
+  case $s in clinic|videos|voices|second-language|delete|signout|settings-bottom|forgot|signup|signup-code|preview|preview-plate|preview-failed|topics|change) sleep 5.5;; *) sleep 2.2;; esac
   # The store screens get extra time: a slow start once left the launch screen in "post-ready".
   if [ -n "$store" ]; then sleep 2; fi
   mkdir -p "$OUT/review/$dev/$variant"

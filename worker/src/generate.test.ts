@@ -15,6 +15,9 @@ const storageUpload = vi.fn();
 const storageDownload = vi.fn();
 /** Rows credit_events answers for "was this job charged by an earlier run". */
 let priorConsume: { data: unknown[] | null; error: unknown } = { data: [], error: null };
+/** What credit_events answers for "what does this job still hold" (owedFor). Unreadable by default:
+ * the refund then falls back to what the run took, which the older tests below describe. */
+let ledger: { data: unknown[] | null; error: unknown } = { data: null, error: { message: "not in this test" } };
 
 vi.mock("./supabase.js", () => ({
   supabase: {
@@ -29,6 +32,7 @@ vi.mock("./supabase.js", () => ({
         return Promise.resolve({ error: null });
       },
       select: () => ({
+        in: () => Promise.resolve(table === "credit_events" ? ledger : { data: [], error: null }),
         eq: () => ({
           single: () => Promise.resolve({ data: { tier: "starter", watermark_enabled: false } }),
           eq: () => ({ limit: () => Promise.resolve(table === "credit_events" ? priorConsume : { data: [], error: null }) }),
@@ -84,6 +88,7 @@ const called = (name: string) => rpcCalls().filter(([n]) => n === name);
 beforeEach(() => {
   vi.clearAllMocks();
   priorConsume = { data: [], error: null };
+  ledger = { data: null, error: { message: "not in this test" } };
   prepareVoiceover.mockImplementation(async (p: { voiceover?: unknown }) =>
     p.voiceover ? { plan: p, voiceoverPath: "/tmp/voice.mp3" } : { plan: p },
   );
@@ -308,5 +313,56 @@ describe("narration is priced (docs/CLIPFORGE_ECONOMICS.md)", () => {
     const failed = update.mock.calls.find(([, v]) => (v as { status?: string }).status === "failed");
     expect((failed?.[1] as { error_message: string }).error_message).toContain("4 credits");
     expect(called("grant_credits")).toHaveLength(0);
+  });
+});
+
+/**
+ * Security round 2026-12-03 (as reviewed). "Try again" re-queues a stored row, and until migration
+ * 0034 is applied a video_jobs row is its user's to write: a generate row with a 500 KB prompt went
+ * to the paid planner (twice, with the repair round) before anything could fail. POST /api/generate's
+ * limits are applied here too, before any credit is taken or model called, and the job fails for good
+ * (UnrecoverableError: BullMQ does not retry it) with a plain message.
+ */
+describe("security: a generate job outside POST /api/generate's limits never reaches the planner", () => {
+  it.each([
+    ["a 500 KB prompt", { prompt: "p".repeat(500_000) }, /longer than 500/],
+    ["a 501-character prompt", { prompt: "p".repeat(501) }, /longer than 500/],
+    ["an empty prompt", { prompt: "  " }, /no description/],
+    ["an aspect the route does not offer", { aspect: "4:5" }, /settings/],
+    ["a theme the route does not offer", { theme: "x".repeat(10_000) }, /settings/],
+    ["more than 8 attachments", { assetPaths: Array.from({ length: 9 }, (_, i) => `user-1/generate-assets/${i}.mp4`) }, /settings/],
+  ])("%s: no charge, no planner call, a plain message, not retried", async (_label, over, message) => {
+    const err = await runGenerate({ ...payload, ...(over as object) } as never).catch((e) => e);
+    const { UnrecoverableError } = await import("bullmq");
+    expect(err).toBeInstanceOf(UnrecoverableError);
+    expect(planFromPrompt).not.toHaveBeenCalled();
+    expect(called("consume_credits")).toHaveLength(0);
+    expect(called("grant_credits")).toHaveLength(0);
+    const failed = update.mock.calls.find(([, v]) => (v as { status?: string }).status === "failed");
+    expect((failed?.[1] as { error_message: string }).error_message).toMatch(message);
+  });
+
+  it("a prompt of exactly 500 characters still runs, and the planner gets it trimmed", async () => {
+    await runGenerate({ ...payload, prompt: ` ${"z".repeat(500)}\n` });
+    expect(planFromPrompt.mock.calls[0][0]).toMatchObject({ prompt: "z".repeat(500) });
+  });
+});
+
+describe("security: a failure refund never exceeds what the job still holds (security round 2026-12-03)", () => {
+  it("the stuck-job reaper already refunded this job while it ran: the failure gives nothing back again", async () => {
+    // Order: charged 1, the run outlived the reaper's window, reap_stuck_jobs refunded 1 (kind
+    // 'refund'), then the render failed. grant_credits dedupes per (reference, kind), so the
+    // 'admin_grant' refund used to come on top.
+    ledger = { data: [{ kind: "consume", amount: -1 }, { kind: "refund", amount: 1 }], error: null };
+    renderPlan.mockRejectedValueOnce(new Error("render crashed"));
+    await expect(runGenerate(payload)).rejects.toThrow("render crashed");
+    expect(called("grant_credits")).toHaveLength(0);
+  });
+
+  it("an ordinary failure still refunds what was charged", async () => {
+    ledger = { data: [{ kind: "consume", amount: -1 }], error: null };
+    renderPlan.mockRejectedValueOnce(new Error("render crashed"));
+    await expect(runGenerate(payload)).rejects.toThrow("render crashed");
+    expect(called("grant_credits").map(([, a]) => [a.p_amount, a.p_reference])).toEqual([[1, "job-1"]]);
   });
 });

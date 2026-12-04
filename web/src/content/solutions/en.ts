@@ -58,15 +58,15 @@ export const SOLUTIONS_EN: SolutionPage[] = [
         ],
       },
       {
-        heading: "Where clinics use the videos",
+        heading: "Where the videos fit",
         paragraphs: [
-          "Most clinics post them as Instagram Reels, TikTok videos, YouTube Shorts and Facebook posts. The same videos work on treatment pages of your website, in a message to a patient before an appointment, or on a portrait screen in the waiting room. Our guide to [patient-education videos](guide:patient-education-videos) covers where each kind of video helps most, and the [dental social media post ideas](guide:dental-social-media-post-ideas) guide shows how they fit into a month of posts.",
+          "They are made for Instagram Reels, TikTok, YouTube Shorts and Facebook posts. The same videos work on treatment pages of your website, in a message to a patient before an appointment, or on a portrait screen in the waiting room. Our guide to [patient-education videos](guide:patient-education-videos) covers where each kind of video helps most, and the [dental social media post ideas](guide:dental-social-media-post-ideas) guide shows how they fit into a month of posts.",
         ],
       },
       {
         heading: "Your own face, when you have five minutes",
         paragraphs: [
-          "Patients tend to trust the person who will treat them. On plans that include your own recordings, a filming card suggests what to say; you record a few minutes on your phone and DentVideo cuts it into short captioned clips with your logo. Your words are never changed. A clip worth a second look is marked with the reason and a suggested wording. Tips for filming are in [Instagram videos for dentists](guide:instagram-videos-for-dentists).",
+          "Patients tend to trust the person who will treat them. On plans that include your own recordings, a filming card suggests what to say. You record a few minutes on your phone and DentVideo cuts it into short captioned clips with your logo. Your words are never changed. A clip worth a second look is marked with the reason and a suggested wording. Tips for filming are in [Instagram videos for dentists](guide:instagram-videos-for-dentists).",
         ],
       },
       {
@@ -75,7 +75,7 @@ export const SOLUTIONS_EN: SolutionPage[] = [
         list: [
           "It does not post for you. You approve, download or share, and post yourself.",
           "It does not run paid ads, answer comments or film in your clinic.",
-          "It does not promise patients or bookings. It keeps you visible with clear answers; results depend on many things.",
+          "It does not promise patients or bookings. It keeps you visible with clear answers. Results depend on many things.",
           "It is not a ready-made library of procedure animations. Every video is made for your clinic.",
         ],
       },
@@ -87,14 +87,14 @@ export const SOLUTIONS_EN: SolutionPage[] = [
           "[Create an account](start:) and describe your clinic: language, services, tone, colors, logo.",
           "Watch a live preview of your own branded videos in the browser, before you pay.",
           "Choose a plan: monthly, no minimum term. See [plans and pricing](landing:).",
-          "Your first week of videos is made right after payment; after that, every Monday.",
+          "Your first week of videos is made right after payment. After that, every Monday.",
         ],
       },
     ],
     faq: [
       {
         q: "Is DentVideo a library of ready-made dental videos?",
-        a: "No. It makes new videos for your clinic every week, in your language and colors, about the treatments you offer. If you need a fixed library of procedure animations for chairside explanations, publishers and associations sell those; many clinics use both.",
+        a: "No. It makes new videos for your clinic every week, in your language and colors, about the treatments you offer. If you need a fixed library of procedure animations for chairside explanations, publishers and associations sell those. The two work side by side.",
       },
       {
         q: "Do the videos use AI avatars or fake patients?",
@@ -142,21 +142,21 @@ export const SOLUTIONS_EN: SolutionPage[] = [
       caption: "Videos for a dental clinic: four ways to get them",
       columns: ["DentVideo", "Social media agency", "Canva", "ChatGPT"],
       rows: [
-        { label: "What you get", values: ["Five finished, narrated and captioned videos a week", "Whatever the contract covers: often posts, filming, ads, comments", "Templates and an editor; you make the video", "Text: ideas, scripts, captions"] },
+        { label: "What you get", values: ["Five finished, narrated and captioned videos a week", "Whatever the contract covers: often posts, filming, ads, comments", "Templates and an editor. You make the video", "Text: ideas, scripts, captions"] },
         { label: "Your time each week", values: ["A few minutes to watch and approve", "Briefings, feedback rounds, sign-offs", "Hours to write, design, record and edit", "Prompting, checking, then making the video elsewhere"] },
         { label: "Who picks topics", values: ["From your treatments and what patients search", "The agency's calendar, agreed with you", "You", "You, with suggestions"] },
         { label: "Health-advertising check", values: ["Every script and caption, software-checked before you see it", "Depends on the agency, so ask", "Up to you", "Up to you"] },
-        { label: "Clinical accuracy check", values: ["Software set up to think like a general dentist; you decide", "Depends on the agency", "Up to you", "Up to you; it can be wrong"] },
-        { label: "Your own face on screen", values: ["Record a few minutes; clips cut for you", "Usually, with on-site filming", "If you film and edit it", "No"] },
+        { label: "Clinical accuracy check", values: ["Software set up to think like a general dentist. You decide", "Depends on the agency", "Up to you", "Up to you. It can be wrong"] },
+        { label: "Your own face on screen", values: ["Record a few minutes. Clips cut for you", "Usually, with on-site filming", "If you film and edit it", "No"] },
         { label: "Commitment", values: ["Monthly, no minimum term", "Often a retainer with a minimum term", "Subscription design tool", "General AI subscription"] },
       ],
-      note: "Agencies differ a lot; the middle columns describe typical set-ups, not any one provider.",
+      note: "Agencies differ a lot. The middle columns describe typical set-ups, not any one provider.",
     },
     sections: [
       {
         heading: "When an agency is the better choice",
         paragraphs: [
-          "If you want someone to run everything (filming in the clinic, paid ads, answering comments, a website), a good dental marketing agency does more than any tool. You pay for people's time, so it usually costs considerably more, and you take part in briefings and approvals. Before signing, ask who checks the content against your country's health-advertising rules; our guide on [choosing an agency or software](guide:dental-video-marketing-agency-or-software) lists the questions.",
+          "If you want someone to run everything (filming in the clinic, paid ads, answering comments, a website), a good dental marketing agency does more than any tool. You pay for people's time, so it usually costs considerably more, and you take part in briefings and approvals. Before signing, ask who checks the content against your country's health-advertising rules. Our guide on [choosing an agency or software](guide:dental-video-marketing-agency-or-software) lists the questions.",
         ],
       },
       {
@@ -196,15 +196,15 @@ export const SOLUTIONS_EN: SolutionPage[] = [
       },
       {
         q: "Can I use DentVideo together with Canva or ChatGPT?",
-        a: "Yes. Many clinics keep Canva for posters and flyers and use an assistant for newsletters, while DentVideo supplies the weekly videos.",
+        a: "Yes. You can keep Canva for posters and flyers and an assistant for newsletters, and let DentVideo supply the weekly videos.",
       },
       {
         q: "Can my agency post DentVideo's videos?",
-        a: "Yes. You approve the videos in DentVideo and download them; whoever runs your accounts can post them.",
+        a: "Yes. You approve the videos in DentVideo and download them. Whoever runs your accounts can post them.",
       },
       {
         q: "Does DentVideo guarantee the videos comply with the rules?",
-        a: "No one can honestly guarantee that. DentVideo filters commonly restricted claims and flags anything worth a second look; you approve every video and stay responsible for what you publish.",
+        a: "No one can honestly guarantee that. DentVideo filters commonly restricted claims and flags anything worth a second look. You approve every video and stay responsible for what you publish.",
       },
     ],
     guides: ["dental-video-marketing-agency-or-software", "dental-social-media-advertising-rules", "patient-consent-dental-social-media", "dental-social-media-post-ideas"],

@@ -15,7 +15,7 @@ import { isLegalKind, legalPath } from "@/content/legal/nav";
 import { LEGAL_KINDS } from "@/content/legal/types";
 import { OPERATOR } from "@/content/guides/operator";
 import { DvLogo } from "./mark";
-import { Check, Clapperboard, LogOut, Menu, Settings, Video, X } from "lucide-react";
+import { Check, Clapperboard, Instagram, LogOut, Menu, Settings, Video, X } from "lucide-react";
 import { appTab, isFunnel, isPostPage, DV_SUPPORT_EMAIL, mailtoHref, type AppTab } from "@/lib/dentvid/app-ui";
 import { hasDvSessionCookie } from "@/lib/dentvid/session-cookie";
 import { trackDv } from "@/lib/dentvid/events-client";
@@ -299,7 +299,7 @@ function MobileMenu({
           <ul className="divide-y divide-dv-line/80">
             {links.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} onClick={close} className="flex min-h-14 items-center text-lg font-semibold text-dv-ink">
+                <Link prefetch={false} href={l.href} onClick={close} className="flex min-h-14 items-center text-lg font-semibold text-dv-ink">
                   {l.label}
                 </Link>
               </li>
@@ -310,6 +310,7 @@ function MobileMenu({
             {LOCALES.map((l) => (
               <li key={l}>
                 <Link
+                  prefetch={false}
                   href={dvHref(equivalentPath(path ?? "", l))}
                   hrefLang={l}
                   lang={l}
@@ -335,7 +336,8 @@ function MobileMenu({
 /** The commercial pages per language, as href/label pairs from the layout. */
 export type CommercialNav = Partial<Record<Locale, { href: string; label: string }[]>>;
 
-export function DvFooter({ guideLocales, text, commercial }: Props & { commercial?: CommercialNav }) {
+/** `instagram`: DentVideo's profile, from the layout (content/guides/entity.ts SAME_AS, the structured data's sameAs). */
+export function DvFooter({ guideLocales, text, commercial, instagram }: Props & { commercial?: CommercialNav; instagram?: string }) {
   const { locale, ready } = useDvLocale(guideLocales);
   const signedIn = useSignedIn();
   const path = usePathname() ?? "";
@@ -348,37 +350,52 @@ export function DvFooter({ guideLocales, text, commercial }: Props & { commercia
   // comparison title) as far from its neighbours as the one-line rows are.
   const tap = "inline-flex min-h-11 min-w-11 items-center py-2.5 leading-snug lg:min-h-0 lg:min-w-0 lg:py-0";
   const link = `${tap} rounded-md text-[#c9d9d5] transition-colors hover:text-white`;
+  // prefetch={false} here and in the phone menu: scrolling a landing to the end prefetched 31 pages (683 KB).
   return (
     <footer lang={locale} dir={dirOf(locale)} className="dv-on-dark dv-grain relative overflow-hidden bg-dv-teal-950 text-[#c9d9d5]">
       <div aria-hidden="true" className="pointer-events-none absolute -top-48 left-1/2 h-96 w-[64rem] -translate-x-1/2 rounded-full bg-[#167269]/30 blur-3xl" />
       <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-14 sm:px-6 sm:pt-20">
         <div className="flex flex-col gap-12 md:flex-row md:items-start md:justify-between">
           <div className="max-w-sm">
-            <Link href={dvHref(home)} className="-m-1 inline-block rounded-lg p-1" aria-label="DentVideo">
+            <Link prefetch={false} href={dvHref(home)} className="-m-1 inline-block rounded-lg p-1" aria-label="DentVideo">
               <DvLogo tone="dark" className="h-9 w-auto" />
             </Link>
             <p className={`mt-6 text-sm leading-relaxed text-[#a9c3be] ${ready ? "" : "invisible"}`}>{t.footer}</p>
+            {/* The one profile that exists; the glyph lines up with the text above. */}
+            {instagram && (
+              <a
+                href={instagram}
+                target="_blank"
+                rel="noopener"
+                aria-label={t.instagram}
+                title={t.instagram}
+                data-footer-instagram
+                className={`-ms-3.5 mt-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-[#c9d9d5] transition-colors hover:bg-white/10 hover:text-white ${ready ? "" : "invisible"}`}
+              >
+                <Instagram className="h-5 w-5" aria-hidden="true" />
+              </a>
+            )}
           </div>
           <div className={`grid grid-cols-2 gap-x-8 text-sm sm:gap-x-16 ${ready ? "" : "invisible"}`}>
             <ul className="lg:space-y-3.5">
-              <li><Link href={dvHref(`${home}#how`)} className={link}>{t.howItWorks}</Link></li>
-              <li><Link href={dvHref(`${home}#pricing`)} className={link}>{t.pricing}</Link></li>
-              {hasGuides(locale) && <li><Link href={dvHref(GUIDES_INDEX_PATH[locale])} className={link}>{t.guides}</Link></li>}
-              <li><Link href={dvHref(EXAMPLES_PATH[locale])} className={link}>{t.examples}</Link></li>
-              <li><Link href={dvHref(CHECKER_PATH[locale])} className={link}>{t.checker}</Link></li>
+              <li><Link prefetch={false} href={dvHref(`${home}#how`)} className={link}>{t.howItWorks}</Link></li>
+              <li><Link prefetch={false} href={dvHref(`${home}#pricing`)} className={link}>{t.pricing}</Link></li>
+              {hasGuides(locale) && <li><Link prefetch={false} href={dvHref(GUIDES_INDEX_PATH[locale])} className={link}>{t.guides}</Link></li>}
+              <li><Link prefetch={false} href={dvHref(EXAMPLES_PATH[locale])} className={link}>{t.examples}</Link></li>
+              <li><Link prefetch={false} href={dvHref(CHECKER_PATH[locale])} className={link}>{t.checker}</Link></li>
               {(commercial?.[locale] ?? []).map((p) => (
-                <li key={p.href}><Link href={dvHref(p.href)} className={link}>{p.label}</Link></li>
+                <li key={p.href}><Link prefetch={false} href={dvHref(p.href)} className={link}>{p.label}</Link></li>
               ))}
-              <li><Link href={dvHref(ABOUT_PATH[locale])} className={link}>{t.about}</Link></li>
-              <li><Link href={dvHref(HELP_PATH[locale])} className={link}>{t.helpCenter}</Link></li>
-              {signedIn && <li><Link href={dvHref("/dentvideo/app")} className={link}>{t.openApp}</Link></li>}
-              <li><Link href={dvHref(`/dentvideo/start?mode=signin&lang=${locale}`)} className={link}>{t.signIn}</Link></li>
+              <li><Link prefetch={false} href={dvHref(ABOUT_PATH[locale])} className={link}>{t.about}</Link></li>
+              <li><Link prefetch={false} href={dvHref(HELP_PATH[locale])} className={link}>{t.helpCenter}</Link></li>
+              {signedIn && <li><Link prefetch={false} href={dvHref("/dentvideo/app")} className={link}>{t.openApp}</Link></li>}
+              <li><Link prefetch={false} href={dvHref(`/dentvideo/start?mode=signin&lang=${locale}`)} className={link}>{t.signIn}</Link></li>
             </ul>
             <ul className="lg:space-y-3.5">
               {LOCALES.map((l) => (
                 <li key={l}>
                   {/* The name has its own direction, the link the page's: a short RTL name starts on the same edge. */}
-                  <Link href={dvHref(equivalentPath(path, l))} hrefLang={l} lang={l} className={l === locale ? `${tap} rounded-md font-semibold text-white` : link}>
+                  <Link prefetch={false} href={dvHref(equivalentPath(path, l))} hrefLang={l} lang={l} className={l === locale ? `${tap} rounded-md font-semibold text-white` : link}>
                     <span dir={dirOf(l)}>{LANGUAGE_NAME[l]}</span>
                   </Link>
                 </li>
@@ -390,7 +407,7 @@ export function DvFooter({ guideLocales, text, commercial }: Props & { commercia
           <ul className="flex flex-wrap gap-x-5 text-[0.8125rem] lg:gap-y-2 lg:text-xs" data-testid="dv-legal-links">
             {LEGAL_KINDS.map((k) => (
               <li key={k}>
-                <Link href={dvHref(legalPath(k, locale))} className={link}>{t.legalNav[k]}</Link>
+                <Link prefetch={false} href={dvHref(legalPath(k, locale))} className={link}>{t.legalNav[k]}</Link>
               </li>
             ))}
           </ul>

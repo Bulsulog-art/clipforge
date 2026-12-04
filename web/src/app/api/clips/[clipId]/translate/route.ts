@@ -3,6 +3,8 @@ import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { derivativeQueue } from "@/lib/queue";
 import { TRANSLATION_CREDITS } from "@/lib/credit-pricing";
+import { LIMITS } from "@/lib/rate-limit";
+import { rateLimited } from "@/lib/rate-limit-server";
 
 const Body = z.object({
   targetLanguage: z.enum([
@@ -63,6 +65,18 @@ export async function POST(
       { status: 402 },
     );
   }
+
+  // Each translation is a paid model call and a failed one is refunded, so a script looping this
+  // costs its caller nothing: braked per user (security round 2026-12-03, re-review). Counted only
+  // for translations that are queued.
+  const limited = await rateLimited(
+    [
+      { key: `rl:cf-translate:user:${user.id}`, rule: LIMITS.translateUser },
+      { key: `rl:cf-translate:userday:${user.id}`, rule: LIMITS.translateUserDay },
+    ],
+    () => "Too many translations for now. Try again in a while.",
+  );
+  if (limited) return limited;
 
   const { data: derivative, error: dErr } = await svc
     .from("clip_derivatives")

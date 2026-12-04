@@ -161,10 +161,16 @@ describe("readyEmail: the first week, a short week", async () => {
 
   it("step 1 fits what the email offers: the approve-all button, else the app, else a look at the marked ones", () => {
     const en = DELIVERY_NOTICES.en.first;
-    expect(firstWeek("en").text).toContain("“Approve all ready videos” below does it in one tap.");
+    expect(firstWeek("en").text).toContain("“Approve all ready videos” above does it in one tap.");
+    // "above" is where it is: the approve-all button comes before the steps, in every language.
+    for (const l of ["en", "tr", "de", "es", "fr", "ja", "ar", "pl"]) {
+      const html = firstWeek(l).html;
+      expect(html.indexOf('class="dv-btn2"'), l).toBeGreaterThan(0);
+      expect(html.indexOf('class="dv-btn2"'), l).toBeLessThan(html.indexOf("width=\"44\" valign=\"top\""));
+    }
     const noLink = firstWeek("en", { approveUrl: null });
     expect(noLink.text).toContain(en.approveInApp.body);
-    expect(noLink.text).not.toContain("below does it");
+    expect(noLink.text).not.toContain("above does it");
     const allMarked = firstWeek("en", { counts: { ready: 0, flagged: 3 } });
     expect(allMarked.text).toContain(en.lookFirst.body);
     expect(allMarked.text).not.toContain("Approve all ready videos");
@@ -244,7 +250,7 @@ describe("readyEmail: the first week, a short week", async () => {
 
 describe("delayEmail: one calm 'running late' note", async () => {
   const { delayEmail } = await import("./email");
-  const { esc } = await import("./email-layout");
+  const { esc, typeset } = await import("./email-layout");
   const { DELIVERY_NOTICES } = await import("@/content/dentvideo-delivery-notices");
   const { LOCALES } = await import("@/content/dentvideo-locales");
 
@@ -260,7 +266,7 @@ describe("delayEmail: one calm 'running late' note", async () => {
           expect(m.subject, at).toBe(n.subject);
           expect([...m.subject].length, at).toBeLessThanOrEqual(50);
           expect(m.html, at).toContain(`<html lang="${l}" dir="${l === "ar" ? "rtl" : "ltr"}"`);
-          expect(m.html, at).toContain(`>${esc(t.preheader)}&#847;`);
+          expect(m.html, at).toContain(`>${esc(typeset(l, t.preheader))}&#847;`);
           for (const s of [t.title, t.body, n.next]) expect(m.text, at).toContain(s);
           // Only the wording that fits: never the other body.
           expect(m.text, at).not.toContain(other.body);

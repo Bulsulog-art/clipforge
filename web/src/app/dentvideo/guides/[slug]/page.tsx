@@ -130,7 +130,7 @@ export default async function GuidePage({ params }: Props) {
                 {findExample(L, sample.slug) && (
                   <p className="mt-3">
                     {/* The sample's own page: what it covers, its on-screen text, and every other example. */}
-                    <Link href={dvHref(examplePath({ locale: L, slug: sample.slug }))} className="-my-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-dv-teal underline-offset-4 hover:underline">
+                    <Link prefetch={false} href={dvHref(examplePath({ locale: L, slug: sample.slug }))} className="-my-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-dv-teal underline-offset-4 hover:underline">
                       {EXAMPLES_UI[L].seeAll}
                       <ArrowUpRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
                     </Link>
@@ -221,7 +221,7 @@ export default async function GuidePage({ params }: Props) {
             <div className="mt-6 divide-y divide-dv-line border-y border-dv-line">
               {g.faq.map((f, i) => (
                 <details key={f.q} className="group" open={i === 0}>
-                  <summary className="flex cursor-pointer items-start justify-between gap-6 py-5 text-start font-semibold leading-snug text-dv-ink">
+                  <summary className="flex cursor-pointer items-start justify-between gap-6 text-balance py-5 text-start font-semibold leading-snug text-dv-ink">
                     {f.q}
                     <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-dv-teal ring-1 ring-dv-line transition-transform duration-300 group-open:rotate-45">
                       <Plus className="h-4 w-4" />
@@ -255,7 +255,7 @@ export default async function GuidePage({ params }: Props) {
           {translations.length > 0 && (
             <p className="mt-10 flex flex-wrap gap-x-4 text-sm text-dv-muted lg:gap-y-2">
               {translations.map((o) => (
-                <Link key={o.slug} href={dvHref(guidePath(o))} hrefLang={o.locale} lang={o.locale} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md font-medium lg:min-h-0 lg:min-w-0 lg:py-0.5 text-dv-teal underline-offset-4 hover:underline">
+                <Link prefetch={false} key={o.slug} href={dvHref(guidePath(o))} hrefLang={o.locale} lang={o.locale} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md font-medium lg:min-h-0 lg:min-w-0 lg:py-0.5 text-dv-teal underline-offset-4 hover:underline">
                   {LANGUAGE_NAME[o.locale]}
                 </Link>
               ))}
@@ -269,14 +269,14 @@ export default async function GuidePage({ params }: Props) {
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {related.map((o) => (
             <li key={o.slug}>
-              <Link href={dvHref(guidePath(o))} className="dv-card group flex h-full items-start justify-between gap-4 p-5 font-semibold leading-snug text-dv-ink">
+              <Link prefetch={false} href={dvHref(guidePath(o))} className="dv-card group flex h-full items-start justify-between gap-4 p-5 font-semibold leading-snug text-dv-ink">
                 {o.h1}
                 <ArrowUpRight className="mt-0.5 h-5 w-5 shrink-0 text-dv-teal transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
               </Link>
             </li>
           ))}
           <li>
-            <Link href={dvHref(GUIDES_INDEX_PATH[L])} className="dv-card group flex h-full items-start justify-between gap-4 p-5 font-semibold leading-snug text-dv-teal">
+            <Link prefetch={false} href={dvHref(GUIDES_INDEX_PATH[L])} className="dv-card group flex h-full items-start justify-between gap-4 p-5 font-semibold leading-snug text-dv-teal">
               {ui.allGuides}
               <ArrowUpRight className="mt-0.5 h-5 w-5 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
             </Link>

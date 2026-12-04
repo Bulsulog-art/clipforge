@@ -31,6 +31,16 @@ export const PLAN_MODEL = clipforgeModel();
 /** Roughly what a scene plan costs to produce, for the cost model. */
 export const PLAN_COST_USD = 0.005;
 
+/**
+ * The longest request text (characters) the planner sends, whoever calls it. A backstop, not the
+ * product limit: ClipForge's prompt-to-video takes 500 characters (POST /api/generate, checked again
+ * in generate.ts before any credit is taken), and DentVideo's longest possible brief (a change
+ * request on a 20-scene plan, the previous draft and a reviewer's fixes) measured about 91,000
+ * characters on 2026-12-03, 14,000-21,000 in practice. A stored 500 KB prompt reached this call
+ * (security round 2026-12-03, as reviewed); nothing over the limit reaches the model now.
+ */
+export const PLAN_PROMPT_MAX_CHARS = 120_000;
+
 const SYSTEM_PROMPT = `You write scene plans for short vertical videos. You return JSON only — no prose, no markdown fences.
 
 You do NOT control layout, colour, fonts, animation or timing curves. Those are handled by the renderer. You control what is said, in what order, and for how long.
@@ -136,9 +146,18 @@ export async function planFromPrompt(
 ): Promise<PlanResult> {
   const assets = req.userAssetCount ?? 0;
 
+  // Hard size backstop, before any model call (PLAN_PROMPT_MAX_CHARS).
+  const request = typeof req.prompt === "string" ? userMessage(req) : "";
+  if (!request || request.length > PLAN_PROMPT_MAX_CHARS) {
+    throw new ScenePlanError(
+      `planner request of ${request.length} characters refused (limit ${PLAN_PROMPT_MAX_CHARS})`,
+      "That description is too long to make a video from. Shorten it and try again.",
+    );
+  }
+
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: userMessage(req) },
+    { role: "user", content: request },
   ];
 
   const model = req.model ?? PLAN_MODEL;

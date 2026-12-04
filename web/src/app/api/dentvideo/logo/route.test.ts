@@ -36,6 +36,8 @@ vi.mock("@/lib/dentvid/supabase", () => ({
         },
         remove: async (paths: string[]) => {
           removed.push(paths);
+          // Storage forgets them: the handler counts the folder again after its upload.
+          files = files.filter((f) => !paths.includes(f.path));
           return { data: [], error: null };
         },
       }),

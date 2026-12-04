@@ -102,7 +102,7 @@ export function TopicRequests({ locale, initial, compact = false }: { locale: Lo
             }}
             placeholder={t.placeholder}
             aria-describedby={`${id}-count`}
-            className="dv-field !mt-0 min-w-0 resize-none text-sm"
+            className="dv-field !mt-0 min-w-0 resize-none text-sm [@media(pointer:coarse)]:text-base"
           />
           <p id={`${id}-count`} className="text-xs tabular-nums text-dv-muted sm:col-start-1 sm:row-start-2">
             {length}/{TOPIC_MAX}
@@ -263,7 +263,7 @@ export function ChangeRequest({
           <label htmlFor={`${id}-note`} className="mt-3 block text-sm font-medium text-dv-ink">
             {t.label}
           </label>
-          <textarea ref={area} id={`${id}-note`} dir={fieldDir(note)} rows={3} maxLength={CHANGE_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t.placeholder} className="dv-field resize-none text-sm" />
+          <textarea ref={area} id={`${id}-note`} dir={fieldDir(note)} rows={3} maxLength={CHANGE_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t.placeholder} className="dv-field resize-none text-sm [@media(pointer:coarse)]:text-base" />
           <p className="mt-1 text-xs tabular-nums text-dv-muted">
             {[...note].length}/{CHANGE_NOTE_MAX}
           </p>

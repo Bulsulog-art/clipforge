@@ -1,7 +1,7 @@
 import type { Guide } from "../dentvideo";
 
 // English guides (US and UK first). Rules: describe only what is true today;
-// no invented statistics, no prices; regulation hedged and sourced.
+// no invented statistics, no prices. Regulation hedged and sourced.
 
 const GDC = { label: "General Dental Council: Standards for the Dental Team and guidance on advertising and social media", url: "https://www.gdc-uk.org/" };
 const CAP = { label: "ASA / CAP: UK Code of Non-broadcast Advertising (CAP Code)", url: "https://www.asa.org.uk/codes-and-rulings/advertising-codes/non-broadcast-code.html" };
@@ -94,7 +94,7 @@ export const GUIDES_EN: Guide[] = [
       {
         heading: "Reels, Stories and your profile: which video goes where",
         paragraphs: [
-          "Reels are the likeliest way to reach people who do not follow you yet, so they suit question-and-answer videos. Stories disappear after 24 hours and are for everyday contact with existing followers: a moment from the clinic, a reminder, a poll. Pinned videos on your profile are what a new visitor sees first; three good candidates are an introduction to the dentist, “what happens at your first visit” and the most common question you get.",
+          "Reels are the likeliest way to reach people who do not follow you yet, so they suit question-and-answer videos. Stories disappear after 24 hours and are for everyday contact with existing followers: a moment from the clinic, a reminder, a poll. Pinned videos on your profile are what a new visitor sees first. Three good candidates are an introduction to the dentist, “what happens at your first visit” and the most common question you get.",
           "Organize Story Highlights by topic (“First visit”, “Aftercare”, “Children”) so patients find what they need in two taps.",
         ],
       },
@@ -102,16 +102,16 @@ export const GUIDES_EN: Guide[] = [
         heading: "Rhythm over volume",
         paragraphs: [
           "Consistency matters more than volume. One to three short educational videos a week is manageable for most clinics. Fixed days make the team's job easier and give followers a habit.",
-          "The most efficient approach is to talk for five minutes once and cut several short clips from it, so one session covers a week. For weeks with no time to film, narrated education videos fill the gap; see [patient-education videos](guide:patient-education-videos).",
+          "The most efficient approach is to talk for five minutes once and cut several short clips from it, so one session covers a week. For weeks with no time to film, narrated education videos fill the gap. See [patient-education videos](guide:patient-education-videos).",
         ],
       },
       {
         heading: "Filming in five minutes",
         paragraphs: [],
         list: [
-          "Pick three or four questions and jot down two or three points for each; do not memorize a script.",
+          "Pick three or four questions and jot down two or three points for each. Do not memorize a script.",
           "Phone vertical, at eye level, on a small tripod or holder.",
-          "Face a window for soft light; never stand with the window behind you.",
+          "Face a window for soft light. Never stand with the window behind you.",
           "Use a clip-on microphone if you can: sound matters more than picture.",
           "Check the frame: no patients, no screens with records, no identifiable X-rays.",
           "Answer each question as you would to a patient, and pause for two seconds between questions to make editing easy.",
@@ -139,7 +139,7 @@ export const GUIDES_EN: Guide[] = [
       {
         heading: "How DentVideo helps",
         paragraphs: [
-          "[DentVideo](landing:) plans five topics a week from the services you offer and real patient questions, writes and narrates the videos, and captions them in your colors with your logo. Every script is checked twice: for commonly restricted advertising claims and for clinical accuracy. Your own recordings are never reworded; anything worth a second look is marked with the reason. Nothing goes out until you approve it. [See a live preview with your logo before you pay](start:).",
+          "[DentVideo](landing:) plans five topics a week from the services you offer and real patient questions, writes and narrates the videos, and captions them in your colors with your logo. Every script is checked twice: for commonly restricted advertising claims and for clinical accuracy. Your own recordings are never reworded. Anything worth a second look is marked with the reason. Nothing goes out until you approve it. [See a live preview with your logo before you pay](start:).",
         ],
       },
     ],
@@ -148,7 +148,7 @@ export const GUIDES_EN: Guide[] = [
       { q: "How long should a dental Instagram video be?", a: "About 20 to 60 seconds is enough to answer one question. Longer topics work better split into several videos, one question each." },
       { q: "Do I need professional equipment?", a: "No. A recent phone, a window for light, a clip-on microphone and a quiet room are enough for short educational videos." },
       { q: "Can I show patient cases?", a: "Only with the patient's informed, written consent, and in many countries before-and-after images are restricted in advertising. Check your national rules first." },
-      { q: "Can I use the same video on TikTok and YouTube Shorts?", a: "Yes. A vertical, captioned short video works on Reels, TikTok and YouTube Shorts; just adapt the caption text for each platform. Our guide to [TikTok for dentists](guide:tiktok-for-dentists) covers sounds, AI labels and search." },
+      { q: "Can I use the same video on TikTok and YouTube Shorts?", a: "Yes. A vertical, captioned short video works on Reels, TikTok and YouTube Shorts. Just adapt the caption text for each platform. Our guide to [TikTok for dentists](guide:tiktok-for-dentists) covers sounds, AI labels and search." },
     ],
     sources: [GDC, CAP, FTC_ADS, ADA],
   },
@@ -166,11 +166,11 @@ export const GUIDES_EN: Guide[] = [
     description: "Why short patient-education videos help dental clinics, which topics to cover first, a script template, where to use them and how to keep them accurate.",
     h1: "Patient-education videos for dental clinics",
     intro:
-      "Dental patient-education videos are short films, usually 30 to 90 seconds, that explain what a treatment is, how it is done and what to do afterwards. Clinics use them to calm nerves before an appointment, reinforce aftercare at home and give every patient the same accurate explanation. They support the consent conversation with the dentist; they do not replace it.",
+      "Dental patient-education videos are short films, usually 30 to 90 seconds, that explain what a treatment is, how it is done and what to do afterwards. Clinics use them to calm nerves before an appointment, reinforce aftercare at home and give every patient the same accurate explanation. They support the consent conversation with the dentist. They do not replace it.",
     takeaways: [
       "Patient education videos explain what a treatment is, how it is done and what to do afterwards, usually in 30 to 90 seconds.",
       "They help most before a first visit, before a treatment and after it, when advice is easily forgotten.",
-      "Stay with mainstream guidance and hedge where outcomes vary. The videos support the consent conversation; they never replace it.",
+      "Stay with mainstream guidance and hedge where outcomes vary. The videos support the consent conversation. They never replace it.",
       "Captions and plain words make them usable for patients with hearing loss or another first language.",
     ],
     sections: [
@@ -178,7 +178,7 @@ export const GUIDES_EN: Guide[] = [
         heading: "What an education video solves",
         paragraphs: [
           "Much of what is said in the surgery is forgotten by the time the patient gets home, especially if they were anxious or still numb. A short video can be watched again whenever it is needed. The team no longer answers the same question ten times a day, and every patient gets the same reviewed information.",
-          "Valid consent comes from a conversation with the dentist, documented as your rules require. Videos prepare and remind; they do not replace that conversation.",
+          "Valid consent comes from a conversation with the dentist, documented as your rules require. Videos prepare and remind. They do not replace that conversation.",
         ],
       },
       {
@@ -209,7 +209,7 @@ export const GUIDES_EN: Guide[] = [
         heading: "Keeping them accurate",
         paragraphs: [
           "Stay with mainstream guidance and hedge where outcomes vary: “usually”, “for most people”, “your dentist will tell you”. Keep aftercare specific to the procedure: advice that is right after an extraction can be wrong after a filling.",
-          "Make sure the caption under the video says the same thing as the video, and have a dentist review every video before it goes out. When the videos are posted on social media, advertising rules apply too; see [dental social media advertising rules](guide:dental-social-media-advertising-rules).",
+          "Make sure the caption under the video says the same thing as the video, and have a dentist review every video before it goes out. When the videos are posted on social media, advertising rules apply too. See [dental social media advertising rules](guide:dental-social-media-advertising-rules).",
         ],
       },
       {
@@ -222,7 +222,7 @@ export const GUIDES_EN: Guide[] = [
           "Treatment pages on your website",
         ],
         after: [
-          "Sending videos by email or text needs an appropriate legal basis and a secure channel; marketing messages without consent are not allowed in the UK or EU and are restricted in the US.",
+          "Sending videos by email or text needs an appropriate legal basis and a secure channel. Marketing messages without consent are not allowed in the UK or EU and are restricted in the US.",
         ],
       },
       {
@@ -235,7 +235,7 @@ export const GUIDES_EN: Guide[] = [
       {
         heading: "Making them part of the team's routine",
         paragraphs: [
-          "Videos only help if the team uses them. Reception can send “Your first visit” with the booking confirmation; the nurse can point to the aftercare video at the end of treatment; the dentist can say “there's a short video you can watch at home”. A simple table of which video goes with which treatment is enough. Review the videos once a year, or whenever your protocol changes.",
+          "Videos only help if the team uses them. Reception can send “Your first visit” with the booking confirmation. The nurse can point to the aftercare video at the end of treatment. The dentist can say “there's a short video you can watch at home”. A simple table of which video goes with which treatment is enough. Review the videos once a year, or whenever your protocol changes.",
         ],
       },
       {
@@ -251,7 +251,7 @@ export const GUIDES_EN: Guide[] = [
       { q: "Are there video ideas for specific treatments?", a: "Yes. We have treatment guides with topics, a script structure and wording to avoid for [dental implants](guide:dental-implant-patient-education-videos), [clear aligners](guide:clear-aligner-patient-education-videos), [teeth whitening](guide:teeth-whitening-patient-education-videos), [children's dentistry](guide:pediatric-dental-patient-education-videos), [gum disease](guide:gum-disease-patient-education-videos) and [root canal treatment](guide:root-canal-patient-education-videos)." },
       { q: "How long should a patient-education video be?", a: "Short enough to watch in one go: about 30 to 90 seconds for one topic. Longer explanations work better split into several videos, one per step." },
       { q: "Does a video replace the consent conversation?", a: "No. Consent comes from a conversation with the dentist, documented as your rules require. A video prepares and reminds." },
-      { q: "Should the dentist appear in the videos?", a: "When possible, yes. Patients trust the person who will treat them; narrated videos are a good fallback for busy weeks." },
+      { q: "Should the dentist appear in the videos?", a: "When possible, yes. Patients trust the person who will treat them. Narrated videos are a good fallback for busy weeks." },
       { q: "Do waiting-room videos need sound?", a: "No. Captioned videos are understandable without sound and are less intrusive in a waiting room." },
       { q: "Who should check education videos?", a: "A dentist should watch every video before it is used, especially aftercare advice, which has to match your practice's own protocol." },
       { q: "Which videos should a clinic make first?", a: "The topics asked about most and that worry patients most: extraction aftercare, root canal treatment, the stages of an implant and the first visit." },
@@ -308,18 +308,18 @@ export const GUIDES_EN: Guide[] = [
           caption: "Dental advertising rules by country (as of November 2026)",
           columns: ["Country", "Main texts", "What they mean for posts"],
           rows: [
-            ["United Kingdom", "GDC Standards and guidance on advertising and on social media; ASA's CAP Code (Section 12 for health)", "Objective claims need evidence you hold before posting; “specialist” only for those on a GDC specialist list; no advertising of prescription-only medicines such as Botox to the public. [UK guide](guide:dental-advertising-rules-uk-gdc-asa)"],
-            ["United States", "FTC Act Section 5; Endorsement Guides (16 CFR 255); reviews and testimonials rule (16 CFR 465); state dental board rules; ADA Code for members; HIPAA", "Truthful, substantiated claims; disclosed material connections; no fake or bought reviews; state-specific rules on guarantees, specialties and fee ads. [US guide](guide:dental-advertising-rules-us)"],
-            ["Germany", "Heilmittelwerbegesetz (§§ 3, 7, 11 HWG); UWG; dental chambers' professional codes (§ 21 MBO-Z model)", "Factual information is allowed; boastful, misleading or comparative advertising is not; gifts and discounts only in narrow exceptions; before-and-after comparisons banned for non-medically necessary cosmetic procedures."],
+            ["United Kingdom", "GDC Standards and guidance on advertising and on social media; ASA's CAP Code (Section 12 for health)", "Objective claims need evidence you hold before posting; “specialist” only for those on a GDC specialist list. No advertising of prescription-only medicines such as Botox to the public. [UK guide](guide:dental-advertising-rules-uk-gdc-asa)"],
+            ["United States", "FTC Act Section 5; Endorsement Guides (16 CFR 255). Reviews and testimonials rule (16 CFR 465). State dental board rules; ADA Code for members; HIPAA", "Truthful, substantiated claims. Disclosed material connections. No fake or bought reviews. State-specific rules on guarantees, specialties and fee ads. [US guide](guide:dental-advertising-rules-us)"],
+            ["Germany", "Heilmittelwerbegesetz (§§ 3, 7, 11 HWG); UWG. Dental chambers' professional codes (§ 21 MBO-Z model)", "Factual information is allowed. Boastful, misleading or comparative advertising is not. Gifts and discounts only in narrow exceptions. Before-and-after comparisons banned for non-medically necessary cosmetic procedures."],
             ["Austria / Switzerland", "§ 35 Zahnärztegesetz and the dental chamber's advertising guideline (AT); Art. 40 Medizinalberufegesetz (CH)", "Advertising must be objective, not misleading and not intrusive."],
-            ["Spain", "Real Decreto 1907/1996; Ley 14/1986 General de Sanidad; regional health-advertising rules; dental code of ethics", "Some regions require prior authorization of health advertising; the Supreme Court has upheld a ban on using celebrities in dental clinic ads."],
-            ["France", "Code de la santé publique, art. R. 4127-215 and R. 4127-215-1 (decree of 22 December 2020); Ordre's recommendations", "Fair, honest, clear information that helps patients choose; no third-party testimonials, no comparisons with other dentists, nothing that encourages unnecessary care; dentistry may not be practiced as a business."],
-            ["Türkiye", "Sağlık Hizmetlerinde Tanıtım ve Bilgilendirme Faaliyetleri Hakkında Yönetmelik (Resmî Gazete, 12 November 2025, no. 33075)", "Advertising of health services is banned; promotion and information are limited. Prices, discounts, campaigns and patient thank-you posts are high-risk."],
-            ["Japan", "Medical Care Act advertising rules and the MHLW 医療広告ガイドライン", "Patient testimonials about treatment may not be used in advertising; before-and-after photos and self-pay treatment information are allowed only with detailed explanation (treatment, usual cost, main risks and side effects)."],
+            ["Spain", "Real Decreto 1907/1996; Ley 14/1986 General de Sanidad. Regional health-advertising rules. Dental code of ethics", "Some regions require prior authorization of health advertising. The Supreme Court has upheld a ban on using celebrities in dental clinic ads."],
+            ["France", "Code de la santé publique, art. R. 4127-215 and R. 4127-215-1 (decree of 22 December 2020); Ordre's recommendations", "Fair, honest, clear information that helps patients choose. No third-party testimonials, no comparisons with other dentists, nothing that encourages unnecessary care. Dentistry may not be practiced as a business."],
+            ["Türkiye", "Sağlık Hizmetlerinde Tanıtım ve Bilgilendirme Faaliyetleri Hakkında Yönetmelik (Resmî Gazete, 12 November 2025, no. 33075)", "Advertising of health services is banned. Promotion and information are limited. Prices, discounts, campaigns and patient thank-you posts are high-risk."],
+            ["Japan", "Medical Care Act advertising rules and the MHLW 医療広告ガイドライン", "Patient testimonials about treatment may not be used in advertising. Before-and-after photos and self-pay treatment information are allowed only with detailed explanation (treatment, usual cost, main risks and side effects)."],
             ["Poland", "Art. 14 of the Act on Medical Activity; art. 71 of the Code of Medical Ethics (from 1 January 2025)", "Information about services is allowed, but it may not have “the features of advertising”: keep posts factual and educational."],
-            ["UAE (Dubai)", "DHA Standards for Medical Advertisement Content in Social Media; MOHAP and DoH Abu Dhabi rules", "Absolute or exaggerated claims such as “the best”, “guaranteed success” or “no side effects” are prohibited; some emirates require an advertising permit."],
+            ["UAE (Dubai)", "DHA Standards for Medical Advertisement Content in Social Media; MOHAP and DoH Abu Dhabi rules", "Absolute or exaggerated claims such as “the best”, “guaranteed success” or “no side effects” are prohibited. Some emirates require an advertising permit."],
           ],
-          note: "Not legal advice. Rules change; check the official text linked under Sources.",
+          note: "Not legal advice. Rules change. Check the official text linked under Sources.",
         },
       },
       {
@@ -329,11 +329,11 @@ export const GUIDES_EN: Guide[] = [
           caption: "Risky wording and a safer alternative",
           columns: ["Risky wording", "Why it is risky", "Safer wording"],
           rows: [
-            ["“Painless implants”", "An absolute claim about the patient's experience that cannot be substantiated", "“The procedure is done under local anesthetic; most people feel some tenderness for a few days afterwards.”"],
-            ["“Guaranteed whiter teeth”", "A guaranteed result; creates unjustified expectations", "“Results vary from person to person; we'll check first whether whitening suits you.”"],
+            ["“Painless implants”", "An absolute claim about the patient's experience that cannot be substantiated", "“The procedure is done under local anesthetic. Most people feel some tenderness for a few days afterwards.”"],
+            ["“Guaranteed whiter teeth”", "A guaranteed result. Creates unjustified expectations", "“Results vary from person to person. We'll check first whether whitening suits you.”"],
             ["“Permanent” / “lasts a lifetime”", "Overstates durability", "“With good care and regular check-ups it can last many years.”"],
             ["“The best clinic in town”", "A superlative and an implied comparison with other clinics", "Verifiable facts: treatments offered, qualifications, languages spoken, opening hours"],
-            ["“Special offer, this month only”", "A price inducement and urgency; banned outright in some markets", "No offer. Invite people to ask a question or book a check-up"],
+            ["“Special offer, this month only”", "A price inducement and urgency. Banned outright in some markets", "No offer. Invite people to ask a question or book a check-up"],
             ["A carousel of five-star reviews", "Testimonials are restricted in several markets and confirm who is a patient", "An educational video answering the question those patients asked"],
           ],
         },
@@ -372,7 +372,7 @@ export const GUIDES_EN: Guide[] = [
       { q: "Can I mention prices?", a: "It depends on the country. The UK and US allow accurate price information, while others, such as Türkiye, restrict price and discount advertising for health services. Check your national rules before mentioning prices." },
       { q: "Are before-and-after photos allowed?", a: "Rules vary. Some countries restrict them for certain procedures, and almost everywhere they must not mislead about typical results. You always need the patient's written consent." },
       { q: "Can I share patient reviews?", a: "Several countries restrict testimonials in health advertising, and privacy law applies to anything that identifies a patient. Where they are allowed, they must be genuine and not misleading." },
-      { q: "Is this legal advice?", a: "No. Rules vary by country and change over time; confirm the requirements with your national dental council, regulator or a lawyer." },
+      { q: "Is this legal advice?", a: "No. Rules vary by country and change over time. Confirm the requirements with your national dental council, regulator or a lawyer." },
     ],
     sources: [GDC_ADV, CAP12, FTC_255, HWG11, BOE, R4127, RG, MHLW, PL_UDL, DHA],
   },
@@ -464,8 +464,8 @@ export const GUIDES_EN: Guide[] = [
       {
         heading: "Where to find more topics",
         paragraphs: [
-          "When the list runs dry, look in three places. Your team: reception and nurses hear first-hand what patients ask on the phone and in the chair, so ask them to note every question for a week. Google: type “dental implant” or “teeth whitening” into the search box and read the suggestions; patterns such as “is … safe”, “how long” and “after” reveal real concerns. Your own account: comments and messages under your videos are your next topic.",
-          "Price questions come up often but are rarely a good video. Answer them individually; if they keep coming, explain the steps of the treatment and what affects the plan, rather than numbers.",
+          "When the list runs dry, look in three places. Your team: reception and nurses hear first-hand what patients ask on the phone and in the chair, so ask them to note every question for a week. Google: type “dental implant” or “teeth whitening” into the search box and read the suggestions. Patterns such as “is … safe”, “how long” and “after” reveal real concerns. Your own account: comments and messages under your videos are your next topic.",
+          "Price questions come up often but are rarely a good video. Answer them individually. If they keep coming, explain the steps of the treatment and what affects the plan, rather than numbers.",
         ],
       },
       {
@@ -491,7 +491,7 @@ export const GUIDES_EN: Guide[] = [
           "Week 4: “When should my child first see a dentist?” · “Signs of teeth grinding” · Getting here",
         ],
         after: [
-          "Three a week too many? Start with one. [DentVideo](landing:) does this planning for you: each week it picks five topics from your services and real patient questions, writes, narrates and checks the videos; you approve them and post them from your own accounts.",
+          "Three a week too many? Start with one. [DentVideo](landing:) does this planning for you: each week it picks five topics from your services and real patient questions, writes, narrates and checks the videos. You approve them and post them from your own accounts.",
         ],
       },
     ],
@@ -500,9 +500,9 @@ export const GUIDES_EN: Guide[] = [
       { q: "Is there a ready-made plan for a whole year?", a: "Yes: our [dental social media content calendar](guide:dental-social-media-content-calendar) gives one educational topic for each of the 52 weeks, tied to dates such as World Oral Health Day on 20 March." },
       { q: "What should a dental practice post on Instagram?", a: "Short answers to patient questions, clear explanations of treatments, aftercare tips and introductions to the team: informative, carefully worded and free of promises." },
       { q: "How many posts a week?", a: "One to three a week is manageable for most practices. Consistency matters more than frequency." },
-      { q: "Do I need different content for TikTok?", a: "Usually not. The same vertical, captioned short video works on Reels, TikTok and YouTube Shorts; adapt the caption. See [TikTok for dentists](guide:tiktok-for-dentists) for what differs." },
+      { q: "Do I need different content for TikTok?", a: "Usually not. The same vertical, captioned short video works on Reels, TikTok and YouTube Shorts. Adapt the caption. See [TikTok for dentists](guide:tiktok-for-dentists) for what differs." },
       { q: "Can a dental practice run a giveaway?", a: "In many countries giveaways and gifts are restricted in health advertising, and even where allowed they attract followers who are not patients. Most practices are better off without them." },
-      { q: "Should I reply to comments?", a: "Yes, politely and in general terms. Never discuss a person's own case in public; invite them to book or call instead, and never confirm that someone is your patient." },
+      { q: "Should I reply to comments?", a: "Yes, politely and in general terms. Never discuss a person's own case in public. Invite them to book or call instead, and never confirm that someone is your patient." },
     ],
     sources: [GDC, CAP, FTC_ADS, ADA],
   },
@@ -519,12 +519,12 @@ export const GUIDES_EN: Guide[] = [
     description: "What UK dentists can post on Instagram and TikTok: GDC standards and advertising guidance, CAP Code substantiation, testimonials, prices, Botox, specialist titles and UK GDPR. Not legal advice.",
     h1: "UK dental advertising rules for social media",
     intro:
-      "In the UK, dental social media posts must follow the General Dental Council's guidance on advertising and the ASA's CAP Code. Be legal, decent, honest and truthful; hold evidence for every objective claim; do not mislead about results or qualifications; do not advertise prescription-only medicines such as Botox to the public; and get written consent before featuring a patient.",
+      "In the UK, dental social media posts must follow the General Dental Council's guidance on advertising and the ASA's CAP Code. Be legal, decent, honest and truthful. Hold evidence for every objective claim. Do not mislead about results or qualifications. Do not advertise prescription-only medicines such as Botox to the public. And get written consent before featuring a patient.",
     takeaways: [
       "UK dental posts follow the GDC's guidance on advertising and the ASA's CAP Code.",
       "Hold evidence for every objective claim, and do not mislead about results or qualifications.",
       "Prescription-only medicines such as Botox may not be advertised to the public.",
-      "Featuring a patient needs explicit written consent; health information is special category data under UK GDPR.",
+      "Featuring a patient needs explicit written consent. Health information is special category data under UK GDPR.",
     ],
     sections: [
       {
@@ -536,20 +536,20 @@ export const GUIDES_EN: Guide[] = [
       },
       {
         heading: "What does the CAP Code require?",
-        paragraphs: ["The most relevant principles for dental posts; read the current Code for the exact rules:"],
+        paragraphs: ["The most relevant principles for dental posts. Read the current Code for the exact rules:"],
         list: [
           "Substantiation: you must hold documentary evidence for objective claims before you publish them, and health claims need suitable evidence.",
           "No misleading content: about results, risks, what a treatment involves or how long it lasts.",
           "Testimonials must be genuine and must not be used to make claims you could not otherwise substantiate.",
           "Prices, where given, must be accurate and not misleading, including what is and is not included.",
-          "Prescription-only medicines, including botulinum toxin, may not be advertised to the public; promoting a consultation is a different matter, but naming the medicine is not.",
+          "Prescription-only medicines, including botulinum toxin, may not be advertised to the public. Promoting a consultation is a different matter, but naming the medicine is not.",
           "Ads must be obviously identifiable as marketing, including influencer posts.",
         ],
       },
       {
         heading: "What does the GDC expect?",
         paragraphs: [
-          "The GDC's guidance asks for information that is factual and verifiable. In practice this means: describe treatments accurately and without promising outcomes; only use the title “specialist” if you are on the relevant GDC specialist list (dental care professionals have no specialist lists and must avoid titles that imply one); state qualifications correctly; and make clear in practice publicity whether the practice is NHS (or equivalent), mixed or wholly private.",
+          "The GDC's guidance asks for information that is factual and verifiable. In practice this means: describe treatments accurately and without promising outcomes. Only use the title “specialist” if you are on the relevant GDC specialist list (dental care professionals have no specialist lists and must avoid titles that imply one). State qualifications correctly. And make clear in practice publicity whether the practice is NHS (or equivalent), mixed or wholly private.",
           "Its Guidance on using social media, in effect since 27 June 2016, says the standards do not change because you are online: patients must not be identifiable when cases are discussed, closed professional groups may still be visible to the public, and the guidance applies even if you do not say you are a dental professional.",
           "Rules on what appears where can change, so check the current guidance on the GDC website rather than relying on older summaries.",
         ],
@@ -578,7 +578,7 @@ export const GUIDES_EN: Guide[] = [
           "Instead of “pain-free root canals”: “Treatment is done under local anesthetic. Most people feel some tenderness for a day or two afterwards.”",
           "Instead of “Botox from …”: talk about facial-aesthetic consultations without naming the prescription medicine.",
           "Instead of “Manchester's leading implant specialist” (unless on the specialist list): “Dr Patel has a special interest in implant dentistry.”",
-          "Instead of “results guaranteed”: “Results vary; we'll talk through what's realistic for you at your consultation.”",
+          "Instead of “results guaranteed”: “Results vary. We'll talk through what's realistic for you at your consultation.”",
           "Instead of a carousel of reviews: an educational video answering the question those patients asked.",
         ],
       },
@@ -605,7 +605,7 @@ export const GUIDES_EN: Guide[] = [
       {
         heading: "How DentVideo helps",
         paragraphs: [
-          "[DentVideo](landing:) writes educational videos that stay away from these risks: no guarantees, “painless”, superlatives, prices, before-and-after promises or testimonials, and every script reviewed for clinical accuracy. Your own recordings are marked for review instead of being reworded. It is a careful filter, not legal advice, and you approve every video. To check a caption or ad you wrote yourself against UK rules, use the free [“Is my post allowed?” ad checker](checker:) with the United Kingdom selected. For topics that work well, see [dental social media post ideas](guide:dental-social-media-post-ideas); for the wider picture, [advertising rules by country](guide:dental-social-media-advertising-rules).",
+          "[DentVideo](landing:) writes educational videos that stay away from these risks: no guarantees, “painless”, superlatives, prices, before-and-after promises or testimonials, and every script reviewed for clinical accuracy. Your own recordings are marked for review instead of being reworded. It is a careful filter, not legal advice, and you approve every video. To check a caption or ad you wrote yourself against UK rules, use the free [“Is my post allowed?” ad checker](checker:) with the United Kingdom selected. For topics that work well, see [dental social media post ideas](guide:dental-social-media-post-ideas). For the wider picture, [advertising rules by country](guide:dental-social-media-advertising-rules).",
           "For the same rules applied video by video (GDC registration numbers, the line that treatment depends on an assessment, whitening claims and consent on camera), see [patient education videos for UK dental practices](guide:patient-education-videos-uk-dental-practices).",
         ],
       },
@@ -616,7 +616,7 @@ export const GUIDES_EN: Guide[] = [
       { q: "Can I advertise Botox on my practice's social media?", a: "No. Botulinum toxin is a prescription-only medicine and may not be advertised to the public. You can promote a consultation for facial aesthetics without naming the medicine." },
       { q: "Can I show prices in UK dental posts?", a: "Yes, price information is allowed in the UK, but it must be accurate and must not mislead about what is included. Avoid lures such as “from” prices that few patients will actually pay." },
       { q: "Can I call myself a specialist?", a: "Only if you are on the relevant GDC specialist list. Otherwise describe a special interest accurately." },
-      { q: "Is this legal advice?", a: "No. It is a general overview; check the current GDC guidance and CAP Code, and ask your indemnity provider or a lawyer about specific cases." },
+      { q: "Is this legal advice?", a: "No. It is a general overview. Check the current GDC guidance and CAP Code, and ask your indemnity provider or a lawyer about specific cases." },
     ],
     sources: [GDC_ADV, GDC_SM, CAP, CAP12, ASA_POM, ICO],
   },
@@ -652,33 +652,33 @@ export const GUIDES_EN: Guide[] = [
       {
         heading: "What do state dental boards add?",
         paragraphs: [
-          "Each state's dental practice act and board rules add their own advertising requirements, and they differ. Three large states show the range; the summaries describe the rule texts as published in late 2026 and are not a substitute for reading them:",
+          "Each state's dental practice act and board rules add their own advertising requirements, and they differ. Three large states show the range. The summaries describe the rule texts as published in late 2026 and are not a substitute for reading them:",
         ],
         table: {
           caption: "Examples of state dental advertising rules",
           columns: ["State", "Rule", "What it says, in short"],
           rows: [
             ["Texas", "22 Tex. Admin. Code §§ 108.50–108.63 (Business Promotion), esp. § 108.57", "Dentists may not advertise in a way that is false, misleading, deceptive or “not readily subject to verification”. Examples include implying a guarantee or creating unjustified expectations about results, and testimonials from people who are not patients of record. § 108.54 governs specialty claims and § 108.60 requires keeping records of advertisements."],
-            ["Florida", "Fla. Stat. § 466.019; Fla. Admin. Code r. 64B5-4.002 and 64B5-4.003", "Ads may not contain laudatory statements about a dentist, create unjustified expectations of favorable results or make claims about the quality of services. Every ad must identify the Florida-licensed dentist responsible for it. An advertised fee must state the period it is in effect and describe the service in ADA wording or by ADA code; free or discounted services need the disclosure required by § 456.062 and the dates they are available."],
+            ["Florida", "Fla. Stat. § 466.019; Fla. Admin. Code r. 64B5-4.002 and 64B5-4.003", "Ads may not contain laudatory statements about a dentist, create unjustified expectations of favorable results or make claims about the quality of services. Every ad must identify the Florida-licensed dentist responsible for it. An advertised fee must state the period it is in effect and describe the service in ADA wording or by ADA code. Free or discounted services need the disclosure required by § 456.062 and the dates they are available."],
             ["California", "Business and Professions Code § 651", "Licensees may not disseminate public communications that are false, fraudulent, misleading or deceptive, including a statement, endorsement or testimonial likely to mislead because it leaves out material facts. The section also sets out when a dentist may state board certification or that a practice is limited to certain fields."],
           ],
-          note: "Other states have comparable rules. Your state board's website is the authoritative source; check it before running a campaign, especially across state lines.",
+          note: "Other states have comparable rules. Your state board's website is the authoritative source. Check it before running a campaign, especially across state lines.",
         },
         after: [
-          "Common themes across states: “specialist” only when you meet the state's or a recognized specialty's criteria; complete disclosure of advertised fees and discounts; limits on guarantees and on testimonials; and keeping copies of what you published.",
+          "Common themes across states: “specialist” only when you meet the state's or a recognized specialty's criteria. Complete disclosure of advertised fees and discounts. Limits on guarantees and on testimonials. And keeping copies of what you published.",
         ],
       },
       {
         heading: "What does the ADA Code of Ethics say?",
         paragraphs: [
-          "For ADA members, Section 5 of the Code (Veracity) prohibits advertising that is false or misleading in any material respect, and its advisory opinions address specialty announcements, testimonials and before-and-after images. In 2025 the ADA added Advisory Opinion 5.F.7 on social media, which restates the duty to present factual information on social platforms and gives examples of unsubstantiated claims, and amended Advisory Opinion 4.E.1 so its rules on split-fee arrangements for marketing services also cover influencers. Members should read the current Code on ada.org; non-members still face the same expectations from state boards and the FTC.",
+          "For ADA members, Section 5 of the Code (Veracity) prohibits advertising that is false or misleading in any material respect, and its advisory opinions address specialty announcements, testimonials and before-and-after images. In 2025 the ADA added Advisory Opinion 5.F.7 on social media, which restates the duty to present factual information on social platforms and gives examples of unsubstantiated claims, and amended Advisory Opinion 4.E.1 so its rules on split-fee arrangements for marketing services also cover influencers. Members should read the current Code on ada.org. Non-members still face the same expectations from state boards and the FTC.",
         ],
       },
       {
         heading: "What does HIPAA mean for patient photos and reviews?",
         paragraphs: [
           "Patient photos, videos, radiographs, names and stories are protected health information. Using them in marketing generally requires the patient's written HIPAA authorization, separate from treatment consent, and the patient can revoke it. Simply confirming that someone is your patient can be a disclosure.",
-          "This matters most when replying to online reviews. In 2019 the HHS Office for Civil Rights settled with a Dallas dental practice that had disclosed a patient's last name, treatment plan and insurance details in a reply to a Yelp review; besides a payment, the practice accepted a corrective action plan with two years of monitoring. A safe reply thanks the reviewer and invites them to call the office, without confirming they are a patient or mentioning treatment. Reply templates are in [how to respond to a negative dental review](guide:how-to-respond-to-negative-dental-reviews-hipaa); more on consent in [patient consent on dental social media](guide:patient-consent-dental-social-media).",
+          "This matters most when replying to online reviews. In 2019 the HHS Office for Civil Rights settled with a Dallas dental practice that had disclosed a patient's last name, treatment plan and insurance details in a reply to a Yelp review. Besides a payment, the practice accepted a corrective action plan with two years of monitoring. A safe reply thanks the reviewer and invites them to call the office, without confirming they are a patient or mentioning treatment. Reply templates are in [how to respond to a negative dental review](guide:how-to-respond-to-negative-dental-reviews-hipaa). More on consent in [patient consent on dental social media](guide:patient-consent-dental-social-media).",
         ],
       },
       {
@@ -686,7 +686,7 @@ export const GUIDES_EN: Guide[] = [
         paragraphs: [],
         list: [
           "Instead of “pain-free dentistry”: “We use local anesthetic, and we'll check in with you throughout.”",
-          "Instead of “guaranteed perfect smile”: “Results vary; we'll talk about what's realistic at your consultation.”",
+          "Instead of “guaranteed perfect smile”: “Results vary. We'll talk about what's realistic at your consultation.”",
           "Instead of “Dallas's top implant specialist”: accurate credentials, and “specialist” only if you meet the criteria.",
           "Instead of reposting a five-star review: an educational video answering the question that patient asked.",
           "For a paid influencer post: a clear “#ad” or “paid partnership” label, and claims you can support.",
@@ -695,7 +695,7 @@ export const GUIDES_EN: Guide[] = [
       {
         heading: "Paid ads: the platforms have rules too",
         paragraphs: [
-          "Separately from the law, Meta and TikTok apply their own advertising policies to paid posts. Both restrict health and cosmetic ads that promise unlikely results, and Meta's standards restrict before-and-after imagery and content that plays on insecurities about appearance. An ad can be rejected or an account restricted even where the law would allow it, so check the current policy before you boost a post. Organic posts made with AI have labeling rules of their own; see [do AI-made dental videos need a label?](guide:do-ai-dental-videos-need-a-label). If your team drafts posts with a general AI chatbot, [can dentists use ChatGPT for social media posts?](guide:chatgpt-for-dental-social-media-hipaa) covers where HIPAA draws the line, and [do dental practice videos need captions?](guide:captions-for-dental-videos-ada-accessibility) covers disability law for video.",
+          "Separately from the law, Meta and TikTok apply their own advertising policies to paid posts. Both restrict health and cosmetic ads that promise unlikely results, and Meta's standards restrict before-and-after imagery and content that plays on insecurities about appearance. An ad can be rejected or an account restricted even where the law would allow it, so check the current policy before you boost a post. Organic posts made with AI have labeling rules of their own. See [do AI-made dental videos need a label?](guide:do-ai-dental-videos-need-a-label). If your team drafts posts with a general AI chatbot, [can dentists use ChatGPT for social media posts?](guide:chatgpt-for-dental-social-media-hipaa) covers where HIPAA draws the line, and [do dental practice videos need captions?](guide:captions-for-dental-videos-ada-accessibility) covers disability law for video.",
         ],
       },
       {
@@ -714,7 +714,7 @@ export const GUIDES_EN: Guide[] = [
       {
         heading: "How DentVideo helps",
         paragraphs: [
-          "[DentVideo](landing:) makes educational videos that avoid the riskiest claims (guarantees, “painless”, superlatives, prices, before-and-after promises and testimonials) and checks every script for clinical accuracy. It needs no patient footage, and your own recordings are flagged for review rather than reworded. It is not legal advice; you approve every video. Captions and ads you write yourself can be checked against US rules with the free [“Is my post allowed?” ad checker](checker:). See [dental social media post ideas](guide:dental-social-media-post-ideas) for topics, and the [country-by-country overview](guide:dental-social-media-advertising-rules) if you work across borders.",
+          "[DentVideo](landing:) makes educational videos that avoid the riskiest claims (guarantees, “painless”, superlatives, prices, before-and-after promises and testimonials) and checks every script for clinical accuracy. It needs no patient footage, and your own recordings are flagged for review rather than reworded. It is not legal advice. You approve every video. Captions and ads you write yourself can be checked against US rules with the free [“Is my post allowed?” ad checker](checker:). See [dental social media post ideas](guide:dental-social-media-post-ideas) for topics, and the [country-by-country overview](guide:dental-social-media-advertising-rules) if you work across borders.",
           "For how HIPAA, state board rules and the ADA Code apply to patient education videos specifically, including when a video needs no authorization at all, see [patient education videos for US dental practices](guide:patient-education-videos-us-dental-practices).",
         ],
       },
@@ -724,7 +724,7 @@ export const GUIDES_EN: Guide[] = [
       { q: "Can I post before-and-after photos?", a: "Generally, with the patient's written HIPAA authorization and without misleading about typical results. Check your state board's rules and, for ADA members, the Code's advisory opinions." },
       { q: "How should I reply to a negative online review?", a: "Without confirming the person is a patient or mentioning any treatment. Thank them, and invite them to contact the office directly." },
       { q: "Do I need to label paid influencer posts?", a: "Yes. The FTC requires clear disclosure of any material connection, such as payment or free treatment, in a way people will notice." },
-      { q: "Is this legal advice?", a: "No. It is a general overview; rules vary by state and change. Confirm with your state dental board, your malpractice carrier or a healthcare attorney." },
+      { q: "Is this legal advice?", a: "No. It is a general overview. Rules vary by state and change. Confirm with your state dental board, your malpractice carrier or a healthcare attorney." },
     ],
     sources: [FTC_HEALTH, FTC_255, FTC_465, FTC_EIR, ADA_2025, ADA_NEWS, TX_108, TX_10857, FL_466, FL_64B5, CA_651, HHS, CDA_ELITE],
   },
@@ -757,12 +757,12 @@ export const GUIDES_EN: Guide[] = [
       },
       {
         heading: "What the law expects",
-        paragraphs: ["In outline; always check the current rules where you practice:"],
+        paragraphs: ["In outline. Always check the current rules where you practice:"],
         list: [
-          "United States: patient images and stories are protected health information under HIPAA; marketing use generally requires a signed authorization that states what will be used, for what, and how to revoke it.",
-          "United Kingdom: health information is special category data under UK GDPR, and the duty of confidentiality applies online. Explicit, informed consent is the usual basis for publishing; the GDC's guidance on social media points the same way.",
-          "European Union: Article 9 of the GDPR treats health data as a special category; national data-protection authorities enforce it.",
-          "Everywhere: advertising rules still apply on top. Consent does not make a misleading before-and-after acceptable; see [dental social media advertising rules](guide:dental-social-media-advertising-rules).",
+          "United States: patient images and stories are protected health information under HIPAA. Marketing use generally requires a signed authorization that states what will be used, for what, and how to revoke it.",
+          "United Kingdom: health information is special category data under UK GDPR, and the duty of confidentiality applies online. Explicit, informed consent is the usual basis for publishing. The GDC's guidance on social media points the same way.",
+          "European Union: Article 9 of the GDPR treats health data as a special category. National data-protection authorities enforce it.",
+          "Everywhere: advertising rules still apply on top. Consent does not make a misleading before-and-after acceptable. See [dental social media advertising rules](guide:dental-social-media-advertising-rules).",
         ],
       },
       {
@@ -851,7 +851,7 @@ export const GUIDES_EN: Guide[] = [
           "Agency: handles planning, design and posting, and saves time. Often expensive, and not every agency knows health-advertising rules: promotions, giveaways and before-and-after carousels are standard elsewhere and risky for a dental practice.",
           "Freelance creator: more flexible and often more affordable, strong on filming and editing. Continuity depends on one person, and knowledge of the rules varies.",
           "In-house: nobody knows the practice and patients better, and the content sounds authentic. But time is short and patients always come first.",
-          "Software: produces regular content quickly and predictably. General tools do not know health-advertising rules; even with a specialized tool, the final check belongs to the dentist.",
+          "Software: produces regular content quickly and predictably. General tools do not know health-advertising rules. Even with a specialized tool, the final check belongs to the dentist.",
         ],
       },
       {
@@ -884,7 +884,7 @@ export const GUIDES_EN: Guide[] = [
           "What happens to accounts and content if you switch provider?",
         ],
         after: [
-          "A trial period answers these fastest. Watch whether approval time goes down; if every post needs rewriting, even a cheap option is expensive.",
+          "A trial period answers these fastest. Watch whether approval time goes down. If every post needs rewriting, even a cheap option is expensive.",
         ],
       },
       {
@@ -892,24 +892,24 @@ export const GUIDES_EN: Guide[] = [
         paragraphs: [],
         list: [
           "Monday: choose the week's topics (patient questions, season, the practice's treatments).",
-          "Tuesday: videos and captions are prepared; if planned, the dentist records five minutes.",
+          "Tuesday: videos and captions are prepared. If planned, the dentist records five minutes.",
           "Wednesday: the dentist watches each post and approves it or asks for changes.",
-          "Thursday and Friday: approved posts go out; the team answers messages.",
-          "Month end: what was watched, what questions came in; that feeds next month's plan.",
+          "Thursday and Friday: approved posts go out. The team answers messages.",
+          "Month end: what was watched, what questions came in. That feeds next month's plan.",
         ],
         ordered: true,
       },
       {
         heading: "If the team runs it in-house",
         paragraphs: [
-          "Treat it as a job with fixed time each week, not something for quiet moments. The ideal person communicates well with patients, writes carefully and is discreet with data. Give them a short summary of the advertising rules and the approval checklist; clinical content is always approved by a dentist.",
+          "Treat it as a job with fixed time each week, not something for quiet moments. The ideal person communicates well with patients, writes carefully and is discreet with data. Give them a short summary of the advertising rules and the approval checklist. Clinical content is always approved by a dentist.",
           "Prepare reply templates for messages too: appointment requests, price questions (answered privately), pain or emergencies (the practice phone number). No diagnosing by direct message.",
         ],
       },
       {
         heading: "The mixed model most practices settle on",
         paragraphs: [
-          "For many practices, what lasts is a mix: regular education videos come from a tool or an outside provider, the dentist adds a short recording of their own once or twice a month, and the team posts and replies. The account stays active, sounds like the practice and nobody is under weekly pressure. Topics in [dental social media post ideas](guide:dental-social-media-post-ideas); filming tips in [Instagram videos for dentists](guide:instagram-videos-for-dentists).",
+          "For many practices, what lasts is a mix: regular education videos come from a tool or an outside provider, the dentist adds a short recording of their own once or twice a month, and the team posts and replies. The account stays active, sounds like the practice and nobody is under weekly pressure. Topics in [dental social media post ideas](guide:dental-social-media-post-ideas). Filming tips in [Instagram videos for dentists](guide:instagram-videos-for-dentists).",
           "[DentVideo](landing:) is software for the content part: it makes five short education videos a week, checks every script for clinical accuracy and advertising rules, and cuts your own recordings into captioned clips. Posting and replies stay with you or your agency. DentVideo does not publish anything itself. [See a live preview with your logo before you pay](start:). For a side-by-side table, see [how DentVideo compares with an agency, Canva and ChatGPT](video:dentvideo-vs-agency-canva-chatgpt).",
           "For the fees, the weekly tasks and the hidden costs side by side, see [dental marketing agency vs patient education video software](guide:dental-marketing-agency-vs-patient-education-video-software). For all four ways to get videos, including a stock library, see [the ways to get patient education videos](guide:best-way-to-get-patient-education-videos).",
         ],

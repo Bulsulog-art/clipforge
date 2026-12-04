@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { duePaying, lifecycleConfig, runPaying, supabaseLifecycleStore, type ClinicForMail, type LifecycleStore, type LogRow, type Sender, type WeekStats } from "./lifecycle";
 import { monthlyEmail, type MonthStats } from "./lifecycle-email";
+import { typeset } from "./email-layout";
 import { LIFECYCLE_COPY } from "@/content/dentvideo-lifecycle";
 import { APP_TEXT } from "@/content/dentvideo-app";
 import { LOCALES } from "@/content/dentvideo";
@@ -71,8 +72,7 @@ describe("runPaying", () => {
     const r = await runPaying({ store: m.store, send, allow: async () => true, now: THU, config: cfg() });
     expect(r.sent).toBe(1);
     expect(sent[0].subject).toBe("Bu haftanın videoları sizi bekliyor");
-    expect(sent[0].text).toContain("onaylanmış ve paylaşıma hazır 3 video");
-    expect(sent[0].text).toContain("onayınızı bekleyen 1 video");
+    expect(sent[0].text).toContain("Bu hafta kütüphanenizde:\n\n• Onaylanmış ve paylaşıma hazır 3 video\n• Onayınızı bekleyen 1 video");
     expect(sent[0].html).toContain('href="https://dentvideo.com/app"');
     expect(sent[0].headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
     expect(sent[0].key).toBe(`dentvideo-nudge_post-${id(1)}-2026-11-09`);
@@ -201,7 +201,8 @@ describe("monthly summary: posted X of Y approved", () => {
       const c = LIFECYCLE_COPY[lang].monthly;
       for (const none of nonePhrases) expect(m.text, lang).not.toContain(none);
       expect(m.text, lang).toContain(c.sharedSome);
-      expect(m.text, lang).toContain(`${c.posted}: 5`);
+      // French spaces its colon in the plain-text part too.
+      expect(m.text, lang).toContain(`${c.posted}${lang === "fr" ? " " : ""}: 5`);
     }
     const en = monthlyEmail({ ...args, stats: { made: 20, approved: 17, shared: 0, posted: 5 } });
     expect(en.text).toContain("Approved videos marked as posted: 5 of 17.");
@@ -233,8 +234,8 @@ describe("monthly summary: posted X of Y approved", () => {
       const c = LIFECYCLE_COPY[lang].monthly;
       for (const shared of [0, 3]) {
         const m = monthlyEmail({ ...args, language: lang, stats: { made: 20, approved: 17, shared, posted: null } });
-        expect(m.html, lang).toContain(c.preheaderMadeApproved);
-        expect(m.html, lang).not.toContain(c.preheader);
+        expect(m.html, lang).toContain(typeset(lang, c.preheaderMadeApproved));
+        expect(m.html, lang).not.toContain(typeset(lang, c.preheader));
         expect(m.text, lang).not.toContain(c.posted);
         expect(m.text, lang).not.toContain(c.sharedNone.split("{mark}")[0].trim());
         expect(m.text, lang).not.toContain(APP_TEXT[lang].library.post.markPosted);
@@ -242,7 +243,7 @@ describe("monthly summary: posted X of Y approved", () => {
       }
       // With the ticks counted, the preview names all three numbers.
       const known = monthlyEmail({ ...args, language: lang, stats: { made: 20, approved: 17, shared: 0, posted: 4 } });
-      expect(known.html, lang).toContain(c.preheader);
+      expect(known.html, lang).toContain(typeset(lang, c.preheader));
       expect(known.html, lang).not.toContain(c.preheaderMadeApproved);
     }
   });

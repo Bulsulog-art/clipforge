@@ -21,6 +21,7 @@ import { sniffImage } from "@/lib/dentvid/safe-image-fetch";
 import { isAdminUser } from "@/lib/dentvid/admin";
 import { raiseHotLead } from "@/lib/dentvid/hot-leads-server";
 import { logoQualitySchema } from "@/remotion/logo-normalise";
+import { firstTouchOf } from "@/lib/dentvid/first-touch";
 
 const Body = z.object({
   profile: clinicProfileSchema,
@@ -252,6 +253,8 @@ export async function saveClinic({ db, user }: DvActor, req: Request): Promise<N
     clinicId: data.id as string,
     geo: requestCountry(req.headers),
     internal: isInternalUser(user),
+    // A clinic step finished in another tab or on another device: the account's own first touch (G4).
+    firstTouch: firstTouchOf(user),
   });
   // A clinic signed up from a demo link: the warmest lead there is (once per demo; not the owner testing).
   if (demo && !isAdminUser(user.id)) void raiseHotLead({ token: demo.token, step: "signup", demo, clinicId: data.id as string });

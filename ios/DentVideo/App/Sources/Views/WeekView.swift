@@ -88,10 +88,13 @@ struct WeekView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.teal)
                 if let name = model.me?.clinic?.profile.name {
+                    // One line beside the week; under it at the largest sizes, where one line cut
+                    // "Sample Dental Practice" to "Sample Dental Pr…".
                     Text(name)
                         .font(.subheadline)
                         .foregroundStyle(Theme.muted)
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? 3 : 1)
+                        .fixedSize(horizontal: false, vertical: type.isAccessibilitySize)
                 }
             }
             if p.total > 0 {
