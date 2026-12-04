@@ -96,7 +96,7 @@ describe("prompt hygiene: size budget (characters)", () => {
   // The 2026-12-04 sizes plus about 15%: a prompt that grows past this is a
   // rule pile growing (design §1.3), and should be a deliberate change.
   // The narrator carries the language's spoken-style cue: Turkish's is the longest.
-  const SYSTEM_BUDGET: Record<string, number> = { planner: 3000, compliance: 3700, accuracy: 5200, copywriter: 4000, "shoot-card-writer": 2200 };
+  const SYSTEM_BUDGET: Record<string, number> = { planner: 3000, compliance: 3700, accuracy: 5200, copywriter: 4000, "shoot-card-from-script": 3300 };
   const NARRATOR_BUDGET: Record<string, number> = { tr: 10_600, de: 8_200, en: 6_800 };
   const BRIEF_BUDGET = 22_000;
 

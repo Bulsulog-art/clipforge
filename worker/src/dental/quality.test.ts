@@ -307,7 +307,7 @@ describe("deterministic post-check (week.ts scriptProblems)", () => {
       if (system.startsWith("You are the dentist")) return { text: GOOD_NARRATION };
       if (system.startsWith("You review") || system.startsWith("You are a careful general dentist")) return { verdict: "pass", issues: [] };
       if (system.startsWith("You write the Instagram")) return { caption: "Kanal sonrası ilk günler hakkında kısa bilgi.", hashtags: ["dis", "izmir", "kanal"] };
-      if (system.startsWith("You write a filming card")) return { opening: "Merhaba.", points: ["Bir.", "İki."], closing: "Sorun.", avoid: [], setup: ["Dikey çekin"], minutes: 2 };
+      if (system.startsWith("You turn an approved video script into a filming card")) return { opening: "Merhaba.", points: ["Bir.", "İki."], closing: "Sorun.", avoid: [], setup: ["Dikey çekin"], minutes: 2 };
       return {};
     });
     const week = await produceWeek({ client }, PROFILE, { count: 2, today: new Date("2026-06-15") });

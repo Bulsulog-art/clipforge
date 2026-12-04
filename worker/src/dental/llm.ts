@@ -7,7 +7,8 @@ import { cacheHint, ClaudeStopError, isClaudeModel, MAX_MAX_TOKENS, type CacheHi
 /**
  * Which models DentVideo's agents run on.
  *
- *   agent   the writers: scene planner, copywriter, shoot card
+ *   agent   the writers: scene planner, copywriter (the shoot card is
+ *           derived on the small model: shoot-card.ts SHOOT_CARD_MODEL)
  *   review  the judgement calls: clinical accuracy, compliance, narrator,
  *           strategist and hook editor
  *

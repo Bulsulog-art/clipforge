@@ -291,7 +291,7 @@ describe("produceVideo on Claude: breakpoints by agent", () => {
           if (s.startsWith("You review") || s.startsWith("You are a careful general dentist")) return reply({ verdict: "pass", issues: [] });
           if (s.startsWith("You are the dentist")) return reply({ text: NARRATION });
           if (s.startsWith("You write the Instagram")) return reply({ caption: "Soft bristles and small circles clean well without wearing the gums.", hashtags: ["dentist", "austin", "brushing"] });
-          if (s.startsWith("You write a filming card"))
+          if (s.startsWith("You turn an approved video script into a filming card"))
             return reply({ opening: "Do you scrub hard?", points: ["Soft bristles usually clean well."], closing: "Ask us at your next check-up.", avoid: ["promises"], setup: ["vertical"], minutes: 3 });
           throw new Error(`unexpected agent: ${s.slice(0, 40)}`);
         },
@@ -322,7 +322,7 @@ describe("produceVideo on Claude: breakpoints by agent", () => {
       expect(rs.length).toBeGreaterThan(0);
       for (const r of rs) expect(marks(r)).toEqual([{ where: "system", ttl: "1h" }]);
     }
-    for (const prefix of ["You are the dentist", "You write the Instagram", "You write a filming card"]) {
+    for (const prefix of ["You are the dentist", "You write the Instagram", "You turn an approved video script into a filming card"]) {
       const rs = by(prefix);
       expect(rs.length).toBeGreaterThan(0);
       for (const r of rs) expect(marks(r)).toEqual([{ where: "system", ttl: "5m" }]);

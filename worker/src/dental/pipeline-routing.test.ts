@@ -104,8 +104,63 @@ describe("failure paths", () => {
     expect(agents.at(-1)).toBe("copywriter");
   });
 
-  it("the shoot card fails: the video is still delivered, without a card", async () => {
-    const { pkg } = await run({ "shoot-card-writer": [new Error("500")] });
+  it("the shoot card fails: the video is still delivered, without a card, after one card call", async () => {
+    const { pkg, agents } = await run({ "shoot-card-from-script": [new Error("500")] });
+    expect(pkg?.status).toBe("ready");
+    if (pkg?.status === "ready") expect(pkg.shootCard).toBeUndefined();
+    expect(agents.filter((a) => a === "shoot-card-from-script")).toHaveLength(1);
+  });
+});
+
+describe("routing: the shoot card is derived from the approved script (KM-140)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  const CARD = {
+    opening: "Scrubbing hard with your toothbrush?",
+    points: ["Gentle circles with soft bristles clean the surface and are kinder to your gums.", "Tilt the brush toward the gumline and keep the circles small."],
+    closing: "Ask us about a softer brush at your next cleaning.",
+    avoid: ["promises"],
+    setup: ["Film vertically at eye level"],
+    minutes: 2,
+  };
+  const withNumber = { ...CARD, points: [...CARD.points, "Brush for 4 minutes every time."] };
+  const withDrug = { ...CARD, points: [...CARD.points, "If it is sore, take ibuprofen."] };
+
+  it("a clean card: one Haiku call after the caption, no reviewer looks at it again", async () => {
+    const { pkg, agents, sent } = await run();
+    expect(pkg?.status === "ready" && pkg.shootCard?.opening).toBe(CARD.opening);
+    expect(agents.slice(agents.indexOf("copywriter"))).toEqual(["copywriter", "compliance", "accuracy", "shoot-card-from-script"]);
+    const card = sent.find((s) => s.agent === "shoot-card-from-script")!;
+    expect(card.model).toBe("claude-haiku-5-5");
+    // It is given the approved script, not just the topic.
+    expect(card.user).toContain("The approved script");
+    expect(card.user).toContain("Gentle circles with soft bristles");
+    expect(card.system).not.toContain(US_CLINIC.name);
+  });
+
+  it.each([
+    ["a number the script does not have", withNumber, /4 is not in the approved script/],
+    ["a medication the script does not name", withDrug, /"ibuprofen" is not in the approved script/],
+  ])("%s: sent back once with the finding, and the fixed card is kept", async (_what, bad, finding) => {
+    const { pkg, agents, sent } = await run({ "shoot-card-from-script": [bad, CARD] });
+    expect(pkg?.status === "ready" && pkg.shootCard?.points).toEqual(CARD.points);
+    expect(agents.filter((a) => a === "shoot-card-from-script")).toHaveLength(2);
+    expect(sent.filter((s) => s.agent === "shoot-card-from-script")[1].user).toMatch(finding);
+    expect(agents.at(-1)).toBe("shoot-card-from-script");
+  });
+
+  it("still wrong after the retry: the card is left out, the video is delivered, no third call", async () => {
+    const { pkg, agents } = await run({ "shoot-card-from-script": [withNumber, withDrug, CARD] });
+    expect(pkg?.status).toBe("ready");
+    if (pkg?.status === "ready") expect(pkg.shootCard).toBeUndefined();
+    expect(agents.filter((a) => a === "shoot-card-from-script")).toHaveLength(2);
+  });
+
+  it("the card refuses: the video is still delivered without a card", async () => {
+    const { pkg } = await run({ "shoot-card-from-script": [REFUSAL] });
     expect(pkg?.status).toBe("ready");
     if (pkg?.status === "ready") expect(pkg.shootCard).toBeUndefined();
   });

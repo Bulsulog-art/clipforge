@@ -17,7 +17,7 @@ import { narratorOf, openaiVoiceFor } from "./voice.js";
 import { screenNotice, withCaptionNotice } from "./mandatory-notice.js";
 import { planWeek, sharpenHooks, type RequestRefusal, type Topic } from "./strategist.js";
 import { AFTERCARE_GUIDE, reviewAccuracy, type AccuracyResult } from "./accuracy.js";
-import { shootCardText, writeShootCard, type ShootCard } from "./shoot-card.js";
+import { shootCardFromScript, type ShootCard } from "./shoot-card.js";
 import { inspectVideo, type QaReport } from "../steps/qa.js";
 import { exampleBlock, exampleFor } from "./examples.js";
 import {
@@ -956,20 +956,14 @@ export async function produceVideo(
   );
   if (!post.ok) return { status: "rejected", topic, stage: "copy", reasons: post.rejected };
 
-  // The dentist will SAY these words on camera, so the card gets the same
-  // two reviews as the video. A card that cannot pass is left out; the
-  // video itself does not depend on it. (Seen live: a card recommending
-  // over-the-counter painkillers without deferring to the dentist.)
-  const card = await reviewed(
-    deps,
-    "shoot card",
-    topic,
-    (fixes) => writeShootCard(deps.client, profile, topic, fixes),
-    shootCardText,
-    (c) => reviewAccuracy(deps.client, profile, topic, { script: shootCardText(c) }),
-    profile,
-  ).catch(() => undefined);
-  const shootCard = card?.ok ? card.value : undefined;
+  // The dentist will SAY these words on camera. The card is derived from the
+  // approved script (which passed both reviews) on the small model, and a
+  // deterministic net keeps it inside that script (shoot-card.ts, KM-140);
+  // it is not reviewed a second time. A card that cannot pass is left out;
+  // the video itself does not depend on it. (Seen live, when it was written
+  // from the topic: a card recommending over-the-counter painkillers without
+  // deferring to the dentist.)
+  const shootCard = await shootCardFromScript(deps.client, profile, topic, facts, deps.log).catch(() => undefined);
   // Painted in the clinic's colour, so the week reads as theirs.
   // Objects only, never people or a clinic in stock footage; no repeats.
   // In a week, a replaced query follows the clinic's rotation, like its clips.

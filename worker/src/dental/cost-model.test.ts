@@ -55,31 +55,43 @@ describe("cost model: one ready video, happy path", () => {
       "copywriter",
       "compliance",
       "accuracy",
-      // The shoot card: a writer and both reviews again (design §1.6).
-      "shoot-card-writer",
-      "compliance",
-      "accuracy",
+      // The shoot card: derived from the approved script on the small model and checked
+      // deterministically, not reviewed again (design §1.6, KM-140).
+      "shoot-card-from-script",
     ]);
-    expect(new Set(video.map((c) => c.model))).toEqual(new Set(["claude-sonnet-5-5"]));
+    expect(video.slice(0, -1).every((c) => c.model === "claude-sonnet-5-5")).toBe(true);
+    expect(video.at(-1)?.model).toBe("claude-haiku-5-5");
   });
 
-  it("models at about the metered $0.146 ceiling (the calibration point)", async () => {
-    const { video, weekly } = await happyPath();
-    const cost = videoCost(video, weekly);
-    expect(cost.usd).toBeGreaterThan(0.13);
-    expect(cost.usd).toBeLessThan(0.16);
-    // Post-approval reviews: the caption's and the shoot card's, six Sonnet calls.
-    const after = video.slice(4);
-    expect(after).toHaveLength(6);
-    const share = after.reduce((a, c) => a + callCostUsd(c.agent, c.model), 0) / cost.usd;
-    expect(share).toBeGreaterThan(0.4);
-  });
-
-  it.fails(`stays within ${BUDGET_CALLS_PER_VIDEO} calls and $${BUDGET_USD_PER_VIDEO} a video (not yet: ten calls, about $0.148)`, async () => {
+  it(`stays within ${BUDGET_CALLS_PER_VIDEO} calls and $${BUDGET_USD_PER_VIDEO} a video`, async () => {
     const { video, weekly } = await happyPath();
     const cost = videoCost(video, weekly);
     expect(cost.calls).toBeLessThanOrEqual(BUDGET_CALLS_PER_VIDEO);
     expect(cost.usd).toBeLessThanOrEqual(BUDGET_USD_PER_VIDEO);
+  });
+
+  it("the drop: ten calls at about $0.148 (the metered $0.146 ceiling) to eight at about $0.114", async () => {
+    const { video, weekly } = await happyPath();
+    const SONNET = "claude-sonnet-5-5";
+    const after = videoCost(video, weekly);
+    // Before (PR #321): the card written from the topic, then both Sonnet reviews again.
+    const beforeCalls: Call[] = [
+      ...video.slice(0, -1),
+      { agent: "shoot-card-writer", model: SONNET },
+      { agent: "compliance", model: SONNET },
+      { agent: "accuracy", model: SONNET },
+    ];
+    const before = videoCost(beforeCalls, weekly);
+    expect(before.calls).toBe(10);
+    expect(before.usd).toBeGreaterThan(0.14);
+    expect(before.usd).toBeLessThan(0.16);
+    expect(after.calls).toBe(8);
+    expect(after.usd).toBeGreaterThan(0.1);
+    expect(after.usd).toBeLessThan(0.12);
+    expect(before.usd - after.usd).toBeGreaterThan(0.03);
+    // The Haiku price is the eval's table (eval.ts PRICES); at Sonnet's price the card would still fit the budget.
+    const atSonnet = videoCost([...video.slice(0, -1), { agent: "shoot-card-from-script", model: SONNET }], weekly);
+    expect(atSonnet.usd).toBeLessThanOrEqual(BUDGET_USD_PER_VIDEO);
   });
 });
 
