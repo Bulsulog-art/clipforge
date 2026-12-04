@@ -109,3 +109,86 @@ describe("recordLogoQuality", () => {
     await expect(recordLogoQuality(broken, CLINIC, KEY, measured, { state: "none" })).resolves.toBeUndefined();
   });
 });
+
+describe("stale: the worker's own measurement by an older pipeline is measured again (KM-100)", () => {
+  // The paid test week's photographed print, as pipeline 1 stored it.
+  const OLD: LogoQuality = { ...QUALITY, v: LOGO_PIPELINE_VERSION - 1, by: "worker", score: 92, grade: "great", background: "complex", fixes: [], treatment: "none", plate: undefined };
+  const NOW: LogoQuality = { ...QUALITY, by: "worker", score: 70, grade: "good", reasons: ["photo"], background: "photo", treatment: "light", plate: undefined, path: undefined };
+
+  /** A db stub whose update chain is awaitable after any filter (as supabase-js is). */
+  function db(answer: unknown, updateError: { message: string } | null = null) {
+    const updates: { row: Record<string, unknown>; filters: string[] }[] = [];
+    const client = {
+      from: () => ({
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { logo_quality: answer }, error: null }) }) }),
+        update(row: Record<string, unknown>) {
+          const u = { row, filters: [] as string[] };
+          updates.push(u);
+          const chain = {
+            eq: (c: string, v: string) => (u.filters.push(`${c}=${v}`), chain),
+            or: (f: string) => (u.filters.push(`or:${f}`), chain),
+            then: (ok: (r: { error: unknown }) => unknown) => Promise.resolve({ error: updateError }).then(ok),
+          };
+          return chain;
+        },
+      }),
+    };
+    return { client: client as unknown as SupabaseClient, updates };
+  }
+
+  it("reads as stale only for the worker's own cleaned measurement of this file, by an older version", async () => {
+    expect((await storedLogoQuality(db(OLD).client, CLINIC, KEY)).state).toBe("stale");
+    // The web's quality (the clinic's choice in the browser), at any version: fresh.
+    expect((await storedLogoQuality(db({ ...OLD, by: "web" }).client, CLINIC, KEY)).state).toBe("fresh");
+    // The clinic chose its original: fresh, whoever measured it.
+    expect((await storedLogoQuality(db({ ...OLD, mode: "original" }).client, CLINIC, KEY)).state).toBe("fresh");
+    // This version's own: fresh.
+    expect((await storedLogoQuality(db({ ...OLD, v: LOGO_PIPELINE_VERSION }).client, CLINIC, KEY)).state).toBe("fresh");
+    // An older file's: none, as before.
+    expect((await storedLogoQuality(db({ ...OLD, path: KEY.replace("1600000", "1699999") }).client, CLINIC, KEY)).state).toBe("none");
+  });
+
+  it("replaces it, conditionally on exactly the stale quality that was read", async () => {
+    const { client, updates } = db(OLD);
+    const stored = await storedLogoQuality(client, CLINIC, KEY);
+    await recordLogoQuality(client, CLINIC, KEY, NOW, stored);
+    expect(updates).toHaveLength(1);
+    expect(updates[0].row.logo_quality).toMatchObject({ v: LOGO_PIPELINE_VERSION, score: 70, grade: "good", by: "worker", path: KEY, mode: "cleaned" });
+    expect(updates[0].filters).toEqual([
+      `id=${CLINIC}`,
+      `logo_path=${KEY}`,
+      "logo_quality->>by=worker",
+      "logo_quality->>mode=cleaned",
+      `logo_quality->>path=${KEY}`,
+      `logo_quality->>v=${LOGO_PIPELINE_VERSION - 1}`,
+    ]);
+  });
+
+  it("refuses: a browser-cleaned (marked) file, a measurement in mode original, one no newer than the stored, a fresh web quality", async () => {
+    const { client, updates } = db(OLD);
+    const stale = await storedLogoQuality(client, CLINIC, KEY);
+    expect(stale.state).toBe("stale");
+    await recordLogoQuality(client, CLINIC, KEY, NOW, stale, { marked: true });
+    await recordLogoQuality(client, CLINIC, KEY, { ...NOW, mode: "original" }, stale);
+    await recordLogoQuality(client, CLINIC, KEY, { ...NOW, v: LOGO_PIPELINE_VERSION - 1 }, stale);
+    const web = await storedLogoQuality(db({ ...OLD, by: "web" }).client, CLINIC, KEY);
+    await recordLogoQuality(client, CLINIC, KEY, NOW, web);
+    expect(updates).toHaveLength(0);
+  });
+
+  it("leaves it alone when the new measurement agrees on everything but v (review round 4)", async () => {
+    const { client, updates } = db(OLD);
+    const stale = await storedLogoQuality(client, CLINIC, KEY);
+    await recordLogoQuality(client, CLINIC, KEY, { ...OLD, v: LOGO_PIPELINE_VERSION, path: undefined }, stale);
+    expect(updates).toHaveLength(0);
+    // A different brand alone is a different measurement.
+    await recordLogoQuality(client, CLINIC, KEY, { ...OLD, v: LOGO_PIPELINE_VERSION, path: undefined, brand: "#0F7590" }, stale);
+    expect(updates).toHaveLength(1);
+  });
+
+  it("a refused or failing replacement never fails the job", async () => {
+    const { client } = db(OLD, { message: "permission denied" });
+    const stale = await storedLogoQuality(client, CLINIC, KEY);
+    await expect(recordLogoQuality(client, CLINIC, KEY, NOW, stale)).resolves.toBeUndefined();
+  });
+});

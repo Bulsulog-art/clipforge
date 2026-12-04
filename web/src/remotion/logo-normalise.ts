@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { deepBrand, luminance as hexLuminance } from "./theme";
 import { LOGO_MAX_UPSCALE, type LogoLayout, type LogoStyle, type LogoTreatment } from "./logo-style";
+import { normaliseLogo as normaliseLogoV1 } from "./logo-normalise-v1";
 
 /**
  * Whatever logo a clinic uploads — a phone photo of its sign, a blurry
@@ -17,7 +18,9 @@ import { LOGO_MAX_UPSCALE, type LogoLayout, type LogoStyle, type LogoTreatment }
  *              of any colour (JPEG noise and edge halos included: the edge is
  *              un-blended from the background, not cut); a photo of a sign is
  *              cropped to the sign board when that is certain, otherwise it
- *              becomes a tidy badge; the plate it sits on is chosen so the
+ *              becomes a tidy badge; a logo printed on paper and photographed
+ *              (uneven light, shadows, the table beyond the paper's edge) is
+ *              relit and cut out (cleanPaperPhoto); the plate it sits on is chosen so the
  *              mark's outline reads at WCAG 3:1 where any plate can give that
  *   score      0–100 with the reasons (resolution, background, contrast,
  *              sharpness), stored with the clinic and logged for ops
@@ -39,8 +42,14 @@ import { LOGO_MAX_UPSCALE, type LogoLayout, type LogoStyle, type LogoTreatment }
 
 export type Rgba = { width: number; height: number; data: Uint8Array | Uint8ClampedArray };
 
-/** Pipeline version: a stored score from an older version is recomputed. */
-export const LOGO_PIPELINE_VERSION = 1;
+/**
+ * Pipeline version: a stored score from an older version is recomputed (the
+ * worker re-measures a quality it stored itself, dentvid/logo-quality.ts).
+ * 2: a photographed print is cleaned (cleanPaperPhoto), an untreated busy
+ * background is never "great", and a logo drawn on its own background has
+ * its contrast measured instead of assumed.
+ */
+export const LOGO_PIPELINE_VERSION = 2;
 /** The longest side the pipeline keeps: the sign-off draws a logo at most 600 px wide at 1080. */
 export const NORMALISED_SIDE = 1024;
 /** A logo is never drawn larger than this many times its own pixels (no visible pixelation). */
@@ -143,6 +152,13 @@ export type LogoReport = {
   accent?: string;
   /** Visible share of the output (0..1). */
   coverage: number;
+  /**
+   * Why the file was or was not taken for a camera photo (photoEvidence): only a camera photo may be
+   * cleaned as a photographed print. Undefined when nothing asked (a transparent or solid background).
+   */
+  camera?: CameraEvidence;
+  /** Cleaned as a photographed print (this round's path); absent on main's path (normaliseLogoV1). */
+  print?: boolean;
 };
 
 export type NormaliseOptions = {
@@ -160,6 +176,11 @@ export type NormaliseOptions = {
    */
   fixed?: { treatment: LogoTreatment; plate?: string };
   by?: "web" | "worker";
+  /**
+   * What the uploaded file's own bytes say about where it came from (logoOrigin), read before any
+   * decode or re-encode. Without it the logo is a designed file: never cleaned as a photographed print.
+   */
+  origin?: LogoOrigin;
 };
 
 export type NormalisedLogo = {
@@ -575,6 +596,189 @@ export function legibilityOn(outline: Float32Array, plateHex: string): number {
  * videos draw it. A crisp, anti-aliased edge is 1–2 px; a blurry
  * screenshot or an upscaled favicon 3–6.
  */
+/** The minimum (or maximum) over a window of 2R+1 along rows (or columns), clamped at the edge: van Herk's three passes, O(1) a pixel. */
+function slideExtreme(src: Float32Array, w: number, h: number, R: number, max: boolean, rows: boolean): Float32Array {
+  const out = new Float32Array(src.length);
+  const len = rows ? w : h;
+  const lines = rows ? h : w;
+  const step = rows ? 1 : w;
+  const k = 2 * R + 1;
+  const g = new Float32Array(len);
+  const f = new Float32Array(len);
+  const pick = max ? Math.max : Math.min;
+  for (let line = 0; line < lines; line++) {
+    const o = rows ? line * w : line;
+    for (let i = 0; i < len; i++) g[i] = i % k === 0 ? src[o + i * step] : pick(g[i - 1], src[o + i * step]);
+    for (let i = len - 1; i >= 0; i--) f[i] = i % k === k - 1 || i === len - 1 ? src[o + i * step] : pick(f[i + 1], src[o + i * step]);
+    for (let i = 0; i < len; i++) {
+      const a = Math.max(0, i - R);
+      const b = Math.min(len - 1, i + R);
+      // [a, b] spans at most two blocks: the suffix of a's block and the prefix of b's.
+      out[o + i * step] = Math.floor(a / k) === Math.floor(b / k) ? (a % k === 0 ? g[b] : rangeOf(src, o, step, a, b, max)) : pick(f[a], g[b]);
+    }
+  }
+  return out;
+}
+
+/** The extreme of a short run (inside one block of slideExtreme). */
+function rangeOf(src: Float32Array, o: number, step: number, a: number, b: number, max: boolean): number {
+  let v = src[o + a * step];
+  for (let i = a + 1; i <= b; i++) v = max ? Math.max(v, src[o + i * step]) : Math.min(v, src[o + i * step]);
+  return v;
+}
+
+/**
+ * How well a logo drawn on its own background reads (treatment "none": no
+ * plate, so no outline against one). Measured, never assumed: a print
+ * photographed in dim light is grey on grey, an orange mark on its white card
+ * is 2.4:1 however it is drawn.
+ *
+ * The contrast across the image's edges, where the mark meets what is around
+ * it: at every pixel on an edge (its softened 5×5 window's luminance ratio at
+ * least 1.25, above sensor grain, and the pixel itself in the middle half of
+ * that window's range), the WCAG ratio of the darkest and lightest within
+ * about 1% of the image, each a 3-pixel mean along a row or a column (a thin
+ * stroke keeps its colour, grain does not count, a glow's soft edge reaches the
+ * background beyond it); the median of those. Local, so a designed gradient or
+ * a pastel illustration behind a navy mark does not count as the mark's own
+ * colour; a mark with no edge that clears the grain reads 1.
+ */
+export function ownLegibility(img: Rgba): number {
+  const { width: w, height: h, data } = img;
+  if (!w || !h) return 1;
+  const n = w * h;
+  const bg = borderColour(img).rgb;
+  // Luminance, transparency over the logo's own background.
+  const L = new Float32Array(n);
+  for (let p = 0, i = 0; p < n; p++, i += 4) {
+    const a = data[i + 3];
+    if (a === 255) L[p] = 0.2126 * LIN[data[i]] + 0.7152 * LIN[data[i + 1]] + 0.0722 * LIN[data[i + 2]];
+    else {
+      const k = a / 255;
+      L[p] = lum(
+        Math.round(data[i] * k + bg[0] * (1 - k)),
+        Math.round(data[i + 1] * k + bg[1] * (1 - k)),
+        Math.round(data[i + 2] * k + bg[2] * (1 - k)),
+      );
+    }
+  }
+  // Softened by a 3×3 box (separable; at the image's edge, over the pixels inside it).
+  const rows = new Float32Array(n);
+  for (let y = 0; y < h; y++) {
+    const o = y * w;
+    for (let x = 0; x < w; x++) {
+      const l = x > 0 ? 1 : 0;
+      const r = x < w - 1 ? 1 : 0;
+      rows[o + x] = (L[o + x] + (l ? L[o + x - 1] : 0) + (r ? L[o + x + 1] : 0)) / (1 + l + r);
+    }
+  }
+  const soft = new Float32Array(n);
+  for (let y = 0; y < h; y++) {
+    const u = y > 0 ? 1 : 0;
+    const d = y < h - 1 ? 1 : 0;
+    for (let x = 0, p = y * w; x < w; x++, p++) soft[p] = (rows[p] + (u ? rows[p - w] : 0) + (d ? rows[p + w] : 0)) / (1 + u + d);
+  }
+  // 5×5 window minimum and maximum of the softened image, separable: where the edges are.
+  const R = 2;
+  const rowMin = new Float32Array(n);
+  const rowMax = new Float32Array(n);
+  for (let y = 0; y < h; y++) {
+    const o = y * w;
+    for (let x = 0; x < w; x++) {
+      let lo = Infinity;
+      let hi = -Infinity;
+      const x1 = Math.min(w - 1, x + R);
+      for (let xx = Math.max(0, x - R); xx <= x1; xx++) {
+        const v = soft[o + xx];
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+      rowMin[o + x] = lo;
+      rowMax[o + x] = hi;
+    }
+  }
+  // What each edge separates, measured wider and sharper: a 3-pixel mean along each axis (a 1 px
+  // stroke keeps its own colour along its length, grain is averaged), its darkest and lightest within
+  // about 1% of the image (across a glow or a shadow to the background beyond it).
+  const along = (dx: number, dy: number) => {
+    const out = new Float32Array(n);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        const a = x - dx >= 0 && y - dy >= 0 ? p - dy * w - dx : p;
+        const b = x + dx < w && y + dy < h ? p + dy * w + dx : p;
+        out[p] = (L[a] + L[p] + L[b]) / 3;
+      }
+    return out;
+  };
+  const hz = along(1, 0);
+  const vt = along(0, 1);
+  const dark = new Float32Array(n);
+  const lite = new Float32Array(n);
+  for (let p = 0; p < n; p++) {
+    dark[p] = Math.min(hz[p], vt[p]);
+    lite[p] = Math.max(hz[p], vt[p]);
+  }
+  const R2 = Math.max(R, Math.round(Math.max(w, h) / 100));
+  const wideMin = slideExtreme(slideExtreme(dark, w, h, R2, false, true), w, h, R2, false, false);
+  const wideMax = slideExtreme(slideExtreme(lite, w, h, R2, true, true), w, h, R2, true, false);
+  const ratios = new Float32Array(n);
+  let m = 0;
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - R);
+    const y1 = Math.min(h - 1, y + R);
+    for (let x = 0; x < w; x++) {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let yy = y0; yy <= y1; yy++) {
+        const q = yy * w + x;
+        if (rowMin[q] < lo) lo = rowMin[q];
+        if (rowMax[q] > hi) hi = rowMax[q];
+      }
+      const r = (hi + 0.05) / (lo + 0.05);
+      if (r < 1.25) continue;
+      // Only on the edge itself (the pixel halfway between its window's two sides), where the window spans both.
+      const v = soft[y * w + x];
+      if (v > lo + (hi - lo) * 0.25 && v < hi - (hi - lo) * 0.25) ratios[m++] = (wideMax[y * w + x] + 0.05) / (wideMin[y * w + x] + 0.05);
+    }
+  }
+  if (m < Math.max(4, n * 0.0005)) return 1;
+  const sorted = ratios.subarray(0, m).sort();
+  return Math.round(sorted[m >> 1] * 100) / 100;
+}
+
+/**
+ * A fitted background surface (backgroundModel's grid) in full light: the
+ * mean colour at its 95th percentile of brightness, and how far its light
+ * falls off (1 − 5th / 95th percentile).
+ */
+function lightOf(grid: Uint8ClampedArray): { lit: [number, number, number]; range: number } {
+  const hist = new Int32Array(766);
+  for (let o = 0; o < grid.length; o += 3) hist[grid[o] + grid[o + 1] + grid[o + 2]]++;
+  const total = grid.length / 3;
+  let seen = 0;
+  let lo = -1;
+  let hi = 765;
+  for (let b = 0; b < 766; b++) {
+    seen += hist[b];
+    if (lo < 0 && seen >= total * 0.05) lo = b;
+    if (seen >= total * 0.95) {
+      hi = b;
+      break;
+    }
+  }
+  const acc = [0, 0, 0, 0];
+  for (let o = 0; o < grid.length; o += 3)
+    if (grid[o] + grid[o + 1] + grid[o + 2] === hi) {
+      acc[0] += grid[o];
+      acc[1] += grid[o + 1];
+      acc[2] += grid[o + 2];
+      acc[3]++;
+    }
+  const lit = [0, 1, 2].map((c) => Math.round(acc[c] / Math.max(1, acc[3]))) as [number, number, number];
+  return { lit, range: 1 - Math.max(0, lo) / Math.max(1, hi) };
+}
+
 export function edgeWidth(img: Rgba, plateHex: string): number {
   const fit = fitWithin(img.width, img.height, 512);
   const src = fit.width === img.width ? img : resample(img, fit.width, fit.height);
@@ -881,9 +1085,11 @@ export function paintEnclosed(img: Rgba, bg: [number, number, number], noise: nu
  * stood out further from the background than the tolerance) left in the
  * cleared background or in the counters of letters. An island is at most
  * 1/20 000 of the image and never more than 24 px, so the dot of an "i" on
- * any logo of a sensible size stays.
+ * any logo of a sensible size stays. `keepInk` also keeps a small island with
+ * a solid core (at least 5 px, two of them nearly opaque): on a relit print a
+ * speck of grain is faint, a printed dot (the "·" between two words) is not.
  */
-export function despeckle(img: Rgba): number {
+export function despeckle(img: Rgba, keepInk = false): number {
   const { width: w, height: h, data } = img;
   const n = w * h;
   const max = Math.min(24, Math.max(3, Math.floor(n / 20_000)));
@@ -910,6 +1116,7 @@ export function despeckle(img: Rgba): number {
           stack.push(q);
         }
     }
+    if (!big && keepInk && comp.length >= 5 && comp.filter((p) => data[p * 4 + 3] >= 200).length >= 2) continue;
     if (!big) {
       for (const p of comp) data[p * 4 + 3] = 0;
       removed += comp.length;
@@ -1060,6 +1267,1099 @@ export function detailRect(img: Rgba): Rect {
   return { x: x0, y: y0, w: rw, h: rh };
 }
 
+// MARK: - A camera photo, or a designed file
+
+/**
+ * The kinds of file a logo arrives as. Lossless ones (PNG, GIF, BMP, SVG, a
+ * lossless WebP) are made by software, never by a camera: they are never
+ * cleaned as a photographed print, whatever their pixels look like.
+ */
+export type LogoFileFormat = "png" | "jpeg" | "webp" | "webp-lossless" | "gif" | "bmp" | "svg" | "heic" | "avif" | "other";
+
+/** What a file's own bytes say about where it came from, read before it is decoded or re-encoded. */
+export type LogoOrigin = {
+  format: LogoFileFormat;
+  /**
+   * Camera evidence in the file itself: "exif" (a camera's make or model, an exposure time, an
+   * f-number, an ISO, a focal length or a lens), "turned" (an EXIF orientation other than 1: a
+   * sensor held sideways; a design tool never writes one) or "heic" (the iPhone camera's own format).
+   */
+  camera?: "exif" | "turned" | "heic";
+};
+
+/** Why a logo was or was not taken for a camera photo (photoEvidence). */
+export type CameraEvidence = {
+  photo: boolean;
+  why: "no-origin" | "no-camera-tags" | "exif" | "turned" | "heic";
+};
+
+/** The camera tags in a TIFF structure (EXIF) at `t`, within `end`. Never throws on a broken one. */
+function exifCamera(b: Uint8Array, t: number, end: number): LogoOrigin["camera"] {
+  if (t + 8 > end) return undefined;
+  const le = b[t] === 0x49 && b[t + 1] === 0x49;
+  if (!le && !(b[t] === 0x4d && b[t + 1] === 0x4d)) return undefined;
+  const u16 = (o: number) => (t + o + 2 > end ? -1 : le ? b[t + o] | (b[t + o + 1] << 8) : (b[t + o] << 8) | b[t + o + 1]);
+  const u32 = (o: number) => (t + o + 4 > end ? -1 : le ? (b[t + o] | (b[t + o + 1] << 8) | (b[t + o + 2] << 16) | (b[t + o + 3] << 24)) >>> 0 : ((b[t + o] << 24) | (b[t + o + 1] << 16) | (b[t + o + 2] << 8) | b[t + o + 3]) >>> 0);
+  // ASCII: at least one letter or digit (an empty Make, or spaces, says nothing). At most 256 bytes
+  // each, compared as char codes: with at most 2 x 512 entries read, a crafted file costs well under
+  // a millisecond (review round 4: a per-byte regex over every APP1 segment took 2.1 s at 5 MB).
+  const text = (e: number) => {
+    const n = u32(e + 4);
+    if (n < 2 || n > 256) return false;
+    const at = n <= 4 ? e + 8 : u32(e + 8);
+    if (at < 0 || t + at + n > end) return false;
+    for (let k = 0; k < n; k++) {
+      const c = b[t + at + k];
+      if ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)) return true;
+    }
+    return false;
+  };
+  // A rational (or an integer) that is not zero.
+  const nonZero = (e: number) => {
+    const type = u16(e + 2);
+    if (type === 3) return u16(e + 8) > 0;
+    if (type === 4) return u32(e + 8) > 0;
+    if (type === 5 || type === 10) {
+      const at = u32(e + 8);
+      return at >= 0 && u32(at) > 0 && u32(at + 4) > 0;
+    }
+    return false;
+  };
+  let turned = false;
+  let exifIfd = -1;
+  const walk = (ifd: number, tags: Record<number, (e: number) => boolean>): boolean => {
+    const n = u16(ifd);
+    if (n < 0 || n > 512) return false;
+    for (let k = 0; k < n; k++) {
+      const e = ifd + 2 + k * 12;
+      const tag = u16(e);
+      if (tag < 0) return false;
+      if (tags[tag]?.(e)) return true;
+    }
+    return false;
+  };
+  const camera = walk(u32(4), {
+    0x010f: text, // Make
+    0x0110: text, // Model
+    0x0112: (e) => {
+      const v = u16(e + 8);
+      turned = v >= 2 && v <= 8;
+      return false;
+    },
+    0x8769: (e) => {
+      exifIfd = u32(e + 8);
+      return false;
+    },
+  });
+  if (camera) return "exif";
+  if (exifIfd > 0 && walk(exifIfd, { 0x829a: nonZero, 0x829d: nonZero, 0x8827: nonZero, 0x920a: nonZero, 0xa434: text })) return "exif";
+  return turned ? "turned" : undefined;
+}
+
+/**
+ * Where a logo file came from, from its own bytes: pass the whole file (a
+ * WebP may carry its EXIF chunk after the image data; logos are size-capped).
+ * Pure, never throws.
+ */
+export function logoOrigin(b: Uint8Array): LogoOrigin {
+  try {
+    const ascii = (i: number, s: string) => i + s.length <= b.length && [...s].every((ch, k) => b[i + k] === ch.charCodeAt(0));
+    if (b.length >= 8 && b[0] === 0x89 && ascii(1, "PNG")) return { format: "png" };
+    if (ascii(0, "GIF8")) return { format: "gif" };
+    if (ascii(0, "BM")) return { format: "bmp" };
+    if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) {
+      let i = 2;
+      while (i + 4 <= b.length && b[i] === 0xff) {
+        const marker = b[i + 1];
+        if (marker === 0xff) {
+          i++;
+          continue;
+        }
+        const len = (b[i + 2] << 8) | b[i + 3];
+        if (marker === 0xda || len < 2) break; // the image data: no more headers
+        if (marker === 0xe1 && ascii(i + 4, "Exif\0\0")) {
+          // Only the first Exif segment is read (a camera writes one): a file of many costs no more.
+          const camera = exifCamera(b, i + 10, Math.min(b.length, i + 2 + len));
+          return camera ? { format: "jpeg", camera } : { format: "jpeg" };
+        }
+        i += 2 + len;
+      }
+      return { format: "jpeg" };
+    }
+    if (ascii(0, "RIFF") && ascii(8, "WEBP")) {
+      let format: LogoFileFormat = "webp";
+      let camera: LogoOrigin["camera"];
+      let exifSeen = false; // only the first EXIF chunk is read, as for a JPEG
+      for (let i = 12; i + 8 <= b.length; ) {
+        const size = (b[i + 4] | (b[i + 5] << 8) | (b[i + 6] << 16) | (b[i + 7] << 24)) >>> 0;
+        if (ascii(i, "VP8L")) format = "webp-lossless";
+        if (ascii(i, "EXIF") && !exifSeen) {
+          exifSeen = true;
+          camera = exifCamera(b, ascii(i + 8, "Exif\0\0") ? i + 14 : i + 8, Math.min(b.length, i + 8 + size));
+        }
+        i += 8 + size + (size & 1);
+      }
+      return format === "webp" && camera ? { format, camera } : { format };
+    }
+    if (ascii(4, "ftyp")) {
+      // The major brand and the compatible ones. "mif1"/"msf1" are the generic HEIF brands an AVIF carries
+      // too: only an HEVC brand (the iPhone camera's own HEIC) is camera evidence, and AVIF never is.
+      const size = Math.min(b.length, ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0, 4096);
+      const brands = [String.fromCharCode(...b.subarray(8, 12))];
+      for (let i = 16; i + 4 <= size; i += 4) brands.push(String.fromCharCode(...b.subarray(i, i + 4)));
+      if (brands.some((x) => x === "avif" || x === "avis")) return { format: "avif" };
+      if (brands.some((x) => /^(heic|heix|hevc|hevx|heim|heis|hevm|hevs)$/.test(x))) return { format: "heic", camera: "heic" };
+      if (brands.some((x) => x === "mif1" || x === "msf1")) return { format: "heic" };
+    }
+    const head = new TextDecoder().decode(b.subarray(0, Math.min(b.length, 4096)));
+    if (/<svg[\s>]/i.test(head)) return { format: "svg" };
+  } catch {
+    // A broken header says nothing: a designed file.
+  }
+  return { format: "other" };
+}
+
+/**
+ * Is this logo a camera photo? Positive evidence in the file's own bytes only
+ * (logoOrigin): a camera's EXIF tags, an EXIF orientation other than 1, or an
+ * HEVC HEIC. Nothing else counts: not the format, not the pixels. Measured in
+ * review round 3 (2026-12-04), sensor noise could not tell them apart: real
+ * camera photos 0.14-0.21, the same forwarded through WhatsApp 0.05-0.11,
+ * grained or vignetted designs 1.3-5.5.
+ *
+ * Without evidence the logo goes main's way (normaliseLogoV1), byte for byte.
+ * With it, cleanPaperPhoto's own geometry (paper, a shadow with a penumbra or
+ * a desk around it) is still needed: a camera photo of a screen or a sign, or
+ * a design that kept a camera's tags, goes main's way too.
+ */
+export function photoEvidence(origin: LogoOrigin | undefined): CameraEvidence {
+  if (!origin) return { photo: false, why: "no-origin" };
+  if (origin.camera) return { photo: true, why: origin.camera };
+  return { photo: false, why: "no-camera-tags" };
+}
+
+// MARK: - A photographed print
+
+/** What cleanPaperPhoto made of a photographed print. */
+export type PaperPhoto = {
+  /** The cut-out mark, the size of the input: paper, shade and table transparent, the mark's edge un-blended. */
+  image: Rgba;
+  /** The paper in full light, exposed as a well-lit sheet: what every background pixel became before it was removed. */
+  paper: [number, number, number];
+  /** Noise left on the relit paper (RMS RGB distance). */
+  noise: number;
+  /** How far the light falls off across the lit paper (0 even, 0.4 a strong vignette). */
+  lightRange: number;
+  /** Background surfaces found: the lit paper, a shadow on it, what lies beyond its edge. */
+  regions: number;
+};
+
+/** More background surfaces than this: a pattern or an illustration, not a sheet of paper. */
+const PAPER_MAX_REGIONS = 12;
+
+/**
+ * How crisp the boundary between background surfaces `a` and `b` is. Along
+ * rows and columns (every other one), each crossing from one to the other
+ * within 14 px whose brightness changes one way and by at least 15: the
+ * largest one-pixel step as a share of the whole change. The median of them,
+ * or null with fewer than 8 crossings. A shadow on paper has a penumbra (0.2
+ * to 0.3); the edge of a designed band or panel, or of a sheet against the
+ * table, is crisp (0.5 and up, also after JPEG).
+ */
+function boundarySharpness(img: Rgba, label: Int8Array, a: number, b: number): number | null {
+  const { width: w, height: h, data } = img;
+  const Y = (p: number) => data[p * 4] + data[p * 4 + 1] + data[p * 4 + 2];
+  const shares: number[] = [];
+  for (const rows of [true, false]) {
+    const lines = rows ? h : w;
+    const len = rows ? w : h;
+    const at = (i: number, t: number) => (rows ? i * w + t : t * w + i);
+    for (let i = 0; i < lines; i += 2) {
+      let last = -1;
+      let lastLabel = -1;
+      for (let t = 0; t < len; t++) {
+        const l = label[at(i, t)];
+        if (l < 0) continue;
+        if (last >= 0 && t - last <= 14 && ((l === a && lastLabel === b) || (l === b && lastLabel === a))) {
+          const change = Y(at(i, t)) - Y(at(i, last));
+          let one = true;
+          let top = 0;
+          for (let u = last + 1; u <= t; u++) {
+            const d = Y(at(i, u)) - Y(at(i, u - 1));
+            if (d * Math.sign(change) < -12) one = false;
+            top = Math.max(top, Math.abs(d));
+          }
+          if (one && Math.abs(change) >= 45) shares.push(top / Math.abs(change));
+        }
+        last = t;
+        lastLabel = l;
+      }
+    }
+  }
+  if (shares.length < 8) return null;
+  shares.sort((x, y) => x - y);
+  return shares[shares.length >> 1];
+}
+
+/**
+ * Share of surface `l`'s boundary (its pixels beside another label, inside
+ * the image) that lies on its busiest 3-row band plus its busiest 3-column
+ * band: near 1 for a designed band, panel or split (and an L of them), low
+ * for the slanted edge of a photographed sheet.
+ */
+function axisBoundaryShare(label: Int8Array, w: number, h: number, l: number): number {
+  const rows = new Int32Array(h);
+  const cols = new Int32Array(w);
+  let all = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      if (label[p] !== l) continue;
+      if ((x > 0 && label[p - 1] !== l) || (x < w - 1 && label[p + 1] !== l) || (y > 0 && label[p - w] !== l) || (y < h - 1 && label[p + w] !== l)) {
+        rows[y]++;
+        cols[x]++;
+        all++;
+      }
+    }
+  if (!all) return 0;
+  const band = (c: Int32Array) => {
+    let best = 0;
+    for (let i = 0; i < c.length; i++) best = Math.max(best, c[i] + (c[i - 1] ?? 0) + (c[i + 1] ?? 0));
+    return best;
+  };
+  return Math.min(1, (band(rows) + band(cols)) / all);
+}
+
+/**
+ * Whether the opaque box `v` of `cut` has four straight sides along the
+ * image's axes: over the middle 80% of each side, the first opaque pixel in
+ * from it lies within 2 px (10th to 90th percentile) everywhere. A designed
+ * card exported on a page; a sheet photographed on a desk is never that
+ * square to the frame (it is turned, and perspective bends its sides).
+ */
+function axisAlignedBox(cut: Rgba, v: Rect): boolean {
+  const { width: w, data } = cut;
+  const opaque = (x: number, y: number) => data[(y * w + x) * 4 + 3] >= 128;
+  const spread = (side: 0 | 1 | 2 | 3) => {
+    const along = side < 2 ? v.w : v.h;
+    const across = side < 2 ? v.h : v.w;
+    const at: number[] = [];
+    for (let i = Math.floor(along * 0.1); i < Math.ceil(along * 0.9); i++) {
+      let d = 0;
+      for (; d < across; d++) {
+        const [x, y] = side === 0 ? [v.x + i, v.y + d] : side === 1 ? [v.x + i, v.y + v.h - 1 - d] : side === 2 ? [v.x + d, v.y + i] : [v.x + v.w - 1 - d, v.y + i];
+        if (opaque(x, y)) break;
+      }
+      at.push(d);
+    }
+    at.sort((a, b) => a - b);
+    return at[Math.floor(at.length * 0.9)] - at[Math.floor(at.length * 0.1)];
+  };
+  return ([0, 1, 2, 3] as const).every((side) => spread(side) <= 2);
+}
+
+/** A 3×3 box blur, edges clamped: 3 floats a pixel. */
+function blur3(img: Rgba): Float32Array {
+  const { width: w, height: h, data } = img;
+  const n = w * h;
+  const tmp = new Float32Array(n * 3);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      const l = (x > 0 ? p - 1 : p) * 4;
+      const r = (x < w - 1 ? p + 1 : p) * 4;
+      const i = p * 4;
+      for (let c = 0; c < 3; c++) tmp[p * 3 + c] = (data[l + c] + data[i + c] + data[r + c]) / 3;
+    }
+  const out = new Float32Array(n * 3);
+  for (let y = 0; y < h; y++) {
+    const u = (y > 0 ? y - 1 : y) * w;
+    const d = (y < h - 1 ? y + 1 : y) * w;
+    for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 3;
+      const a = (u + x) * 3;
+      const b = (d + x) * 3;
+      for (let c = 0; c < 3; c++) out[o + c] = (tmp[a + c] + tmp[o + c] + tmp[b + c]) / 3;
+    }
+  }
+  return out;
+}
+
+/**
+ * Clears the visible shapes at the image border that are at most `depth` px
+ * deep or at most `small` px in all (the paper's edge, a sliver of the table
+ * beyond it, grain where the paper's corner meets the table). Returns false,
+ * clearing nothing, when a larger shape reaches deeper: a mark cut off by the
+ * photo, or a surface that was not understood.
+ */
+function clearBorderSlivers(img: Rgba, depth: number, small: number): boolean {
+  const { width: w, height: h, data } = img;
+  const n = w * h;
+  const seen = new Uint8Array(n);
+  const border: number[] = [];
+  for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) border.push(y * w, y * w + w - 1);
+  const slivers: number[][] = [];
+  for (const s of border) {
+    if (seen[s] || data[s * 4 + 3] < 16) continue;
+    const comp: number[] = [];
+    const stack = [s];
+    seen[s] = 1;
+    let deep = 0;
+    while (stack.length) {
+      const p = stack.pop()!;
+      comp.push(p);
+      const x = p % w;
+      const y = (p - x) / w;
+      deep = Math.max(deep, Math.min(x, y, w - 1 - x, h - 1 - y));
+      if (deep > depth && comp.length > small) return false;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if ((!dx && !dy) || xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+          const q = yy * w + xx;
+          if (seen[q] || data[q * 4 + 3] < 16) continue;
+          seen[q] = 1;
+          stack.push(q);
+        }
+    }
+    slivers.push(comp);
+  }
+  for (const comp of slivers) for (const p of comp) data[p * 4 + 3] = 0;
+  return true;
+}
+
+/**
+ * Drops the stray bits a photo leaves (grain where the paper's corner met the
+ * table, a crumb): shapes under 0.5% of what is visible that lie away from
+ * the logo (beyond 5% of the image's size from the box of its larger
+ * shapes). The dot of an "i" or a small "®" sits by the mark and stays.
+ */
+function dropStrays(img: Rgba): number {
+  const { width: w, height: h, data } = img;
+  const n = w * h;
+  const comp = new Int32Array(n).fill(-1);
+  const sizes: number[] = [];
+  const boxes: number[][] = [];
+  const stack: number[] = [];
+  for (let s = 0; s < n; s++) {
+    if (comp[s] >= 0 || data[s * 4 + 3] < 16) continue;
+    const id = sizes.length;
+    const b = [w, h, -1, -1];
+    let size = 0;
+    comp[s] = id;
+    stack.push(s);
+    while (stack.length) {
+      const p = stack.pop()!;
+      size++;
+      const x = p % w;
+      const y = (p - x) / w;
+      if (x < b[0]) b[0] = x;
+      if (y < b[1]) b[1] = y;
+      if (x > b[2]) b[2] = x;
+      if (y > b[3]) b[3] = y;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if ((!dx && !dy) || xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+          const q = yy * w + xx;
+          if (comp[q] >= 0 || data[q * 4 + 3] < 16) continue;
+          comp[q] = id;
+          stack.push(q);
+        }
+    }
+    sizes.push(size);
+    boxes.push(b);
+  }
+  const total = sizes.reduce((a, b) => a + b, 0);
+  const big = (i: number) => sizes[i] >= total * 0.005;
+  const m = Math.round(Math.max(w, h) * 0.05);
+  const B = [w, h, -1, -1];
+  sizes.forEach((_, i) => {
+    if (!big(i)) return;
+    B[0] = Math.min(B[0], boxes[i][0] - m);
+    B[1] = Math.min(B[1], boxes[i][1] - m);
+    B[2] = Math.max(B[2], boxes[i][2] + m);
+    B[3] = Math.max(B[3], boxes[i][3] + m);
+  });
+  if (B[2] < 0) return 0;
+  const drop = sizes.map((_, i) => !big(i) && (boxes[i][2] < B[0] || boxes[i][0] > B[2] || boxes[i][3] < B[1] || boxes[i][1] > B[3]));
+  let dropped = 0;
+  for (let p = 0; p < n; p++)
+    if (comp[p] >= 0 && drop[comp[p]]) {
+      data[p * 4 + 3] = 0;
+      dropped++;
+    }
+  return dropped;
+}
+
+/**
+ * A logo printed on paper and photographed with a phone. The paper is lit
+ * unevenly (a vignette, a lamp from one side), a shadow may fall across it,
+ * soft or hard, and beyond its edge lies the table. None of that is one
+ * colour, so removeBackground's flood cannot take it: such a logo used to be
+ * drawn as it came, a grey-shadowed paper card, and scored "great".
+ *
+ * The background is found as what it physically is, smooth surfaces that
+ * touch the border, and the light on it is undone before it is removed
+ * (flat-field correction, as document scanners and phone "scan" modes do it,
+ * but one surface at a time, so a hard shadow's two sides are never averaged
+ * into each other):
+ *
+ *   surfaces  the lightly blurred image is split into smooth regions:
+ *             neighbours are linked when they differ by less than a step
+ *             learned from the grain, and never across an edge (a slanted
+ *             letter's anti-aliased edge changes only a little from pixel to
+ *             pixel along it, and would lead a region into the mark).
+ *             Regions touching the border are the background.
+ *   light     each region's light is its local mean over its own pixels;
+ *             under the mark it is carried in from the nearest background. A
+ *             shape the mark encloses (a counter, the mark's own fill) takes
+ *             the light of the side most of it lies on, so a hard shadow's
+ *             edge runs on through the mark where the image shows it. Where
+ *             two regions meet across a hard edge (a shadow's, the paper's)
+ *             the pixels between, a blend of the two, are background too.
+ *   evidence  it acts only on a photographed print: the brightest region is
+ *             paper (light, nearly grey, at least 5% of the image); every
+ *             other one is that paper in less light or a neutral surface
+ *             beyond its edge (the same chromaticity, at least 12% of its
+ *             brightness); where the paper's light falls off its colour stays
+ *             (light dims paper, a designed teal-to-white gradient changes
+ *             hue); a surface meeting the paper along a crisp edge (no
+ *             penumbra) is a table only at the margin along a slanted edge,
+ *             never a band deep into the image or square to it; the light really varies or there is a shadow or a table;
+ *             and the paper carries sensor or JPEG grain. A designed
+ *             gradient, a coloured illustration or a pattern behind the mark
+ *             fails one of these and is left as it was designed.
+ *   relight   every pixel is divided by its light and multiplied by the paper
+ *             in full light: the background becomes one flat colour, and the
+ *             mark its printed colour again, in the shadow too.
+ *   remove    the flat paper goes with removeBackground (the edge un-blended:
+ *             no halo), specks with despeckle, slivers of the paper's edge
+ *             left along the image border are cleared, and stray bits away
+ *             from the logo dropped. A deeper shape at the border, or paper
+ *             left behind, means no. What is left is exposed as if the sheet
+ *             had been well lit (a dim room's print gets its inks back).
+ *
+ * Returns null whenever it is not certain: the caller keeps the logo as it is
+ * and scores it honestly. Not deskewed: a print photographed at an angle keeps
+ * its angle (a wrong guess would tilt a straight logo).
+ */
+/**
+ * What cleanPaperPhoto saw, also when it said no. `photoLike`: paper with
+ * sensor grain and a second surface that is the paper in less light or a
+ * textured table, under light that is not even (what a design does not show),
+ * whether or not it was then cleaned.
+ */
+export type PaperTrace = { reason?: string; grain?: number; drift?: number; regions?: number; paper?: boolean; lightRange?: number; photoLike?: boolean };
+
+export function cleanPaperPhoto(img: Rgba, trace?: PaperTrace, opts: { table?: boolean; evidenceOnly?: boolean } = {}): PaperPhoto | null {
+  const no = (reason: string) => {
+    if (trace) trace.reason = reason;
+    return null;
+  };
+  const { width: w, height: h, data } = img;
+  const n = w * h;
+  if (w < 48 || h < 48) return no("too small");
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 250) return no("has transparency");
+  const S = blur3(img);
+  const step = (p: number, q: number) => Math.max(Math.abs(S[p * 3] - S[q * 3]), Math.abs(S[p * 3 + 1] - S[q * 3 + 1]), Math.abs(S[p * 3 + 2] - S[q * 3 + 2]));
+
+  // 1. Surfaces. The step that is only grain: the median step between neighbours (a print is mostly paper).
+  const stride = Math.max(1, Math.floor(n / 40_000));
+  const steps = new Float64Array(Math.ceil(n / stride));
+  let ns = 0;
+  for (let p = 0; p < n - 1; p += stride) if (p % w < w - 1) steps[ns++] = step(p, p + 1);
+  const sortedSteps = steps.subarray(0, ns).sort();
+  const tau = Math.max(5, Math.min(20, sortedSteps[ns >> 1] * 3 + 3));
+  const edge = new Uint8Array(n);
+  const lim = 2 * tau;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      const l = (x > 0 ? p - 1 : p) * 3;
+      const r = (x < w - 1 ? p + 1 : p) * 3;
+      const u = (y > 0 ? p - w : p) * 3;
+      const d = (y < h - 1 ? p + w : p) * 3;
+      // g / 2 > tau, g the largest channel difference across it, either way.
+      let e = 0;
+      for (let c = 0; c < 3; c++) {
+        const a = S[r + c] - S[l + c];
+        const b = S[d + c] - S[u + c];
+        if (a > lim || -a > lim || b > lim || -b > lim) {
+          e = 1;
+          break;
+        }
+      }
+      edge[p] = e;
+    }
+  const parent = new Int32Array(n);
+  for (let p = 0; p < n; p++) parent[p] = p;
+  const find = (p: number) => {
+    while (parent[p] !== p) {
+      parent[p] = parent[parent[p]];
+      p = parent[p];
+    }
+    return p;
+  };
+  const union = (a: number, b: number) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra < rb) parent[rb] = ra;
+    else if (rb < ra) parent[ra] = rb;
+  };
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      if (edge[p]) continue;
+      if (x < w - 1 && !edge[p + 1] && step(p, p + 1) <= tau) union(p, p + 1);
+      if (y < h - 1 && !edge[p + w] && step(p, p + w) <= tau) union(p, p + w);
+    }
+  const root = new Int32Array(n);
+  const area = new Int32Array(n);
+  for (let p = 0; p < n; p++) area[(root[p] = find(p))]++;
+  const touches = new Uint8Array(n);
+  for (let x = 0; x < w; x++) touches[root[x]] = touches[root[(h - 1) * w + x]] = 1;
+  for (let y = 0; y < h; y++) touches[root[y * w]] = touches[root[y * w + w - 1]] = 1;
+  const minArea = Math.max(64, n * 0.002);
+  const surfaces: number[] = [];
+  for (let p = 0; p < n; p++) if (root[p] === p && touches[p] && area[p] >= minArea) surfaces.push(p);
+  if (trace) trace.regions = surfaces.length;
+  if (!surfaces.length || surfaces.length > PAPER_MAX_REGIONS) return no(`${surfaces.length} background surfaces`);
+  surfaces.sort((a, b) => area[b] - area[a]);
+  const k = surfaces.length;
+  const labelOf = new Int8Array(n).fill(-1);
+  surfaces.forEach((r, i) => (labelOf[r] = i));
+  const label = new Int8Array(n);
+  // How deep into the image each surface reaches (a sliver along the border is the table's edge).
+  const depth = new Int32Array(k);
+  for (let y = 0, p = 0; y < h; y++)
+    for (let x = 0; x < w; x++, p++) {
+      const l = (label[p] = labelOf[root[p]]);
+      if (l >= 0) depth[l] = Math.max(depth[l], Math.min(x, y, w - 1 - x, h - 1 - y));
+    }
+
+  // 2. Evidence that needs no light map (cheap: most designed backgrounds stop here).
+  const st = new Float64Array(k * 4);
+  for (let p = 0; p < n; p++) {
+    const l = label[p];
+    if (l < 0) continue;
+    st[l * 4] += S[p * 3];
+    st[l * 4 + 1] += S[p * 3 + 1];
+    st[l * 4 + 2] += S[p * 3 + 2];
+    st[l * 4 + 3]++;
+  }
+  const surface = Array.from({ length: k }, (_, l) => {
+    const c = [0, 1, 2].map((i) => st[l * 4 + i] / st[l * 4 + 3]);
+    const max = Math.max(...c);
+    const sum = Math.max(1, c[0] + c[1] + c[2]);
+    return { share: st[l * 4 + 3] / n, bright: max, chroma: (max - Math.min(...c)) / Math.max(1, max), chrom: c.map((v) => v / sum) };
+  });
+  let lit = -1;
+  surface.forEach((s, l) => {
+    if (s.share >= 0.05 && s.bright >= 100 && s.chroma <= 0.2 && (lit < 0 || s.bright > surface[lit].bright)) lit = l;
+  });
+  if (lit < 0) return no("no paper: no large, light, nearly grey surface");
+  if (trace) trace.paper = true;
+  // A second surface is what a design cannot fake: the paper in a shadow, or the table beyond its edge
+  // (cut away by the caller: `table`). One surface whose light falls off smoothly is a vignette or a
+  // designed gradient or glow; however it was saved (a dithered PNG, a JPEG), its grain proves nothing.
+  if (k + (opts.table ? 1 : 0) < 2) return no("one surface: no shadow, no table (a vignette or a designed gradient)");
+  // A sliver along the border that is neither (the table's edge, the paper's drop shadow on it) is
+  // allowed only around a sheet whose table was cut away.
+  const sliver = Math.max(4, Math.round(Math.min(w, h) * 0.03));
+
+  // 3. Light: each surface's local mean (5×5 over the blurred image), its own pixels only. Where the
+  // whole window is one surface (most of it) the mean is a box sum, from summed-area tables.
+  const F = new Float32Array(n * 3);
+  {
+    // Row sums of 5 (clamped at the image's edge): the blurred colour, and the label (+1) and its square.
+    const H = new Float32Array(n * 3);
+    const Hv = new Int32Array(n);
+    const Hv2 = new Int32Array(n);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        let s0 = 0;
+        let s1 = 0;
+        let s2 = 0;
+        let v1 = 0;
+        let v2 = 0;
+        for (let xx = Math.max(0, x - 2), x1 = Math.min(w - 1, x + 2); xx <= x1; xx++) {
+          const q = y * w + xx;
+          s0 += S[q * 3];
+          s1 += S[q * 3 + 1];
+          s2 += S[q * 3 + 2];
+          const v = label[q] + 1;
+          v1 += v;
+          v2 += v * v;
+        }
+        H[p * 3] = s0;
+        H[p * 3 + 1] = s1;
+        H[p * 3 + 2] = s2;
+        Hv[p] = v1;
+        Hv2[p] = v2;
+      }
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - 2);
+      const y1 = Math.min(h - 1, y + 2);
+      for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        const l = label[p];
+        if (l < 0) continue;
+        const x0 = Math.max(0, x - 2);
+        const x1 = Math.min(w - 1, x + 2);
+        const cnt = (x1 - x0 + 1) * (y1 - y0 + 1);
+        const v = l + 1;
+        let v1 = 0;
+        let v2 = 0;
+        for (let yy = y0; yy <= y1; yy++) {
+          v1 += Hv[yy * w + x];
+          v2 += Hv2[yy * w + x];
+        }
+        // The whole window is this surface (the sum and the sum of squares of its labels say so).
+        if (v1 === cnt * v && v2 === cnt * v * v) {
+          let s0 = 0;
+          let s1 = 0;
+          let s2 = 0;
+          for (let yy = y0; yy <= y1; yy++) {
+            const q = (yy * w + x) * 3;
+            s0 += H[q];
+            s1 += H[q + 1];
+            s2 += H[q + 2];
+          }
+          F[p * 3] = s0 / cnt;
+          F[p * 3 + 1] = s1 / cnt;
+          F[p * 3 + 2] = s2 / cnt;
+          continue;
+        }
+        let s0 = 0;
+        let s1 = 0;
+        let s2 = 0;
+        let c = 0;
+        for (let yy = y0; yy <= y1; yy++)
+          for (let xx = x0; xx <= x1; xx++) {
+            const q = yy * w + xx;
+            if (label[q] !== l) continue;
+            s0 += S[q * 3];
+            s1 += S[q * 3 + 1];
+            s2 += S[q * 3 + 2];
+            c++;
+          }
+        F[p * 3] = s0 / c;
+        F[p * 3 + 1] = s1 / c;
+        F[p * 3 + 2] = s2 / c;
+      }
+    }
+  }
+  // The grain: what is left of the surfaces around their light (in all, and on each surface).
+  let res = 0;
+  let cnt = 0;
+  const own = new Float64Array(k * 2);
+  for (let p = 0; p < n; p += 3)
+    if (label[p] >= 0) {
+      const e = (data[p * 4] - F[p * 3]) ** 2 + (data[p * 4 + 1] - F[p * 3 + 1]) ** 2 + (data[p * 4 + 2] - F[p * 3 + 2]) ** 2;
+      res += e;
+      cnt++;
+      own[label[p] * 2] += e;
+      own[label[p] * 2 + 1]++;
+    }
+  const grain = Math.sqrt(res / Math.max(1, cnt));
+  if (trace) trace.grain = Math.round(grain * 100) / 100;
+  for (let l = 0; l < k; l++) {
+    const s = surface[l];
+    const dc = Math.max(...s.chrom.map((v, c) => Math.abs(v - surface[lit].chrom[c])));
+    const rel = s.bright / surface[lit].bright;
+    if (opts.table && depth[l] <= sliver) continue;
+    if (dc > 0.035 || rel < 0.12 || rel > 1.1) {
+      // A textured surface beyond the paper (wood, cloth) is a table, not a flat designed band.
+      if (trace && grain >= 0.6 && rel < 1 && Math.sqrt(own[l * 2] / Math.max(1, own[l * 2 + 1])) >= 8) trace.photoLike = true;
+      return no(`surface ${l} is neither the paper in less light nor a neutral surface beyond it (chromaticity ${dc.toFixed(3)}, brightness ${rel.toFixed(2)})`);
+    }
+  }
+  for (let l = 0; l < k; l++) {
+    if (l === lit || (opts.table && depth[l] <= sliver)) continue;
+    // The paper in a shadow meets the lit paper across a penumbra. A surface that meets it along a crisp
+    // edge is something else: a table, seen only at the image's margin and along a slanted edge (the
+    // sheet is never square to the frame). Deep into the image, or along the image's axes, it is a
+    // designed band, panel or split in a neutral colour, however grainy its JPEG.
+    const crisp = boundarySharpness(img, label, lit, l);
+    if (crisp !== null && crisp >= 0.4) {
+      if (depth[l] > Math.min(w, h) * 0.2) return no(`surface ${l} meets the paper along a crisp edge deep into the image (${depth[l]} px): a designed band or panel`);
+      if (axisBoundaryShare(label, w, h, l) >= 0.7) return no(`surface ${l} meets the paper along a crisp straight edge square to the image: a designed band or split`);
+    }
+  }
+  // The paper in full light: the 90th percentile of the lit surface's light; its fall-off from the 2nd.
+  let litN = 0;
+  for (let p = 0; p < n; p += 2) if (label[p] === lit) litN++;
+  const lights = new Float32Array(litN);
+  litN = 0;
+  for (let p = 0; p < n; p += 2) if (label[p] === lit) lights[litN++] = F[p * 3] + F[p * 3 + 1] + F[p * 3 + 2];
+  lights.sort();
+  const full = lights[Math.floor(lights.length * 0.9)];
+  const lightRange = 1 - lights[Math.floor(lights.length * 0.02)] / Math.max(1, full);
+  if (trace) {
+    trace.lightRange = Math.round(lightRange * 1000) / 1000;
+    trace.photoLike = lightRange >= 0.05 && grain >= 0.6;
+  }
+  const acc = [0, 0, 0, 0];
+  for (let p = 0; p < n; p += 2)
+    if (label[p] === lit && Math.abs(F[p * 3] + F[p * 3 + 1] + F[p * 3 + 2] - full) <= 3) {
+      for (let c = 0; c < 3; c++) acc[c] += F[p * 3 + c];
+      acc[3]++;
+    }
+  const paper = [0, 1, 2].map((c) => Math.round(acc[c] / Math.max(1, acc[3]))) as [number, number, number];
+  // Light changes how bright the paper is, not its colour: a designed gradient (teal to white) changes both.
+  const dim = lights[Math.floor(lights.length * 0.1)];
+  const ends = [0, 0, 0, 0, 0, 0, 0, 0];
+  for (let p = 0; p < n; p += 2) {
+    if (label[p] !== lit) continue;
+    const sum = F[p * 3] + F[p * 3 + 1] + F[p * 3 + 2];
+    const o = sum <= dim ? 0 : sum >= full ? 4 : -1;
+    if (o < 0) continue;
+    for (let c = 0; c < 3; c++) ends[o + c] += F[p * 3 + c] / Math.max(1, sum);
+    ends[o + 3]++;
+  }
+  const drift = ends[3] && ends[7] && full > dim + 3 ? Math.max(...[0, 1, 2].map((c) => Math.abs(ends[c] / ends[3] - ends[4 + c] / ends[7]))) : 0;
+  if (trace) trace.drift = Math.round(drift * 1000) / 1000;
+  if (drift > 0.02) return no(`the paper's colour changes with its light (${drift.toFixed(3)}): a designed gradient`);
+  // A photographed sheet is never lit perfectly evenly: a flat card beside a flat band is a design.
+  if (lightRange < 0.05) return no("even light on the paper: a designed card, not a photographed sheet");
+  if (grain < 0.6) return no("no grain: designed, not photographed");
+  if (opts.evidenceOnly) return no("evidence only");
+
+  // Under the mark: the light of the nearest background pixel (multi-source breadth-first, 4-connected).
+  const near = new Int8Array(n).fill(-1);
+  const dist = new Int32Array(n).fill(-1);
+  const queue = new Int32Array(n);
+  let qh = 0;
+  let qt = 0;
+  const copy = (from: number, to: number) => {
+    F[to * 3] = F[from * 3];
+    F[to * 3 + 1] = F[from * 3 + 1];
+    F[to * 3 + 2] = F[from * 3 + 2];
+  };
+  for (let p = 0; p < n; p++)
+    if (label[p] >= 0) {
+      near[p] = label[p];
+      dist[p] = 0;
+      queue[qt++] = p;
+    }
+  while (qh < qt) {
+    const p = queue[qh++];
+    const x = p % w;
+    for (let d = 0; d < 4; d++) {
+      const q = d === 0 ? (x > 0 ? p - 1 : -1) : d === 1 ? (x < w - 1 ? p + 1 : -1) : d === 2 ? p - w : p + w;
+      if (q < 0 || q >= n || dist[q] >= 0) continue;
+      dist[q] = dist[p] + 1;
+      near[q] = near[p];
+      copy(p, q);
+      queue[qt++] = q;
+    }
+  }
+  // A shape the mark encloses (a counter, a part of the mark's fill cut by a shadow's edge) has one
+  // light. Paper showing through (a counter: nearly grey, like the paper) shows its light itself: of
+  // the surfaces around it (within its own size), the one whose light is nearest its brightness. Ink
+  // takes the side most of it lies on.
+  if (k > 1) {
+    const shape = new Int32Array(n).fill(-1);
+    let shapes = 0;
+    for (let p = 0; p < n; p++) if (label[p] < 0 && area[root[p]] >= 6 && shape[root[p]] < 0) shape[root[p]] = shapes++;
+    const votes = new Int32Array(shapes * k);
+    const tone = new Float64Array(shapes * 3);
+    const box = new Int32Array(shapes * 4);
+    for (let j = 0; j < shapes; j++) box.set([w, h, -1, -1], j * 4);
+    const lightOfSurface = new Float64Array(k * 2);
+    for (let p = 0; p < n; p++) {
+      if (label[p] >= 0) {
+        lightOfSurface[label[p] * 2] += Math.max(F[p * 3], F[p * 3 + 1], F[p * 3 + 2]);
+        lightOfSurface[label[p] * 2 + 1]++;
+        continue;
+      }
+      const j = shape[root[p]];
+      if (j < 0) continue;
+      votes[j * k + near[p]]++;
+      for (let c = 0; c < 3; c++) tone[j * 3 + c] += data[p * 4 + c];
+      const x = p % w;
+      const y = (p - x) / w;
+      box[j * 4] = Math.min(box[j * 4], x);
+      box[j * 4 + 1] = Math.min(box[j * 4 + 1], y);
+      box[j * 4 + 2] = Math.max(box[j * 4 + 2], x);
+      box[j * 4 + 3] = Math.max(box[j * 4 + 3], y);
+    }
+    // The lit paper's chromaticity (the brightest surface).
+    let brightest = 0;
+    for (let l = 1; l < k; l++) if (lightOfSurface[l * 2] / lightOfSurface[l * 2 + 1] > lightOfSurface[brightest * 2] / lightOfSurface[brightest * 2 + 1]) brightest = l;
+    const pc = [0, 0, 0];
+    let pn = 0;
+    for (let p = 0; p < n; p += 7)
+      if (label[p] === brightest) {
+        for (let c = 0; c < 3; c++) pc[c] += F[p * 3 + c];
+        pn++;
+      }
+    const pSum = Math.max(1, pc[0] + pc[1] + pc[2]);
+    const side = new Int8Array(shapes);
+    for (let j = 0; j < shapes; j++) {
+      let total = 0;
+      for (let l = 0; l < k; l++) {
+        total += votes[j * k + l];
+        if (votes[j * k + l] > votes[j * k + side[j]]) side[j] = l;
+      }
+      const c = [0, 1, 2].map((i) => tone[j * 3 + i] / Math.max(1, total));
+      const cSum = Math.max(1, c[0] + c[1] + c[2]);
+      const dc = Math.max(...c.map((v, i) => Math.abs(v / cSum - pc[i] / pSum)));
+      if (dc > 0.035 || !pn) continue;
+      const bright = Math.max(...c);
+      // The surfaces around it: those nearest anywhere in its box grown by its own size.
+      const [x0, y0, x1, y1] = box.subarray(j * 4, j * 4 + 4);
+      const grow = Math.max(x1 - x0, y1 - y0) + 1;
+      const stride = Math.max(1, Math.floor(grow / 12));
+      const around = new Uint8Array(k);
+      for (let y = Math.max(0, y0 - grow); y <= Math.min(h - 1, y1 + grow); y += stride)
+        for (let x = Math.max(0, x0 - grow); x <= Math.min(w - 1, x1 + grow); x += stride) around[near[y * w + x]] = 1;
+      let best = -1;
+      for (let l = 0; l < k; l++) {
+        if (!around[l] && !votes[j * k + l]) continue;
+        const L = lightOfSurface[l * 2] / lightOfSurface[l * 2 + 1];
+        if (best < 0 || Math.abs(bright - L) < Math.abs(bright - lightOfSurface[best * 2] / lightOfSurface[best * 2 + 1])) best = l;
+      }
+      if (best >= 0) side[j] = best;
+    }
+    const done = new Uint8Array(n);
+    qh = qt = 0;
+    for (let p = 0; p < n; p++) {
+      const j = label[p] < 0 ? shape[root[p]] : -1;
+      if (j >= 0 && near[p] === side[j]) {
+        done[p] = 1;
+        queue[qt++] = p;
+      }
+    }
+    while (qh < qt) {
+      const p = queue[qh++];
+      const x = p % w;
+      for (let d = 0; d < 4; d++) {
+        const q = d === 0 ? (x > 0 ? p - 1 : -1) : d === 1 ? (x < w - 1 ? p + 1 : -1) : d === 2 ? p - w : p + w;
+        if (q < 0 || q >= n || done[q] || root[q] !== root[p]) continue;
+        done[q] = 1;
+        near[q] = near[p];
+        copy(p, q);
+        queue[qt++] = q;
+      }
+    }
+    // A shape none of whose pixels was nearest its side's surface: that surface's mean light.
+    for (let p = 0; p < n; p++) {
+      const j = label[p] < 0 ? shape[root[p]] : -1;
+      if (j < 0 || done[p]) continue;
+      const L = side[j];
+      near[p] = L;
+      const f = lightOfSurface[L * 2] / lightOfSurface[L * 2 + 1];
+      const m = Math.max(F[p * 3], F[p * 3 + 1], F[p * 3 + 2], 1);
+      for (let c = 0; c < 3; c++) F[p * 3 + c] = (F[p * 3 + c] * f) / m;
+    }
+  }
+  // Nothing printed is lighter than the paper it is printed on: a large shape lighter than the light
+  // around it is a white board on a wall, a certificate in a frame (relit from the wall, it would come
+  // out with a seam through it), not ink on a sheet.
+  let lighter = 0;
+  for (let p = 0; p < n; p++)
+    if (label[p] < 0 && area[root[p]] >= 6 && S[p * 3] + S[p * 3 + 1] + S[p * 3 + 2] > (F[p * 3] + F[p * 3 + 1] + F[p * 3 + 2]) * 1.08 + 6) lighter++;
+  if (lighter > n * 0.005) return no(`${((lighter / n) * 100).toFixed(1)}% of the image is lighter than the paper around it: a board or a frame, not a print`);
+  // Edge pixels (in no surface or shape: a letter's outline, a shadow's edge) are a blend of the two
+  // regions beside them, so their light is the same blend of those regions' lights: a shadow's edge
+  // across the paper relights to paper, across the mark's fill to that fill, with no bright seam.
+  const tol = Math.max(18, Math.min(64, grain * 3.2 + 16));
+  const ids = new Int32Array(49);
+  const sum = new Float64Array(49 * 7);
+  for (let p = 0; p < n; p++) {
+    if (label[p] >= 0 || area[root[p]] >= 6) continue;
+    const x = p % w;
+    const y = (p - x) / w;
+    let m = 0;
+    for (let yy = Math.max(0, y - 3); yy <= Math.min(h - 1, y + 3); yy++)
+      for (let xx = Math.max(0, x - 3); xx <= Math.min(w - 1, x + 3); xx++) {
+        const q = yy * w + xx;
+        const r = root[q];
+        if (label[q] < 0 && area[r] < 6) continue;
+        let j = 0;
+        while (j < m && ids[j] !== r) j++;
+        if (j === m) {
+          ids[m++] = r;
+          sum.fill(0, j * 7, j * 7 + 7);
+        }
+        for (let c = 0; c < 3; c++) {
+          sum[j * 7 + c] += data[q * 4 + c];
+          sum[j * 7 + 3 + c] += F[q * 3 + c];
+        }
+        sum[j * 7 + 6]++;
+      }
+    let a = -1;
+    let b = -1;
+    for (let j = 0; j < m; j++) {
+      if (a < 0 || sum[j * 7 + 6] > sum[a * 7 + 6]) [a, b] = [j, a];
+      else if (b < 0 || sum[j * 7 + 6] > sum[b * 7 + 6]) b = j;
+    }
+    if (a < 0) continue;
+    const na = sum[a * 7 + 6];
+    if (b < 0) {
+      for (let c = 0; c < 3; c++) F[p * 3 + c] = sum[a * 7 + 3 + c] / na;
+      continue;
+    }
+    const nb = sum[b * 7 + 6];
+    // The two regions' mean colours (A, B), and where this pixel lies between them.
+    let len2 = 0;
+    let dot = 0;
+    for (let c = 0; c < 3; c++) {
+      const ca = sum[a * 7 + c] / na;
+      const ab = sum[b * 7 + c] / nb - ca;
+      len2 += ab * ab;
+      dot += (data[p * 4 + c] - ca) * ab;
+    }
+    const t = len2 > 1 ? Math.max(0, Math.min(1, dot / len2)) : 0;
+    let off = 0;
+    for (let c = 0; c < 3; c++) {
+      const ca = sum[a * 7 + c] / na;
+      const e = data[p * 4 + c] - (ca + t * (sum[b * 7 + c] / nb - ca));
+      off += e * e;
+    }
+    if (off > tol * tol) continue;
+    for (let c = 0; c < 3; c++) {
+      const fa = sum[a * 7 + 3 + c] / na;
+      F[p * 3 + c] = fa + t * (sum[b * 7 + 3 + c] / nb - fa);
+    }
+  }
+
+  // 4. Relight.
+  const out = new Uint8ClampedArray(data.length);
+  for (let p = 0; p < n; p++) {
+    for (let c = 0; c < 3; c++) out[p * 4 + c] = (data[p * 4 + c] * paper[c]) / Math.max(paper[c] * 0.2, F[p * 3 + c]);
+    out[p * 4 + 3] = 255;
+  }
+  res = 0;
+  cnt = 0;
+  for (let p = 0; p < n; p += 3)
+    if (label[p] >= 0) {
+      res += (out[p * 4] - paper[0]) ** 2 + (out[p * 4 + 1] - paper[1]) ** 2 + (out[p * 4 + 2] - paper[2]) ** 2;
+      cnt++;
+    }
+  const noise = Math.sqrt(res / Math.max(1, cnt));
+
+  // 5. Remove.
+  const work: Rgba = { width: w, height: h, data: out };
+  if (!removeBackground(work, paper, noise, Math.ceil(edgeWidth(work, rgbHex(...paper)) * 0.9))) return no("the relit paper could not be removed");
+  despeckle(work, true);
+  if (!clearBorderSlivers(work, Math.max(4, Math.round(Math.min(w, h) * 0.015)), Math.max(24, Math.round(n * 0.0005)))) return no("a deep shape touches the border");
+  dropStrays(work);
+  let left = 0;
+  let surfaced = 0;
+  for (let p = 0; p < n; p++)
+    if (label[p] >= 0) {
+      surfaced++;
+      if (out[p * 4 + 3] >= 16) left++;
+    }
+  if (left > surfaced * 0.01) return no(`${((left / surfaced) * 100).toFixed(1)}% of the background is left`);
+  const vis = visibleShare(work);
+  if (vis < 0.002 || vis > 0.6) return no(`${(vis * 100).toFixed(1)}% of the image is left visible`);
+  // Exposed as a well-lit sheet (the paper's brightest channel at 245): a print photographed in a dim
+  // room gets back its inks' colours, not their shadows.
+  const lift = Math.max(1, 245 / Math.max(1, ...paper));
+  if (lift > 1) {
+    for (let p = 0; p < n; p++) if (out[p * 4 + 3]) for (let c = 0; c < 3; c++) out[p * 4 + c] = out[p * 4 + c] * lift;
+    for (let c = 0; c < 3; c++) paper[c] = Math.min(255, Math.round(paper[c] * lift));
+  }
+  return { image: work, paper, noise: noise * lift, lightRange, regions: k };
+}
+
+/**
+ * A sheet lying on a table, the table showing on every side (a letterhead or a
+ * business card photographed on a desk). The table was removed as the image's
+ * one-colour background; what is left is the sheet itself, paper and shadow
+ * and all. When that is one large, light, nearly grey rectangle, and what was
+ * removed around it is a table (textured, or a neutral desk with a camera's
+ * grain; a flat coloured frame, a frame of one exact colour, or a card square
+ * to a frame without texture is a design and is left as it is), the sheet is
+ * cleaned as a print: cropped to its box, the table in its corners filled from
+ * the paper beside it, and cleanPaperPhoto told the table was there.
+ */
+function sheetOnTable(cut: Rgba, pre: Rgba, table: [number, number, number], tableNoise: number): { print: PaperPhoto; rect: Rect } | null {
+  const { s: sat } = hsl(...table);
+  if (tableNoise <= 4 && sat > 0.2) return null;
+  // A frame of one exact colour (no grain at all: an export, not a desk under a camera) is a page.
+  if (tableNoise < 2) return null;
+  const v = visibleRect(cut);
+  if (!v || v.w < 48 || v.h < 48 || v.w * v.h < cut.width * cut.height * 0.15) return null;
+  // A card square to the frame on all four sides, on a frame without a desk's texture, is a design: a
+  // photographed sheet is turned or bent by perspective (or lies on wood, cloth, a patterned desk).
+  if (tableNoise < 8 && axisAlignedBox(cut, v)) return null;
+  const { width: w, data } = cut;
+  // The sheet: mostly opaque across its box, its lighter half light and nearly grey.
+  let opaque = 0;
+  const bright: number[] = [];
+  for (let y = v.y; y < v.y + v.h; y++)
+    for (let x = v.x; x < v.x + v.w; x++) {
+      const i = (y * w + x) * 4;
+      if (data[i + 3] < 128) continue;
+      opaque++;
+      if ((x + y) % 3 === 0) bright.push(Math.max(data[i], data[i + 1], data[i + 2]));
+    }
+  if (opaque < v.w * v.h * 0.65) return null;
+  bright.sort((a, b) => a - b);
+  const mid = bright[bright.length >> 1];
+  const acc = [0, 0, 0, 0];
+  for (let y = v.y; y < v.y + v.h; y++)
+    for (let x = v.x; x < v.x + v.w; x++) {
+      const i = (y * w + x) * 4;
+      if (data[i + 3] < 128 || Math.max(data[i], data[i + 1], data[i + 2]) < mid) continue;
+      for (let c = 0; c < 3; c++) acc[c] += data[i + c];
+      acc[3]++;
+    }
+  const sheet = [0, 1, 2].map((c) => acc[c] / Math.max(1, acc[3]));
+  const top = Math.max(...sheet);
+  if (top < 100 || (top - Math.min(...sheet)) / top > 0.2) return null;
+  // The photo cropped to the sheet; where the table was (removed, or the soft edge beside it), the
+  // nearest paper's colour, so the paper reaches the crop's edge and the table counts as gone.
+  const crop = cropRgba(pre, v);
+  const cw = crop.width;
+  const ch = crop.height;
+  const m = cw * ch;
+  const keep = new Uint8Array(m);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) keep[y * cw + x] = data[((y + v.y) * w + x + v.x) * 4 + 3] >= 250 ? 1 : 0;
+  // Two pixels in from the table: the paper's edge is a blend with it.
+  for (let pass = 0; pass < 2; pass++) {
+    const was = keep.slice();
+    for (let p = 0; p < m; p++) {
+      if (!was[p]) continue;
+      const x = p % cw;
+      if ((x > 0 && !was[p - 1]) || (x < cw - 1 && !was[p + 1]) || (p >= cw && !was[p - cw]) || (p < m - cw && !was[p + cw])) keep[p] = 0;
+    }
+  }
+  const filled = new Uint8Array(m);
+  const queue = new Int32Array(m);
+  let qh = 0;
+  let qt = 0;
+  for (let p = 0; p < m; p++) if (keep[p]) queue[qt++] = p;
+  if (qt < m * 0.5) return null;
+  const seen = keep.slice();
+  while (qh < qt) {
+    const p = queue[qh++];
+    const x = p % cw;
+    for (let d = 0; d < 4; d++) {
+      const q = d === 0 ? (x > 0 ? p - 1 : -1) : d === 1 ? (x < cw - 1 ? p + 1 : -1) : d === 2 ? p - cw : p + cw;
+      if (q < 0 || q >= m || seen[q]) continue;
+      seen[q] = 1;
+      filled[q] = 1;
+      for (let c = 0; c < 3; c++) crop.data[q * 4 + c] = crop.data[p * 4 + c];
+      queue[qt++] = q;
+    }
+  }
+  const print = cleanPaperPhoto(crop, undefined, { table: true });
+  if (!print) return null;
+  // What was the table stays gone, whatever it relit to.
+  for (let p = 0; p < m; p++) if (filled[p] && data[((Math.floor(p / cw) + v.y) * w + (p % cw) + v.x) * 4 + 3] < 128) print.image.data[p * 4 + 3] = 0;
+  return { print, rect: v };
+}
+
 // MARK: - Score
 
 const interp = (x: number, pts: [number, number][]) => {
@@ -1076,11 +2376,27 @@ const interp = (x: number, pts: [number, number][]) => {
 /**
  * 0–100 with its reasons. Resolution 35 (the visible logo's longest side in
  * the file as chosen), background 25, legibility on its plate 20, sharpness
- * 20, then caps for faults nothing else makes up for (under 128 px: 45;
- * under 256 px: 64; a photo: 40, or 60 when cropped to its sign; blurry: 64).
+ * 20, then caps for faults nothing else makes up for:
+ *
+ *   under 128 px                                   45
+ *   under 256 px                                   64
+ *   a photo of a sign, made a badge                40
+ *   a photo of a sign, cropped to its board        60
+ *   a photographed print, cleaned (`photographed`) 70: relit and cut out, it
+ *     is usable, but its edges, colours and angle are a photo's, never the
+ *     artwork's; the reason "photo" asks for the original file
+ *   a busy background left as it is, that looks   64: drawn as its own
+ *     photographed (`photoLike`: paper with grain     card; the reason
+ *     and a second surface, a shadow or a table,      "busy-background" says why
+ *     that cleanPaperPhoto would not undo)
+ *   (a designed one, a gradient, an illustration, a two-tone card, is the
+ *   clinic's artwork drawn as designed: no cap, the reason only)
+ *   blurry (edge over 3.5 px)                      64
+ *   outline under 3:1 on its plate                80
+ *
  * Great ≥ 85, good ≥ 65, fair ≥ 45, else poor.
  */
-export function scoreLogo(r: Pick<LogoReport, "nativeWidth" | "nativeHeight" | "background" | "legibility" | "edgeWidth" | "coverage"> & { croppedToSign?: boolean }): {
+export function scoreLogo(r: Pick<LogoReport, "nativeWidth" | "nativeHeight" | "background" | "legibility" | "edgeWidth" | "coverage"> & { croppedToSign?: boolean; photographed?: boolean; photoLike?: boolean }): {
   score: number;
   grade: LogoGrade;
   reasons: LogoReason[];
@@ -1093,7 +2409,7 @@ export function scoreLogo(r: Pick<LogoReport, "nativeWidth" | "nativeHeight" | "
   if (side < 128) reasons.push("tiny");
   else if (side < 400) reasons.push("low-resolution");
   const background = { transparent: 25, solid: 23, "near-solid": 19, complex: 17, photo: 5 }[r.background];
-  if (r.background === "photo") reasons.push("photo");
+  if (r.background === "photo" || r.photographed) reasons.push("photo");
   if (r.background === "near-solid") reasons.push("noisy-background");
   if (r.background === "complex") reasons.push("busy-background");
   const legibility = interp(r.legibility.plate, [[1, 0], [1.5, 3], [2, 8], [3, 15], [4.5, 20]]);
@@ -1104,7 +2420,9 @@ export function scoreLogo(r: Pick<LogoReport, "nativeWidth" | "nativeHeight" | "
   let cap = 100;
   if (side < 128) cap = Math.min(cap, 45);
   else if (side < 256) cap = Math.min(cap, 64);
-  if (r.background === "photo") cap = Math.min(cap, r.croppedToSign ? 60 : 40);
+  if (r.background === "photo") cap = Math.min(cap, r.croppedToSign ? 60 : r.photographed ? 70 : 40);
+  else if (r.photographed) cap = Math.min(cap, 70);
+  if (r.background === "complex" && r.photoLike) cap = Math.min(cap, 64);
   if (r.edgeWidth > 3.5) cap = Math.min(cap, 64);
   if (r.legibility.plate < MIN_CONTRAST) cap = Math.min(cap, 80);
   const score = Math.max(0, Math.min(cap, Math.round(resolution + background + legibility + sharpness)));
@@ -1120,8 +2438,34 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
  * Analyse, fix and score one logo. `img` is the decoded file (the browser's
  * canvas or the worker's ffmpeg), at most a few thousand px; it is scaled to
  * NORMALISED_SIDE first. Never throws for a well-formed RGBA buffer.
+ *
+ * The invariant (review round 4, KM-100): a file without camera evidence in
+ * its own bytes (photoEvidence) goes main's way, normaliseLogoV1, frozen from
+ * main 9abc383: its image, style, score, grade, reasons and fixes are main's,
+ * byte for byte (only quality.v is this version's). A camera photo goes this
+ * file's way only when it is a photographed print by its own geometry
+ * (cleanPaperPhoto or sheetOnTable accepted it); any other camera photo (a
+ * sign, a screen, a design that kept a camera's tags) goes main's way too.
  */
 export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): NormalisedLogo {
+  const camera = photoEvidence(opts.origin);
+  const v1 = (): NormalisedLogo => {
+    const r = normaliseLogoV1(input, opts) as unknown as NormalisedLogo;
+    return { ...r, quality: { ...r.quality, v: LOGO_PIPELINE_VERSION }, report: { ...r.report, camera } };
+  };
+  if (!camera.photo) return v1();
+  // Measured only (the clinic's original, or a plate decided before): a print by the same test as a cleaning.
+  const decided = opts.keepOriginal || opts.fixed ? cleanPrint(input, { ...opts, keepOriginal: false, fixed: undefined }) : undefined;
+  if (decided && !decided.print) return v1();
+  // The clinic's original of a print (or its plate decided before) is scored as the photo it is:
+  // "photo" among the reasons and the same cap as the cleaned print (review round 4: it read 80, no "photo").
+  const r = cleanPrint(input, opts, !!decided);
+  if (!r.print && !decided) return v1();
+  return { ...r.result, report: { ...r.result.report, camera, print: true } };
+}
+
+/** This round's pipeline, for a camera photo: `print` when it was cleaned as a photographed print. */
+function cleanPrint(input: Rgba, opts: NormaliseOptions, knownPrint = false): { result: NormalisedLogo; print: boolean } {
   const sourceWidth = opts.sourceWidth ?? input.width;
   const sourceHeight = opts.sourceHeight ?? input.height;
   const fixes: LogoFix[] = [];
@@ -1139,6 +2483,13 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
   let bgGrid: Uint8ClampedArray | undefined;
   let removed = false;
   let treatment: LogoTreatment | undefined;
+  // A photographed print, relit and cut out.
+  let print: PaperPhoto | null = null;
+  // An uneven background in full light (its fitted surface's brightest), and how far its light falls off.
+  let litRgb: [number, number, number] | undefined;
+  let lightRange = 0;
+  // What cleanPaperPhoto saw of a busy background it left as it is (photographed, or designed).
+  const paperTrace: PaperTrace = {};
 
   if (!opts.keepOriginal) {
     if (background === "photo") {
@@ -1151,19 +2502,38 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
         noise = inner.noise;
         fixes.push("cropped-to-sign");
       } else {
-        const r = detailRect(img);
-        if (r.w < img.width || r.h < img.height) img = cropRgba(img, r);
-        fixes.push("badge");
-        treatment = "none";
+        // No board: it may be a print on paper (a phone photo of the letterhead), else a badge.
+        print = cleanPaperPhoto(img);
+        if (!print) {
+          const r = detailRect(img);
+          if (r.w < img.width || r.h < img.height) img = cropRgba(img, r);
+          fixes.push("badge");
+          treatment = "none";
+        }
       }
     }
-    if ((background === "solid" || background === "near-solid" || fixes.includes("cropped-to-sign")) && bgRgb) {
+    // A busy or uneven background that is a sheet of paper, photographed: its light,
+    // its shadow and the table beyond it undone. A near-solid one stays "near-solid"
+    // (that is what it came on); a busy one was a photo.
+    if (background === "complex" || background === "near-solid") print = cleanPaperPhoto(img, paperTrace);
+    if (print) {
+      img = print.image;
+      bgRgb = print.paper;
+      noise = print.noise;
+      lightRange = print.lightRange;
+      if (background === "complex") background = "photo";
+      removed = true;
+      fixes.push("background-removed");
+    }
+    if ((background === "solid" || background === "near-solid" || fixes.includes("cropped-to-sign")) && bgRgb && !print) {
+      const pre = img;
       const work = { width: img.width, height: img.height, data: new Uint8ClampedArray(img.data) };
       // A blurred logo's edge is wide: un-blend all of it, or a pale fringe stays round the mark.
       const blurWidth = edgeWidth(img, rgbHex(...bgRgb));
       // Uneven light (a vignette, a sign in daylight): the background as a fitted surface.
       // A flat one (an exported JPEG) keeps its single colour: nothing to fit, and faster.
       const model = noise > 4 ? backgroundModel(img, bgRgb) : null;
+      if (model) ({ lit: litRgb, range: lightRange } = lightOf(model.grid));
       if (model && model.noise < noise) {
         noise = model.noise;
         bgGrid = model.grid;
@@ -1177,6 +2547,18 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
       } else if (fixes.includes("cropped-to-sign")) {
         treatment = "none";
         fixes.push("badge");
+      }
+      // What is left may be a whole sheet of paper lying on the table just removed: cleaned as a print,
+      // never drawn on a plate of the table's colour.
+      const sheet = removed && !fixes.includes("cropped-to-sign") ? sheetOnTable(img, pre, bgRgb, cls.noise) : null;
+      if (sheet) {
+        print = sheet.print;
+        img = print.image;
+        bgRgb = print.paper;
+        noise = print.noise;
+        lightRange = print.lightRange;
+        bgGrid = undefined;
+        litRgb = undefined;
       }
     }
     if (background === "complex") treatment = "none";
@@ -1196,6 +2578,8 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
     }
   } else if (background !== "transparent") {
     treatment = background === "complex" || background === "photo" ? "none" : undefined;
+    // Kept as it is: is the busy background a photographed sheet (the same evidence, not the cleaning)?
+    if (background === "complex") cleanPaperPhoto(img, paperTrace, { evidenceOnly: true });
   }
 
   // What is drawn, and its own pixels.
@@ -1224,17 +2608,20 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
     const { s: sat, l } = hsl(...rgb);
     return l >= 0.75 && sat <= 0.2;
   };
-  const own = removed && bgRgb ? (paper(bgRgb) ? LIGHT_PLATE : rgbHex(...bgRgb)) : undefined;
+  // Paper in uneven light is paper where the light is full: a vignette's dark border is not its colour.
+  const own = removed && bgRgb ? (print || paper(bgRgb) || (!!litRgb && paper(litRgb)) ? LIGHT_PLATE : rgbHex(...bgRgb)) : undefined;
+  // Printed and photographed: only what cleanPaperPhoto took for a print (a vignette alone proves nothing).
+  const photographed = !!print;
   let plate: string | undefined;
   let plateLeg: number;
   const fixed = opts.fixed;
   if (fixed) {
     treatment = fixed.treatment;
     plate = isHex(fixed.plate) && fixed.plate.toUpperCase() !== LIGHT_PLATE ? fixed.plate.toUpperCase() : undefined;
-    plateLeg = treatment === "none" ? 21 : legibilityOn(outline, plate ?? (treatment === "dark" ? darkHex : LIGHT_PLATE));
+    plateLeg = treatment === "none" ? ownLegibility(img) : legibilityOn(outline, plate ?? (treatment === "dark" ? darkHex : LIGHT_PLATE));
   } else if (treatment === "none" || (!removed && background !== "transparent" && !outline.length)) {
     treatment = "none";
-    plateLeg = 21; // it brings its own background
+    plateLeg = ownLegibility(img); // it brings its own background: measured against that
   } else if (own && bgRgb) {
     plate = own === LIGHT_PLATE ? undefined : own;
     plateLeg = legibilityOn(outline, own);
@@ -1243,7 +2630,7 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
   } else if (background !== "transparent" && !removed) {
     // A solid background the clinic kept: drawn as its own badge.
     treatment = "none";
-    plateLeg = 21;
+    plateLeg = ownLegibility(img);
   } else {
     treatment = light >= MIN_CONTRAST || light >= dark ? "light" : "dark";
     plateLeg = treatment === "light" ? light : dark;
@@ -1294,7 +2681,10 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
     accent: accentC ? rgbHex(...accentC.c.rgb) : undefined,
     coverage: r3(coverage),
   };
-  const s = scoreLogo({ ...report, croppedToSign: fixes.includes("cropped-to-sign") });
+  // A busy background left as it is looks photographed when cleanPaperPhoto found paper with grain, a
+  // second surface (a shadow, a textured table) and uneven light, but would not undo it.
+  const photoLike = background === "complex" && !!paperTrace.photoLike;
+  const s = scoreLogo({ ...report, croppedToSign: fixes.includes("cropped-to-sign"), photographed: photographed || knownPrint, photoLike });
 
   const sharpShare = Math.min(1, 1.8 / Math.max(1.8, ew));
   // Never drawn larger than its pixels allow: the cap is in the output image's
@@ -1331,5 +2721,5 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
     ...(brand ? { brand } : {}),
     by: opts.by ?? "worker",
   };
-  return { image: img, style, quality, report };
+  return { result: { image: img, style, quality, report }, print: photographed };
 }
