@@ -6,7 +6,7 @@ import path from "node:path";
 import { LOGO_FIXTURES, LOGO_FIXTURE_NAMES, PRINT_FIXTURES, PRINT_INKS, hugeLogo } from "./logo-fixtures.js";
 import { _assumeLogoCapProven, brandFromLogo, decodeRgba, encodePng, jpegOrientation, normaliseLogoFile, readyLogo } from "./logo.js";
 import { logoBrandAnalysis } from "./logo-brand.js";
-import { logoQualitySchema, normaliseLogo } from "../remotion/logo-normalise.js";
+import { logoOrigin, logoQualitySchema, normaliseLogo } from "../remotion/logo-normalise.js";
 import { withLogoDecision } from "../remotion/logo-marker.js";
 import { logoTooLargeAlert } from "../dentvid/logo-fetch.js";
 
@@ -257,14 +257,22 @@ describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", { timeout: 60_000 }
   });
 
   it("a photographed print (JPEG): the brand colour comes from the cleaned mark, not the photo; the clinic's own colour still wins; grey ink gives none (KM-100)", async () => {
-    const jpegOf = async (name: "paper-shadow" | "paper-tilted") => {
+    // A phone's JPEG carries the camera in its EXIF (Make): the evidence that makes it a photo (review round 3).
+    const withMake = (jpeg: Buffer) => {
+      const tiff = Buffer.from([0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 1, 0x01, 0x0f, 0, 2, 0, 0, 0, 6, 0, 0, 0, 0x1a, 0, 0, 0, 0, ...Buffer.from("Phone\0", "latin1")]);
+      const payload = Buffer.concat([Buffer.from("Exif\0\0", "binary"), tiff]);
+      return Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xe1, (payload.length + 2) >> 8, (payload.length + 2) & 255]), payload, jpeg.subarray(2)]);
+    };
+    const jpegOf = async (name: "paper-shadow" | "paper-tilted" | "designed-corner-accent", phone = true) => {
       const png = path.join(dir, `${name}.png`);
       await encodePng(PRINT_FIXTURES[name](), png, dir);
       const jpg = path.join(dir, `${name}.jpg`);
       toJpeg(png, jpg, 3);
       fs.rmSync(png);
-      const bytes = new Uint8Array(fs.readFileSync(jpg));
+      const plain = fs.readFileSync(jpg);
       fs.rmSync(jpg);
+      const bytes = new Uint8Array(phone ? withMake(plain) : plain);
+      expect(logoOrigin(bytes).camera).toBe(phone ? "exif" : undefined);
       return bytes;
     };
     const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.replace(/^#?/, "#").slice(i, i + 2), 16));
@@ -301,6 +309,14 @@ describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", { timeout: 60_000 }
     // Not a photo (a clean logo on a white box): the upload's own analysis, as before.
     const box = logoBrandAnalysis({ ...shadow, quality: { ...shadow.quality!, reasons: [] } });
     expect(box).toBe(shadow.analysis);
+
+    // A designed card with a corner accent saved as a JPEG (no EXIF, no sensor noise): no camera
+    // evidence, so its uneven background is the artwork and stays (review round 3).
+    const accent = await readyLogo(await jpegOf("designed-corner-accent", false), work);
+    if (!accent.ok) throw new Error("not ready");
+    expect(accent.quality?.fixes).not.toContain("background-removed");
+    expect(accent.quality?.reasons).not.toContain("photo");
+    expect(accent.quality!.score).toBeGreaterThanOrEqual(85);
     fs.rmSync(work, { recursive: true });
   });
 

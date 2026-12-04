@@ -25,7 +25,7 @@
  * logo-prepare.test.ts; only {@link prepareLogo} needs a browser.
  */
 
-import type { LogoQuality } from "@/remotion/logo-normalise";
+import type { LogoOrigin, LogoQuality } from "@/remotion/logo-normalise";
 import type { LogoStyle } from "@/remotion/logo-style";
 
 /** Longest side of the prepared logo. The sign-off draws it at most 600 px wide at 1080, so 1024 stays sharp on retina. */
@@ -356,7 +356,8 @@ export async function prepareLogo(file: Blob & { name?: string }, opts: { brandC
   let type: SniffedType = "unknown";
   let head = new Uint8Array();
   try {
-    head = new Uint8Array(await file.slice(0, 1 << 16).arrayBuffer());
+    // 128 KB: the type, the size, and the EXIF (camera tags sit before the image data).
+    head = new Uint8Array(await file.slice(0, 1 << 17).arrayBuffer());
     type = sniffImage(head);
   } catch {
     return { ok: false, problem: "unreadable" };
@@ -384,7 +385,7 @@ export async function prepareLogo(file: Blob & { name?: string }, opts: { brandC
     // The pipeline (its own chunk, fetched on the first logo) runs on the main thread. Measured on a
     // server CPU (2026-12-03): 0.05-0.5 s for a plain or designed file, 0.5-1.2 s for a photographed
     // print; a phone is several times slower, so the page can stall for seconds. Let the spinner paint first.
-    const [{ normaliseLogo }, { withLogoDecision }] = await Promise.all([import("@/remotion/logo-normalise"), import("@/remotion/logo-marker")]);
+    const [{ normaliseLogo, logoOrigin }, { withLogoDecision }] = await Promise.all([import("@/remotion/logo-normalise"), import("@/remotion/logo-marker")]);
     await new Promise((r) => setTimeout(r, 0));
     const rgba = { width: img.width, height: img.height, data: img.data };
     /**
@@ -397,7 +398,9 @@ export async function prepareLogo(file: Blob & { name?: string }, opts: { brandC
       return new File([new Uint8Array(bytes)], f.name, { type: "image/png" });
     };
     // The brand colour decides which dark chip the videos draw, so the contrast is measured against it (as the worker does).
-    const base0 = { sourceWidth: srcW, sourceHeight: srcH, by: "web" as const, brandColor: opts.brandColor };
+    // Where the file came from, off its own bytes (the canvas holds pixels only): a camera photo may be
+    // cleaned as a photographed print; a PNG, an SVG or a JPEG without a camera's tags or noise never is.
+    const base0 = { sourceWidth: srcW, sourceHeight: srcH, by: "web" as const, brandColor: opts.brandColor, origin: logoOrigin(head) };
     const n = normaliseLogo(rgba, base0);
     if (n.report.coverage < 0.002) return { ok: false, problem: "empty", type };
     let measured: { quality: LogoQuality; style: LogoStyle } | undefined;
@@ -449,6 +452,21 @@ export async function prepareLogo(file: Blob & { name?: string }, opts: { brandC
 }
 
 /**
+ * Where the file at `url` came from (logo-normalise.ts logoOrigin), from its first 128 KB; undefined
+ * when it cannot be read (then it is handled as a designed file, never as a photographed print).
+ */
+export async function originOfUrl(url: string, read: (b: Uint8Array) => LogoOrigin): Promise<LogoOrigin | undefined> {
+  try {
+    const res = await fetch(url, /^https?:/.test(url) ? { mode: "cors", credentials: "omit" } : undefined);
+    if (!res.ok) return undefined;
+    const blob = await res.blob();
+    return read(new Uint8Array(await blob.slice(0, 1 << 17).arrayBuffer()));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * The logo the videos will draw, for the live preview: a saved or chosen logo
  * read by URL (an object URL, or an https one served with CORS) and run
  * through the same pipeline as the worker, so a logo stored before it existed
@@ -474,9 +492,11 @@ export async function normaliseLogoUrl(
     c.ctx.imageSmoothingQuality = "high";
     c.ctx.drawImage(img, 0, 0, size.width, size.height);
     const data = c.ctx.getImageData(0, 0, size.width, size.height);
-    const { normaliseLogo } = await import("@/remotion/logo-normalise");
+    const { normaliseLogo, logoOrigin } = await import("@/remotion/logo-normalise");
+    // The file's own bytes say whether it is a camera photo, as the worker reads them (dental/logo.ts readyLogo).
+    const origin = await originOfUrl(url, logoOrigin);
     await new Promise((r) => setTimeout(r, 0));
-    const n = normaliseLogo({ width: data.width, height: data.height, data: data.data }, { sourceWidth: iw, sourceHeight: ih, fixed: opts.fixed, keepOriginal: opts.keepOriginal || !!opts.fixed, brandColor: opts.brandColor, by: "web" });
+    const n = normaliseLogo({ width: data.width, height: data.height, data: data.data }, { sourceWidth: iw, sourceHeight: ih, fixed: opts.fixed, keepOriginal: opts.keepOriginal || !!opts.fixed, brandColor: opts.brandColor, by: "web", origin });
     const changed = n.quality.fixes.some((f) => f === "background-removed" || f === "cropped-to-sign" || f === "badge" || f === "trimmed");
     if (!changed) return { url, style: n.style, quality: n.quality };
     const out = canvas(n.image.width, n.image.height);

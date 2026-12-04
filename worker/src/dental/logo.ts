@@ -9,7 +9,7 @@ import { ownerAlert } from "../dentvid/ops.js";
 import { logoCapCalibrationAlert } from "../dentvid/logo-fetch.js";
 import { contrastRatio, hueDistance } from "../remotion/theme.js";
 import type { LogoStyle, LogoTreatment } from "../remotion/logo-style.js";
-import { NORMALISED_SIDE, normaliseLogo, resample, type LogoQuality, type NormalisedLogo, type NormaliseOptions } from "../remotion/logo-normalise.js";
+import { NORMALISED_SIDE, logoOrigin, normaliseLogo, resample, type LogoQuality, type NormalisedLogo, type NormaliseOptions } from "../remotion/logo-normalise.js";
 import { readLogoDecision } from "../remotion/logo-marker.js";
 import { assertLocalMedia, logoDecodeArgs, logoPixelCeiling, safeInputArgs } from "../lib/media-input.js";
 
@@ -1155,13 +1155,16 @@ export async function readyLogo(
     const fixed = marker ? { treatment: marker.treatment, plate: marker.plate } : opts.fixed;
     const mode = marker ? marker.mode : opts.mode;
     const original = mode === "original";
+    // Where the upload came from (camera tags, a lossless file), read off its own bytes: the PNG
+    // re-encoded above says nothing of it. Only a camera photo is ever cleaned as a photographed print.
+    const origin = logoOrigin(bytes);
     // Decided before (the browser cleaned it, or the clinic chose its original): measured only.
     if (fixed) {
-      const n = await normalise(file, workDir, { keepOriginal: true, fixed, brandColor: opts.brandColor });
+      const n = await normalise(file, workDir, { keepOriginal: true, fixed, brandColor: opts.brandColor, origin });
       const quality: LogoQuality = { ...n.result.quality, mode: mode ?? "cleaned", source: bounded(source) };
       return { ok: true, file, analysis, style: n.result.style, quality, ...(marker ? { marked: true } : {}) };
     }
-    const n = await normalise(file, workDir, { keepOriginal: original, brandColor: opts.brandColor });
+    const n = await normalise(file, workDir, { keepOriginal: original, brandColor: opts.brandColor, origin });
     if (n.file !== file) await addPngChunks(n.file, colour);
     // The clinic's own file, as it chose: drawn as before, only never larger than its pixels allow.
     const style: LogoStyle = original ? { ...logoStyleOf(analysis), pixels: n.result.style.pixels, layout: n.result.style.layout } : n.result.style;

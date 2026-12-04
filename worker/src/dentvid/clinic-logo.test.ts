@@ -201,7 +201,11 @@ describe("loadClinic — a photographed print (KM-100)", () => {
     await encodePng(PRINT_FIXTURES["paper-shadow"](), png, DIR);
     const jpg = path.join(DIR, "print.jpg");
     execFileSync("ffmpeg", ["-v", "error", "-y", "-i", png, "-q:v", "3", jpg]);
-    jpeg = new Uint8Array(fs.readFileSync(jpg));
+    // A phone's photo carries its camera in EXIF (Make): the evidence that makes it a photo (review round 3).
+    const plain = fs.readFileSync(jpg);
+    const tiff = Buffer.from([0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 1, 0x01, 0x0f, 0, 2, 0, 0, 0, 6, 0, 0, 0, 0x1a, 0, 0, 0, 0, ...Buffer.from("Phone\0", "latin1")]);
+    const payload = Buffer.concat([Buffer.from("Exif\0\0", "binary"), tiff]);
+    jpeg = new Uint8Array(Buffer.concat([plain.subarray(0, 2), Buffer.from([0xff, 0xe1, (payload.length + 2) >> 8, (payload.length + 2) & 255]), payload, plain.subarray(2)]));
     return jpeg;
   };
   const tealish = (hex: string | undefined) => {

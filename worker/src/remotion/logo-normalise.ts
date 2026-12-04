@@ -149,6 +149,11 @@ export type LogoReport = {
   accent?: string;
   /** Visible share of the output (0..1). */
   coverage: number;
+  /**
+   * Why the file was or was not taken for a camera photo (photoEvidence): only a camera photo may be
+   * cleaned as a photographed print. Undefined when nothing asked (a transparent or solid background).
+   */
+  camera?: CameraEvidence;
 };
 
 export type NormaliseOptions = {
@@ -166,6 +171,11 @@ export type NormaliseOptions = {
    */
   fixed?: { treatment: LogoTreatment; plate?: string };
   by?: "web" | "worker";
+  /**
+   * What the uploaded file's own bytes say about where it came from (logoOrigin), read before any
+   * decode or re-encode. Without it the logo is a designed file: never cleaned as a photographed print.
+   */
+  origin?: LogoOrigin;
 };
 
 export type NormalisedLogo = {
@@ -1252,6 +1262,210 @@ export function detailRect(img: Rgba): Rect {
   return { x: x0, y: y0, w: rw, h: rh };
 }
 
+// MARK: - A camera photo, or a designed file
+
+/**
+ * The kinds of file a logo arrives as. Lossless ones (PNG, GIF, BMP, SVG, a
+ * lossless WebP) are made by software, never by a camera: they are never
+ * cleaned as a photographed print, whatever their pixels look like.
+ */
+export type LogoFileFormat = "png" | "jpeg" | "webp" | "webp-lossless" | "gif" | "bmp" | "svg" | "heic" | "avif" | "other";
+
+/** What a file's own bytes say about where it came from, read before it is decoded or re-encoded. */
+export type LogoOrigin = {
+  format: LogoFileFormat;
+  /**
+   * Camera evidence in the file itself: "exif" (a camera's make or model, an exposure time, an
+   * f-number, an ISO, a focal length or a lens), "turned" (an EXIF orientation other than 1: a
+   * sensor held sideways; a design tool never writes one) or "heic" (the iPhone camera's own format).
+   */
+  camera?: "exif" | "turned" | "heic";
+};
+
+/** Why a logo was or was not taken for a camera photo (photoEvidence). */
+export type CameraEvidence = {
+  photo: boolean;
+  why: "no-origin" | "lossless" | "exif" | "turned" | "heic" | "sensor-noise" | "no-sensor-noise";
+  /** The sensor noise measured (sensorNoise), when it was the deciding evidence. */
+  noise?: number;
+};
+
+const LOSSY_FORMATS = new Set<LogoFileFormat>(["jpeg", "webp", "heic", "avif"]);
+
+/** The camera tags in a TIFF structure (EXIF) at `t`, within `end`. Never throws on a broken one. */
+function exifCamera(b: Uint8Array, t: number, end: number): LogoOrigin["camera"] {
+  if (t + 8 > end) return undefined;
+  const le = b[t] === 0x49 && b[t + 1] === 0x49;
+  if (!le && !(b[t] === 0x4d && b[t + 1] === 0x4d)) return undefined;
+  const u16 = (o: number) => (t + o + 2 > end ? -1 : le ? b[t + o] | (b[t + o + 1] << 8) : (b[t + o] << 8) | b[t + o + 1]);
+  const u32 = (o: number) => (t + o + 4 > end ? -1 : le ? (b[t + o] | (b[t + o + 1] << 8) | (b[t + o + 2] << 16) | (b[t + o + 3] << 24)) >>> 0 : ((b[t + o] << 24) | (b[t + o + 1] << 16) | (b[t + o + 2] << 8) | b[t + o + 3]) >>> 0);
+  // ASCII: at least one letter or digit (an empty Make, or spaces, says nothing).
+  const text = (e: number) => {
+    const n = u32(e + 4);
+    if (n < 2 || n > 256) return false;
+    const at = n <= 4 ? e + 8 : u32(e + 8);
+    if (at < 0 || t + at + n > end) return false;
+    for (let k = 0; k < n; k++) if (/[A-Za-z0-9]/.test(String.fromCharCode(b[t + at + k]))) return true;
+    return false;
+  };
+  // A rational (or an integer) that is not zero.
+  const nonZero = (e: number) => {
+    const type = u16(e + 2);
+    if (type === 3) return u16(e + 8) > 0;
+    if (type === 4) return u32(e + 8) > 0;
+    if (type === 5 || type === 10) {
+      const at = u32(e + 8);
+      return at >= 0 && u32(at) > 0 && u32(at + 4) > 0;
+    }
+    return false;
+  };
+  let turned = false;
+  let exifIfd = -1;
+  const walk = (ifd: number, tags: Record<number, (e: number) => boolean>): boolean => {
+    const n = u16(ifd);
+    if (n < 0 || n > 512) return false;
+    for (let k = 0; k < n; k++) {
+      const e = ifd + 2 + k * 12;
+      const tag = u16(e);
+      if (tag < 0) return false;
+      if (tags[tag]?.(e)) return true;
+    }
+    return false;
+  };
+  const camera = walk(u32(4), {
+    0x010f: text, // Make
+    0x0110: text, // Model
+    0x0112: (e) => {
+      const v = u16(e + 8);
+      turned = v >= 2 && v <= 8;
+      return false;
+    },
+    0x8769: (e) => {
+      exifIfd = u32(e + 8);
+      return false;
+    },
+  });
+  if (camera) return "exif";
+  if (exifIfd > 0 && walk(exifIfd, { 0x829a: nonZero, 0x829d: nonZero, 0x8827: nonZero, 0x920a: nonZero, 0xa434: text })) return "exif";
+  return turned ? "turned" : undefined;
+}
+
+/**
+ * Where a logo file came from, from its own bytes (the first 128 KB are
+ * enough: EXIF sits before the image data). Pure, never throws.
+ */
+export function logoOrigin(b: Uint8Array): LogoOrigin {
+  try {
+    const ascii = (i: number, s: string) => i + s.length <= b.length && [...s].every((ch, k) => b[i + k] === ch.charCodeAt(0));
+    if (b.length >= 8 && b[0] === 0x89 && ascii(1, "PNG")) return { format: "png" };
+    if (ascii(0, "GIF8")) return { format: "gif" };
+    if (ascii(0, "BM")) return { format: "bmp" };
+    if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) {
+      let i = 2;
+      while (i + 4 <= b.length && b[i] === 0xff) {
+        const marker = b[i + 1];
+        if (marker === 0xff) {
+          i++;
+          continue;
+        }
+        const len = (b[i + 2] << 8) | b[i + 3];
+        if (marker === 0xda || len < 2) break; // the image data: no more headers
+        if (marker === 0xe1 && ascii(i + 4, "Exif\0\0")) {
+          const camera = exifCamera(b, i + 10, Math.min(b.length, i + 2 + len));
+          if (camera) return { format: "jpeg", camera };
+        }
+        i += 2 + len;
+      }
+      return { format: "jpeg" };
+    }
+    if (ascii(0, "RIFF") && ascii(8, "WEBP")) {
+      let format: LogoFileFormat = "webp";
+      let camera: LogoOrigin["camera"];
+      for (let i = 12; i + 8 <= b.length; ) {
+        const size = (b[i + 4] | (b[i + 5] << 8) | (b[i + 6] << 16) | (b[i + 7] << 24)) >>> 0;
+        if (ascii(i, "VP8L")) format = "webp-lossless";
+        if (ascii(i, "EXIF")) camera = exifCamera(b, ascii(i + 8, "Exif\0\0") ? i + 14 : i + 8, Math.min(b.length, i + 8 + size));
+        i += 8 + size + (size & 1);
+      }
+      return format === "webp" && camera ? { format, camera } : { format };
+    }
+    if (ascii(4, "ftyp")) {
+      const brand = String.fromCharCode(...b.subarray(8, 12));
+      if (/^(avif|avis)$/.test(brand)) return { format: "avif" };
+      if (/^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(brand)) return { format: "heic", camera: "heic" };
+    }
+    const head = new TextDecoder().decode(b.subarray(0, Math.min(b.length, 4096)));
+    if (/<svg[\s>]/i.test(head)) return { format: "svg" };
+  } catch {
+    // A broken header says nothing: a designed file.
+  }
+  return { format: "other" };
+}
+
+/**
+ * Sensor noise: the mean absolute difference between a pixel's brightness
+ * and its four neighbours', over the flat parts of the image away from any
+ * edge or gradient (a 3×3 blur of it is flat over 7×7). A camera's noise
+ * survives the phone's JPEG and the scale to NORMALISED_SIDE; an exported
+ * design's flat and gradient areas compress to (almost) exactly their colour.
+ * Measured 2026-12-04 at NORMALISED_SIDE: 25 designed JPEGs of the reviews
+ * 0.01-0.11 (a designed paper texture 0.31, a dithered gradient saved at
+ * quality 100 0.34); synthetic phone photos of prints 0.37-1.5; the test
+ * week's real photo 0.21 (it carries its EXIF orientation instead). 0 when
+ * too little of the image is flat to tell.
+ */
+export function sensorNoise(img: Rgba): number {
+  const { width: w, height: h, data } = img;
+  if (w < 16 || h < 16) return 0;
+  const Y = new Float32Array(w * h);
+  for (let p = 0; p < w * h; p++) Y[p] = data[p * 4 + 3] === 255 ? 0.299 * data[p * 4] + 0.587 * data[p * 4 + 1] + 0.114 * data[p * 4 + 2] : NaN;
+  // 3×3 box blur, separable.
+  const row = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 1; x < w - 1; x++) row[y * w + x] = Y[y * w + x - 1] + Y[y * w + x] + Y[y * w + x + 1];
+  const B = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) B[y * w + x] = (row[(y - 1) * w + x] + row[y * w + x] + row[(y + 1) * w + x]) / 9;
+  let sum = 0;
+  let n = 0;
+  for (let y = 4; y < h - 4; y++)
+    for (let x = 4; x < w - 4; x++) {
+      const p = y * w + x;
+      const [l, r, u, d] = [B[p - 3], B[p + 3], B[p - 3 * w], B[p + 3 * w]];
+      // NaN (a transparent pixel nearby) fails both tests.
+      if (!(Math.abs(l + r + u + d - 4 * B[p]) <= 2) || !(Math.hypot(r - l, d - u) <= 12)) continue;
+      const res = Y[p] - (Y[p - 1] + Y[p + 1] + Y[p - w] + Y[p + w]) / 4;
+      if (Number.isNaN(res)) continue;
+      sum += Math.abs(res);
+      n++;
+    }
+  return n >= 2000 && n >= w * h * 0.02 ? Math.round((sum / n) * 1000) / 1000 : 0;
+}
+
+/** Sensor noise from this on, in a lossy file without camera tags, counts as a camera's (sensorNoise). */
+export const SENSOR_NOISE_MIN = 0.35;
+
+/**
+ * Is this logo a camera photo? Only then may it be cleaned as a photographed
+ * print (cleanPaperPhoto, sheetOnTable) or scored as one: everything else is
+ * a designed file, drawn as designed. Positive evidence only:
+ *   no origin given              designed (nothing says otherwise)
+ *   PNG, GIF, BMP, SVG, lossless  designed, always: no camera writes one
+ *   camera tags, a turned sensor  photo
+ *   or the iPhone's HEIC
+ *   JPEG, lossy WebP or AVIF      photo only with sensor noise (sensorNoise
+ *   without camera tags           ≥ SENSOR_NOISE_MIN): a message app strips
+ *                                 the tags, never the noise
+ * cleanPaperPhoto's own evidence (paper, a shadow with a penumbra, a table at
+ * the margin) is still needed after this: a camera photo of a screen, a sign
+ * or a designed card is not a print.
+ */
+export function photoEvidence(origin: LogoOrigin | undefined, img: Rgba): CameraEvidence {
+  if (!origin) return { photo: false, why: "no-origin" };
+  if (!LOSSY_FORMATS.has(origin.format)) return { photo: false, why: "lossless" };
+  if (origin.camera) return { photo: true, why: origin.camera };
+  const noise = sensorNoise(img);
+  return noise >= SENSOR_NOISE_MIN ? { photo: true, why: "sensor-noise", noise } : { photo: false, why: "no-sensor-noise", noise };
+}
+
 // MARK: - A photographed print
 
 /** What cleanPaperPhoto made of a photographed print. */
@@ -2278,6 +2492,11 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
   let lightRange = 0;
   // What cleanPaperPhoto saw of a busy background it left as it is (photographed, or designed).
   const paperTrace: PaperTrace = {};
+  // Is it a camera photo at all? Asked of the image as decoded, once, only when a print could be at stake.
+  // Without positive evidence it is a designed file: never cleaned or scored as a photographed print.
+  const fitted = img;
+  let evidence: CameraEvidence | undefined;
+  const camera = () => (evidence ??= photoEvidence(opts.origin, fitted)).photo;
 
   if (!opts.keepOriginal) {
     if (background === "photo") {
@@ -2291,7 +2510,7 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
         fixes.push("cropped-to-sign");
       } else {
         // No board: it may be a print on paper (a phone photo of the letterhead), else a badge.
-        print = cleanPaperPhoto(img);
+        print = camera() ? cleanPaperPhoto(img) : null;
         if (!print) {
           const r = detailRect(img);
           if (r.w < img.width || r.h < img.height) img = cropRgba(img, r);
@@ -2303,7 +2522,7 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
     // A busy or uneven background that is a sheet of paper, photographed: its light,
     // its shadow and the table beyond it undone. A near-solid one stays "near-solid"
     // (that is what it came on); a busy one was a photo.
-    if (background === "complex" || background === "near-solid") print = cleanPaperPhoto(img, paperTrace);
+    if ((background === "complex" || background === "near-solid") && camera()) print = cleanPaperPhoto(img, paperTrace);
     if (print) {
       img = print.image;
       bgRgb = print.paper;
@@ -2322,11 +2541,16 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
       // A flat one (an exported JPEG) keeps its single colour: nothing to fit, and faster.
       const model = noise > 4 ? backgroundModel(img, bgRgb) : null;
       if (model) ({ lit: litRgb, range: lightRange } = lightOf(model.grid));
-      if (model && model.noise < noise) {
+      // Undoing uneven light is a camera photo's correction. In a designed file the same unevenness is
+      // the artwork (a gradient, a radial glow, a corner accent): without camera evidence (photoEvidence)
+      // a background is removed only when it is one flat colour, else the file is drawn as designed.
+      const uneven = !!model && model.noise < noise;
+      const designed = uneven && !fixes.includes("cropped-to-sign") && !camera();
+      if (model && uneven && !designed) {
         noise = model.noise;
         bgGrid = model.grid;
       }
-      if (removeBackground(work, bgRgb, noise, Math.ceil(blurWidth * 0.9), bgGrid ? fieldOfGrid(bgGrid) : undefined) > 0 && visibleShare(work) >= 0.002) {
+      if (!designed && removeBackground(work, bgRgb, noise, Math.ceil(blurWidth * 0.9), bgGrid ? fieldOfGrid(bgGrid) : undefined) > 0 && visibleShare(work) >= 0.002) {
         img = work;
         removed = true;
         fixes.push("background-removed");
@@ -2338,7 +2562,7 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
       }
       // What is left may be a whole sheet of paper lying on the table just removed: cleaned as a print,
       // never drawn on a plate of the table's colour.
-      const sheet = removed && !fixes.includes("cropped-to-sign") ? sheetOnTable(img, pre, bgRgb, cls.noise) : null;
+      const sheet = removed && !fixes.includes("cropped-to-sign") && camera() ? sheetOnTable(img, pre, bgRgb, cls.noise) : null;
       if (sheet) {
         print = sheet.print;
         img = print.image;
@@ -2367,7 +2591,7 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
   } else if (background !== "transparent") {
     treatment = background === "complex" || background === "photo" ? "none" : undefined;
     // Kept as it is: is the busy background a photographed sheet (the same evidence, not the cleaning)?
-    if (background === "complex") cleanPaperPhoto(img, paperTrace, { evidenceOnly: true });
+    if (background === "complex" && camera()) cleanPaperPhoto(img, paperTrace, { evidenceOnly: true });
   }
 
   // What is drawn, and its own pixels.
@@ -2468,6 +2692,7 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
     brand,
     accent: accentC ? rgbHex(...accentC.c.rgb) : undefined,
     coverage: r3(coverage),
+    ...(evidence ? { camera: evidence } : {}),
   };
   // A busy background left as it is looks photographed when cleanPaperPhoto found paper with grain, a
   // second surface (a shadow, a textured table) and uneven light, but would not undo it.

@@ -13,6 +13,7 @@ import {
   resample,
   scoreLogo,
   visibleRect,
+  type LogoOrigin,
   type PaperTrace,
   type Rgba,
 } from "./logo-normalise.js";
@@ -44,6 +45,36 @@ function haloShare(img: Rgba, bg: [number, number, number]): number {
     if (Math.hypot(img.data[i] - bg[0], img.data[i + 1] - bg[1], img.data[i + 2] - bg[2]) < 40) halo++;
   }
   return soft ? halo / soft : 0;
+}
+
+/** Sizes of the visible parts (alpha ≥ 128, 8-connected), smallest first. */
+function componentSizes(img: Rgba): number[] {
+  const { width: w, height: h, data } = img;
+  const seen = new Uint8Array(w * h);
+  const sizes: number[] = [];
+  for (let p = 0; p < w * h; p++) {
+    if (seen[p] || data[p * 4 + 3] < 128) continue;
+    let n = 0;
+    const st = [p];
+    seen[p] = 1;
+    while (st.length) {
+      const q = st.pop()!;
+      n++;
+      const [x, y] = [q % w, (q / w) | 0];
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const [X, Y] = [x + dx, y + dy];
+          if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+          const r = Y * w + X;
+          if (!seen[r] && data[r * 4 + 3] >= 128) {
+            seen[r] = 1;
+            st.push(r);
+          }
+        }
+    }
+    sizes.push(n);
+  }
+  return sizes.sort((a, b) => a - b);
 }
 
 /** Margins left around the visible logo, as a share of its size. */
@@ -92,7 +123,9 @@ describe("normaliseLogo: the fixture set", () => {
   });
 
   it("noisy JPEG on paper: the paper goes despite heavy noise and a vignette; paper becomes the white plate", () => {
-    const r = run("noisy-paper");
+    // A JPEG with no EXIF: the noise of a sensor is the camera evidence (review round 3).
+    const r = run("noisy-paper", { origin: { format: "jpeg" } });
+    expect(r.report.camera).toMatchObject({ photo: true, why: "sensor-noise" });
     expect(r.report.background).toBe("near-solid");
     expect(r.quality.reasons).toContain("noisy-background");
     expect(r.quality.fixes).toContain("background-removed");
@@ -407,11 +440,15 @@ describe("white parts of the mark are never cut out, and nothing is moved off th
 
 // MARK: - A logo printed on paper and photographed (KM-100, the paid test week's bad-logo.jpg)
 
+/** A phone's JPEG: what logoOrigin reads off a camera photo's EXIF (review round 3: only this, or the noise of a sensor, makes a photo). */
+const PHONE: LogoOrigin = { format: "jpeg", camera: "exif" };
+/** The prints are photographs and come with a phone's EXIF; the designed fixtures are files with no camera evidence. */
+const originOf = (name: PrintFixtureName): LogoOrigin | undefined => (/^paper-|^wall-sign$/.test(name) ? PHONE : undefined);
 const printCache = new Map<PrintFixtureName, { src: Rgba; out: ReturnType<typeof normaliseLogo> }>();
 const print = (name: PrintFixtureName) => {
   if (!printCache.has(name)) {
     const src = PRINT_FIXTURES[name]();
-    printCache.set(name, { src, out: normaliseLogo(src) });
+    printCache.set(name, { src, out: normaliseLogo(src, { origin: originOf(name) }) });
   }
   return printCache.get(name)!;
 };
@@ -659,37 +696,53 @@ describe("a logo printed on paper and photographed: cleaned, and measured honest
   }, 30_000);
 
   it("a print on a desk keeps the small separator dot of its tagline (CLINIC · POD)", () => {
-    const { out } = print("paper-on-desk");
-    const { width: w, height: h, data } = out.image;
-    const seen = new Uint8Array(w * h);
-    const sizes: number[] = [];
-    for (let p = 0; p < w * h; p++) {
-      if (seen[p] || data[p * 4 + 3] < 128) continue;
-      let n = 0;
-      const st = [p];
-      seen[p] = 1;
-      while (st.length) {
-        const q = st.pop()!;
-        n++;
-        const [x, y] = [q % w, (q / w) | 0];
-        for (let dy = -1; dy <= 1; dy++)
-          for (let dx = -1; dx <= 1; dx++) {
-            const [X, Y] = [x + dx, y + dy];
-            if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
-            const r = Y * w + X;
-            if (!seen[r] && data[r * 4 + 3] >= 128) {
-              seen[r] = 1;
-              st.push(r);
-            }
-          }
-      }
-      sizes.push(n);
-    }
-    sizes.sort((a, b) => a - b);
+    const sizes = componentSizes(print("paper-on-desk").out.image);
     // The dot (about 9 px) and nothing else that small: no specks of paper or desk.
     expect(sizes.filter((n) => n < 60)).toHaveLength(1);
     expect(sizes[0]).toBeGreaterThanOrEqual(5);
   }, 30_000);
+
+  it("a print on a desk keeps its full stop and its ® too: small marks are not taken for specks (review round 3)", () => {
+    const { out } = print("paper-on-desk-marks");
+    expect(out.quality.fixes).toContain("background-removed");
+    const sizes = componentSizes(out.image);
+    // The separator dot and the full stop (about 9 and 12 px), nothing else that small.
+    expect(sizes.filter((n) => n < 60)).toHaveLength(2);
+    expect(sizes[0]).toBeGreaterThanOrEqual(5);
+    // The ® (its ring and bar, about 140 px) is there too, after the wordmark.
+    expect(sizes.filter((n) => n >= 80 && n <= 220).length).toBeGreaterThanOrEqual(1);
+    expect(visibleRect(out.image)!.w).toBeGreaterThan(visibleRect(print("paper-on-desk").out.image)!.w + 10);
+  }, 30_000);
+
+  it("designed files without camera evidence are drawn as designed: an uneven background is the artwork, not light to undo (review round 3)", () => {
+    // Before: a corner accent, a radial glow or a vignette was fitted as uneven light and cut away
+    // (d12, d13, d37 and the corner accent of the review), whatever the file. Undoing light is a camera
+    // photo's correction: with no EXIF and no sensor noise, the file is kept pixel for pixel.
+    const designs: PrintFixtureName[] = ["designed-corner-accent", "designed-corner-accent-flat", "designed-vignette", "designed-split"];
+    const origins: (LogoOrigin | undefined)[] = [undefined, { format: "png" }, { format: "jpeg" }, { format: "webp" }];
+    for (const name of designs) {
+      // The pixels alone cannot tell a corner accent from a sheet's shadow (cleanPaperPhoto takes one for
+      // the other); the file's evidence decides, before that pass runs.
+      const src = PRINT_FIXTURES[name]();
+      // The grained corner accent's raw pixels carry synthetic grain a JPEG encoder would smooth: as a
+      // real JPEG it is measured in the pipeline test (logo-pipeline.test.ts), here as a lossless file.
+      for (const origin of name === "designed-corner-accent" ? origins.slice(0, 2) : origins) {
+        const tag = `${name} ${origin?.format ?? "no origin"}`;
+        const r = normaliseLogo(src, { origin });
+        expect(r.report.camera?.photo, tag).toBe(false);
+        expect(r.quality.fixes, tag).toEqual([]);
+        expect(Buffer.compare(Buffer.from(r.image.data), Buffer.from(src.data)), tag).toBe(0);
+        expect(r.quality.reasons, tag).not.toContain("photo");
+        expect(r.quality.score, tag).toBeGreaterThanOrEqual(85);
+      }
+    }
+    // The same evidence rule keeps the flat-colour removal of a plain export (a logo on white) as it was.
+    for (const name of ["white-box", "coloured-box", "tooth-blue"] as const) {
+      for (const origin of [undefined, { format: "png" as const }]) expect(run(name, { origin }).quality.fixes, name).toContain("background-removed");
+    }
+    // A sheet of paper in a vignette, photographed: with the phone's EXIF the light is undone as before.
+    expect(print("paper-vignette").out.quality.fixes).toContain("background-removed");
+  }, 90_000);
 
   it("a designed card is refused cheaply, before the full pass; a print stays within its budget (CPU time)", () => {
     const cpu = (f: () => unknown) => {

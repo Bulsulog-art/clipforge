@@ -38,6 +38,7 @@
  *   paper-on-desk         a sheet lying on a wooden desk, the desk on all four sides,
  *                         light from the left; the tagline has a separator dot
  *   paper-on-dark-desk    a sheet on a dark grey desk, the desk on all four sides
+ *   paper-on-desk-marks   paper-on-desk with a full stop after the tagline and a ® after the wordmark
  *   designed-dither-grey  a white to #DCDCDC card gradient with one level of dither
  *                         (a PNG from a design tool), its tagline with a separator dot
  *   designed-glow-grain   the designed glow with grain (a JPEG of it)
@@ -60,6 +61,7 @@
  *   designed-diagonal-band a light grey gradient, a darker grey diagonal band
  *   designed-warm-cool-panel warm light grey, a cool grey panel on the right
  *   designed-grey-footer  a light grey gradient over a shallow flat grey footer band
+ *   designed-corner-accent(-flat) a light grey card with a darker triangle in one corner (with grain, flat)
  */
 import type { Rgba } from "../remotion/logo-normalise.js";
 
@@ -387,6 +389,19 @@ function printedWithDot(s: number, ink: RGB, accent: RGB): { shapes: Shape[]; bo
   return p;
 }
 
+/** The printed mark with the separator dot, a full stop after the tagline and a ® after the wordmark ("CLINIC · POD." and "NAME®"). */
+function printedWithMarks(s: number, ink: RGB, accent: RGB): { shapes: Shape[]; box: [number, number, number, number] } {
+  const p = printedWithDot(s, ink, accent);
+  const k: Colour = [...ink, 255];
+  p.shapes.push(
+    { inside: circle(194 * s, 48 * s, 1.9 * s), c: [...accent, 255] },
+    { inside: ring(228 * s, -30 * s, 6.5 * s, 1.6 * s), c: k },
+    { inside: rect(226.6 * s, -33 * s, 1.6 * s, 6 * s), c: k },
+  );
+  p.box[2] = 238 * s;
+  return p;
+}
+
 /** A designed card with the navy mark, a separator dot and three more letters after the tagline. */
 function designedWithDot(w: number, h: number, bg: (x: number, y: number) => RGB, grain: number): Rgba {
   const [ox, oy, s] = [40, (h - 160) / 2 + 20, 1.1];
@@ -431,6 +446,13 @@ function cardOnPage(page: RGB, card: (x: number, y: number) => RGB, pageGrain = 
 /** The review's light grey card gradient (#F4F4F4 to #D2D2D2, corner to corner). */
 const greyCard = (x: number, y: number): RGB => {
   const v = 244 - 34 * Math.min(1, ((x - 90) / 720 + (y - 75) / 450) / 2);
+  return [v, v, v];
+};
+
+/** The review's corner accent card: #F4F4F4 to #D8D8D8 corner to corner, a flat #B0B0B0 corner past x + 1.4y = 1480. */
+const cornerAccent = (x: number, y: number): RGB => {
+  if (x + 1.4 * y > 1480) return [176, 176, 176];
+  const v = 244 - 28 * Math.min(1, (x / 900 + y / 560) / 2);
   return [v, v, v];
 };
 
@@ -486,6 +508,9 @@ export const PRINT_FIXTURES = {
     }, 0),
   "paper-on-desk": () =>
     printPhoto({ w: 900, h: 600, paper: [238, 236, 228], mark: printedWithDot(1.0, PRINT_INKS.ink, PRINT_INKS.greenTeal), tilt: 3, halfW: 320, halfH: 200, cx: 450, cy: 300, table: [128, 88, 56], sideLight: 0.85, noise: 4, seed: 59 }),
+  // The same sheet on the desk, its small marks kept apart: the separator dot, a full stop, a ®.
+  "paper-on-desk-marks": () =>
+    printPhoto({ w: 900, h: 600, paper: [238, 236, 228], mark: printedWithMarks(1.0, PRINT_INKS.ink, PRINT_INKS.greenTeal), tilt: 3, halfW: 320, halfH: 200, cx: 450, cy: 300, table: [128, 88, 56], sideLight: 0.85, noise: 4, seed: 59 }),
   "paper-on-dark-desk": () =>
     printPhoto({ w: 900, h: 600, paper: [236, 234, 226], mark: printed(1.0, PRINT_INKS.navy, PRINT_INKS.teal), tilt: -4, halfW: 310, halfH: 200, cx: 440, cy: 310, table: [58, 58, 60], vignette: 0.3, noise: 5, seed: 61 }),
   "designed-dither-grey": () => designedWithDot(720, 260, (x, y) => {
@@ -557,6 +582,11 @@ export const PRINT_FIXTURES = {
       const v = 244 - 26 * (y / 480);
       return [v, v, v];
     }, 1),
+  // Review round 3: a grey gradient with a shallow diagonal corner accent (flat #B0B0B0 below the line
+  // x + 1.4y = 1480), grained as an export, and without grain. Its crisp straight edge and the darker
+  // flat corner read as a sheet's edge on a table to cleanPaperPhoto: only a camera photo is asked.
+  "designed-corner-accent": () => designed(900, 560, cornerAccent, 1),
+  "designed-corner-accent-flat": () => designed(900, 560, cornerAccent, 0),
   "designed-thin-bars": () => {
     const bars: Shape[] = [];
     for (let i = 0; i < 24; i++) bars.push({ inside: rect(60 + i * 14, 60, 2, 140), c: [0, 0, 0, 255] });

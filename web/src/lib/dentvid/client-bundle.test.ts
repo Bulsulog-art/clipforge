@@ -240,6 +240,8 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // (remotion/logo-normalise.ts, ~60 KB) and its marker stay out of it, fetched when a logo is chosen.
     // The round 3 reviews' topic rules for the photos (stems in eight languages, the allow-list for
     // instruments, KM-99): ~11 KB of commented source in suggest.ts. 1127.5 with all three.
-    expect(kb(g.client)).toBeLessThan(1130);
+    // Logo review round 3: logo-prepare.ts reads the file's origin (EXIF camera, format) before the
+    // pipeline runs, ~1.5 KB of commented source; the pipeline itself still loads lazily. 1130.8.
+    expect(kb(g.client)).toBeLessThan(1133);
   });
 });
