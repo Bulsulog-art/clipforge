@@ -37,7 +37,8 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
             unit: "week",
             what: "immediate loading",
             // Only for a tooth fitted at once: "implants heal in 1 week" is not this fact.
-            onlyWith: /same[- ]day|\bimmediate|\bright away|\bat once|aynı gün|hemen|anında|ilk hafta içinde|sofort|am selben tag|inmediat|el mismo día|immédiat|le jour même|natychmiast|tego samego dnia|即日|当日|فوري|في نفس اليوم/iu,
+            // Immediate loading by name, near the figure (fact-wire.ts checks ~4 words either side); "right away" or a bare "hemen" ("hemen hemen") is not enough.
+            onlyWith: /\bimmediate(?:ly)?[- ]load|\bimmediately loaded|\bsame[- ]day (?:teeth|tooth|implants?|crowns?)|\bthe same day or\b|aynı gün (?:diş|kron|yükle|veya|ya da)|(?<!hemen )hemen yükle|anında yükle|sofortbelast|sofort belast|carga inmediata|mise en charge immédiate|natychmiastowe obciążenie|即時荷重|تحميل فوري/iu,
           },
         ],
         certainty: "sometimes",

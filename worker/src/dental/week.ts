@@ -936,7 +936,7 @@ export async function produceVideo(
           let fixed = false;
           if (gate.left > 0) {
             gate.left--;
-            const again = await planFromPrompt({ prompt: `${brief}\nFix: ${screen.join("; ")}.`, aspect: "9:16", theme: look, model: AGENT_MODEL, cachedPrefix }, deps.client)
+            const again = await planFromPrompt({ prompt: `${brief}\nFix: ${screen.join("; ")}.`, aspect: "9:16", theme: look, model: AGENT_MODEL, cachedPrefix, repair: false }, deps.client)
               .then((r) => r.plan)
               .catch(() => null);
             if (again && !screenFigureProblems(again, card, profile.language).length) {

@@ -179,6 +179,11 @@ const TR_TRIGGER = /(?<![\p{L}])(?!(?:varsa|yoksa|isterseniz|istersen|ederseniz|
 
 export type ReferralClosing = { line: string; trigger: boolean };
 
+/** Where a sentence's Turkish warning-sign trigger verb ("azalmazsa", "geçerse") starts, or -1 (fact-wire.ts Gate A). */
+export function trTriggerAt(sentence: string): number {
+  return sentence.search(TR_TRIGGER);
+}
+
 /**
  * Owner decision, 2026-12-03 (KM-136): a Turkish video ends on the useful
  * tip itself. The RG 33075 notice under every Turkish video already tells

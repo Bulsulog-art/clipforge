@@ -33,7 +33,7 @@ import { FAMILIES, serviceFamilies } from "./families.js";
 import { sentencesForPacing } from "./pacing.js";
 import { isUnspaced } from "./locale.js";
 import { numberMentions, type Mention } from "./number-mentions.js";
-import { referralClosing } from "./script-logic.js";
+import { referralClosing, trTriggerAt } from "./script-logic.js";
 import type { ClinicProfile } from "./profile.js";
 import type { Topic } from "./strategist.js";
 import type { ScenePlan } from "../remotion/scene-plan.js";
@@ -138,14 +138,14 @@ function cardsFor(families: ServiceFamily[], market: FactMarket, country: string
 // ---------- which card ----------
 
 /** Words too common in dental questions to tell two cards apart ("dental", "teeth", "how long"). */
-const STOP = new Set([
+const STOP = new Set<string>(([
   "denta", "dentis", "tooth", "teeth", "mouth", "with", "your", "that", "this", "what", "when", "does", "from", "have", "long", "much", "many", "more", "most",
   "they", "them", "then", "than", "will", "shoul", "about", "into", "over", "also", "just", "only", "some", "need", "there", "their", "which",
   "really", "realy", "being", "other", "every", "again", "still", "could", "would", "make", "take", "help", "good", "time", "times",
   "the", "and", "for", "how", "you", "can", "why", "are", "its", "too", "not", "our", "who", "get", "has", "had", "was", "use", "any", "all", "out", "one", "two", "new", "old", "see", "say", "way", "day", "own", "per", "via", "but", "yet", "off", "did", "may", "now",
   "bir", "ile", "mi", "mı", "ne", "da", "de", "ve", "bu", "şu", "çok", "her", "ama", "gibi", "daha", "sizi", "size", "siz", "ben", "var", "yok", "kez", "olm", "ola",
   "için", "olan", "kadar", "sonra", "neden", "nasıl", "gerek", "diş", "dişle", "dişin", "dişi", "dişim", "hekim", "mıdır", "midir", "nedir", "yapıl", "olur",
-]);
+] as string[]).map((w) => w.replace(/ı/g, "i")));
 
 /** Word stems: lower case, an English plural or verb ending dropped, cut to 5 letters; character pairs in Japanese. */
 function stems(text: string, language: string | undefined): Set<string> {
@@ -155,9 +155,13 @@ function stems(text: string, language: string | undefined): Set<string> {
   } catch {
     low = text.toLowerCase();
   }
+  // Dotless and dotted i fold together: an English title lower-cased in Turkish ("Implant" -> "ımplant") still matches.
+  low = low.replace(/ı/g, "i");
   const out = new Set<string>();
-  for (const w of low.split(/[^\p{L}\p{N}]+/u)) {
+  for (let w of low.split(/[^\p{L}\p{N}]+/u)) {
     if (!w) continue;
+    // "toothpaste", "toothbrush", "mouthwash": the part after the common word says what it is.
+    w = w.replace(/^(?:tooth|teeth|mouth)(?=\p{L}{4})/u, "");
     if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(w)) {
       const chars = [...w];
       for (let i = 0; i + 1 < chars.length; i++) out.add(chars[i] + chars[i + 1]);
@@ -170,8 +174,13 @@ function stems(text: string, language: string | undefined): Set<string> {
   return out;
 }
 
+/** Treatment stems: a title that names one is about that treatment. */
+const TREATMENTS = new Set(["impla", "crown", "brace", "align", "white", "extra", "venee", "dentu", "filli", "canal", "retai", "bridg", "seala", "varni", "xray", "implan", "kron", "kapla", "beyaz", "dolgu", "köprü", "protez", "kanal", "çekim", "braket", "plak"]);
+
 /** The best card needs at least this many distinct matching stems... */
 export const PICK_MIN_STEMS = 2;
+/** One stem is enough only at this score: in both titles and in no other candidate. */
+export const PICK_ONE_STEM = 4;
 /** ...a score of at least this (a stem only this card has, in its title and the topic's, scores 4)... */
 export const PICK_MIN_SCORE = 1;
 /** ...and this many times the runner-up's score. */
@@ -214,14 +223,20 @@ export function pickCard(topic: Pick<Topic, "title" | "question" | "service"> & 
     return { i, hits: hits.length, score: hits.reduce((a, x) => a + ((titleStems[i]!.has(x) ? 2 : 1) * (topicTitle.has(x) ? 2 : 1)) / df.get(x)!, 0) };
   });
   scored.sort((a, b) => b.score - a.score);
+  // A treatment the head of the topic's title names ("Implants for a knocked-out tooth") must be in the chosen card's title,
+  // when any candidate's title has it: the title says what the topic is about, the family only where it came from.
+  const head = stems(topic.title.split(/[:?]|\s(?:for|after|before|with|during|vs|versus|from|in|on|at|of)\s/i)[0] ?? "", language);
+  const anchors = [...head].filter((x) => TREATMENTS.has(x) && titleStems.some((t) => t.has(x)));
+  const anchored = (i: number) => anchors.every((x) => titleStems[i]!.has(x));
   // A card whose own patient question is nearly the topic (stem overlap) wins outright when no other card's question comes close.
   const asked = cards.map((c) => Math.max(0, ...c.patientQuestions.map((q) => jaccard(all, stems(q.q, language)))));
   const byAsked = scored.map((x) => x.i).sort((a, b) => asked[b]! - asked[a]!);
   const [qa, qb] = byAsked;
-  if (qa !== undefined && asked[qa]! >= PICK_QUESTION && asked[qa]! - (qb === undefined ? 0 : asked[qb]!) >= PICK_QUESTION_LEAD && (scored.find((x) => x.i === qa)?.hits ?? 0) >= PICK_MIN_STEMS)
+  if (qa !== undefined && anchored(qa) && asked[qa]! >= PICK_QUESTION && asked[qa]! - (qb === undefined ? 0 : asked[qb]!) >= PICK_QUESTION_LEAD && (scored.find((x) => x.i === qa)?.hits ?? 0) >= PICK_MIN_STEMS)
     return cards[qa] ?? null;
   const [best, second] = scored;
-  if (!best || best.hits < PICK_MIN_STEMS || best.score < PICK_MIN_SCORE) return null;
+  // Two matching stems, or one so specific it is in this card's title, the topic's title and no other card (score 4).
+  if (!best || !anchored(best.i) || (best.hits < PICK_MIN_STEMS && best.score < PICK_ONE_STEM) || best.score < PICK_MIN_SCORE) return null;
   if (second && second.score > 0 && best.score < second.score * PICK_MARGIN) return null;
   return cards[best.i] ?? null;
 }
@@ -315,7 +330,8 @@ export const STRATEGIST_FACTS_MAX = 12_000;
  * For the weekly strategist: the signed cards for the clinic's services, with
  * this market's patient questions and facts, so topics and takeaways stay
  * inside what a card can answer. Capped at STRATEGIST_FACTS_MAX: past it the
- * facts are left out (titles and questions stay), then cards are cut. Empty
+ * facts are left out card by card, the clinic's last services first (titles
+ * and questions stay), then the last cards are cut. Empty
  * with the flag off or no cards.
  */
 export function strategistFactsBrief(profile: Pick<ClinicProfile, "language" | "country" | "services">, log?: Log, env: Env = process.env): string {
@@ -334,14 +350,18 @@ export function strategistFactsBrief(profile: Pick<ClinicProfile, "language" | "
     ].join("");
   const full = [head, ...cards.map((c) => line(c, true))].join("\n");
   if (full.length <= STRATEGIST_FACTS_MAX) return full;
-  const lines = [head];
-  for (const c of cards) {
-    const l = line(c, false);
-    if (lines.join("\n").length + 1 + l.length > STRATEGIST_FACTS_MAX) break;
-    lines.push(l);
+  // Cards come in the order of the clinic's services (its first service first). Facts are left out
+  // card by card from the last, so the most relevant cards keep theirs; then the last cards go.
+  const lines = cards.map((c) => line(c, true));
+  const size = () => [head, ...lines].join("\n").length;
+  let withFacts = cards.length;
+  while (size() > STRATEGIST_FACTS_MAX && withFacts > 0) {
+    withFacts--;
+    lines[withFacts] = line(cards[withFacts]!, false);
   }
-  log?.("facts: strategist brief trimmed", { cards: cards.length, kept: lines.length - 1, chars: full.length });
-  return lines.join("\n");
+  while (size() > STRATEGIST_FACTS_MAX && lines.length) lines.pop();
+  log?.("facts: strategist brief trimmed", { cards: cards.length, kept: lines.length, withFacts, chars: full.length });
+  return [head, ...lines].join("\n");
 }
 
 // ---------- Gate A: figures against the card ----------
@@ -350,20 +370,44 @@ export function strategistFactsBrief(profile: Pick<ClinicProfile, "language" | "
 const ENFORCED = new Set(["en", "tr"]);
 const lang2 = (l: string | undefined) => (l ?? "").toLowerCase().slice(0, 2);
 
+/** The viewer sent to the dentist or the clinic: "see your dentist", "ask us", "get it checked". */
+const EN_REFERRAL =
+  /\b(?:see|ask|visit|call|contact|tell|phone|book (?:in )?with)\s+(?:a |your |the |our )?(?:dentist|us|clinic|practice|dental team)\b|\b(?:get|have)\s+(?:it|them|this|that)\s+(?:checked|looked at)\b/i;
+/** A warning sign in an if/unless clause: it lasts, persists, gets worse, bleeds, hurts, swells. */
+const EN_WARNING =
+  /\b(?:if|unless)\b[^.,;:]*\b(?:for more than|for longer than|longer than|more than|after|beyond|still|persists?|keeps?|lasts?|doesn't|does not|won't|will not|gets worse|swell\w*|bleed\w*|hurts?|pain\w*|throb\w*)\b/i;
+/** A warning-sign trigger right before a duration: "if it bleeds for more than 2 weeks", "unless it settles after 3 days". */
+const EN_TRIGGER_FIGURE = /\b(?:if|unless)\b[^.,;:]*?\b(?:for more than|for longer than|longer than|more than|after|beyond|past|for over)\s+$/i;
+
 /**
  * A sentence that sends the viewer to a dentist for a warning sign (KM-136):
- * exempt from Gate A and never dropped. Turkish uses the KM-136 detector.
+ * never dropped. Turkish uses the KM-136 detector and needs its trigger verb
+ * ("azalmazsa", "geçerse"); English needs a referral to the dentist or clinic
+ * and an "if/unless … for more than N" trigger.
  */
 export function isReferral(sentence: string, language: string | undefined): boolean {
   const l = lang2(language);
-  if (l === "tr") return !!referralClosing(undefined, sentence, "tr");
-  if (l === "en") return EN_TRIGGER.test(sentence) && EN_REFERRAL.test(sentence);
+  if (l === "tr") return referralClosing(undefined, sentence, "tr")?.trigger === true;
+  if (l === "en") return EN_REFERRAL.test(sentence) && EN_WARNING.test(sentence);
   return false;
 }
-/** A warning-sign condition: "if it lasts...", "unless it settles...", "still bleeding after...". */
-const EN_TRIGGER = /\b(?:if|unless|should it|when it|lasts? (?:more|longer)|still\b.{0,30}\bafter)\b/i;
-const EN_REFERRAL =
-  /\b(?:get|have)\s+(?:it|them|this|that)\s+(?:checked|looked at|seen)\b|\bsee (?:a|your|the|us)\b(?: dentist)?|\b(?:call|contact|tell|ask|visit) (?:a|your|the|us)\b|\b(?:dentist|us) (?:soon|promptly|right away|straight away)\b/i;
+
+/**
+ * Whether the figure at `pos` is the warning-sign timing of a referral
+ * sentence ("İki haftada azalmazsa", "if it bleeds for more than 2 weeks"):
+ * only that figure is exempt from Gate A, never the rest of the sentence.
+ */
+function triggerFigure(sentence: string, pos: number, language: string | undefined): boolean {
+  if (!isReferral(sentence, language)) return false;
+  const l = lang2(language);
+  if (l === "en") return EN_TRIGGER_FIGURE.test(sentence.slice(0, pos));
+  if (l === "tr") {
+    const at = trTriggerAt(sentence);
+    // Before its trigger verb, in the same clause: "İki haftada azalmazsa".
+    return at > pos && !/[,;:]/.test(sentence.slice(pos, at));
+  }
+  return false;
+}
 
 const DAY = 1440;
 const YEAR = 365.25 * DAY;
@@ -371,15 +415,57 @@ const YEAR = 365.25 * DAY;
 const PER_YEAR: Partial<Record<Dim, number>> = { "per-day": 365.25, "per-week": 365.25 / 7, "per-year": 1 };
 const isRate = (d: Dim) => d in PER_YEAR;
 
+/**
+ * Words that say what a figure measures, folded to one stem per subject so a
+ * sentence and a range's `what` can be compared across English and Turkish.
+ */
+const SUBJECTS: [string, readonly string[]][] = [
+  ["heal", ["heal", "fuse", "fusi", "integ", "osseo", "kayna", "iyile", "bütün"]],
+  ["recal", ["recal", "check", "visit", "exam", "kontr", "muaye", "ziyar"]],
+  ["brush", ["brush", "firça"]],
+  ["load", ["load", "yükle"]],
+  ["crown", ["crown", "kron", "kapla"]],
+  ["white", ["white", "beyaz"]],
+];
+/** Stems that name the card's subject or a time, not what a figure measures ("implant", "patients", "typical"). */
+const GENERIC = new Set(["impla", "patie", "peopl", "adult", "child", "typic", "usual", "upper", "under", "minim", "maxim", "after", "befor", "first", "year", "month", "week", "hour", "time", "durat", "more", "less", "about", "least", "one", "estim", "count", "study", "trial", "hasta", "kişi", "insan", "genel", "süre", "yıl", "ay", "hafta", "gün", "saat"]);
+const VISIT_PHRASE = /\b(?:see|visit) (?:a |your |the )?dentist\b|\bsee us\b|\b(?:come|go) (?:in|back)\b|\bdiş hekimine git\p{L}*/giu;
+
+/** What a text talks about: its content stems, subjects folded together ("kaynaşır" and "heals" are both "heal"). */
+function subjects(text: string, language: string | undefined): Set<string> {
+  const out = new Set<string>();
+  for (const st of stems(text.replace(VISIT_PHRASE, " recall "), language)) {
+    const folded = SUBJECTS.find(([, keys]) => keys.some((k) => st.startsWith(k)))?.[0] ?? st;
+    if (!GENERIC.has(folded)) out.add(folded);
+  }
+  return out;
+}
+const shares = (a: Set<string>, b: Set<string>) => [...a].some((x) => b.has(x));
+
+/** The clause a figure sits in: between commas, semicolons, "and", "but", "ve", "ama". */
+function clauseAt(sentence: string, pos: number): string {
+  const cuts = [...sentence.matchAll(/[,;:()—–]|\s(?:and|but|so|or|then|ve|ama|fakat|sonra)\s/giu)].map((m) => [m.index!, m.index! + m[0].length] as const);
+  const from = Math.max(0, ...cuts.filter(([, e]) => e <= pos).map(([, e]) => e));
+  const to = Math.min(sentence.length, ...cuts.filter(([b]) => b >= pos).map(([b]) => b));
+  return sentence.slice(from, to);
+}
+
+/** The words around a figure: a range's onlyWith cue must be this close (about four words either side). */
+function near(sentence: string, pos: number, len: number, words = 4): string {
+  const before = sentence.slice(0, pos).split(/\s+/).filter(Boolean).slice(-words).join(" ");
+  const after = sentence.slice(pos + len).split(/\s+/).filter(Boolean).slice(0, words).join(" ");
+  return `${before} ${sentence.slice(pos, pos + len)} ${after}`;
+}
+
 type Eligible = { r: NumericRange; dim: Dim; factor: number };
 
-/** The card's ranges that may confirm a figure in this sentence: no study follow-ups, and a range's own condition met. */
-function eligible(card: ScriptCard, sentence: string): Eligible[] {
+/** The card's ranges that may confirm a figure: no study follow-ups, and a range's own cue next to the figure. */
+function eligible(card: ScriptCard, around: string): Eligible[] {
   const out: Eligible[] = [];
   for (const f of card.facts)
     for (const r of f.numbers) {
       if (r.role === "follow-up") continue;
-      if (r.onlyWith && !r.onlyWith.test(sentence)) continue;
+      if (r.onlyWith && !r.onlyWith.test(around)) continue;
       const [dim, factor] = rangeDim(r);
       out.push({ r, dim, factor });
     }
@@ -390,28 +476,33 @@ function eligible(card: ScriptCard, sentence: string): Eligible[] {
 const inside = (v: number, min: number, max: number) => v >= min * 0.98 && v <= max * 1.02;
 
 /** An interval range ("every 6 months", "recall interval"): it may be compared with a frequency ("twice a year"). */
-const INTERVAL = /interval|recall|every|between|apart/i;
+const INTERVAL = /interval|recall|every|between|apart|gap|check-up/i;
 
 type Verdict = "ok" | "contradicts" | "unsure";
+type Place = { sentence: string; pos: number; len: number; language: string | undefined };
 
 /**
  * One figure against the card:
  *  - ok: some eligible range holds it (durations converted; a frequency and an
  *    interval compared as reciprocals, "twice a year" = every 6 months);
- *  - contradicts: it has a known unit, the card has ranges of that kind, and
- *    none holds it; or it is a bare "zero" (zero risk);
- *  - unsure: no unit, an unknown unit, a vague word, or nothing on the card
- *    of that kind. Unsure figures are only logged.
+ *  - contradicts: it has a known unit, and a range of that kind that
+ *    plausibly measures the SAME thing (the sentence shares a subject with the
+ *    range's `what`; a frequency meets an interval only when its own clause
+ *    names a visit) does not hold it; or it is a bare "zero" (zero risk);
+ *  - unsure: everything else (no unit, an unknown unit, a vague word, or no
+ *    range about the same thing). Unsure figures are only logged.
  */
-function judge(fig: Figure, sentence: string, card: ScriptCard): Verdict {
+function judge(fig: Figure, at: Place, card: ScriptCard): Verdict {
   if (fig.kind === "vague") return "unsure";
-  const ranges = eligible(card, sentence);
+  const about = subjects(at.sentence, at.language);
+  const relevant = (what: string) => shares(about, subjects(what, "en"));
   if (fig.kind === "ratio") {
     const ratios = card.facts.flatMap((f) => f.ratios);
-    if (!ratios.length) return "unsure";
-    return ratios.some((r) => r.count === fig.count && r.outOf === fig.outOf) ? "ok" : "contradicts";
+    if (ratios.some((r) => r.count === fig.count && r.outOf === fig.outOf)) return "ok";
+    return ratios.some((r) => relevant(r.what)) ? "contradicts" : "unsure";
   }
   if (!fig.unit) return fig.value === 0 ? "contradicts" : "unsure";
+  const ranges = eligible(card, near(at.sentence, at.pos, at.len));
   const dim = fig.unit.dim;
   if (isRate(dim)) {
     const perYear = fig.value * PER_YEAR[dim]!;
@@ -419,7 +510,8 @@ function judge(fig: Figure, sentence: string, card: ScriptCard): Verdict {
     const intervals = ranges.filter((e) => e.dim === "duration" && INTERVAL.test(e.r.what));
     if (rates.some((e) => inside(perYear, e.r.min * PER_YEAR[e.dim]!, e.r.max * PER_YEAR[e.dim]!))) return "ok";
     if (perYear > 0 && intervals.some((e) => inside(YEAR / perYear, e.r.min * e.factor, e.r.max * e.factor))) return "ok";
-    return rates.length || intervals.length ? "contradicts" : "unsure";
+    const visit = subjects(clauseAt(at.sentence, at.pos), at.language).has("recal");
+    return rates.some((e) => relevant(e.r.what)) || (visit && intervals.length) ? "contradicts" : "unsure";
   }
   const same = ranges.filter((e) => e.dim === dim);
   if (same.some((e) => valueFits(fig, e.r))) return "ok";
@@ -429,10 +521,15 @@ function judge(fig: Figure, sentence: string, card: ScriptCard): Verdict {
     const rates = ranges.filter((e) => isRate(e.dim));
     if (minutes > 0 && rates.some((e) => inside(YEAR / minutes, e.r.min * PER_YEAR[e.dim]!, e.r.max * PER_YEAR[e.dim]!))) return "ok";
   }
-  return same.length ? "contradicts" : "unsure";
+  return same.some((e) => relevant(e.r.what)) ? "contradicts" : "unsure";
 }
 
-export type FigureProblem = { sentence: string; figures: string[] };
+export type FigureProblem = {
+  sentence: string;
+  figures: string[];
+  /** The sentence also holds a figure the card confirms: dropping it would drop correct advice. */
+  mixed?: boolean;
+};
 export type FigureFindings = {
   /** Positively read figures that contradict the card: acted on (EN and TR only). */
   enforce: FigureProblem[];
@@ -455,7 +552,8 @@ const MENTION_UNIT: Record<NonNullable<Mention["unit"]>, (n: number) => string> 
 
 /**
  * Gate A's reading of a text: per sentence, the figures that contradict the
- * card and the ones it is unsure of. Referral sentences (KM-136) are exempt.
+ * card and the ones it is unsure of. The timing of a KM-136 warning sign is
+ * exempt ("İki haftada azalmazsa…", "if it bleeds for more than 2 weeks…").
  * English and Turkish are read by the fact library's own reader; other
  * languages through number-mentions.ts, written out in English, and only
  * reported: their frequencies, decimals and fractions are not read reliably
@@ -465,18 +563,34 @@ export function figureFindings(text: string, card: ScriptCard, language: string 
   const out: FigureFindings = { enforce: [], report: [] };
   const enforced = ENFORCED.has(lang2(language));
   for (const sentence of sentencesForPacing(text)) {
-    if (isReferral(sentence, language)) continue;
     const contradict: string[] = [];
     const unsure: string[] = [];
-    const phrases = enforced ? [sentence] : numberMentions(sentence, language).map((m) => (m.unit ? MENTION_UNIT[m.unit](m.n) : `${m.n}`));
-    for (const phrase of phrases)
-      for (const fig of extractFigures(phrase)) {
-        const v = judge(fig, enforced ? sentence : phrase, card);
-        const label = enforced ? fig.text : phrase;
-        if (v === "contradicts") contradict.push(label);
-        else if (v === "unsure") unsure.push(label);
+    let ok = 0;
+    if (enforced) {
+      const low = sentence.toLocaleLowerCase();
+      let cursor = 0;
+      for (const fig of extractFigures(sentence)) {
+        const t = fig.text.toLocaleLowerCase();
+        let pos = low.indexOf(t, cursor);
+        if (pos < 0) pos = Math.max(0, low.indexOf(t));
+        cursor = pos + t.length;
+        if (triggerFigure(sentence, pos, language)) continue;
+        const v = judge(fig, { sentence, pos, len: t.length, language }, card);
+        if (v === "contradicts") contradict.push(fig.text);
+        else if (v === "unsure") unsure.push(fig.text);
+        else ok++;
       }
-    if (contradict.length) (enforced ? out.enforce : out.report).push({ sentence, figures: [...new Set(contradict)] });
+    } else {
+      for (const m of numberMentions(sentence, language)) {
+        const phrase = m.unit ? MENTION_UNIT[m.unit](m.n) : `${m.n}`;
+        for (const fig of extractFigures(phrase)) {
+          // Judged in English: the phrase is the sentence the subjects are read from.
+          const v = judge(fig, { sentence: phrase, pos: 0, len: phrase.length, language: "en" }, card);
+          if (v !== "ok") (v === "contradicts" ? contradict : unsure).push(phrase);
+        }
+      }
+    }
+    if (contradict.length) (enforced ? out.enforce : out.report).push({ sentence, figures: [...new Set(contradict)], ...(ok ? { mixed: true } : {}) });
     if (unsure.length) out.report.push({ sentence, figures: [...new Set(unsure)] });
   }
   return out;
@@ -505,9 +619,13 @@ export type GateBudget = { left: number };
 export const GATE_EXTRA_CALLS = 1;
 export const gateBudget = (): GateBudget => ({ left: GATE_EXTRA_CALLS });
 
-/** Openers that point back at the sentence before: dropping that sentence would leave them dangling. */
+/**
+ * Openers that point back at the sentence before: dropping that sentence would
+ * leave them dangling. Includes continuations of a habit or an instruction
+ * ("Keep it up", "Stick to this", "Keep the habit", "Bu alışkanlığı…").
+ */
 const DANGLING =
-  /^(?:that|this|these|those|it|so|which|then|bu|bunu|bunun|bunlar|buna|bundan|şu|o yüzden|bu yüzden|böylece|das|dies|diese|deshalb|dadurch|eso|esto|esta|por eso|cela|ceci|c'est|donc|to|dlatego|tak|それ|この|そのため|هذا|لذلك|ذلك)(?![\p{L}])/iu;
+  /^(?:that|this|these|those|it|so|which|then|bu|bunu|bunun|bunlar|buna|bundan|şu|o yüzden|bu yüzden|böylece|das|dies|diese|deshalb|dadurch|eso|esto|esta|por eso|cela|ceci|c'est|donc|to|dlatego|tak|それ|この|そのため|هذا|لذلك|ذلك)(?![\p{L}])|^(?:keep|stick|continue|carry on)\b.{0,30}\b(?:it|this|that|these|them|the habit|this habit|the routine|doing)\b|^(?:keep|stick to) (?:it|this|that) up\b|^(?:o|bu|şu) (?:alışkanl|rutin|düzen)\p{L}*|^(?:aynen|böyle) devam/iu;
 
 /** The shortest share of the text a drop may leave. */
 export const DROP_KEEPS = 0.8;
@@ -515,14 +633,15 @@ export const DROP_KEEPS = 0.8;
 /**
  * The text without the one sentence that carries a contradicting figure, or
  * null when that is not safe: more than one sentence to drop, a referral, a
- * dangling opener after it, less than 80% of the text left, or nothing left.
+ * sentence that also holds a figure the card confirms, a dangling opener or a
+ * habit continuation after it, less than 80% of the text left, or nothing left.
  */
 export function safeDrop(text: string, problems: FigureProblem[], language: string | undefined): string | null {
   const sentences = sentencesForPacing(text);
   const drop = new Set(problems.map((p) => p.sentence));
   if (drop.size !== 1) return null;
   const i = sentences.findIndex((s) => drop.has(s));
-  if (i < 0 || isReferral(sentences[i]!, language)) return null;
+  if (i < 0 || isReferral(sentences[i]!, language) || problems.some((p) => p.mixed)) return null;
   const next = sentences[i + 1];
   if (next && DANGLING.test(next.trim())) return null;
   const kept = sentences.filter((_, k) => k !== i).join(isUnspaced(language) ? "" : " ");

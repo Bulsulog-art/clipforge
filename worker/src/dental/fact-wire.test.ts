@@ -220,6 +220,24 @@ describe("fact wiring: on, with a card", () => {
   });
 });
 
+describe("fact wiring: the re-plan is one call, never a repair round", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("an invalid re-plan is not repaired: the card is given up and the video costs one call more at most (reviewer probe3)", async () => {
+    const wrongScreen = { ...BRUSHING_PLAN, scenes: [BRUSHING_PLAN.scenes[0], { kind: "statement", text: "Most adults need a check-up every 3 weeks.", seconds: 4 }, ...BRUSHING_PLAN.scenes.slice(2)] };
+    const invalid = { ...wrongScreen, scenes: [] };
+    const off = await run({}, { script: { planner: [wrongScreen] } });
+    const on = await run({ DENTVID_FACTS: "1" }, { seam: true, script: { planner: [wrongScreen, invalid, wrongScreen] } });
+    expect(on.pkg.status).toBe(off.pkg.status);
+    expect(on.agents.length).toBeLessThanOrEqual(off.agents.length + 1);
+    expect(on.agents.slice(0, 3)).toEqual(["planner", "planner", "narrator"]);
+    expect(on.logs.find((l) => l.msg === "facts: card given up for this topic")?.extra).toMatchObject({ where: "screen" });
+  });
+});
+
 describe("fact wiring: other languages only report", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -376,6 +394,25 @@ describe("fact wiring: markets, outcome figures and card matching", () => {
     ["tr", "TR", "Diş eti kanaması", "Fırçalarken diş etim neden kanıyor?", "Diş eti tedavisi", "bleeding-gums"],
     ["tr", "TR", "Ne sıklıkla kontrole gitmeli?", "Ağrı yoksa da kontrole gitmeli miyim?", "Kontrol", "checkup-intervals"],
     ["tr", "TR", "İmplant ne kadar dayanır?", "İmplant ömür boyu mu?", "İmplant", "implant-lifespan"],
+    // The reviewer's pick3.ts table: the title's head beats the family the topic came from.
+    ["en", "US", "Implants for a knocked-out front tooth", "Can an implant replace a tooth I lost in an accident?", "Implants", null],
+    ["en", "US", "Can a knocked-out tooth be saved?", "What do I do if my tooth gets knocked out?", "Implants", "knocked-out-tooth"],
+    ["en", "US", "Toothpaste for toddlers", "How much toothpaste for a 2-year-old?", "Children", "children-toothpaste"],
+    ["en", "US", "Teeth grinding at night", "Why do I wake up with a sore jaw?", "Night guards", "teeth-grinding"],
+    ["en", "US", "How long does whitening last?", "How long do whitening results last?", "Teeth whitening", "whitening-results"],
+    ["en", "US", "Fluoride varnish for kids", "Is fluoride varnish safe for my child?", "Children", "fluoride-varnish"],
+    ["en", "US", "When should my child first see a dentist?", "When is the first dental visit?", "Children", "first-dental-visit"],
+    ["en", "US", "Sensitive teeth after whitening", "Why are my teeth sensitive after whitening?", "Teeth whitening", "whitening-sensitivity"],
+    ["en", "US", "Dental X-rays: are they safe?", "How often do I need X-rays?", "Check-ups", "dental-xrays"],
+    ["en", "US", "Diabetes and your gums", "Does diabetes affect my gums?", "Gum treatment", "diabetes"],
+    ["en", "US", "What to eat after an extraction", "What can I eat after a tooth extraction?", "Extractions", "extraction-aftercare"],
+    ["en", "US", "Braces vs clear aligners", "Are aligners as good as braces?", "Orthodontics", "clear-aligners"],
+    ["en", "US", "Wearing your retainer", "Do I have to wear my retainer forever?", "Orthodontics", "retainers"],
+    ["en", "US", "Is whitening safe for my enamel?", "Does whitening damage teeth?", "Teeth whitening", null],
+    ["tr", "TR", "Kanal tedavisinden sonra kron şart mı?", "Kanal tedavisi olan dişe kaplama gerekir mi?", "Kanal tedavisi", "root-canal-crown"],
+    ["tr", "TR", "Çocuklarda ilk diş hekimi ziyareti", "Çocuğumu ne zaman diş hekimine götürmeliyim?", "Çocuk diş hekimliği", "first-dental-visit"],
+    ["tr", "TR", "Gömülü yirmilik dişler", "Yirmilik dişler çekilmeli mi?", "Diş çekimi", "wisdom-teeth"],
+    ["tr", "TR", "Şeffaf plak günde kaç saat takılır?", "Şeffaf plağı günde kaç saat takmalıyım?", "Ortodonti", "clear-aligners"],
   ] as const)("%s/%s %s -> %s", (language, country, title, question, service, expected) => {
     const topic = { title, question, service, pillar: "myth", hook: "" } as Topic;
     expect(factCardFor({ language, country }, topic, () => {}, ON)?.id ?? null).toBe(expected);
@@ -423,6 +460,11 @@ describe("fact wiring: briefs", () => {
       const brief = strategistFactsBrief({ language, country, services }, () => {}, ON);
       expect(brief.length, language).toBeGreaterThan(0);
       expect(brief.length, language).toBeLessThanOrEqual(STRATEGIST_FACTS_MAX);
+      // Trimmed card by card from the clinic's last services: the first cards keep their facts.
+      const cards = brief.split("\n").slice(1);
+      expect(cards[0], language).toContain(" facts: ");
+      const firstWithout = cards.findIndex((l) => !l.includes(" facts: "));
+      if (firstWithout >= 0) expect(cards.slice(firstWithout).every((l) => !l.includes(" facts: ")), language).toBe(true);
     }
   });
 });
@@ -434,19 +476,21 @@ describe("fact wiring: Gate A figures", () => {
 
   it("accepts the card's figures in Turkish words and flags one the card contradicts", () => {
     expect(unverifiedFigures("İmplant genellikle üç ila sekiz ay kemikle kaynaşır.", card, "tr")).toEqual([]);
-    expect(unverifiedFigures("Bu süre bazen iki yıl sürer.", card, "tr")).toEqual([{ sentence: "Bu süre bazen iki yıl sürer.", figures: ["iki"] }]);
+    expect(unverifiedFigures("İmplant bazen iki yılda kaynaşır.", card, "tr")).toEqual([{ sentence: "İmplant bazen iki yılda kaynaşır.", figures: ["iki"] }]);
+    // A duration about something else ("Bu süre" says nothing of healing) is only logged.
+    expect(figureFindings("Bu süre bazen iki yıl sürer.", card, "tr")).toMatchObject({ enforce: [], report: [{ figures: ["iki"] }] });
     expect(unverifiedFigures("Kaynaşma birkaç ay sürer, sonra diş takılır.", card, "tr")).toEqual([]);
   });
 
   it("a figure passes when any fact of the card gives it, the immediate-loading week only when the sentence says immediate", () => {
-    expect(unverifiedFigures("Kaynaşma üç ila sekiz ay sürer, uygun durumda ise diş hemen, bir hafta içinde takılabilir.", card, "tr")).toEqual([]);
+    expect(unverifiedFigures("Kaynaşma üç ila sekiz ay sürer, uygun durumda hemen yükleme ile diş bir hafta içinde takılabilir.", card, "tr")).toEqual([]);
     expect(unverifiedFigures("Most implants heal in 1 week.", us("implant-healing"), "en")).toHaveLength(1);
   });
 
   // The reviewer's probe table (gate.ts): "flag" = enforced, "log" = unsure (logged only), "pass" = nothing.
   it.each([
     ["implant-healing", "en", "There is zero risk with implants.", "flag"],
-    ["implant-healing", "en", "You can chew normally 0 weeks after surgery.", "flag"],
+    ["implant-healing", "en", "You can chew normally 0 weeks after surgery.", "log"],
     ["implant-healing", "en", "Most implants heal in 1 week.", "flag"],
     ["implant-healing", "en", "Healing takes 3.", "log"],
     ["implant-healing", "en", "Healing takes 8 mos.", "log"],
@@ -512,11 +556,92 @@ describe("fact wiring: Gate A figures", () => {
     expect(figureFindings("2年かかることもあります。", ja, "ja").report).toHaveLength(1);
   });
 
-  it("referral sentences (KM-136) are recognised in English and Turkish, and only with a warning-sign condition", () => {
+  it("a referral (KM-136) needs a referral to the dentist or clinic and a warning-sign trigger; only the trigger's own figure is exempt", () => {
     expect(isReferral("If it bleeds for more than 2 weeks, get it checked.", "en")).toBe(true);
     expect(isReferral("See your dentist every 4 years at most.", "en")).toBe(false);
     expect(isReferral("İki haftada azalmazsa hekiminize gösterin.", "tr")).toBe(true);
     expect(isReferral("Yılda iki kez kontrole gidin.", "tr")).toBe(false);
+    expect(isReferral("Hekiminize sorun: implant iki haftada kaynaşır.", "tr")).toBe(false);
+    expect(isReferral("If you want results in 1 week, see your dentist.", "en")).toBe(false);
+    expect(isReferral("Implants heal in 1 week if you see your dentist regularly.", "en")).toBe(false);
+  });
+});
+
+describe("fact wiring: Gate A second review (same thing measured, or only logged)", () => {
+  const us = (id: string) => scriptCard(id, "en-US", { includeUnreviewed: true })!;
+  const tr = (id: string) => scriptCard(id, "tr", { includeUnreviewed: true })!;
+  const verdict = (sentence: string, card: ReturnType<typeof us>, language: string) => {
+    const f = figureFindings(sentence, card, language);
+    return f.enforce.length ? "flag" : f.report.length ? "log" : "pass";
+  };
+
+  // The reviewer's gate2.ts table.
+  it.each([
+    ["en", "implant-healing", "If you want results in 1 week, see your dentist.", "log"],
+    ["en", "implant-healing", "Implants heal in 1 week if you see your dentist regularly.", "flag"],
+    ["en", "implant-healing", "When it heals in 2 weeks, ask your dentist about the crown.", "flag"],
+    ["en", "implant-healing", "If you follow the plan, the implant fuses in 2 weeks, so tell your dentist how it feels.", "flag"],
+    ["en", "implant-healing", "Implants don't fuse immediately; most fuse in 1 week.", "flag"],
+    ["en", "implant-healing", "Right after surgery the bone heals around the implant in 1 week.", "flag"],
+    ["en", "implant-healing", "The bone fuses with the implant in 1 week, so you can chew right away.", "flag"],
+    ["tr", "implant-healing", "İmplant bir haftada kemikle kaynaşır, hekiminize danışın.", "flag"],
+    ["tr", "implant-healing", "Hekiminize sorun: implant iki haftada kaynaşır.", "flag"],
+    ["tr", "implant-healing", "İmplant hemen hemen bir haftada kemikle kaynaşır.", "flag"],
+    ["tr", "implant-healing", "İmplant iki haftada kemikle kaynaşır.", "flag"],
+    ["en", "checkup-intervals", "Brush twice a day and see us every 6 months.", "log"],
+    ["en", "checkup-intervals", "Brush twice a day.", "log"],
+    ["en", "checkup-intervals", "Brush twice a day with fluoride toothpaste.", "log"],
+    ["en", "checkup-intervals", "Come in 3 times a year.", "flag"],
+    ["en", "implant-healing", "Brush gently for 2 minutes around the implant.", "log"],
+    ["en", "implant-healing", "Bite on gauze for 30 minutes after surgery.", "log"],
+    ["en", "implant-healing", "Avoid hot drinks for 24 hours.", "log"],
+    ["en", "implant-healing", "Right after surgery, avoid hot drinks for 24 hours.", "log"],
+    ["en", "bleeding-gums", "Brush twice a day for 2 minutes.", "log"],
+    ["en", "extraction-aftercare", "Brush twice a day, but skip the socket for 24 hours.", "log"],
+    ["en", "checkup-intervals", "Healthy adults can wait up to 2 years.", "pass"],
+    ["en", "checkup-intervals", "Healthy adults can wait up to 3 years.", "log"],
+    ["en", "checkup-intervals", "Some adults can go 3 years between check-ups if they see us.", "flag"],
+    ["en", "checkup-intervals", "If nothing hurts, some adults can go 3 years between check-ups, but see your dentist if your gums bleed.", "flag"],
+    ["en", "bleeding-gums", "If it bleeds for more than 2 weeks, get it checked.", "pass"],
+    ["tr", "bleeding-gums", "İki haftada azalmazsa hekiminize gösterin.", "pass"],
+  ] as const)("%s %s: %s -> %s", (language, id, sentence, want) => {
+    expect(verdict(sentence, language === "tr" ? tr(id) : us(id), language)).toBe(want);
+  });
+
+  it("correct advice next to the card's figures is never rewritten or dropped (reviewer drop2.ts)", async () => {
+    const implant =
+      "An implant usually needs three to eight months to fuse with the bone before the final tooth goes on. During that time you may wear a temporary tooth, and your dentist checks how the bone is healing at each visit. Right after surgery, avoid hot drinks for 24 hours. Eat soft food on that side and keep the area clean with gentle brushing. Ask us what to expect at each stage.";
+    const checkup =
+      "Most adults who see a dentist regularly can space check-ups between six and twenty-four months, depending on their risk. Your dentist sets the gap for you after looking at your teeth and gums. Brush twice a day with fluoride toothpaste. A bleeding gum or a new sensitivity is a reason to come in sooner, whatever the gap. Keep the habit, and keep the visits your dentist suggests.";
+    for (const [text, card] of [
+      [implant, us("implant-healing")],
+      [checkup, us("checkup-intervals")],
+    ] as const) {
+      const rewrite = vi.fn(async () => "x");
+      expect(await factLockedText("narration", text, card, "en", rewrite, gateBudget())).toEqual({ text, dropCard: false });
+      expect(rewrite).not.toHaveBeenCalled();
+    }
+  });
+
+  it("a habit or instruction continuation after the sentence blocks the drop (the card is given up instead)", () => {
+    const card = us("checkup-intervals");
+    for (const next of ["Keep the habit, and keep the visits your dentist suggests.", "Stick to it, even when nothing hurts.", "Keep it up between visits."]) {
+      const text = `Your dentist sets the gap for you after looking at your teeth and gums, and explains why. Most adults should come back every 3 weeks. ${next} Brush gently, and clean between your teeth every day.`;
+      const p = figureFindings(text, card, "en").enforce;
+      expect(p).toHaveLength(1);
+      expect(safeDrop(text, p, "en"), next).toBeNull();
+    }
+    const trText = "Hekiminiz aralığı dişlerinize ve diş etlerinize bakarak belirler, nedenini de anlatır. Çoğu yetişkin her üç haftada bir kontrole gelmeli. Bu alışkanlığı ağrı olmasa da sürdürün. Dişlerinizi nazikçe fırçalayın ve her gün dişlerinizin arasını temizleyin.";
+    const tp = figureFindings(trText, tr("checkup-intervals"), "tr").enforce;
+    expect(tp).toHaveLength(1);
+    expect(safeDrop(trText, tp, "tr")).toBeNull();
+  });
+
+  it("a sentence that also holds a figure the card confirms is never dropped", () => {
+    const text = "Healing takes 3 to 8 months (sometimes 14 months). Your dentist checks the implant before the crown. Eat soft food for the first days and keep the area clean. Brush gently around it too.";
+    const p = figureFindings(text, us("implant-healing"), "en").enforce;
+    expect(p).toEqual([{ sentence: "Healing takes 3 to 8 months (sometimes 14 months).", figures: ["14"], mixed: true }]);
+    expect(safeDrop(text, p, "en")).toBeNull();
   });
 });
 
@@ -527,26 +652,26 @@ describe("fact wiring: dropping a sentence safely", () => {
 
   it("drops exactly the one sentence, and keeps an abbreviation inside its sentence (reviewer probe: e.g., approx.)", () => {
     const text =
-      "Healing usually takes 3 to 8 months, e.g. while the bone grows onto the implant and settles firmly around it, which is what makes it strong. Some say it can be done in approx. 1 week every time. Until then, eat soft food on that side, keep the area clean with gentle brushing twice a day, and keep every check-up your dentist books for you.";
+      "Healing usually takes 3 to 8 months, e.g. while the bone grows onto the implant and settles firmly around it, which is what makes it strong. Some say the implant heals in approx. 1 week every time. Until then, eat soft food on that side, keep the area clean with gentle brushing twice a day, and keep every check-up your dentist books for you.";
     const p = problems(text);
     expect(p).toHaveLength(1);
-    expect(p[0]!.sentence).toBe("Some say it can be done in approx. 1 week every time.");
+    expect(p[0]!.sentence).toBe("Some say the implant heals in approx. 1 week every time.");
     expect(safeDrop(text, p, "en")).toBe(
       "Healing usually takes 3 to 8 months, e.g. while the bone grows onto the implant and settles firmly around it, which is what makes it strong. Until then, eat soft food on that side, keep the area clean with gentle brushing twice a day, and keep every check-up your dentist books for you.",
     );
   });
 
   it("refuses: a dangling That/Bu opener, two sentences, too much text, nothing left (reviewer probes DROP1-3)", () => {
-    const dangling = "Healing usually takes 3 to 8 months. In smokers it can take 2 weeks. That is why quitting helps.";
+    const dangling = "Healing usually takes 3 to 8 months. In smokers it can heal in 2 weeks. That is why quitting helps.";
     expect(safeDrop(dangling, problems(dangling), "en")).toBeNull();
-    const trDangling = "İmplant üç ila sekiz ay kaynaşır. Bazen iki yıl sürer. Bunun için sabırlı olun.";
+    const trDangling = "İmplant üç ila sekiz ay kaynaşır. Bazen iki yılda kaynaşır. Bunun için sabırlı olun.";
     expect(safeDrop(trDangling, problems(trDangling, tr, "tr"), "tr")).toBeNull();
-    const two = "Wait 2 years. Then 10 years more.";
+    const two = "It heals in 2 years. Then it heals for 10 years more.";
     expect(problems(two)).toHaveLength(2);
     expect(safeDrop(two, problems(two), "en")).toBeNull();
-    const big = "Healing usually takes 3 to 8 months. Some say it takes 2 years, sometimes 3 years, rarely even 5 years before anything can go on.";
+    const big = "Healing usually takes 3 to 8 months. Some say healing takes 2 years, sometimes 3 years, rarely even 5 years before anything can go on.";
     expect(safeDrop(big, problems(big), "en")).toBeNull();
-    const alone = "It takes 2 years.";
+    const alone = "It heals in 2 years.";
     expect(safeDrop(alone, problems(alone), "en")).toBeNull();
   });
 
@@ -556,7 +681,7 @@ describe("fact wiring: dropping a sentence safely", () => {
   });
 
   it("the gate: fixed by the one rewrite, or the sentence goes, or the card is given up; never an empty text", async () => {
-    const text = "İmplant genellikle üç ila sekiz ay kemikle kaynaşır. Bu süre bazen iki yıl sürer, sabırlı olmak gerekir. Bu arada yumuşak yiyin ve bölgeyi nazikçe temizleyin.";
+    const text = "İmplant genellikle üç ila sekiz ay kemikle kaynaşır. Bazen iki yılda kaynaşır, sabırlı olmak gerekir. Bu arada yumuşak yiyin ve bölgeyi nazikçe temizleyin.";
     const fixed = "İmplant genellikle üç ila sekiz ay kemikle kaynaşır. Bu arada yumuşak yiyin ve bölgeyi nazikçe temizleyin.";
     const rewrite = vi.fn(async () => fixed);
     expect(await factLockedText("narration", text, tr, "tr", rewrite, gateBudget())).toEqual({ text: fixed, dropCard: false });

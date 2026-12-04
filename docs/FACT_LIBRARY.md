@@ -85,6 +85,10 @@ When it is unsure, it logs. It never rejects a topic by itself.
   (`PICK_MIN_STEMS`, `PICK_MIN_SCORE`, `PICK_MARGIN`). Alternatively a card wins when one of its
   own patient questions shares at least 60% of its stems with the topic and leads every other
   card's best question by 0.15 ("Root canal: does it hurt?" against "Does a root canal hurt?").
+  One stem is enough only when it is in this card's title, the topic's title and no other card
+  ("Toothpaste for toddlers"). A treatment named at the head of the topic's title must be in the
+  chosen card's title when any candidate's title has it: "Implants for a knocked-out front tooth"
+  gets no card rather than the knocked-out-tooth card it came to through the implant family.
   Otherwise there is no card and the video is written as before: the wrong card would hold correct
   figures to the wrong facts. The common EN and TR topics are pinned in a table in
   `fact-wire.test.ts`, including the ones that must stay null ("Sensitive teeth" between the
@@ -95,8 +99,10 @@ When it is unsure, it logs. It never rejects a topic by itself.
   word, so it could never pass.
 - **Where the card goes.** Always in the user turn, never a system prompt, so the cached system
   prompts stay byte-stable. It goes into: the strategist's weekly brief (the signed cards for the
-  clinic's services, capped at 12,000 characters (`STRATEGIST_FACTS_MAX`): past the cap the facts
-  are left out and the titles and questions stay); the writer's per-video brief
+  clinic's services, in the order of its services, capped at 12,000 characters
+  (`STRATEGIST_FACTS_MAX`): past the cap the facts are left out card by card from the clinic's
+  last services, so the first cards keep theirs; titles and questions stay, and only then are the
+  last cards cut); the writer's per-video brief
   (`scriptBriefParts` video part, not the cached clinic part); the narrator's brief (for checking
   only: it still says only what is on screen); and the clinical reviewer's request, for the script
   and the caption, as its reference. The card text holds the market's statements, figures as
@@ -112,31 +118,53 @@ When it is unsure, it logs. It never rejects a topic by itself.
   - *ok*: an eligible range of the card holds it. Durations are converted, and a frequency and an
     interval are compared as reciprocals: "twice a year" = every 6 months, "once a year" = 12
     months, with 2% slack for month lengths.
-  - *contradicts*: the figure has a known unit, the card has ranges of that kind, and none holds
-    it. A bare "0" / "zero" / "sıfır" (zero risk) always contradicts.
-  - *unsure*: no unit, an unknown unit ("mos", "fortnights", "decades"), a vague word, or nothing
-    on the card of that kind. Unsure figures are only logged.
+  - *contradicts*: the figure has a known unit and a range that plausibly measures the **same
+    thing** does not hold it. "Same thing" means the sentence shares a subject with the range's
+    `what`, with English and Turkish folded together (heal/fuse/kaynaş/iyileş, check-up/visit/come
+    back/kontrol/muayene, brush/fırça, load/yükle, crown/kron/kaplama). A frequency is compared
+    with an interval only when its own clause names a visit ("Come in 3 times a year"; not "Brush
+    twice a day and see us every 6 months"). A bare "0" / "zero" / "sıfır" (zero risk) always
+    contradicts.
+  - *unsure*: everything else: no unit, an unknown unit ("mos", "fortnights", "decades"), a vague
+    word, or no range about the same thing ("avoid hot drinks for 24 hours" on the implant-healing
+    card). Unsure figures are only logged.
 
   Ranges marked `role: "follow-up"` (how long a study ran, e.g. CHK-01's 4 years) never confirm a
-  figure. A range with `onlyWith` confirms only when the sentence matches it: IMH-03's 1-week
-  immediate loading needs "same day", "immediately", "hemen" or similar, so "implants heal in 1
-  week" fails. Referral sentences (KM-136: "İki haftada azalmazsa hekiminize gösterin", "if it
-  bleeds for more than 2 weeks, get it checked") are exempt and never dropped. Turkish uses the
-  KM-136 detector; English needs both a warning-sign condition and a referral.
+  figure. A range with `onlyWith` confirms only when its cue is within about four words of the
+  figure: IMH-03's 1-week range needs immediate loading by name ("immediately loaded", "same-day
+  teeth", "the same day or", "aynı gün diş", "hemen yükleme"; not "right away", not "hemen
+  hemen"), so "implants heal in 1 week" fails.
+  Referrals (KM-136) are never dropped, and only the warning-sign timing inside the trigger is
+  exempt: "**İki haftada** azalmazsa hekiminize gösterin", "if it bleeds **for more than 2 weeks**,
+  get it checked". Turkish needs the KM-136 detector with its trigger verb
+  (`referralClosing(...).trigger`), and the figure before that verb in the same clause. English
+  needs a referral to the dentist or clinic ("see/ask/visit/call your dentist/us/the clinic", "get
+  it checked") and an if/unless warning sign, and the figure right after "for more than", "longer
+  than" or "after". Every other figure in a referral sentence is checked ("Hekiminize sorun:
+  implant iki haftada kaynaşır" is flagged).
 - **What Gate A does with a contradiction.** It enforces in **English and Turkish only**. A video
   gets **at most one extra model call for Gate A in all** (`GATE_EXTRA_CALLS`), shared by:
   - Screen, checked before anything is narrated: a contradicting figure on screen gets one
     re-plan. If the re-plan is not clean, the card is given up for the topic.
   - Narration: one narrator fix pass, if the call is unused. If the figure is still there, its
     sentence is dropped, but only when exactly one sentence carries it, that sentence is not a
-    referral, the next sentence does not open with That/This/Bu/Bunun (it would dangle), and at
-    least 80% of the text and something non-empty stays. Otherwise the text is kept and the card
+    referral, it holds no figure the card confirms (dropping "3 to 8 months (sometimes 14 months)"
+    would drop correct advice), the next sentence does not open with That/This/Bu/Bunun or
+    continue it ("Keep the habit", "Stick to it", "Bu alışkanlığı…"), and at least 80% of the text
+    and something non-empty stays. Otherwise the text is kept and the card
     is given up for the topic.
   - Caption: the same rules as the narration, inside the copywriter's write step.
 
-  When the card is given up, everything after that point runs as with the flag off (no card in the
-  later requests), and the existing checks and both reviewers decide as today. Gate A never
-  rejects, and never hands an empty narration to `narrationProblems`.
+  When the card is given up, exactly this is kept: the draft written so far (it was written with
+  the card in its brief, so it is not the text a flag-off run would have produced), and the
+  narration or caption as it was before Gate A acted on it. From that point on no request carries
+  the card (later drafts, the reviewers, the caption), and the existing checks and both reviewers
+  decide as they do with the flag off. Gate A never rejects, and never hands an empty narration
+  to `narrationProblems`.
+  The screen re-plan runs without the planner's repair round (`planFromPrompt` `repair: false`):
+  an invalid re-plan costs its one call and the card is given up. The narrator fix and the caption
+  rewrite go through `agentJson`, which may still retry a cut-off or invalid JSON reply once, as it
+  does for every call with the flag off; that retry is not counted against the one call.
 - **Other languages: report only.** Elsewhere the figures are found with `number-mentions.ts`,
   written out in English ("3 weeks") and judged the same way. The findings are logged and nothing
   is sent back, dropped or rejected. Their frequencies ("zweimal täglich"), decimals ("1.450 ppm")
@@ -154,9 +182,11 @@ When it is unsure, it logs. It never rejects a topic by itself.
   that way. It is for a supervised eval only. Tests use `allowUnreviewedFactCardsForTests`, which
   throws outside vitest.
 - **Known limits.**
-  - Gate A cannot bind a figure to its noun. "Healing takes 6 months" passes on a card whose only
-    6-month figure is the recall interval. A figure passes when any eligible range of the card
-    holds it.
+  - Gate A cannot bind a figure to its noun. It reads what a sentence is about, not which noun a
+    figure belongs to: a figure passes when any eligible range of the card holds it ("Healing takes
+    6 months" passes on a card whose only 6-month figure is the recall interval), and contradicts
+    only when the sentence shares a subject with a range that does not hold it. Turkish subjects
+    outside the folded list are mostly unsure, so Turkish enforces less than English.
   - A range that starts at 0 still accepts any shorter duration with a unit ("0-1 week" accepts
     "half an hour"). A bare number or one with an unknown unit is only logged, so it is not
     accepted either.

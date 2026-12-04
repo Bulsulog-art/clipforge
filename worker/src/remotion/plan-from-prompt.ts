@@ -106,6 +106,8 @@ export type PlanRequest = {
    * Claude it is cached as its own block; the text sent does not change.
    */
   cachedPrefix?: string;
+  /** False: no repair round, an invalid plan throws after one call (DentVideo's fact-card re-plan, capped at one call). Default true. */
+  repair?: boolean;
 };
 
 export type PlanResult = {
@@ -174,7 +176,7 @@ export async function planFromPrompt(
   try {
     return { plan: parseScenePlan(first.parsed, assets), repaired: false };
   } catch (firstError) {
-    if (!(firstError instanceof ScenePlanError)) throw firstError;
+    if (!(firstError instanceof ScenePlanError) || req.repair === false) throw firstError;
 
     // One repair round. The validator's message names the exact path and rule
     // that failed, which is far more actionable than "try again".
