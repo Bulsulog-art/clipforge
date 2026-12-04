@@ -104,7 +104,8 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       },
       {
         id: "BRX-03",
-        statement: "Pooled studies estimate sleep bruxism in about 21% of people and awake bruxism in about 23%, with wide differences between countries and how it is measured.",
+        statement: "Studies report sleep bruxism in about 21% of people and awake bruxism in about 23%, with wide differences between countries and how it is measured.",
+        outcomeStat: true,
         numbers: [
           { min: 21, max: 21, unit: "percent", what: "sleep bruxism prevalence" },
           { min: 23, max: 23, unit: "percent", what: "awake bruxism prevalence" },
@@ -184,7 +185,8 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
     facts: [
       {
         id: "ANX-01",
-        statement: "Dental fear is common: a review estimated it in about 15% of adults, and severe fear in about 3%.",
+        statement: "Dental fear is common: studies report it in about 15% of adults, and severe fear in about 3%.",
+        outcomeStat: true,
         numbers: [
           { min: 15, max: 15, unit: "percent", what: "adults with dental fear (pooled 15.3%)" },
           { min: 3, max: 3, unit: "percent", what: "severe dental fear (pooled 3.3%)" },
@@ -603,7 +605,7 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       {
         id: "DIA-03",
         statement: "In trials of people with diabetes and gum disease, gum treatment lowered HbA1c by about 0.43 percentage points at 3 to 4 months and 0.30 at 6 months compared with no treatment; it does not replace diabetes care.",
-        numbers: [{ min: 0.3, max: 0.43, unit: "percent", what: "HbA1c reduction (percentage points)" }, { min: 3, max: 6, unit: "month", what: "follow-up" }],
+        numbers: [{ min: 0.3, max: 0.43, unit: "percent", what: "HbA1c reduction (percentage points)" }, { min: 3, max: 6, unit: "month", what: "follow-up", role: "follow-up" }],
         certainty: "usually",
         sources: ["simpson-2022"],
         outcomeStat: true,
@@ -680,7 +682,8 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       },
       {
         id: "SMK-02",
-        statement: "Gum treatment may not work as well in smokers; the EFP reports that about 90% of cases that do not respond to treatment are in smokers.",
+        statement: "Gum treatment may not work as well in smokers; studies report that about 90% of cases that do not respond to treatment are in smokers (EFP).",
+        outcomeStat: true,
         numbers: [{ min: 90, max: 90, unit: "percent", what: "non-responding cases who smoke" }],
         certainty: "usually",
         sources: ["cdc-smoking-gums", "efp-periodontitis"],

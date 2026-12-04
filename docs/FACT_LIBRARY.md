@@ -58,65 +58,111 @@ a test fails if code outside `worker/src/dental/facts/` uses them.
 ## How the pipeline uses it
 
 Code: `worker/src/dental/fact-wire.ts`, called from `strategist.ts` (planWeek), `week.ts`
-(produceVideo), `narrate.ts` and `accuracy.ts`. Tests: `fact-wire.test.ts` and one case in
-`cost-model.test.ts`.
+(produceVideo), `narrate.ts` and `accuracy.ts`. Tests: `fact-wire.test.ts`, two cases in
+`cost-model.test.ts` and one in `prompt-hygiene.test.ts`.
+
+The rule everything below follows: **Gate A must never make a video worse than the flag-off
+pipeline.** It acts only on a figure it can positively read that positively contradicts the card.
+When it is unsure, it logs. It never rejects a topic by itself.
 
 - **Off by default.** Only `DENTVID_FACTS=1` turns it on. With the flag off nothing in the library
   is read and every request is byte-identical to the pipeline before the wiring. With the flag on
   and **no dentist-signed card** (today: none is signed) it is byte-identical too: the accessors
   return nothing, so there is nothing to add. Both are pinned by tests, and the request bytes were
   also compared by hash with the code before this change (26 requests, two clinics).
-- **Which card.** The clinic's language and country give the market (`tr`/TR, `en-US`/US,
-  `en-GB`/GB, `de`/DE+AT, `es`/ES, `fr`/FR+BE+LU, `pl`/PL, `ja`/JP, `ar` anywhere). A language
-  outside its home market gets no card (EU and NHS facts must not reach Switzerland or Mexico).
-  The topic's treatment families (`families.ts`) give the candidate cards through
-  `scriptCardsForService`; the topic's words pick one (stems weighted by how few candidates share
-  them). A tie or no overlap means no card: the video is written as before, because the wrong card
-  would hold correct figures to the wrong facts.
+- **Which market.** The clinic's language and country give the market (`tr`/TR, `en-US`/US,
+  `en-GB`/GB, `de`/DE+AT, `es`/ES, `fr`/FR+BE+LU, `pl`/PL, `ja`/JP). A language outside its home
+  market gets no card (EU and NHS facts must not reach Switzerland or Mexico). Arabic (`ar`) maps
+  everywhere except Türkiye, the EU and the UK, whose rules the `ar` market does not carry. A
+  clinic in Türkiye never gets outcome figures, whatever its language: the card is filtered by
+  the clinic's country as well as by its market (the patient questions only those figures
+  answered go with them).
+- **Which card.** The topic's treatment families (`families.ts`) give the candidate cards through
+  `scriptCardsForService`. The topic's word stems pick one: stems are weighted by how few
+  candidates share them, a stem in the card's own title or the topic's title counts double, and
+  common words ("dental", "teeth", "denta", "how long") never count. The best card needs at least
+  two matching stems, a score of at least 1 and 1.5 times the runner-up's score
+  (`PICK_MIN_STEMS`, `PICK_MIN_SCORE`, `PICK_MARGIN`). Alternatively a card wins when one of its
+  own patient questions shares at least 60% of its stems with the topic and leads every other
+  card's best question by 0.15 ("Root canal: does it hurt?" against "Does a root canal hurt?").
+  Otherwise there is no card and the video is written as before: the wrong card would hold correct
+  figures to the wrong facts. The common EN and TR topics are pinned in a table in
+  `fact-wire.test.ts`, including the ones that must stay null ("Sensitive teeth" between the
+  whitening and the sensitivity cards). German, Spanish and other topics often get no card: the
+  stems are English-tuned, and a null there is accepted, not a bug.
+- **The hook.** A topic's hook is checked when the card is picked. If its figure contradicts the
+  card, the topic runs without the card (logged): the writer is told to keep the hook word for
+  word, so it could never pass.
 - **Where the card goes.** Always in the user turn, never a system prompt, so the cached system
-  prompts stay byte-stable: the strategist's weekly brief (each signed card for the clinic's
-  services, with this market's patient questions and fact statements); the writer's per-video
-  brief (`scriptBriefParts` video part, not the cached clinic part); the narrator's brief (for
-  checking only: it still says only what is on screen); the clinical reviewer's request, for the
-  script and the caption, as its reference. The card text is the market's statements, figures as
-  ranges, the hedge per certainty, "use the range" where sources differ, the study-figure framing,
-  this market's patient questions, warning signs and the doNotSay reasons. No `evidenceNote`, no
-  source ids, no conflict text. TR gets no outcome figures (`scriptCard` drops them).
-- **Gate A, figures against the card** (deterministic, free). A figure passes when `checkNumbers`
-  accepts it against at least one fact of the card in that market.
-  - Narration: a sentence with a figure no fact gives goes back to the narrator's fix pass once
-    (one extra narrator call, only on that failure, like `lessHedged`). If the figure is still
-    there, every such sentence is **dropped** from the narration and the drop is logged. The voice
-    never says an unverified number; the rest of the narration still goes through every check and
-    both reviewers, and a narration cut too short is sent back by `narrationProblems` as usual.
-  - Screen lines (hook included) and the caption: a figure no fact gives is a fix for the writer,
-    sent back before any reviewer is paid, like every `scriptProblems` finding. After three drafts
-    the topic is rejected and a spare takes its place, so an unverified number on screen or in the
-    caption never ships either.
-- **Cost.** No new model call on the happy path (the call sequence and models are pinned equal to
-  the flag-off pipeline). The card adds about 1.5-2.5k characters to four user turns of a video
-  (writer, narrator, two accuracy reviews: about 2.5k input tokens, about $0.005 a video at Sonnet
-  5.5 input prices, more when a draft is rewritten) and about
-  20k characters (about 5-6k tokens, about $0.012 a week) to the weekly strategist brief for an
-  eight-service clinic.
-  The shoot card's own accuracy review does not get the card yet (`shoot-card.ts` is left for
-  PR #324).
+  prompts stay byte-stable. It goes into: the strategist's weekly brief (the signed cards for the
+  clinic's services, capped at 12,000 characters (`STRATEGIST_FACTS_MAX`): past the cap the facts
+  are left out and the titles and questions stay); the writer's per-video brief
+  (`scriptBriefParts` video part, not the cached clinic part); the narrator's brief (for checking
+  only: it still says only what is on screen); and the clinical reviewer's request, for the script
+  and the caption, as its reference. The card text holds the market's statements, figures as
+  ranges, the hedge per certainty, "use the range" where sources differ and the study-figure
+  framing. It also holds this market's patient questions, the warning signs, and each doNotSay as
+  `Never say anything like "<example>" (reason: <why>)`, never the reason alone, since the reason
+  often states the right fact. It says the card wins over other clinical references while market,
+  advertising and known-mistake rules still apply. No `evidenceNote`, no source ids, no conflict
+  text. Study follow-up ranges are marked "how long the study ran: not a timing to give patients".
+- **Gate A, figures against the card** (deterministic, free). Sentences are split with
+  `pacing.sentencesForPacing`, which keeps "e.g." and "approx." inside their sentence. Each figure
+  is judged:
+  - *ok*: an eligible range of the card holds it. Durations are converted, and a frequency and an
+    interval are compared as reciprocals: "twice a year" = every 6 months, "once a year" = 12
+    months, with 2% slack for month lengths.
+  - *contradicts*: the figure has a known unit, the card has ranges of that kind, and none holds
+    it. A bare "0" / "zero" / "sıfır" (zero risk) always contradicts.
+  - *unsure*: no unit, an unknown unit ("mos", "fortnights", "decades"), a vague word, or nothing
+    on the card of that kind. Unsure figures are only logged.
+
+  Ranges marked `role: "follow-up"` (how long a study ran, e.g. CHK-01's 4 years) never confirm a
+  figure. A range with `onlyWith` confirms only when the sentence matches it: IMH-03's 1-week
+  immediate loading needs "same day", "immediately", "hemen" or similar, so "implants heal in 1
+  week" fails. Referral sentences (KM-136: "İki haftada azalmazsa hekiminize gösterin", "if it
+  bleeds for more than 2 weeks, get it checked") are exempt and never dropped. Turkish uses the
+  KM-136 detector; English needs both a warning-sign condition and a referral.
+- **What Gate A does with a contradiction.** It enforces in **English and Turkish only**. A video
+  gets **at most one extra model call for Gate A in all** (`GATE_EXTRA_CALLS`), shared by:
+  - Screen, checked before anything is narrated: a contradicting figure on screen gets one
+    re-plan. If the re-plan is not clean, the card is given up for the topic.
+  - Narration: one narrator fix pass, if the call is unused. If the figure is still there, its
+    sentence is dropped, but only when exactly one sentence carries it, that sentence is not a
+    referral, the next sentence does not open with That/This/Bu/Bunun (it would dangle), and at
+    least 80% of the text and something non-empty stays. Otherwise the text is kept and the card
+    is given up for the topic.
+  - Caption: the same rules as the narration, inside the copywriter's write step.
+
+  When the card is given up, everything after that point runs as with the flag off (no card in the
+  later requests), and the existing checks and both reviewers decide as today. Gate A never
+  rejects, and never hands an empty narration to `narrationProblems`.
+- **Other languages: report only.** Elsewhere the figures are found with `number-mentions.ts`,
+  written out in English ("3 weeks") and judged the same way. The findings are logged and nothing
+  is sent back, dropped or rejected. Their frequencies ("zweimal täglich"), decimals ("1.450 ppm")
+  and fractions ("ein halbes Jahr") are not read reliably yet.
+- **Cost.** With no contradiction there is no new call: the call sequence and models are pinned
+  equal to the flag-off pipeline. Measured worst case (`cost-model.test.ts`, Gate A firing on
+  screen, narration and caption): **one extra call**, the writer's re-plan. That is 9 → 10 calls
+  and about $0.127 → $0.152 modelled a video, above the $0.14 happy-path budget for that video.
+  A narrator or copywriter fix costs less than a re-plan. The card adds about 1.5-2.5k characters
+  to four user turns of a video (about $0.005 a video at Sonnet 5.5 input prices), and at most
+  12k characters to the weekly strategist brief. The shoot card's own accuracy review does not
+  get the card yet (`shoot-card.ts` is left for PR #324).
 - **Unsigned cards.** Never in production by default. `DENTVID_FACTS_UNREVIEWED=1` together with
   `DENTVID_FACTS=1` lets unsigned cards feed scripts, and logs a warning every time a card is read
-  that way; it is for a supervised eval only. Tests use `allowUnreviewedFactCardsForTests`, which
+  that way. It is for a supervised eval only. Tests use `allowUnreviewedFactCardsForTests`, which
   throws outside vitest.
-- **Other languages.** `checkNumbers` reads number words only in English and Turkish. For every
-  other language Gate A finds the figures with `number-mentions.ts` (number words, kanji, Arabic
-  duals, each with its unit) and hands each one to `checkNumbers` written out in English ("3
-  weeks", "age 7"), so `checkNumbers` stays the one range check. number-mentions over-reads on
-  purpose ("ein Tag" is 1 day), so in those languages a sentence is sent back or dropped more often
-  than in English or Turkish.
-- **Known limits.** A figure with no unit is compared by value with every range. A range that starts at 0 accepts any shorter
-  duration ("0-1 week" accepts "half an hour"). The prompts still carry the general aftercare
-  reference and the TR warning-sign examples with timeframes ("İki haftada azalmazsa…"); with a card,
-  a timeframe the card does not give is sent back or dropped, so a warning sign may lose its
-  number (its trigger verb stays). None of this has run against the real model yet: the paid eval
-  decides whether the flag is turned on.
+- **Known limits.**
+  - Gate A cannot bind a figure to its noun. "Healing takes 6 months" passes on a card whose only
+    6-month figure is the recall interval. A figure passes when any eligible range of the card
+    holds it.
+  - A range that starts at 0 still accepts any shorter duration with a unit ("0-1 week" accepts
+    "half an hour"). A bare number or one with an unknown unit is only logged, so it is not
+    accepted either.
+  - The English referral detector is a pattern, not the KM-136 detector.
+  - None of this has run against the real model yet: the paid eval decides whether the flag is
+    turned on.
 
 ## What `checkNumbers` covers
 

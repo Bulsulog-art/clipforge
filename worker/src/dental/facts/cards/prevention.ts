@@ -504,7 +504,7 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
         statement: "For adults who already see a dentist regularly, no check-up interval was clearly better: in one UK trial, risk-based, 6-month and 24-month check-ups gave similar results over 4 years. For children the evidence is unclear.",
         numbers: [
           { min: 6, max: 24, unit: "month", what: "recall intervals compared" },
-          { min: 4, max: 4, unit: "year", what: "trial follow-up" },
+          { min: 4, max: 4, unit: "year", what: "trial follow-up", role: "follow-up" },
         ],
         certainty: "usually",
         sources: ["riley-2020"],
@@ -513,7 +513,7 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       {
         id: "CHK-02",
         statement: "In a large UK trial of adults who saw a dentist regularly, check-ups based on each person's risk and check-ups every 6 months gave similar results for decay and gum bleeding over 4 years.",
-        numbers: [{ min: 6, max: 6, unit: "month", what: "fixed recall" }, { min: 4, max: 4, unit: "year", what: "follow-up" }],
+        numbers: [{ min: 6, max: 6, unit: "month", what: "fixed recall" }, { min: 4, max: 4, unit: "year", what: "follow-up", role: "follow-up" }],
         certainty: "established",
         sources: ["riley-2020"],
       },

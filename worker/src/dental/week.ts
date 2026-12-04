@@ -49,7 +49,7 @@ import { spreadServiceFamilies } from "./families.js";
 import { droppedHedges, hedgeRatio, narrationOrder, notQuite, offRegister, overHedged, practiceClaims, softenedProhibitions, stackedHedges, wrongLanguage } from "./claims.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
 import { brandsNotOffered, scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
-import { captionFigureProblems, factBrief, factCardFor, factLockedNarration, screenFigureProblems } from "./fact-wire.js";
+import { factBrief, factCardFor, factLockedText, gateBudget, screenFigureProblems } from "./fact-wire.js";
 
 /**
  * The orchestrator: one clinic profile in, a week of ready-to-post videos out.
@@ -894,8 +894,18 @@ export async function produceVideo(
   // One house look, except a change to a video made in another look keeps it.
   const look = keptLook(change) ?? HOUSE_THEME;
   // DENTVID_FACTS=1 and a signed card for this topic and market; null leaves every request as before.
-  const card = factCardFor(profile, topic, deps.log);
-  const cardBrief = card ? factBrief(card) : undefined;
+  // Gate A never rejects a topic: where a figure still contradicts the card
+  // and nothing can be safely dropped, the card is given up for this topic
+  // and the rest of the video is made and reviewed as with the flag off.
+  let card = factCardFor(profile, topic, deps.log);
+  let cardBrief = card ? factBrief(card) : undefined;
+  const gate = gateBudget();
+  const giveUpCard = (where: string) => {
+    if (!card) return;
+    deps.log?.("facts: card given up for this topic", { topic: topic.title, card: card.id, where });
+    card = null;
+    cardBrief = undefined;
+  };
   const script = await reviewed(
     deps,
     "script",
@@ -915,9 +925,28 @@ export async function produceVideo(
         (previous && fixes.length
           ? `\nThis is a revision. Keep the previous version below — its structure, scenes and wording — and change ONLY what the reviewer required:\n${JSON.stringify({ scenes: previous.scenes, voiceover: previous.voiceover })}`
           : "");
-      const { plan } = await planFromPrompt({ prompt: brief, aspect: "9:16", theme: look, model: AGENT_MODEL, cachedPrefix }, deps.client).catch((err: Error) =>
+      let { plan } = await planFromPrompt({ prompt: brief, aspect: "9:16", theme: look, model: AGENT_MODEL, cachedPrefix }, deps.client).catch((err: Error) =>
         planFromPrompt({ prompt: `${brief}\nThe previous attempt was invalid: ${err.message}. Keep every on-screen text well under its limit.`, aspect: "9:16", theme: look, model: AGENT_MODEL, cachedPrefix }, deps.client),
       );
+      // Gate A on screen, before anything is narrated from it: one re-plan
+      // within the video's single extra call, else the card is given up.
+      if (card) {
+        const screen = screenFigureProblems(plan, card, profile.language, deps.log);
+        if (screen.length) {
+          let fixed = false;
+          if (gate.left > 0) {
+            gate.left--;
+            const again = await planFromPrompt({ prompt: `${brief}\nFix: ${screen.join("; ")}.`, aspect: "9:16", theme: look, model: AGENT_MODEL, cachedPrefix }, deps.client)
+              .then((r) => r.plan)
+              .catch(() => null);
+            if (again && !screenFigureProblems(again, card, profile.language).length) {
+              plan = again;
+              fixed = true;
+            }
+          }
+          if (!fixed) giveUpCard("screen");
+        }
+      }
       // The planner's voice-over reads like a leaflet; the narrator rewrites
       // it from the screen text alone, so the reviews below still see one story.
       const deduped = withoutReflexiveNotQuite(dropEchoes(plan), profile.language);
@@ -929,10 +958,14 @@ export async function produceVideo(
       text = await lessHedged(first, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], first, week, cardBrief), profile.language);
       const hedged = text;
       text = await smootherVoice(hedged, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], hedged, week, cardBrief), profile);
-      // Gate A (fact card): a figure the card does not give goes back to the narrator once, then its sentence is dropped.
+      // Gate A (fact card): a figure the card contradicts goes back to the
+      // narrator if the video's one extra call is unused; still there, its one
+      // sentence is dropped when safe, else the card is given up (text kept).
       if (card) {
         const smooth = text;
-        text = await factLockedNarration(smooth, card, profile.language, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], smooth, week, cardBrief), deps.log, topic.title);
+        const r = await factLockedText("narration", smooth, card, profile.language, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], smooth, week, cardBrief), gate, deps.log, topic.title);
+        text = r.text;
+        if (r.dropCard) giveUpCard("narration");
       }
       return withoutReflexiveNotQuite({ ...deduped, voiceover: { ...deduped.voiceover, text } }, profile.language);
     },
@@ -941,7 +974,6 @@ export async function produceVideo(
     profile,
     (plan) => [
       ...narrationProblems(plan, profile.language),
-      ...(card ? screenFigureProblems(plan, card, profile.language) : []),
       ...scriptProblems(plan, profile, week, topic),
       // Wording fixes are asked for on the first draft only (softScriptProblems).
       ...(draftsChecked++ === 0 ? softScriptProblems(plan, profile) : []),
@@ -963,11 +995,17 @@ export async function produceVideo(
     deps,
     "copy",
     topic,
-    (fixes) => writePostCopy(deps.client, profile, topic, fixes, facts),
+    async (fixes) => {
+      const copy = await writePostCopy(deps.client, profile, topic, fixes, facts);
+      if (!card) return copy;
+      const r = await factLockedText("caption", copy.caption, card, profile.language, (fix) => writePostCopy(deps.client, profile, topic, [...fixes, fix], facts).then((c) => c.caption), gate, deps.log, topic.title);
+      if (r.dropCard) giveUpCard("caption");
+      return { ...copy, caption: r.text };
+    },
     (c) => `${c.caption}\n${c.hashtags.join(" ")}`,
     (c) => reviewAccuracy(deps.client, profile, topic, { script: facts, caption: c.caption }, "script", cardBrief),
     profile,
-    (c) => [...captionProblems(c.caption, script.value.voiceover?.text, profile.country, profile), ...(card ? captionFigureProblems(c.caption, card, profile.language) : [])],
+    (c) => captionProblems(c.caption, script.value.voiceover?.text, profile.country, profile),
   );
   if (!post.ok) return { status: "rejected", topic, stage: "copy", reasons: post.rejected };
 

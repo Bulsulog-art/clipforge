@@ -26,7 +26,7 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       {
         id: "CRN-03",
         statement: "In studies, about 92 to 97% of crowns of the most common materials were still in use after 5 years.",
-        numbers: [{ min: 92, max: 97, unit: "percent", what: "5-year crown survival, common materials" }, { min: 5, max: 5, unit: "year", what: "follow-up" }],
+        numbers: [{ min: 92, max: 97, unit: "percent", what: "5-year crown survival, common materials" }, { min: 5, max: 5, unit: "year", what: "follow-up", role: "follow-up" }],
         certainty: "usually",
         sources: ["sailer-2015-sc"],
         conflict: "Feldspathic and silica-based ceramic crowns survived significantly less well and are not in the range.",
@@ -110,7 +110,7 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       {
         id: "BRG-03",
         statement: "In studies, about 86 to 94% of conventional bridges (crowns on the teeth either side) were still in use after 5 years, depending on the material.",
-        numbers: [{ min: 86, max: 94, unit: "percent", what: "5-year survival of conventional bridges" }, { min: 5, max: 5, unit: "year", what: "follow-up" }],
+        numbers: [{ min: 86, max: 94, unit: "percent", what: "5-year survival of conventional bridges" }, { min: 5, max: 5, unit: "year", what: "follow-up", role: "follow-up" }],
         certainty: "usually",
         sources: ["pjetursson-2015-fdp"],
         individual: "The review covered conventional tooth-supported bridges only, not adhesive bridges.",
@@ -189,7 +189,7 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
         statement: "In studies, about 89% of ceramic veneers were still in place after a median of 9 years.",
         numbers: [
           { min: 89, max: 89, unit: "percent", what: "ceramic veneer survival (95% CI 84-94%)" },
-          { min: 9, max: 9, unit: "year", what: "median follow-up" },
+          { min: 9, max: 9, unit: "year", what: "median follow-up", role: "follow-up" },
         ],
         certainty: "usually",
         sources: ["morimoto-2016"],

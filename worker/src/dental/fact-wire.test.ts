@@ -6,7 +6,7 @@ import type { Agent } from "./cost-model.js";
 import type { Topic } from "./strategist.js";
 import type { ClinicProfile } from "./profile.js";
 import { scriptCard } from "./facts/index.js";
-import { factBrief, factCardFor, factMarket, pickCard, unverifiedFigures, factLockedNarration } from "./fact-wire.js";
+import { factBrief, factCardFor, factLockedText, factMarket, figureFindings, gateBudget, isReferral, pickCard, safeDrop, strategistFactsBrief, STRATEGIST_FACTS_MAX, unverifiedFigures } from "./fact-wire.js";
 
 /**
  * Elite pipeline step 5: the fact library wired into the weekly scripts
@@ -139,11 +139,11 @@ describe("fact wiring: on, with a card", () => {
     const { pkg, agents, sent } = await run({ DENTVID_FACTS: "1" }, { seam: true, script: { narrator: [{ text: wrong }, { text: BRUSHING_NARRATION }] } });
     expect(pkg.status).toBe("ready");
     expect(agents.slice(0, 4)).toEqual(["planner", "narrator", "narrator", "compliance"]);
-    expect(sent[2]!.user).toMatch(/"Most adults should come back every 3 weeks\." says "3", which no fact on the card gives/);
+    expect(sent[2]!.user).toMatch(/"Most adults should come back every 3 weeks\." says "3", which the fact card contradicts/);
     if (pkg.status === "ready") expect(pkg.plan.voiceover?.text).toBe(BRUSHING_NARRATION);
   });
 
-  it("a number still wrong after the fix pass never reaches the final script: its sentence is dropped, no third narrator call", async () => {
+  it("a number still wrong after the fix never reaches the final script: its one sentence is dropped, no third narrator call", async () => {
     const wrong = `${BRUSHING_NARRATION} Most adults should come back every 3 weeks.`;
     const { pkg, agents, logs } = await run({ DENTVID_FACTS: "1" }, { seam: true, script: { narrator: [{ text: wrong }] } });
     expect(pkg.status).toBe("ready");
@@ -151,25 +151,124 @@ describe("fact wiring: on, with a card", () => {
     if (pkg.status !== "ready") return;
     expect(pkg.plan.voiceover?.text).not.toMatch(/3 weeks/);
     expect(pkg.plan.voiceover?.text).toBe(BRUSHING_NARRATION);
-    expect(logs.some((l) => l.msg === "facts: sentences dropped for figures off the card")).toBe(true);
+    expect(logs.some((l) => l.msg === "facts: narration sentence dropped for a figure the card contradicts")).toBe(true);
   });
 
-  it("a wrong number on screen sends the draft back to the writer before any reviewer is paid", async () => {
+  it("a wrong number on screen is re-planned once before anything is narrated or reviewed", async () => {
     const wrongScreen = { ...BRUSHING_PLAN, scenes: [BRUSHING_PLAN.scenes[0], { kind: "statement", text: "Most adults need a check-up every 3 weeks.", seconds: 4 }, ...BRUSHING_PLAN.scenes.slice(2)] };
     const { pkg, agents, sent } = await run({ DENTVID_FACTS: "1" }, { seam: true, script: { planner: [wrongScreen, BRUSHING_PLAN] } });
     expect(pkg.status).toBe("ready");
-    const second = agents.indexOf("planner", 1);
-    expect(second).toBeGreaterThan(0);
-    expect(agents.slice(0, second).some((a) => a === "compliance" || a === "accuracy")).toBe(false);
-    expect(sent[second]!.user).toMatch(/on screen "Most adults need a check-up every 3 weeks\."/);
+    expect(agents.slice(0, 3)).toEqual(["planner", "planner", "narrator"]);
+    expect(sent[1]!.user).toMatch(/Fix: on screen "Most adults need a check-up every 3 weeks\."/);
   });
 
-  it("the call sequence of a ready video is the one the flag-off pipeline makes (no new model calls)", async () => {
+  it("the CHECKUP topic's own hook (\"twice a year\") on screen is not a contradiction: no extra call", async () => {
+    const plan = { ...BRUSHING_PLAN, title: CHECKUP.title, scenes: [{ kind: "hook", text: CHECKUP.hook, seconds: 3 }, ...BRUSHING_PLAN.scenes.slice(1)] };
+    const off = await run({}, { script: { planner: [plan] } });
+    const on = await run({ DENTVID_FACTS: "1" }, { seam: true, script: { planner: [plan] } });
+    expect(on.pkg.status).toBe("ready");
+    expect(on.agents).toEqual(off.agents);
+    expect(on.logs.some((l) => l.msg === "facts: card given up for this topic")).toBe(false);
+  });
+
+  it("a screen figure the re-plan does not fix gives up the card (never a rejection), and the video is made as with the flag off", async () => {
+    const wrongScreen = { ...BRUSHING_PLAN, scenes: [BRUSHING_PLAN.scenes[0], { kind: "statement", text: "Most adults need a check-up every 3 weeks.", seconds: 4 }, ...BRUSHING_PLAN.scenes.slice(2)] };
+    const { pkg, agents, logs, sent } = await run({ DENTVID_FACTS: "1" }, { seam: true, script: { planner: [wrongScreen, wrongScreen] } });
+    expect(pkg.status).toBe("ready");
+    expect(logs.find((l) => l.msg === "facts: card given up for this topic")?.extra).toMatchObject({ where: "screen" });
+    // The one extra call was the re-plan; nothing after it carries the card.
+    expect(agents.filter((a) => a === "planner")).toHaveLength(2);
+    expect(agents.filter((a) => a === "narrator")).toHaveLength(1);
+    const later = sent.slice(2);
+    for (const s of later) expect(s.user).not.toMatch(/FACT CARD|REFERENCE for this topic/);
+  });
+
+  it("a narration whose figure cannot be safely dropped keeps its text and gives up the card", async () => {
+    const wrong = "Most adults should come back every 3 weeks. That is why we keep reminding you. Gentle circles with soft bristles clean well.";
+    const off = await run({}, { script: { narrator: [{ text: wrong }] } });
+    const { pkg, logs, sent } = await run({ DENTVID_FACTS: "1" }, { seam: true, script: { narrator: [{ text: wrong }] } });
+    expect(logs.find((l) => l.msg === "facts: card given up for this topic")?.extra).toMatchObject({ where: "narration" });
+    // The narration reaches the existing checks unchanged, so the outcome is the flag-off pipeline's (here its own
+    // "numbers not on screen" check); Gate A neither rejected it nor emptied it.
+    expect(pkg.status).toBe(off.pkg.status);
+    const compliance = sent.find((s) => s.agent === "compliance");
+    if (compliance) expect(compliance.user).toContain("That is why we keep reminding you.");
+  });
+
+  it("the call sequence of a ready video without a contradiction is the one the flag-off pipeline makes", async () => {
     const off = await run({});
     const on = await run({ DENTVID_FACTS: "1" }, { seam: true });
     expect(on.logs.some((l) => l.msg === "facts: card")).toBe(true);
     expect(on.agents).toEqual(off.agents);
     expect(on.sent.map((s) => s.model)).toEqual(off.sent.map((s) => s.model));
+  });
+
+  it("worst case: screen, narration and caption all contradict the card: one extra call in all, and the video is still made", async () => {
+    const wrongScreen = { ...BRUSHING_PLAN, scenes: [BRUSHING_PLAN.scenes[0], { kind: "statement", text: "Most adults need a check-up every 3 weeks.", seconds: 4 }, ...BRUSHING_PLAN.scenes.slice(2)] };
+    const wrongVoice = `${BRUSHING_NARRATION} Most adults should come back every 3 weeks.`;
+    const wrongCaption = {
+      caption: "Soft bristles and small circles clean well without wearing the gums, so go gentle every time you brush, morning and night, and angle the brush toward the gumline. Come back every 3 weeks.",
+      hashtags: ["dentist", "austin", "checkup"],
+    };
+    const off = await run({});
+    const on = await run({ DENTVID_FACTS: "1" }, { seam: true, script: { planner: [wrongScreen, BRUSHING_PLAN], narrator: [{ text: wrongVoice }], copywriter: [wrongCaption] } });
+    expect(on.pkg.status).toBe("ready");
+    expect(on.agents.length).toBe(off.agents.length + 1);
+    if (on.pkg.status !== "ready") return;
+    expect(on.pkg.plan.voiceover?.text).not.toMatch(/3 weeks/);
+    expect(on.pkg.copy.caption).not.toMatch(/3 weeks/);
+  });
+});
+
+describe("fact wiring: other languages only report", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("a German brushing video: figures are logged, never sent back or dropped (reviewer probe)", async () => {
+    const profile = { ...US_CLINIC, language: "de", country: "DE", city: "Berlin" } as ClinicProfile;
+    const topic = { title: "Zähneputzen mit Fluorid: ausspucken, nicht ausspülen", pillar: "myth", question: "Soll ich nach dem Zähneputzen mit Wasser ausspülen?", hook: "Spülst du nach dem Putzen aus?", service: "Check-ups" } as Topic;
+    const narr = "Putz zweimal täglich mit fluoridhaltiger Zahnpasta. Spuck danach aus, aber spül nicht nach. So bleibt das Fluorid länger an den Zähnen und schützt den Zahnschmelz besser vor Karies.";
+    const plan = {
+      ...BRUSHING_PLAN,
+      title: topic.title,
+      scenes: [
+        { kind: "hook", text: topic.hook, seconds: 3 },
+        { kind: "statement", text: "Fluoridzahnpasta schützt den Zahnschmelz.", seconds: 4 },
+        { kind: "list", heading: "So geht es", items: ["Zweimal täglich putzen", "Ausspucken", "Nicht nachspülen"], seconds: 5 },
+        { kind: "cta", text: "Frag uns bei deiner nächsten Kontrolle.", seconds: 3 },
+      ],
+      voiceover: { text: narr, voice: "nova" },
+    };
+    vi.stubEnv("LLM_PROVIDER", "anthropic");
+    vi.stubEnv("DENTVID_FACTS", "1");
+    vi.resetModules();
+    const week = await import("./week.js");
+    const wire = await import("./fact-wire.js");
+    const adapter = await import("../lib/claude-chat.js");
+    wire.allowUnreviewedFactCardsForTests(true);
+    const fake = fakeClaude(adapter.requestText, {
+      planner: [plan],
+      narrator: [{ text: narr }],
+      copywriter: [{ caption: "Nach dem Putzen ausspucken, nicht nachspülen: so wirkt das Fluorid länger.", hashtags: ["zahnarzt", "berlin", "zahnpflege"] }],
+    });
+    const logs: string[] = [];
+    const pkg = await week.produceVideo({ client: adapter.claudeChatClient(fake.api), log: (m) => void logs.push(m) }, profile, topic, new Set(), { openers: [], closings: [] });
+    expect(pkg.status).toBe("ready");
+    if (pkg.status === "ready") expect(pkg.plan.voiceover?.text).toBe(narr);
+    expect(fake.agents().filter((a) => a === "narrator")).toHaveLength(1);
+    expect(fake.agents().filter((a) => a === "planner")).toHaveLength(1);
+    expect(logs).toContain("facts: card");
+    expect(logs.some((m) => /dropped|given up/.test(m))).toBe(false);
+  });
+
+  it("the gate in a report-only language never calls the rewrite", async () => {
+    const de = scriptCard("implant-healing", "de", { includeUnreviewed: true })!;
+    const rewrite = vi.fn(async () => "x");
+    const text = "Das Implantat heilt meist drei bis acht Monate ein. Manchmal dauert es zwei Jahre.";
+    expect(await factLockedText("narration", text, de, "de", rewrite, gateBudget())).toEqual({ text, dropCard: false });
+    expect(rewrite).not.toHaveBeenCalled();
   });
 });
 
@@ -208,6 +307,7 @@ describe("fact wiring: unsigned cards need a second, explicit switch", () => {
 
 describe("fact wiring: markets, outcome figures and card matching", () => {
   const RCT = { title: "Kanal tedavisi acıtır mı?", pillar: "myth", question: "Kanal tedavisi ağrılı mı?", hook: "Kanal tedavisinden mi korkuyorsunuz?", service: "Kanal tedavisi" } as Topic;
+  const LIFESPAN = { title: "How long do dental implants last?", pillar: "myth", question: "How long does an implant last?", hook: "", service: "Implants" } as Topic;
   const ON = { DENTVID_FACTS: "1", DENTVID_FACTS_UNREVIEWED: "1" };
 
   it("tr gets no outcome figures; en-US gets them, framed as study figures", () => {
@@ -228,7 +328,16 @@ describe("fact wiring: markets, outcome figures and card matching", () => {
     expect(usBrief).toMatch(/A study figure: say it as what studies report/);
   });
 
-  it("maps only a language in its home market; outside it there are no facts", () => {
+  it("a clinic in Türkiye never gets outcome figures, whatever its language (reviewer probe: ar/TR got the knocked-out-tooth card)", () => {
+    for (const language of ["tr", "en", "de", "es", "fr", "pl", "ja", "ar"] as const) {
+      const card = factCardFor({ language, country: "TR" }, LIFESPAN, () => {}, ON);
+      expect(card?.facts.some((f) => f.outcomeStat) ?? false, language).toBe(false);
+      const brief = strategistFactsBrief({ language, country: "TR", services: ["Implants", "Root canal", "Check-ups"] }, () => {}, ON);
+      expect(brief, language).not.toMatch(/\d\s*%/);
+    }
+  });
+
+  it("maps only a language in its home market; Arabic everywhere but Türkiye, the EU and the UK", () => {
     expect(factMarket({ language: "tr", country: "TR" })).toBe("tr");
     expect(factMarket({ language: "en", country: "GB" })).toBe("en-GB");
     expect(factMarket({ language: "en", country: "US" })).toBe("en-US");
@@ -236,62 +345,238 @@ describe("fact wiring: markets, outcome figures and card matching", () => {
     expect(factMarket({ language: "es", country: "MX" })).toBeNull();
     expect(factMarket({ language: "en", country: "AU" })).toBeNull();
     expect(factMarket({ language: "it", country: "IT" })).toBeNull();
+    expect(factMarket({ language: "ar", country: "TR" })).toBeNull();
+    expect(factMarket({ language: "ar", country: "DE" })).toBeNull();
+    expect(factMarket({ language: "ar", country: "GB" })).toBeNull();
+    expect(factMarket({ language: "ar", country: "AE" })).toBe("ar");
+    expect(factMarket({ language: "ar", country: "SA" })).toBe("ar");
   });
 
-  it("picks the one card a topic is about, and none when two cards fit equally", () => {
-    const tr = (t: Partial<Topic>) => factCardFor({ language: "tr", country: "TR" }, { pillar: "myth", hook: "", ...t } as Topic, () => {}, ON)?.id ?? null;
-    expect(tr({ title: "İmplanttan sonra diş ne zaman takılır?", question: "İmplanttan sonra üst diş ne zaman takılır?", service: "İmplant" })).toBe("implant-healing");
-    const us = (t: Partial<Topic>) => factCardFor({ language: "en", country: "US" }, { pillar: "myth", hook: "", ...t } as Topic, () => {}, ON)?.id ?? null;
-    expect(us({ title: "Whitening and sensitivity", question: "Does whitening make teeth sensitive?", service: "Teeth whitening" })).toBe("whitening-sensitivity");
-    // Brushing pressure: no card is about it, several mention brushing equally. No card, no facts.
-    expect(us({ title: "Brushing too hard", question: "Can I brush too hard?", hook: "Scrubbing hard with your toothbrush?", service: "Check-ups" })).toBeNull();
-    // A service with no library family has no card.
-    expect(us({ title: "Our new waiting room", question: "What is new?", service: "Facials" })).toBeNull();
+  it.each([
+    // [language, country, title, question, service, expected card or null]
+    ["en", "US", "How long do dental implants last?", "How long does an implant last?", "Implants", "implant-lifespan"],
+    ["en", "US", "How long do implants last?", "Do implants last forever?", "Implants", "implant-lifespan"],
+    ["en", "US", "Root canal: does it hurt?", "Is a root canal painful?", "Root canal", "root-canal-treatment"],
+    ["en", "US", "Do you need a crown after a root canal?", "Why a crown after root canal treatment?", "Root canal", "root-canal-crown"],
+    ["en", "US", "Bleeding gums when brushing", "Why do my gums bleed?", "Gum treatment", "bleeding-gums"],
+    ["en", "US", "Wisdom teeth removal recovery", "How long does recovery take after wisdom tooth removal?", "Extractions", "wisdom-teeth"],
+    ["en", "US", "Dry socket after an extraction", "What is a dry socket?", "Extractions", "dry-socket"],
+    ["en", "US", "Caring for your implant", "How do I clean around an implant?", "Implants", "implant-care"],
+    ["en", "US", "Whitening and sensitivity", "Does whitening make teeth sensitive?", "Teeth whitening", "whitening-sensitivity"],
+    ["en", "US", "Electric or manual toothbrush?", "Is an electric toothbrush better?", "Check-ups", "powered-vs-manual-brush"],
+    ["en", "US", "How often do I need a check-up?", "How often should I see the dentist if nothing hurts?", "Check-ups", "checkup-intervals"],
+    // Not clear enough: no card rather than a wrong one.
+    ["en", "US", "Implant survival over the years", "Will my implant fail?", "Implants", null],
+    ["en", "US", "Sensitive teeth", "Why do my teeth hurt with cold drinks?", "Check-ups", null],
+    ["en", "US", "Brushing too hard", "Can I brush too hard?", "Check-ups", null],
+    ["en", "US", "Our new waiting room", "What is new?", "Facials", null],
+    ["tr", "TR", "İmplanttan sonra diş ne zaman takılır?", "İmplanttan sonra üst diş ne zaman takılır?", "İmplant", "implant-healing"],
+    ["tr", "TR", "Kanal tedavisi acıtır mı?", "Kanal tedavisi ağrılı mı?", "Kanal tedavisi", "root-canal-treatment"],
+    ["tr", "TR", "Kanal tedavisinden sonra kaplama şart mı?", "Kanal tedavili dişe kaplama gerekir mi?", "Kanal tedavisi", "root-canal-crown"],
+    ["tr", "TR", "Diş eti kanaması", "Fırçalarken diş etim neden kanıyor?", "Diş eti tedavisi", "bleeding-gums"],
+    ["tr", "TR", "Ne sıklıkla kontrole gitmeli?", "Ağrı yoksa da kontrole gitmeli miyim?", "Kontrol", "checkup-intervals"],
+    ["tr", "TR", "İmplant ne kadar dayanır?", "İmplant ömür boyu mu?", "İmplant", "implant-lifespan"],
+  ] as const)("%s/%s %s -> %s", (language, country, title, question, service, expected) => {
+    const topic = { title, question, service, pillar: "myth", hook: "" } as Topic;
+    expect(factCardFor({ language, country }, topic, () => {}, ON)?.id ?? null).toBe(expected);
+  });
+
+  it("\"How long do dental implants last?\" never gets the knocked-out-tooth card (reviewer probe)", () => {
+    expect(factCardFor({ language: "en", country: "US" }, LIFESPAN, () => {}, ON)?.id).not.toBe("knocked-out-tooth");
     expect(pickCard(CHECKUP, [], "en")).toBeNull();
+  });
+
+  it("a hook that contradicts the card: the topic runs without it (logged), the topic's own hook keeps it", () => {
+    const logs: string[] = [];
+    const us = { language: "en", country: "US" } as const;
+    expect(factCardFor(us, { ...CHECKUP, hook: "Do you need a check-up every 3 weeks?" }, (m) => void logs.push(m), ON)).toBeNull();
+    expect(logs).toContain("facts: hook contradicts the card, topic runs without it");
+    expect(factCardFor(us, CHECKUP, () => {}, ON)?.id).toBe("checkup-intervals");
+  });
+});
+
+describe("fact wiring: briefs", () => {
+  it.each([
+    ["abscess-swelling", "tr"],
+    ["knocked-out-tooth", "en-US"],
+  ] as const)("%s/%s: doNotSay is given as the wording to avoid, never as its reason alone", (id, market) => {
+    const card = scriptCard(id, market, { includeUnreviewed: true })!;
+    expect(card.doNotSay.length).toBeGreaterThan(0);
+    const brief = factBrief(card);
+    for (const d of card.doNotSay) expect(brief).toContain(`Never say anything like "${d.example}" (reason: ${d.why})`);
+    expect(brief.split("\n").filter((l) => /^Never say/.test(l) && !/^Never say anything like "/.test(l))).toEqual([]);
+  });
+
+  it("says the card wins over other clinical references while market, advertising and KM rules still apply", () => {
+    const brief = factBrief(scriptCard("checkup-intervals", "en-US", { includeUnreviewed: true })!);
+    expect(brief).toMatch(/The card wins over other clinical references; market, advertising and the known-mistake rules above still apply/);
+  });
+
+  it("study follow-ups are marked as not a timing to give patients", () => {
+    expect(factBrief(scriptCard("checkup-intervals", "en-US", { includeUnreviewed: true })!)).toMatch(/4 years \(trial follow-up, how long the study ran: not a timing to give patients\)/);
+  });
+
+  it("the strategist's brief stays within its cap for a clinic offering everything (reviewer probe: 17k characters)", () => {
+    const ON = { DENTVID_FACTS: "1", DENTVID_FACTS_UNREVIEWED: "1" };
+    const services = ["Implants", "Check-ups", "Teeth whitening", "Root canal", "Orthodontics", "Gum treatment", "Extractions", "Children", "Crowns", "Emergency", "Hygienist cleaning", "Veneers"];
+    for (const [language, country] of [["tr", "TR"], ["en", "US"], ["en", "GB"], ["de", "DE"]] as const) {
+      const brief = strategistFactsBrief({ language, country, services }, () => {}, ON);
+      expect(brief.length, language).toBeGreaterThan(0);
+      expect(brief.length, language).toBeLessThanOrEqual(STRATEGIST_FACTS_MAX);
+    }
   });
 });
 
 describe("fact wiring: Gate A figures", () => {
   const card = scriptCard("implant-healing", "tr", { includeUnreviewed: true })!;
+  const us = (id: string) => scriptCard(id, "en-US", { includeUnreviewed: true })!;
+  const tr = (id: string) => scriptCard(id, "tr", { includeUnreviewed: true })!;
 
-  it("accepts the card's figures in Turkish words and flags one no fact gives", () => {
-    expect(unverifiedFigures("İmplant genellikle üç ila sekiz ay kemikle kaynaşır.", card)).toEqual([]);
-    expect(unverifiedFigures("Bu süre bazen iki yıl sürer.", card)).toEqual([{ sentence: "Bu süre bazen iki yıl sürer.", figures: ["iki"] }]);
-    expect(unverifiedFigures("Kaynaşma birkaç ay sürer, sonra diş takılır.", card)).toEqual([]);
+  it("accepts the card's figures in Turkish words and flags one the card contradicts", () => {
+    expect(unverifiedFigures("İmplant genellikle üç ila sekiz ay kemikle kaynaşır.", card, "tr")).toEqual([]);
+    expect(unverifiedFigures("Bu süre bazen iki yıl sürer.", card, "tr")).toEqual([{ sentence: "Bu süre bazen iki yıl sürer.", figures: ["iki"] }]);
+    expect(unverifiedFigures("Kaynaşma birkaç ay sürer, sonra diş takılır.", card, "tr")).toEqual([]);
   });
 
-  it("other languages: number words are found by number-mentions and range-checked by checkNumbers", () => {
+  it("a figure passes when any fact of the card gives it, the immediate-loading week only when the sentence says immediate", () => {
+    expect(unverifiedFigures("Kaynaşma üç ila sekiz ay sürer, uygun durumda ise diş hemen, bir hafta içinde takılabilir.", card, "tr")).toEqual([]);
+    expect(unverifiedFigures("Most implants heal in 1 week.", us("implant-healing"), "en")).toHaveLength(1);
+  });
+
+  // The reviewer's probe table (gate.ts): "flag" = enforced, "log" = unsure (logged only), "pass" = nothing.
+  it.each([
+    ["implant-healing", "en", "There is zero risk with implants.", "flag"],
+    ["implant-healing", "en", "You can chew normally 0 weeks after surgery.", "flag"],
+    ["implant-healing", "en", "Most implants heal in 1 week.", "flag"],
+    ["implant-healing", "en", "Healing takes 3.", "log"],
+    ["implant-healing", "en", "Healing takes 8 mos.", "log"],
+    ["implant-healing", "en", "Healing takes 4 to 6 fortnights.", "log"],
+    ["implant-healing", "en", "Healing takes 3–8 months, and the implant lasts 30.", "log"],
+    ["checkup-intervals", "en", "Do you really need a check-up twice a year?", "pass"],
+    ["checkup-intervals", "en", "Book a check-up at least once a year.", "pass"],
+    ["checkup-intervals", "en", "See your dentist every 4 years at most, or every 6 months.", "flag"],
+    ["checkup-intervals", "en", "Adults need a check-up every 24 months, kids every 4 years.", "flag"],
+    ["checkup-intervals", "en", "Check-ups every 6–24 months.", "pass"],
+    ["brushing-fluoride", "en", "Brush twice daily for two minutes.", "pass"],
+    ["brushing-fluoride", "en", "Brush 3 times a day.", "flag"],
+    ["brushing-fluoride", "en", "Brush 2 times a week.", "flag"],
+    ["brushing-fluoride", "en", "Use toothpaste with 1,450 ppm fluoride.", "pass"],
+    ["brushing-fluoride", "en", "Brush for 2 hours.", "flag"],
+    ["bleeding-gums", "en", "If it bleeds for more than 2 weeks, get it checked.", "pass"],
+    ["extraction-aftercare", "en", "Bite on gauze for twenty.", "log"],
+  ] as const)("en-US %s: %s -> %s", (id, language, sentence, want) => {
+    const f = figureFindings(sentence, us(id), language);
+    expect(f.enforce.length ? "flag" : f.report.length ? "log" : "pass").toBe(want);
+  });
+
+  it.each([
+    ["bleeding-gums", "İki haftada azalmazsa hekiminize gösterin.", "pass"],
+    ["bleeding-gums", "Bir haftayı geçerse hekiminize gösterin.", "pass"],
+    ["implant-healing", "İki haftada azalmazsa hekiminize gösterin.", "pass"],
+    ["brushing-fluoride", "Günde iki kez, iki dakika fırçalayın.", "pass"],
+    ["brushing-fluoride", "Haftada iki kez fırçalayın.", "flag"],
+    ["brushing-fluoride", "Günde üç kez fırçalayın.", "flag"],
+    ["checkup-intervals", "Yılda iki kez kontrole gidin.", "pass"],
+    ["checkup-intervals", "Her altı ayda bir kontrol.", "pass"],
+    ["checkup-intervals", "Her üç ayda bir kontrol.", "flag"],
+    ["checkup-intervals", "Her iki yılda bir kontrol yeterli.", "pass"],
+    ["implant-care", "İmplantların %63'ü ömür boyu dayanır.", "log"],
+  ] as const)("tr %s: %s -> %s", (id, sentence, want) => {
+    const f = figureFindings(sentence, tr(id), "tr");
+    expect(f.enforce.length ? "flag" : f.report.length ? "log" : "pass").toBe(want);
+  });
+
+  it.each([
+    ["de", "Zweimal täglich zwei Minuten putzen."],
+    ["de", "Zweimal pro Woche putzen."],
+    ["de", "Zahnpasta mit 1.450 ppm Fluorid."],
+    ["de", "Das dauert ein halbes Jahr."],
+    ["es", "Cepíllate dos veces al día durante dos minutos."],
+    ["fr", "Brossez-vous les dents deux fois par jour pendant deux minutes."],
+    ["pl", "Myj zęby dwa razy dziennie przez dwie minuty."],
+    ["ja", "1日2回、2分間みがきましょう。"],
+  ] as const)("%s is report-only: %s is never enforced", (language, sentence) => {
+    const market = language === "de" ? "de" : language;
+    const c = scriptCard("brushing-fluoride", market as never, { includeUnreviewed: true }) ?? scriptCard("implant-healing", market as never, { includeUnreviewed: true })!;
+    expect(figureFindings(sentence, c, language).enforce).toEqual([]);
+  });
+
+  it("other languages: number words are found by number-mentions and reported in English", () => {
     const de = scriptCard("implant-healing", "de", { includeUnreviewed: true })!;
-    expect(unverifiedFigures("Das Implantat heilt meist drei bis acht Monate ein.", de, "de")).toEqual([]);
-    const off = unverifiedFigures("Manchmal dauert es zwei Jahre.", de, "de");
-    expect(off).toHaveLength(1);
-    expect(off[0]!.figures).toEqual(["2 years"]);
-    // Digits alone would have been read either way; words were not before.
-    expect(unverifiedFigures("Manchmal dauert es 2 Jahre.", de, "de")).toHaveLength(1);
+    expect(figureFindings("Das Implantat heilt meist drei bis acht Monate ein.", de, "de").report).toEqual([]);
+    const off = figureFindings("Manchmal dauert es zwei Jahre.", de, "de");
+    expect(off.enforce).toEqual([]);
+    expect(off.report[0]!.figures).toEqual(["2 years"]);
     const ja = scriptCard("implant-healing", "ja", { includeUnreviewed: true })!;
-    expect(unverifiedFigures("骨とくっつくまで、多くの場合3〜8か月かかります。", ja, "ja")).toEqual([]);
-    expect(unverifiedFigures("2年かかることもあります。", ja, "ja")).toHaveLength(1);
+    expect(figureFindings("骨とくっつくまで、多くの場合3〜8か月かかります。", ja, "ja").enforce).toEqual([]);
+    expect(figureFindings("2年かかることもあります。", ja, "ja").report).toHaveLength(1);
   });
 
-  it("a figure passes when any fact of the card gives it (two facts in one sentence)", () => {
-    expect(unverifiedFigures("Kaynaşma üç ila sekiz ay sürer, uygun durumda ise diş bir hafta içinde takılabilir.", card)).toEqual([]);
+  it("referral sentences (KM-136) are recognised in English and Turkish, and only with a warning-sign condition", () => {
+    expect(isReferral("If it bleeds for more than 2 weeks, get it checked.", "en")).toBe(true);
+    expect(isReferral("See your dentist every 4 years at most.", "en")).toBe(false);
+    expect(isReferral("İki haftada azalmazsa hekiminize gösterin.", "tr")).toBe(true);
+    expect(isReferral("Yılda iki kez kontrole gidin.", "tr")).toBe(false);
+  });
+});
+
+describe("fact wiring: dropping a sentence safely", () => {
+  const card = scriptCard("implant-healing", "en-US", { includeUnreviewed: true })!;
+  const tr = scriptCard("implant-healing", "tr", { includeUnreviewed: true })!;
+  const problems = (text: string, c = card, l = "en") => figureFindings(text, c, l).enforce;
+
+  it("drops exactly the one sentence, and keeps an abbreviation inside its sentence (reviewer probe: e.g., approx.)", () => {
+    const text =
+      "Healing usually takes 3 to 8 months, e.g. while the bone grows onto the implant and settles firmly around it, which is what makes it strong. Some say it can be done in approx. 1 week every time. Until then, eat soft food on that side, keep the area clean with gentle brushing twice a day, and keep every check-up your dentist books for you.";
+    const p = problems(text);
+    expect(p).toHaveLength(1);
+    expect(p[0]!.sentence).toBe("Some say it can be done in approx. 1 week every time.");
+    expect(safeDrop(text, p, "en")).toBe(
+      "Healing usually takes 3 to 8 months, e.g. while the bone grows onto the implant and settles firmly around it, which is what makes it strong. Until then, eat soft food on that side, keep the area clean with gentle brushing twice a day, and keep every check-up your dentist books for you.",
+    );
   });
 
-  it("the narration gate: fixed by the one rewrite, or the sentence goes; the rest is kept", async () => {
-    const text = "İmplant genellikle üç ila sekiz ay kemikle kaynaşır. Bu süre bazen iki yıl sürer. Bu arada yumuşak yiyin.";
-    const fixed = "İmplant genellikle üç ila sekiz ay kemikle kaynaşır. Bu arada yumuşak yiyin.";
+  it("refuses: a dangling That/Bu opener, two sentences, too much text, nothing left (reviewer probes DROP1-3)", () => {
+    const dangling = "Healing usually takes 3 to 8 months. In smokers it can take 2 weeks. That is why quitting helps.";
+    expect(safeDrop(dangling, problems(dangling), "en")).toBeNull();
+    const trDangling = "İmplant üç ila sekiz ay kaynaşır. Bazen iki yıl sürer. Bunun için sabırlı olun.";
+    expect(safeDrop(trDangling, problems(trDangling, tr, "tr"), "tr")).toBeNull();
+    const two = "Wait 2 years. Then 10 years more.";
+    expect(problems(two)).toHaveLength(2);
+    expect(safeDrop(two, problems(two), "en")).toBeNull();
+    const big = "Healing usually takes 3 to 8 months. Some say it takes 2 years, sometimes 3 years, rarely even 5 years before anything can go on.";
+    expect(safeDrop(big, problems(big), "en")).toBeNull();
+    const alone = "It takes 2 years.";
+    expect(safeDrop(alone, problems(alone), "en")).toBeNull();
+  });
+
+  it("never drops a referral sentence", () => {
+    const text = "Healing takes 3 to 8 months. If it still hurts after 2 years, see your dentist. Eat soft food.";
+    expect(safeDrop(text, [{ sentence: "If it still hurts after 2 years, see your dentist.", figures: ["2"] }], "en")).toBeNull();
+  });
+
+  it("the gate: fixed by the one rewrite, or the sentence goes, or the card is given up; never an empty text", async () => {
+    const text = "İmplant genellikle üç ila sekiz ay kemikle kaynaşır. Bu süre bazen iki yıl sürer, sabırlı olmak gerekir. Bu arada yumuşak yiyin ve bölgeyi nazikçe temizleyin.";
+    const fixed = "İmplant genellikle üç ila sekiz ay kemikle kaynaşır. Bu arada yumuşak yiyin ve bölgeyi nazikçe temizleyin.";
     const rewrite = vi.fn(async () => fixed);
-    expect(await factLockedNarration(text, card, "tr", rewrite)).toBe(fixed);
+    expect(await factLockedText("narration", text, tr, "tr", rewrite, gateBudget())).toEqual({ text: fixed, dropCard: false });
     expect(rewrite).toHaveBeenCalledTimes(1);
+    // "Bu arada" opens the next sentence: dropping would leave it dangling, so the card is given up and the text kept.
     const stubborn = vi.fn(async () => text);
-    expect(await factLockedNarration(text, card, "tr", stubborn)).toBe(fixed);
-    expect(stubborn).toHaveBeenCalledTimes(1);
+    expect(await factLockedText("narration", text, tr, "tr", stubborn, gateBudget())).toEqual({ text, dropCard: true });
+    const empty = vi.fn(async () => "");
+    expect((await factLockedText("narration", text, tr, "tr", empty, gateBudget())).text).toBe(text);
     const failing = vi.fn(async () => {
       throw new Error("500");
     });
-    expect(await factLockedNarration(text, card, "tr", failing)).toBe(fixed);
+    expect((await factLockedText("narration", text, tr, "tr", failing, gateBudget())).text).toBe(text);
+    // The budget is per video: spent, the rewrite is not called again.
+    const spent = { left: 0 };
+    const again = vi.fn(async () => fixed);
+    await factLockedText("caption", text, tr, "tr", again, spent);
+    expect(again).not.toHaveBeenCalled();
     const clean = vi.fn(async () => "x");
-    expect(await factLockedNarration(fixed, card, "tr", clean)).toBe(fixed);
+    expect(await factLockedText("narration", fixed, tr, "tr", clean, gateBudget())).toEqual({ text: fixed, dropCard: false });
     expect(clean).not.toHaveBeenCalled();
   });
 });

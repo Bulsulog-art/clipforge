@@ -38,7 +38,7 @@ import type { FactUnit, NumericRange, Ratio } from "./types.js";
 
 export type NumberCheck = { ok: boolean; unmatched: string[] };
 
-type Dim = "duration" | "percent" | "ppm" | "times" | "per-day" | "per-year" | "hours-per-day" | "visit" | "cases" | "teeth" | "currency" | "per-week";
+export type Dim = "duration" | "percent" | "ppm" | "times" | "per-day" | "per-year" | "hours-per-day" | "visit" | "cases" | "teeth" | "currency" | "per-week";
 
 const MIN = 1, HOUR = 60, DAY = 1440, WEEK = 7 * DAY, MONTH = 30.44 * DAY, YEAR = 365.25 * DAY;
 
@@ -92,7 +92,7 @@ const VAGUE = new Set([
 const VAGUE_PROPORTION = new Set(["most", "majority", "minority", "çoğu", "çoğunluğu", "çoğunluk", "azınlık"]);
 const MOST_OK_NEXT = new Set(["common", "commonly", "likely", "important", "effective", "often", "frequent", "frequently", "widely", "strongly", "useful", "serious", "severe", "recent", "recently", "popular", "bad", "chewing"]);
 
-type Unit = { dim: Dim; factor: number };
+export type Unit = { dim: Dim; factor: number };
 const U = (dim: Dim, factor = 1): Unit => ({ dim, factor });
 
 const EN_UNITS: Record<string, Unit> = {
@@ -205,7 +205,7 @@ function tokenize(sentence: string): Tok[] {
 
 // ---------- figures ----------
 
-type Figure =
+export type Figure =
   | { kind: "ratio"; count: number; outOf: number; text: string }
   | { kind: "value"; value: number; unit: Unit | null; text: string; approx?: true }
   | { kind: "vague"; text: string; proportion: boolean };
@@ -272,7 +272,8 @@ function frequencyAfter(toks: Tok[], i: number): { dim: Dim; next: number } | nu
   return null;
 }
 
-function extractFigures(sentence: string): Figure[] {
+/** Every figure a sentence states, as checkNumbers reads them (exported for the pipeline gate, dental/fact-wire.ts). */
+export function extractFigures(sentence: string): Figure[] {
   const toks = tokenize(sentence);
   const figs: Figure[] = [];
   let pendingUnit: Unit | null = null; // a prefix unit (%, yüzde, age) carried across "92-97"
@@ -495,16 +496,27 @@ export function checkNumbers(sentence: string, fact: { numbers: readonly Numeric
       if (!fact.ratios.some((r) => r.count === f.count && r.outOf === f.outOf)) unmatched.push(f.text);
       continue;
     }
-    const ok = f.unit
-      ? fact.numbers.some((r) => {
-          const [dim, factor] = UNIT_DIM[r.unit];
-          if (dim !== f.unit!.dim) return false;
-          // fractions turned into percentages ("two-thirds" = 66.7) may round by half a point
-          const tol = f.approx ? 0.5 : 0;
-          return inRange(f.value * f.unit!.factor, r.min * factor, r.max * factor, tol * factor);
-        })
-      : fact.numbers.some((r) => inRange(f.value, r.min, r.max));
+    const ok = fact.numbers.some((r) => valueFits(f, r));
     if (!ok) unmatched.push(f.text);
   }
   return { ok: unmatched.length === 0, unmatched };
+}
+
+/** A range's dimension and its factor to the dimension's base unit (minutes for durations). */
+export function rangeDim(r: Pick<NumericRange, "unit">): readonly [Dim, number] {
+  return UNIT_DIM[r.unit];
+}
+
+/**
+ * Does one value figure sit inside one range? Same dimension (durations
+ * converted), or by value alone when the figure has no unit. The one range
+ * test: checkNumbers uses it for every value figure.
+ */
+export function valueFits(f: Extract<Figure, { kind: "value" }>, r: NumericRange): boolean {
+  if (!f.unit) return inRange(f.value, r.min, r.max);
+  const [dim, factor] = UNIT_DIM[r.unit];
+  if (dim !== f.unit.dim) return false;
+  // fractions turned into percentages ("two-thirds" = 66.7) may round by half a point
+  const tol = f.approx ? 0.5 : 0;
+  return inRange(f.value * f.unit.factor, r.min * factor, r.max * factor, tol * factor);
 }

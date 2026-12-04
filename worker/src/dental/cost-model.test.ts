@@ -99,7 +99,7 @@ describe("cost model: one ready video, happy path", () => {
   });
 });
 
-describe("cost model: DENTVID_FACTS (elite step 5) adds no call", () => {
+describe("cost model: DENTVID_FACTS (elite step 5): no call without a contradiction, at most one with", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.resetModules();
@@ -131,6 +131,50 @@ describe("cost model: DENTVID_FACTS (elite step 5) adds no call", () => {
     const cost = videoCost(on.video, on.weekly);
     expect(cost.calls).toBeLessThanOrEqual(BUDGET_CALLS_PER_VIDEO);
     expect(cost.usd).toBeLessThanOrEqual(BUDGET_USD_PER_VIDEO);
+  });
+
+  it("worst case, Gate A fires on screen, narration and caption: one extra call in all, still within budget", async () => {
+    const checkup = { ...BRUSHING, title: "How often do I need a check-up?", question: "How often should I see the dentist if nothing hurts?", hook: "Do you really need a check-up twice a year?" };
+    const plan = (await import("./pipeline-fake.js")).BRUSHING_PLAN;
+    const narration = (await import("./pipeline-fake.js")).BRUSHING_NARRATION;
+    const wrongScreen = { ...plan, scenes: [plan.scenes[0], { kind: "statement", text: "Most adults need a check-up every 3 weeks.", seconds: 4 }, ...plan.scenes.slice(2)] };
+    const calls = async (facts: boolean) => {
+      const { week, strategist, adapter } = await claudeModules();
+      if (facts) {
+        vi.stubEnv("DENTVID_FACTS", "1");
+        (await import("./fact-wire.js")).allowUnreviewedFactCardsForTests(true);
+      }
+      const fake = fakeClaude(
+        adapter.requestText,
+        facts
+          ? {
+              planner: [wrongScreen, plan],
+              narrator: [{ text: `${narration} Most adults should come back every 3 weeks.` }],
+              copywriter: [{ caption: "Soft bristles and small circles clean well without wearing the gums, so go gentle every time you brush, morning and night, and angle the brush toward the gumline. Come back every 3 weeks.", hashtags: ["dentist", "austin", "checkup"] }],
+            }
+          : {},
+      );
+      const client = adapter.claudeChatClient(fake.api);
+      await strategist.planWeek(client, US_CLINIC, { count: 7 }).catch(() => undefined);
+      await strategist.sharpenHooks(client, US_CLINIC, [checkup]);
+      const weekly = fake.sent.length;
+      const pkg = await week.produceVideo({ client }, US_CLINIC, checkup, new Set(), { openers: [], closings: [] });
+      expect(pkg.status).toBe("ready");
+      const all = fake.sent.map((x) => ({ agent: x.agent as Agent, model: x.model }));
+      return { weekly: all.slice(0, weekly), video: all.slice(weekly) };
+    };
+    const off = await calls(false);
+    const on = await calls(true);
+    // Not the happy path, so not held to its 9-call budget (a reviewer's send-back costs more too):
+    // one call over the flag-off video, the planner's re-plan, and nothing else.
+    expect(on.video.length).toBe(off.video.length + 1);
+    expect(on.video.filter((c) => c.agent === "planner")).toHaveLength(2);
+    const cost = videoCost(on.video, on.weekly);
+    const base = videoCost(off.video, off.weekly);
+    console.log("[cost] Gate A worst case", { calls: [base.calls, cost.calls], usd: [base.usd, cost.usd] });
+    expect(cost.calls).toBe(base.calls + 1);
+    expect(cost.usd - base.usd).toBeGreaterThan(0);
+    expect(cost.usd - base.usd).toBeLessThan(0.05);
   });
 });
 

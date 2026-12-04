@@ -35,7 +35,14 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ids = (xs: readonly string[]) => z.array(z.string().min(1)).min(1).parse(xs);
 
 const rangeSchema = z
-  .object({ min: z.number().finite(), max: z.number().finite(), unit: z.enum(FACT_UNITS), what: z.string().min(3) })
+  .object({
+    min: z.number().finite(),
+    max: z.number().finite(),
+    unit: z.enum(FACT_UNITS),
+    what: z.string().min(3),
+    role: z.literal("follow-up").optional(),
+    onlyWith: z.instanceof(RegExp).optional(),
+  })
   .strict()
   .refine((r) => r.min <= r.max, "min must not exceed max");
 
@@ -360,7 +367,7 @@ describe("fact library: outcome statistics", () => {
 
   it("the known survival and effect percentages are flagged", () => {
     const ids = outcome.map((f) => f.id);
-    for (const id of ["IML-01", "RCT-05", "RCT-06", "RCC-04", "CRN-03", "BRG-03", "VEN-02", "KVA-02", "KSE-02", "DIA-03"]) expect(ids).toContain(id);
+    for (const id of ["IML-01", "RCT-05", "RCT-06", "RCC-04", "CRN-03", "BRG-03", "VEN-02", "KVA-02", "KSE-02", "DIA-03", "IMC-02", "SMK-02", "BRX-03", "ANX-01"]) expect(ids).toContain(id);
   });
 
   it("any statement that reads like a study result is flagged", () => {

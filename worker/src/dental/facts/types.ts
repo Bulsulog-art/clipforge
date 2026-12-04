@@ -100,6 +100,18 @@ export type NumericRange = {
   unit: FactUnit;
   /** What the number measures, in a few words ("time before the final crown"). */
   what: string;
+  /**
+   * "follow-up": how long a study followed its patients. Not a timing a
+   * patient acts on, so it never confirms a script's figure ("every 4 years"
+   * is not supported by a trial that ran 4 years). Absent: a timing or amount.
+   */
+  role?: "follow-up";
+  /**
+   * The range confirms a figure only in a sentence that matches this
+   * (immediate loading "within 1 week" needs "same day" / "immediate" in the
+   * sentence, so "implants heal in 1 week" is not confirmed by it).
+   */
+  onlyWith?: RegExp;
 };
 
 /**

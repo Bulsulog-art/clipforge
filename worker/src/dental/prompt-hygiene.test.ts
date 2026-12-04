@@ -111,6 +111,30 @@ describe("prompt hygiene: size budget (characters)", () => {
       }
     }
   });
+
+  // DENTVID_FACTS: the strategist's fact brief is capped (fact-wire.ts STRATEGIST_FACTS_MAX); the
+  // whole weekly request stays inside this, for a clinic offering every service the library covers.
+  const STRATEGIST_FACTS_BUDGET = 22_000;
+  it.each([
+    ["tr", "TR"],
+    ["en", "US"],
+    ["de", "DE"],
+  ] as const)("%s: the strategist's request with fact cards on is within budget", async (language, country) => {
+    vi.stubEnv("LLM_PROVIDER", "anthropic");
+    vi.stubEnv("DENTVID_FACTS", "1");
+    vi.resetModules();
+    const strategist = await import("./strategist.js");
+    const wire = await import("./fact-wire.js");
+    const adapter = await import("../lib/claude-chat.js");
+    wire.allowUnreviewedFactCardsForTests(true);
+    const fake = fakeClaude(adapter.requestText);
+    const services = ["Implants", "Check-ups", "Teeth whitening", "Root canal", "Orthodontics", "Gum treatment", "Extractions", "Children", "Crowns", "Emergency", "Hygienist cleaning", "Veneers"];
+    await strategist.planWeek(adapter.claudeChatClient(fake.api), { ...US_CLINIC, language, country, services }, { count: 5 }).catch(() => undefined);
+    const sent = fake.sent.find((s) => s.agent === "strategist")!;
+    expect(sent.user).toMatch(/Fact cards for this clinic's services/);
+    expect(sent.user.length).toBeLessThanOrEqual(STRATEGIST_FACTS_BUDGET);
+    wire.allowUnreviewedFactCardsForTests(false);
+  });
 });
 
 describe("prompt hygiene: the golden references are held out", () => {

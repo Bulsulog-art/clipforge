@@ -505,7 +505,7 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
       {
         id: "KSE-02",
         statement: "In trials in children, sealed back teeth got decay much less often over 2 years than unsealed ones.",
-        numbers: [{ min: 2, max: 2, unit: "year", what: "follow-up (24 months)" }],
+        numbers: [{ min: 2, max: 2, unit: "year", what: "follow-up (24 months)", role: "follow-up" }],
         certainty: "usually",
         sources: ["ahovuo-2017"],
         outcomeStat: true,

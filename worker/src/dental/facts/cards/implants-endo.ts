@@ -30,7 +30,16 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
       {
         id: "IMH-03",
         statement: "In suitable cases a tooth can be fitted on the implant the same day or within 1 week; trials found no clear difference in implant failure in the first year compared with waiting.",
-        numbers: [{ min: 0, max: 1, unit: "week", what: "immediate loading" }],
+        numbers: [
+          {
+            min: 0,
+            max: 1,
+            unit: "week",
+            what: "immediate loading",
+            // Only for a tooth fitted at once: "implants heal in 1 week" is not this fact.
+            onlyWith: /same[- ]day|\bimmediate|\bright away|\bat once|aynı gün|hemen|anında|ilk hafta içinde|sofort|am selben tag|inmediat|el mismo día|immédiat|le jour même|natychmiast|tego samego dnia|即日|当日|فوري|في نفس اليوم/iu,
+          },
+        ],
         certainty: "sometimes",
         sources: ["esposito-2013", "gallucci-2018", "ohf-implants"],
         individual: "Only where the dentist judges the bone and the case suitable; the Cochrane trials followed patients for up to 1 year.",
@@ -114,7 +123,7 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
       {
         id: "IML-01",
         statement: "In studies, about 93 to 96% of implants were still in place after 10 years.",
-        numbers: [{ min: 93, max: 96, unit: "percent", what: "10-year implant survival" }, { min: 10, max: 10, unit: "year", what: "follow-up" }],
+        numbers: [{ min: 93, max: 96, unit: "percent", what: "10-year implant survival" }, { min: 10, max: 10, unit: "year", what: "follow-up", role: "follow-up" }],
         certainty: "usually",
         sources: ["howe-2019", "moraschini-2016"],
         individual: "Lower in people aged 65 and over in the same review (about 91.5%), and implants fail more often in smokers (Moraschini 2016).",
@@ -201,6 +210,7 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
       {
         id: "IMC-02",
         statement: "Inflammation of the gum around implants is common: in studies about 2 in 3 people with implants (63%) had mucositis and about 1 in 4 (25%) had peri-implantitis.",
+        outcomeStat: true,
         numbers: [{ min: 63, max: 63, unit: "percent", what: "patients with peri-implant mucositis" }, { min: 25, max: 25, unit: "percent", what: "patients with peri-implantitis" }],
         ratios: [{ count: 2, outOf: 3, what: "people with implants who had mucositis" }, { count: 1, outOf: 4, what: "people with implants who had peri-implantitis" }],
         certainty: "usually",
@@ -317,7 +327,7 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
         statement: "In studies about 86 to 93% of root-canal-treated teeth were still in place after 2 to 10 years.",
         numbers: [
           { min: 86, max: 93, unit: "percent", what: "tooth survival after root canal treatment" },
-          { min: 2, max: 10, unit: "year", what: "follow-up" },
+          { min: 2, max: 10, unit: "year", what: "follow-up", role: "follow-up" },
         ],
         certainty: "usually",
         sources: ["ng-2010"],
