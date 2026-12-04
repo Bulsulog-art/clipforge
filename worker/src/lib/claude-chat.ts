@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type OpenAI from "openai";
+import { logger } from "../logger.js";
 
 /**
  * The Claude API behind the chat-completions shape the rest of the worker
@@ -14,6 +15,10 @@ import type OpenAI from "openai";
  *
  *   messages        system turns become the top-level `system` (cached),
  *                   user/assistant turns pass through in order
+ *   cache           `claude_cache` (CacheHint) moves the breakpoints: off the
+ *                   system prompt of a one-off call, and onto the stable
+ *                   leading part of the first user message (the script
+ *                   brief's clinic rules). The text sent is unchanged.
  *   model           Claude ids pass through; an OpenAI id still in the code
  *                   maps to the Claude model of the same tier (`claudeModelFor`)
  *   effort          `reasoning_effort` low|medium|high|xhigh|max becomes
@@ -33,7 +38,9 @@ import type OpenAI from "openai";
  *                   so the caller's existing error handling runs instead of
  *                   parsing half an answer
  *   usage           input (including cache reads and writes) and output
- *                   tokens come back as prompt_tokens / completion_tokens
+ *                   tokens come back as prompt_tokens / completion_tokens;
+ *                   every call logs its cache reads and writes
+ *                   ("claude usage"), so the hit rate can be read per agent
  */
 
 /** What a Claude model id looks like. */
@@ -132,6 +139,32 @@ export function extractJson(text: string): string {
   return body.slice(start);
 }
 
+/**
+ * Where a call's prompt-cache breakpoints go. Sent in
+ * the chat body as `claude_cache`, read only by this adapter; callers add it
+ * only for a Claude model (`cacheHint`), so the OpenAI seam never sees it.
+ *
+ *   system      false: no breakpoint on the system prompt. For a prompt sent
+ *               once (the week's strategist, a ClipForge job's own prompt):
+ *               a cache write there costs 1.25x and is never read back.
+ *   userPrefix  the leading part of the first user message that repeats
+ *               across calls (a clinic's script-brief rules). It is sent as
+ *               its own text block with a breakpoint and the rest follows in
+ *               a second block, so the characters sent are exactly the same.
+ *               Ignored unless the message starts with it.
+ *   ttl         "1h" for every breakpoint of the request (a write costs 2x
+ *               instead of 1.25x, a read the same 0.05x). For prompts reused
+ *               across a whole week or batch whose calls can be more than five
+ *               minutes apart (a slow render between two videos). One TTL per
+ *               request: the API wants a 1-hour entry before any 5-minute one.
+ */
+export type CacheHint = { system?: boolean; userPrefix?: string; ttl?: "1h" };
+
+/** The `claude_cache` field for a request to `model`: present only for Claude. */
+export function cacheHint(model: string, hint: CacheHint): { claude_cache?: CacheHint } {
+  return isClaudeModel(model) ? { claude_cache: hint } : {};
+}
+
 type ChatMessage = { role: string; content?: unknown };
 type ChatBody = {
   model: string;
@@ -140,8 +173,11 @@ type ChatBody = {
   reasoning_effort?: string | null;
   max_tokens?: number | null;
   max_completion_tokens?: number | null;
+  claude_cache?: CacheHint | null;
   [k: string]: unknown;
 };
+
+const EPHEMERAL = { type: "ephemeral" as const };
 
 /** The part of the Anthropic client the adapter uses (a fake in tests). */
 export type MessagesApi = {
@@ -180,6 +216,19 @@ export function toClaudeRequest(body: ChatBody): Anthropic.MessageCreateParamsNo
   if (messages[messages.length - 1].role === "assistant") messages.push({ role: "user", content: "Continue." });
   if (json) systemParts.push(JSON_INSTRUCTION);
 
+  // The stable start of the first user message gets its own breakpoint (CacheHint.userPrefix).
+  const mark: Anthropic.CacheControlEphemeral = body.claude_cache?.ttl === "1h" ? { type: "ephemeral", ttl: "1h" } : EPHEMERAL;
+  const prefix = body.claude_cache?.userPrefix;
+  const first = messages[0];
+  if (prefix && typeof first.content === "string" && first.content.startsWith(prefix)) {
+    const rest = first.content.slice(prefix.length);
+    first.content = [
+      { type: "text", text: prefix, cache_control: mark },
+      ...(rest ? [{ type: "text" as const, text: rest }] : []),
+    ];
+  }
+  const cacheSystem = body.claude_cache?.system !== false;
+
   const effortIn = body.reasoning_effort ?? undefined;
   const effort: ClaudeEffort = effortIn && EFFORTS.includes(effortIn) ? (effortIn as ClaudeEffort) : defaultEffort(model);
   const asked = Number(body.max_completion_tokens ?? body.max_tokens ?? 0) || 0;
@@ -188,11 +237,49 @@ export function toClaudeRequest(body: ChatBody): Anthropic.MessageCreateParamsNo
     model,
     max_tokens: Math.min(MAX_MAX_TOKENS, Math.max(MIN_MAX_TOKENS, asked)),
     ...(system
-      ? { system: [{ type: "text" as const, text: system, cache_control: { type: "ephemeral" as const } }] }
+      ? { system: [{ type: "text" as const, text: system, ...(cacheSystem ? { cache_control: mark } : {}) }] }
       : {}),
     messages,
     output_config: { effort },
   };
+}
+
+/** The text a request sends, in order: system, then every message (for tests and the cache estimate). */
+export function requestText(req: Anthropic.MessageCreateParamsNonStreaming): { system: string; messages: string[] } {
+  const join = (c: unknown) => (typeof c === "string" ? c : (c as { text?: string }[]).map((b) => b.text ?? "").join(""));
+  return { system: req.system ? join(req.system) : "", messages: req.messages.map((m) => join(m.content)) };
+}
+
+/** A short name for the agent behind a request: the first words of its system prompt (no clinic data). */
+export function agentLabel(req: Anthropic.MessageCreateParamsNonStreaming): string {
+  return requestText(req).system.split(/\s+/).slice(0, 4).join(" ");
+}
+
+/**
+ * One line per call with the prompt-cache counters, so the hit rate can be
+ * read per agent from the worker log (the Console shows only the total).
+ * `read`: tokens served from the cache (0.05x on Sonnet 5.5), `write`: tokens
+ * written (1.25x), `uncached`: the rest at the full price.
+ */
+export function logUsage(req: Anthropic.MessageCreateParamsNonStreaming, msg: Anthropic.Message, log: (o: object, m: string) => void = (o, m) => logger.info(o, m)): void {
+  const u = msg.usage;
+  if (!u) return;
+  const read = u.cache_read_input_tokens ?? 0;
+  const write = u.cache_creation_input_tokens ?? 0;
+  const total = u.input_tokens + read + write;
+  log(
+    {
+      model: msg.model,
+      agent: agentLabel(req),
+      uncached: u.input_tokens,
+      read,
+      write,
+      ...(u.cache_creation?.ephemeral_1h_input_tokens ? { write1h: u.cache_creation.ephemeral_1h_input_tokens } : {}),
+      output: u.output_tokens,
+      hit: total ? Math.round((read / total) * 100) / 100 : 0,
+    },
+    "claude usage",
+  );
 }
 
 /** The chat-completions answer for one Messages API reply. Throws ClaudeStopError when there is no usable answer. */
@@ -238,6 +325,11 @@ export function claudeChatClient(api: MessagesApi): OpenAI {
     const json = body.response_format?.type === "json_object" || body.response_format?.type === "json_schema";
     const req = toClaudeRequest(body);
     const msg = await api.messages.create(req, opts ? { signal: opts.signal, timeout: opts.timeout } : undefined);
+    try {
+      logUsage(req, msg);
+    } catch {
+      // A log line must never cost the answer.
+    }
     return fromClaudeMessage(msg, json);
   };
   return { chat: { completions: { create } } } as unknown as OpenAI;

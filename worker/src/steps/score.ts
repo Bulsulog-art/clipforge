@@ -2,6 +2,7 @@
 // default, OpenAI's gpt-4o-mini with LLM_PROVIDER=openai. Behind an HTTPS
 // proxy (NODE_USE_ENV_PROXY=1) it uses Node's own fetch.
 import { clipforgeModel, textClient } from "../lib/text-llm.js";
+import { cacheHint } from "../lib/claude-chat.js";
 import { modelParams } from "../lib/model-params.js";
 import { z } from "zod";
 import type { Transcript } from "./transcribe.js";
@@ -84,6 +85,8 @@ Output rules:
   const completion = await textClient().chat.completions.create({
     model,
     response_format: { type: "json_object" },
+    // This job's own prompt (niche, clip count, the user's brief), sent once: no cache write.
+    ...cacheHint(model, { system: false }),
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },

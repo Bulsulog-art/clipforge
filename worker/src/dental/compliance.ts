@@ -117,6 +117,9 @@ export async function reviewCompliance(
     // of attempts; judgement is what this agent is for.
     model: REVIEW_MODEL,
     effort: REVIEW_EFFORT,
+    // The same system prompt for every clinic, about six calls a video: kept for an hour, so a
+    // slow render between two videos (or two clinics' weeks) does not write it again.
+    cache: { ttl: "1h" },
   });
   // The model sometimes "fixes" a sentence into itself, or flags a plain
   // question as a promise ("Can tartar affect your heart?" — seen live in
