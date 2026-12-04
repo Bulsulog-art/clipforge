@@ -32,6 +32,22 @@
  *   designed-illustration a navy mark over pastel shapes running off the edges (with grain)
  *   designed-glow         a navy mark on a designed grey glow, white toward the top
  *                         left, as exported: no grain
+ *
+ * Added in the KM-100 review (round 1):
+ *
+ *   paper-on-desk         a sheet lying on a wooden desk, the desk on all four sides,
+ *                         light from the left; the tagline has a separator dot
+ *   paper-on-dark-desk    a sheet on a dark grey desk, the desk on all four sides
+ *   designed-dither-grey  a white to #DCDCDC card gradient with one level of dither
+ *                         (a PNG from a design tool), its tagline with a separator dot
+ *   designed-glow-grain   the designed glow with grain (a JPEG of it)
+ *   designed-vignette     a white card with a smooth designed vignette to blue-grey corners, no grain
+ *   designed-band         a white card with a flat teal band along the bottom
+ *   designed-split        a two-tone card: mint on the left, white on the right
+ *   designed-glow-mark    a white wordmark glowing teal on a dark navy card
+ *   designed-thin-bars    thin black bars on white (strokes 2 px wide)
+ *   wall-sign             a white sign board on a lit grey wall with a hard shadow:
+ *                         the board is lighter than the "paper", so it is not a print
  */
 import type { Rgba } from "../remotion/logo-normalise.js";
 
@@ -351,6 +367,22 @@ function designed(w: number, h: number, bg: (x: number, y: number) => RGB, grain
   return grain ? addNoise(img, grain, 61) : img;
 }
 
+/** The printed mark with a separator dot and three more letters after the tagline ("CLINIC · POD"). */
+function printedWithDot(s: number, ink: RGB, accent: RGB): { shapes: Shape[]; box: [number, number, number, number] } {
+  const p = printed(s, ink, accent);
+  const c: Colour = [...accent, 255];
+  p.shapes.push({ inside: circle(140 * s, 41 * s, 1.8 * s), c }, ...letters(150 * s, 32 * s, 18 * s, 3, c));
+  return p;
+}
+
+/** A designed card with the navy mark, a separator dot and three more letters after the tagline. */
+function designedWithDot(w: number, h: number, bg: (x: number, y: number) => RGB, grain: number): Rgba {
+  const [ox, oy, s] = [40, (h - 160) / 2 + 20, 1.1];
+  const shapes = [...mark(ox, oy, s, NAVY, NAVY), { inside: circle(ox + 348 * s, oy + 101 * s, 2.6 * s), c: NAVY }, ...letters(ox + 358 * s, oy + 92 * s, 18 * s, 3, NAVY)];
+  const img = draw(w, h, (x, y) => [...bg(x, y), 255] as Colour, shapes, 2);
+  return grain ? addNoise(img, grain, 61) : img;
+}
+
 export const PRINT_FIXTURES = {
   "paper-vignette": () =>
     printPhoto({ w: 900, h: 600, paper: [242, 240, 230], mark: printed(1.2, PRINT_INKS.navy, PRINT_INKS.teal), vignette: 0.5, noise: 3, seed: 41 }),
@@ -401,6 +433,54 @@ export const PRINT_FIXTURES = {
       const v = 255 - 110 * Math.min(1, ((x - 220) / 500) ** 2 + ((y - 70) / 200) ** 2);
       return [v, v, v];
     }, 0),
+  "paper-on-desk": () =>
+    printPhoto({ w: 900, h: 600, paper: [238, 236, 228], mark: printedWithDot(1.0, PRINT_INKS.ink, PRINT_INKS.greenTeal), tilt: 3, halfW: 320, halfH: 200, cx: 450, cy: 300, table: [128, 88, 56], sideLight: 0.85, noise: 4, seed: 59 }),
+  "paper-on-dark-desk": () =>
+    printPhoto({ w: 900, h: 600, paper: [236, 234, 226], mark: printed(1.0, PRINT_INKS.navy, PRINT_INKS.teal), tilt: -4, halfW: 310, halfH: 200, cx: 440, cy: 310, table: [58, 58, 60], vignette: 0.3, noise: 5, seed: 61 }),
+  "designed-dither-grey": () => designedWithDot(720, 260, (x, y) => {
+      const v = 255 - 35 * (y / 260);
+      return [v, v, v];
+    }, 0.6),
+  "designed-glow-grain": () =>
+    designed(720, 260, (x, y) => {
+      const v = 255 - 110 * Math.min(1, ((x - 220) / 500) ** 2 + ((y - 70) / 200) ** 2);
+      return [v, v, v];
+    }, 3),
+  "designed-vignette": () =>
+    designed(720, 260, (x, y) => {
+      const k = 1 - 0.3 * (((x - 360) / 360) ** 2 + ((y - 130) / 130) ** 2) / 2;
+      return [255 * k, 255 * Math.pow(k, 0.95), 255 * Math.pow(k, 0.9)];
+    }, 0),
+  "designed-band": () => designed(720, 260, (x, y) => (y > 214 ? [14, 116, 144] : [255, 255, 255]), 0),
+  "designed-split": () => designed(720, 260, (x, y) => (x < 250 ? [220, 240, 236] : [255, 255, 255]), 0),
+  "designed-glow-mark": () => {
+    const dark: Colour = [12, 20, 40, 255];
+    const words = [...letters(60, 70, 90, 7, WHITE)];
+    const glow = blur(draw(720, 260, dark, letters(60, 70, 90, 7, [40, 200, 200, 255]), 2), 8);
+    return draw(720, 260, (x, y) => {
+      const i = (y * 720 + x) * 4;
+      return [glow.data[i], glow.data[i + 1], glow.data[i + 2], 255];
+    }, words, 2);
+  },
+  "wall-sign": () =>
+    printPhoto({
+      w: 900,
+      h: 600,
+      paper: [206, 204, 196],
+      mark: {
+        shapes: [{ inside: rect(-260, -90, 520, 180), c: [252, 252, 250, 255] }, ...letters(-220, -50, 70, 7, [16, 42, 92, 255])],
+        box: [-262, -92, 262, 92],
+      },
+      sideLight: 0.9,
+      shadow: { a: 1, b: 1.4, c: 900, depth: 0.65, soft: 6 },
+      noise: 4,
+      seed: 67,
+    }),
+  "designed-thin-bars": () => {
+    const bars: Shape[] = [];
+    for (let i = 0; i < 24; i++) bars.push({ inside: rect(60 + i * 14, 60, 2, 140), c: [0, 0, 0, 255] });
+    return draw(480, 260, WHITE, bars, 2);
+  },
 } satisfies Record<string, () => Rgba>;
 export type PrintFixtureName = keyof typeof PRINT_FIXTURES;
 export const PRINT_FIXTURE_NAMES = Object.keys(PRINT_FIXTURES) as PrintFixtureName[];

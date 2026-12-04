@@ -112,6 +112,10 @@ describe("normaliseLogo: the fixture set", () => {
       if (lo > 170 && lo < 245) paper++;
     }
     expect(paper / opaque).toBeLessThan(0.01);
+    // A scanned sheet in a vignette is one surface, no table, no shadow: not evidence of a photographed
+    // print, so it is not marked or capped as one (review round 1: the near-solid flag skipped the gates).
+    expect(r.quality.reasons).not.toContain("photo");
+    expect(r.quality.score).toBeGreaterThanOrEqual(85);
   });
 
   it("tiny 64 px favicon: scored low, never drawn above twice its pixels", () => {
@@ -436,11 +440,14 @@ const dist = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], 
  * scale; a turned sheet's mark takes a larger box), and the ink the brand
  * colour must come from (none for dark text alone).
  */
-const PRINTS: Record<"paper-vignette" | "paper-shadow" | "paper-tilted" | "paper-low-light", { w: [number, number]; h: [number, number]; brand?: number[] }> = {
-  "paper-vignette": { w: [495, 525], h: [130, 145], brand: PRINT_INKS.teal },
+const PRINTS: Record<"paper-shadow" | "paper-tilted" | "paper-low-light" | "paper-on-desk" | "paper-on-dark-desk", { w: [number, number]; h: [number, number]; brand?: number[] }> = {
   "paper-shadow": { w: [495, 525], h: [130, 145], brand: PRINT_INKS.greenTeal },
   "paper-tilted": { w: [325, 350], h: [96, 155] },
   "paper-low-light": { w: [435, 465], h: [115, 165], brand: PRINT_INKS.teal },
+  // Lying on a desk, the desk on all four sides (review round 1): before, the desk went as a
+  // near-solid border and the paper stayed, drawn on a desk-brown plate with desk brown as the brand.
+  "paper-on-desk": { w: [410, 440], h: [115, 140], brand: PRINT_INKS.greenTeal },
+  "paper-on-dark-desk": { w: [410, 440], h: [110, 140], brand: PRINT_INKS.teal },
 };
 
 describe("a logo printed on paper and photographed: cleaned, and measured honestly (KM-100)", () => {
@@ -525,13 +532,19 @@ describe("a logo printed on paper and photographed: cleaned, and measured honest
     expect(dist(navy.rgb, PRINT_INKS.navy)).toBeLessThan(30);
   }, 30_000);
 
-  it("designed backgrounds are not taken for paper: left as drawn, said to be busy, never great", () => {
+  it("designed backgrounds are not taken for paper: left exactly as drawn and scored as the designs they are", () => {
+    // Review round 1: grain is not evidence (a dithered PNG or a JPEG has it), so one surface with no
+    // shadow and no table is refused whatever its grain; designed-dither-grey and designed-glow-grain
+    // were cleaned as "photo" (70) before, and every designed card was capped at 64 "fair".
     const why: Record<string, RegExp> = {
-      "designed-gradient": /designed gradient/,
+      "designed-gradient": /one surface/,
       "designed-illustration": /neither the paper in less light nor a neutral surface/,
-      "designed-glow": /no grain/,
+      "designed-glow": /one surface/,
+      "designed-glow-grain": /one surface/,
+      "designed-dither-grey": /one surface/,
+      "designed-band": /neither the paper in less light nor a neutral surface/,
     };
-    for (const name of ["designed-gradient", "designed-illustration", "designed-glow"] as const) {
+    for (const name of Object.keys(why) as PrintFixtureName[]) {
       const { src, out } = print(name);
       const trace: { reason?: string } = {};
       expect(cleanPaperPhoto(src, trace), name).toBeNull();
@@ -543,23 +556,106 @@ describe("a logo printed on paper and photographed: cleaned, and measured honest
       expect(Buffer.compare(Buffer.from(out.image.data), Buffer.from(src.data)), name).toBe(0);
       expect(out.style.treatment, name).toBe("none");
       expect(out.quality.background, name).toBe("complex");
-      expect(out.quality.reasons, name).toContain("busy-background");
-      expect(out.quality.score, name).toBeLessThanOrEqual(64);
+      // A designed card reads well and is not a photo: not capped, not told to re-upload.
+      expect(out.quality.reasons, name).not.toContain("photo");
+      expect(out.quality.score, name).toBeGreaterThanOrEqual(85);
+      expect(out.quality.grade, name).toBe("great");
+      expect(normaliseLogo(src, { keepOriginal: true }).quality.score, name).toBeGreaterThanOrEqual(85);
       // A navy mark on a light design reads well: measured, and high.
       expect(out.quality.legibility, name).toBeGreaterThan(7);
       expect(out.quality.legibility, name).toBeLessThan(21);
     }
+  }, 90_000);
+
+  it("a designed card with a flat or vignetted border keeps the base path: never 'photo', never a paper plate", () => {
+    for (const name of ["designed-vignette", "designed-split"] as const) {
+      const { src, out } = print(name);
+      expect(cleanPaperPhoto(src), name).toBeNull();
+      expect(out.quality.reasons, name).not.toContain("photo");
+      expect(out.quality.score, name).toBeGreaterThanOrEqual(85);
+      expect(out.style.plate, name).toBeUndefined();
+    }
+  }, 30_000);
+
+  it("a sheet filling the frame in a vignette cannot be told from a designed vignette: refused, handled as on main", () => {
+    const { src, out } = print("paper-vignette");
+    const trace: { reason?: string } = {};
+    expect(cleanPaperPhoto(src, trace)).toBeNull();
+    expect(trace.reason).toMatch(/one surface/);
+    expect(out.quality.reasons).not.toContain("photo");
+    expect(out.quality.fixes).toContain("background-removed");
+  }, 30_000);
+
+  it("a photographed sign board is lighter than the wall around it: not cleaned as a print (no seam through the board)", () => {
+    const { src, out } = print("wall-sign");
+    const trace: { reason?: string } = {};
+    expect(cleanPaperPhoto(src, trace)).toBeNull();
+    expect(trace.reason).toMatch(/lighter than the paper around it/);
+    expect(out.quality.fixes).not.toContain("background-removed");
+    // The real print with a hard shadow is still cleaned.
+    expect(cleanPaperPhoto(print("paper-shadow").src)).not.toBeNull();
+  }, 30_000);
+
+  it("a print on a desk keeps the small separator dot of its tagline (CLINIC · POD)", () => {
+    const { out } = print("paper-on-desk");
+    const { width: w, height: h, data } = out.image;
+    const seen = new Uint8Array(w * h);
+    const sizes: number[] = [];
+    for (let p = 0; p < w * h; p++) {
+      if (seen[p] || data[p * 4 + 3] < 128) continue;
+      let n = 0;
+      const st = [p];
+      seen[p] = 1;
+      while (st.length) {
+        const q = st.pop()!;
+        n++;
+        const [x, y] = [q % w, (q / w) | 0];
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const [X, Y] = [x + dx, y + dy];
+            if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+            const r = Y * w + X;
+            if (!seen[r] && data[r * 4 + 3] >= 128) {
+              seen[r] = 1;
+              st.push(r);
+            }
+          }
+      }
+      sizes.push(n);
+    }
+    sizes.sort((a, b) => a - b);
+    // The dot (about 9 px) and nothing else that small: no specks of paper or desk.
+    expect(sizes.filter((n) => n < 60)).toHaveLength(1);
+    expect(sizes[0]).toBeGreaterThanOrEqual(5);
+  }, 30_000);
+
+  it("a designed card is refused cheaply, before the full pass; a print stays within its budget (CPU time)", () => {
+    const cpu = (f: () => unknown) => {
+      let ms = Infinity;
+      for (let i = 0; i < 2; i++) {
+        const t = process.cpuUsage();
+        f();
+        const used = process.cpuUsage(t);
+        ms = Math.min(ms, (used.user + used.system) / 1000);
+      }
+      return ms;
+    };
+    const design = print("designed-dither-grey").src;
+    const paper = print("paper-shadow").src;
+    // CPU, best of two, measured 2026-12-03: the refusal 82 ms (386 ms before the review), a cleaned
+    // print 500-860 ms (about the same as before): a designed card no longer pays for the full pass.
+    expect(cpu(() => cleanPaperPhoto(design))).toBeLessThan(200);
+    expect(cpu(() => cleanPaperPhoto(paper))).toBeLessThan(1500);
   }, 60_000);
 
   it("no logo in the fixture set is taken for a photographed print", () => {
     for (const name of LOGO_FIXTURE_NAMES) {
-      if (name === "noisy-paper") continue; // a scan of paper in a vignette: it is one, and is cleaned the same way as before
       const trace: { reason?: string } = {};
       expect(cleanPaperPhoto(fixture(name), trace), `${name}: ${trace.reason}`).toBeNull();
     }
   }, 60_000);
 
-  it("scoreLogo: a photographed print is capped at 70, an untreated busy background at 64", () => {
+  it("scoreLogo: a photographed print is capped at 70, an untreated photo-like background at 64, a designed one not at all", () => {
     const base = { nativeWidth: 900, nativeHeight: 300, legibility: { light: 10, dark: 1, plate: 10 }, edgeWidth: 1.2, coverage: 0.4 };
     const printed = scoreLogo({ ...base, background: "photo", photographed: true });
     expect(printed.score).toBe(70);
@@ -567,9 +663,12 @@ describe("a logo printed on paper and photographed: cleaned, and measured honest
     const vignette = scoreLogo({ ...base, background: "near-solid", photographed: true });
     expect(vignette.score).toBe(70);
     expect(vignette.reasons).toContain("photo");
-    const busy = scoreLogo({ ...base, background: "complex" });
+    const busy = scoreLogo({ ...base, background: "complex", photoLike: true });
     expect(busy.score).toBe(64);
     expect(busy.reasons).toContain("busy-background");
+    const designedCard = scoreLogo({ ...base, background: "complex" });
+    expect(designedCard.score).toBeGreaterThan(85);
+    expect(designedCard.reasons).toContain("busy-background");
     // A photo that is neither a print nor a sign stays a badge, at 40.
     expect(scoreLogo({ ...base, background: "photo" }).score).toBeLessThanOrEqual(40);
   });
@@ -587,6 +686,15 @@ describe("a logo printed on paper and photographed: cleaned, and measured honest
       card.data.set(inside ? [16, 42, 92, 255] : [255, 255, 255, 255], p * 4);
     }
     expect(ownLegibility(card)).toBeGreaterThan(10);
+    // Review round 1: a glow is not the mark's edge, and a 2 px stroke is not averaged into the paper.
+    expect(ownLegibility(print("designed-glow-mark").src)).toBeGreaterThanOrEqual(4.5);
+    expect(normaliseLogo(print("designed-glow-mark").src, { keepOriginal: true }).quality.reasons).not.toContain("low-contrast");
+    expect(ownLegibility(print("designed-thin-bars").src)).toBeGreaterThan(15);
+    // A crisp mark with a designed soft drop shadow, kept as it is: the shadow is not the mark's edge,
+    // so it stays "great" and no "blurry" or contrast hint is shown (was 80 with both).
+    const shadow = normaliseLogo(fixture("drop-shadow"), { keepOriginal: true }).quality;
+    expect(shadow.reasons).not.toContain("low-contrast");
+    expect(shadow.grade).toBe("great");
     const grey = blank(200, 100);
     grey.data.fill(160);
     expect(ownLegibility(grey)).toBe(1);

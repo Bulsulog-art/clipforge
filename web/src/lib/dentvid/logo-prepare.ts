@@ -381,8 +381,9 @@ export async function prepareLogo(file: Blob & { name?: string }, opts: { brandC
     const base = (file.name ?? "logo").replace(/\.[^.]+$/, "").slice(0, 60) || "logo";
     const [srcW, srcH] = known ? [known.width, known.height] : [source.width, source.height];
     const animated = isAnimated(head, type);
-    // The pipeline (its own chunk, fetched on the first logo) takes a few hundred ms on a phone:
-    // let the spinner paint first.
+    // The pipeline (its own chunk, fetched on the first logo) runs on the main thread. Measured on a
+    // server CPU (2026-12-03): 0.05-0.5 s for a plain or designed file, 0.5-1.2 s for a photographed
+    // print; a phone is several times slower, so the page can stall for seconds. Let the spinner paint first.
     const [{ normaliseLogo }, { withLogoDecision }] = await Promise.all([import("@/remotion/logo-normalise"), import("@/remotion/logo-marker")]);
     await new Promise((r) => setTimeout(r, 0));
     const rgba = { width: img.width, height: img.height, data: img.data };

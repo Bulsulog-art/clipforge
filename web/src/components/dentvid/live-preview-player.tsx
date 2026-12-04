@@ -199,7 +199,8 @@ export default function LivePreviewPlayer({
   const fixedKey = profile.logoFixed ? `${profile.logoFixed.treatment}|${profile.logoFixed.plate ?? ""}` : "";
   const logoOriginal = profile.logoOriginal;
   // The brand colour only matters to a logo cleaned here (the dark chip it is measured against).
-  const brandForLogo = !fixedKey && profile.brandColor && HEX.test(profile.brandColor) ? `#${profile.brandColor.replace("#", "")}` : undefined;
+  // The debounced value: the whole logo pipeline re-runs on a change, never once per keystroke.
+  const brandForLogo = !fixedKey && brandInput ? `#${brandInput.replace("#", "")}` : undefined;
   useEffect(() => {
     if (!logoUrl) return setLogo(undefined);
     let live = true;

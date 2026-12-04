@@ -254,12 +254,23 @@ describe("logo messages in every language", () => {
       expect(LOGO_TEXT[l].retry, l).not.toBe(LOGO_TEXT.en.retry);
     }
   });
-  it("a busy background left as it is: said, in every language, after a photo and before size (KM-100)", () => {
+  it("a background the logo brings: said as a fact in every language, and only when nothing more useful applies (KM-100)", () => {
+    // A designed card is not a fault: the hint never calls it busy or asks for a "cleaner" file.
+    expect(LOGO_TEXT.en.busy).not.toMatch(/busy|clean|messy/i);
+    expect(LOGO_TEXT.tr.busy).not.toMatch(/karışık|temiz/i);
+    expect(LOGO_TEXT.de.busy).not.toMatch(/unruhig|sauber/i);
+    expect(LOGO_TEXT.es.busy).not.toMatch(/recargado|limpi/i);
+    expect(LOGO_TEXT.fr.busy).not.toMatch(/chargé|nette/i);
+    expect(LOGO_TEXT.pl.busy).not.toMatch(/niejednolit|czyści/i);
     for (const l of LOCALES) {
       const t = LOGO_TEXT[l];
       expect(t.busy.length, l).toBeGreaterThan(20);
+      expect(t.busy, l).toMatch(/PNG/);
       if (l !== "en") expect(t.busy, l).not.toBe(LOGO_TEXT.en.busy);
-      const busy = logoQualityText(t, { score: 64, grade: "fair", reasons: ["busy-background", "low-resolution"], fixes: [] });
+      // Size, blur and contrast are things a better file fixes: they come first.
+      const small = logoQualityText(t, { score: 64, grade: "fair", reasons: ["busy-background", "low-resolution"], fixes: [] });
+      expect(small.hint).toBe(`${t.fair} ${t.lowRes}`);
+      const busy = logoQualityText(t, { score: 64, grade: "fair", reasons: ["busy-background"], fixes: [] });
       expect(busy.hint).toBe(`${t.fair} ${t.busy}`);
       // A cleaned print says it is a photo, the reason a better file helps most.
       const print = logoQualityText(t, { score: 70, grade: "good", reasons: ["photo", "noisy-background"], fixes: ["background-removed", "trimmed"] });
