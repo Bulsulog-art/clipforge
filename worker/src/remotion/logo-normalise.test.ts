@@ -13,6 +13,7 @@ import {
   resample,
   scoreLogo,
   visibleRect,
+  type PaperTrace,
   type Rgba,
 } from "./logo-normalise.js";
 import { CTA_LOGO, VIDEO_CORNER_LOGO, logoBox } from "./logo-style.js";
@@ -576,6 +577,67 @@ describe("a logo printed on paper and photographed: cleaned, and measured honest
       expect(out.style.plate, name).toBeUndefined();
     }
   }, 30_000);
+
+  it("a designed card on a page of one colour is a design, not a sheet on a desk: the card stays, never 'photo' (review round 2)", () => {
+    // Before: the flat page was taken for a desk and the grained card for paper, cut away and scored
+    // 70 "photo" (a2, a4, e1 of the review: on main 98, or 79 with the card kept).
+    const opaqueGrey = (img: Rgba) => {
+      let n = 0;
+      for (let i = 0; i < img.data.length; i += 4) {
+        const [r, g, b, a] = [img.data[i], img.data[i + 1], img.data[i + 2], img.data[i + 3]];
+        if (a === 255 && Math.min(r, g, b) >= 200 && Math.max(r, g, b) <= 246 && Math.max(r, g, b) - Math.min(r, g, b) <= 6) n++;
+      }
+      return n / (img.width * img.height);
+    };
+    const pages: Record<string, string | undefined> = {
+      // A page of one exact colour (no grain at all), square or turned card.
+      "designed-card-on-charcoal": "#202020",
+      "designed-card-on-black": "#000000",
+      "designed-card-turned-on-black": "#000000",
+      // A page with grain of its own, the card square to the frame.
+      "designed-card-grainy-page": "#2A2A2A",
+      "designed-card-on-white": undefined,
+    };
+    for (const [name, plate] of Object.entries(pages) as [PrintFixtureName, string | undefined][]) {
+      const { out } = print(name);
+      expect(out.quality.reasons, name).not.toContain("photo");
+      expect(out.quality.background, name).toBe("solid");
+      // The card is kept, its grey gradient and all.
+      expect(opaqueGrey(out.image), name).toBeGreaterThan(0.5);
+      if (plate) {
+        expect(out.style.plate, name).toBe(plate);
+        expect(out.quality.score, name).toBeGreaterThanOrEqual(85);
+      } else expect(out.quality.score, name).toBeGreaterThanOrEqual(75);
+      expect(normaliseLogo(print(name).src, { keepOriginal: true }).quality.reasons, name).not.toContain("photo");
+    }
+  }, 90_000);
+
+  it("a designed neutral two-tone, band, panel or footer is not a print's second surface: untouched, in both modes (review round 2)", () => {
+    // Before: the darker band was taken for the paper in a shadow, the grain of a JPEG for a camera's,
+    // and the card was stripped (paper left in the counters) and scored 70 "photo"; its original 64.
+    const why: Record<string, RegExp> = {
+      "designed-two-tone": /crisp edge deep into the image/,
+      "designed-diagonal-band": /crisp edge deep into the image/,
+      "designed-warm-cool-panel": /crisp edge deep into the image/,
+      "designed-grey-footer": /crisp straight edge square to the image/,
+    };
+    for (const name of Object.keys(why) as PrintFixtureName[]) {
+      const { src, out } = print(name);
+      const trace: PaperTrace = {};
+      expect(cleanPaperPhoto(src, trace), name).toBeNull();
+      expect(trace.reason, name).toMatch(why[name]);
+      expect(trace.photoLike, name).toBeFalsy();
+      for (const r of [out, normaliseLogo(src, { keepOriginal: true })]) {
+        expect(r.quality.fixes, name).toEqual([]);
+        expect(Buffer.compare(Buffer.from(r.image.data), Buffer.from(src.data)), name).toBe(0);
+        expect(r.quality.reasons, name).not.toContain("photo");
+        expect(r.quality.score, name).toBeGreaterThanOrEqual(85);
+        expect(r.quality.grade, name).toBe("great");
+      }
+    }
+    // A print's shadow has a penumbra and a table shows at the margin along a slanted edge: still cleaned.
+    for (const name of ["paper-shadow", "paper-tilted", "paper-low-light"] as const) expect(cleanPaperPhoto(print(name).src), name).not.toBeNull();
+  }, 90_000);
 
   it("a sheet filling the frame in a vignette cannot be told from a designed vignette: refused, handled as on main", () => {
     const { src, out } = print("paper-vignette");

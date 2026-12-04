@@ -48,6 +48,18 @@
  *   designed-thin-bars    thin black bars on white (strokes 2 px wide)
  *   wall-sign             a white sign board on a lit grey wall with a hard shadow:
  *                         the board is lighter than the "paper", so it is not a print
+ *
+ * Added in the KM-100 review (round 2), designs grained as a JPEG grains them:
+ *
+ *   designed-card-on-charcoal / -on-black / -on-white
+ *                         a light grey gradient card, square to the frame, on a page of
+ *                         one exact colour (the page is no desk)
+ *   designed-card-turned-on-black  the same card turned 4° on a black page
+ *   designed-card-grainy-page      the square card on a charcoal page with grain of its own
+ *   designed-two-tone     warm light grey above, a darker grey band below (a crisp edge)
+ *   designed-diagonal-band a light grey gradient, a darker grey diagonal band
+ *   designed-warm-cool-panel warm light grey, a cool grey panel on the right
+ *   designed-grey-footer  a light grey gradient over a shallow flat grey footer band
  */
 import type { Rgba } from "../remotion/logo-normalise.js";
 
@@ -383,6 +395,45 @@ function designedWithDot(w: number, h: number, bg: (x: number, y: number) => RGB
   return grain ? addNoise(img, grain, 61) : img;
 }
 
+/** Grain on the pixels that pass `where` only (a JPEG grains a gradient; a flat page compresses to its exact colour). */
+function grainWhere(img: Rgba, amount: number, seed: number, where: (x: number, y: number) => boolean): Rgba {
+  const r = rng(seed);
+  for (let y = 0; y < img.height; y++)
+    for (let x = 0; x < img.width; x++) {
+      if (!where(x, y)) continue;
+      const i = (y * img.width + x) * 4;
+      const n = (r() - 0.5) * 2 * amount;
+      for (let c = 0; c < 3; c++) img.data[i + c] = img.data[i + c] + n + (r() - 0.5) * amount * 0.6;
+    }
+  return img;
+}
+
+/**
+ * A designed card (rounded corners, square to the frame) on a page of one colour, the navy mark on it,
+ * as exported from a design tool and saved as a JPEG: grain on the card's gradient, the page flat
+ * (`pageGrain`: a page with grain of its own).
+ */
+function cardOnPage(page: RGB, card: (x: number, y: number) => RGB, pageGrain = 0, turn = 0): Rgba {
+  const [W, H, x0, y0, cw, ch, r] = [900, 600, 90, 75, 720, 450, 18];
+  const [cs, sn] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+  const inCard = (px: number, py: number) => {
+    // Turned about the card's centre (the mark on it stays level).
+    const x = 450 + cs * (px - 450) + sn * (py - 300);
+    const y = 300 - sn * (px - 450) + cs * (py - 300);
+    const dx = Math.max(x0 + r - x, 0, x - (x0 + cw - r));
+    const dy = Math.max(y0 + r - y, 0, y - (y0 + ch - r));
+    return x >= x0 && x < x0 + cw && y >= y0 && y < y0 + ch && dx * dx + dy * dy <= r * r;
+  };
+  const img = draw(W, H, (x, y) => [...(inCard(x + 0.5, y + 0.5) ? card(x, y) : page), 255] as Colour, mark(x0 + 120, y0 + (ch - 160) / 2 + 20, 1.1, NAVY, NAVY), 2);
+  grainWhere(img, 1, 71, (x, y) => inCard(x + 0.5, y + 0.5));
+  return pageGrain ? grainWhere(img, pageGrain, 73, (x, y) => !inCard(x + 0.5, y + 0.5)) : img;
+}
+/** The review's light grey card gradient (#F4F4F4 to #D2D2D2, corner to corner). */
+const greyCard = (x: number, y: number): RGB => {
+  const v = 244 - 34 * Math.min(1, ((x - 90) / 720 + (y - 75) / 450) / 2);
+  return [v, v, v];
+};
+
 export const PRINT_FIXTURES = {
   "paper-vignette": () =>
     printPhoto({ w: 900, h: 600, paper: [242, 240, 230], mark: printed(1.2, PRINT_INKS.navy, PRINT_INKS.teal), vignette: 0.5, noise: 3, seed: 41 }),
@@ -476,6 +527,36 @@ export const PRINT_FIXTURES = {
       noise: 4,
       seed: 67,
     }),
+  // Review round 2: designed cards and backgrounds in neutral colours, grained as a JPEG grains them.
+  "designed-card-on-charcoal": () => cardOnPage([32, 32, 32], greyCard),
+  "designed-card-on-black": () => cardOnPage([0, 0, 0], greyCard),
+  "designed-card-on-white": () => cardOnPage([255, 255, 255], greyCard),
+  "designed-card-grainy-page": () => cardOnPage([42, 42, 42], greyCard, 3),
+  "designed-card-turned-on-black": () => cardOnPage([0, 0, 0], greyCard, 0, 4),
+  "designed-two-tone": () =>
+    designed(900, 560, (x, y) => {
+      if (y >= 400) return [160 - 18 * ((y - 400) / 160), 164 - 18 * ((y - 400) / 160), 169 - 18 * ((y - 400) / 160)];
+      const k = y / 400;
+      return [243 - 24 * k, 241 - 24 * k, 238 - 24 * k];
+    }, 1),
+  "designed-diagonal-band": () =>
+    designed(900, 560, (x, y) => {
+      const t = (x + 1.6 * y) / (900 + 1.6 * 560);
+      if (x + 1.6 * y > 1150) return [186 - 16 * t, 186 - 16 * t, 186 - 16 * t];
+      return [242 - 30 * t, 242 - 30 * t, 242 - 30 * t];
+    }, 1),
+  "designed-warm-cool-panel": () =>
+    designed(900, 560, (x) => {
+      const t = x / 900;
+      if (x >= 600) return [174 - 20 * t, 180 - 20 * t, 187 - 20 * t];
+      return [246 - 48 * t, 242 - 40 * t, 236 - 30 * t];
+    }, 1),
+  "designed-grey-footer": () =>
+    designed(900, 560, (x, y) => {
+      if (y >= 480) return [168, 168, 168];
+      const v = 244 - 26 * (y / 480);
+      return [v, v, v];
+    }, 1),
   "designed-thin-bars": () => {
     const bars: Shape[] = [];
     for (let i = 0; i < 24; i++) bars.push({ inside: rect(60 + i * 14, 60, 2, 140), c: [0, 0, 0, 255] });

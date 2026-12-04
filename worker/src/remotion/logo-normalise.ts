@@ -1271,6 +1271,107 @@ export type PaperPhoto = {
 /** More background surfaces than this: a pattern or an illustration, not a sheet of paper. */
 const PAPER_MAX_REGIONS = 12;
 
+/**
+ * How crisp the boundary between background surfaces `a` and `b` is. Along
+ * rows and columns (every other one), each crossing from one to the other
+ * within 14 px whose brightness changes one way and by at least 15: the
+ * largest one-pixel step as a share of the whole change. The median of them,
+ * or null with fewer than 8 crossings. A shadow on paper has a penumbra (0.2
+ * to 0.3); the edge of a designed band or panel, or of a sheet against the
+ * table, is crisp (0.5 and up, also after JPEG).
+ */
+function boundarySharpness(img: Rgba, label: Int8Array, a: number, b: number): number | null {
+  const { width: w, height: h, data } = img;
+  const Y = (p: number) => data[p * 4] + data[p * 4 + 1] + data[p * 4 + 2];
+  const shares: number[] = [];
+  for (const rows of [true, false]) {
+    const lines = rows ? h : w;
+    const len = rows ? w : h;
+    const at = (i: number, t: number) => (rows ? i * w + t : t * w + i);
+    for (let i = 0; i < lines; i += 2) {
+      let last = -1;
+      let lastLabel = -1;
+      for (let t = 0; t < len; t++) {
+        const l = label[at(i, t)];
+        if (l < 0) continue;
+        if (last >= 0 && t - last <= 14 && ((l === a && lastLabel === b) || (l === b && lastLabel === a))) {
+          const change = Y(at(i, t)) - Y(at(i, last));
+          let one = true;
+          let top = 0;
+          for (let u = last + 1; u <= t; u++) {
+            const d = Y(at(i, u)) - Y(at(i, u - 1));
+            if (d * Math.sign(change) < -12) one = false;
+            top = Math.max(top, Math.abs(d));
+          }
+          if (one && Math.abs(change) >= 45) shares.push(top / Math.abs(change));
+        }
+        last = t;
+        lastLabel = l;
+      }
+    }
+  }
+  if (shares.length < 8) return null;
+  shares.sort((x, y) => x - y);
+  return shares[shares.length >> 1];
+}
+
+/**
+ * Share of surface `l`'s boundary (its pixels beside another label, inside
+ * the image) that lies on its busiest 3-row band plus its busiest 3-column
+ * band: near 1 for a designed band, panel or split (and an L of them), low
+ * for the slanted edge of a photographed sheet.
+ */
+function axisBoundaryShare(label: Int8Array, w: number, h: number, l: number): number {
+  const rows = new Int32Array(h);
+  const cols = new Int32Array(w);
+  let all = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      if (label[p] !== l) continue;
+      if ((x > 0 && label[p - 1] !== l) || (x < w - 1 && label[p + 1] !== l) || (y > 0 && label[p - w] !== l) || (y < h - 1 && label[p + w] !== l)) {
+        rows[y]++;
+        cols[x]++;
+        all++;
+      }
+    }
+  if (!all) return 0;
+  const band = (c: Int32Array) => {
+    let best = 0;
+    for (let i = 0; i < c.length; i++) best = Math.max(best, c[i] + (c[i - 1] ?? 0) + (c[i + 1] ?? 0));
+    return best;
+  };
+  return Math.min(1, (band(rows) + band(cols)) / all);
+}
+
+/**
+ * Whether the opaque box `v` of `cut` has four straight sides along the
+ * image's axes: over the middle 80% of each side, the first opaque pixel in
+ * from it lies within 2 px (10th to 90th percentile) everywhere. A designed
+ * card exported on a page; a sheet photographed on a desk is never that
+ * square to the frame (it is turned, and perspective bends its sides).
+ */
+function axisAlignedBox(cut: Rgba, v: Rect): boolean {
+  const { width: w, data } = cut;
+  const opaque = (x: number, y: number) => data[(y * w + x) * 4 + 3] >= 128;
+  const spread = (side: 0 | 1 | 2 | 3) => {
+    const along = side < 2 ? v.w : v.h;
+    const across = side < 2 ? v.h : v.w;
+    const at: number[] = [];
+    for (let i = Math.floor(along * 0.1); i < Math.ceil(along * 0.9); i++) {
+      let d = 0;
+      for (; d < across; d++) {
+        const [x, y] = side === 0 ? [v.x + i, v.y + d] : side === 1 ? [v.x + i, v.y + v.h - 1 - d] : side === 2 ? [v.x + d, v.y + i] : [v.x + v.w - 1 - d, v.y + i];
+        if (opaque(x, y)) break;
+      }
+      at.push(d);
+    }
+    at.sort((a, b) => a - b);
+    return at[Math.floor(at.length * 0.9)] - at[Math.floor(at.length * 0.1)];
+  };
+  return ([0, 1, 2, 3] as const).every((side) => spread(side) <= 2);
+}
+
 /** A 3×3 box blur, edges clamped: 3 floats a pixel. */
 function blur3(img: Rgba): Float32Array {
   const { width: w, height: h, data } = img;
@@ -1440,7 +1541,9 @@ function dropStrays(img: Rgba): number {
  *             beyond its edge (the same chromaticity, at least 12% of its
  *             brightness); where the paper's light falls off its colour stays
  *             (light dims paper, a designed teal-to-white gradient changes
- *             hue); the light really varies or there is a shadow or a table;
+ *             hue); a surface meeting the paper along a crisp edge (no
+ *             penumbra) is a table only at the margin along a slanted edge,
+ *             never a band deep into the image or square to it; the light really varies or there is a shadow or a table;
  *             and the paper carries sensor or JPEG grain. A designed
  *             gradient, a coloured illustration or a pattern behind the mark
  *             fails one of these and is left as it was designed.
@@ -1688,6 +1791,18 @@ export function cleanPaperPhoto(img: Rgba, trace?: PaperTrace, opts: { table?: b
       // A textured surface beyond the paper (wood, cloth) is a table, not a flat designed band.
       if (trace && grain >= 0.6 && rel < 1 && Math.sqrt(own[l * 2] / Math.max(1, own[l * 2 + 1])) >= 8) trace.photoLike = true;
       return no(`surface ${l} is neither the paper in less light nor a neutral surface beyond it (chromaticity ${dc.toFixed(3)}, brightness ${rel.toFixed(2)})`);
+    }
+  }
+  for (let l = 0; l < k; l++) {
+    if (l === lit || (opts.table && depth[l] <= sliver)) continue;
+    // The paper in a shadow meets the lit paper across a penumbra. A surface that meets it along a crisp
+    // edge is something else: a table, seen only at the image's margin and along a slanted edge (the
+    // sheet is never square to the frame). Deep into the image, or along the image's axes, it is a
+    // designed band, panel or split in a neutral colour, however grainy its JPEG.
+    const crisp = boundarySharpness(img, label, lit, l);
+    if (crisp !== null && crisp >= 0.4) {
+      if (depth[l] > Math.min(w, h) * 0.2) return no(`surface ${l} meets the paper along a crisp edge deep into the image (${depth[l]} px): a designed band or panel`);
+      if (axisBoundaryShare(label, w, h, l) >= 0.7) return no(`surface ${l} meets the paper along a crisp straight edge square to the image: a designed band or split`);
     }
   }
   // The paper in full light: the 90th percentile of the lit surface's light; its fall-off from the 2nd.
@@ -1975,16 +2090,22 @@ export function cleanPaperPhoto(img: Rgba, trace?: PaperTrace, opts: { table?: b
  * business card photographed on a desk). The table was removed as the image's
  * one-colour background; what is left is the sheet itself, paper and shadow
  * and all. When that is one large, light, nearly grey rectangle, and what was
- * removed around it is a table (textured, or a neutral desk; a flat coloured
- * frame around a light card is a design and is left as it is), the sheet is
+ * removed around it is a table (textured, or a neutral desk with a camera's
+ * grain; a flat coloured frame, a frame of one exact colour, or a card square
+ * to a frame without texture is a design and is left as it is), the sheet is
  * cleaned as a print: cropped to its box, the table in its corners filled from
  * the paper beside it, and cleanPaperPhoto told the table was there.
  */
 function sheetOnTable(cut: Rgba, pre: Rgba, table: [number, number, number], tableNoise: number): { print: PaperPhoto; rect: Rect } | null {
   const { s: sat } = hsl(...table);
   if (tableNoise <= 4 && sat > 0.2) return null;
+  // A frame of one exact colour (no grain at all: an export, not a desk under a camera) is a page.
+  if (tableNoise < 2) return null;
   const v = visibleRect(cut);
   if (!v || v.w < 48 || v.h < 48 || v.w * v.h < cut.width * cut.height * 0.15) return null;
+  // A card square to the frame on all four sides, on a frame without a desk's texture, is a design: a
+  // photographed sheet is turned or bent by perspective (or lies on wood, cloth, a patterned desk).
+  if (tableNoise < 8 && axisAlignedBox(cut, v)) return null;
   const { width: w, data } = cut;
   // The sheet: mostly opaque across its box, its lighter half light and nearly grey.
   let opaque = 0;

@@ -303,4 +303,30 @@ describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", { timeout: 60_000 }
     expect(box).toBe(shadow.analysis);
     fs.rmSync(work, { recursive: true });
   });
+
+  it("designed neutral cards and two-tone backgrounds saved as JPEG stay designs: never 'photo', never stripped, in both modes (KM-100, review round 2)", async () => {
+    const work = fs.mkdtempSync(path.join(dir, "designed-"));
+    for (const [name, q] of [
+      ["designed-card-on-charcoal", 8],
+      ["designed-two-tone", 6],
+      ["designed-diagonal-band", 8],
+    ] as const) {
+      const png = path.join(work, `${name}.png`);
+      await encodePng(PRINT_FIXTURES[name](), png, work);
+      const jpg = path.join(work, `${name}.jpg`);
+      toJpeg(png, jpg, q);
+      const bytes = new Uint8Array(fs.readFileSync(jpg));
+      for (const mode of [undefined, "original"] as const) {
+        const r = await readyLogo(bytes, fs.mkdtempSync(path.join(work, "run-")), undefined, mode ? { mode } : {});
+        if (!r.ok) throw new Error(`${name}: not ready`);
+        expect(r.quality?.reasons, `${name} ${mode}`).not.toContain("photo");
+        expect(r.quality?.background, `${name} ${mode}`).not.toBe("photo");
+        expect(r.quality!.score, `${name} ${mode}`).toBeGreaterThanOrEqual(85);
+        // The card on the charcoal page keeps its page as the plate; the two-tone designs are left whole.
+        if (!mode && name === "designed-card-on-charcoal") expect(r.style?.plate).toBe("#202020");
+        if (name !== "designed-card-on-charcoal") expect(r.quality?.fixes, `${name} ${mode}`).not.toContain("background-removed");
+      }
+    }
+    fs.rmSync(work, { recursive: true });
+  }, 120_000);
 });
