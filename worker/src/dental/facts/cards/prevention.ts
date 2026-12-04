@@ -48,7 +48,7 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       },
       {
         id: "BRU-05",
-        statement: "For people at high risk of decay a dentist can prescribe a stronger toothpaste with 2800 or 5000 ppm fluoride.",
+        statement: "For people at high risk of decay a dentist can prescribe a higher-strength toothpaste (in the UK, 2800 or 5000 ppm fluoride).",
         numbers: [{ min: 2800, max: 5000, unit: "ppm", what: "prescription toothpaste" }],
         certainty: "established",
         individual: "Only on prescription and only for people the dentist judges at high risk; 2800 ppm from age 10, 5000 ppm from 16 in the UK toolkit.",
@@ -124,6 +124,7 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       {
         id: "PTB-02",
         statement: "Brushing well twice a day with fluoride toothpaste matters more than the type of brush.",
+        numbers: [{ min: 2, max: 2, unit: "times-per-day", what: "brushing" }],
         certainty: "usually",
         sources: ["nhs-clean", "yaacob-2014"],
       },
@@ -500,8 +501,11 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
     facts: [
       {
         id: "CHK-01",
-        statement: "Studies have not found one check-up interval that is clearly better for everyone: risk-based, 6-month and 24-month recalls gave similar results.",
-        numbers: [{ min: 6, max: 24, unit: "month", what: "recall intervals compared" }],
+        statement: "For adults who already see a dentist regularly, no check-up interval was clearly better: in one UK trial, risk-based, 6-month and 24-month check-ups gave similar results over 4 years. For children the evidence is unclear.",
+        numbers: [
+          { min: 6, max: 24, unit: "month", what: "recall intervals compared" },
+          { min: 4, max: 4, unit: "year", what: "trial follow-up" },
+        ],
         certainty: "usually",
         sources: ["riley-2020"],
         conflict: "Risk-based vs 6-month: high certainty, one UK trial; 24-month vs 6-month: moderate certainty. Risk-based recall is NICE CG19 guidance, which could not be opened and is not cited.",
@@ -614,7 +618,7 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       ],
       de: [
         { q: "Wie gefährlich ist Röntgen beim Zahnarzt?", answeredBy: ["XRY-01"] },
-        { q: "Darf man in der Schwangerschaft Zähne röntgen?", answeredBy: ["XRY-03"] },
+        { q: "Warum bekomme ich beim Röntgen keine Bleischürze mehr?", answeredBy: ["XRY-03"] },
       ],
       es: [
         { q: "¿Son peligrosas las radiografías dentales?", answeredBy: ["XRY-01"] },
@@ -740,7 +744,7 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       {
         id: "HAL-02",
         statement: "Clean the tongue once a day with a tongue scraper or cleaner, as well as brushing twice a day and cleaning between the teeth daily.",
-        numbers: [{ min: 1, max: 1, unit: "times-per-day", what: "tongue cleaning" }],
+        numbers: [{ min: 1, max: 1, unit: "times-per-day", what: "tongue cleaning" }, { min: 2, max: 2, unit: "times-per-day", what: "brushing" }],
         certainty: "established",
         sources: ["nhs-bad-breath"],
       },

@@ -16,11 +16,15 @@ import {
   factsForMarket,
   hedgeFor,
   reviewedCards,
+  scriptCard,
+  scriptCards,
+  scriptCardsForService,
   type Fact,
   type FactCard,
   type FactMarket,
 } from "./index.js";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FAMILIES } from "../families.js";
 import { scanKnownMistakes } from "../known-mistakes.js";
@@ -111,7 +115,8 @@ function numbersIn(text: string): number[] {
   const named = (text.toLowerCase().match(/\b(once|twice|one|two|three|four|five|six|seven|eight|nine|ten)\b|\ban(?= (hour|day|week|month|year)\b)/g) ?? []).map(
     (w) => words[w]!,
   );
-  return [...digits, ...named];
+  const scaled = (text.toLowerCase().match(/\ba (thousand|million|billion)\b/g) ?? []).map((w) => ({ thousand: 1e3, million: 1e6, billion: 1e9 })[w.slice(2)]!);
+  return [...digits, ...named, ...scaled];
 }
 
 describe("fact library: shape", () => {
@@ -407,5 +412,88 @@ describe("fact library: Turkish review sheet", () => {
       expect(sheet, c.id).toContain(c.id);
       for (const f of c.facts) expect(sheet, f.id).toContain(f.id);
     }
+  });
+
+  it("states only figures its facts hold", () => {
+    const sheet = readFileSync(fileURLToPath(new URL("../../../../docs/FACT_LIBRARY_REVIEW_TR.md", import.meta.url)), "utf8");
+    const claims = new Map([...sheet.matchAll(/\*\*([A-Z]{3}-\d{2})\*\* \([^)]*\) (.*?)(?=<br>\*\*| \|)/g)].map((m) => [m[1]!, m[2]!]));
+    const bad: string[] = [];
+    for (const c of FACT_CARDS)
+      for (const f of c.facts) {
+        const text = claims.get(f.id);
+        expect(text, f.id).toBeDefined();
+        const numbers = [...(f.numbers ?? []), ...Object.values(f.byMarket ?? {}).flatMap((v) => v!.numbers ?? [])];
+        const ratios = [...(f.ratios ?? []), ...Object.values(f.byMarket ?? {}).flatMap((v) => v!.ratios ?? [])];
+        const r = checkNumbers(text!, { numbers, ratios });
+        if (!r.ok) bad.push(`${f.id}: ${r.unmatched.join(", ")}`);
+      }
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("fact library: the pipeline accessor", () => {
+  const all = (m: FactMarket) => scriptCards(m, { includeUnreviewed: true });
+
+  it("returns nothing unsigned unless asked", () => {
+    expect(scriptCards("en-US")).toEqual([]);
+    expect(scriptCard("implant-healing", "en-US")).toBeNull();
+    expect(scriptCard("implant-healing", "en-US", { includeUnreviewed: true })).not.toBeNull();
+    expect(scriptCardsForService(FACT_CARDS.find((c) => c.services.length)!.services[0]!, "tr", { includeUnreviewed: true }).length).toBeGreaterThan(0);
+  });
+
+  it("never carries a card's evidenceNote", () => {
+    for (const m of FACT_MARKETS) {
+      const text = JSON.stringify(all(m));
+      expect(text).not.toContain("evidenceNote");
+      for (const c of FACT_CARDS) if (c.evidenceNote) expect(text, `${c.id} ${m}`).not.toContain(c.evidenceNote);
+    }
+  });
+
+  it("carries no outcome figures for TR, and keeps them where allowed", () => {
+    const outcome = FACT_CARDS.flatMap((c) => c.facts).filter((f) => f.outcomeStat);
+    expect(outcome.length).toBeGreaterThan(0);
+    const tr = all("tr");
+    const text = JSON.stringify(tr);
+    for (const f of outcome) {
+      expect(text, f.id).not.toContain(`"${f.id}"`);
+      expect(text, f.id).not.toContain(f.statement);
+      for (const r of f.numbers ?? [])
+        if (r.unit === "percent") for (const v of [r.min, r.max]) expect(text, `${f.id} ${v}%`).not.toMatch(new RegExp(`(?<![\\d.])${v}\\s?%`));
+    }
+    for (const c of tr) for (const f of c.facts) expect(f.outcomeStat, f.id).toBe(false);
+    const us = JSON.stringify(all("en-US"));
+    for (const f of outcome) if (!f.markets || f.markets.includes("en-US")) expect(us, f.id).toContain(`"${f.id}"`);
+    expect(JSON.stringify(scriptCards("tr", { includeUnreviewed: true, allowOutcomeStats: true }))).toContain(`"${outcome[0]!.id}"`);
+  });
+
+  it("applies market scope and keeps only answerable questions", () => {
+    for (const m of FACT_MARKETS)
+      for (const c of all(m)) {
+        const ids = new Set(c.facts.map((f) => f.id));
+        for (const q of c.patientQuestions) {
+          expect(q.answeredBy.length, `${c.id} ${m} ${q.q}`).toBeGreaterThan(0);
+          for (const id of q.answeredBy) expect(ids.has(id), `${c.id} ${m} ${id}`).toBe(true);
+        }
+      }
+    const usToothpaste = scriptCard("brushing-fluoride", "en-US", { includeUnreviewed: true })!.facts.find((f) => f.id === "BRU-02")!;
+    expect(usToothpaste.numbers[0]).toMatchObject({ min: 1000, max: 1500 });
+    expect(JSON.stringify(all("en-US"))).not.toContain('"CHK-03"');
+  });
+
+  it("is the only way code outside the library reads cards", () => {
+    const root = fileURLToPath(new URL("../../", import.meta.url));
+    const here = fileURLToPath(new URL("./", import.meta.url));
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name);
+        if (statSync(p).isDirectory()) { if (name !== "node_modules") walk(p); continue; }
+        if (!/\.tsx?$/.test(name) || p.startsWith(here)) continue;
+        const src = readFileSync(p, "utf8");
+        if (/dental\/facts/.test(src) && /\b(FACT_CARDS|getCard|cardsForService|reviewedCards)\b/.test(src)) offenders.push(p);
+      }
+    };
+    walk(root);
+    expect(offenders).toEqual([]);
   });
 });

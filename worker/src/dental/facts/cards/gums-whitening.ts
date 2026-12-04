@@ -30,6 +30,7 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
       {
         id: "GUM-04",
         statement: "Keep brushing twice a day and cleaning between the teeth daily, and see a dentist if your gums bleed.",
+        numbers: [{ min: 2, max: 2, unit: "times-per-day", what: "brushing" }],
         certainty: "established",
         sources: ["nhs-gum-disease", "ada-gum-disease"],
       },
@@ -123,6 +124,7 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
       {
         id: "PER-05",
         statement: "Severe gum disease is among the most common conditions in the world: the WHO estimates more than a billion cases.",
+        numbers: [{ min: 1e9, max: 1e9, unit: "cases", what: "severe periodontitis worldwide (WHO estimate, more than)" }],
         certainty: "established",
         sources: ["who-oral-health"],
       },
@@ -372,10 +374,11 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
       },
       {
         id: "WHD-02",
-        statement: "With dentist-made trays the gel is worn at home for about 2 to 6 weeks; in-practice power whitening takes about an hour.",
+        statement: "With dentist-made trays the gel is worn at home for about 2 to 6 weeks; laser whitening in the practice is usually 1 appointment of about 1 to 2 hours.",
         numbers: [
           { min: 2, max: 6, unit: "week", what: "home tray whitening course" },
-          { min: 1, max: 1, unit: "hour", what: "in-practice whitening session" },
+          { min: 1, max: 1, unit: "visit", what: "laser whitening appointments" },
+          { min: 1, max: 2, unit: "hour", what: "laser whitening appointment (NHS, reviewed Aug 2025)" },
         ],
         certainty: "usually",
         sources: ["nhs-whitening", "nhs-dental-treatments"],

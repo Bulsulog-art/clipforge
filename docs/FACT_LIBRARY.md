@@ -34,10 +34,8 @@ sensitivity, a knocked-out tooth...). Each card holds:
   (they ask for fluoride toothpaste with the ADA Seal). The audit noted that most US adult
   toothpastes are about 1000-1150 ppm; no source read for v1 says so, so it is not a fact. Reviewer
   to confirm before any US-specific ppm figure is added.
-- **Ratios.** "2 in 3" and "1 in 4" are stored as ratios. `checkNumbers(sentence, fact)` requires
-  every "N in M" phrase in a draft to match a ratio exactly and every other number to sit inside one
-  of the fact's ranges, so "1 in 3" or "3 in 2" fail where a range would have let them through.
-  Multipliers ("2 to 3 times") use the unit `times`.
+- **Ratios.** "2 in 3" and "1 in 4" are stored as ratios, never as ranges. Multipliers ("2 times
+  the risk") use the unit `times`.
 - **Outcome figures.** Facts that report survival, success or disease rates from studies carry
   `outcomeStat: true` and are worded with "in studies" / "studies report". The pipeline must keep
   that framing, and `factFor` drops them for markets in `OUTCOME_STAT_EXCLUDED_MARKETS` (`tr` by
@@ -48,6 +46,46 @@ sensitivity, a knocked-out tooth...). Each card holds:
 Not wired into the pipeline yet. The plan: the script writer receives the card(s) for the week's
 topic as its only source of numbers and clinical claims; the accuracy reviewer checks a draft
 against the card's facts, doNotSay patterns and hedges; topic picking uses `patientQuestions`.
+
+**The pipeline reads cards only through `scriptCard(id, market)`, `scriptCardsForService(family,
+market)` or `scriptCards(market)`.** They return the market's facts and variants, drop outcome
+figures where the market excludes them, keep only questions a remaining fact answers, never include
+`evidenceNote`, and return only dentist-signed cards unless `includeUnreviewed` is set. `FACT_CARDS`,
+`getCard`, `cardsForService` and `reviewedCards` are raw and internal (tests, docs, review tools);
+a test fails if code outside `worker/src/dental/facts/` uses them.
+
+## What `checkNumbers` covers
+
+`checkNumbers(sentence, fact)` is a deterministic guard for one sentence against one fact. It
+accepts the sentence only if every figure it finds sits inside one of the fact's ranges of the
+same kind, and every "N in M" is exactly one of the fact's ratios. Durations are converted
+("half an hour" meets a 15 to 30 minute range; "3 to 8 weeks" does not meet 3 to 8 months).
+
+It reads:
+
+- digits, including 1,450 / 1.450 / 1 500 (thousands), 0.4 / 0,4 / .9 (decimals), full-width and
+  Arabic-Indic digits, and glued units (5000ppm, 10x, 1in3);
+- English number words (zero to ninety-nine, hundred, thousand, million, billion, dozen, once,
+  twice, thrice, double, triple) and fractions (half, a third, two-thirds, a quarter of an hour);
+- Turkish number words with case endings (üçte, biri, ikisi), yarım/yarı/yarısı, çeyrek,
+  yüzde N, %N, N kat, günde/yılda N kez;
+- ratios "N in M", "N in every M", "N out of M", "3'te 1", "üçte bir", "her üç kişiden (yaklaşık)
+  biri", Arabic "N من M". Other proportion forms ("2 of 3", "two of every three", "2/3",
+  "two-thirds", "half of") are read as percentages, so they must match a percent range;
+- units: %, percent, (percentage) points, puan, ppm, times/x/fold/kat, times a day/year, hours a
+  day, seconds to years in English and Turkish, ages, visits/seans, cases/vaka, teeth.
+
+It rejects figure-like words it cannot check: hundreds/thousands/dozens, forever, for life,
+lifelong, yüzlerce/binlerce/onlarca, ömür boyu, and, on a fact that states a proportion, vague
+proportions (most, majority, çoğu).
+
+It does **not**: tie a figure to its noun ("25% had mucositis" passes when 25% is the
+peri-implantitis figure); read number words in languages other than English and Turkish (digits
+only); treat "one", "a", "bir", "on", "altı", "yüz" or "bin" as figures except before a duration
+or frequency unit or inside a ratio, because they are also ordinary words; or know which unit a
+bare number has (a number with no unit is compared by value with every range of the fact). It is
+one check among several, not a proof that a sentence is right. Regression cases, including the
+independent re-check's attack sentences, are in `numbers.test.ts`.
 
 ## Review rule
 
@@ -90,13 +128,17 @@ missing from it; regenerate it when cards change.
 - Root canal soreness: 3-5 days (AAE) vs "a couple of weeks" (NHS); visits 1-2 (ADA/AAE) vs 2+ (NHS).
 - Root canal "success": tooth survival 86-93% vs strict healing 68-85% measure different things.
 - Crown after root canal: usually, not always (front teeth may not need one).
-- Checkup interval: no clearly better interval in trials (6-24 months); the NHS 3-24 month range and
-  the age-18 limit are UK only.
+- Checkup interval: for adults who already attend regularly, one UK trial found no clearly better
+  interval (6-24 months, 4 years); the evidence for children is unclear (Cochrane). The NHS 3-24
+  month range and the age-18 limit are UK only.
+- Diabetes and gum disease: the EFP's "3 times more likely" applies when blood sugar is not
+  managed; with well-managed blood sugar the EFP says the risk is not higher.
+- Prescription toothpaste strengths (2800 / 5000 ppm) are stated as UK figures.
 - Adult toothpaste: 1000-1500 ppm (WHO) vs 1350-1500 ppm (UK); solved per market (see above).
 - Child brushing supervision: until 7 (NHS) vs 5-6 (ADA).
 - Knocked-out tooth: replant within 15 minutes (IADT) vs reach a dentist within 30 minutes (AAE);
   rinse in milk/saline/saliva (NHS) vs water (AAE). The full IADT guideline is paywalled and unread.
-- Sealants: last "4 years or more" (NHS) vs "many years" (AAPD).
+- Sealants: last "up to 4 years" (NHS) vs "many years" (AAPD).
 - Whitening duration: "around" / "up to" 3 years; marked uncertain. Whitening sensitivity lasting
   "a few days" is now sourced (Oral Health Foundation).
 - Global periodontitis burden (PER-05): "more than a billion cases" rests on one WHO estimate; the
@@ -118,4 +160,7 @@ It also checks that ratios are written in their statements and never stored as r
 fact's own wording passes `checkNumbers` in every market while wrong figures fail, that market
 scoping and variants resolve per market, that outcome figures are flagged, framed "in studies" and
 excluded for TR, that patient questions name no brands and are answered by a fact on their card
-in that market, and that the Turkish review sheet lists every card and fact.
+in that market, that the Turkish review sheet lists every card and fact and states only figures
+its facts hold, and that the pipeline accessor never carries `evidenceNote`, carries no outcome
+figures for TR and is the only way code outside the library reads cards. `numbers.test.ts` holds
+the `checkNumbers` regression cases.

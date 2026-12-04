@@ -348,10 +348,10 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       },
       {
         id: "EMK-02",
-        statement: "Put it back in the socket if you can; if not, keep it in milk or the person's saliva, and do not store it in tap water.",
+        statement: "If it is an adult tooth, put it back in the socket if you can; if not, keep it in milk or in saliva spat into a clean container. Do not store it in tap water.",
         certainty: "established",
         sources: ["nhs-knocked-out", "aae-knocked-out", "aapd-faq"],
-        individual: "The AAE also lists holding the tooth inside the cheek; the NHS has a child spit into a container instead, so mouth storage suits adults and older children only.",
+        individual: "Never put a baby tooth back in: it can damage the adult tooth growing underneath (NHS). The AAE also lists holding the tooth inside the cheek, which suits adults and older children only.",
       },
       {
         id: "EMK-03",
@@ -543,6 +543,7 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       ],
       de: [
         { q: "Darf ich in der Schwangerschaft zum Zahnarzt?", answeredBy: ["PRG-02"] },
+        { q: "Darf man in der Schwangerschaft Zähne röntgen?", answeredBy: ["PRG-02"] },
         { q: "Warum blutet mein Zahnfleisch in der Schwangerschaft?", answeredBy: ["PRG-01"] },
       ],
       es: [
@@ -588,7 +589,7 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
     facts: [
       {
         id: "DIA-01",
-        statement: "People with diabetes are about 3 times more likely to develop periodontitis, according to the European Federation of Periodontology.",
+        statement: "The European Federation of Periodontology says people with diabetes are about 3 times more likely to develop periodontitis, and that the higher risk is when blood sugar is not managed: with well-managed blood sugar the risk is not higher.",
         numbers: [{ min: 3, max: 3, unit: "times", what: "relative likelihood of periodontitis" }],
         certainty: "usually",
         sources: ["efp-periodontitis"],

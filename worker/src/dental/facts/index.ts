@@ -5,7 +5,7 @@
  * reviewed by a dentist before it gates anything a clinic publishes.
  * See docs/FACT_LIBRARY.md.
  */
-import type { Certainty, Fact, FactCard, FactMarket, NumericRange, Ratio, ServiceFamily } from "./types.js";
+import type { Certainty, Fact, FactCard, FactMarket, NumericRange, PatientQuestion, Ratio, ServiceFamily } from "./types.js";
 import { PREVENTION_CARDS } from "./cards/prevention.js";
 import { GUM_AND_WHITENING_CARDS } from "./cards/gums-whitening.js";
 import { IMPLANT_AND_ENDO_CARDS } from "./cards/implants-endo.js";
@@ -16,6 +16,12 @@ import { CONDITION_AND_EMERGENCY_CARDS } from "./cards/conditions-emergencies.js
 export * from "./types.js";
 export { SOURCES, SOURCE_LIST } from "./sources.js";
 
+/**
+ * @internal Raw card data: every market's facts, outcome figures and the
+ * reviewer-only `evidenceNote`. For tests, docs and review tooling only.
+ * Pipeline code (script writer, reviewer, topic picker) must use
+ * `scriptCard` / `scriptCardsForService`, which filter by market.
+ */
 export const FACT_CARDS: readonly FactCard[] = [
   ...PREVENTION_CARDS,
   ...GUM_AND_WHITENING_CARDS,
@@ -27,16 +33,17 @@ export const FACT_CARDS: readonly FactCard[] = [
 
 const BY_ID = new Map(FACT_CARDS.map((c) => [c.id, c]));
 
+/** @internal Raw card, not market-filtered. Pipeline code uses `scriptCard`. */
 export function getCard(id: string): FactCard | undefined {
   return BY_ID.get(id);
 }
 
-/** Cards that serve a clinic service family (families.ts name). */
+/** @internal Raw cards for a service family, not market-filtered. Pipeline code uses `scriptCardsForService`. */
 export function cardsForService(family: ServiceFamily): FactCard[] {
   return FACT_CARDS.filter((c) => c.services.includes(family));
 }
 
-/** Only cards a dentist has signed off. Empty in v1, on purpose. */
+/** @internal Only cards a dentist has signed off (raw). Empty in v1, on purpose. */
 export function reviewedCards(): FactCard[] {
   return FACT_CARDS.filter((c) => c.reviewedBy !== null);
 }
@@ -140,33 +147,75 @@ export function factsForMarket(card: FactCard, market: FactMarket, opts: MarketO
   return card.facts.map((f) => factFor(f, market, opts)).filter((f): f is ResolvedFact => f !== null);
 }
 
-const NUMBER_WORDS: Record<string, number> = {
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-};
-const NUM = String.raw`(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)`;
-const toNumber = (s: string) => NUMBER_WORDS[s.toLowerCase()] ?? Number(s.replace(/,/g, ""));
+export { checkNumbers, type NumberCheck } from "./numbers.js";
 
-export type NumberCheck = { ok: boolean; unmatched: string[] };
+// ---------- the pipeline's one entry point ----------
+
+/** A card as the pipeline may see it in one market. */
+export type ScriptCard = {
+  id: string;
+  title: string;
+  topic: FactCard["topic"];
+  services: FactCard["services"];
+  market: FactMarket;
+  /** Facts that apply in this market, with its wording; outcome figures dropped where the market excludes them. */
+  facts: readonly ResolvedFact[];
+  /** This market's questions, each still answered by a fact above. */
+  patientQuestions: readonly PatientQuestion[];
+  warningSigns: FactCard["warningSigns"];
+  doNotSay: FactCard["doNotSay"];
+  usefulAngles: FactCard["usefulAngles"];
+  reviewed: boolean;
+};
+
+export type ScriptOptions = MarketOptions & {
+  /** Include cards no dentist has signed yet. Off by default: unreviewed cards must not feed production. */
+  includeUnreviewed?: boolean;
+};
+
+function toScriptCard(card: FactCard, market: FactMarket, opts: ScriptOptions): ScriptCard | null {
+  if (card.reviewedBy === null && !opts.includeUnreviewed) return null;
+  const facts = factsForMarket(card, market, opts);
+  if (facts.length === 0) return null;
+  const live = new Set(facts.map((f) => f.id));
+  const patientQuestions = card.patientQuestions[market]
+    .map((q) => ({ q: q.q, answeredBy: q.answeredBy.filter((id) => live.has(id)) }))
+    .filter((q) => q.answeredBy.length > 0);
+  // evidenceNote and lastChecked are for the reviewing dentist and are left out on purpose.
+  return {
+    id: card.id,
+    title: card.title,
+    topic: card.topic,
+    services: card.services,
+    market,
+    facts,
+    patientQuestions,
+    warningSigns: card.warningSigns,
+    doNotSay: card.doNotSay,
+    usefulAngles: card.usefulAngles,
+    reviewed: card.reviewedBy !== null,
+  };
+}
 
 /**
- * Do the figures in a sentence agree with a fact? Every "N in M" must be one
- * of the fact's ratios exactly (so "3 in 2" or "1 in 3" fail where the fact
- * says "1 in 4"); every other number must sit inside one of its ranges. A
- * sentence with no figures passes. Deterministic; English figures only.
+ * The card for one market, as the script writer, reviewer and topic picker
+ * may use it: market-scoped facts and variants, outcome figures removed where
+ * the market excludes them, no reviewer notes, and (by default) only cards a
+ * dentist has signed. null when the card is unknown, unsigned or empty there.
  */
-export function checkNumbers(sentence: string, fact: Pick<ResolvedFact, "numbers" | "ratios">): NumberCheck {
-  const unmatched: string[] = [];
-  const ratioRe = new RegExp(String.raw`(?<![A-Za-z\d.,])${NUM}\s+(?:in|out of)\s+${NUM}\b`, "gi");
-  let rest = sentence;
-  for (const m of sentence.matchAll(ratioRe)) {
-    const count = toNumber(m[1]!);
-    const outOf = toNumber(m[2]!);
-    if (!fact.ratios.some((r) => r.count === count && r.outOf === outOf)) unmatched.push(m[0]);
-    rest = rest.replace(m[0], " ");
-  }
-  for (const m of rest.matchAll(/(?<![A-Za-z\d.,])(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![A-Za-z\d])/g)) {
-    const n = toNumber(m[0]);
-    if (!fact.numbers.some((r) => n >= r.min && n <= r.max)) unmatched.push(m[0]);
-  }
-  return { ok: unmatched.length === 0, unmatched };
+export function scriptCard(id: string, market: FactMarket, opts: ScriptOptions = {}): ScriptCard | null {
+  const card = BY_ID.get(id);
+  return card ? toScriptCard(card, market, opts) : null;
+}
+
+/** `scriptCard` for every card serving a clinic service family. */
+export function scriptCardsForService(family: ServiceFamily, market: FactMarket, opts: ScriptOptions = {}): ScriptCard[] {
+  return FACT_CARDS.filter((c) => c.services.includes(family))
+    .map((c) => toScriptCard(c, market, opts))
+    .filter((c): c is ScriptCard => c !== null);
+}
+
+/** `scriptCard` for every card (general topics included). */
+export function scriptCards(market: FactMarket, opts: ScriptOptions = {}): ScriptCard[] {
+  return FACT_CARDS.map((c) => toScriptCard(c, market, opts)).filter((c): c is ScriptCard => c !== null);
 }
