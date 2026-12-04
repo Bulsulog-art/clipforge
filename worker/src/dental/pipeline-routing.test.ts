@@ -1,0 +1,112 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { BRUSHING, BRUSHING_PLAN, fakeClaude, REFUSAL, US_CLINIC } from "./pipeline-fake.js";
+import type { FakeAnswer } from "./pipeline-fake.js";
+import type { Agent } from "./cost-model.js";
+
+/**
+ * Routing and failure paths of one video through the real Claude adapter and
+ * a scripted fake API (design §4.3). Worker spend is a risky path: each
+ * branch is pinned by the exact calls it makes, so a draft that was going
+ * back anyway never pays for a reviewer, and a failure costs the calls it
+ * must and no more.
+ */
+
+type Script = Partial<Record<Agent, FakeAnswer[] | ((user: string, n: number) => FakeAnswer)>>;
+
+async function run(script: Script = {}) {
+  vi.stubEnv("LLM_PROVIDER", "anthropic");
+  vi.resetModules();
+  const week = await import("./week.js");
+  const adapter = await import("../lib/claude-chat.js");
+  const fake = fakeClaude(adapter.requestText, script);
+  const result = await week
+    .produceVideo({ client: adapter.claudeChatClient(fake.api) }, US_CLINIC, BRUSHING, new Set(), { openers: [], closings: [] })
+    .then((pkg) => ({ pkg, error: undefined as Error | undefined }))
+    .catch((error: Error) => ({ pkg: undefined, error }));
+  return { ...result, agents: fake.agents(), sent: fake.sent };
+}
+
+const REVIEWERS = new Set(["compliance", "accuracy"]);
+
+describe("routing", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("a draft that fails the free checks goes back to the writer before any reviewer is paid", async () => {
+    // A "Topic: description" hook is a blocking hook problem (scriptProblems).
+    const labelled = { ...BRUSHING_PLAN, scenes: [{ kind: "hook", text: "Brushing: a guide to pressure", seconds: 3 }, ...BRUSHING_PLAN.scenes.slice(1)] };
+    const { pkg, agents, sent } = await run({ planner: [labelled, BRUSHING_PLAN] });
+    expect(pkg?.status).toBe("ready");
+    const second = agents.indexOf("planner", 1);
+    expect(second).toBeGreaterThan(0);
+    expect(agents.slice(0, second).some((a) => REVIEWERS.has(a))).toBe(false);
+    // The rewrite is told what was wrong.
+    expect(sent[second].user).toMatch(/"Topic: description" label/);
+  });
+
+  it("compliance asks for a revision: the writer edits the draft, then both reviews run again", async () => {
+    const { pkg, agents } = await run({ compliance: [{ verdict: "revise", issues: [{ quote: "kinder", problem: "vague", fix: "say gentler" }] }, { verdict: "pass", issues: [] }] });
+    expect(pkg?.status).toBe("ready");
+    expect(agents.slice(0, 7)).toEqual(["planner", "narrator", "compliance", "planner", "narrator", "compliance", "accuracy"]);
+  });
+
+  it("the clinical reviewer blocks: the video is rejected and nothing after the script is paid for", async () => {
+    const { pkg, agents } = await run({ accuracy: [{ verdict: "block", issues: [{ quote: "x", problem: "unsafe", fix: "drop the topic" }] }] });
+    expect(pkg?.status).toBe("rejected");
+    expect(agents).toEqual(["planner", "narrator", "compliance", "accuracy"]);
+  });
+
+  it("three failed rounds reject the topic (no fourth draft)", async () => {
+    const revise = { verdict: "revise", issues: [{ quote: "x", problem: "y", fix: "z" }] };
+    const { pkg, agents } = await run({ compliance: [revise] });
+    expect(pkg?.status).toBe("rejected");
+    expect(agents.filter((a) => a === "planner")).toHaveLength(3);
+    expect(agents).not.toContain("accuracy");
+  });
+});
+
+describe("failure paths", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("the planner's API fails: one fresh attempt, then the error goes up (produceWeek retries the video); no reviewer paid", async () => {
+    const { error, agents } = await run({ planner: [new Error("529 overloaded")] });
+    expect(error?.message).toMatch(/overloaded/);
+    expect(agents).toEqual(["planner", "planner"]);
+  });
+
+  it("the planner refuses: the refusal goes up like any API failure, no reviewer paid", async () => {
+    const { error, agents } = await run({ planner: [REFUSAL] });
+    expect(error?.name).toBe("ClaudeStopError");
+    expect(agents.every((a) => a === "planner")).toBe(true);
+  });
+
+  it("the narrator fails: the planner's own narration is kept and the video still ships", async () => {
+    const { pkg, agents } = await run({ narrator: [new Error("500")] });
+    expect(pkg?.status).toBe("ready");
+    expect(agents.slice(0, 4)).toEqual(["planner", "narrator", "compliance", "accuracy"]);
+    if (pkg?.status === "ready") expect(pkg.plan.voiceover?.text).toBe(BRUSHING_PLAN.voiceover.text);
+  });
+
+  it("a reviewer's API fails: the error goes up, nothing after it is paid", async () => {
+    const { error, agents } = await run({ compliance: [new Error("500")] });
+    expect(error).toBeDefined();
+    expect(agents).toEqual(["planner", "narrator", "compliance"]);
+  });
+
+  it("the caption writer refuses: the video fails as a technical error (tried again by produceWeek)", async () => {
+    const { error, agents } = await run({ copywriter: [REFUSAL] });
+    expect(error?.name).toBe("ClaudeStopError");
+    expect(agents.at(-1)).toBe("copywriter");
+  });
+
+  it("the shoot card fails: the video is still delivered, without a card", async () => {
+    const { pkg } = await run({ "shoot-card-writer": [new Error("500")] });
+    expect(pkg?.status).toBe("ready");
+    if (pkg?.status === "ready") expect(pkg.shootCard).toBeUndefined();
+  });
+});
