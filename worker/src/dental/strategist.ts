@@ -10,6 +10,7 @@ import { dropRepeats, memoryBrief, notUsDeclines, type PastTopic } from "./memor
 import { seasonalBrief } from "./calendar.js";
 import { notQuite } from "./claims.js";
 import { hookDrifts } from "./topic-drift.js";
+import { strategistFactsBrief } from "./fact-wire.js";
 
 /**
  * The strategist agent: a week of video ideas for one clinic.
@@ -113,6 +114,8 @@ export async function planWeek(
   }
   const memory = memoryBrief(history, services, opts.today);
   const season = seasonalBrief(profile.country, profile.language, opts.today);
+  // DENTVID_FACTS=1 and signed cards for these services only; otherwise empty and the request is as before.
+  const factCards = strategistFactsBrief({ ...profile, services }, opts.log);
   const { topics, refused } = await agentJson(client, {
     // Sent once per clinic-week: a cache write here would never be read.
     cache: { system: false },
@@ -153,7 +156,8 @@ Return JSON: { "topics": [ { "title", "pillar", "question", "hook", "service", "
       (searches.length
         ? `\nWhat patients in ${profile.country} actually type into Google about these services (real searches, this week). Build most of the week on these questions — answer them as asked, never mention prices:\n- ${searches.join("\n- ")}`
         : "") +
-      (requests.length ? `\n${requestsBrief(requests)}` : ""),
+      (requests.length ? `\n${requestsBrief(requests)}` : "") +
+      (factCards ? `\n${factCards}` : ""),
     schema: weekSchema,
     temperature: 0.8,
     // Hooks decide whether anyone watches; worth the stronger model once a week.

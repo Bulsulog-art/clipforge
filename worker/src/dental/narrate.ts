@@ -156,7 +156,16 @@ function screenPoints(plan: ScenePlan): string[] {
   return out;
 }
 
-export function narrationBrief(profile: ClinicProfile, topic: Topic, plan: ScenePlan, fixes: string[] = [], previous?: string, week?: WeekVoice): string {
+export function narrationBrief(
+  profile: ClinicProfile,
+  topic: Topic,
+  plan: ScenePlan,
+  fixes: string[] = [],
+  previous?: string,
+  week?: WeekVoice,
+  /** The topic's fact card (fact-wire.ts factBrief), for checking figures; absent, the brief is as before. */
+  facts?: string,
+): string {
   const target = speechTarget(totalSeconds(plan), profile.language);
   return [
     `Clinic: ${profile.name}${profile.city ? `, ${profile.city}` : ""} (never say its name in the narration).`,
@@ -167,6 +176,7 @@ export function narrationBrief(profile: ClinicProfile, topic: Topic, plan: Scene
     // a long narration is a slow video. A ceiling, not just a target.
     `Write about ${target} — never more than ${speechTarget(totalSeconds(plan) * 1.1, profile.language)}.`,
     weekVoiceBrief(week),
+    facts ? `The fact card the screen was written from. It is for checking, not new material: still say only what is on screen, and any figure you say must be one the card gives, inside its range.\n${facts}` : "",
     fixes.length ? `A reviewer required: ${fixes.join(" | ")}` : "",
     previous && fixes.length ? `Your previous narration — keep it and change only what the reviewer required:\n${previous}` : "",
   ]
@@ -182,6 +192,7 @@ export async function narrate(
   fixes: string[] = [],
   previous?: string,
   week?: WeekVoice,
+  facts?: string,
 ): Promise<string> {
   const example = exampleFor(profile, topic);
   const { text } = await agentJson(client, {
@@ -211,7 +222,7 @@ Content rules (a clinical and a compliance reviewer read this next):
 - Hedge where outcomes vary ("usually", "can", "for most people"), once per claim. What the treatment is, well-established facts and instructions are said plainly, not hedged; plain never means a promise or a guarantee.
 - Never use: ${AVOID_WORDS[profile.language] ?? AVOID_WORDS.en}. No prices, discounts or patient stories.${marketRules(profile.country) ? `\n- ${marketRules(profile.country)}` : ""}${profile.country.toUpperCase() === "JP" ? `\n- When the self-pay (自由診療) note applies, say it ONCE, as one natural spoken sentence inside the explanation and before the closing, joined to its main risk (for example 「保険のきかない自由診療で、しみることもあるので、始める前に説明しますね。」). Never a bracketed label such as 「自由診療（保険適用外）」, never a row of short disclaimer sentences, never after the closing. A device's approval status (未承認医療機器) and the full self-pay details belong in the caption, never in the narration.` : ""}
 ${example ? `How it should sound — a reference narration in this language on a different subject (never reuse its subject or sentences):\n${example.narration}\n` : ""}Return JSON: { "text": "<the full narration>" }`,
-    user: narrationBrief(profile, topic, plan, fixes, previous, week),
+    user: narrationBrief(profile, topic, plan, fixes, previous, week, facts),
     schema: narrationSchema,
   });
   return text.trim();

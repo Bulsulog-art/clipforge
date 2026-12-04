@@ -99,6 +99,41 @@ describe("cost model: one ready video, happy path", () => {
   });
 });
 
+describe("cost model: DENTVID_FACTS (elite step 5) adds no call", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("with a fact card for the topic, a ready video makes the same calls on the same models, within budget", async () => {
+    const checkup = { ...BRUSHING, title: "How often do I need a check-up?", question: "How often should I see the dentist if nothing hurts?", hook: "Do you really need a check-up twice a year?" };
+    const calls = async (facts: boolean) => {
+      const { week, strategist, adapter } = await claudeModules();
+      if (facts) {
+        vi.stubEnv("DENTVID_FACTS", "1");
+        (await import("./fact-wire.js")).allowUnreviewedFactCardsForTests(true);
+      }
+      const fake = fakeClaude(adapter.requestText);
+      const client = adapter.claudeChatClient(fake.api);
+      await strategist.planWeek(client, US_CLINIC, { count: 7 }).catch(() => undefined);
+      await strategist.sharpenHooks(client, US_CLINIC, [checkup]);
+      const weekly = fake.sent.length;
+      const logs: string[] = [];
+      const pkg = await week.produceVideo({ client, log: (m) => void logs.push(m) }, US_CLINIC, checkup, new Set(), { openers: [], closings: [] });
+      expect(pkg.status).toBe("ready");
+      expect(logs.includes("facts: card")).toBe(facts);
+      const all = fake.sent.map((x) => ({ agent: x.agent as Agent, model: x.model }));
+      return { weekly: all.slice(0, weekly), video: all.slice(weekly) };
+    };
+    const off = await calls(false);
+    const on = await calls(true);
+    expect(on).toEqual(off);
+    const cost = videoCost(on.video, on.weekly);
+    expect(cost.calls).toBeLessThanOrEqual(BUDGET_CALLS_PER_VIDEO);
+    expect(cost.usd).toBeLessThanOrEqual(BUDGET_USD_PER_VIDEO);
+  });
+});
+
 describe("cost model arithmetic", () => {
   it("prices cached input at half, fresh input and output at the list price", () => {
     // Haiku 5.5: $0.10 in, $0.50 out per 1M.

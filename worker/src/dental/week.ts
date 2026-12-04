@@ -49,6 +49,7 @@ import { spreadServiceFamilies } from "./families.js";
 import { droppedHedges, hedgeRatio, narrationOrder, notQuite, offRegister, overHedged, practiceClaims, softenedProhibitions, stackedHedges, wrongLanguage } from "./claims.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
 import { brandsNotOffered, scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
+import { captionFigureProblems, factBrief, factCardFor, factLockedNarration, screenFigureProblems } from "./fact-wire.js";
 
 /**
  * The orchestrator: one clinic profile in, a week of ready-to-post videos out.
@@ -363,8 +364,10 @@ export function scriptBrief(
    * (produceWeek), and which of the week's delivered videos this one will be.
    */
   closing?: { seed: string; index?: number },
+  /** The topic's fact card (fact-wire.ts factBrief); absent, the brief is as before. */
+  facts?: string,
 ): string {
-  const { clinic, video } = scriptBriefParts(profile, topic, fixes, week, change, closing);
+  const { clinic, video } = scriptBriefParts(profile, topic, fixes, week, change, closing, facts);
   return [clinic, video].filter(Boolean).join("\n");
 }
 
@@ -388,6 +391,8 @@ export function scriptBriefParts(
   week?: WeekVoice,
   change?: ChangeGuidance,
   closing?: { seed: string; index?: number },
+  /** DENTVID_FACTS: the topic's fact card, in the video part (never the cached clinic part). */
+  facts?: string,
 ): { clinic: string; video: string } {
   const example = exampleFor(profile, topic);
   // Each video of the week closes with a different move (style.ts closingMoves).
@@ -434,6 +439,7 @@ export function scriptBriefParts(
       ? `The ONE takeaway, which every scene serves and the viewer should be able to repeat: "${topic.takeaway}". Anything that does not serve it (a second tip list, general check-up advice) stays out.`
       : `Build the video on ONE takeaway the viewer could repeat to a friend; anything that does not serve it stays out.`,
     `The hook scene's text must be this line, word for word or tightened but never made more generic: "${topic.hook}".`,
+    facts ?? "",
     move ? `Close this video with this move: ${move}` : "",
     weekVoiceBrief(week),
     example ? exampleBlock(example) : "",
@@ -887,6 +893,9 @@ export async function produceVideo(
   let draftsChecked = 0;
   // One house look, except a change to a video made in another look keeps it.
   const look = keptLook(change) ?? HOUSE_THEME;
+  // DENTVID_FACTS=1 and a signed card for this topic and market; null leaves every request as before.
+  const card = factCardFor(profile, topic, deps.log);
+  const cardBrief = card ? factBrief(card) : undefined;
   const script = await reviewed(
     deps,
     "script",
@@ -898,7 +907,7 @@ export async function produceVideo(
       // A rewrite edits the draft the reviewer saw. Writing from scratch
       // fixed one sentence and introduced new problems elsewhere (eval:
       // most rejections were a third, different objection).
-      const parts = scriptBriefParts(profile, topic, fixes, week, change, visual && { seed: visual.seed, index: visual.closingIndex });
+      const parts = scriptBriefParts(profile, topic, fixes, week, change, visual && { seed: visual.seed, index: visual.closingIndex }, cardBrief);
       // The clinic part is the same for every video of the week: sent first and cached (a cache read is 0.05x).
       const cachedPrefix = `${parts.clinic}\n`;
       const brief =
@@ -915,18 +924,24 @@ export async function produceVideo(
       if (!deduped.voiceover) return deduped;
       // The narrator writes from the screen text; a clinic's change request reaches it too.
       const asked = change?.note.trim() ? [...fixes, `the clinic asked for this change (apply it within the rules): "${change.note.replace(/"/g, "'").slice(0, 300)}"`] : fixes;
-      let text = await narrate(deps.client, profile, topic, deduped, asked, previous?.voiceover?.text, week).catch(() => deduped.voiceover!.text);
+      let text = await narrate(deps.client, profile, topic, deduped, asked, previous?.voiceover?.text, week, cardBrief).catch(() => deduped.voiceover!.text);
       const first = text;
-      text = await lessHedged(first, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], first, week), profile.language);
+      text = await lessHedged(first, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], first, week, cardBrief), profile.language);
       const hedged = text;
-      text = await smootherVoice(hedged, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], hedged, week), profile);
+      text = await smootherVoice(hedged, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], hedged, week, cardBrief), profile);
+      // Gate A (fact card): a figure the card does not give goes back to the narrator once, then its sentence is dropped.
+      if (card) {
+        const smooth = text;
+        text = await factLockedNarration(smooth, card, profile.language, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], smooth, week, cardBrief), deps.log, topic.title);
+      }
       return withoutReflexiveNotQuite({ ...deduped, voiceover: { ...deduped.voiceover, text } }, profile.language);
     },
     planText,
-    (plan) => reviewAccuracy(deps.client, profile, topic, { script: planText(plan) }),
+    (plan) => reviewAccuracy(deps.client, profile, topic, { script: planText(plan) }, "script", cardBrief),
     profile,
     (plan) => [
       ...narrationProblems(plan, profile.language),
+      ...(card ? screenFigureProblems(plan, card, profile.language) : []),
       ...scriptProblems(plan, profile, week, topic),
       // Wording fixes are asked for on the first draft only (softScriptProblems).
       ...(draftsChecked++ === 0 ? softScriptProblems(plan, profile) : []),
@@ -950,9 +965,9 @@ export async function produceVideo(
     topic,
     (fixes) => writePostCopy(deps.client, profile, topic, fixes, facts),
     (c) => `${c.caption}\n${c.hashtags.join(" ")}`,
-    (c) => reviewAccuracy(deps.client, profile, topic, { script: facts, caption: c.caption }),
+    (c) => reviewAccuracy(deps.client, profile, topic, { script: facts, caption: c.caption }, "script", cardBrief),
     profile,
-    (c) => captionProblems(c.caption, script.value.voiceover?.text, profile.country, profile),
+    (c) => [...captionProblems(c.caption, script.value.voiceover?.text, profile.country, profile), ...(card ? captionFigureProblems(c.caption, card, profile.language) : [])],
   );
   if (!post.ok) return { status: "rejected", topic, stage: "copy", reasons: post.rejected };
 

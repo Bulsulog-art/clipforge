@@ -41,11 +41,12 @@ sensitivity, a knocked-out tooth...). Each card holds:
   that framing, and `factFor` drops them for markets in `OUTCOME_STAT_EXCLUDED_MARKETS` (`tr` by
   default) unless `allowOutcomeStats` is set after the reviewing dentist agrees.
 
-## How it is meant to be used (later)
+## How it is meant to be used
 
-Not wired into the pipeline yet. The plan: the script writer receives the card(s) for the week's
-topic as its only source of numbers and clinical claims; the accuracy reviewer checks a draft
-against the card's facts, doNotSay patterns and hedges; topic picking uses `patientQuestions`.
+The script writer receives the card for the video's topic as its only source of numbers and
+clinical claims; the accuracy reviewer checks a draft against the card's facts, doNotSay patterns
+and hedges; topic picking uses `patientQuestions`. Step 5 of the elite pipeline wires the first
+part of this into today's pipeline, off by default (next section).
 
 **The pipeline reads cards only through `scriptCard(id, market)`, `scriptCardsForService(family,
 market)` or `scriptCards(market)`.** They return the market's facts and variants, drop outcome
@@ -53,6 +54,64 @@ figures where the market excludes them, keep only questions a remaining fact ans
 `evidenceNote`, and return only dentist-signed cards unless `includeUnreviewed` is set. `FACT_CARDS`,
 `getCard`, `cardsForService` and `reviewedCards` are raw and internal (tests, docs, review tools);
 a test fails if code outside `worker/src/dental/facts/` uses them.
+
+## How the pipeline uses it
+
+Code: `worker/src/dental/fact-wire.ts`, called from `strategist.ts` (planWeek), `week.ts`
+(produceVideo), `narrate.ts` and `accuracy.ts`. Tests: `fact-wire.test.ts` and one case in
+`cost-model.test.ts`.
+
+- **Off by default.** Only `DENTVID_FACTS=1` turns it on. With the flag off nothing in the library
+  is read and every request is byte-identical to the pipeline before the wiring. With the flag on
+  and **no dentist-signed card** (today: none is signed) it is byte-identical too: the accessors
+  return nothing, so there is nothing to add. Both are pinned by tests, and the request bytes were
+  also compared by hash with the code before this change (26 requests, two clinics).
+- **Which card.** The clinic's language and country give the market (`tr`/TR, `en-US`/US,
+  `en-GB`/GB, `de`/DE+AT, `es`/ES, `fr`/FR+BE+LU, `pl`/PL, `ja`/JP, `ar` anywhere). A language
+  outside its home market gets no card (EU and NHS facts must not reach Switzerland or Mexico).
+  The topic's treatment families (`families.ts`) give the candidate cards through
+  `scriptCardsForService`; the topic's words pick one (stems weighted by how few candidates share
+  them). A tie or no overlap means no card: the video is written as before, because the wrong card
+  would hold correct figures to the wrong facts.
+- **Where the card goes.** Always in the user turn, never a system prompt, so the cached system
+  prompts stay byte-stable: the strategist's weekly brief (each signed card for the clinic's
+  services, with this market's patient questions and fact statements); the writer's per-video
+  brief (`scriptBriefParts` video part, not the cached clinic part); the narrator's brief (for
+  checking only: it still says only what is on screen); the clinical reviewer's request, for the
+  script and the caption, as its reference. The card text is the market's statements, figures as
+  ranges, the hedge per certainty, "use the range" where sources differ, the study-figure framing,
+  this market's patient questions, warning signs and the doNotSay reasons. No `evidenceNote`, no
+  source ids, no conflict text. TR gets no outcome figures (`scriptCard` drops them).
+- **Gate A, figures against the card** (deterministic, free). A figure passes when `checkNumbers`
+  accepts it against at least one fact of the card in that market.
+  - Narration: a sentence with a figure no fact gives goes back to the narrator's fix pass once
+    (one extra narrator call, only on that failure, like `lessHedged`). If the figure is still
+    there, every such sentence is **dropped** from the narration and the drop is logged. The voice
+    never says an unverified number; the rest of the narration still goes through every check and
+    both reviewers, and a narration cut too short is sent back by `narrationProblems` as usual.
+  - Screen lines (hook included) and the caption: a figure no fact gives is a fix for the writer,
+    sent back before any reviewer is paid, like every `scriptProblems` finding. After three drafts
+    the topic is rejected and a spare takes its place, so an unverified number on screen or in the
+    caption never ships either.
+- **Cost.** No new model call on the happy path (the call sequence and models are pinned equal to
+  the flag-off pipeline). The card adds about 1.5-2.5k characters to four user turns of a video
+  (writer, narrator, two accuracy reviews: about 2.5k input tokens, about $0.005 a video at Sonnet
+  5.5 input prices, more when a draft is rewritten) and about
+  20k characters (about 5-6k tokens, about $0.012 a week) to the weekly strategist brief for an
+  eight-service clinic.
+  The shoot card's own accuracy review does not get the card yet (`shoot-card.ts` is left for
+  PR #324).
+- **Unsigned cards.** Never in production by default. `DENTVID_FACTS_UNREVIEWED=1` together with
+  `DENTVID_FACTS=1` lets unsigned cards feed scripts, and logs a warning every time a card is read
+  that way; it is for a supervised eval only. Tests use `allowUnreviewedFactCardsForTests`, which
+  throws outside vitest.
+- **Known limits.** `checkNumbers` reads number words only in English and Turkish (other languages:
+  digits), so a German "drei Wochen" is not checked. A range that starts at 0 accepts any shorter
+  duration ("0-1 week" accepts "half an hour"). The prompts still carry the general aftercare
+  reference and the TR warning-sign examples with timeframes ("İki haftada azalmazsa…"); with a card,
+  a timeframe the card does not give is sent back or dropped, so a warning sign may lose its
+  number (its trigger verb stays). None of this has run against the real model yet: the paid eval
+  decides whether the flag is turned on.
 
 ## What `checkNumbers` covers
 
