@@ -18,7 +18,7 @@
 import { PRICES } from "./eval.js";
 
 export const BUDGET_USD_PER_VIDEO = 0.14;
-export const BUDGET_CALLS_PER_VIDEO = 8;
+export const BUDGET_CALLS_PER_VIDEO = 9;
 /** Videos a week shares the strategist and the hook editor over (a Starter week). */
 export const VIDEOS_PER_WEEK = 5;
 export const CACHED_INPUT_FACTOR = 0.5;

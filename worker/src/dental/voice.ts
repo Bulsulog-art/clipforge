@@ -156,5 +156,6 @@ export function resolveVoice(
   voiceId?: string,
 ): VoiceConfig {
   const lang = (language ?? "").toLowerCase();
-  return { eleven: resolveEleven(lang || undefined, narrator, env, voiceId, country) };
+  // DentVideo's narration asks ElevenLabs to normalise numbers and units too (ClipForge does not).
+  return { eleven: { ...resolveEleven(lang || undefined, narrator, env, voiceId, country), normalize: true } };
 }

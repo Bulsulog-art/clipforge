@@ -129,10 +129,12 @@ describe("routing: the shoot card is derived from the approved script (KM-140)",
   const withNumber = { ...CARD, points: [...CARD.points, "Brush for 4 minutes every time."] };
   const withDrug = { ...CARD, points: [...CARD.points, "If it is sore, take ibuprofen."] };
 
-  it("a clean card: one Haiku call after the caption, no reviewer looks at it again", async () => {
+  it("a clean card: one Haiku call after the caption, then one accuracy review of the card", async () => {
     const { pkg, agents, sent } = await run();
     expect(pkg?.status === "ready" && pkg.shootCard?.opening).toBe(CARD.opening);
-    expect(agents.slice(agents.indexOf("copywriter"))).toEqual(["copywriter", "compliance", "accuracy", "shoot-card-from-script"]);
+    expect(agents.slice(agents.indexOf("copywriter"))).toEqual(["copywriter", "compliance", "accuracy", "shoot-card-from-script", "accuracy"]);
+    // The reviewer reads the card itself.
+    expect(sent.at(-1)!.user).toContain(CARD.points[1]);
     const card = sent.find((s) => s.agent === "shoot-card-from-script")!;
     expect(card.model).toBe("claude-haiku-5-5");
     // It is given the approved script, not just the topic.
@@ -143,13 +145,42 @@ describe("routing: the shoot card is derived from the approved script (KM-140)",
 
   it.each([
     ["a number the script does not have", withNumber, /4 is not in the approved script/],
-    ["a medication the script does not name", withDrug, /"ibuprofen" is not in the approved script/],
+    ["a medication the script does not name", withDrug, /"ibuprofen" \(a medicine\) is not in the approved script/],
   ])("%s: sent back once with the finding, and the fixed card is kept", async (_what, bad, finding) => {
     const { pkg, agents, sent } = await run({ "shoot-card-from-script": [bad, CARD] });
     expect(pkg?.status === "ready" && pkg.shootCard?.points).toEqual(CARD.points);
     expect(agents.filter((a) => a === "shoot-card-from-script")).toHaveLength(2);
     expect(sent.filter((s) => s.agent === "shoot-card-from-script")[1].user).toMatch(finding);
-    expect(agents.at(-1)).toBe("shoot-card-from-script");
+    // The net sent the first card back for free; only the fixed card goes to the reviewer.
+    expect(agents.slice(-3)).toEqual(["shoot-card-from-script", "shoot-card-from-script", "accuracy"]);
+  });
+
+  const REVISE = { verdict: "revise", issues: [{ quote: "kinder to your gums", problem: "overstates", fix: "say gentler" }] };
+  const BLOCK = { verdict: "block", issues: [{ quote: "x", problem: "unsafe", fix: "drop" }] };
+  const PASS = { verdict: "pass", issues: [] };
+  // Accuracy calls in order: the script (0), the caption (1), the card (2), the card again (3).
+  const cardAccuracy = (...card: object[]) => (_u: string, n: number) => (n < 2 ? PASS : card[Math.min(n - 2, card.length - 1)]) as never;
+
+  it("the card reviewer asks for a revision: its fix goes into the one retry, the revised card is kept", async () => {
+    const { pkg, agents, sent } = await run({ accuracy: cardAccuracy(REVISE, PASS) });
+    expect(pkg?.status === "ready" && pkg.shootCard?.opening).toBe(CARD.opening);
+    expect(agents.slice(agents.indexOf("copywriter"))).toEqual(["copywriter", "compliance", "accuracy", "shoot-card-from-script", "accuracy", "shoot-card-from-script", "accuracy"]);
+    expect(sent.filter((s) => s.agent === "shoot-card-from-script")[1].user).toContain('"kinder to your gums": overstates → say gentler');
+  });
+
+  it("the card reviewer still revises after the retry, or blocks: the card is left out, the video is delivered", async () => {
+    for (const verdicts of [[REVISE, REVISE], [BLOCK]]) {
+      const { pkg, agents } = await run({ accuracy: cardAccuracy(...verdicts) });
+      expect(pkg?.status).toBe("ready");
+      if (pkg?.status === "ready") expect(pkg.shootCard).toBeUndefined();
+      expect(agents.filter((a) => a === "shoot-card-from-script")).toHaveLength(verdicts.length === 1 ? 1 : 2);
+    }
+  });
+
+  it("the card reviewer refuses: the card is left out, the video is delivered", async () => {
+    const { pkg } = await run({ accuracy: (_u, n) => (n < 2 ? PASS : REFUSAL) as never });
+    expect(pkg?.status).toBe("ready");
+    if (pkg?.status === "ready") expect(pkg.shootCard).toBeUndefined();
   });
 
   it("still wrong after the retry: the card is left out, the video is delivered, no third call", async () => {

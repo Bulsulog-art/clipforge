@@ -31,7 +31,7 @@ import { spokenFormProblems } from "./speech-text.js";
  * clinic's choice and stays; the register is what changes.
  */
 /** The Turkish cue's sentence band, from the one pacing table (KM-138: two numbers for one rule contradicted each other). */
-const TR_BAND = `${pacingFor("tr").mean[0]}-${pacingFor("tr").longest - 4}`;
+const TR_BAND = `${pacingFor("tr").mean[0]}-${pacingFor("tr").mean[1]}`;
 
 export const SPOKEN_CUES: Record<string, string> = {
   // Described, not listed: a cue that names a phrase gets that phrase in
@@ -91,7 +91,7 @@ function slipCounts(text: string, profile: VoiceProfile): { fix: string; excess:
     const p = pacingFor(lang);
     out.push({
       excess: 1,
-      fix: `the narration is chopped into short statements (${choppy.sentences} sentences, ${choppy.mean} ${p.unit} on average${choppy.run >= 3 ? `, ${choppy.run} very short ones in a row` : ""}), so the voice stops and drops after every few words — join related points the way people speak (${JOIN_WORDS[lang] ?? JOIN_WORDS.en}), most sentences ${p.mean[0]} to ${p.longest - 4} ${p.unit}, none over ${p.longest} (known mistake KM-130)`,
+      fix: `the narration is chopped into short statements (${choppy.sentences} sentences, ${choppy.mean} ${p.unit} on average${choppy.run >= 3 ? `, ${choppy.run} very short ones in a row` : ""}), so the voice stops and drops after every few words — join related points the way people speak (${JOIN_WORDS[lang] ?? JOIN_WORDS.en}), most sentences ${p.mean[0]} to ${p.mean[1]} ${p.unit}, none over ${p.longest} (known mistake KM-130)`,
     });
   }
   // KM-139: what the voice would misread, or what speech-text drops although it was meant to be heard.
@@ -134,7 +134,7 @@ function slipCounts(text: string, profile: VoiceProfile): { fix: string; excess:
  */
 export function sentenceRule(language: string | undefined): string {
   const p = pacingFor(language);
-  return `Sentences of about ${p.mean[0]} to ${p.longest - 4} ${p.unit} on average, mixed short and medium, none longer than ${p.longest} ${p.unit}`;
+  return `Sentences of about ${p.mean[0]} to ${p.mean[1]} ${p.unit} on average, mixed short and medium, none longer than ${p.longest} ${p.unit}`;
 }
 
 const narrationSchema = z.object({ text: z.string().min(20).max(1200) });

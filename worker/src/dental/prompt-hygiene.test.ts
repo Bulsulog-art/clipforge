@@ -152,12 +152,12 @@ describe("prompt hygiene: no contradictory rules", () => {
     // Once: one rule, one number (KM-138: "none longer than about 14" beside "8-14" was two).
     const caps = [...narrator.matchAll(/none longer than (?:about )?(\d+) words/g)].map((m) => Number(m[1]));
     expect(caps).toEqual([p.longest]);
-    expect(narrator).toContain(`about ${p.mean[0]} to ${p.longest - 4} words`);
+    expect(narrator).toContain(`about ${p.mean[0]} to ${p.mean[1]} words`);
   });
 
   it("tr: the spoken-style cue's sentence band agrees with the narrator rule", () => {
     const band = /cümlelerin çoğu (\d+)-(\d+) kelime/.exec(SPOKEN_CUES.tr);
-    expect(band?.slice(1).map(Number)).toEqual([pacingFor("tr").mean[0], pacingFor("tr").longest - 4]);
+    expect(band?.slice(1).map(Number)).toEqual(pacingFor("tr").mean);
   });
 
   it.each(["en", "de", "pl", "es"])("%s: a choppy narration is caught as in Turkish (KM-137)", (language) => {

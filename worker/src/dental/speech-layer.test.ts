@@ -4,7 +4,7 @@ import { plCardinal, trCardinal, trOrdinal } from "./spoken-numbers.js";
 import { knownAcronyms, LEXICON, respellings } from "./lexicon.js";
 import { DEFAULT_ELEVEN_MODEL, elevenRequest, elevenSeed, resolveEleven } from "./elevenlabs.js";
 import { clinicVoice } from "./voice.js";
-import { choppy, NARRATION_CHARS, PACING, pacingProblems, pacingStats } from "./pacing.js";
+import { choppy, NARRATION_CHARS, PACING, pacingEnforced, pacingProblems, pacingStats, sentencesForPacing } from "./pacing.js";
 import { voiceSlips } from "./narrate.js";
 import { GOLDEN_LANGUAGES, goldenFindings, loadGolden } from "./golden.js";
 
@@ -132,7 +132,7 @@ describe("speech layer: pacing for every language (KM-137)", () => {
     const slips = voiceSlips("Bleeding is common. It comes from plaque. Keep brushing. Go gently. Floss daily. It usually helps.", { language: "en", address: "informal" });
     const fix = slips.find((s) => s.includes("KM-130"))!;
     expect(fix).toContain("because, so, but, and");
-    expect(fix).toContain("9 to 18 words, none over 22");
+    expect(fix).toContain("9 to 15 words, none over 22");
     expect(fix).not.toContain("çünkü");
   });
 
@@ -160,8 +160,8 @@ describe("speech layer: ElevenLabs request", () => {
   const cfg = { voiceId: "Nhs7eitvQWFTQBsf0yiT", model: DEFAULT_ELEVEN_MODEL };
   const body = (c: Parameters<typeof elevenRequest>[1]) => JSON.parse(elevenRequest("Merhaba.", c, "k").init.body);
 
-  it("eleven_multilingual_v2: apply_text_normalization 'on', and the seed when given (snapshot)", () => {
-    expect(body({ ...cfg, seed: 123 })).toEqual({
+  it("DentVideo on eleven_multilingual_v2: apply_text_normalization 'on', and the seed when given (snapshot)", () => {
+    expect(body({ ...cfg, normalize: true, seed: 123 })).toEqual({
       text: "Merhaba.",
       model_id: "eleven_multilingual_v2",
       voice_settings: { stability: 0.6, similarity_boost: 0.8, style: 0, use_speaker_boost: true },
@@ -171,8 +171,14 @@ describe("speech layer: ElevenLabs request", () => {
   });
 
   it("turbo/flash v2.5 and v3 keep the API's default normalisation (on is Enterprise-only / unverified there)", () => {
-    for (const model of ["eleven_turbo_v2_5", "eleven_flash_v2_5", "eleven_v3"]) expect(body({ ...cfg, model }).apply_text_normalization, model).toBeUndefined();
+    for (const model of ["eleven_turbo_v2_5", "eleven_flash_v2_5", "eleven_v3"]) expect(body({ ...cfg, normalize: true, model }).apply_text_normalization, model).toBeUndefined();
     expect(resolveEleven("ja", "female", {}).model).toBe("eleven_v3");
+  });
+
+  it("normalisation is opt-in: without normalize (ClipForge) the request is unchanged, even on v2", () => {
+    expect(body(cfg).apply_text_normalization).toBeUndefined();
+    expect(body({ ...cfg, normalize: false }).apply_text_normalization).toBeUndefined();
+    expect(clinicVoice({ language: "tr", narratorVoice: "female" as const }, {}).eleven.normalize).toBe(true);
   });
 
   it("the model, voices and stability are unchanged", () => {
@@ -199,5 +205,70 @@ describe("speech layer: ElevenLabs request", () => {
     const profile = { language: "tr", narratorVoice: "female" as const };
     expect(clinicVoice(profile, {}, undefined, "c1|2026-12-07").eleven.seed).toBe(elevenSeed("c1|2026-12-07"));
     expect(clinicVoice(profile, {}).eleven.seed).toBeUndefined();
+  });
+});
+
+describe("speech layer: the review's probes (each one a regression test)", () => {
+  it.each([
+    // TR times: "." is a decimal mark only before exactly one digit.
+    ["tr", "Randevunuz 15.30'da.", "Randevunuz 15.30'da."],
+    ["tr", "Açık saatler 9.00-18.00.", "Açık saatler 9.00-18.00."],
+    ["tr", "Kontrol 12.05'te.", "Kontrol 12.05'te."],
+    ["tr", "İyileşme 3.5 ay sürer.", "İyileşme üç buçuk ay sürer."],
+    // Phone numbers and grouped digits stay as written.
+    ["tr", "Bizi 0532 123 45 67 numarasından arayın.", "Bizi 0532 123 45 67 numarasından arayın."],
+    ["tr", "Bizi +90 532 123 45 67 numarasından arayın.", "Bizi +90 532 123 45 67 numarasından arayın."],
+    ["tr", "Ücret 1 500 lira.", "Ücret 1 500 lira."],
+    ["tr", "Sıra 05 numarada.", "Sıra 05 numarada."],
+    // TR ",5" with a suffix: back-vowel suffixes after buçuk.
+    ["tr", "Süre 3,5'e çıkar.", "Süre üç buçuğa çıkar."],
+    ["tr", "Süre 3,5'ten kısa.", "Süre üç buçuktan kısa."],
+    ["tr", "3,5'i geçmez.", "Üç buçuğu geçmez."],
+    ["tr", "Ayda 3,5'te kalır.", "Ayda üç buçukta kalır."],
+    // An ordinal is not read as a cardinal: "2. Molar".
+    ["tr", "Sorun 2. Molar dişte.", "Sorun 2. Molar dişte."],
+    ["tr", "Toplam 3.", "Toplam üç."],
+    // PL: ranges with en and em dash convert fully or not at all.
+    ["pl", "Po 2–3 tygodniach ból mija.", "Po 2–3 tygodniach ból mija."],
+    ["pl", "Co 3–6 miesięcy kontrola.", "Co 3–6 miesięcy kontrola."],
+    ["pl", "Co 3—6 miesięcy kontrola.", "Co 3—6 miesięcy kontrola."],
+    ["pl", "Gojenie trwa 2–3 tygodnie.", "Gojenie trwa od dwóch do trzech tygodni."],
+    // PL genitive prepositions; instrumental first.
+    ["pl", "W ciągu 2 tygodni ból mija.", "W ciągu dwóch tygodni ból mija."],
+    ["pl", "Z 5 zębami jest problem.", "Z pięcioma zębami jest problem."],
+    ["pl", "U 3 dni pacjentów.", "U trzech dni pacjentów."],
+    ["pl", "Oprócz 2 dni przerwy.", "Oprócz dwóch dni przerwy."],
+    ["pl", "Wśród 5 zębów jeden boli.", "Wśród pięciu zębów jeden boli."],
+    // PL grouped digits and phone numbers stay.
+    ["pl", "Mamy 2 500 zębów.", "Mamy 2 500 zębów."],
+    ["pl", "Zadzwoń: +48 22 123 45 67.", "Zadzwoń: +48 22 123 45 67."],
+  ])("%s: %s", (lang, input, expected) => {
+    expect(speechText(input, lang)).toBe(expected);
+  });
+
+  it("pacing does not split after an abbreviation", () => {
+    expect(sentencesForPacing("Das dauert ca. 30 Minuten, z. B. bei Kindern.")).toHaveLength(1);
+    expect(sentencesForPacing("Das heißt, d. h. vorsichtig, bzw. sanft putzen.")).toHaveLength(1);
+    expect(sentencesForPacing("Dr. Kaya sagt es. Usw. ist kein Satzende.")).toHaveLength(2);
+    expect(sentencesForPacing("Use e.g. floss, i.e. a thread.")).toHaveLength(1);
+    // "es" is a word in German and Spanish: only Italian "ad es." is an abbreviation.
+    expect(sentencesForPacing("Lo es. Es normal.")).toHaveLength(2);
+    expect(sentencesForPacing("Spesso, ad es. dopo il caffè, fa male.")).toHaveLength(1);
+    expect(sentencesForPacing("Sıcak içecekler, örn. çay, vb. içecekler sızlatabilir.")).toHaveLength(1);
+  });
+
+  it("Japanese and Arabic pacing is unmeasured: logged only, never a narrator pass", () => {
+    expect(pacingEnforced("ja")).toBe(false);
+    expect(pacingEnforced("ar")).toBe(false);
+    const ja = "痛いです。冷たいです。磨きます。優しく。毎日。続けます。";
+    const ar = "الألم شائع. يأتي من البلاك. استمر. بلطف. كل يوم. يساعد.";
+    expect(choppy(ja, "ja")).toBeUndefined();
+    expect(choppy(ar, "ar")).toBeUndefined();
+    expect(choppy("Bleeding is common. It comes from plaque. Keep brushing. Go gently. Floss daily. It usually helps.", "en")).toBeDefined();
+  });
+
+  it("the sentence rule and the TR band use the mean band, not longest - 4 (KM-138)", () => {
+    const tr = PACING.tr;
+    expect(tr.mean[1]).not.toBe(tr.longest - 4);
   });
 });

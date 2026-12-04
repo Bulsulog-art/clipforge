@@ -55,9 +55,22 @@ function trSoften(word: string): string {
   return word;
 }
 
-/** A suffix written after the apostrophe, joined to the spoken word ("dört" + "e" → "dörde"). */
+/**
+ * A suffix written after the apostrophe, joined to the spoken word ("dört" +
+ * "e" → "dörde"). The suffix was written for the digits ("3,5'e" for "beş");
+ * after "buçuk" it takes back vowels and a voiceless d: "buçuğa", "buçuktan",
+ * "buçuğu", "buçukta".
+ */
 export function trJoin(words: string, suffix: string): string {
   if (!suffix) return words;
+  if (/buçuk$/u.test(words)) {
+    const back = suffix
+      .toLocaleLowerCase("tr")
+      .replace(/^y(?=[aeıioöuü])/u, "")
+      .replace(/^d/u, "t")
+      .replace(/[eiıüöuo]/gu, (v) => (v === "e" ? "a" : "u"));
+    return (TR_VOWEL.test(back[0]) ? trSoften(words) : words) + back;
+  }
   return (TR_VOWEL.test(suffix[0]) ? trSoften(words) : words) + suffix;
 }
 
@@ -79,16 +92,21 @@ function trDecimal(int: string, frac: string): string {
 
 /**
  * Turkish digits in words. Leaves alone: more than six digits, times and
- * dates ("14:30", "12.05.2026"), digits glued to letters ("B12", "3D").
+ * dates ("14:30", "15.30'da", "9.00-18.00", "12.05.2026"), digits glued to
+ * letters ("B12", "3D"), phone numbers and grouped digits ("0532 123 45 67",
+ * "+90 …", "1 500"), and a number before ". " that is not a lower-case
+ * ordinal ("2. Molar"): if unsure, the digits stay.
  */
 export function trNumbersToWords(text: string): string {
   // Ordinals first: "3. gün", "2. hafta" (a lower-case word after the stop).
-  let t = text.replace(/(?<![\p{L}\p{N}.,:/])(\d{1,3})\.(?=\s+\p{Ll})/gu, (_m, d: string, off: number, all: string) => capitalAt(all, off, trOrdinal(Number(d)), "tr"));
+  let t = text.replace(/(?<![\p{L}\p{N}.,:/+]|\d\s)(\d{1,3})\.(?=\s+\p{Ll})/gu, (_m, d: string, off: number, all: string) => capitalAt(all, off, trOrdinal(Number(d)), "tr"));
   t = t.replace(
-    /(?<![\p{L}\p{N}.,:/])(\d{1,3}(?:\.\d{3})+|\d{1,6})(?:([.,])(\d{1,3}))?(?:['’](\p{L}+))?(?![\p{L}\p{N}]|[.,:/]\d)/gu,
-    (m, int: string, sep: string | undefined, frac: string | undefined, suffix: string | undefined, off: number, all: string) => {
-      // "1.000" is a thousand (the first alternative); "3.5" is a decimal written the English way.
-      void sep;
+    // "." is a decimal mark only before exactly one digit ("3.5"); "1.000" is a thousand (the first alternative).
+    /(?<![\p{L}\p{N}.,:/+]|\d\s)(\d{1,3}(?:\.\d{3})+|\d{1,6})(?:,(\d{1,3})|\.(\d)(?!\d))?(?:['’](\p{L}+))?(?![\p{L}\p{N}]|[.,:/]\d|\.\s|\s\d)/gu,
+    (m, int: string, comma: string | undefined, dot: string | undefined, suffix: string | undefined, off: number, all: string) => {
+      // A phone number or a code: a leading zero and more digits.
+      if (/^0\d/.test(int)) return m;
+      const frac = comma ?? dot;
       const n = Number(int.replace(/\./g, ""));
       if (!Number.isFinite(n) || n > 999_999) return m;
       const words = frac ? trDecimal(String(n), frac) : trCardinal(n);
@@ -158,7 +176,11 @@ const PL_NOUNS: PlNoun[] = [
 ];
 
 /** Prepositions that take the genitive (after "ok." became "około"). */
-const PL_GEN_PREP = new Set(["od", "do", "około", "ponad", "bez", "dla", "koło", "wokół", "sprzed", "spod", "zamiast", "według", "podczas", "obok"]);
+const PL_GEN_PREP = new Set([
+  "od", "do", "około", "ponad", "bez", "dla", "koło", "wokół", "sprzed", "spod", "zamiast", "według", "podczas", "obok",
+  // "w ciągu 2 tygodni"; "z"/"ze" take the instrumental too, which the noun form decides first ("z 5 zębami").
+  "ciągu", "z", "ze", "spośród", "wśród", "u", "oprócz", "blisko",
+]);
 
 /** 2-4 (not 12-14) and their compounds take the nominative plural; the rest the genitive plural. */
 const plTakesNomPl = (n: number) => n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14);
@@ -185,19 +207,20 @@ export function plNumbersToWords(text: string): string {
   const word = "\\p{L}+";
   // Ranges first: "2-3 tygodnie" with no preposition in front → "od dwóch do trzech tygodni".
   let t = text.replace(
-    new RegExp(`(?<=^|[\\s,(])(?:(${word})\\s+)?(\\d{1,3})\\s?[-–—]\\s?(\\d{1,3})\\s+(${word})(?![\\p{L}])`, "gu"),
+    new RegExp(`(?<=^|[\\s,(])(?:(${word})\\s+)?(?<![+]|\\d\\s)(\\d{1,3})\\s?[-–—]\\s?(\\d{1,3})\\s+(${word})(?![\\p{L}])`, "gu"),
     (m, prep: string | undefined, a: string, b: string, noun: string, off: number, all: string) => {
       const x = plNoun(noun);
       const lo = Number(a);
       const hi = Number(b);
-      if (!x || lo < 2 || hi <= lo || hi > 999) return m;
+      if (!x || lo < 2 || hi <= lo || hi > 999 || /^0\d/.test(a) || /^0\d/.test(b)) return m;
       if (prep && (PL_GEN_PREP.has(prep.toLocaleLowerCase("pl")) || /^(?:po|w|we|z|ze|za|na|przez|co|przed|między|o|pod|nad)$/iu.test(prep))) return m;
       return `${prep ? `${prep} ` : ""}${prep ? "od" : capitalAt(all, off, "od", "pl")} ${plCardinal(lo, "gen", x.feminine)} do ${plCardinal(hi, "gen", x.feminine)} ${x.genPl}`;
     },
   );
-  t = t.replace(new RegExp(`(?<![\\p{L}\\p{N}.,:/-])(?:(${word})\\s+)?(\\d{1,3})\\s+(${word})(?![\\p{L}])`, "gu"), (m, prep: string | undefined, d: string, noun: string, off: number, all: string) => {
+  // Not after a dash ("2–3"), a "+", or grouped digits ("2 500 zębów", a phone number).
+  t = t.replace(new RegExp(`(?<![\\p{L}\\p{N}.,:/+\\-–—])(?:(${word})\\s+)?(?<![\\p{N}.,:/+\\-–—]|\\d\\s)(\\d{1,3})(?![\\p{N}])\\s+(${word})(?![\\p{L}])`, "gu"), (m, prep: string | undefined, d: string, noun: string, off: number, all: string) => {
     const n = Number(d);
-    if (n < 2 || !plNoun(noun)) return m;
+    if (n < 2 || /^0\d/.test(d) || !plNoun(noun)) return m;
     const said = plSay(n, noun, prep?.toLocaleLowerCase("pl"));
     return said ? `${prep ? `${prep} ` : capitalAt(all, off, "", "pl")}${prep ? said : capitalAt(all, off, said, "pl")} ${noun}` : m;
   });

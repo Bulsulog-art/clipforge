@@ -102,7 +102,7 @@ describe("model params", () => {
 
 describe("resolveVoice", () => {
   it("is ElevenLabs for every language; the old OpenAI model settings are ignored", () => {
-    expect(resolveVoice("tr", {})).toEqual({ eleven: { voiceId: "ZgndNiUCwSn9oAFrs6rJ", model: "eleven_multilingual_v2" } });
+    expect(resolveVoice("tr", {})).toEqual({ eleven: { voiceId: "ZgndNiUCwSn9oAFrs6rJ", model: "eleven_multilingual_v2", normalize: true } });
     expect(resolveVoice("de", { DENTVID_TTS_MODEL: "gpt-4o-mini-tts", DENTVID_TTS_MODEL_DE: "tts-1-hd" })).toEqual(resolveVoice("de", {}));
   });
 

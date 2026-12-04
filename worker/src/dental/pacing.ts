@@ -51,11 +51,24 @@ export const NARRATION_SECONDS: [number, number] = [22, 40];
 /** Japanese packs about three times more into a character. */
 const JA_CHARS: [number, number] = [110, 220];
 
+/** A piece ending in one of these did not end a sentence ("z. B.", "ca.", "e.g.", "örn."). */
+const ABBREVIATION_END =
+  /(?:^|[\s(])(?:z\.(?:\s?B\.)?|d\.(?:\s?h\.)?|u\.(?:\s?a\.)?|ca\.|bzw\.|usw\.|evtl\.|ggf\.|inkl\.|sog\.|dr\.|dra\.|prof\.|dt\.|doç\.|uzm\.|e\.g\.|i\.e\.|etc\.|vs\.|approx\.|vb\.|örn\.|yak\.|bkz\.|p\.(?:\s?(?:ej|ex)\.)?|aprox\.|env\.|ecc\.|ad\ses\.|dott\.|np\.|ok\.|itd\.|itp\.|m\.in\.|nr\.)$/iu;
+
 export function sentencesForPacing(text: string): string[] {
-  return text
-    .split(/(?<=[.!?؟…])\s+|(?<=[。？！])\s*|\n+/u)
-    .map((s) => s.trim())
-    .filter((s) => /\p{L}/u.test(s));
+  const pieces = text.split(/(?<=[.!?؟…])\s+|(?<=[。？！])\s*|\n+/u);
+  const out: string[] = [];
+  let carry = "";
+  for (const p of pieces) {
+    const joined = carry ? `${carry} ${p}` : p;
+    if (ABBREVIATION_END.test(joined.trim())) carry = joined;
+    else {
+      out.push(joined);
+      carry = "";
+    }
+  }
+  if (carry) out.push(carry);
+  return out.map((s) => s.trim()).filter((s) => /\p{L}/u.test(s));
 }
 
 const unitsOf = (s: string, p: Pacing) => (p.unit === "characters" ? [...s.replace(/[\s\p{P}\p{S}]/gu, "")].length : s.split(/\s+/).filter((x) => /\p{L}|\p{N}/u.test(x)).length);
@@ -110,11 +123,23 @@ export function pacingProblems(narration: string, language: string | undefined):
 }
 
 /**
- * The narration is chopped into short statements (KM-130, every language
- * since KM-137): on average more than one unit under the language's band
+ * The narration is chopped into short statements (KM-130, every measured
+ * language since KM-137; Japanese and Arabic log only): on average more than one unit under the language's band
  * over six sentences or more, or three very short sentences in a row.
  */
+/**
+ * Languages whose band has been measured against real narrations (the golden
+ * set and the reference examples). Japanese and Arabic are not yet: their
+ * pacing is logged, never sent back to the narrator.
+ */
+export const PACING_ENFORCED: ReadonlySet<string> = new Set(["tr", "de", "pl", "en", "es", "fr", "it", "pt"]);
+
+export function pacingEnforced(language: string | undefined): boolean {
+  return PACING_ENFORCED.has((language ?? "").toLowerCase().slice(0, 2));
+}
+
 export function choppy(narration: string, language: string | undefined): { mean: number; run: number; sentences: number } | undefined {
+  if (!pacingEnforced(language)) return undefined;
   const p = pacingFor(language);
   const s = pacingStats(narration, language);
   if (s.sentences < 4) return undefined;

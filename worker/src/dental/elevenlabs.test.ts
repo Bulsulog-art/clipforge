@@ -39,9 +39,9 @@ const plan = (text = "Bleeding gums when you brush? That is usually your gums as
 
 describe("provider selection", () => {
   it("is always ElevenLabs: resolveVoice gives every language and narrator its ElevenLabs settings", () => {
-    expect(resolveVoice("en", {})).toEqual({ eleven: { voiceId: SARAH, model: "eleven_multilingual_v2" } });
+    expect(resolveVoice("en", {})).toEqual({ eleven: { voiceId: SARAH, model: "eleven_multilingual_v2", normalize: true } });
     // An old DENTVID_TTS_PROVIDER=openai left in Coolify changes nothing.
-    expect(resolveVoice("en", { DENTVID_TTS_PROVIDER: "openai" }, "US", "male").eleven).toEqual({ voiceId: MAX, model: "eleven_multilingual_v2" });
+    expect(resolveVoice("en", { DENTVID_TTS_PROVIDER: "openai" }, "US", "male").eleven).toEqual({ voiceId: MAX, model: "eleven_multilingual_v2", normalize: true });
     expect(resolveVoice("de", ON).eleven.voiceId).toBe("rKiu7lQ4c5P3az3745s3");
   });
 
@@ -145,7 +145,6 @@ describe("request shape", () => {
       text: "Hallo",
       model_id: "eleven_multilingual_v2",
       voice_settings: { stability: 0.6, similarity_boost: 0.8, style: 0, use_speaker_boost: true },
-      apply_text_normalization: "on",
     });
   });
 

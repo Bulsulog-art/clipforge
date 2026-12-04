@@ -292,13 +292,15 @@ describe("produceVideo on Claude: breakpoints by agent", () => {
           if (s.startsWith("You are the dentist")) return reply({ text: NARRATION });
           if (s.startsWith("You write the Instagram")) return reply({ caption: "Soft bristles and small circles clean well without wearing the gums.", hashtags: ["dentist", "austin", "brushing"] });
           if (s.startsWith("You turn an approved video script into a filming card"))
-            return reply({ opening: "Do you scrub hard?", points: ["Soft bristles usually clean well."], closing: "Ask us at your next check-up.", avoid: ["promises"], setup: ["vertical"], minutes: 3 });
+            return reply({ opening: "Do you scrub hard?", points: ["Soft bristles usually clean well.", "Keep the circles small along the gumline."], closing: "Ask us at your next check-up.", avoid: ["promises"], setup: ["vertical"], minutes: 3 });
           throw new Error(`unexpected agent: ${s.slice(0, 40)}`);
         },
       },
     };
     const pkg = await week.produceVideo({ client: adapter.claudeChatClient(api) }, US, TOPIC, new Set(), { openers: [], closings: [] });
     expect(pkg.status).toBe("ready");
+    // The card passes the schema and the net, so its breakpoints below are a real card's.
+    expect(pkg.status === "ready" && pkg.shootCard?.points).toHaveLength(2);
 
     const by = (prefix: string) => sent.filter((r) => adapter.requestText(r).system.startsWith(prefix));
     for (const r of sent) validMarks(r);

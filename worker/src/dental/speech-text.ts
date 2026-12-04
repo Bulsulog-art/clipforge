@@ -105,7 +105,11 @@ function numbers(t: string, lang: Lang | undefined): string {
   if (lang === "tr") t = t.replace(new RegExp(`${B}7\\s?/\\s?24${E}`, "gu"), ROUND_THE_CLOCK.tr!);
   if (ROUND_THE_CLOCK[lang]) t = t.replace(new RegExp(`${B}24\\s?/\\s?7${E}`, "gu"), ROUND_THE_CLOCK[lang]!);
   // Ranges: "20-22" read as "twenty minus twenty-two" or one number. Not dates/phone numbers (a third part).
-  if (RANGE[lang]) t = t.replace(new RegExp(`(?<![\\d.,/–-])${n}\\s?[-–—]\\s?${n}(?![\\d]|[-–/.,]\\d)`, "gu"), `$1 ${RANGE[lang]} $2`);
+  // Opening hours ("9.00-18.00") and phone numbers ("+90 532-123", "0532-123") are not ranges.
+  if (RANGE[lang])
+    t = t.replace(new RegExp(`(?<![\\d.,/–+-])${n}\\s?[-–—]\\s?${n}(?![\\d]|[-–/.,]\\d)`, "gu"), (m, a: string, b: string, off: number, all: string) =>
+      (/^\d{1,2}[.:]\d{2}$/.test(a) && /^\d{1,2}[.:]\d{2}$/.test(b)) || /^0\d/.test(a) || /\+\d*\s?$/.test(all.slice(0, off)) ? m : `${a} ${RANGE[lang]} ${b}`,
+    );
   // Percent. Turkish writes and says it first ("%20" → "yüzde 20"), also when written after.
   if (lang === "tr") {
     t = t.replace(new RegExp(`%\\s?${n}`, "gu"), "yüzde $1").replace(new RegExp(`${n}\\s?%`, "gu"), "yüzde $1");

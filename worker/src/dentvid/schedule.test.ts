@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import { activeClinicRows, clinicsToRun, deliveryWeek, dispatchWeeks, DISPATCH_SCHEDULE, isPaying, planBatch, projectedLate, validWeek, waves, weekOf, type ClinicRow } from "./schedule.js";
+import { readFileSync } from "node:fs";
+import { activeClinicRows, clinicsToRun, deliveryWeek, dispatchWeeks, DISPATCH_SCHEDULE, isPaying, planBatch, projectedLate, validWeek, voiceSeedKey, waves, weekOf, type ClinicRow } from "./schedule.js";
 import { notifyDelayChecked, notifyReady } from "./notify.js";
 
 describe("monday dispatch", () => {
@@ -177,3 +178,24 @@ function pagedDb(rows: ClinicRow[], cap = 1000) {
     }),
   };
 }
+
+describe("voiceSeedKey: one seed for a clinic's week, on every narration path", () => {
+  it("a valid week gives the clinic|week key; no week or a bad one gives none", () => {
+    expect(voiceSeedKey("c1", "2026-12-07")).toBe("c1|2026-12-07");
+    expect(voiceSeedKey("c1", null)).toBeUndefined();
+    expect(voiceSeedKey("c1", undefined)).toBeUndefined();
+    expect(voiceSeedKey("c1", "2026-13-45")).toBeUndefined();
+    expect(voiceSeedKey("c1", "next week")).toBeUndefined();
+  });
+
+  it("the week render, the restyle and the change request all pass the video's original week", () => {
+    const src = readFileSync(new URL("./jobs.ts", import.meta.url), "utf8");
+    const calls = src.match(/clinicVoice\([^\n]*\)/g) ?? [];
+    expect(calls).toHaveLength(3);
+    expect(calls[0]).toContain("voiceSeedKey(clinicId, week)");
+    expect(calls[1]).toContain("voiceSeedKey(clinicId, item.week_of");
+    expect(calls[2]).toContain("voiceSeedKey(req.clinic_id, item.week_of)");
+    // Both later paths read the item's week_of from the database.
+    expect(src.match(/select\([^)]*week_of/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+  });
+});

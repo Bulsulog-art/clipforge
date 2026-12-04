@@ -9,7 +9,8 @@ import { scanHardRules, scanMarketRules } from "./hard-rules.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
 import { scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
 import { trSteering } from "./closing-line.js";
-import { numbersInText } from "./number-words.js";
+import { numberMentions, type Unit } from "./number-mentions.js";
+import { reviewAccuracy, type AccuracyResult } from "./accuracy.js";
 
 /**
  * The shoot card: a one-screen brief a dentist can film from in five minutes
@@ -19,14 +20,15 @@ import { numbersInText } from "./number-words.js";
  * press record, and the clip pipeline does the rest.
  *
  * Since 2026-12-04 (elite pipeline, design §1.6) the card is DERIVED from the
- * approved script, on the small model, instead of written from the topic and
- * reviewed again by both Sonnet reviewers (three calls, about a third of a
- * video's text cost). Everything on it must already be in the approved
- * script, which passed both reviews; the deterministic net below is what
- * makes skipping the second review safe: a number, a medication or a product
- * the script does not have, a hard compliance rule, a known mistake, or a
- * Turkish closing that steers to the clinic sends it back once, and a card
- * that still fails is left out (the video never depends on it, KM-140).
+ * approved script, on the small model, instead of written from the topic
+ * (which let it say things the video never said). It then gets two checks:
+ * a free deterministic net (anything the script does not say: a number or a
+ * number of a unit, a medicine, ingredient, product, treatment, diagnosis or
+ * certainty; a hard rule, a known mistake, a Turkish closing that steers to
+ * the clinic), and the clinical accuracy review the script had. The second
+ * compliance review is dropped: the card says nothing the compliance-checked
+ * script did not, and the net runs the hard rules. A card that cannot pass is
+ * left out; the video never depends on it (KM-140).
  */
 
 export const shootCardSchema = z.object({
@@ -52,7 +54,6 @@ export function shootCardSystem(country: string): string {
   const tr = country.toUpperCase() === "TR";
   return `You turn an approved video script into a filming card for the dentist, who will record a short talking-to-camera version of the same video on a phone.
 Everything in the script's language. Plain, spoken sentences the dentist can say naturally, not a script to read word for word.
-The script was checked by a clinical and a compliance reviewer; the card is not checked again, so:
 - Use ONLY what the script says. No new facts, numbers, durations, medications, products, brands or claims; keep every hedge ("usually", "for most people") the script has.
 - opening: the first sentence to say, built on the script's hook.
 - points: 2-5 talking points in the script's order, each one idea from the script.
@@ -87,31 +88,74 @@ export async function deriveShootCard(client: OpenAI, profile: ClinicProfile, to
 }
 
 /**
- * Medications, active ingredients and product brands a card could add
- * (stems, any of the ten languages). A card that names one the approved
- * script does not is sent back: the reviewers never saw it.
+ * Terms a card could add that the reviewers of the script never saw, as
+ * stems in all ten profile languages. A card that names one the approved
+ * script does not is sent back. Over-matching is the safe direction: the
+ * retry costs a small-model call, a missed one goes on camera.
  */
-const ADDED_TERMS: readonly RegExp[] = [
-  /ibuprof/iu, /paracetam|parasetam|acetaminoph|asetaminof|paracétam/iu, /aspirin|aspiryn/iu, /naproks|naprox/iu, /diclofen|diklofen/iu, /metamizol|novalgin/iu,
-  /antibiyoti|antibiot|antybiot|antibiót/iu, /amoxi|amoksi/iu, /klorheksidin|chlorhexid|clorhexid|clorexid|chlorheksyd/iu, /benzokain|benzocain/iu, /lidokain|lidocain/iu,
-  /\b(?:advil|tylenol|nurofen|parol|majezik|arveles|dolorex|minoset|sensodyne|listerine|elmex|meridol|colgate|oral-?b|sonicare|waterpik|parodontax|corsodyl|invisalign)\b/iu,
+const ADDED_TERMS: readonly { kind: string; re: RegExp }[] = [
+  // Medicines: named ones and the generic words ("a painkiller").
+  { kind: "medicine", re: /ibuprof|paracetam|parasetam|acetaminoph|asetaminof|paracétam|aspirin|aspiryn|naproks|naprox|diclofen|diklofen|metamizol|novalgin|amoxi|amoksi|benzokain|benzocain|lidokain|lidocain/iu },
+  { kind: "medicine", re: /antibiyoti|antibiot|antybiot|antibiót|مضاد حيوي|抗生/iu },
+  {
+    kind: "medicine",
+    re: /ağrı ?kesici|painkill|pain ?reliev|analgesic|anti-?inflammator|schmerzmittel|schmerztablette|entzündungshemm|analgésic|analgésiq|analgesic|antidolorif|antidolorí|antidouleur|antinfiammator|anti-?inflamat|antiinflamat|przeciwbólow|przeciwzapal|iltihap giderici|مسكن|مسكّن|مضاد للالتهاب|鎮痛|痛み止め|抗炎症/iu,
+  },
+  { kind: "medicine", re: /\bilaç|medication|medicine|medikament|arznei|medicament|médicament|farmac|\bleki\b|\bleków\b|\blek\b|دواء|أدوية|(?<![\p{L}])薬(?!用)/iu },
+  // Active ingredients.
+  { kind: "ingredient", re: /klorheksidin|chlorhexid|clorhexid|clorexid|chlorheksyd|florür|fluorid|fluorure|flúor|fluoreto|fluoruro|fluorek|\bflor\b|فلورايد|フッ素|フッ化/iu },
+  { kind: "ingredient", re: /potasyum nitrat|potassium nitrat|kaliumnitrat|nitrato de pot|nitrate de pot|nitrato di pot|azotan potasu|نترات البوتاسيوم|硝酸カリウム|hidrojen peroksit|hydrogen peroxid|wasserstoffperoxid|peróxido|peroxyde|perossido|nadtlenek|بيروكسيد|過酸化/iu },
+  // Products a patient would buy.
+  { kind: "product", re: /gargara|mouthwash|mouth ?rinse|mundspül|colutorio|enjuague|bain de bouche|collutorio|enxaguat|colutório|płyn do płukania|płukank|غسول الفم|マウスウォッシュ|洗口液|hassasiyet macun|desensiti|sensitive toothpaste|duyarsızlaştır/iu },
+  { kind: "brand", re: /\b(?:advil|tylenol|nurofen|parol|majezik|arveles|dolorex|minoset|sensodyne|listerine|elmex|meridol|colgate|oral-?b|sonicare|waterpik|parodontax|corsodyl|invisalign)\b/iu },
+  // Treatments and diagnoses: "dolgu gerekir", "a sign of decay".
+  {
+    kind: "treatment",
+    re: /dolgu|kanal tedavi|\bçekim|kuron|\bkron\b|köprü|filling|root canal|\bcrown|extraction|füllung|wurzelbehandl|\bkrone|extraktion|empaste|endodonc|\bcorona\b|extracci|plombage|obturation|dévitalis|couronne|otturazion|devitalizz|estrazion|obturaç|desvitaliz|\bcoroa|extraç|plomb|leczenie kanałow|\bkoron|ekstrakcj|حشو|علاج العصب|تاج|خلع|詰め物|根管|被せ物|抜歯/iu,
+  },
+  { kind: "diagnosis", re: /çürü|caries|\bdecay|cavity|cavities|karies|\bcarie|cárie|próchnic|تسوس|虫歯|う蝕|apse|abscess|abszess|absceso|abcès|ascesso|abscesso|ropień|خراج|膿/iu },
 ];
 
+/** Certainty no script may promise ("kesin geçer", "hiç ağrımaz", "garantili", "%100"). */
+const CERTAINTY: readonly RegExp[] = [
+  /kesin(?:likle)? geç|kesin(?:likle)? iyileş|hiç ağrı(?:maz|mıyor|yok)|hiç acı(?:maz|tmaz)|garanti|%\s?100|100\s?%|yüzde yüz/iu,
+  /guarantee|never hurts?|completely painless|100 ?percent|garantiert|garantie|schmerzfrei|garantizad|sin ningún dolor|garanti|sans aucune douleur|garantit|senza alcun dolore|garantid|sem nenhuma dor|gwarant|bezboles|مضمون|بدون أي ألم|保証|絶対|痛くない|必ず/iu,
+];
+
+const UNIT_WORD: Record<Unit, string> = { day: "days", week: "weeks", month: "months", year: "years", hour: "hours", minute: "minutes", second: "seconds", times: "times", percent: "percent" };
+
+/** The whole word around a stem, for the fix ("ibuprofen", not "ibuprof"). */
+function wordAround(text: string, re: RegExp): string | undefined {
+  const m = text.match(new RegExp(`[\\p{L}-]*(?:${re.source})[\\p{L}-]*`, "iu"));
+  return m?.[0];
+}
+
 /**
- * The deterministic net (KM-140): the card says nothing the approved script
- * did not, and nothing a hard rule, a known mistake or the Turkish closing
+ * The deterministic net (KM-140), a cheap first filter before the accuracy
+ * review: the card states no number, no number of a unit, and no medicine,
+ * ingredient, product, treatment, diagnosis or certainty the approved script
+ * does not, and nothing a hard rule, a known mistake or the Turkish closing
  * rule forbids. Each problem is a fix for the one retry.
  */
 export function shootCardProblems(card: ShootCard, script: string, profile: Pick<ClinicProfile, "language" | "country">): string[] {
   const text = shootCardText(card);
   const out: string[] = [];
-  const allowed = new Set(numbersInText(script, profile.language));
-  const added = [...new Set(numbersInText(text, profile.language).filter((n) => !allowed.has(n)))];
-  if (added.length) out.push(`the number${added.length > 1 ? "s" : ""} ${added.join(", ")} ${added.length > 1 ? "are" : "is"} not in the approved script — use only the script's numbers, or none`);
-  for (const re of ADDED_TERMS) {
-    // The whole word, for the fix ("ibuprofen", not the stem).
-    const m = re.test(text) ? text.match(new RegExp(`[\\p{L}-]*(?:${re.source})[\\p{L}-]*`, "iu")) : null;
-    if (m && !re.test(script)) out.push(`"${m[0]}" is not in the approved script — no medication, ingredient or brand the script does not name`);
+  const said = numberMentions(script, profile.language);
+  const values = new Set(said.map((m) => m.n));
+  const pairs = new Set(said.filter((m) => m.unit).map((m) => `${m.n}|${m.unit}`));
+  const extra = new Set<number>();
+  for (const m of numberMentions(text, profile.language)) {
+    if (!values.has(m.n)) extra.add(m.n);
+    else if (m.unit && !pairs.has(`${m.n}|${m.unit}`)) out.push(`"${m.n} ${m.n === 1 ? UNIT_WORD[m.unit].replace(/s$/, "") : UNIT_WORD[m.unit]}" is not what the approved script says — use the script's own amounts, or none`);
+  }
+  if (extra.size) out.push(`the number${extra.size > 1 ? "s" : ""} ${[...extra].join(", ")} ${extra.size > 1 ? "are" : "is"} not in the approved script — use only the script's numbers, or none`);
+  for (const t of ADDED_TERMS) {
+    const w = t.re.test(text) ? wordAround(text, t.re) : undefined;
+    if (w && !t.re.test(script)) out.push(`"${w}" (${/^[aeiou]/.test(t.kind) ? "an" : "a"} ${t.kind}) is not in the approved script — say only what the script says`);
+  }
+  for (const re of CERTAINTY) {
+    if (re.test(script)) continue;
+    for (const [w] of text.matchAll(new RegExp(re.source, "giu"))) out.push(`"${w}" promises a certain outcome — no guarantees, keep the script's hedges`);
   }
   for (const h of [...scanHardRules(text), ...scanMarketRules(text, profile.country)]) out.push(`"${h.match}": ${h.why}`);
   for (const k of scanKnownMistakes({ caption: text }, profile.language)) out.push(knownMistakeFix(k));
@@ -123,9 +167,17 @@ export function shootCardProblems(card: ShootCard, script: string, profile: Pick
   return [...new Set(out)];
 }
 
+/** The card's clinical review: the script's own accuracy reviewer, on what the dentist will say. */
+export type CardReview = (card: ShootCard) => Promise<AccuracyResult>;
+
+const reviewFixes = (r: AccuracyResult) => r.issues.map((i) => `"${i.quote}": ${i.problem} → ${i.fix}`);
+
 /**
- * Derive the card, check it, one retry with the findings, then give up
- * without failing the video. Returns undefined when no card passes.
+ * Derive the card, run the net, then one accuracy review (the reviewer that
+ * passed the script). Two attempts in all: the net's or the reviewer's
+ * findings go into the second. A card that still fails, a reviewer that
+ * blocks it, or an error anywhere leaves the card out; the video is always
+ * delivered.
  */
 export async function shootCardFromScript(
   client: OpenAI,
@@ -133,6 +185,7 @@ export async function shootCardFromScript(
   topic: Topic,
   script: string,
   log?: (msg: string, extra?: Record<string, unknown>) => void,
+  review: CardReview = (card) => reviewAccuracy(client, profile, topic, { script: shootCardText(card) }),
 ): Promise<ShootCard | undefined> {
   let fixes: string[] = [];
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -143,7 +196,16 @@ export async function shootCardFromScript(
     if (!card) return undefined;
     fixes = shootCardProblems(card, script, profile);
     log?.("shoot card check", { topic: topic.title, attempt, problems: fixes });
-    if (!fixes.length) return card;
+    if (fixes.length) continue;
+    const accuracy = await review(card).catch((e: Error) => {
+      log?.("shoot card accuracy failed", { topic: topic.title, attempt, error: e.message });
+      return undefined;
+    });
+    if (!accuracy) return undefined;
+    log?.("shoot card accuracy", { topic: topic.title, attempt, verdict: accuracy.verdict, ...(accuracy.verdict === "pass" ? {} : { fixes: reviewFixes(accuracy) }) });
+    if (accuracy.verdict === "pass") return card;
+    if (accuracy.verdict === "block") return undefined;
+    fixes = reviewFixes(accuracy);
   }
   return undefined;
 }

@@ -381,8 +381,8 @@ describe("the orchestrator", () => {
     const copyPrompt = calls.find((c) => c.system.startsWith("You write the Instagram"))!.user;
     expect(copyPrompt).toContain("Supervised whitening is usually considered safe for enamel.");
     const reviews = calls.filter((c) => c.system.startsWith("You are a careful general dentist"));
-    // script → caption (against the script); the shoot card is derived from the approved script, not reviewed again (KM-140)
-    expect(reviews).toHaveLength(2);
+    // script → caption (against the script) → the shoot card derived from the approved script (KM-140)
+    expect(reviews).toHaveLength(3);
     const card = calls.find((c) => c.system.startsWith("You turn an approved video script into a filming card"))!.user;
     expect(card).toContain("Supervised whitening is usually considered safe for enamel.");
     const captionReview = reviews.find((c) => c.user.includes("CAPTION:"))!.user;

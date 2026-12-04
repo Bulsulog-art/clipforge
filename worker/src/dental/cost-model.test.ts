@@ -55,12 +55,14 @@ describe("cost model: one ready video, happy path", () => {
       "copywriter",
       "compliance",
       "accuracy",
-      // The shoot card: derived from the approved script on the small model and checked
-      // deterministically, not reviewed again (design §1.6, KM-140).
+      // The shoot card: derived from the approved script on the small model, checked by the
+      // deterministic net, then read once by the accuracy reviewer (design §1.6, KM-140).
       "shoot-card-from-script",
+      "accuracy",
     ]);
-    expect(video.slice(0, -1).every((c) => c.model === "claude-sonnet-5-5")).toBe(true);
-    expect(video.at(-1)?.model).toBe("claude-haiku-5-5");
+    const card = video.findIndex((c) => c.agent === "shoot-card-from-script");
+    expect(video.filter((_, i) => i !== card).every((c) => c.model === "claude-sonnet-5-5")).toBe(true);
+    expect(video[card].model).toBe("claude-haiku-5-5");
   });
 
   it(`stays within ${BUDGET_CALLS_PER_VIDEO} calls and $${BUDGET_USD_PER_VIDEO} a video`, async () => {
@@ -70,13 +72,14 @@ describe("cost model: one ready video, happy path", () => {
     expect(cost.usd).toBeLessThanOrEqual(BUDGET_USD_PER_VIDEO);
   });
 
-  it("the drop: ten calls at about $0.148 (the metered $0.146 ceiling) to eight at about $0.114", async () => {
+  it("the drop: ten calls at about $0.148 (the metered $0.146 ceiling) to nine at about $0.127", async () => {
     const { video, weekly } = await happyPath();
     const SONNET = "claude-sonnet-5-5";
     const after = videoCost(video, weekly);
     // Before (PR #321): the card written from the topic, then both Sonnet reviews again.
+    const card = video.findIndex((c) => c.agent === "shoot-card-from-script");
     const beforeCalls: Call[] = [
-      ...video.slice(0, -1),
+      ...video.slice(0, card),
       { agent: "shoot-card-writer", model: SONNET },
       { agent: "compliance", model: SONNET },
       { agent: "accuracy", model: SONNET },
@@ -85,12 +88,13 @@ describe("cost model: one ready video, happy path", () => {
     expect(before.calls).toBe(10);
     expect(before.usd).toBeGreaterThan(0.14);
     expect(before.usd).toBeLessThan(0.16);
-    expect(after.calls).toBe(8);
-    expect(after.usd).toBeGreaterThan(0.1);
-    expect(after.usd).toBeLessThan(0.12);
-    expect(before.usd - after.usd).toBeGreaterThan(0.03);
+    expect(after.calls).toBe(9);
+    expect(after.usd).toBeGreaterThan(0.12);
+    expect(after.usd).toBeLessThan(0.13);
+    expect(after.usd).toBeLessThanOrEqual(BUDGET_USD_PER_VIDEO);
+    expect(before.usd - after.usd).toBeGreaterThan(0.015);
     // The Haiku price is the eval's table (eval.ts PRICES); at Sonnet's price the card would still fit the budget.
-    const atSonnet = videoCost([...video.slice(0, -1), { agent: "shoot-card-from-script", model: SONNET }], weekly);
+    const atSonnet = videoCost(video.map((c) => (c.agent === "shoot-card-from-script" ? { ...c, model: SONNET } : c)), weekly);
     expect(atSonnet.usd).toBeLessThanOrEqual(BUDGET_USD_PER_VIDEO);
   });
 });

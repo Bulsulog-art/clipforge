@@ -210,6 +210,12 @@ export type ElevenConfig = {
    * ElevenLabs documents determinism as best effort, not guaranteed.
    */
   seed?: number;
+  /**
+   * Ask for apply_text_normalization "on" (when the model takes it). DentVideo's
+   * narration opts in (voice.ts resolveVoice); ClipForge does not, so its
+   * request stays as it was.
+   */
+  normalize?: boolean;
 };
 
 /**
@@ -218,7 +224,8 @@ export type ElevenConfig = {
  * ElevenLabs documents that turbo/flash v2.5 take "on" on Enterprise plans
  * only (an error otherwise), and v3 (Japanese, KM-69) is unverified, so those
  * keep the API's default ("auto"). Our own speech-text.ts runs first either
- * way; this is the safety net for what it leaves (design §3).
+ * way; this is the safety net for what it leaves (design §3). DentVideo only:
+ * ClipForge's narration keeps the API default (ElevenConfig.normalize).
  */
 const NORMALIZATION_ON_MODELS = new Set(["eleven_multilingual_v2"]);
 
@@ -268,7 +275,7 @@ export function elevenRequest(text: string, cfg: ElevenConfig, apiKey: string): 
     voice_settings: elevenVoiceSettings(cfg.model),
   };
   if (cfg.languageCode && elevenSupportsLanguageCode(cfg.model)) body.language_code = cfg.languageCode;
-  if (elevenNormalizes(cfg.model)) body.apply_text_normalization = "on";
+  if (cfg.normalize && elevenNormalizes(cfg.model)) body.apply_text_normalization = "on";
   if (Number.isInteger(cfg.seed) && cfg.seed! >= 0 && cfg.seed! <= 0xffffffff) body.seed = cfg.seed;
   return {
     url: `${ELEVEN_BASE}/text-to-speech/${encodeURIComponent(cfg.voiceId)}?output_format=${ELEVEN_OUTPUT_FORMAT}`,
