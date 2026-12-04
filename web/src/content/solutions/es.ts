@@ -43,19 +43,19 @@ export const SOLUTIONS_ES: SolutionPage[] = [
           "Imagen y sonido: voz presente y audible, sin silencios ni fotogramas negros, en el formato correcto.",
         ],
         after: [
-          "El control es un filtro cuidadoso, no asesoramiento legal. Lo que permite la normativa española lo explica nuestra guía de [publicidad sanitaria para dentistas](guide:publicidad-sanitaria-dentistas); la responsabilidad sigue siendo de la clínica.",
+          "El control es un filtro cuidadoso, no asesoramiento legal. Lo que permite la normativa española lo explica nuestra guía de [publicidad sanitaria para dentistas](guide:publicidad-sanitaria-dentistas). La responsabilidad sigue siendo de la clínica.",
         ],
       },
       {
-        heading: "Dónde usan las clínicas los vídeos",
+        heading: "Dónde encajan los vídeos",
         paragraphs: [
-          "Sobre todo como Reels de Instagram, vídeos de TikTok, YouTube Shorts y publicaciones de Facebook. Los mismos vídeos sirven en las páginas de tratamientos de tu web, en un mensaje antes de la cita o en una pantalla vertical en la sala de espera. Cómo aprovechar cada formato lo cuenta la guía de [vídeos educativos para pacientes](guide:videos-educativos-pacientes-dentales), y las [ideas de contenido para Instagram](guide:ideas-contenido-instagram-clinica-dental) te ayudan a completar el mes.",
+          "Están pensados para Reels de Instagram, TikTok, YouTube Shorts y publicaciones de Facebook. Los mismos vídeos sirven en las páginas de tratamientos de tu web, en un mensaje antes de la cita o en una pantalla vertical en la sala de espera. Cómo aprovechar cada formato lo cuenta la guía de [vídeos educativos para pacientes](guide:videos-educativos-pacientes-dentales), y las [ideas de contenido para Instagram](guide:ideas-contenido-instagram-clinica-dental) te ayudan a completar el mes.",
         ],
       },
       {
         heading: "Tu propia cara, cuando tengas cinco minutos",
         paragraphs: [
-          "Los pacientes suelen confiar en quien los va a tratar. En los planes que incluyen grabaciones propias, una tarjeta de grabación te sugiere qué decir; grabas unos minutos con el móvil y DentVideo lo corta en clips subtitulados con tu logo. Tus palabras nunca se cambian: lo que merece otra mirada se marca con el motivo y una propuesta de redacción. Consejos para grabar: [vídeos para clínicas dentales](guide:videos-para-clinicas-dentales).",
+          "Los pacientes suelen confiar en quien los va a tratar. En los planes que incluyen grabaciones propias, una tarjeta de grabación te sugiere qué decir. Grabas unos minutos con el móvil y DentVideo lo corta en clips subtitulados con tu logo. Tus palabras nunca se cambian: lo que merece otra mirada se marca con el motivo y una propuesta de redacción. Consejos para grabar: [vídeos para clínicas dentales](guide:videos-para-clinicas-dentales).",
         ],
       },
       {
@@ -64,7 +64,7 @@ export const SOLUTIONS_ES: SolutionPage[] = [
         list: [
           "No publica por ti. Apruebas, descargas o compartes y publicas tú.",
           "No gestiona anuncios de pago, no responde comentarios ni graba en tu clínica.",
-          "No promete pacientes. Te mantiene visible con respuestas claras; los resultados dependen de muchos factores.",
+          "No promete pacientes. Te mantiene visible con respuestas claras. Los resultados dependen de muchos factores.",
           "No es un banco de vídeos con animaciones de tratamientos. Cada vídeo se hace para tu clínica.",
         ],
       },
@@ -76,12 +76,12 @@ export const SOLUTIONS_ES: SolutionPage[] = [
           "[Crea una cuenta](start:) y describe tu clínica: idioma, tratamientos, tono, colores, logo.",
           "Mira una vista previa en directo de tus propios vídeos antes de pagar.",
           "Elige un plan: mensual, sin permanencia. Consulta los [planes](landing:).",
-          "Tu primera semana se hace justo después del pago; después, cada lunes.",
+          "Tu primera semana se hace justo después del pago. Después, cada lunes.",
         ],
       },
     ],
     faq: [
-      { q: "¿DentVideo es un banco de vídeos dentales ya hechos?", a: "No. Crea vídeos nuevos para tu clínica cada semana, en tu idioma y tus colores, sobre tus tratamientos. Si necesitas animaciones fijas de tratamientos para explicar en el sillón, las venden editoriales especializadas; muchas clínicas usan ambas cosas." },
+      { q: "¿DentVideo es un banco de vídeos dentales ya hechos?", a: "No. Crea vídeos nuevos para tu clínica cada semana, en tu idioma y tus colores, sobre tus tratamientos. Si necesitas animaciones fijas de tratamientos para explicar en el sillón, las venden editoriales especializadas. Las dos cosas se pueden combinar." },
       { q: "¿Aparecen avatares de IA o pacientes falsos?", a: "No. La voz es sintética, pero no hay avatares, falsos doctores ni pacientes. Las imágenes muestran solo objetos y cada vídeo lleva tu logo y tus colores." },
       { q: "¿En qué idiomas se hacen los vídeos?", a: "Español, inglés, alemán, francés, italiano, portugués, turco, japonés, árabe y polaco, con trato de tú o de usted según prefiera la clínica. Sirve para España y para Latinoamérica." },
       { q: "¿Puedo ver mis vídeos antes de pagar?", a: "Sí. Después de describir tu clínica ves una vista previa en directo con tu logo, tus colores y tu nombre. La primera semana completa se hace justo después de elegir un plan." },
@@ -109,21 +109,21 @@ export const SOLUTIONS_ES: SolutionPage[] = [
       caption: "Vídeos para una clínica dental: cuatro opciones",
       columns: ["DentVideo", "Agencia de redes", "Canva", "ChatGPT"],
       rows: [
-        { label: "Qué recibes", values: ["Cinco vídeos terminados, con voz y subtítulos, cada semana", "Lo que cubra el contrato: publicaciones, grabación, anuncios, comentarios", "Plantillas y un editor; el vídeo lo haces tú", "Texto: ideas, guiones, textos"] },
+        { label: "Qué recibes", values: ["Cinco vídeos terminados, con voz y subtítulos, cada semana", "Lo que cubra el contrato: publicaciones, grabación, anuncios, comentarios", "Plantillas y un editor. El vídeo lo haces tú", "Texto: ideas, guiones, textos"] },
         { label: "Tu tiempo cada semana", values: ["Unos minutos para ver y aprobar", "Reuniones, rondas de cambios, aprobaciones", "Horas de redactar, diseñar, grabar y editar", "Escribir instrucciones, revisar y montar el vídeo en otro sitio"] },
         { label: "Quién elige los temas", values: ["A partir de tus tratamientos y lo que buscan los pacientes", "El calendario de la agencia, acordado contigo", "Tú", "Tú, con sugerencias"] },
         { label: "Revisión de publicidad sanitaria", values: ["Cada guion y texto, por software, antes de que lo veas", "Depende de la agencia: pregunta", "Cosa tuya", "Cosa tuya"] },
-        { label: "Revisión clínica", values: ["Un software con el criterio de un dentista general; decides tú", "Depende de la agencia", "Cosa tuya", "Cosa tuya; puede equivocarse"] },
+        { label: "Revisión clínica", values: ["Un software con el criterio de un dentista general. Decides tú", "Depende de la agencia", "Cosa tuya", "Cosa tuya. Puede equivocarse"] },
         { label: "Tu propia cara", values: ["Grabas unos minutos y se cortan los clips", "Normalmente, con grabación en la clínica", "Si grabas y editas tú", "No"] },
         { label: "Compromiso", values: ["Mensual, sin permanencia", "A menudo cuota con permanencia", "Suscripción a una herramienta de diseño", "Suscripción a un asistente de IA"] },
       ],
-      note: "Las agencias varían mucho; las columnas centrales describen modelos habituales, no a un proveedor concreto.",
+      note: "Las agencias varían mucho. Las columnas centrales describen modelos habituales, no a un proveedor concreto.",
     },
     sections: [
       {
         heading: "Cuándo conviene una agencia",
         paragraphs: [
-          "Si quieres que alguien se ocupe de todo (grabar en la clínica, anuncios, comentarios, la web), una buena agencia de marketing dental hace más que cualquier herramienta. Pagas horas de trabajo, así que suele costar bastante más, y participas en reuniones y aprobaciones. Antes de firmar, pregunta quién revisa el contenido frente a la normativa de publicidad sanitaria; nuestra guía [agencia o herramienta](guide:marketing-dental-agencia-o-herramienta) recoge las preguntas.",
+          "Si quieres que alguien se ocupe de todo (grabar en la clínica, anuncios, comentarios, la web), una buena agencia de marketing dental hace más que cualquier herramienta. Pagas horas de trabajo, así que suele costar bastante más, y participas en reuniones y aprobaciones. Antes de firmar, pregunta quién revisa el contenido frente a la normativa de publicidad sanitaria. Nuestra guía [agencia o herramienta](guide:marketing-dental-agencia-o-herramienta) recoge las preguntas.",
         ],
       },
       {
@@ -141,7 +141,7 @@ export const SOLUTIONS_ES: SolutionPage[] = [
       {
         heading: "Cuándo encaja DentVideo",
         paragraphs: [
-          "DentVideo encaja con una clínica que quiere publicar con regularidad, no tiene horas cada semana y quiere que las palabras arriesgadas se queden fuera antes de que nada llegue al dentista. Recibes [cinco vídeos dentales con IA terminados cada semana](video:videos-dentales-con-ia) y apruebas cada uno. DentVideo no gestiona anuncios ni graba en la clínica; si necesitas eso, una agencia puede publicar sus vídeos junto a su propio trabajo. [Mira antes una vista previa con tu logo](start:).",
+          "DentVideo encaja con una clínica que quiere publicar con regularidad, no tiene horas cada semana y quiere que las palabras arriesgadas se queden fuera antes de que nada llegue al dentista. Recibes [cinco vídeos dentales con IA terminados cada semana](video:videos-dentales-con-ia) y apruebas cada uno. DentVideo no gestiona anuncios ni graba en la clínica. Si necesitas eso, una agencia puede publicar sus vídeos junto a su propio trabajo. [Mira antes una vista previa con tu logo](start:).",
         ],
       },
       {
@@ -157,10 +157,10 @@ export const SOLUTIONS_ES: SolutionPage[] = [
       },
     ],
     faq: [
-      { q: "¿DentVideo cuesta menos que una agencia?", a: "Normalmente sí, porque es software y no horas de trabajo; los planes están en la [página de DentVideo](landing:). Una agencia puede hacer más (grabación, anuncios, comentarios), así que compara según lo que necesitas, no solo por precio." },
-      { q: "¿Puedo usar DentVideo junto con Canva o ChatGPT?", a: "Sí. Muchas clínicas mantienen Canva para carteles y folletos y un asistente para boletines, mientras DentVideo aporta los vídeos de cada semana." },
-      { q: "¿Mi agencia puede publicar los vídeos de DentVideo?", a: "Sí. Apruebas los vídeos en DentVideo y los descargas; quien gestione tus cuentas puede publicarlos." },
-      { q: "¿Los vídeos cumplen seguro la normativa?", a: "Nadie puede prometerlo con honestidad. DentVideo filtra las afirmaciones que suelen estar restringidas y marca lo dudoso; tú apruebas cada vídeo y sigues siendo responsable." },
+      { q: "¿DentVideo cuesta menos que una agencia?", a: "Normalmente sí, porque es software y no horas de trabajo. Los planes están en la [página de DentVideo](landing:). Una agencia puede hacer más (grabación, anuncios, comentarios), así que compara según lo que necesitas, no solo por precio." },
+      { q: "¿Puedo usar DentVideo junto con Canva o ChatGPT?", a: "Sí. Puedes seguir con Canva para carteles y folletos y con un asistente para boletines, y dejar los vídeos de cada semana a DentVideo." },
+      { q: "¿Mi agencia puede publicar los vídeos de DentVideo?", a: "Sí. Apruebas los vídeos en DentVideo y los descargas. Quien gestione tus cuentas puede publicarlos." },
+      { q: "¿Los vídeos cumplen seguro la normativa?", a: "Nadie puede prometerlo con honestidad. DentVideo filtra las afirmaciones que suelen estar restringidas y marca lo dudoso. Tú apruebas cada vídeo y sigues siendo responsable." },
     ],
     guides: ["marketing-dental-agencia-o-herramienta", "publicidad-sanitaria-dentistas", "consentimiento-fotos-pacientes-clinica-dental", "ideas-contenido-instagram-clinica-dental"],
     published: "2026-11-09",

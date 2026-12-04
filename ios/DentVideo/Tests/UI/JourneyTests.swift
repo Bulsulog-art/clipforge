@@ -472,4 +472,11 @@ final class LanguageAndSizeTests: DVTestCase {
             XCTAssertGreaterThanOrEqual(el(id).frame.height, 44, id)
         }
     }
+
+    func testTheSignInPrivacyLinkIsAFullTapTarget() {
+        launch(["SignedIn": "0"])
+        let privacy = wait(el("signin.privacy"), 12)
+        XCTAssertGreaterThanOrEqual(privacy.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(privacy.frame.width, 44)
+    }
 }

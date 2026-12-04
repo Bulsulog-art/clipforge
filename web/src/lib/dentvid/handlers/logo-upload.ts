@@ -7,7 +7,7 @@ import { BUCKET, dvAdmin } from "@/lib/dentvid/supabase";
 import { isDentvideoUser } from "@/lib/dentvid/membership";
 import { listOwnerFiles } from "@/lib/dentvid/account";
 import { logoPathFor } from "@/lib/dentvid/paths";
-import { LOGO_MAX_BYTES, decideUpload } from "@/lib/dentvid/storage-quota";
+import { LOGO_MAX_BYTES, decideUpload, overQuotaAfterUpload } from "@/lib/dentvid/storage-quota";
 import { ImageFetchError, checkImageBytes } from "@/lib/dentvid/safe-image-fetch";
 import { readCappedBytes } from "@/lib/dentvid/events-server";
 import { oversizedLogos } from "@/lib/dentvid/upload-slots";
@@ -83,6 +83,24 @@ export async function storeLogo({ db, user }: DvActor, req: Request): Promise<Ne
   if (error) {
     console.error("[dentvideo logo] store failed", error.message);
     return NextResponse.json({ error: err.couldNotStart }, { status: 503 });
+  }
+  // Counted again now that the file is in. The check above cannot see uploads still in flight:
+  // thirty sent at once each saw the same folder and all fitted, so a free account stored
+  // 30 × 5 MB against its 50 MB quota (security round 2026-12-03, D1). Over the quota now →
+  // this file goes again; the last upload kept has seen every other kept file, so the folder
+  // stays within the quota however the requests interleave. Not countable → removed (fail closed).
+  let after: Awaited<ReturnType<typeof listOwnerFiles>> | null = null;
+  try {
+    after = await listOwnerFiles(admin, user.id);
+  } catch (e) {
+    console.error("[dentvideo logo] usage re-count failed", (e as Error).message);
+  }
+  const usageAfter = after ? { files: after.length, bytes: after.reduce((n, f) => n + (f.size ?? 0), 0) } : null;
+  if (!usageAfter || overQuotaAfterUpload(clinic?.plan as string | undefined, usageAfter)) {
+    const { error: rmErr } = await admin.storage.from(BUCKET).remove([path]);
+    if (rmErr) console.error("[dentvideo logo] upload over the quota not removed", rmErr.message);
+    if (!usageAfter) return NextResponse.json({ error: err.couldNotStart }, { status: 503 });
+    return NextResponse.json({ error: err.invalidLogo, code: "quota" }, { status: 413 });
   }
   return NextResponse.json({ path, contentType: image.contentType }, { headers: { "cache-control": "no-store" } });
 }

@@ -13,15 +13,17 @@ describe("app dictionary", () => {
   const en = new Map(leaves(APP_TEXT.en));
 
   it.each(LOCALES)("%s has exactly the English keys, no empty strings, the same placeholders", (l) => {
-    // A count label (CountText) may add the plural forms its language needs ("few", "many": Polish, Arabic…).
-    const plural = /\.(few|many)$/;
+    // A count label (CountText) may add the forms its language needs ("two": the Arabic dual; "few", "many": Polish, Arabic…).
+    const plural = /\.(two|few|many)$/;
     const mine = leaves(APP_TEXT[l]);
-    expect(mine.map(([k]) => k).filter((k) => !plural.test(k)).sort()).toEqual([...en.keys()].sort());
+    expect(mine.map(([k]) => k).filter((k) => !plural.test(k)).sort()).toEqual([...en.keys()].filter((k) => !plural.test(k)).sort());
     for (const [k, v] of mine) {
       expect(typeof v, k).toBe("string");
       expect((v as string).trim().length, k).toBeGreaterThan(0);
-      const base = plural.test(k) ? k.replace(plural, ".other") : k;
+      const base = en.has(k) ? k : k.replace(plural, ".other");
       expect(en.has(base), k).toBe(true);
+      // A dual that English does without (Arabic "فيديوهان", two videos) says the number in the word itself.
+      if (k.endsWith(".two") && !en.has(k)) continue;
       expect(placeholders(v as string), k).toBe(placeholders(en.get(base) as string));
     }
   });

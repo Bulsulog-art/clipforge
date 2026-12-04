@@ -6,6 +6,7 @@ import { rateLimited } from "@/lib/rate-limit-server";
 import { buildAccountExport, loadAccountRecords } from "@/lib/dentvid/account";
 import { dvAdmin } from "@/lib/dentvid/supabase";
 import { accountErrors, ownClinic } from "@/lib/dentvid/account-route";
+import { firstTouchOf } from "@/lib/dentvid/first-touch";
 
 // POST /api/dentvideo/account/export — everything DentVideo holds about the
 // signed-in clinic as one JSON file (GDPR art. 15/20, KVKK md. 11): profile,
@@ -27,9 +28,11 @@ export async function POST() {
   if (limited) return limited;
 
   try {
+    // The account's first touch (app_metadata, lib/dentvid/first-touch) is part of what we hold about it.
+    const account = { id: user.id, email: user.email, created_at: user.created_at, first_touch: firstTouchOf(user) };
     // Billing, email and event records live in service-role tables: read them with the
     // service role, scoped to the clinic id of the owner's own (RLS-checked) row.
-    const data = await buildAccountExport(db, { id: user.id, email: user.email, created_at: user.created_at }, new Date(), (clinicId) =>
+    const data = await buildAccountExport(db, account, new Date(), (clinicId) =>
       loadAccountRecords(dvAdmin(), clinicId),
     );
     const day = data.exported_at.slice(0, 10);

@@ -60,6 +60,11 @@ Linear / Stripe / Vercel / Raycast pages were studied as patterns only (they are
     invented ones are banned). Trust comes from what is already true: a named operator and
     director, merchant of record, data facts, DPA link, "what it does not do". The FAQ now names the
     person who answers (`hello@dentvideo.com`) beside the questions.
+12. **Fields never zoom the page on a phone** (2026-12-03, Apple's 16 px rule). iPhone Safari, and
+    the Instagram and Facebook browsers built on it, zoom into any field under 16 px when it is
+    tapped. On touch screens (`pointer: coarse`) every `.dv-field` reads at least 16 px; a compact
+    field that sets `text-sm` adds `[@media(pointer:coarse)]:text-base`. Desktop sizes are unchanged.
+    Guarded by `components/dentvid/app-ux-2026-12-03.test.tsx`.
 
 ## Rejected, and why
 
@@ -98,3 +103,37 @@ Gaps, most visible first:
    arrows did nothing; FAQ panels snapped open.
 9. **Display sizes jumped at breakpoints** (three fixed sizes per heading).
 10. **FAQ named no person** next to the questions, though the trust section does.
+
+## Phone pass (2026-12-03): paid traffic in Instagram's and Facebook's in-app browsers
+
+Measured at 320–430 px wide, 560–932 px tall (Instagram on an iPhone leaves 393 × 672), in all eight
+languages. Rules the site now follows, each pinned by `components/dentvid/mobile-site-2026-12-03.test.tsx`
+or `web/scripts/dentvideo-mobile-check.mjs`:
+
+- **Text fields are 16 px on touch screens.** Below that iOS Safari zooms the page in on focus (the
+  teaser's name field inherited the label's 14 px). With a mouse (`pointer: fine`) it keeps the
+  label's type, so desktop is unchanged.
+- **The hero's button sits in the first screen with room under it.** Phones run a tighter rhythm
+  above it (`pt-4`, `mt-3`, a 16 px lead, `mt-6`); sm and up are unchanged.
+- **Meta's consent bar never covers the main button on screen.** It settles before its first paint:
+  full at the bottom; else the same full notice at the top over the header (the first layer keeps
+  naming the cookies, the hashed email and the withdrawal, since that is what is consented to);
+  only if that still reaches the button, compact at the top (title, Details, Privacy, the two equal
+  buttons; the short line stays for screen readers). Measured in all eight languages at 393 × 672,
+  375 × 560, 393 × 659 and 375 × 553: the top notice clears the button everywhere. Its layout rides on `meta_consent_shown` and
+  `meta_consent_answered`, so acceptance can be compared by layout. The Google Ads prompt (`?gclid=`,
+  consent countries) is the same bar with the same rule (`components/dentvid/consent-layout.ts`): its
+  floating card covered the hero's button in every language in Safari on an iPhone (393 × 659).
+  At the top its lower edge fades out instead of a hard line through the heading under it. Details
+  and Privacy are 44 px taps (`dv-hit`) that stop 1 px short of the buttons, and "Details ·" never
+  splits across lines (a button may break before a no-break space, so a nowrap wrapper holds them).
+- **The preview comes to the visitor.** On phones the preview sits under the fields; after the first
+  keystroke (or a logo) the page scrolls until the phone's top shows, never pushing the field in use
+  under the header, so the keyboard keeps its field. Reduced motion: no smooth scroll.
+- **Links to other pages do not prefetch** (`prefetch={false}`): one scroll down the English landing
+  fetched 31 pages (683 KB) on a phone's data plan.
+- **Typesetting per language** (`lib/dentvid/typeset.ts`): Polish one-letter words bound to the next
+  word, a no-break space before French ? ! : ; », sizes like 1080 × 1920 never split.
+- **Short headings, FAQ questions (landing, about, examples, guides, solution and checker pages) and
+  buttons use `text-balance`**: no single word on a last line.
+- **Footer:** the Instagram link (the structured data's `sameAs`) as a 44 px icon with a name.

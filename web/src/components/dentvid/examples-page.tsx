@@ -84,7 +84,7 @@ function Seconds({ locale, seconds }: { locale: Locale; seconds: number }) {
 function ExampleCard({ e, pageLocale, eager = false }: { e: ExampleVideo; pageLocale: Locale; eager?: boolean }) {
   const s = sampleOf(e);
   return (
-    <Link href={dvHref(examplePath(e))} className="dv-card dv-lift group flex h-full items-center gap-4 overflow-hidden p-4 sm:flex-col sm:items-stretch sm:gap-0">
+    <Link prefetch={false} href={dvHref(examplePath(e))} className="dv-card dv-lift group flex h-full items-center gap-4 overflow-hidden p-4 sm:flex-col sm:items-stretch sm:gap-0">
       {/* The poster only: the card links to the video's page, where it plays. */}
       {/* The `eager` cards are the hub's first screen (the desktop LCP): fetched by the preload scanner, not lazily after layout. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -178,7 +178,7 @@ export function ExamplesHub({ locale }: { locale: Locale }) {
           <div className="mt-6 divide-y divide-dv-line border-y border-dv-line">
             {ui.faq.map((f, i) => (
               <details key={f.q} className="group" open={i === 0}>
-                <summary className="flex cursor-pointer items-start justify-between gap-6 py-5 text-start font-semibold leading-snug text-dv-ink">
+                <summary className="flex cursor-pointer items-start justify-between gap-6 text-balance py-5 text-start font-semibold leading-snug text-dv-ink">
                   {f.q}
                   <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-dv-teal ring-1 ring-dv-line transition-transform duration-300 group-open:rotate-45">
                     <Plus className="h-4 w-4" />
@@ -256,7 +256,7 @@ export function ExampleView({ e }: { e: ExampleVideo }) {
             <ul className="mt-3 flex flex-wrap gap-3">
               {translations.map((o) => (
                 <li key={o.slug}>
-                  <Link href={dvHref(examplePath(o))} hrefLang={o.locale} lang={o.locale} dir={dirOf(o.locale)} className="inline-flex min-h-11 items-center rounded-2xl bg-white px-4 py-2 text-sm font-semibold leading-snug text-dv-teal ring-1 ring-dv-line transition-shadow hover:ring-dv-teal">
+                  <Link prefetch={false} href={dvHref(examplePath(o))} hrefLang={o.locale} lang={o.locale} dir={dirOf(o.locale)} className="inline-flex min-h-11 items-center rounded-2xl bg-white px-4 py-2 text-sm font-semibold leading-snug text-dv-teal ring-1 ring-dv-line transition-shadow hover:ring-dv-teal">
                     {LANGUAGE_NAME[o.locale]}: {sampleOf(o).name}
                   </Link>
                 </li>
@@ -274,7 +274,7 @@ export function ExampleView({ e }: { e: ExampleVideo }) {
               </li>
             ))}
             <li className="flex">
-              <Link href={dvHref(EXAMPLES_PATH[L])} className="dv-card flex min-h-14 w-full items-center justify-center p-5 text-center font-semibold text-dv-teal">
+              <Link prefetch={false} href={dvHref(EXAMPLES_PATH[L])} className="dv-card flex min-h-14 w-full items-center justify-center p-5 text-center font-semibold text-dv-teal">
                 {ui.seeAll}
               </Link>
             </li>

@@ -91,7 +91,18 @@ export function pieces(sentence: string, language: string | undefined): string[]
   return tail ? [head, ...pieces(tail, language)] : [head];
 }
 
-/** Lines of one cue: at most two, broken at a space near the middle when it is longer than one line. */
+/** English words that bind to the next one: a line never ends on them ("a\ntooth", "and go\ngently"). */
+const BINDS_FORWARD = new Set("a an the to of for your my his her its their our this that and or but so when if like than with on in at as is are be can will go very just more most less every each".split(" "));
+/** English words that start a phrase: a good place for the second line to begin. */
+const STARTS_PHRASE = new Set("and or but so because when if while which until after before during since then".split(" "));
+
+/**
+ * Lines of one cue: at most two, broken at a space. Among the breaks that keep
+ * both lines within the limit it takes the one nearest the middle, preferring
+ * the end of a clause (a comma) or the start of a phrase, and never right after
+ * a word that belongs to the next one (F27, 2026-12-03: "where it stings,
+ * when\nit sharpens", "and go\ngently on").
+ */
 export function wrap(text: string, language: string | undefined): string {
   const limit = lineLimit(language);
   const chars = [...text];
@@ -100,10 +111,26 @@ export function wrap(text: string, language: string | undefined): string {
     const mid = Math.ceil(chars.length / 2);
     return `${chars.slice(0, mid).join("")}\n${chars.slice(mid).join("")}`;
   }
-  const mid = Math.floor(text.length / 2);
-  const left = text.lastIndexOf(" ", mid);
-  const right = text.indexOf(" ", mid);
-  const at = left < 0 ? right : right < 0 ? left : mid - left <= right - mid ? left : right;
+  const en = (language ?? "en").toLowerCase().startsWith("en");
+  const word = (w: string | undefined) => (w ?? "").toLowerCase().replace(/[^\p{L}']/gu, "");
+  const spaces: number[] = [];
+  for (let k = 0; k < text.length; k++) if (text[k] === " ") spaces.push(k);
+  if (!spaces.length) return text;
+  const fits = spaces.filter((k) => [...text.slice(0, k)].length <= limit && [...text.slice(k + 1)].length <= limit);
+  const mid = text.length / 2;
+  const score = (k: number) => {
+    const before = text.slice(0, k);
+    const after = text.slice(k + 1);
+    let cost = Math.abs(k - mid) / text.length;
+    if (/[,;:，،؛]$/u.test(before)) cost -= 0.4;
+    if (en) {
+      if (BINDS_FORWARD.has(word(before.split(" ").at(-1)))) cost += 0.5;
+      if (STARTS_PHRASE.has(word(after.split(" ")[0]))) cost -= 0.15;
+    }
+    return cost;
+  };
+  const pool = fits.length ? fits : spaces;
+  const at = pool.reduce((best, k) => (score(k) < score(best) ? k : best), pool[0]);
   return at <= 0 ? text : `${text.slice(0, at)}\n${text.slice(at + 1)}`;
 }
 
@@ -172,8 +199,11 @@ export function subtitleCues(text: string | undefined, voiceSeconds: number | un
   const inner = gaps.filter((g) => g.start > 0.01 && g.end < total - 0.01);
   const used = new Set<number>();
   const distance = (g: Gap, at: number) => (at >= g.start && at <= g.end ? 0 : Math.min(Math.abs(g.start - at), Math.abs(g.end - at)));
+  // Sentence ends take their gap first; then a cut inside a sentence (at a
+  // comma) moves to the breath there too (F28: cues changed mid-phrase).
+  for (const sentenceEnds of [true, false])
   for (let i = 0; i < cues.length - 1; i++) {
-    if (!flat[i].endsSentence) continue;
+    if (flat[i].endsSentence !== sentenceEnds) continue;
     const at = cues[i].end;
     let best = -1;
     for (const [k, g] of inner.entries()) {

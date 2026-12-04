@@ -11,14 +11,16 @@ import { ENTITY } from "@/content/guides/entity";
 import { LEGAL_NAV, legalPath } from "@/content/legal/nav";
 import { GUIDES_INDEX_PATH, GUIDE_UI } from "@/content/guides/ui";
 import { RULES_GUIDE_LINKS } from "@/content/landing/rules-guides";
+import { HOW_SHOT_SIZES, type HowShot } from "@/content/landing/how-shots";
 import { LEGAL_KINDS } from "@/content/legal/types";
 import { landingJsonLd } from "@/lib/dentvid/seo";
 import { dvHref } from "@/lib/dentvid/host";
+import { typeset } from "@/lib/dentvid/typeset";
 import { HeroVideo, PhoneFrame } from "./phone";
 import { CurrencyNote, FromPrice, PriceRegion, TaxSuffix, TierPrice } from "./price";
 import { SampleVideo } from "./sample-video";
 import { Teaser } from "./teaser";
-import { LandingView, TrackedLink, TryLink } from "./track";
+import { LandingView, SamplesLink, TrackedLink, TryLink } from "./track";
 import { HtmlLang } from "./guide-parts";
 import { LanguageHint } from "./lang-hint";
 
@@ -34,6 +36,8 @@ import { LanguageHint } from "./lang-hint";
  * three small client islands that were already on the page (the hero video,
  * the logo preview, the sample players). No motion beyond one entrance on the
  * hero copy (dentvideo.css); no icon wells, no flags, no drawn mock-ups.
+ * Links to other pages carry prefetch={false}: a phone scrolling the page fetched every one of them
+ * ahead (683 KB of page data on the English landing, see chrome.tsx DvFooter).
  */
 
 /** The landing's plan cards, in order: Starter, Practice (Group follows as "Contact us"). */
@@ -43,9 +47,12 @@ const duration = (s: number) => `0:${String(s).padStart(2, "0")}`;
 
 /** The three app screens shown in "How it works" (public/dentvideo/landing/<locale>/…), 9:16 like the phone. */
 const SHOTS = ["setup", "week", "card"] as const;
+/** "How it works": one element per step (StepShot), in step order. */
+const HOW_SHOTS = ["setup", "week", "card"] as const satisfies readonly HowShot[];
 const SHOT_W = 540;
 const SHOT_H = 960;
 const shotSrc = (locale: Locale, name: (typeof SHOTS)[number] | "review") => `/dentvideo/landing/${locale}/${name}.webp`;
+const howShotSrc = (locale: Locale, name: HowShot) => `/dentvideo/landing/${locale}/how-${name}.webp`;
 
 /* ------------------------------------------------------------------ */
 /* Type                                                                  */
@@ -90,6 +97,31 @@ function Dash({ className = "" }: { className?: string }) {
   );
 }
 
+/**
+ * The one element of a real app screen that a step is about (the clinic details card, the week card, a video card ready
+ * to approve), shown whole: no crop, no fade, no device frame. Captured on a transparent page at device scale 2 by
+ * scripts/dentvideo-landing-shots.mjs from the dev harness's five-video week, so its numbers agree with the step, and
+ * never shown wider than it was laid out (max-width: half its pixel width), so it is always at least 2x sharp.
+ * The card's own hairline edge is the only frame; a soft drop shadow (it follows the rounded corners) lifts it.
+ * Sized, lazy, never part of the first paint.
+ */
+function StepShot({ locale, name, alt, className = "" }: { locale: Locale; name: HowShot; alt: string; className?: string }) {
+  const [w, h] = HOW_SHOT_SIZES[locale][name];
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a fixed-size WebP; next/image would add a client hop for nothing
+    <img
+      src={howShotSrc(locale, name)}
+      alt={alt}
+      width={w}
+      height={h}
+      loading="lazy"
+      decoding="async"
+      className={`dv-shot block h-auto w-full drop-shadow-[0_16px_22px_rgba(8,46,45,0.13)] ${className}`}
+      style={{ maxWidth: `${w / 2}px` }}
+    />
+  );
+}
+
 /** A real screen of the app, in the phone frame. Sized, lazy, never part of the first paint. */
 function Screen({ locale, name, alt, className = "" }: { locale: Locale; name: (typeof SHOTS)[number] | "review"; alt: string; className?: string }) {
   return (
@@ -112,22 +144,25 @@ function Hero({ locale }: { locale: Locale }) {
       {/*
         Phones: what arrives, the main action and the price, then a large playing sample, then the three facts.
         From lg: the copy on the left, the phone on the right; the facts under the copy.
+        Phones run a tighter rhythm above the button (top space, gaps, a 16px lead): in Instagram's and
+        Facebook's in-app browsers, under their own bars, Meta's consent bar at the bottom covered the button
+        in every language at 393 × 672 (mobile pass 2026-12-03).
       */}
-      <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-4 pb-16 pt-8 [grid-template-areas:'text'_'phone'_'facts'] sm:px-6 sm:pt-14 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:grid-rows-[auto_1fr] lg:pb-28 lg:pt-20 lg:[grid-template-areas:'text_phone'_'facts_phone']">
+      <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-4 pb-16 pt-4 [grid-template-areas:'text'_'phone'_'facts'] sm:px-6 sm:pt-14 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:grid-rows-[auto_1fr] lg:pb-28 lg:pt-20 lg:[grid-template-areas:'text_phone'_'facts_phone']">
         <div className="dv-rise min-w-0 [grid-area:text]">
           <Eyebrow>{c.hero.eyebrow}</Eyebrow>
-          <h1 className="dv-display dv-h1 mt-4 text-balance text-dv-ink">{c.hero.h1}</h1>
-          <p className="mt-5 max-w-[36rem] text-[1.0625rem] leading-relaxed text-dv-body sm:text-lg">{c.hero.lead}</p>
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+          <h1 className="dv-display dv-h1 mt-3 text-balance text-dv-ink sm:mt-4">{c.hero.h1}</h1>
+          <p className="mt-3 max-w-[36rem] text-base leading-relaxed text-dv-body sm:mt-5 sm:text-lg">{c.hero.lead}</p>
+          <div className="mt-6 flex flex-col gap-4 sm:mt-8 sm:flex-row sm:items-center sm:gap-6">
             {/* Down to the no-account logo preview right below the hero; the sign-up is the next step from there. */}
-            <TryLink locale={locale} className="dv-btn dv-btn-primary px-7 py-4 text-base">
+            <TryLink locale={locale} className="dv-btn dv-btn-primary text-balance px-7 py-4 text-base">
               {c.hero.cta}
               <ArrowRight className="dv-nudge h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
             </TryLink>
-            <a href="#samples" className="dv-link inline-flex min-h-11 items-center justify-center gap-1.5 font-semibold sm:justify-start">
+            <SamplesLink locale={locale} className="dv-link inline-flex min-h-11 items-center justify-center gap-1.5 font-semibold sm:justify-start">
               {c.hero.samplesLink}
               <span aria-hidden="true">↓</span>
-            </a>
+            </SamplesLink>
           </div>
           <p className="mt-4 text-[0.9375rem] leading-relaxed text-dv-muted">
             <span className="font-medium text-dv-ink">{c.hero.ctaHint}</span>
@@ -155,7 +190,7 @@ function Hero({ locale }: { locale: Locale }) {
             structured data: what an answer engine quotes when asked "what is DentVideo?".
           */}
           <p className="mt-6 max-w-[40rem] text-sm leading-relaxed text-dv-muted" data-definition>
-            {ENTITY[locale].definition}
+            {typeset(locale, ENTITY[locale].definition)}
           </p>
         </div>
 
@@ -290,11 +325,11 @@ function Samples({ locale }: { locale: Locale }) {
           {week.map(({ slug, name, seconds, topic }, i) => (
             <li key={slug} className="w-[68%] shrink-0 snap-start sm:w-auto">
               <PhoneFrame className="mx-auto max-w-[17rem]" tightShadow>
-                <SampleVideo src={sampleSrc(locale, slug, "mp4")} poster={sampleSrc(locale, slug, "jpg")} title={name} playLabel={c.video.play} />
+                <SampleVideo src={sampleSrc(locale, slug, "mp4")} poster={sampleSrc(locale, slug, "jpg")} title={name} playLabel={c.video.play} locale={locale} slug={slug} />
               </PhoneFrame>
               <div className="mx-auto mt-4 max-w-[17rem]">
                 {/* Each sample has its own page: what it covers, its on-screen text, and how to get your own. */}
-                <Link href={dvHref(examplePath({ locale, slug }))} className="block min-h-11 py-1 text-[0.9375rem] font-semibold leading-snug text-dv-ink underline decoration-dv-teal/30 underline-offset-[3px] hover:decoration-dv-teal">
+                <Link prefetch={false} href={dvHref(examplePath({ locale, slug }))} className="block min-h-11 py-1 text-[0.9375rem] font-semibold leading-snug text-dv-ink underline decoration-dv-teal/30 underline-offset-[3px] hover:decoration-dv-teal">
                   {topic}
                 </Link>
                 <p className="text-[0.8125rem] text-dv-muted">
@@ -307,7 +342,7 @@ function Samples({ locale }: { locale: Locale }) {
           ))}
         </ul>
         <p className="mt-8 sm:mt-10">
-          <Link href={dvHref(EXAMPLES_PATH[locale])} className="dv-link inline-flex min-h-11 items-center gap-1.5 font-semibold" data-testid="landing-examples-link">
+          <Link prefetch={false} href={dvHref(EXAMPLES_PATH[locale])} className="dv-link inline-flex min-h-11 items-center gap-1.5 font-semibold" data-testid="landing-examples-link">
             {EXAMPLES_UI[locale].seeAll}
             <ArrowUpRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
           </Link>
@@ -332,7 +367,7 @@ function Value({ locale }: { locale: Locale }) {
           <div key={it.title} className="dv-card flex gap-4 p-5 sm:flex-col sm:gap-5 sm:p-8">
             <span aria-hidden="true" className="dv-index">{i + 1}</span>
             <div className="min-w-0">
-              <h3 className="text-lg font-semibold leading-snug tracking-tight text-dv-ink">{it.title}</h3>
+              <h3 className="text-balance text-lg font-semibold leading-snug tracking-tight text-dv-ink">{it.title}</h3>
               <p className="mt-2 max-w-[34rem] leading-relaxed text-dv-body">{it.text}</p>
             </div>
           </div>
@@ -357,19 +392,19 @@ function How({ locale }: { locale: Locale }) {
   return (
     <Section id="how" labelledBy="how-heading" className="border-t border-dv-line">
       <H2 id="how-heading">{h.heading}</H2>
-      <ol className="mt-10 grid gap-10 lg:mt-14 lg:grid-cols-3 lg:gap-6">
+      <ol className="mt-8 grid gap-12 sm:mt-10 sm:gap-16 lg:mt-14 lg:grid-cols-3 lg:grid-rows-[auto_auto] lg:gap-x-6 lg:gap-y-0">
         {h.steps.map((s, i) => (
-          // Phones and tablets: the words beside a real screen; from lg: a card whose screen rises out of a tinted
-          // panel (dentvideo.css .dv-step), the words under it.
-          // content-start: a step whose text runs shorter than its neighbour's must not stretch its rows, or its
-          // number and title drop below the others' (the three columns share one row height).
-          <li key={s.title} className="dv-step grid grid-cols-[minmax(0,1fr)_7.5rem] content-start items-start gap-5 sm:grid-cols-[minmax(0,1fr)_9rem] sm:items-center sm:gap-10 lg:grid-cols-1 lg:items-start lg:gap-0">
-            <div className="dv-step-panel order-2 lg:order-none">
-              <Screen locale={locale} name={SHOTS[i]} alt={h.shots[i]} className="w-full" />
+          // Phones: the words, then the element of the real screen they describe, whole and at its own size.
+          // Tablets: words and element side by side. From lg: a card whose element sits in a tinted panel above the
+          // words (dentvideo.css .dv-step); the three panels and the three texts share rows (subgrid), so the numbers
+          // and titles line up whatever each language's element and text measure.
+          <li key={s.title} className="dv-step grid content-start gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-10 lg:row-span-2 lg:grid-cols-1 lg:grid-rows-subgrid lg:items-stretch lg:gap-0">
+            <div className="dv-step-panel order-2 flex items-center justify-center lg:order-none">
+              <StepShot locale={locale} name={HOW_SHOTS[i]} alt={h.shots[i]} />
             </div>
             <div className="sm:max-w-md lg:max-w-none lg:px-7 lg:pb-8 lg:pt-6">
               <span aria-hidden="true" className="dv-index">{i + 1}</span>
-              <h3 className="mt-4 text-lg font-semibold leading-snug tracking-tight text-dv-ink">{s.title}</h3>
+              <h3 className="mt-4 text-balance text-lg font-semibold leading-snug tracking-tight text-dv-ink">{s.title}</h3>
               <p className="mt-2 leading-relaxed text-dv-body">{s.text}</p>
             </div>
           </li>
@@ -458,7 +493,7 @@ function Rules({ locale }: { locale: Locale }) {
               if (!g) return null;
               return (
                 <li key={l.slug}>
-                  <Link href={dvHref(guidePath(g))} className="inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem] font-semibold text-white underline decoration-white/40 underline-offset-[3px] hover:decoration-white">
+                  <Link prefetch={false} href={dvHref(guidePath(g))} className="inline-flex min-h-11 items-center gap-1.5 text-[0.9375rem] font-semibold text-white underline decoration-white/40 underline-offset-[3px] hover:decoration-white">
                     {l.label}
                     <ArrowUpRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
                   </Link>
@@ -483,7 +518,7 @@ function Fit({ locale }: { locale: Locale }) {
       <H2 id="fit-heading" className="max-w-3xl">{f.heading}</H2>
       <div className="mt-10 grid gap-10 md:grid-cols-2 lg:mt-12 lg:gap-16">
         <div>
-          <h3 className="text-lg font-semibold text-dv-ink">{f.yesHeading}</h3>
+          <h3 className="text-balance text-lg font-semibold text-dv-ink">{f.yesHeading}</h3>
           <ul className="mt-4 space-y-3.5">
             {f.yes.map((y) => (
               <li key={y} className="flex gap-3 leading-relaxed text-dv-body">
@@ -494,7 +529,7 @@ function Fit({ locale }: { locale: Locale }) {
           </ul>
         </div>
         <div>
-          <h3 className="text-lg font-semibold text-dv-ink">{f.noHeading}</h3>
+          <h3 className="text-balance text-lg font-semibold text-dv-ink">{f.noHeading}</h3>
           <ul className="mt-4 space-y-3.5">
             {f.no.map((n) => (
               <li key={n} className="flex gap-3 leading-relaxed text-dv-body">
@@ -622,7 +657,8 @@ function Pricing({ locale }: { locale: Locale }) {
       {/* Shows EUR / TL instead of USD where that is what Dodo charges the visitor (the hero's "from" price too). */}
       <PriceRegion locale={locale} />
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-24 lg:py-28">
-        <div className="mx-auto max-w-3xl text-center">
+        {/* Centred from sm; on a phone the long lead (ten lines and more) reads from one edge, as every other section's. */}
+        <div className="mx-auto max-w-3xl sm:text-center">
           <H2 id="pricing-heading">{p.heading}</H2>
           <p className="mx-auto mt-5 max-w-2xl text-[1.0625rem] leading-relaxed text-dv-body">{p.text}</p>
         </div>
@@ -658,7 +694,7 @@ function Pricing({ locale }: { locale: Locale }) {
                   ))}
                 </ul>
                 <div className="mt-auto pt-8">
-                  <TrackedLink href={start} locale={locale} where="pricing" className={`dv-btn w-full px-5 py-3.5 text-[0.9375rem] ${featured ? "dv-btn-primary" : "dv-btn-secondary !text-dv-teal"}`}>
+                  <TrackedLink href={start} locale={locale} where="pricing" className={`dv-btn w-full text-balance px-5 py-3.5 text-[0.9375rem] ${featured ? "dv-btn-primary" : "dv-btn-secondary !text-dv-teal"}`}>
                     {p.cta}
                     <ArrowRight className="dv-nudge h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                   </TrackedLink>
@@ -690,7 +726,7 @@ function Pricing({ locale }: { locale: Locale }) {
           <div className="mt-6 grid gap-6">
             <Before locale={locale} />
             <details className="group h-fit rounded-[1.25rem] bg-white/70 ring-1 ring-inset ring-dv-line" data-pricing-why>
-              <summary className="flex min-h-11 cursor-pointer items-start justify-between gap-6 p-6 text-lg font-semibold leading-snug text-dv-ink sm:p-8">
+              <summary className="flex min-h-11 cursor-pointer items-start justify-between gap-6 text-balance p-6 text-lg font-semibold leading-snug text-dv-ink sm:p-8">
                 {c.pricingWhy.q}
                 <span aria-hidden="true" className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-dv-teal ring-1 ring-dv-line transition-transform duration-200 group-open:rotate-45">
                   <Plus className="h-4 w-4" />
@@ -715,9 +751,9 @@ function GroupCard({ locale }: { locale: Locale }) {
         <h3 className="text-lg font-semibold text-dv-ink">{g.name}</h3>
         <p className="mt-1 text-[0.9375rem] font-semibold leading-snug text-dv-teal">{g.price}</p>
       </div>
-      <p className="border-t border-dv-line pt-5 text-[0.9375rem] leading-relaxed text-dv-body lg:flex-1 lg:border-s lg:border-t-0 lg:ps-10 lg:pt-0">{g.text}</p>
+      <p className="border-t border-dv-line pt-5 text-[0.9375rem] leading-relaxed text-dv-body lg:flex-1 lg:border-s lg:border-t-0 lg:ps-10 lg:pt-0">{typeset(locale, g.text)}</p>
       <div className="lg:shrink-0">
-        <a href={groupMailto(locale)} className="dv-btn dv-btn-secondary w-full px-6 py-3.5 text-[0.9375rem] !text-dv-teal lg:w-auto">
+        <a href={groupMailto(locale)} className="dv-btn dv-btn-secondary w-full text-balance px-6 py-3.5 text-[0.9375rem] !text-dv-teal lg:w-auto">
           <Mail className="h-4 w-4" aria-hidden="true" />
           {g.cta}
         </a>
@@ -803,9 +839,6 @@ function Trust({ locale }: { locale: Locale }) {
       <H2 id="trust-heading">{t.heading}</H2>
       <p className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-[0.9375rem] text-dv-body">
         <span>
-          {t.director}: <span className="font-semibold text-dv-ink">{OPERATOR.director}</span>
-        </span>
-        <span>
           {t.contact}{" "}
           <a href={`mailto:${OPERATOR.productEmail}`} className="dv-link font-semibold" dir="ltr">
             {OPERATOR.productEmail}
@@ -830,7 +863,7 @@ function Trust({ locale }: { locale: Locale }) {
           ))}
         </ul>
         <p className="mt-6">
-          <Link href={dvHref(legalPath("dpa", locale))} className="dv-link inline-flex min-h-11 items-center gap-1.5 font-semibold">
+          <Link prefetch={false} href={dvHref(legalPath("dpa", locale))} className="dv-link inline-flex min-h-11 items-center gap-1.5 font-semibold">
             {t.dpaLink}
             <ArrowUpRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
           </Link>
@@ -840,7 +873,7 @@ function Trust({ locale }: { locale: Locale }) {
         <p className="flex flex-wrap items-center gap-x-4 text-sm lg:gap-y-2">
           <span className="font-medium text-dv-muted">{t.legal}:</span>
           {LEGAL_KINDS.map((k) => (
-            <Link key={k} href={dvHref(legalPath(k, locale))} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md font-medium text-dv-teal underline-offset-4 hover:underline lg:min-h-0 lg:min-w-0">
+            <Link prefetch={false} key={k} href={dvHref(legalPath(k, locale))} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md font-medium text-dv-teal underline-offset-4 hover:underline lg:min-h-0 lg:min-w-0">
               {nav.nav[k]}
             </Link>
           ))}
@@ -873,7 +906,7 @@ function Faq({ locale }: { locale: Locale }) {
       <div className="divide-y divide-dv-line border-y border-dv-line">
         {c.faq.map((f, i) => (
           <details key={f.q} className="group" open={i === 0}>
-            <summary className="flex min-h-11 cursor-pointer items-start justify-between gap-6 py-5 text-start text-[1.0625rem] font-semibold leading-snug text-dv-ink">
+            <summary className="flex min-h-11 cursor-pointer items-start justify-between gap-6 text-balance py-5 text-start text-[1.0625rem] font-semibold leading-snug text-dv-ink">
               {f.q}
               <span aria-hidden="true" className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-dv-teal ring-1 ring-dv-line transition-transform duration-200 group-open:rotate-45">
                 <Plus className="h-4 w-4" />
@@ -896,7 +929,7 @@ function Final({ locale }: { locale: Locale }) {
         <div aria-hidden="true" className="pointer-events-none absolute -top-48 left-1/2 -z-10 h-96 w-[48rem] -translate-x-1/2 rounded-full bg-[#167269]/60 blur-3xl" />
         <H2 id="final-heading" className="mx-auto max-w-2xl !text-white">{f.heading}</H2>
         <p className="mx-auto mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-[#d5e6e2]">{f.text}</p>
-        <TryLink locale={locale} where="final" className="dv-btn dv-btn-light mt-9 px-7 py-4 text-base">
+        <TryLink locale={locale} where="final" className="dv-btn dv-btn-light mt-9 text-balance px-7 py-4 text-base">
           {f.cta}
           <ArrowRight className="dv-nudge h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
         </TryLink>
@@ -921,7 +954,7 @@ function Guides({ locale }: { locale: Locale }) {
           {guides.map((g, i) => (
             // Phones: the first six (the page is long enough); the hub link below has them all.
             <li key={g.slug} className={i >= 6 ? "max-sm:hidden" : undefined}>
-              <Link href={dvHref(guidePath(g))} className="group flex min-h-11 items-start justify-between gap-4 border-b border-dv-line py-3 text-[0.9375rem] font-medium leading-snug text-dv-ink hover:text-dv-teal">
+              <Link prefetch={false} href={dvHref(guidePath(g))} className="group flex min-h-11 items-start justify-between gap-4 border-b border-dv-line py-3 text-[0.9375rem] font-medium leading-snug text-dv-ink hover:text-dv-teal">
                 <span>{g.h1}</span>
                 <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-dv-teal rtl:-scale-x-100" aria-hidden="true" />
               </Link>
@@ -929,7 +962,7 @@ function Guides({ locale }: { locale: Locale }) {
           ))}
         </ul>
         <p className="mt-6">
-          <Link href={dvHref(GUIDES_INDEX_PATH[locale])} className="dv-link inline-flex min-h-11 items-center gap-1.5 font-semibold">
+          <Link prefetch={false} href={dvHref(GUIDES_INDEX_PATH[locale])} className="dv-link inline-flex min-h-11 items-center gap-1.5 font-semibold">
             {GUIDE_UI[locale].allGuides}
             <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
           </Link>
@@ -977,7 +1010,7 @@ export function LanguageSwitcher({ current, label }: { current: Locale; label: s
             {l === current ? (
               <span lang={l} className="dv-chip inline-flex min-h-11 items-center rounded-full bg-dv-teal px-4 font-semibold text-white lg:min-h-9 lg:px-3.5" aria-current="page">{LANGUAGE_NAME[l]}</span>
             ) : (
-              <Link href={dvHref(LANDING_PATH[l])} hrefLang={l} lang={l} dir={dirOf(l)} className="dv-chip inline-flex min-h-11 items-center rounded-full bg-white px-4 font-medium text-dv-body ring-1 ring-dv-line transition hover:text-dv-ink hover:ring-dv-edge lg:min-h-9 lg:px-3.5">
+              <Link prefetch={false} href={dvHref(LANDING_PATH[l])} hrefLang={l} lang={l} dir={dirOf(l)} className="dv-chip inline-flex min-h-11 items-center rounded-full bg-white px-4 font-medium text-dv-body ring-1 ring-dv-line transition hover:text-dv-ink hover:ring-dv-edge lg:min-h-9 lg:px-3.5">
                 {LANGUAGE_NAME[l]}
               </Link>
             )}

@@ -54,11 +54,11 @@ const { POST } = await import("./route");
 const { UPLOAD_MAX_BYTES } = await import("@/lib/upload-guard");
 
 let ip = 0;
-function upload(opts: { bytes?: number; headers?: Record<string, string>; body?: BodyInit } = {}) {
+function upload(opts: { bytes?: number; headers?: Record<string, string>; body?: BodyInit; name?: string } = {}) {
   ip += 1;
   const form = new FormData();
   form.set("niche", "business");
-  form.set("file", new File([new Uint8Array(opts.bytes ?? 1024)], "clip.mp4", { type: "video/mp4" }));
+  form.set("file", new File([new Uint8Array(opts.bytes ?? 1024)], opts.name ?? "clip.mp4", { type: "video/mp4" }));
   return new Request("https://clipforge.bulsulabs.com/api/jobs/upload", {
     method: "POST",
     headers: { authorization: "Bearer eyJ.a.b", "x-forwarded-for": `10.0.0.${ip}`, ...(opts.headers ?? {}) },
@@ -137,6 +137,13 @@ describe("POST /api/jobs/upload", () => {
     state.user = null;
     const res = await POST(upload());
     expect(res.status).toBe(401);
+  });
+  it("keeps only a plain extension from the file's name, so the worker accepts the path as the user's own (security round 2026-12-03, C2)", async () => {
+    for (const name of ["My clip.mp4 (1)", "clip.m%2e4", "clip.mp4?x=1", "noextension", "clip.MOV"]) {
+      state.uploads.length = 0;
+      expect((await POST(upload({ name }))).status, name).toBeLessThan(300);
+      expect(state.uploads[0], name).toMatch(/^u1\/[0-9a-f-]{36}\.[a-z0-9]{1,8}$/);
+    }
   });
 });
 

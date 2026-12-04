@@ -501,6 +501,13 @@ CDN (no API key).
   `setup.webp` matched within a mean of 2.9 levels); `card` = the week's first card under the sticky tabs, `review`
   = the player opened with "Watch and approve", `week` = the top of the library. WebP quality 70, 540 KB for the
   24 files (535 KB before). `setup.webp` has no photo and was left as it was.
+- **"How it works" shots (03.12.2026)** (`web/public/dentvideo/landing/<locale>/how-{setup,week,card}.webp`): not crops of
+  the full screens any more but one element each (clinic details card, week card, a video card ready to approve), captured
+  by `node scripts/dentvideo-landing-shots.mjs` from the dev harness (`/dev/app?state=five`: Starter, five videos all ready
+  to approve, so "0 of 5 approved" under "Five videos every Monday") at device scale 2 on a transparent page, help links and
+  the week card's buttons hidden, the card's thumbnail a later frame of the same sample (photo on top, one short line under
+  the play button). The script writes their sizes to `web/src/content/landing/how-shots.ts`; `how-section.test.ts` checks
+  the files against it. The full screens (`setup`, `week`, `card`, `review`) stay for the help center and the review phone.
 - Everything needed to redo this pass (rebuilt plans, `render.mts`, `align.py`, `build-plans.py`, the logos,
   `landing-shots` notes) is in `/home/user/dv-preview-sources/bg-audit-2026-12-02/rerender-round3/`. Render:
   `cd worker && TMPDIR=<dir> npx tsx render.mts <plan.json> <narration.wav> <logo.png|-> <outDir>` (the output

@@ -133,6 +133,8 @@ export function cancelledEmail(args: {
       { kind: "panel", text: fillConfirm(c.again, vars) },
     ],
     button: { label: c.button, url: args.appUrl },
+    // On a phone's first screen, under the date the videos stop; the library and "changed your mind" follow.
+    buttonAfter: 0,
     helpLink: helpCenterLink(lang, "after-cancel"),
     footer: c.footer,
     brand: { ...args.brand, name: clinic },
@@ -156,6 +158,7 @@ export function planChangedEmail(args: { language: string; clinicName: string; t
     hello: greeting(copy, clinic),
     blocks,
     button: { label: c.button, url: `${args.appUrl}/settings#billing-title` },
+    buttonAfter: 0,
     helpLink: helpCenterLink(lang, "plans"),
     footer: c.footer,
     brand: { ...args.brand, name: clinic },

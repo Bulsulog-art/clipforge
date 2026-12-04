@@ -1,0 +1,47 @@
+[
+  {
+    "slug": "implant-asamalari",
+    "topic": "İmplant aşamaları",
+    "question": "İmplant yapıldı, dişim neden hemen takılmıyor?",
+    "takeaway": "İmplant önce kemikle kaynaşır; bu çoğu zaman üç ila altı ay sürer, kalıcı diş ondan sonra takılır.",
+    "scenes": [
+      { "kind": "hook", "text": "İmplant yapıldı. Diş neden hemen takılmıyor?", "seconds": 3 },
+      { "kind": "statement", "text": "Önce implant çene kemiğiyle kaynaşmalı.", "seconds": 4 },
+      { "kind": "compare", "left": { "label": "İlk aylar", "text": "İmplant kemikle kaynaşır." }, "right": { "label": "Sonra", "text": "Kalıcı diş takılır." }, "seconds": 5 },
+      { "kind": "footage", "source": { "type": "stock", "query": "dental implant model" }, "caption": "Kaynaşma çoğu zaman üç ila altı ay sürer.", "seconds": 4 },
+      { "kind": "statement", "text": "Ön bölgede bu sürede çoğu zaman geçici diş kullanılır.", "seconds": 4 },
+      { "kind": "cta", "text": "Beklerken: sert ısırmayın, temiz tutun, sigaradan uzak durun.", "seconds": 6 }
+    ],
+    "narration": "İmplantınız yapıldı ama üstüne diş neden hemen takılmıyor? Çünkü implantın önce çene kemiğiyle kaynaşması gerekiyor, çiğnerken bütün yükü o kemik taşıyacak. Bu kaynaşma çoğu zaman üç ila altı ay sürüyor, kalıcı diş de ondan sonra takılıyor. İmplant ön bölgedeyse bu sürede çoğu zaman geçici bir diş kullanılıyor. Beklerken o tarafla sert bir şey ısırmayın, bölgeyi de temiz tutun. Sigaradan da uzak durun, çünkü sigara kaynaşmayı zorlaştırabilir."
+  },
+  {
+    "slug": "dis-tasi-temizligi",
+    "topic": "Diş taşı temizliği",
+    "question": "Diş taşı temizliği dişlerimi aşındırır mı, aralarını açar mı?",
+    "takeaway": "Temizlik dişi aşındırmaz; kanıyor diye fırçalamayı bırakmayın.",
+    "scenes": [
+      { "kind": "hook", "text": "Diş taşı temizliği dişleri aşındırır mı?", "seconds": 3 },
+      { "kind": "statement", "text": "Aşındırmaz. Yalnızca dişe yapışmış taşı alır.", "seconds": 4 },
+      { "kind": "footage", "source": { "type": "stock", "query": "dental model teeth" }, "caption": "O boşluk zaten vardı, taş dolduruyordu.", "seconds": 5 },
+      { "kind": "compare", "left": { "label": "Taş varken", "text": "Diş eti şişer, kolay kanar." }, "right": { "label": "Temizlikten sonra", "text": "Kanama genellikle bir iki haftada azalır." }, "seconds": 5 },
+      { "kind": "statement", "text": "İki haftada azalmazsa hekiminize gösterin.", "seconds": 3 },
+      { "kind": "cta", "text": "Kanıyor diye fırçalamayı bırakmayın.", "seconds": 5 }
+    ],
+    "narration": "Diş taşı temizliği dişi aşındırmaz, yalnızca üstüne yapışmış taşı alır. Temizlikten sonra dişlerin arası açılmış gibi gelebilir ama o boşluk zaten vardı, taş dolduruyordu. Taş gidince şişmiş diş eti toparlanır, kanama da genellikle bir iki haftada azalır. Kanama iki haftada azalmazsa hekiminize gösterin. Bu sürede kanıyor diye fırçalamayı bırakmayın, kanayan yeri yumuşak bir fırçayla bastırmadan temizleyin."
+  },
+  {
+    "slug": "beyazlatma-hassasiyet",
+    "topic": "Beyazlatma ve hassasiyet",
+    "question": "Beyazlatmadan sonra dişlerim sızlıyor, ne yapmalıyım?",
+    "takeaway": "Sızı beklenir ve çoğu kişide birkaç günde geçer; hassas diş macunu kullanın, çok soğuk, çok sıcak ve ekşiye ara verin.",
+    "scenes": [
+      { "kind": "hook", "text": "Beyazlatmadan sonra dişleriniz sızlıyor mu?", "seconds": 3 },
+      { "kind": "statement", "text": "Beklenen bir durum. Çoğu kişide birkaç günde geçer.", "seconds": 4 },
+      { "kind": "footage", "source": { "type": "stock", "query": "teeth whitening gel" }, "caption": "Jel dişi kısa bir süre hassaslaştırır.", "seconds": 4 },
+      { "kind": "statement", "text": "Bir haftayı geçerse ya da tek dişte zonklarsa hekiminize gösterin.", "seconds": 4 },
+      { "kind": "list", "heading": "Bu birkaç gün", "items": ["Hassas diş macunu kullanın", "Çok soğuk ve çok sıcaktan kaçının"], "seconds": 4 },
+      { "kind": "cta", "text": "Ekşi yiyecek ve içeceklere de ara verin.", "seconds": 4 }
+    ],
+    "narration": "Beyazlatmadan sonra dişleriniz sızlıyorsa bu beklenen bir durum, çoğu kişide birkaç günde geçer. Sızı dişin bozulduğunu göstermez, beyazlatma jeli dişi kısa bir süre hassaslaştırır. Bir haftayı geçerse ya da tek bir dişte zonklamaya dönerse hekiminize gösterin. O zamana kadar hassas dişler için üretilmiş bir macun kullanın. Çok soğuk, çok sıcak ve ekşi yiyecek ve içeceklere de birkaç gün ara verin."
+  }
+]

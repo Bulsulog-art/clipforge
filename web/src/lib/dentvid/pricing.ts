@@ -66,7 +66,7 @@ export const DV_TAX_LABEL: Record<Locale, Record<DvTaxKind, string>> = {
   en: { tr: "+ applicable tax", eu: "+ VAT", other: "+ applicable tax" },
   de: { tr: "zzgl. anfallender Steuern", eu: "zzgl. MwSt.", other: "zzgl. anfallender Steuern" },
   es: { tr: "+ impuestos aplicables", eu: "+ IVA", other: "+ impuestos aplicables" },
-  tr: { tr: "+ geçerli vergiler", eu: "+ KDV (AB)", other: "+ geçerli vergiler" },
+  tr: { tr: "+ vergiler", eu: "+ KDV (AB)", other: "+ vergiler" },
   fr: { tr: "+ taxes applicables", eu: "+ TVA", other: "+ taxes applicables" },
   ja: { tr: "（税別）", eu: "＋VAT（税別）", other: "（税別）" },
   ar: { tr: "+ الضرائب المطبّقة", eu: "+ ضريبة القيمة المضافة", other: "+ الضرائب المطبّقة" },

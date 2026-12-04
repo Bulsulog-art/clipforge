@@ -12,6 +12,7 @@ import { sitemapXml } from "@/lib/dentvid/sitemap";
 import { dvUrl } from "@/lib/dentvid/host";
 import { equivalentPath } from "@/lib/dentvid/lang-switch";
 import { readyEmail } from "@/lib/dentvid/email";
+import { typeset } from "@/lib/dentvid/email-layout";
 import { notPostedEmail, paymentProblemEmail, welcomeEmail } from "@/lib/dentvid/lifecycle-email";
 import { HelpCenter } from "@/components/dentvid/help-center";
 import { foldText, matchesQuery } from "@/components/dentvid/help-search";
@@ -431,7 +432,8 @@ describe("links into the help center from the app and the emails", () => {
       for (const [html, href] of cases) {
         expect(html, `${lang} ${href}`).toContain(`href="${href}"`);
         const anchor = href.split("#")[1];
-        if (anchor) expect(decode(html), `${lang} ${anchor}`).toContain(HELP[helpLocale].articles[anchor as HelpId].q);
+        // As the email sets it (French no-break space before "?").
+        if (anchor) expect(decode(html), `${lang} ${anchor}`).toContain(typeset(lang, HELP[helpLocale].articles[anchor as HelpId].q));
       }
     }
   });

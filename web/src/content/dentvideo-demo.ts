@@ -99,7 +99,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
     points: [
       "Her pazartesi beş seslendirmeli, altyazılı hasta bilgilendirme videosu.",
       "Telefonla beş dakikalık bir kayıt yeterli. İsterseniz konuları biz yazar ve seslendiririz.",
-      "İzlersiniz, tek dokunuşla onaylar ve paylaşırsınız. Onayınız olmadan hiçbir şey yayınlanmaz.",
+      "İzlersiniz, tek dokunuşla onaylar ve paylaşırsınız. Onayınız olmadan hiçbir şey yayımlanmaz.",
     ],
     factsTitle: "Kısaca",
     facts: {

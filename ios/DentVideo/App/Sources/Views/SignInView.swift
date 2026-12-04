@@ -100,10 +100,11 @@ struct SignInView: View {
                 .frame(maxWidth: .infinity)
 
                 HStack(spacing: 16) {
-                    Link(L("legal.privacy"), destination: Config.page("privacy"))
                     // No Help or Terms link in the app: the help center answers billing questions and
                     // the terms list plans and prices, which an iOS app may not point to (3.1.3).
-                    // Privacy stays (5.1.1(i)).
+                    // Privacy stays (5.1.1(i)). A 44 pt target, not just the small word.
+                    Link(destination: Config.page("privacy")) { TapTarget(L("legal.privacy")) }
+                        .accessibilityIdentifier("signin.privacy")
                 }
                 .font(.footnote)
                 .tint(Theme.muted)

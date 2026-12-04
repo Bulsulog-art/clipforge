@@ -176,12 +176,16 @@ struct CardText: View {
 struct UploadRow: View {
     let entry: UploadCenter.Entry
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(entry.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(2)
-                Spacer()
+            // The size under the title at the largest text sizes: beside it, it squeezed the title
+            // to a few letters a line ("Wel-", "come t…").
+            let row = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout())
+            row {
+                Text(entry.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(type.isAccessibilitySize ? 4 : 2)
+                if !type.isAccessibilitySize { Spacer() }
                 Text(ByteCountFormatter.string(fromByteCount: entry.bytes, countStyle: .file)).font(.caption).foregroundStyle(Theme.muted)
             }
             switch entry.state {
@@ -201,9 +205,12 @@ struct UploadRow: View {
                 HStack(spacing: 16) {
                     if entry.problem != .tooLarge && entry.problem != .type && entry.problem != .needsPlan {
                         Button(L("common.retry")) { model.uploads.retry(entry.id) }.frame(minHeight: 44)
+                            // VoiceOver says which upload: several can be listed.
+                            .accessibilityLabel("\(L("common.retry")): \(entry.title)")
                             .accessibilityIdentifier("upload.retry")
                     }
                     Button(L("upload.remove"), role: .destructive) { model.uploads.remove(entry.id) }.frame(minHeight: 44)
+                        .accessibilityLabel("\(L("upload.remove")): \(entry.title)")
                         .accessibilityIdentifier("upload.remove")
                 }
                 .font(.subheadline.weight(.semibold))

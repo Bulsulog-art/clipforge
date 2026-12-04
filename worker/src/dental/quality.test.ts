@@ -267,11 +267,13 @@ function plan(cta: string, narration: string, hook = "Kanal bitti ama diş daha 
 }
 const GOOD_NARRATION =
   "Kanal tedavisi bitti, her şey yolunda görünüyor. Ama diş çoğu zaman henüz hazır değil. Üstünde genellikle geçici bir dolgu var, o yüzden o taraftan sert şeyler çiğnememek daha güvenli. " +
-  "Birkaç gün hafif bir hassasiyet olabilir. Geçici dolgu uzun süre dayanmak için yapılmaz. Size özel talimatları hekiminize sorun.";
+  "Birkaç gün hafif bir hassasiyet olabilir. Geçici dolgu uzun süre dayanmak için yapılmaz. Bu arada sakız da çiğnemeyin.";
 
 describe("deterministic post-check (week.ts scriptProblems)", () => {
   it("passes a clean script", () => {
-    expect(scriptProblems(plan("Size özel talimatları hekiminize sorun.", GOOD_NARRATION), PROFILE)).toEqual([]);
+    // A Turkish video ends on the tip (owner decision 2026-12-03, KM-136).
+    expect(scriptProblems(plan("Sakız çiğnemeyin; geçici dolguyu yerinden oynatabilir.", GOOD_NARRATION), PROFILE)).toEqual([]);
+    expect(scriptProblems(plan("Size özel talimatları hekiminize sorun.", GOOD_NARRATION), PROFILE).join("\n")).toMatch(/known mistake KM-136/);
   });
 
   it("sends back steering CTAs, filler, label hooks and invented numbers", () => {
@@ -301,7 +303,7 @@ describe("deterministic post-check (week.ts scriptProblems)", () => {
       if (system.startsWith("You plan short")) return { topics };
       if (system.startsWith("You are the editor")) throw new Error("skip");
       // Each video closes differently (a closing that echoes an earlier one is sent back).
-      if (system.startsWith("You write scene plans")) return plan(++planned === 1 ? "Size özel talimatları hekiminize sorun." : "Kahve konusunu kontrolde hekiminizle konuşabilirsiniz.", GOOD_NARRATION);
+      if (system.startsWith("You write scene plans")) return plan(++planned === 1 ? "Sakız çiğnemeyin; geçici dolguyu yerinden oynatabilir." : "İlk iki gün kahveyi açık renkli bir içecekle değiştirin.", GOOD_NARRATION);
       if (system.startsWith("You are the dentist")) return { text: GOOD_NARRATION };
       if (system.startsWith("You review") || system.startsWith("You are a careful general dentist")) return { verdict: "pass", issues: [] };
       if (system.startsWith("You write the Instagram")) return { caption: "Kanal sonrası ilk günler hakkında kısa bilgi.", hashtags: ["dis", "izmir", "kanal"] };
@@ -312,7 +314,7 @@ describe("deterministic post-check (week.ts scriptProblems)", () => {
     expect(week.filter((w) => w.status === "ready")).toHaveLength(2);
     const plans = calls.filter((c) => c.system.startsWith("You write scene plans"));
     expect(plans[0].user).not.toMatch(/Earlier videos this week/);
-    expect(plans[1].user).toMatch(/Earlier videos this week closed with: "Size özel talimatları hekiminize sorun\."/);
+    expect(plans[1].user).toMatch(/Earlier videos this week closed with: "Sakız çiğnemeyin; geçici dolguyu yerinden oynatabilir\."/);
   });
 });
 

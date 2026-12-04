@@ -276,8 +276,9 @@
     0 0 0 calc(9rem + 1px) rgba(15, 92, 92, 0.06);
 }
 
-/* "How it works" steps: phones and tablets keep the words beside the screen; from lg each step is a
-   card whose real app screen rises from a tinted panel and is cropped by it. */
+/* "How it works" steps: phones and tablets show the words, then the element of the real app screen they describe,
+   whole; from lg each step is a card whose element sits in a tinted panel with room on every side, above the words.
+   No device frame, no crop (landing.tsx StepShot). */
 @media (min-width: 1024px) {
   :where(.dv) .dv-step {
     background: #fff;
@@ -286,20 +287,11 @@
     overflow: hidden;
   }
   :where(.dv) .dv-step-panel {
-    position: relative;
-    height: 21rem;
-    overflow: hidden;
+    padding: 2rem 1.75rem;
     background:
       radial-gradient(120% 80% at 50% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
       linear-gradient(180deg, #eef5f2 0%, #f5efe6 100%);
     box-shadow: inset 0 -1px 0 var(--dv-hair);
-  }
-  :where(.dv) .dv-step-panel > * {
-    position: absolute;
-    top: 2.25rem;
-    left: 50%;
-    width: 14rem;
-    transform: translateX(-50%);
   }
 }
 
@@ -326,6 +318,22 @@
 }
 :where(.dv) .dv-field[aria-invalid="true"]:focus {
   box-shadow: 0 0 0 4px rgba(161, 42, 42, 0.14);
+}
+/* Touch screens: iPhone Safari, and the Instagram and Facebook browsers built on it, zoom the whole
+   page into a field under 16px when it is tapped, and it stays zoomed. The wizard's and Settings'
+   fields inherit 14px from their cards, so every tap zoomed. There they read 16px; nothing gets
+   smaller (max with the inherited size). The specificity of one element: enough to follow the reset's
+   `input { font-size: 100% }` (globals.css, loaded first), below any class, so a field that sets its own
+   size keeps it (the 6-digit code; a compact note sets its touch size itself,
+   `text-sm [@media(pointer:coarse)]:text-base`). Mouse and trackpad screens are unchanged. */
+@media (pointer: coarse) {
+  :where(.dv .dv-field):is(input, select, textarea) {
+    font-size: max(1rem, 1em);
+  }
+  /* At 16px a select grew to 51px beside 48px inputs. */
+  :where(.dv .dv-field):is(select) {
+    height: 3rem;
+  }
 }
 
 /* Fine film grain over tinted surfaces (SVG turbulence, no image request). */

@@ -39,6 +39,7 @@ export async function writePostCopy(
         ? "have it looked at by their own dentist soon, without waiting for the routine check-up"
         : "have it checked soon, without waiting for the routine check-up (not \"your own dentist\": the practice is the one posting)"
     }, in a calm tone (never write the words "calm" or "calmly", and no closing platitude such as "staying calm is the best approach") — never "at your next check-up" for that sign, never "book as soon as possible", never this clinic's name.${variantRule(profile) ? `\n- ${variantRule(profile)}` : ""}
+- Never reassure that a symptom means nothing is wrong ("not that something is wrong with you"): bleeding or puffy gums are common AND a sign to act on (KM-103).
 - No prices, discounts, guarantees, superlatives, before/after promises, testimonials or cure claims. Hedge medical statements ("can", "usually", "ask your dentist") — once per claim, not in every sentence.
 - Every sentence in ${profile.language}, including the first: never open in another language or mix in English words the clinic's patients would not use.
 - About the practice you know ONLY its name, city and services. Never claim it has anything else (an after-hours or emergency line, opening hours, equipment, a child-friendly room, games, rewards, languages, parking, payment plans).

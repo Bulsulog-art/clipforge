@@ -266,7 +266,7 @@ const BASE: Record<Locale, Omit<CheckerCopy, "ui"> & { ui: CheckerBaseUi }> = {
       },
       {
         q: "Bunun DentVideo ile ilgisi ne?",
-        a: "DentVideo diş klinikleri için kısa hasta bilgilendirme videoları hazırlar. Her senaryo bu kurallardan ve metnin tamamını okuyan daha dikkatli bir incelemeden geçer; klinik onaylamadan hiçbir şey yayınlanmaz.",
+        a: "DentVideo diş klinikleri için kısa hasta bilgilendirme videoları hazırlar. Her senaryo bu kurallardan ve metnin tamamını okuyan daha dikkatli bir incelemeden geçer; klinik onaylamadan hiçbir şey yayımlanmaz.",
       },
     ],
   },

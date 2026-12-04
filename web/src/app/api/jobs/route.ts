@@ -2,13 +2,18 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { videoQueue } from "@/lib/queue";
-import { isAllowedSourceUrl } from "@/lib/security";
+import { isAllowedSourceUrl, normaliseSourceUrl } from "@/lib/security";
 import { isYouTubeSourceUrl, YOUTUBE_BLOCKED_MESSAGE } from "@/lib/source-url";
 
+// Trimmed first (the iPhone app sends the text field as typed), checked by the worker's rule
+// (lib/security.ts normaliseSourceUrl), then stored and queued in its normalised form: the exact
+// value the worker accepts and hands to yt-dlp (security round 2026-12-03, C2).
 const SourceUrl = z
   .string()
+  .trim()
   .url()
-  .refine(isAllowedSourceUrl, "sourceUrl must be a YouTube or TikTok link");
+  .refine(isAllowedSourceUrl, "sourceUrl must be a YouTube or TikTok link")
+  .transform((u) => normaliseSourceUrl(u) as string);
 
 const Body = z.object({
   sourceType: z.enum(["youtube", "tiktok_url"]),

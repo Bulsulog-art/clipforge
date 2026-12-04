@@ -177,7 +177,14 @@ describe("no false positives on what is known to be good", () => {
     // "Not changed on purpose"). One German script says the vague line KM-53 is for
     // ("Vermeiden Sie stark gefärbte Lebensmittel."), caught since the German pattern
     // learnt "stark gefärbt" (29.11.2026). Pinned here so nothing else slips in.
-    const BASELINE_HITS: Record<string, string[]> = { "Bleaching schwächt den Zahnschmelz? Der Mythos.": ["KM-53"] };
+    // KM-126 (2026-12-03): three Turkish baseline lines are the stock filler the rule is for
+    // ("…kullanmayı unutmayın.", "Unutmayın, doğru bakım…", "…diş sağlığınız için önemlidir.").
+    const BASELINE_HITS: Record<string, string[]> = {
+      "Bleaching schwächt den Zahnschmelz? Der Mythos.": ["KM-53"],
+      "Diş implantları 10 yıl ve daha fazlasını sürebilir.": ["KM-126"],
+      "Beyazlatma sonrası 48 saat dikkat etmelisiniz.": ["KM-126"],
+      "Diş taşı diş etlerinizi sessizce nasıl tehdit eder?": ["KM-126"],
+    };
     for (const b of base) {
       const hook = b.scenes.find((s) => s.kind === "hook")?.text ?? "";
       const hits = scanWorkerKnownMistakes({ hook, screen: screenLines(b.scenes).filter((l) => l !== hook), narration: b.narration, caption: b.caption }, b.language);
@@ -191,6 +198,10 @@ describe("no false positives on what is known to be good", () => {
   const LIVE = new Map<string, string[]>([
     ["ar/whitening-qahwa-baad-altabyid.json", ["KM-53"]],
     ["de/aligners-warum-aligner-sich-verfaerben.json", ["KM-47"]],
+    // The Turkish samples the owner called illogical and unnecessary (2026-12-03), live until re-rendered.
+    ["tr/cleaning-dis-tasi-ve-dis-eti-kanamasi.json", ["KM-125", "KM-126", "KM-127"]],
+    ["tr/implant-implant-tedavisinin-asamalari.json", ["KM-125"]],
+    ["tr/whitening-beyazlatma-sonrasi-hassasiyet.json", ["KM-125"]],
   ]);
   it("the web's live preview library: only the live flaws the register lists", () => {
     const root = path.join(__dirname, "../../../web/public/dentvideo/preview");

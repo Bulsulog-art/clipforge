@@ -209,15 +209,27 @@ describe("footage without a clip", () => {
   it("never leaves an empty frame: a caption-less scene with no clip is folded into its neighbour, length kept", async () => {
     const { withoutEmptyFootage } = await import("./render-plan.js");
     const { plan, footage } = withoutEmptyFootage(base, {});
-    expect(plan.scenes.map((s) => s.kind)).toEqual(["hook", "statement", "footage", "cta"]);
+    // The captioned one has no clip either: it becomes a statement card (F17).
+    expect(plan.scenes.map((s) => s.kind)).toEqual(["hook", "statement", "statement", "cta"]);
     expect(total(plan)).toBe(total(base));
     expect(footage).toEqual({});
   });
-  it("keeps a captioned scene (caption on the brand look) and remaps clips that did resolve", async () => {
+  it("keeps a captioned scene with its clip and remaps clips that did resolve", async () => {
     const { withoutEmptyFootage } = await import("./render-plan.js");
     const { plan, footage } = withoutEmptyFootage(base, { "3": "clip.mp4" });
     expect(plan.scenes[2]).toMatchObject({ kind: "footage", caption: "Floss daily" });
     expect(footage).toEqual({ "2": "clip.mp4" });
+  });
+  it("F17: a captioned scene whose clip could not be had becomes a statement card, not a caption over an empty frame", async () => {
+    const { withoutEmptyFootage } = await import("./render-plan.js");
+    const { plan, footage } = withoutEmptyFootage(base, {});
+    expect(plan.scenes[2]).toEqual({ kind: "statement", text: "Floss daily", seconds: 3 });
+    expect(footage).toEqual({});
+    expect(total(plan)).toBe(total(base));
+    // With every other footage scene resolved, the clipless captioned one still converts, in place.
+    const one = withoutEmptyFootage(base, { "1": "a.mp4" });
+    expect(one.plan.scenes.map((s) => s.kind)).toEqual(["hook", "footage", "statement", "statement", "cta"]);
+    expect(one.footage).toEqual({ "1": "a.mp4" });
   });
   it("leaves the plan alone when every footage scene has a clip", async () => {
     const { withoutEmptyFootage } = await import("./render-plan.js");

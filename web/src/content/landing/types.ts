@@ -150,8 +150,6 @@ export type LandingContent = {
   trust: {
     heading: string;
     items: [TitledText, TitledText, TitledText, TitledText];
-    /** "Managing director": shown before the operator's director's name. */
-    director: string;
     /** "Questions reach a person at": shown before the support address. */
     contact: string;
     data: [TitledText, TitledText, TitledText];

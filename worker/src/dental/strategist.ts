@@ -407,24 +407,30 @@ export function usableHook(hook: string, language: string): boolean {
 }
 
 /**
- * Picks each topic's best hook, then evens out the week: when more than half
- * of the chosen hooks are plain questions (the baseline: 10 of 30 weeks'
- * scripts sat in question-heavy weeks), a question is swapped for that
- * topic's best non-question candidate scoring within one point of it.
+ * Picks each topic's best hook, then evens out the week: no hook shape
+ * (question, moment, myth...) on more than 2 of 5 videos (half of a shorter
+ * week), and no two hooks opening on the same word. The baseline had 10 of 30
+ * weeks' scripts in question-heavy weeks; the 2026-12-03 test week opened
+ * three of five on a moment, two of them on "That" (F26). An offending hook is
+ * swapped for that topic's best candidate scoring within one point of it that
+ * fixes the problem without creating another.
  * Deterministic and free — no extra model call.
  */
 export function balanceShapes(topics: Topic[], ranked: Map<number, { hook: string; score: number }[]>): Topic[] {
   const chosen = topics.map((t, i) => ranked.get(i)?.[0] ?? { hook: t.hook, score: 0 });
-  const isQuestion = (h: string) => hookShape(h) === "question";
-  const limit = Math.floor(topics.length / 2);
-  let questions = chosen.filter((c) => isQuestion(c.hook)).length;
-  for (let i = 0; i < topics.length && questions > limit; i++) {
-    if (!isQuestion(chosen[i].hook)) continue;
-    const alt = (ranked.get(i) ?? []).find((c) => !isQuestion(c.hook) && c.score >= chosen[i].score - 1);
-    if (alt) {
-      chosen[i] = alt;
-      questions--;
-    }
-  }
+  const n = topics.length;
+  const limit = n >= 5 ? 2 : Math.max(1, Math.floor(n / 2));
+  const first = (h: string) => (h.trim().match(/^\p{L}+/u)?.[0] ?? "").toLocaleLowerCase();
+  const shapeCount = (shape: string, skip: number) => chosen.filter((c, j) => j !== skip && hookShape(c.hook) === shape).length;
+  const firstTaken = (word: string, skip: number) => !!word && chosen.some((c, j) => j !== skip && first(c.hook) === word);
+  const fits = (h: string, i: number) => shapeCount(hookShape(h), i) < limit && !firstTaken(first(h), i);
+  const swap = (i: number) => {
+    const alt = (ranked.get(i) ?? []).find((c) => c.hook !== chosen[i].hook && c.score >= chosen[i].score - 1 && fits(c.hook, i));
+    if (alt) chosen[i] = alt;
+  };
+  // Over-used shapes: the earliest offenders are swapped until the shape is within the limit.
+  for (let i = 0; i < n; i++) if (shapeCount(hookShape(chosen[i].hook), -1) > limit) swap(i);
+  // A repeated first word: the later hook gives way.
+  for (let i = 1; i < n; i++) if (chosen.slice(0, i).some((c) => first(c.hook) && first(c.hook) === first(chosen[i].hook))) swap(i);
   return topics.map((t, i) => ({ ...t, hook: chosen[i].hook }));
 }
