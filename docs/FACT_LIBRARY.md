@@ -89,6 +89,13 @@ When it is unsure, it logs. It never rejects a topic by itself.
   ("Toothpaste for toddlers"). A treatment named at the head of the topic's title must be in the
   chosen card's title when any candidate's title has it: "Implants for a knocked-out front tooth"
   gets no card rather than the knocked-out-tooth card it came to through the implant family.
+  For a Turkish clinic (language `tr`) each card's Turkish title words
+  (`worker/src/dental/fact-titles-tr.ts`, "Diş çekimi sonrası bakım, çekimden sonra ne yenir")
+  are read as part of its title, because the card titles are English and a Turkish topic could
+  otherwise match only the card's Turkish patient questions. Thresholds and the treatment-anchor
+  rule are unchanged, and other languages never read these words. A test fails if a card has no
+  entry; 33 common Turkish topics are pinned (0 wrong picks), and 15 holdout phrasings written
+  after the title words must never get a wrong card (10 found their card when written).
   Otherwise there is no card and the video is written as before: the wrong card would hold correct
   figures to the wrong facts. The common EN and TR topics are pinned in a table in
   `fact-wire.test.ts`, including the ones that must stay null ("Sensitive teeth" between the

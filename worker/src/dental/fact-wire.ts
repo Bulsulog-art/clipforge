@@ -39,6 +39,7 @@ import type { Topic } from "./strategist.js";
 import type { ScenePlan } from "../remotion/scene-plan.js";
 import { screenLines, type RubricScene } from "./rubric.js";
 import { RANGE_SUBJECTS, rangeKey } from "./fact-subjects.js";
+import { TR_CARD_TITLES } from "./fact-titles-tr.js";
 
 type Env = Record<string, string | undefined>;
 type Log = (msg: string, extra?: Record<string, unknown>) => void;
@@ -210,9 +211,11 @@ function jaccard(a: Set<string>, b: Set<string>): number {
  */
 export function pickCard(topic: Pick<Topic, "title" | "question" | "service"> & Partial<Pick<Topic, "hook" | "takeaway">>, cards: ScriptCard[], language: string | undefined): ScriptCard | null {
   if (!cards.length) return null;
-  const cardStems = cards.map((c) => stems([c.title, ...c.patientQuestions.map((q) => q.q), ...c.facts.map((f) => f.statement)].join(" "), language));
+  // A Turkish clinic's topic also meets the card's Turkish title words (fact-titles-tr.ts), read as its title.
+  const titleOf = (c: ScriptCard) => (lang2(language) === "tr" && TR_CARD_TITLES[c.id] ? `${c.title}, ${TR_CARD_TITLES[c.id]}` : c.title);
+  const cardStems = cards.map((c) => stems([titleOf(c), ...c.patientQuestions.map((q) => q.q), ...c.facts.map((f) => f.statement)].join(" "), language));
   // A word of the card's own title counts double: "Bleeding gums" is about bleeding gums, the brushing card only mentions them.
-  const titleStems = cards.map((c) => stems(c.title, language));
+  const titleStems = cards.map((c) => stems(titleOf(c), language));
   const df = new Map<string, number>();
   for (const s of cardStems) for (const x of s) df.set(x, (df.get(x) ?? 0) + 1);
   const all = stems([topic.title, topic.question, topic.hook ?? "", topic.takeaway ?? ""].join(" "), language);

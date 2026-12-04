@@ -7,6 +7,7 @@ import type { Topic } from "./strategist.js";
 import type { ClinicProfile } from "./profile.js";
 import { FACT_MARKETS, scriptCard, scriptCards } from "./facts/index.js";
 import { RANGE_SUBJECTS } from "./fact-subjects.js";
+import { TR_CARD_TITLES } from "./fact-titles-tr.js";
 import { factBrief, factCardFor, factLockedText, factMarket, figureFindings, gateBudget, isReferral, pickCard, safeDrop, strategistFactsBrief, STRATEGIST_FACTS_MAX, unverifiedFigures } from "./fact-wire.js";
 
 /**
@@ -417,6 +418,92 @@ describe("fact wiring: markets, outcome figures and card matching", () => {
   ] as const)("%s/%s %s -> %s", (language, country, title, question, service, expected) => {
     const topic = { title, question, service, pillar: "myth", hook: "" } as Topic;
     expect(factCardFor({ language, country }, topic, () => {}, ON)?.id ?? null).toBe(expected);
+  });
+
+  it("every card has Turkish title words for picking, and no entry names a card that does not exist", () => {
+    const ids = scriptCards("tr", { includeUnreviewed: true, allowOutcomeStats: true }).map((c) => c.id);
+    expect(ids.filter((id) => !TR_CARD_TITLES[id]?.trim())).toEqual([]);
+    expect(Object.keys(TR_CARD_TITLES).filter((id) => !ids.includes(id))).toEqual([]);
+  });
+
+  // Common Turkish topics for a clinic in Türkiye: the card each is about, or null when no card answers it.
+  const TR_PICKS = [
+    ["Diş çekiminden sonra ne yenir?", "Çekimden sonra ne yiyebilirim?", "Diş çekimi", "extraction-aftercare"],
+    ["İmplanttan sonra ağrı", "İmplanttan sonra ağrı ne kadar sürer?", "İmplant", null],
+    ["Kanal tedavisi acıtır mı?", "Kanal tedavisi sırasında ağrı olur mu?", "Kanal tedavisi", "root-canal-treatment"],
+    ["Diş eti kanaması", "Diş etim fırçalarken neden kanıyor?", "Diş eti tedavisi", "bleeding-gums"],
+    ["Diş beyazlatma dişe zarar verir mi?", "Beyazlatma mineye zarar verir mi?", "Diş beyazlatma", "whitening-safety"],
+    ["Çocuklarda ilk diş muayenesi", "Çocuğumu ilk kez diş hekimine ne zaman götürmeliyim?", "Çocuk diş hekimliği", "first-dental-visit"],
+    ["Şeffaf plak kaç saat takılmalı?", "Şeffaf plağı günde kaç saat takmalıyım?", "Ortodonti", "clear-aligners"],
+    ["İmplant ne kadar dayanır?", "İmplant kaç yıl kullanılır?", "İmplant", "implant-lifespan"],
+    ["İmplant ne zaman kemikle kaynaşır?", "İmplanttan sonra üst diş ne zaman takılır?", "İmplant", "implant-healing"],
+    ["İmplant çevresinde iltihap", "İmplantın etrafı neden kanar?", "İmplant", "implant-care"],
+    ["Kanal tedavisinden sonra ağrı", "Kanal tedavisinden sonra ağrı ne kadar sürer?", "Kanal tedavisi", "root-canal-aftercare"],
+    ["Kanal tedavisinden sonra kaplama şart mı?", "Kanal tedavili dişe kron gerekir mi?", "Kanal tedavisi", "root-canal-crown"],
+    ["Diş teli tedavisi ne kadar sürer?", "Tel tedavisi kaç yıl sürer?", "Ortodonti", "braces"],
+    ["Tel tedavisinden sonra pekiştirme plağı", "Pekiştirme plağını ne kadar takmalıyım?", "Ortodonti", "retainers"],
+    ["Yaprak porselen dişe zarar verir mi?", "Lamina için dişler kesilir mi?", "Estetik diş hekimliği", "veneers"],
+    ["Takma dişle yaşamak", "Protezle nasıl yemek yenir?", "Protez", "dentures"],
+    ["Ağız kokusu neden geçmez?", "Ağız kokusunun sebebi nedir?", "Diş kontrolü", "bad-breath"],
+    ["Diş taşı temizliği zararlı mı?", "Diş taşı temizliği mineye zarar verir mi?", "Diş temizliği", "scale-and-polish"],
+    ["Diş ipi mi ara yüz fırçası mı?", "Diş arasını neyle temizlemeliyim?", "Diş kontrolü", "interdental-cleaning"],
+    ["Elektrikli diş fırçası daha mı iyi?", "Şarjlı fırça daha iyi temizler mi?", "Diş kontrolü", "powered-vs-manual-brush"],
+    ["Yirmilik dişler çekilmeli mi?", "Gömülü yirmilik diş zarar verir mi?", "Diş çekimi", "wisdom-teeth"],
+    ["Çekimden sonra kuru soket", "Çekimden sonra ağrı neden arttı?", "Diş çekimi", "dry-socket"],
+    ["Hamilelikte diş tedavisi", "Hamileyken diş tedavisi yaptırılır mı?", "Diş kontrolü", "pregnancy"],
+    ["Diş hassasiyeti neden olur?", "Dişlerim soğuğa neden hassas?", "Diş kontrolü", "sensitive-teeth"],
+    ["Gece diş gıcırdatma", "Uykuda diş gıcırdatmak zarar verir mi?", "Gece plağı", "teeth-grinding"],
+    ["Çocuklar için diş macunu", "Çocuğuma ne kadar macun sürmeliyim?", "Çocuk diş hekimliği", "children-toothpaste"],
+    ["Fissür örtücü nedir?", "Fissür örtücü gerekli mi?", "Çocuk diş hekimliği", "fissure-sealants"],
+    ["Diş kontrolüne ne sıklıkla gitmeli?", "Her 6 ayda bir kontrol şart mı?", "Diş kontrolü", "checkup-intervals"],
+    ["Diş beyazlatma ne kadar kalıcı?", "Beyazlatmanın etkisi kaç yıl sürer?", "Diş beyazlatma", "whitening-results"],
+    ["Yerinden çıkan diş", "Dişim tamamen çıktı, ne yapmalıyım?", "Çocuk diş hekimliği", "knocked-out-tooth"],
+    // No card answers these: none is the right pick.
+    ["İmplant mı köprü mü?", "İmplant mı yoksa köprü mü yaptırmalıyım?", "İmplant", null],
+    ["Kanal mı çekim mi?", "Kanal tedavisi mi çekim mi daha iyi?", "Kanal tedavisi", null],
+    ["Diş kliniği nasıl seçilir?", "İyi bir diş kliniğini nasıl anlarım?", "Diş kontrolü", null],
+  ] as const;
+  /**
+   * Phrasings written after the title words, to check they were not fitted to the table above: a
+   * card or null, never a wrong card (null is allowed where a card would fit).
+   */
+  const TR_HOLDOUT = [
+    ["Çekim sonrası beslenme", "Diş çektirdikten sonra neler yiyebilirim?", "Diş çekimi", "extraction-aftercare"],
+    ["Diş etlerim neden kanıyor?", "Fırçalarken diş eti kanaması normal mi?", "Diş eti tedavisi", "bleeding-gums"],
+    ["Beyazlatma mineye zarar verir mi?", "Diş beyazlatmanın zararı var mı?", "Diş beyazlatma", "whitening-safety"],
+    ["Bebeğin ilk diş hekimi ziyareti", "Bebeğimi ne zaman diş hekimine götürmeliyim?", "Çocuk diş hekimliği", "first-dental-visit"],
+    ["Plak günde kaç saat takılır?", "Şeffaf plakları ne kadar takmalıyım?", "Ortodonti", "clear-aligners"],
+    ["Kanal tedavisi ağrılı mı?", "Kanal tedavisinde acı hisseder miyim?", "Kanal tedavisi", "root-canal-treatment"],
+    ["İmplant ömrü", "İmplantlar ömür boyu dayanır mı?", "İmplant", "implant-lifespan"],
+    ["Diş teli kaç ay takılır?", "Braket tedavisi ne kadar sürer?", "Ortodonti", "braces"],
+    ["Ağız kokusundan kurtulmak", "Ağız kokusu nasıl geçer?", "Diş kontrolü", "bad-breath"],
+    ["Sigara diş etlerini nasıl etkiler?", "Sigara diş eti hastalığı yapar mı?", "Diş eti tedavisi", "smoking"],
+    ["Gece plağı ne işe yarar?", "Diş sıkmaya gece plağı iyi gelir mi?", "Gece plağı", "teeth-grinding"],
+    ["Süt dişi çürüğü tedavi edilmeli mi?", "Süt dişleri nasılsa düşecek, tedavi gerekir mi?", "Çocuk diş hekimliği", "baby-teeth-habits"],
+    ["Diş kaplama kaç seansta yapılır?", "Kron yapımı kaç gün sürer?", "Kaplama", "crowns"],
+    ["Dolgu düşerse ne yapmalı?", "Dolgum düştü, acil mi?", "Dolgu", "fillings"],
+    ["Protez gece çıkarılmalı mı?", "Takma dişle uyunur mu?", "Protez", "dentures"],
+  ] as const;
+  const trPick = (title: string, question: string, service: string) =>
+    factCardFor({ language: "tr", country: "TR" }, { title, question, service, pillar: "myth", hook: "" } as Topic, () => {}, ON)?.id ?? null;
+
+  it.each(TR_PICKS)("tr/TR %s -> %s", (title, question, service, ...rest) => {
+    const expected = rest[0] as string | null;
+    expect(trPick(title, question, service)).toBe(expected);
+  });
+
+  it("Turkish holdout phrasings: never a wrong card", () => {
+    const got = TR_HOLDOUT.map(([title, question, service, card]) => ({ title, card, got: trPick(title, question, service) }));
+    expect(got.filter((g) => g.got !== null && g.got !== g.card)).toEqual([]);
+    // Most of them still find their card (10 of 15 when written).
+    expect(got.filter((g) => g.got === g.card).length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("the Turkish title words are read only for a Turkish clinic", () => {
+    const cards = scriptCards("en-US", { includeUnreviewed: true });
+    const topic = { title: "Diş çekiminden sonra ne yenir?", question: "Çekimden sonra ne yiyebilirim?", service: "Extractions", pillar: "myth", hook: "" } as Topic;
+    expect(pickCard(topic, cards, "en")).toBeNull();
+    expect(pickCard(topic, scriptCards("tr", { includeUnreviewed: true }).filter((c) => /extraction|socket|wisdom/.test(c.id)), "tr")?.id).toBe("extraction-aftercare");
   });
 
   it("\"How long do dental implants last?\" never gets the knocked-out-tooth card (reviewer probe)", () => {
