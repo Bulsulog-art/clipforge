@@ -25,7 +25,7 @@
  * logo-prepare.test.ts; only {@link prepareLogo} needs a browser.
  */
 
-import type { LogoOrigin, LogoQuality } from "@/remotion/logo-normalise";
+import type { LogoQuality } from "@/remotion/logo-normalise";
 import type { LogoStyle } from "@/remotion/logo-style";
 
 /** Longest side of the prepared logo. The sign-off draws it at most 600 px wide at 1080, so 1024 stays sharp on retina. */
@@ -356,8 +356,7 @@ export async function prepareLogo(file: Blob & { name?: string }, opts: { brandC
   let type: SniffedType = "unknown";
   let head = new Uint8Array();
   try {
-    // 128 KB: the type, the size, and the EXIF (camera tags sit before the image data).
-    head = new Uint8Array(await file.slice(0, 1 << 17).arrayBuffer());
+    head = new Uint8Array(await file.slice(0, 1 << 16).arrayBuffer());
     type = sniffImage(head);
   } catch {
     return { ok: false, problem: "unreadable" };
@@ -398,9 +397,12 @@ export async function prepareLogo(file: Blob & { name?: string }, opts: { brandC
       return new File([new Uint8Array(bytes)], f.name, { type: "image/png" });
     };
     // The brand colour decides which dark chip the videos draw, so the contrast is measured against it (as the worker does).
-    // Where the file came from, off its own bytes (the canvas holds pixels only): a camera photo may be
-    // cleaned as a photographed print; a PNG, an SVG or a JPEG without a camera's tags or noise never is.
-    const base0 = { sourceWidth: srcW, sourceHeight: srcH, by: "web" as const, brandColor: opts.brandColor, origin: logoOrigin(head) };
+    // Where the file came from, off its own bytes (the canvas holds pixels only): only a camera photo
+    // (EXIF camera tags, a turned sensor, HEIC) may be cleaned as a photographed print; anything else
+    // goes main's way, byte for byte (remotion/logo-normalise.ts normaliseLogo).
+    // Read off the whole file, as the worker does (a WebP may carry its EXIF chunk after the image data).
+    const origin = logoOrigin(new Uint8Array(await file.arrayBuffer()));
+    const base0 = { sourceWidth: srcW, sourceHeight: srcH, by: "web" as const, brandColor: opts.brandColor, origin };
     const n = normaliseLogo(rgba, base0);
     if (n.report.coverage < 0.002) return { ok: false, problem: "empty", type };
     let measured: { quality: LogoQuality; style: LogoStyle } | undefined;
@@ -451,19 +453,24 @@ export async function prepareLogo(file: Blob & { name?: string }, opts: { brandC
   }
 }
 
+/** The last few logo files read by URL: a brand colour change re-runs the pipeline, not the download. */
+const fetched = new Map<string, Promise<Blob | undefined>>();
+
 /**
- * Where the file at `url` came from (logo-normalise.ts logoOrigin), from its first 128 KB; undefined
- * when it cannot be read (then it is handled as a designed file, never as a photographed print).
+ * The file at `url`, downloaded once (an object URL or an https one served with CORS); undefined when
+ * it cannot be read. Its bytes give both the pixels and the file's origin (logoOrigin).
  */
-export async function originOfUrl(url: string, read: (b: Uint8Array) => LogoOrigin): Promise<LogoOrigin | undefined> {
-  try {
-    const res = await fetch(url, /^https?:/.test(url) ? { mode: "cors", credentials: "omit" } : undefined);
-    if (!res.ok) return undefined;
-    const blob = await res.blob();
-    return read(new Uint8Array(await blob.slice(0, 1 << 17).arrayBuffer()));
-  } catch {
-    return undefined;
+export function logoBlobOfUrl(url: string, get: typeof fetch = fetch): Promise<Blob | undefined> {
+  let p = fetched.get(url);
+  if (!p) {
+    p = get(url, /^https?:/.test(url) ? { mode: "cors", credentials: "omit" } : undefined)
+      .then((res) => (res.ok ? res.blob() : undefined))
+      .catch(() => undefined);
+    p.then((b) => b ?? fetched.delete(url));
+    fetched.set(url, p);
+    while (fetched.size > 4) fetched.delete(fetched.keys().next().value!);
   }
+  return p;
 }
 
 /**
@@ -481,10 +488,17 @@ export async function normaliseLogoUrl(
   opts: { fixed?: { treatment: LogoStyle["treatment"]; plate?: string }; keepOriginal?: boolean; brandColor?: string } = {},
 ): Promise<{ url: string; style: LogoStyle; quality: LogoQuality; revoke?: () => void } | undefined> {
   try {
+    // One download: the pixels decode from the same bytes the origin is read from.
+    const file = await logoBlobOfUrl(url);
     const img = new Image();
-    if (/^https?:/.test(url)) img.crossOrigin = "anonymous";
-    img.src = url;
-    await img.decode();
+    const local = file ? URL.createObjectURL(file) : undefined;
+    if (!local && /^https?:/.test(url)) img.crossOrigin = "anonymous";
+    img.src = local ?? url;
+    try {
+      await img.decode();
+    } finally {
+      if (local) URL.revokeObjectURL(local);
+    }
     const [iw, ih] = [img.naturalWidth || 300, img.naturalHeight || 150];
     const size = fitSize(iw, ih);
     const c = canvas(size.width, size.height);
@@ -494,7 +508,7 @@ export async function normaliseLogoUrl(
     const data = c.ctx.getImageData(0, 0, size.width, size.height);
     const { normaliseLogo, logoOrigin } = await import("@/remotion/logo-normalise");
     // The file's own bytes say whether it is a camera photo, as the worker reads them (dental/logo.ts readyLogo).
-    const origin = await originOfUrl(url, logoOrigin);
+    const origin = file ? logoOrigin(new Uint8Array(await file.arrayBuffer())) : undefined;
     await new Promise((r) => setTimeout(r, 0));
     const n = normaliseLogo({ width: data.width, height: data.height, data: data.data }, { sourceWidth: iw, sourceHeight: ih, fixed: opts.fixed, keepOriginal: opts.keepOriginal || !!opts.fixed, brandColor: opts.brandColor, by: "web", origin });
     const changed = n.quality.fixes.some((f) => f === "background-removed" || f === "cropped-to-sign" || f === "badge" || f === "trimmed");

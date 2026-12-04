@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { deepBrand, luminance as hexLuminance } from "./theme";
 import { LOGO_MAX_UPSCALE, type LogoLayout, type LogoStyle, type LogoTreatment } from "./logo-style";
+import { normaliseLogo as normaliseLogoV1 } from "./logo-normalise-v1";
 
 /**
  * Whatever logo a clinic uploads — a phone photo of its sign, a blurry
@@ -156,6 +157,8 @@ export type LogoReport = {
    * cleaned as a photographed print. Undefined when nothing asked (a transparent or solid background).
    */
   camera?: CameraEvidence;
+  /** Cleaned as a photographed print (this round's path); absent on main's path (normaliseLogoV1). */
+  print?: boolean;
 };
 
 export type NormaliseOptions = {
@@ -1287,12 +1290,8 @@ export type LogoOrigin = {
 /** Why a logo was or was not taken for a camera photo (photoEvidence). */
 export type CameraEvidence = {
   photo: boolean;
-  why: "no-origin" | "lossless" | "exif" | "turned" | "heic" | "sensor-noise" | "no-sensor-noise";
-  /** The sensor noise measured (sensorNoise), when it was the deciding evidence. */
-  noise?: number;
+  why: "no-origin" | "no-camera-tags" | "exif" | "turned" | "heic";
 };
-
-const LOSSY_FORMATS = new Set<LogoFileFormat>(["jpeg", "webp", "heic", "avif"]);
 
 /** The camera tags in a TIFF structure (EXIF) at `t`, within `end`. Never throws on a broken one. */
 function exifCamera(b: Uint8Array, t: number, end: number): LogoOrigin["camera"] {
@@ -1353,8 +1352,9 @@ function exifCamera(b: Uint8Array, t: number, end: number): LogoOrigin["camera"]
 }
 
 /**
- * Where a logo file came from, from its own bytes (the first 128 KB are
- * enough: EXIF sits before the image data). Pure, never throws.
+ * Where a logo file came from, from its own bytes: pass the whole file (a
+ * WebP may carry its EXIF chunk after the image data; logos are size-capped).
+ * Pure, never throws.
  */
 export function logoOrigin(b: Uint8Array): LogoOrigin {
   try {
@@ -1392,9 +1392,14 @@ export function logoOrigin(b: Uint8Array): LogoOrigin {
       return format === "webp" && camera ? { format, camera } : { format };
     }
     if (ascii(4, "ftyp")) {
-      const brand = String.fromCharCode(...b.subarray(8, 12));
-      if (/^(avif|avis)$/.test(brand)) return { format: "avif" };
-      if (/^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(brand)) return { format: "heic", camera: "heic" };
+      // The major brand and the compatible ones. "mif1"/"msf1" are the generic HEIF brands an AVIF carries
+      // too: only an HEVC brand (the iPhone camera's own HEIC) is camera evidence, and AVIF never is.
+      const size = Math.min(b.length, ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0, 4096);
+      const brands = [String.fromCharCode(...b.subarray(8, 12))];
+      for (let i = 16; i + 4 <= size; i += 4) brands.push(String.fromCharCode(...b.subarray(i, i + 4)));
+      if (brands.some((x) => x === "avif" || x === "avis")) return { format: "avif" };
+      if (brands.some((x) => /^(heic|heix|hevc|hevx|heim|heis|hevm|hevs)$/.test(x))) return { format: "heic", camera: "heic" };
+      if (brands.some((x) => x === "mif1" || x === "msf1")) return { format: "heic" };
     }
     const head = new TextDecoder().decode(b.subarray(0, Math.min(b.length, 4096)));
     if (/<svg[\s>]/i.test(head)) return { format: "svg" };
@@ -1405,67 +1410,22 @@ export function logoOrigin(b: Uint8Array): LogoOrigin {
 }
 
 /**
- * Sensor noise: the mean absolute difference between a pixel's brightness
- * and its four neighbours', over the flat parts of the image away from any
- * edge or gradient (a 3×3 blur of it is flat over 7×7). A camera's noise
- * survives the phone's JPEG and the scale to NORMALISED_SIDE; an exported
- * design's flat and gradient areas compress to (almost) exactly their colour.
- * Measured 2026-12-04 at NORMALISED_SIDE: 25 designed JPEGs of the reviews
- * 0.01-0.11 (a designed paper texture 0.31, a dithered gradient saved at
- * quality 100 0.34); synthetic phone photos of prints 0.37-1.5; the test
- * week's real photo 0.21 (it carries its EXIF orientation instead). 0 when
- * too little of the image is flat to tell.
+ * Is this logo a camera photo? Positive evidence in the file's own bytes only
+ * (logoOrigin): a camera's EXIF tags, an EXIF orientation other than 1, or an
+ * HEVC HEIC. Nothing else counts: not the format, not the pixels. Measured in
+ * review round 3 (2026-12-04), sensor noise could not tell them apart: real
+ * camera photos 0.14-0.21, the same forwarded through WhatsApp 0.05-0.11,
+ * grained or vignetted designs 1.3-5.5.
+ *
+ * Without evidence the logo goes main's way (normaliseLogoV1), byte for byte.
+ * With it, cleanPaperPhoto's own geometry (paper, a shadow with a penumbra or
+ * a desk around it) is still needed: a camera photo of a screen or a sign, or
+ * a design that kept a camera's tags, goes main's way too.
  */
-export function sensorNoise(img: Rgba): number {
-  const { width: w, height: h, data } = img;
-  if (w < 16 || h < 16) return 0;
-  const Y = new Float32Array(w * h);
-  for (let p = 0; p < w * h; p++) Y[p] = data[p * 4 + 3] === 255 ? 0.299 * data[p * 4] + 0.587 * data[p * 4 + 1] + 0.114 * data[p * 4 + 2] : NaN;
-  // 3×3 box blur, separable.
-  const row = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 1; x < w - 1; x++) row[y * w + x] = Y[y * w + x - 1] + Y[y * w + x] + Y[y * w + x + 1];
-  const B = new Float32Array(w * h);
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) B[y * w + x] = (row[(y - 1) * w + x] + row[y * w + x] + row[(y + 1) * w + x]) / 9;
-  let sum = 0;
-  let n = 0;
-  for (let y = 4; y < h - 4; y++)
-    for (let x = 4; x < w - 4; x++) {
-      const p = y * w + x;
-      const [l, r, u, d] = [B[p - 3], B[p + 3], B[p - 3 * w], B[p + 3 * w]];
-      // NaN (a transparent pixel nearby) fails both tests.
-      if (!(Math.abs(l + r + u + d - 4 * B[p]) <= 2) || !(Math.hypot(r - l, d - u) <= 12)) continue;
-      const res = Y[p] - (Y[p - 1] + Y[p + 1] + Y[p - w] + Y[p + w]) / 4;
-      if (Number.isNaN(res)) continue;
-      sum += Math.abs(res);
-      n++;
-    }
-  return n >= 2000 && n >= w * h * 0.02 ? Math.round((sum / n) * 1000) / 1000 : 0;
-}
-
-/** Sensor noise from this on, in a lossy file without camera tags, counts as a camera's (sensorNoise). */
-export const SENSOR_NOISE_MIN = 0.35;
-
-/**
- * Is this logo a camera photo? Only then may it be cleaned as a photographed
- * print (cleanPaperPhoto, sheetOnTable) or scored as one: everything else is
- * a designed file, drawn as designed. Positive evidence only:
- *   no origin given              designed (nothing says otherwise)
- *   PNG, GIF, BMP, SVG, lossless  designed, always: no camera writes one
- *   camera tags, a turned sensor  photo
- *   or the iPhone's HEIC
- *   JPEG, lossy WebP or AVIF      photo only with sensor noise (sensorNoise
- *   without camera tags           ≥ SENSOR_NOISE_MIN): a message app strips
- *                                 the tags, never the noise
- * cleanPaperPhoto's own evidence (paper, a shadow with a penumbra, a table at
- * the margin) is still needed after this: a camera photo of a screen, a sign
- * or a designed card is not a print.
- */
-export function photoEvidence(origin: LogoOrigin | undefined, img: Rgba): CameraEvidence {
+export function photoEvidence(origin: LogoOrigin | undefined): CameraEvidence {
   if (!origin) return { photo: false, why: "no-origin" };
-  if (!LOSSY_FORMATS.has(origin.format)) return { photo: false, why: "lossless" };
   if (origin.camera) return { photo: true, why: origin.camera };
-  const noise = sensorNoise(img);
-  return noise >= SENSOR_NOISE_MIN ? { photo: true, why: "sensor-noise", noise } : { photo: false, why: "no-sensor-noise", noise };
+  return { photo: false, why: "no-camera-tags" };
 }
 
 // MARK: - A photographed print
@@ -2468,8 +2428,31 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
  * Analyse, fix and score one logo. `img` is the decoded file (the browser's
  * canvas or the worker's ffmpeg), at most a few thousand px; it is scaled to
  * NORMALISED_SIDE first. Never throws for a well-formed RGBA buffer.
+ *
+ * The invariant (review round 4, KM-100): a file without camera evidence in
+ * its own bytes (photoEvidence) goes main's way, normaliseLogoV1, frozen from
+ * main 9abc383: its image, style, score, grade, reasons and fixes are main's,
+ * byte for byte (only quality.v is this version's). A camera photo goes this
+ * file's way only when it is a photographed print by its own geometry
+ * (cleanPaperPhoto or sheetOnTable accepted it); any other camera photo (a
+ * sign, a screen, a design that kept a camera's tags) goes main's way too.
  */
 export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): NormalisedLogo {
+  const camera = photoEvidence(opts.origin);
+  const v1 = (): NormalisedLogo => {
+    const r = normaliseLogoV1(input, opts) as unknown as NormalisedLogo;
+    return { ...r, quality: { ...r.quality, v: LOGO_PIPELINE_VERSION }, report: { ...r.report, camera } };
+  };
+  if (!camera.photo) return v1();
+  // Measured only (the clinic's original, or a plate decided before): a print by the same test as a cleaning.
+  const decided = opts.keepOriginal || opts.fixed ? cleanPrint(input, { ...opts, keepOriginal: false, fixed: undefined }) : undefined;
+  const r = cleanPrint(input, opts);
+  if (!(decided ?? r).print) return v1();
+  return { ...r.result, report: { ...r.result.report, camera, print: true } };
+}
+
+/** This round's pipeline, for a camera photo: `print` when it was cleaned as a photographed print. */
+function cleanPrint(input: Rgba, opts: NormaliseOptions): { result: NormalisedLogo; print: boolean } {
   const sourceWidth = opts.sourceWidth ?? input.width;
   const sourceHeight = opts.sourceHeight ?? input.height;
   const fixes: LogoFix[] = [];
@@ -2494,11 +2477,6 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
   let lightRange = 0;
   // What cleanPaperPhoto saw of a busy background it left as it is (photographed, or designed).
   const paperTrace: PaperTrace = {};
-  // Is it a camera photo at all? Asked of the image as decoded, once, only when a print could be at stake.
-  // Without positive evidence it is a designed file: never cleaned or scored as a photographed print.
-  const fitted = img;
-  let evidence: CameraEvidence | undefined;
-  const camera = () => (evidence ??= photoEvidence(opts.origin, fitted)).photo;
 
   if (!opts.keepOriginal) {
     if (background === "photo") {
@@ -2512,7 +2490,7 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
         fixes.push("cropped-to-sign");
       } else {
         // No board: it may be a print on paper (a phone photo of the letterhead), else a badge.
-        print = camera() ? cleanPaperPhoto(img) : null;
+        print = cleanPaperPhoto(img);
         if (!print) {
           const r = detailRect(img);
           if (r.w < img.width || r.h < img.height) img = cropRgba(img, r);
@@ -2524,7 +2502,7 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
     // A busy or uneven background that is a sheet of paper, photographed: its light,
     // its shadow and the table beyond it undone. A near-solid one stays "near-solid"
     // (that is what it came on); a busy one was a photo.
-    if ((background === "complex" || background === "near-solid") && camera()) print = cleanPaperPhoto(img, paperTrace);
+    if (background === "complex" || background === "near-solid") print = cleanPaperPhoto(img, paperTrace);
     if (print) {
       img = print.image;
       bgRgb = print.paper;
@@ -2543,16 +2521,11 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
       // A flat one (an exported JPEG) keeps its single colour: nothing to fit, and faster.
       const model = noise > 4 ? backgroundModel(img, bgRgb) : null;
       if (model) ({ lit: litRgb, range: lightRange } = lightOf(model.grid));
-      // Undoing uneven light is a camera photo's correction. In a designed file the same unevenness is
-      // the artwork (a gradient, a radial glow, a corner accent): without camera evidence (photoEvidence)
-      // a background is removed only when it is one flat colour, else the file is drawn as designed.
-      const uneven = !!model && model.noise < noise;
-      const designed = uneven && !fixes.includes("cropped-to-sign") && !camera();
-      if (model && uneven && !designed) {
+      if (model && model.noise < noise) {
         noise = model.noise;
         bgGrid = model.grid;
       }
-      if (!designed && removeBackground(work, bgRgb, noise, Math.ceil(blurWidth * 0.9), bgGrid ? fieldOfGrid(bgGrid) : undefined) > 0 && visibleShare(work) >= 0.002) {
+      if (removeBackground(work, bgRgb, noise, Math.ceil(blurWidth * 0.9), bgGrid ? fieldOfGrid(bgGrid) : undefined) > 0 && visibleShare(work) >= 0.002) {
         img = work;
         removed = true;
         fixes.push("background-removed");
@@ -2564,7 +2537,7 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
       }
       // What is left may be a whole sheet of paper lying on the table just removed: cleaned as a print,
       // never drawn on a plate of the table's colour.
-      const sheet = removed && !fixes.includes("cropped-to-sign") && camera() ? sheetOnTable(img, pre, bgRgb, cls.noise) : null;
+      const sheet = removed && !fixes.includes("cropped-to-sign") ? sheetOnTable(img, pre, bgRgb, cls.noise) : null;
       if (sheet) {
         print = sheet.print;
         img = print.image;
@@ -2593,7 +2566,7 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
   } else if (background !== "transparent") {
     treatment = background === "complex" || background === "photo" ? "none" : undefined;
     // Kept as it is: is the busy background a photographed sheet (the same evidence, not the cleaning)?
-    if (background === "complex" && camera()) cleanPaperPhoto(img, paperTrace, { evidenceOnly: true });
+    if (background === "complex") cleanPaperPhoto(img, paperTrace, { evidenceOnly: true });
   }
 
   // What is drawn, and its own pixels.
@@ -2694,7 +2667,6 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
     brand,
     accent: accentC ? rgbHex(...accentC.c.rgb) : undefined,
     coverage: r3(coverage),
-    ...(evidence ? { camera: evidence } : {}),
   };
   // A busy background left as it is looks photographed when cleanPaperPhoto found paper with grain, a
   // second surface (a shadow, a textured table) and uneven light, but would not undo it.
@@ -2736,5 +2708,5 @@ export function normaliseLogo(input: Rgba, opts: NormaliseOptions = {}): Normali
     ...(brand ? { brand } : {}),
     by: opts.by ?? "worker",
   };
-  return { image: img, style, quality, report };
+  return { result: { image: img, style, quality, report }, print: photographed };
 }

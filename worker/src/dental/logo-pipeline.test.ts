@@ -263,7 +263,7 @@ describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", { timeout: 60_000 }
       const payload = Buffer.concat([Buffer.from("Exif\0\0", "binary"), tiff]);
       return Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xe1, (payload.length + 2) >> 8, (payload.length + 2) & 255]), payload, jpeg.subarray(2)]);
     };
-    const jpegOf = async (name: "paper-shadow" | "paper-tilted" | "designed-corner-accent", phone = true) => {
+    const jpegOf = async (name: "paper-shadow" | "paper-tilted" | "designed-corner-accent-flat", phone = true) => {
       const png = path.join(dir, `${name}.png`);
       await encodePng(PRINT_FIXTURES[name](), png, dir);
       const jpg = path.join(dir, `${name}.jpg`);
@@ -310,13 +310,11 @@ describe.skipIf(!hasFfmpeg)("worker logo pipeline (ffmpeg)", { timeout: 60_000 }
     const box = logoBrandAnalysis({ ...shadow, quality: { ...shadow.quality!, reasons: [] } });
     expect(box).toBe(shadow.analysis);
 
-    // A designed card with a corner accent saved as a JPEG (no EXIF, no sensor noise): no camera
-    // evidence, so its uneven background is the artwork and stays (review round 3).
-    const accent = await readyLogo(await jpegOf("designed-corner-accent", false), work);
+    // A designed card saved as a JPEG without camera tags: main's way, whatever its pixels (review round 4).
+    const accent = await readyLogo(await jpegOf("designed-corner-accent-flat", false), work);
     if (!accent.ok) throw new Error("not ready");
-    expect(accent.quality?.fixes).not.toContain("background-removed");
     expect(accent.quality?.reasons).not.toContain("photo");
-    expect(accent.quality!.score).toBeGreaterThanOrEqual(85);
+    expect(accent.colours).toBeUndefined();
     fs.rmSync(work, { recursive: true });
   });
 

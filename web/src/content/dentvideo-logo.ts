@@ -37,8 +37,6 @@ export type LogoText = {
   poor: string;
   /** The most important reason, when there is one. */
   photo: string;
-  /** A background the logo brings (an illustration, a gradient, a photo) left as it is: said as a fact, never as a fault of the design. */
-  busy: string;
   blurry: string;
   lowContrast: string;
   lowRes: string;
@@ -74,7 +72,6 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "Usable in your videos.",
     poor: "Usable, but it will not look its best.",
     photo: "This looks like a photo. A logo file (PNG or SVG) will look much cleaner.",
-    busy: "Your logo comes with its own background, so the videos show it as a card, just as it is. If you have a version on a transparent background (PNG or SVG), it can sit directly on the video.",
     blurry: "The logo looks a little blurry. The original file from your designer will look sharper.",
     lowContrast: "Some parts of the logo are hard to see on any background.",
     lowRes: "A larger file (at least 500 px wide) will look sharper.",
@@ -104,7 +101,6 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "In Ihren Videos verwendbar.",
     poor: "Verwendbar, aber nicht in bester Qualität.",
     photo: "Das sieht nach einem Foto aus. Eine Logodatei (PNG oder SVG) wirkt deutlich sauberer.",
-    busy: "Ihr Logo hat einen eigenen Hintergrund, daher zeigen die Videos es als Karte, genau so, wie es ist. Wenn Sie eine Version mit transparentem Hintergrund (PNG oder SVG) haben, kann sie direkt im Video stehen.",
     blurry: "Das Logo wirkt etwas unscharf. Die Originaldatei Ihres Designers wirkt schärfer.",
     lowContrast: "Manche Teile des Logos sind auf keinem Hintergrund gut zu sehen.",
     lowRes: "Eine größere Datei (mindestens 500 px breit) wirkt schärfer.",
@@ -134,7 +130,6 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "Se puede usar en tus vídeos.",
     poor: "Se puede usar, pero no se verá en su mejor versión.",
     photo: "Parece una foto. Un archivo de logo (PNG o SVG) se verá mucho más limpio.",
-    busy: "Tu logo tiene su propio fondo, así que los vídeos lo muestran como una tarjeta, tal cual. Si tienes una versión con fondo transparente (PNG o SVG), puede ir directamente sobre el vídeo.",
     blurry: "El logo se ve algo borroso. El archivo original de tu diseñador se verá más nítido.",
     lowContrast: "Algunas partes del logo se ven mal sobre cualquier fondo.",
     lowRes: "Un archivo más grande (de al menos 500 px de ancho) se verá más nítido.",
@@ -164,7 +159,6 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "Videolarınızda kullanılabilir.",
     poor: "Kullanılabilir, ancak en iyi hâlinde görünmeyecek.",
     photo: "Bu bir fotoğraf gibi görünüyor. Bir logo dosyası (PNG veya SVG) çok daha temiz görünür.",
-    busy: "Logonuz kendi arka planıyla geliyor, bu yüzden videolarda olduğu gibi bir kart olarak görünür. Şeffaf arka planlı bir sürümünüz (PNG veya SVG) varsa, doğrudan videonun üzerine yerleşebilir.",
     blurry: "Logo biraz bulanık görünüyor. Tasarımcınızdan alacağınız orijinal dosya daha net görünür.",
     lowContrast: "Logonun bazı kısımları hiçbir arka planda iyi seçilmiyor.",
     lowRes: "Daha büyük bir dosya (en az 500 px genişliğinde) daha net görünür.",
@@ -194,7 +188,6 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "Utilisable dans vos vidéos.",
     poor: "Utilisable, mais il ne sera pas à son meilleur.",
     photo: "Cela ressemble à une photo. Un fichier de logo (PNG ou SVG) sera bien plus net.",
-    busy: "Votre logo a son propre arrière-plan : les vidéos le montrent comme une carte, tel quel. Si vous avez une version sur fond transparent (PNG ou SVG), elle peut se placer directement sur la vidéo.",
     blurry: "Le logo paraît un peu flou. Le fichier d'origine de votre graphiste sera plus net.",
     lowContrast: "Certaines parties du logo se voient mal sur n'importe quel fond.",
     lowRes: "Un fichier plus grand (au moins 500 px de large) sera plus net.",
@@ -224,7 +217,6 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "動画で使用できます。",
     poor: "使用できますが、本来の見栄えにはなりません。",
     photo: "写真のようです。ロゴのファイル（PNGまたはSVG）のほうがずっときれいに見えます。",
-    busy: "ロゴには独自の背景があるため、動画ではそのままカードとして表示されます。透明な背景のファイル（PNGまたはSVG）があれば、動画の上に直接配置できます。",
     blurry: "ロゴが少しぼやけています。デザイナーから受け取った元のファイルのほうが鮮明です。",
     lowContrast: "ロゴの一部が、どの背景の上でも見えにくくなっています。",
     lowRes: "大きいファイル（幅500px以上）のほうが鮮明に見えます。",
@@ -254,7 +246,6 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "صالح للاستخدام في فيديوهاتك.",
     poor: "صالح للاستخدام، لكنه لن يظهر بأفضل شكل.",
     photo: "يبدو أن هذه صورة فوتوغرافية. سيبدو ملف الشعار (PNG أو SVG) أنظف بكثير.",
-    busy: "يأتي شعارك بخلفيته الخاصة، لذلك تعرضه الفيديوهات كبطاقة كما هو. إذا كانت لديك نسخة بخلفية شفافة (PNG أو SVG)، فيمكن وضعها مباشرة على الفيديو.",
     blurry: "يبدو الشعار ضبابيًا قليلًا. سيبدو الملف الأصلي من المصمم أوضح.",
     lowContrast: "بعض أجزاء الشعار يصعب رؤيتها على أي خلفية.",
     lowRes: "سيبدو الملف الأكبر (بعرض 500 بكسل على الأقل) أوضح.",
@@ -284,7 +275,6 @@ export const LOGO_TEXT: Record<Locale, LogoText> = {
     fair: "Nadaje się do filmów.",
     poor: "Nadaje się, ale nie będzie wyglądać najlepiej.",
     photo: "To wygląda na zdjęcie. Plik z logo (PNG lub SVG) będzie wyglądać dużo czyściej.",
-    busy: "Logo ma własne tło, więc filmy pokazują je jako kartę, w takiej postaci. Jeśli masz wersję na przezroczystym tle (PNG lub SVG), może ona stanąć bezpośrednio na filmie.",
     blurry: "Logo jest trochę rozmyte. Oryginalny plik od projektanta będzie ostrzejszy.",
     lowContrast: "Niektóre części logo są słabo widoczne na każdym tle.",
     lowRes: "Większy plik (co najmniej 500 px szerokości) będzie ostrzejszy.",
@@ -319,7 +309,7 @@ export function logoNotes(t: LogoText, p: Pick<PreparedLogo, "small" | "animated
 /**
  * The logo's score as the clinic reads it: "Logo quality: 72/100", one hint
  * (the grade, plus the single most useful reason: a photo, then size, then
- * blur, then contrast, then a background the logo brings) and one line per thing that was fixed.
+ * blur, then contrast) and one line per thing that was fixed.
  */
 export function logoQualityText(
   t: LogoText,
@@ -333,9 +323,7 @@ export function logoQualityText(
         ? t.blurry
         : q.reasons.includes("low-contrast")
           ? t.lowContrast
-          : q.reasons.includes("busy-background")
-            ? t.busy
-            : null;
+          : null;
   const hint = [t[q.grade], q.grade === "great" ? null : reason].filter(Boolean).join(" ");
   const fixes: string[] = [];
   if (q.fixes.includes("cropped-to-sign")) fixes.push(t.fixSign);

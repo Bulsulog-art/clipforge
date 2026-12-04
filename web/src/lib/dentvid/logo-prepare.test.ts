@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { fitSize, imageSize, isAnimated, MAX_SIDE, prepareLogo, sanitizeSvg, sizeSvg, sniffImage } from "./logo-prepare";
+import { fitSize, imageSize, isAnimated, logoBlobOfUrl, MAX_SIDE, prepareLogo, sanitizeSvg, sizeSvg, sniffImage } from "./logo-prepare";
 import { LOGO_TEXT, logoNotes, logoProblemText, logoQualityText } from "@/content/dentvideo-logo";
-import { normaliseLogo, removeBackground, visibleRect, visibleShare } from "@/remotion/logo-normalise";
+import { logoOrigin, normaliseLogo, removeBackground, visibleRect, visibleShare } from "@/remotion/logo-normalise";
+import { readFileSync } from "node:fs";
 import { LOCALES } from "@/content/dentvideo-locales";
 
 type Px = [number, number, number, number];
@@ -254,28 +255,35 @@ describe("logo messages in every language", () => {
       expect(LOGO_TEXT[l].retry, l).not.toBe(LOGO_TEXT.en.retry);
     }
   });
-  it("a background the logo brings: said as a fact in every language, and only when nothing more useful applies (KM-100)", () => {
-    // A designed card is not a fault: the hint never calls it busy or asks for a "cleaner" file.
-    expect(LOGO_TEXT.en.busy).not.toMatch(/busy|clean|messy/i);
-    expect(LOGO_TEXT.tr.busy).not.toMatch(/karışık|temiz/i);
-    expect(LOGO_TEXT.de.busy).not.toMatch(/unruhig|sauber/i);
-    expect(LOGO_TEXT.es.busy).not.toMatch(/recargado|limpi/i);
-    expect(LOGO_TEXT.fr.busy).not.toMatch(/chargé|nette/i);
-    expect(LOGO_TEXT.pl.busy).not.toMatch(/niejednolit|czyści/i);
-    for (const l of LOCALES) {
-      const t = LOGO_TEXT[l];
-      expect(t.busy.length, l).toBeGreaterThan(20);
-      expect(t.busy, l).toMatch(/PNG/);
-      if (l !== "en") expect(t.busy, l).not.toBe(LOGO_TEXT.en.busy);
-      // Size, blur and contrast are things a better file fixes: they come first.
-      const small = logoQualityText(t, { score: 64, grade: "fair", reasons: ["busy-background", "low-resolution"], fixes: [] });
-      expect(small.hint).toBe(`${t.fair} ${t.lowRes}`);
-      const busy = logoQualityText(t, { score: 64, grade: "fair", reasons: ["busy-background"], fixes: [] });
-      expect(busy.hint).toBe(`${t.fair} ${t.busy}`);
-      // A cleaned print says it is a photo, the reason a better file helps most.
-      const print = logoQualityText(t, { score: 70, grade: "good", reasons: ["photo", "noisy-background"], fixes: ["background-removed", "trimmed"] });
-      expect(print.hint).toBe(`${t.good} ${t.photo}`);
-      expect(print.fixes).toEqual([t.fixBackground]);
-    }
+});
+
+// Review round 4 (KM-100): the browser and the worker read a file's origin from the same bytes.
+describe("the file's origin in the browser, as the worker reads it", () => {
+  const webp = new Uint8Array(readFileSync(new URL("../../../../worker/test-fixtures/logo/p-v01-camera.webp", import.meta.url)));
+  it("a WebP's EXIF chunk after the image data is found: the whole file is read, not its head", () => {
+    expect(logoOrigin(webp)).toEqual({ format: "webp", camera: "exif" });
+    // What reading the first 128 KB (round 3) missed: the chunk sits at the end of a 180 KB file.
+    expect(logoOrigin(webp.subarray(0, 1 << 17)).camera).toBeUndefined();
+    expect(readFileSync(new URL("./logo-prepare.ts", import.meta.url), "utf8")).toMatch(/logoOrigin\(new Uint8Array\(await file\.arrayBuffer\(\)\)\)/);
+  });
+  it("a logo read by URL is downloaded once: a brand colour change re-runs the pipeline, not the download", async () => {
+    let calls = 0;
+    const get = (async () => {
+      calls++;
+      return new Response(webp);
+    }) as unknown as typeof fetch;
+    const a = await logoBlobOfUrl("blob:test-once", get);
+    const b = await logoBlobOfUrl("blob:test-once", get);
+    expect(calls).toBe(1);
+    expect(a).toBe(b);
+    expect(logoOrigin(new Uint8Array(await a!.arrayBuffer()))).toEqual({ format: "webp", camera: "exif" });
+    // A failed download is not kept: the next call tries again.
+    const failing = (async () => {
+      calls++;
+      return new Response("", { status: 404 });
+    }) as unknown as typeof fetch;
+    expect(await logoBlobOfUrl("blob:test-fail", failing)).toBeUndefined();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(await logoBlobOfUrl("blob:test-fail", get)).toBeDefined();
   });
 });

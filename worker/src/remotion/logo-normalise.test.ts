@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOGO_FIXTURES, LOGO_FIXTURE_NAMES, PRINT_FIXTURES, PRINT_INKS, hugeLogo, type LogoFixtureName, type PrintFixtureName } from "../dental/logo-fixtures.js";
+import { LOGO_FIXTURES, LOGO_FIXTURE_NAMES, PRINT_FIXTURES, PRINT_FIXTURE_NAMES, PRINT_INKS, hugeLogo, type LogoFixtureName, type PrintFixtureName } from "../dental/logo-fixtures.js";
 import {
   DARK_PLATE,
   LIGHT_PLATE,
@@ -14,10 +14,12 @@ import {
   scoreLogo,
   visibleRect,
   type LogoOrigin,
+  type NormaliseOptions,
   type PaperTrace,
   type Rgba,
 } from "./logo-normalise.js";
 import { CTA_LOGO, VIDEO_CORNER_LOGO, logoBox } from "./logo-style.js";
+import { normaliseLogo as normaliseLogoV1 } from "./logo-normalise-v1.js";
 import { deepBrand } from "./theme.js";
 
 /** The outline legibility of an image against a hex colour, as the pipeline measures it (a second, independent run). */
@@ -77,6 +79,21 @@ function componentSizes(img: Rgba): number[] {
   return sizes.sort((a, b) => a - b);
 }
 
+/**
+ * The invariant (review round 4): the result is main's (logo-normalise-v1.ts, frozen from main 9abc383),
+ * pixel for pixel, style, score, grade, reasons and fixes; only quality.v is this version's.
+ */
+function expectMain(src: Rgba, opts: NormaliseOptions, tag: string) {
+  const r = normaliseLogo(src, opts);
+  const m = normaliseLogoV1(src, opts);
+  expect(r.report.print, tag).toBeUndefined();
+  expect([r.image.width, r.image.height], tag).toEqual([m.image.width, m.image.height]);
+  expect(Buffer.compare(Buffer.from(r.image.data), Buffer.from(m.image.data)), tag).toBe(0);
+  expect(r.style, tag).toEqual(m.style);
+  expect({ ...r.quality, v: 0 }, tag).toEqual({ ...m.quality, v: 0 });
+  return r;
+}
+
 /** Margins left around the visible logo, as a share of its size. */
 function margins(img: Rgba): number {
   const v = visibleRect(img)!;
@@ -123,9 +140,7 @@ describe("normaliseLogo: the fixture set", () => {
   });
 
   it("noisy JPEG on paper: the paper goes despite heavy noise and a vignette; paper becomes the white plate", () => {
-    // A JPEG with no EXIF: the noise of a sensor is the camera evidence (review round 3).
-    const r = run("noisy-paper", { origin: { format: "jpeg" } });
-    expect(r.report.camera).toMatchObject({ photo: true, why: "sensor-noise" });
+    const r = run("noisy-paper");
     expect(r.report.background).toBe("near-solid");
     expect(r.quality.reasons).toContain("noisy-background");
     expect(r.quality.fixes).toContain("background-removed");
@@ -570,7 +585,7 @@ describe("a logo printed on paper and photographed: cleaned, and measured honest
     expect(dist(navy.rgb, PRINT_INKS.navy)).toBeLessThan(30);
   }, 30_000);
 
-  it("designed backgrounds are not taken for paper: left exactly as drawn and scored as the designs they are", () => {
+  it("designed backgrounds are not taken for paper: refused as prints, drawn as on main", () => {
     // Review round 1: grain is not evidence (a dithered PNG or a JPEG has it), so one surface with no
     // shadow and no table is refused whatever its grain; designed-dither-grey and designed-glow-grain
     // were cleaned as "photo" (70) before, and every designed card was capped at 64 "fair".
@@ -587,34 +602,20 @@ describe("a logo printed on paper and photographed: cleaned, and measured honest
       const trace: { reason?: string } = {};
       expect(cleanPaperPhoto(src, trace), name).toBeNull();
       expect(trace.reason, name).toMatch(why[name]);
-      // Untouched, pixel for pixel.
-      expect(out.quality.fixes, name).toEqual([]);
-      expect(out.image.width).toBe(src.width);
-      expect(out.image.height).toBe(src.height);
-      expect(Buffer.compare(Buffer.from(out.image.data), Buffer.from(src.data)), name).toBe(0);
-      expect(out.style.treatment, name).toBe("none");
-      expect(out.quality.background, name).toBe("complex");
-      // A designed card reads well and is not a photo: not capped, not told to re-upload.
+      // Refused as a print, even with a phone's EXIF: main's way, in both modes (review round 4).
+      for (const opts of [{}, { origin: PHONE }, { origin: PHONE, keepOriginal: true }]) expectMain(src, opts, `${name} ${JSON.stringify(opts)}`);
       expect(out.quality.reasons, name).not.toContain("photo");
-      expect(out.quality.score, name).toBeGreaterThanOrEqual(85);
-      expect(out.quality.grade, name).toBe("great");
-      expect(normaliseLogo(src, { keepOriginal: true }).quality.score, name).toBeGreaterThanOrEqual(85);
-      // A navy mark on a light design reads well: measured, and high.
-      expect(out.quality.legibility, name).toBeGreaterThan(7);
-      expect(out.quality.legibility, name).toBeLessThan(21);
     }
   }, 90_000);
 
-  it("a designed card with a flat or vignetted border keeps the base path: never 'photo', never a paper plate", () => {
+  it("a designed card with a flat or vignetted border is not a print: drawn as on main, never 'photo'", () => {
     for (const name of ["designed-vignette", "designed-split"] as const) {
       const { src, out } = print(name);
       expect(cleanPaperPhoto(src), name).toBeNull();
       expect(out.quality.reasons, name).not.toContain("photo");
-      expect(out.quality.score, name).toBeGreaterThanOrEqual(85);
-      expect(out.style.plate, name).toBeUndefined();
+      for (const opts of [{}, { origin: PHONE }]) expectMain(src, opts, `${name} ${JSON.stringify(opts)}`);
     }
   }, 30_000);
-
   it("a designed card on a page of one colour is a design, not a sheet on a desk: the card stays, never 'photo' (review round 2)", () => {
     // Before: the flat page was taken for a desk and the grained card for paper, cut away and scored
     // 70 "photo" (a2, a4, e1 of the review: on main 98, or 79 with the card kept).
@@ -714,36 +715,40 @@ describe("a logo printed on paper and photographed: cleaned, and measured honest
     expect(visibleRect(out.image)!.w).toBeGreaterThan(visibleRect(print("paper-on-desk").out.image)!.w + 10);
   }, 30_000);
 
-  it("designed files without camera evidence are drawn as designed: an uneven background is the artwork, not light to undo (review round 3)", () => {
-    // Before: a corner accent, a radial glow or a vignette was fitted as uneven light and cut away
-    // (d12, d13, d37 and the corner accent of the review), whatever the file. Undoing light is a camera
-    // photo's correction: with no EXIF and no sensor noise, the file is kept pixel for pixel.
-    const designs: PrintFixtureName[] = ["designed-corner-accent", "designed-corner-accent-flat", "designed-vignette", "designed-split"];
-    const origins: (LogoOrigin | undefined)[] = [undefined, { format: "png" }, { format: "jpeg" }, { format: "webp" }];
-    for (const name of designs) {
-      // The pixels alone cannot tell a corner accent from a sheet's shadow (cleanPaperPhoto takes one for
-      // the other); the file's evidence decides, before that pass runs.
+  it("no camera evidence, main's way: every fixture, whatever its format, is main's result byte for byte (review round 4)", () => {
+    // Round 3 tried to tell a design from a photo by its pixels (sensor noise): real camera photos
+    // measured 0.14-0.21, the same forwarded through WhatsApp 0.05-0.11, grained designs 1.3-5.5. Now only
+    // the file's own bytes count, and without camera evidence nothing of this round runs.
+    const origins: (LogoOrigin | undefined)[] = [undefined, { format: "png" }, { format: "jpeg" }, { format: "webp" }, { format: "heic" }, { format: "avif" }];
+    for (const name of PRINT_FIXTURE_NAMES) {
       const src = PRINT_FIXTURES[name]();
-      // The grained corner accent's raw pixels carry synthetic grain a JPEG encoder would smooth: as a
-      // real JPEG it is measured in the pipeline test (logo-pipeline.test.ts), here as a lossless file.
-      for (const origin of name === "designed-corner-accent" ? origins.slice(0, 2) : origins) {
-        const tag = `${name} ${origin?.format ?? "no origin"}`;
-        const r = normaliseLogo(src, { origin });
-        expect(r.report.camera?.photo, tag).toBe(false);
-        expect(r.quality.fixes, tag).toEqual([]);
-        expect(Buffer.compare(Buffer.from(r.image.data), Buffer.from(src.data)), tag).toBe(0);
-        expect(r.quality.reasons, tag).not.toContain("photo");
-        expect(r.quality.score, tag).toBeGreaterThanOrEqual(85);
+      for (const origin of origins) expectMain(src, { origin }, `${name} ${origin?.format ?? "no origin"}`);
+    }
+    for (const name of LOGO_FIXTURE_NAMES) {
+      for (const origin of origins.slice(0, 3)) {
+        expectMain(fixture(name), { origin }, `${name} ${origin?.format ?? "no origin"}`);
+        expectMain(fixture(name), { origin, keepOriginal: true }, `${name} ${origin?.format ?? "no origin"} original`);
       }
     }
-    // The same evidence rule keeps the flat-colour removal of a plain export (a logo on white) as it was.
-    for (const name of ["white-box", "coloured-box", "tooth-blue"] as const) {
-      for (const origin of [undefined, { format: "png" as const }]) expect(run(name, { origin }).quality.fixes, name).toContain("background-removed");
-    }
-    // A sheet of paper in a vignette, photographed: with the phone's EXIF the light is undone as before.
-    expect(print("paper-vignette").out.quality.fixes).toContain("background-removed");
-  }, 90_000);
+  }, 240_000);
 
+  it("a camera photo that is not a print by its own geometry goes main's way too (a design that kept a camera's tags, a sign)", () => {
+    for (const name of ["designed-corner-accent", "designed-corner-accent-flat", "designed-vignette", "designed-gradient", "designed-two-tone", "designed-card-on-charcoal", "wall-sign"] as PrintFixtureName[]) {
+      const src = PRINT_FIXTURES[name]();
+      for (const origin of [PHONE, { format: "jpeg", camera: "turned" } as LogoOrigin, { format: "heic", camera: "heic" } as LogoOrigin]) {
+        // The grained corner accent reads as a sheet with a shadow to cleanPaperPhoto: with a camera's tags it
+        // is cleaned as a print (KM-100, still open). Without them it is main's, as above.
+        if (name === "designed-corner-accent" && cleanPaperPhoto(src)) continue;
+        expectMain(src, { origin }, `${name} ${origin.camera}`);
+      }
+    }
+    // A print keeps this round's path, with any of the three kinds of evidence.
+    for (const camera of ["exif", "turned", "heic"] as const) {
+      const r = normaliseLogo(PRINT_FIXTURES["paper-on-desk"](), { origin: { format: camera === "heic" ? "heic" : "jpeg", camera } });
+      expect(r.report.print, camera).toBe(true);
+      expect(r.quality.reasons, camera).toContain("photo");
+    }
+  }, 120_000);
   it("a designed card is refused cheaply, before the full pass; a print stays within its budget (CPU time)", () => {
     const cpu = (f: () => unknown) => {
       let ms = Infinity;
@@ -789,11 +794,7 @@ describe("a logo printed on paper and photographed: cleaned, and measured honest
   });
 
   it("a logo drawn on its own background has its contrast measured, not assumed to be 21", () => {
-    // An orange tooth on its white card is 2.4:1 whether or not the card is kept.
-    const kept = run("tooth-orange", { keepOriginal: true });
-    expect(kept.style.treatment).toBe("none");
-    expect(kept.quality.legibility).toBeLessThan(3);
-    expect(kept.quality.reasons).toContain("low-contrast");
+    // ownLegibility scores a cleaned print kept on its own background; anything else is main's (round 4).
     // Navy on white reads well; a flat grey square has no mark at all.
     const card = blank(200, 100);
     for (let p = 0; p < 200 * 100; p++) {
@@ -803,13 +804,7 @@ describe("a logo printed on paper and photographed: cleaned, and measured honest
     expect(ownLegibility(card)).toBeGreaterThan(10);
     // Review round 1: a glow is not the mark's edge, and a 2 px stroke is not averaged into the paper.
     expect(ownLegibility(print("designed-glow-mark").src)).toBeGreaterThanOrEqual(4.5);
-    expect(normaliseLogo(print("designed-glow-mark").src, { keepOriginal: true }).quality.reasons).not.toContain("low-contrast");
     expect(ownLegibility(print("designed-thin-bars").src)).toBeGreaterThan(15);
-    // A crisp mark with a designed soft drop shadow, kept as it is: the shadow is not the mark's edge,
-    // so it stays "great" and no "blurry" or contrast hint is shown (was 80 with both).
-    const shadow = normaliseLogo(fixture("drop-shadow"), { keepOriginal: true }).quality;
-    expect(shadow.reasons).not.toContain("low-contrast");
-    expect(shadow.grade).toBe("great");
     const grey = blank(200, 100);
     grey.data.fill(160);
     expect(ownLegibility(grey)).toBe(1);

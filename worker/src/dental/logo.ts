@@ -1168,7 +1168,9 @@ export async function readyLogo(
     if (n.file !== file) await addPngChunks(n.file, colour);
     // The clinic's own file, as it chose: drawn as before, only never larger than its pixels allow.
     const style: LogoStyle = original ? { ...logoStyleOf(analysis), pixels: n.result.style.pixels, layout: n.result.style.layout } : n.result.style;
-    const colours = original ? undefined : { brand: n.result.report.brand, accent: n.result.report.accent };
+    // Only a photographed print cleaned here lends the cleaned mark's colours (logoBrandAnalysis); every
+    // other logo keeps main's reading of the upload.
+    const colours = original || !n.result.report.print ? undefined : { brand: n.result.report.brand, accent: n.result.report.accent };
     return { ok: true, file: original ? file : n.file, analysis, style, quality: { ...n.result.quality, source: bounded(source) }, ...(colours ? { colours } : {}) };
   } catch {
     return { ok: true, file, analysis };
