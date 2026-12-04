@@ -57,7 +57,7 @@
           { "kind": "statement", "text": "Vor jedem anderen Getränk die Schiene herausnehmen." },
           { "kind": "cta", "text": "Danach mit Wasser spülen und wieder einsetzen." }
         ],
-        "narration": "Kaffee mit Aligner im Mund färbt die Schiene schneller, als die meisten denken. Trinken Sie deshalb mit Schiene im Mund nur Wasser. Bei Süßem oder Saurem kommt noch etwas dazu, denn es bleibt unter der Schiene lange an den Zähnen. Nehmen Sie die Schiene vor jedem anderen Getränk heraus und halten Sie die Pause kurz. Danach spülen Sie kurz mit Wasser und setzen die Schiene wieder ein."
+        "narration": "Kaffee mit Aligner im Mund färbt die Schiene schneller, als die meisten denken. Trinken Sie deshalb mit Schiene im Mund nur Wasser. Bei Süßem oder Saurem kommt noch etwas dazu. Es bleibt unter der Schiene lange an den Zähnen. Nehmen Sie die Schiene vor jedem anderen Getränk heraus und halten Sie die Pause kurz. Danach spülen Sie kurz mit Wasser und setzen die Schiene wieder ein."
       },
       "bad": [
         { "from": "published:de/aligner-verfaerbung", "expect": ["KM-47", "cover", "gate"] },
@@ -95,7 +95,7 @@
           { "kind": "statement", "text": "In den ersten zwei Tagen Kaffee, Tee und Rotwein meiden." },
           { "kind": "cta", "text": "Halten Sie sich an die genannte Anwendungszeit." }
         ],
-        "narration": "Viele fürchten, dass Bleaching den Zahnschmelz dünner macht. Richtig angewendet greift es den Schmelz nicht an, es hellt die Farbe im Zahn auf. Danach sind die Zähne oft ein paar Tage empfindlich, das geht meist von selbst vorbei. In den ersten zwei Tagen meiden Sie Kaffee, Tee und Rotwein, weil die Zähne Farbe leichter aufnehmen. Halten Sie sich an die genannte Anwendungszeit, länger bringt nicht mehr."
+        "narration": "Viele fürchten, dass Bleaching den Zahnschmelz dünner macht. Richtig angewendet greift es den Schmelz nicht an, es hellt die Farbe im Zahn auf. Danach sind die Zähne oft ein paar Tage empfindlich. Das geht meist von selbst vorbei. In den ersten zwei Tagen meiden Sie Kaffee, Tee und Rotwein, weil die Zähne Farbe leichter aufnehmen. Halten Sie sich an die genannte Anwendungszeit, länger bringt nicht mehr."
       },
       "bad": [
         { "from": "published:de/bleaching-zahnschmelz", "expect": ["KM-53", "cover", "gate", "mustNot:strong-colours"] },

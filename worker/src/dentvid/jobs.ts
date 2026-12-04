@@ -666,12 +666,12 @@ type NarrationTally = VoiceTally & { failed: number };
  * The narration for one week video; throws NarrationFailedError instead of returning a silent one.
  * A failed call to the voice provider is tried NARRATION_TRIES times in place (ttsCallFailed).
  */
-async function narrateWeekVideo(plan: ScenePlan, dir: string, profile: ClinicProfile, topic: Topic, clinicId: string, tally: NarrationTally): Promise<Narration> {
+async function narrateWeekVideo(plan: ScenePlan, dir: string, profile: ClinicProfile, topic: Topic, clinicId: string, tally: NarrationTally, week: string): Promise<Narration> {
   let last: Error | undefined;
   for (let n = 1; n <= NARRATION_TRIES; n++) {
     try {
       const voice = await prepareNarration(plan, dir, profile.language, {
-        ...clinicVoice(profile, process.env, voiceFallbackLog(clinicId)),
+        ...clinicVoice(profile, process.env, voiceFallbackLog(clinicId), `${clinicId}|${week}`),
         // This loop is the retry (NARRATION_TRIES); one ElevenLabs call per pass.
         tries: 1,
         onMasterError: (e) => logger.warn({ err: e.message, topic: topic.title }, "dentvid: narration mastering failed, used the plain voice"),
@@ -950,7 +950,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
             if (voiceIsDown()) throw new VoiceDownError();
             const dir = await fs.mkdtemp(path.join(workDir, "v-"));
             // No voice, no render: a silent video is never made (NarrationFailedError).
-            const voice = await narrateWeekVideo(plan, dir, profile, topic, job.clinicId, narration);
+            const voice = await narrateWeekVideo(plan, dir, profile, topic, job.clinicId, narration, week);
             const res = await renderPlan({
               plan: voice.plan,
               voiceoverSrc: voice.voiceoverPath,
@@ -1294,7 +1294,7 @@ async function makeTranslations(a: {
           render: async (p, t) => {
             if (down()) throw new VoiceDownError();
             const dir = await fs.mkdtemp(path.join(a.renderWith.workDir, "t-"));
-            const voice = await narrateWeekVideo(p, dir, voiced, t, clinicId, tally);
+            const voice = await narrateWeekVideo(p, dir, voiced, t, clinicId, tally, week);
             const res = await renderPlan({
               plan: voice.plan,
               voiceoverSrc: voice.voiceoverPath,

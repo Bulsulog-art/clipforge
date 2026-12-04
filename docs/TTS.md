@@ -218,8 +218,28 @@ Request sent per video:
 POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128
 xi-api-key: $ELEVENLABS_API_KEY
 { "text": "...", "model_id": "eleven_multilingual_v2",
-  "voice_settings": { "stability": 0.6, "similarity_boost": 0.8, "style": 0, "use_speaker_boost": true } }
+  "voice_settings": { "stability": 0.6, "similarity_boost": 0.8, "style": 0, "use_speaker_boost": true },
+  "apply_text_normalization": "on",
+  "seed": <FNV-1a of "<clinic id>|<week>", 0..4294967295; week videos and their translations only> }
 ```
+
+Since 2026-12-04 (elite pipeline, speech layer v2, KM-137 to KM-139):
+- `apply_text_normalization: "on"` is sent to `eleven_multilingual_v2` only. ElevenLabs
+  documents "on" for turbo/flash v2.5 as Enterprise-only, and it is unverified on `eleven_v3`
+  (Japanese), so those keep the API default ("auto"). It is the safety net behind our own
+  `speech-text.ts`, which runs first. ClipForge narration (same default model) gets it too.
+- A seed per clinic and week (`elevenSeed`): best-effort determinism per ElevenLabs, so a
+  re-voiced video of that week sounds closer to its siblings. Restyle and change requests send
+  no seed yet.
+- Turkish digits are spelled out with their case suffix joined (`%80'i` → `yüzde sekseni`,
+  `3. gün` → `üçüncü gün`, `3,5` → `üç buçuk`); Polish numbers before a known noun take its case
+  (`po 2 tygodniach` → `po dwóch tygodniach`). `spoken-numbers.ts`.
+- Respellings and known acronyms live in one lexicon per language (`lexicon.ts`), each with how
+  it was verified (local faster-whisper round trip, the owner's ear, or not yet).
+- What the voice would still misread (the other language's decimal mark, Roman numerals,
+  unknown capitals, links and emoji, stray symbols) goes back to the narrator
+  (`spokenFormProblems`, KM-139).
+None of this has been heard yet: the paid voice eval V1 is the check.
 
 Voice settings for calm explainer narration: stability 0.6 (up from 0.5) so
 the five videos of a week sound like the same unhurried person; similarity 0.8

@@ -25,6 +25,8 @@ import type { ScenePlan } from "../remotion/scene-plan.js";
 import { scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
 import { voiceSlips } from "./narrate.js";
 import { numbersInText } from "./number-words.js";
+import { pacingProblems } from "./pacing.js";
+import { spokenFormProblems } from "./speech-text.js";
 import { screenLines, type RubricScene } from "./rubric.js";
 import { narrationProblems, scriptProblems } from "./week.js";
 
@@ -145,6 +147,9 @@ export function goldenFindings(s: GoldenScript, set: Pick<GoldenSet, "language" 
   if (narrationProblems(plan, language).length) out.add("narration");
   if (voice.length) out.add("voice");
   if (numbersOutside(s, topic, language).length) out.add("numbers");
+  // Pacing (pacing.ts, KM-137) and spoken form (speech-text.ts, KM-139), one code per finding kind.
+  for (const p of pacingProblems(s.narration, language)) out.add(`pacing:${p.code}`);
+  if (spokenFormProblems(s.narration, language).length) out.add("spoken");
   if (covered(s, topic).length < topic.minCover) out.add("cover");
   const text = `${s.narration}\n${screenLines(s.scenes).join("\n")}`;
   for (const m of topic.mustNot) if (new RegExp(m.pattern, "iu").test(text)) out.add(`mustNot:${m.id}`);

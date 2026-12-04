@@ -140,8 +140,8 @@ describe("KM-129 to KM-131: how the narration sounds (the narrator's extra pass)
     for (const s of [IMPLANT, CLEANING, WHITENING]) expect(choppyNarration(s.narration, "tr"), s.id).toBeDefined();
     for (const e of EXAMPLES.filter((x) => x.language === "tr")) expect(choppyNarration(e.narration, "tr"), e.id).toBeUndefined();
     for (const r of REWRITES) expect(choppyNarration(r.narration, "tr"), r.slug).toBeUndefined();
-    // Turkish only: other languages have their own measure.
-    expect(choppyNarration("Brush. Spit. Don't rinse. Wait. Then eat. Done.", "en")).toBeUndefined();
+    // Every language since KM-137, against its own pacing band.
+    expect(choppyNarration("Brush. Spit. Don't rinse. Wait. Then eat. Done.", "en")).toBeDefined();
   });
   it("KM-131: the same order told twice; 'önce' after an ablative is a time, not a sequence", () => {
     expect(sequenceToldTwice(IMPLANT.narration, "tr")).toBe(true);

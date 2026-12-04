@@ -2,6 +2,7 @@ import type OpenAI from "openai";
 import { countMismatch, referralClosing } from "./script-logic.js";
 import { planFromPrompt } from "../remotion/plan-from-prompt.js";
 import { narrate, voiceSlipExcess, voiceSlips, type VoiceProfile } from "./narrate.js";
+import { pacingProblems } from "./pacing.js";
 import { AGENT_MODEL } from "./llm.js";
 import { guardFootage } from "./footage.js";
 import { clipIds, shownClipIds, takeFootage, withShownClips, withoutClipIds, type FootageFields } from "../remotion/stock.js";
@@ -932,6 +933,9 @@ export async function produceVideo(
     ],
   );
   if (!script.ok) return { status: "rejected", topic, stage: "script", reasons: script.rejected };
+  // Pacing (KM-137): a warning for now, logged so the paid eval can compare it with the judge.
+  const pacing = script.value.voiceover?.text ? pacingProblems(script.value.voiceover.text, profile.language) : [];
+  if (pacing.length) deps.log?.("script pacing", { topic: topic.title, problems: pacing.map((p) => `${p.code}: ${p.detail}`) });
   // Remember how this one opened and closed, for the rest of the week.
   if (script.value.voiceover?.text) week.openers.push(firstSentence(script.value.voiceover.text));
   const closing = script.value.scenes.find((s) => s.kind === "cta");

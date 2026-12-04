@@ -145,6 +145,7 @@ describe("request shape", () => {
       text: "Hallo",
       model_id: "eleven_multilingual_v2",
       voice_settings: { stability: 0.6, similarity_boost: 0.8, style: 0, use_speaker_boost: true },
+      apply_text_normalization: "on",
     });
   });
 

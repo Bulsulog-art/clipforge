@@ -4,6 +4,8 @@ import type { Topic } from "./strategist.js";
 import { BRUSHING, fakeClaude, US_CLINIC, type Sent } from "./pipeline-fake.js";
 import { GOLDEN_LANGUAGES, loadGolden, quotableSentences, type GoldenSet, type GoldenTopic } from "./golden.js";
 import { choppyNarration } from "./script-logic.js";
+import { pacingFor } from "./pacing.js";
+import { SPOKEN_CUES } from "./narrate.js";
 
 /**
  * Prompt hygiene (design §4.2), free and deterministic:
@@ -49,7 +51,7 @@ const clinicFor = (set: GoldenSet, name = "Demo Clinic", city = "Demo City"): Cl
 
 const topicOf = (t: GoldenTopic): Topic => ({ title: t.title, pillar: "education", question: t.question, hook: t.reference.scenes.find((s) => s.kind === "hook")?.text ?? t.title, service: t.service });
 
-/** Design §3.3: the longest sentence a narration may have (a ceiling, not a target). */
+/** Design §3.3: the longest sentence a narration may have (a ceiling, not a target). Pinned here so pacing.ts cannot drift from the design silently. */
 const LONGEST_SENTENCE: Record<string, number> = { tr: 18, de: 18, pl: 18, en: 22, es: 22, fr: 22, it: 22, pt: 22, ar: 22 };
 
 describe("prompt hygiene: cacheable system prompts are byte-stable", () => {
@@ -77,10 +79,11 @@ describe("prompt hygiene: cacheable system prompts are byte-stable", () => {
     for (const agent of ["planner", "compliance", "accuracy", "copywriter"]) expect(b[agent], agent).toBe(a[agent]);
   });
 
-  it.fails("another clinic in the same market: the narrator's system prompt is identical too (not yet: it names the clinic and city)", async () => {
+  it("another clinic in the same market: the narrator's system prompt is identical too (the clinic is named in the brief)", async () => {
     const a = firstByAgent(await prompts(US_CLINIC, BRUSHING));
     const b = firstByAgent(await prompts({ ...US_CLINIC, name: "Bay Smiles", city: "Dallas", handle: "baysmiles" }, BRUSHING));
     expect(b.narrator).toBe(a.narrator);
+    expect(b.narrator).not.toContain("Bay Smiles");
   });
 });
 
@@ -141,21 +144,33 @@ describe("prompt hygiene: no contradictory rules", () => {
     vi.resetModules();
   });
 
-  it.fails.each(["tr", "de", "en"])(
-    "%s: the narrator's sentence-length cap is not below the pacing ceiling (not yet: 14/12/15 words against 18/18/22)",
-    async (language) => {
-      const set = loadGolden(language as "tr" | "de" | "en");
-      const narrator = (await prompts(clinicFor(set), topicOf(set.topics[0]))).find((s) => s.agent === "narrator")!.system;
-      const cap = Number(/none longer than about (\d+) words/.exec(narrator)?.[1] ?? Infinity);
-      expect(cap).toBeGreaterThanOrEqual(LONGEST_SENTENCE[language]);
-    },
-  );
+  it.each(["tr", "de", "en"])("%s: the narrator's sentence-length rule is the pacing table's, and the design's ceiling", async (language) => {
+    const set = loadGolden(language as "tr" | "de" | "en");
+    const narrator = (await prompts(clinicFor(set), topicOf(set.topics[0]))).find((s) => s.agent === "narrator")!.system;
+    const p = pacingFor(language);
+    expect(p.longest).toBe(LONGEST_SENTENCE[language]);
+    // Once: one rule, one number (KM-138: "none longer than about 14" beside "8-14" was two).
+    const caps = [...narrator.matchAll(/none longer than (?:about )?(\d+) words/g)].map((m) => Number(m[1]));
+    expect(caps).toEqual([p.longest]);
+    expect(narrator).toContain(`about ${p.mean[0]} to ${p.longest - 4} words`);
+  });
 
-  it.fails.each(["en", "de"])("%s: a choppy narration is caught as in Turkish (not yet: the check runs for Turkish only)", (language) => {
-    const choppy =
-      language === "de"
-        ? "Bluten ist häufig. Es kommt von Belägen. Putzen Sie weiter. Sanft am Rand. Auch dazwischen. Das hilft meist."
-        : "Bleeding is common. It comes from plaque. Keep brushing. Go gently. Floss daily. It usually helps.";
-    expect(choppyNarration(choppy, language)).toBeDefined();
+  it("tr: the spoken-style cue's sentence band agrees with the narrator rule", () => {
+    const band = /cümlelerin çoğu (\d+)-(\d+) kelime/.exec(SPOKEN_CUES.tr);
+    expect(band?.slice(1).map(Number)).toEqual([pacingFor("tr").mean[0], pacingFor("tr").longest - 4]);
+  });
+
+  it.each(["en", "de", "pl", "es"])("%s: a choppy narration is caught as in Turkish (KM-137)", (language) => {
+    const choppy: Record<string, string> = {
+      de: "Bluten ist häufig. Es kommt von Belägen. Putzen Sie weiter. Sanft am Rand. Auch dazwischen. Das hilft meist.",
+      en: "Bleeding is common. It comes from plaque. Keep brushing. Go gently. Floss daily. It usually helps.",
+      pl: "Krwawienie jest częste. To przez płytkę. Myj dalej. Delikatnie. Nitkuj codziennie. To zwykle pomaga.",
+      es: "Sangrar es común. Viene de la placa. Sigue cepillando. Con suavidad. Usa hilo dental. Suele ayudar.",
+    };
+    expect(choppyNarration(choppy[language], language)).toBeDefined();
+  });
+
+  it.each(GOLDEN_LANGUAGES)("%s: no golden reference is choppy", (language) => {
+    for (const t of loadGolden(language).topics) expect(choppyNarration(t.reference.narration, language), t.id).toBeUndefined();
   });
 });

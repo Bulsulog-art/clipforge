@@ -204,7 +204,37 @@ export type ElevenConfig = {
   model: string;
   /** ISO 639-1, sent only when the model supports it. */
   languageCode?: string;
+  /**
+   * The sampling seed (0..4294967295): the same for one clinic and one week
+   * (elevenSeed), so a re-voiced video of that week sounds like its siblings.
+   * ElevenLabs documents determinism as best effort, not guaranteed.
+   */
+  seed?: number;
 };
+
+/**
+ * `apply_text_normalization: "on"` makes the model spell out numbers, dates
+ * and units it would otherwise guess at. Sent only to eleven_multilingual_v2:
+ * ElevenLabs documents that turbo/flash v2.5 take "on" on Enterprise plans
+ * only (an error otherwise), and v3 (Japanese, KM-69) is unverified, so those
+ * keep the API's default ("auto"). Our own speech-text.ts runs first either
+ * way; this is the safety net for what it leaves (design §3).
+ */
+const NORMALIZATION_ON_MODELS = new Set(["eleven_multilingual_v2"]);
+
+export function elevenNormalizes(model: string): boolean {
+  return NORMALIZATION_ON_MODELS.has(model);
+}
+
+/** A seed stable for one key (clinic id | week), FNV-1a 32 bit, in ElevenLabs' range 0..4294967295. */
+export function elevenSeed(key: string): number {
+  let h = 0x811c9dc5;
+  for (const ch of key) {
+    h ^= ch.codePointAt(0)!;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
 
 /** ElevenLabs settings for one video: the voice for its language and narrator, the model, and the language code when the model takes one. */
 export function resolveEleven(
@@ -238,6 +268,8 @@ export function elevenRequest(text: string, cfg: ElevenConfig, apiKey: string): 
     voice_settings: elevenVoiceSettings(cfg.model),
   };
   if (cfg.languageCode && elevenSupportsLanguageCode(cfg.model)) body.language_code = cfg.languageCode;
+  if (elevenNormalizes(cfg.model)) body.apply_text_normalization = "on";
+  if (Number.isInteger(cfg.seed) && cfg.seed! >= 0 && cfg.seed! <= 0xffffffff) body.seed = cfg.seed;
   return {
     url: `${ELEVEN_BASE}/text-to-speech/${encodeURIComponent(cfg.voiceId)}?output_format=${ELEVEN_OUTPUT_FORMAT}`,
     init: {
