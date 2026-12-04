@@ -2,6 +2,7 @@
  * A small, area-averaged copy of a decoded logo (at most 64 px on its longest side, RGBA), so the
  * invariant test can compare this branch's pixels with main's within a tolerance on a machine whose
  * ffmpeg decodes a JPEG a rounding apart (review round 4). Shared by freeze-main.mts and the test.
+ * It lives in src/ because the worker image compiles src/ alone (tsc includes the tests).
  */
 export type Thumb = { width: number; height: number; data: string };
 
