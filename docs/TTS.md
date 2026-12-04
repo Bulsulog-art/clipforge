@@ -232,6 +232,18 @@ first time these exact settings are heard.
 (`eleven_turbo_v2_5`, `eleven_flash_v2_5`, `eleven_v3`); `eleven_multilingual_v2`
 detects the language from the text.
 
+### Turkish samples, 2026-12-03 (KM-130, KM-134)
+
+The owner found the Turkish samples' voice "çok yapay". Those files were made on 2026-11-15/17 with
+OpenAI `tts-1-hd` (`nova`, an English voice), not with the ElevenLabs voices above; nothing a clinic
+gets today sounds like them. Measured on the audio (free, local): rate and pitch movement were
+normal; the scripts were chopped into 5-6-word sentences, so every few words the voice fell and
+paused. The fix is in the text, not the settings: the narrator joins points the way people speak
+(most Turkish sentences 8-14 words, no list after a colon), with an extra pass when a draft is
+chopped (`script-logic.ts`, `narrate.ts voiceSlips`). The settings were left as they are because
+none has been heard on Turkish yet; a two-take stability check (0.6 vs 0.5) is proposed before the
+samples are re-rendered. Details and the rewritten scripts: `docs/TR_SAMPLE_REWRITES.md`.
+
 ## Timing and loudness
 
 Nothing changes after synthesis. The same mastering chain runs on the audio (`worker/src/dental/audio-master.ts`: trimmed edges, shortened

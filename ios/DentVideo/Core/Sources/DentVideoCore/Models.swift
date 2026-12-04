@@ -264,13 +264,18 @@ public struct VideoItem: Codable, Sendable, Equatable, Identifiable {
     /// The week video a second-language version was made from (its id), so the week lists it right
     /// under its original; nil for every other kind, and from a server that does not send it.
     public var versionOf: String?
+    /// The download name without its extension, as the server works it out for the web's library
+    /// ("sample-dental-2026-11-30-2-bleeding-gums": clinic, week, number, title, a version's
+    /// language; web/src/lib/dentvid/download-name.ts downloadBase). nil from a server that does not
+    /// send it, or for anything that is not such a name (it becomes a file name on the phone).
+    public var file: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, status, approval, title, caption, hashtags, reasons, videoUrl, thumbUrl, post, postedAt, slot, shootCard, change, subtitles, lang, versionOf
+        case id, kind, status, approval, title, caption, hashtags, reasons, videoUrl, thumbUrl, post, postedAt, slot, shootCard, change, subtitles, lang, versionOf, file
         case weekOf = "week_of"
     }
 
-    public init(id: String, kind: ItemKind = .generated, status: ItemStatus, approval: Approval, title: String, weekOf: String, caption: String? = nil, hashtags: [String]? = nil, reasons: [ReviewReason] = [], videoUrl: URL? = nil, thumbUrl: URL? = nil, post: PostTexts? = nil, postedAt: String? = nil, slot: Slot? = nil, shootCard: ShootCard? = nil, change: ChangeView? = nil, subtitles: Bool = false, lang: String? = nil, versionOf: String? = nil) {
+    public init(id: String, kind: ItemKind = .generated, status: ItemStatus, approval: Approval, title: String, weekOf: String, caption: String? = nil, hashtags: [String]? = nil, reasons: [ReviewReason] = [], videoUrl: URL? = nil, thumbUrl: URL? = nil, post: PostTexts? = nil, postedAt: String? = nil, slot: Slot? = nil, shootCard: ShootCard? = nil, change: ChangeView? = nil, subtitles: Bool = false, lang: String? = nil, versionOf: String? = nil, file: String? = nil) {
         self.id = id
         self.kind = kind
         self.status = status
@@ -290,6 +295,7 @@ public struct VideoItem: Codable, Sendable, Equatable, Identifiable {
         self.subtitles = subtitles
         self.lang = kind == .translation ? Self.languageCode(lang) : nil
         self.versionOf = kind == .translation ? versionOf : nil
+        self.file = Self.downloadBase(file)
     }
 
     public init(from decoder: Decoder) throws {
@@ -316,12 +322,37 @@ public struct VideoItem: Codable, Sendable, Equatable, Identifiable {
         lang = isVersion ? Self.languageCode(try? c.decodeIfPresent(String.self, forKey: .lang)) : nil
         let of = isVersion ? (try? c.decodeIfPresent(String.self, forKey: .versionOf)) : nil
         versionOf = of.flatMap { $0.isEmpty ? nil : $0 }
+        file = Self.downloadBase(try? c.decodeIfPresent(String.self, forKey: .file))
     }
 
     public var isPosted: Bool { postedAt != nil }
 
     /// The language of a second-language version ("Spanish version"), nil for any other video.
     public var versionLanguage: String? { kind == .translation ? lang : nil }
+
+    /// The name the web gives this video's download: "<file>.mp4" (share-kit.tsx), and without a
+    /// name from the server the web's own fallback without a place: "dentvideo-<title>-<id>[-<lang>]".
+    public var videoFileName: String { "\(file ?? fallbackBase).mp4" }
+
+    /// The subtitle download's name: the server's, as its Content-Disposition gives it
+    /// ("<file>.srt", web lib/dentvid/subtitles.ts subtitleFileNames), else the older title-only one.
+    public var subtitleFileName: String { file.map { "\($0).srt" } ?? RequestRules.subtitleFileName(title) }
+
+    /// downloadBase({ title, lang, id }): no week, so the id's start keeps it unique.
+    var fallbackBase: String {
+        var kept = String.UnicodeScalarView()
+        for u in id.lowercased().unicodeScalars where (97...122).contains(u.value) || (48...57).contains(u.value) { kept.append(u) }
+        let short = String(String(kept).prefix(8))
+        return ["dentvideo", RequestRules.asciiSlug(title, max: 40), short, versionLanguage ?? ""].filter { !$0.isEmpty }.joined(separator: "-")
+    }
+
+    /// Only the shape downloadBase writes: lower-case ASCII letters and digits in hyphen-joined runs,
+    /// at most 160 characters (no dot, slash or space can reach a file name).
+    static func downloadBase(_ s: String?) -> String? {
+        guard let s, (1...160).contains(s.utf8.count), !s.hasPrefix("-"), !s.hasSuffix("-"), !s.contains("--"),
+              s.utf8.allSatisfy({ (97...122).contains($0) || (48...57).contains($0) || $0 == UInt8(ascii: "-") }) else { return nil }
+        return s
+    }
 
     /// "es", never "ES", "spa" or anything else (the server's own /^[a-z]{2}$/).
     static func languageCode(_ s: String?) -> String? {

@@ -29,7 +29,8 @@ const CLEAN: ScenePlan["scenes"] = [
   { kind: "hook", text: "İmplant yapıldı, o tarafla hemen çiğniyor musunuz?", seconds: 3 },
   { kind: "statement", text: "İmplantın kemikle kaynaşması çoğu zaman birkaç ay sürer.", seconds: 4 },
   { kind: "list", heading: "Bu sürede", items: ["Yumuşak yiyecekler", "Sert kabuklular öbür tarafta"], seconds: 5 },
-  { kind: "cta", text: "İmplantınıza ne zaman yük binebileceğini hekiminize sorabilirsiniz.", seconds: 3 },
+  // A Turkish video ends on the tip (owner decision 2026-12-03, KM-136).
+  { kind: "cta", text: "Bu aylarda implant tarafını da her gün nazikçe fırçalayın.", seconds: 3 },
 ] as ScenePlan["scenes"];
 
 describe("repetition inside a script", () => {
@@ -104,7 +105,7 @@ describe("post-check (scriptProblems) round 2", () => {
     expect(scriptProblems(plan(CLEAN, `${NARRATION} Bu kadar basit, değil mi?`), TR).join("\n")).toMatch(/tag question/);
     const template = CLEAN.map((s) => (s.kind === "cta" ? { ...s, text: "Merak ettiğiniz bir şey varsa bir sonraki kontrolünüzde hekiminize sorabilirsiniz." } : s)) as ScenePlan["scenes"];
     expect(scriptProblems(plan(template), TR).join("\n")).toMatch(/repeats "Merak ettiğiniz/);
-    const week = { openers: [], closings: ["İmplantınıza ne zaman yük binebileceğini hekiminize sorabilirsiniz."] };
+    const week = { openers: [], closings: ["Bu aylarda implant tarafını da her gün nazikçe fırçalayın."] };
     expect(scriptProblems(plan(CLEAN), TR, week).join("\n")).toMatch(/repeats/);
     const named = CLEAN.map((s) => (s.kind === "cta" ? { ...s, text: "Sorularınızı Boğaziçi İmplant ekibine iletebilirsiniz." } : s)) as ScenePlan["scenes"];
     expect(scriptProblems(plan(named), TR).join("\n")).toMatch(/do not name the clinic/);

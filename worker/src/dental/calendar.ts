@@ -27,6 +27,8 @@ export type Observance = {
   name: Partial<Record<string, string>> & { en: string };
   /** The educational angle, for the strategist. */
   angle: string;
+  /** A market's own angle where its customs differ (US holiday sweets are not turrón). */
+  angleFor?: Partial<Record<string, string>>;
   /** Days on which it is worth posting about, for a given year (UTC dates, inclusive). */
   window: (year: number) => Window | undefined;
   /** The organiser's own page the date was checked against (organised observances only). */
@@ -242,6 +244,13 @@ export const OBSERVANCES: Observance[] = [
     countries: ["DE", "AT", "CH", "ES", "MX", "FR", "IT", "PT", "PL", "GB", "US", "CA"],
     name: { en: "The holidays", de: "Advent und Weihnachten", es: "Navidad", fr: "Les fêtes", it: "Natale", pt: "Natal", pl: "Święta" },
     angle: "hard nougat, nuts and sticky sweets (turrón, Plätzchen): cracked teeth and fillings; what counts as a dental emergency over the holidays",
+    // F14 (2026-12-03): a US week was briefed on turrón and Plätzchen. Markets
+    // whose holiday sweets differ get their own examples.
+    angleFor: {
+      US: "candy canes, peanut brittle, toffee and caramels, popcorn kernels and nuts: cracked teeth and pulled fillings; what counts as a dental emergency over the holidays",
+      CA: "candy canes, peanut brittle, toffee and caramels, popcorn kernels and nuts: cracked teeth and pulled fillings; what counts as a dental emergency over the holidays",
+      GB: "toffees, boiled sweets, mince pies and nuts: cracked teeth and pulled fillings; what counts as a dental emergency over the holidays",
+    },
     window: fixed(12, 8, 12, 30),
   },
   {
@@ -317,7 +326,7 @@ export function upcomingObservances(country: string, language: string, date: Dat
     for (const y of [date.getUTCFullYear(), date.getUTCFullYear() + 1]) {
       const w = o.window(y);
       if (w && w.start <= to && w.end >= from) {
-        out.push({ id: o.id, name: o.name[lang] ?? o.name.en, angle: o.angle, ...w });
+        out.push({ id: o.id, name: o.name[lang] ?? o.name.en, angle: o.angleFor?.[c] ?? o.angle, ...w });
         break;
       }
     }

@@ -77,8 +77,8 @@ describe("narrator: a dentist talking, not a checklist", () => {
     expect(sys).toMatch(/Never a run of parallel sentences/);
     expect(sys).toMatch(/You ARE the dentist: speak as "I" or "we"\. Refer to "your dentist" in the third person at most once/);
     expect(sys).toMatch(/not in every sentence/);
-    // The warning-sign safety rule is unchanged (warning-signs-prompts.test.ts).
-    expect(sys).toMatch(/looked at by their own dentist soon, without waiting for the routine check-up/);
+    // The warning-sign safety rule stays; outside Türkiye it no longer says "their own dentist" (KM-102).
+    expect(sys).toMatch(/have it checked soon"; never "your own dentist": you are their dentist\) soon, without waiting for the routine check-up/);
   });
 });
 
@@ -88,7 +88,10 @@ describe("script brief: focused warning signs", () => {
     const brief = scriptBrief(EN, topic);
     expect(brief).toMatch(/Warning signs take at most one scene or line/);
     expect(brief).toMatch(/never a stacked checklist of red flags/);
-    expect(brief).toMatch(/have them looked at by their own dentist soon, without waiting for the next routine check-up/);
+    // KM-102: outside Türkiye the clinic is the viewer's dentist.
+    expect(brief).toMatch(/say calmly to have them checked soon \("have it checked soon", "get it looked at"\), without waiting for the next routine check-up/);
+    expect(brief).toMatch(/Never "your own dentist" or "their own dentist": this clinic is the viewer's dentist/);
+    expect(scriptBrief({ ...EN, country: "TR", language: "tr" }, topic)).toMatch(/have them looked at by their own dentist soon, without waiting for the next routine check-up/);
   });
 });
 

@@ -9,16 +9,67 @@ import { FPS, LIMITS, totalSeconds, type ScenePlan } from "./scene-plan.js";
  * The plan's scene lengths are the model's guess at reading speed; real
  * speech is whatever length it is. Rendered as-is, a narration longer than
  * the video is cut off mid-sentence. So the plan is stretched to the
- * narration (never shrunk below the model's timing, which is what keeps
- * text on screen long enough to read), within the renderer's limits.
+ * narration, within the renderer's limits. A plan that runs on more than
+ * SILENT_END_SLACK past the voice is shortened: first the closing card, which
+ * carries the silent tail, down to END_HOLD_SECONDS; then, only if it is still
+ * too long, the other cards in proportion (never below MIN_SHRINK of the
+ * model's timing for that card, which is what keeps text readable).
  */
 
 /** Seconds of video kept after the last word, so it does not end abruptly. */
 export const TAIL_SECONDS = 0.8;
 
+/**
+ * A plan longer than the voice by more than this is shortened (F7, 2026-12-03:
+ * two videos of a test week ended on 4.3 s and 5.2 s of silence after the last
+ * word, because the plan was only ever stretched).
+ */
+export const SILENT_END_SLACK = 1.0;
+/** Shortening never takes a voiced card below this share of the model's timing for it, so text stays readable. */
+export const MIN_SHRINK = 0.75;
+/** The last card stays at least this long, so the closing line can still be read after the voice ends. */
+export const END_HOLD_SECONDS = 2.0;
+
+/**
+ * KM-115 (review round 1): squeezing every card by one factor moved cuts that
+ * sat on sentence ends into the middle of sentences (v3 of the test week: the
+ * crown list left while "and seals the top" was still being said). The
+ * surplus sits on the closing card (in the model's plan it covers the silent
+ * tail), so it comes off there first; the voiced cards keep the model's timing
+ * unless the plan is still more than SILENT_END_SLACK too long, and then lose
+ * only what is still over.
+ */
+function shrinkPlan(plan: ScenePlan, current: number, target: number): ScenePlan {
+  const { min, max } = LIMITS.sceneSeconds;
+  const round = (n: number) => Math.round(n * 10) / 10;
+  const ceil = (n: number) => Math.ceil(n * 10 - 1e-6) / 10;
+  const last = plan.scenes.length - 1;
+  const scenes = plan.scenes.map((s) => ({ ...s }));
+  // The plan ends SILENT_END_SLACK after the target, not on it: the closing card
+  // usually starts in the pause after the last word (snapScenesToPauses moves
+  // its cut there), and must still be a full card after that (v2 of the test
+  // week: its last sentence ran 0.9 s past the model's cut).
+  const goal = target + SILENT_END_SLACK;
+  // 1. The closing card, down to its reading hold.
+  const endFloor = Math.min(scenes[last].seconds, Math.max(min, END_HOLD_SECONDS));
+  const fromEnd = Math.max(0, Math.min(current - goal, scenes[last].seconds - endFloor));
+  scenes[last].seconds = Math.max(endFloor, ceil(scenes[last].seconds - fromEnd));
+  let total = scenes.reduce((a, s) => a + s.seconds, 0);
+  // 2. Only what is still too long comes off the voiced cards, in proportion.
+  if (total > goal + 0.05 && last > 0) {
+    const body = total - scenes[last].seconds;
+    const factor = Math.max(MIN_SHRINK, (goal - scenes[last].seconds) / body);
+    for (let i = 0; i < last; i++) scenes[i].seconds = Math.min(max, Math.max(min, round(plan.scenes[i].seconds * factor)));
+    total = scenes.reduce((a, s) => a + s.seconds, 0);
+  }
+  if (total < LIMITS.totalSeconds.min || !(total < current)) return plan;
+  return { ...plan, scenes } as ScenePlan;
+}
+
 export function fitPlanToVoice(plan: ScenePlan, voiceSeconds: number): ScenePlan {
   const current = totalSeconds(plan);
   const target = Math.min(LIMITS.totalSeconds.max, voiceSeconds + TAIL_SECONDS);
+  if (voiceSeconds > 0 && current > target + SILENT_END_SLACK) return shrinkPlan(plan, current, target);
   if (!(target > current)) return plan;
 
   const factor = target / current;

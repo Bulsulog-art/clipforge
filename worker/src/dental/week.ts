@@ -1,4 +1,5 @@
 import type OpenAI from "openai";
+import { countMismatch, referralClosing } from "./script-logic.js";
 import { planFromPrompt } from "../remotion/plan-from-prompt.js";
 import { narrate, voiceSlipExcess, voiceSlips, type VoiceProfile } from "./narrate.js";
 import { AGENT_MODEL } from "./llm.js";
@@ -44,7 +45,7 @@ import { topicDrift } from "./topic-drift.js";
 import { mixedAddress, screenLines, type RubricScene } from "./rubric.js";
 import { firstSentence, spreadQuestionKinds, weekVoiceBrief, type PastTopic, type WeekVoice } from "./memory.js";
 import { spreadServiceFamilies } from "./families.js";
-import { droppedHedges, hedgeRatio, notQuite, offRegister, overHedged, practiceClaims, stackedHedges, wrongLanguage } from "./claims.js";
+import { droppedHedges, hedgeRatio, narrationOrder, notQuite, offRegister, overHedged, practiceClaims, softenedProhibitions, stackedHedges, wrongLanguage } from "./claims.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
 import { brandsNotOffered, scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
 
@@ -288,7 +289,9 @@ export function hedgingRule(language: string | undefined): string {
   if ((language ?? "").toLowerCase().slice(0, 2) !== "tr") return "";
   return [
     `Turkish hedging: "-ebilir/-abilir", "olabilir", "genelde" go ONLY where the outcome really differs from person to person (how long sensitivity lasts, whether a side effect comes, how many sessions). At most one or two such sentences per video.`,
-    `What the treatment is, what is well established and what to do are said plainly: "Diş taşı fırçayla çıkmaz; temizliği hekim yapar." "Beyazlatmadan sonraki ilk günlerde koyu renkli içecekleri sınırlayın." "Hassasiyet beyazlatmanın bilinen bir yan etkisidir." — not "çıkmayabilir", "sınırlamak faydalı olabilir", "görülebilir".`,
+    // KM-132: these were whole example sentences ("Beyazlatmadan sonraki ilk günlerde koyu renkli içecekleri
+    // sınırlayın.") and came back word for word, one in a video about sensitivity, where it has no place.
+    `What the treatment is, what is well established and what to do are said plainly: "çıkmaz", not "çıkmayabilir"; "sınırlayın", not "sınırlamak faydalı olabilir"; "bilinen bir yan etkisidir", not "görülebilir".`,
     `Plain is not absolute: never "kesin", "garanti", "hiç ağrımaz", "tamamen zararsız", "kalıcı" or a promised result.`,
   ].join(" ");
 }
@@ -407,8 +410,16 @@ export function scriptBriefParts(
     `Every word on screen is in ${profile.language}: never an English "Not quite." or "Here's why", or any other language's words, on a ${profile.language} card.`,
     `Never mention prices, discounts, guarantees, "painless", "permanent", "best", before/after results or patient stories.`,
     `Words the reviewers always reject — never use them on screen or in narration: ${AVOID_WORDS[profile.language] ?? AVOID_WORDS.en}.`,
-    `Aftercare and instructions: only what dentists normally tell patients for THIS procedure, and say to follow the dentist's own instructions. Do not invent timeframes or extra restrictions. Reference:\n${AFTERCARE_GUIDE}`,
-    `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up. That is safety advice, not sales pressure, and never a push towards this clinic.`,
+    // KM-126: "say to follow the dentist's own instructions" became "Bir de size verilen önerilere uyun." and the card "Hekiminizin talimatını izleyin".
+    `Aftercare and instructions: only what dentists normally tell patients for THIS procedure; name the instruction itself. Where it differs between patients, say so inside that instruction ("…, unless your dentist told you otherwise"), never as a stand-alone "follow your dentist's instructions" line or card. Do not invent timeframes or extra restrictions; the typical ones in the reference below may be said (and shown). Reference:\n${AFTERCARE_GUIDE}`,
+    // The TR samples (owner, 2026-12-03: "bilgiler çok mantıksız ve gereksiz") said the same order three times and closed on "what is right for you, your dentist will tell you".
+    `Usefulness test for every scene and every spoken sentence: would the viewer miss it if it were cut? Each one must give something a patient actually wants to know about THIS question — how long it takes, what they will feel, what to do or avoid and why, what is normal and what is not. Cut sentences that only announce ("The process works like this", "This wait has a purpose"), repeat an earlier point in other words, or fit any video. Numbers and counts must agree everywhere: a video that says "two steps" shows and says two. Give at least one concrete, mainstream detail (a typical timeframe from the reference, the one thing to do at home), not only that "it depends".`,
+    // KM-102: outside Türkiye "call your own dentist" reads as "not us" in the clinic's own video.
+    profile.country.toUpperCase() === "TR"
+      ? `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up, with the trigger ("İki haftada azalmazsa…", "Bir haftayı geçerse…"), in the scene before the closing tip, never as the closing (KM-136). That is safety advice, not sales pressure, and never a push towards this clinic.`
+      : `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them checked soon ("have it checked soon", "get it looked at"), without waiting for the next routine check-up. Never "your own dentist" or "their own dentist": this clinic is the viewer's dentist. That is safety advice, not sales pressure.`,
+    // KM-101: a root-canal video called the tooth "hollow" and "drier".
+    `Root canal treatment: the canals are cleaned, filled and sealed, so the tooth is never "hollow" or "empty", and "it dries out / gets brittle" is outdated. What weakens it is the structure already lost to decay, a big filling or a crack; until the final crown or filling is on, go easy chewing on that side.`,
     `Warning signs take at most one scene or line, and only the one or two that fit THIS topic: never a stacked checklist of red flags. No asides the takeaway does not need (fees, "results vary" boilerplate, side effects of a different treatment).`,
     marketRules(profile.country) ? `This market's advertising rules: ${marketRules(profile.country)}` : "",
     `Never invent statistics or percentages ("80% of patients…"); say "most people" or leave it out. A number is allowed only for a guideline interval or timeframe (every 6 months, the first 48 hours).`,
@@ -603,9 +614,22 @@ export function scriptProblems(
   const known = scanKnownMistakes({ hook, screen: lines.filter((l) => l !== hook), narration }, profile.language);
   for (const k of known) if (!(k.code === "clickbait" && k.where === "hook")) out.push(knownMistakeFix(k));
   // The register's rules that are not mirrored to the web yet (known-mistakes-worker.ts).
-  for (const k of scanWorkerKnownMistakes({ hook, screen: lines.filter((l) => l !== hook), narration }, profile.language)) out.push(knownMistakeFix(k));
+  for (const k of scanWorkerKnownMistakes({ hook, screen: lines.filter((l) => l !== hook), narration }, profile.language, undefined, profile.country)) out.push(knownMistakeFix(k));
   for (const b of brandsNotOffered(`${screen}\n${narration}`, profile.services))
     out.push(`"${b}" is a brand name the practice does not list among its services — say what the treatment or product is ("clear aligners", "a sensitivity toothpaste"), never the brand (known mistake KM-77)`);
+  // KM-128: "Yani süreç iki adımdır." then four stages aloud and three on a card.
+  const count = countMismatch(plan, profile.language);
+  if (count)
+    out.push(
+      `"${count.said}" announces ${count.stated}, but ${count.where} has ${count.counted} — the viewer hears a contradiction; make the number and the steps agree, or drop the number (known mistake KM-128)`,
+    );
+  // KM-136 (owner, 2026-12-03): a Turkish video ends on the tip; "hekiminize sorun" with no trigger says nothing new.
+  const turkish = (profile.country ?? "").toUpperCase() === "TR" || (!profile.country && (profile.language ?? "").toLowerCase().startsWith("tr"));
+  const referral = turkish ? referralClosing(cta, narration, profile.language) : undefined;
+  if (referral && !referral.trigger)
+    out.push(
+      `closing "${referral.line}" sends the viewer to the dentist with no reason — end on the concrete tip itself (the notice under every Turkish video already says to consult the doctor); keep a referral only for a real warning sign, with its trigger ("İki haftada azalmazsa hekiminize gösterin."), in the scene before the closing (known mistake KM-136)`,
+    );
   return out;
 }
 
@@ -683,17 +707,33 @@ export function withoutReflexiveNotQuite(plan: ScenePlan, language: string | und
  * still judge the script. (Blocking them lost three of five videos a week in
  * the bench, mostly on near misses.)
  */
-export function softScriptProblems(plan: ScenePlan, profile: Pick<ClinicProfile, "language">): string[] {
+export function softScriptProblems(plan: ScenePlan, profile: Pick<ClinicProfile, "language"> & { country?: string }): string[] {
   const scenes = plan.scenes as unknown as RubricScene[];
   const hook = scenes.find((s) => s.kind === "hook")?.text ?? "";
   const narration = plan.voiceover?.text ?? "";
   const out: string[] = [];
+  // KM-136: a warning-sign referral is right, but before the final tip, not as the closing.
+  const cta = scenes.find((s) => s.kind === "cta")?.text;
+  const referral = (profile.country ?? "").toUpperCase() === "TR" || (profile.language ?? "").toLowerCase().startsWith("tr") ? referralClosing(cta, narration, profile.language) : undefined;
+  if (referral?.trigger)
+    out.push(`closing "${referral.line}" ends on the referral — say the warning sign in the scene before, and end on the concrete tip (known mistake KM-136)`);
   // The hook is allowed to provoke (the body answers it); the claims are the rest.
   for (const d of droppedHedges(screenLines(scenes).filter((l) => l !== hook), narration, profile.language))
     out.push(`on screen "${d.line}" states as certain what the narration hedges ("${d.spoken}") — keep the same qualifier on screen`);
   if (narration) {
     const stacked = stackedHedges(narration, profile.language);
     if (stacked) out.push(`narration: ${stacked}`);
+    // KM-106: the card forbids, the voice only asks to go easy.
+    for (const p of softenedProhibitions(screenLines(scenes), narration, profile.language))
+      out.push(
+        `narration "${p.spoken}" softens what the screen forbids (${p.lines.map((x) => `"${x}"`).join(", ")}) — say it as firmly as the card ("don't rinse hard, spit or use a straw") (known mistake KM-106)`,
+      );
+    // KM-107: the voice says the cards' points in another order.
+    const order = narrationOrder(scenes, narration, profile.language);
+    if (order)
+      out.push(
+        `the narration says "${order.second.slice(0, 60)}" before "${order.first.slice(0, 60)}", but the screen shows them the other way round — voice the scenes in the order they appear (known mistake KM-107)`,
+      );
   }
   return out;
 }
@@ -817,7 +857,7 @@ export function captionProblems(
     for (const a of addresseeProblems({ caption }, profile.language, profile.address)) out.push(a);
     for (const k of scanKnownMistakes({ caption }, profile.language)) out.push(knownMistakeFix(k));
     // The approved script's reasons count: a caption that says "only water" after a script that gave the decay reason is fine.
-    for (const k of scanWorkerKnownMistakes({ caption }, profile.language, narration)) out.push(knownMistakeFix(k));
+    for (const k of scanWorkerKnownMistakes({ caption }, profile.language, narration, country)) out.push(knownMistakeFix(k));
     for (const b of brandsNotOffered(caption, profile.services))
       out.push(`"${b}" is a brand name the practice does not list among its services — name the treatment or product, not the brand (known mistake KM-77)`);
   }
@@ -930,7 +970,7 @@ export async function produceVideo(
   // Objects only, never people or a clinic in stock footage; no repeats.
   // In a week, a replaced query follows the clinic's rotation, like its clips.
   const clipRotation = visual?.footage ? { seed: visual.footage.seed, turn: visual.footage.turn } : undefined;
-  const guarded = guardFootage(script.value, topic.service, usedFootage, clipRotation);
+  const guarded = guardFootage(script.value, topic.service, usedFootage, clipRotation, topic.title);
   // Library photos behind the text: 10–20 ranked suggestions are kept for the
   // clinic to choose from; the top few go in by default (dentvid/backgrounds).
   const bgInput = {
