@@ -158,16 +158,9 @@ struct PostSheet: View {
         error = nil
         step = .preparing
         do {
-            let local: URL
-            if let cached = VideoCache.shared.localURL(for: item.id) {
-                local = cached
-            } else if let remote = current.videoUrl {
-                local = try await VideoCache.shared.file(for: item.id, from: remote)
-            } else {
-                throw PhotoSaver.Failure.failed
-            }
-            // The web's download name ("sample-dental-2026-11-16-2-bleeding-gums.mp4"), not the cache's id.
-            let named = VideoCache.shareCopy(of: local, named: current.videoFileName)
+            // The web's download name ("sample-dental-2026-11-16-2-bleeding-gums.mp4"), not the cache's id,
+            // prepared on the cache's actor (off the main thread, in step with its pruning).
+            let named = try await VideoCache.shared.shareFile(for: item.id, from: current.videoUrl, named: current.videoFileName)
             file = named
             assetID = try await PhotoSaver.saveVideo(at: named)
             UIPasteboard.general.string = text

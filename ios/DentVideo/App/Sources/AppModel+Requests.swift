@@ -23,11 +23,14 @@ extension AppModel {
         }
     }
 
+    /// Where subtitle files wait for the share sheet. Emptied on sign-out with the video cache.
+    static var subtitlesDir: URL { FileManager.default.temporaryDirectory.appendingPathComponent("subtitles", isDirectory: true) }
+
     /// The video's subtitle file, saved under the web's file name in a temporary folder, ready for
     /// the share sheet: "<clinic>-<week>-<n>-<title>.srt", as the web's download (VideoItem.subtitleFileName).
     func subtitlesFile(for item: VideoItem) async throws -> URL {
         let data = try await api.subtitles(itemID: item.id)
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("subtitles", isDirectory: true)
+        let dir = Self.subtitlesDir
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent(item.subtitleFileName)
         try data.write(to: url, options: .atomic)
