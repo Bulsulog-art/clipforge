@@ -52,8 +52,9 @@ describe("warning signs: the narrator and the compliance reviewer agree", () => 
     await narrate(client, profile("TR", "tr"), TOPIC, PLAN);
     const sys = systems[0];
     expect(sys).not.toMatch(/only point to asking their own dentist at a check-up/);
-    expect(sys).toMatch(/In Türkiye, point the viewer to their own dentist/);
-    expect(sys).toMatch(/for a warning sign, say calmly to have it looked at by their own dentist without waiting for the routine check-up/);
+    // KM-136: the video ends on the tip; the warning sign comes before it, with its trigger.
+    expect(sys).toMatch(/In Türkiye, end on the concrete tip itself/);
+    expect(sys).toMatch(/A warning sign \(with its trigger.*\) is said calmly as one sentence BEFORE the closing tip: have it looked at by their own dentist, without waiting for the routine check-up/);
     expect(sys).toMatch(/looked at by their own dentist soon, without waiting for the routine check-up/);
     // Still never towards this clinic.
     expect(sys).toMatch(/Never tell viewers to contact or book with this clinic/);
@@ -62,8 +63,13 @@ describe("warning signs: the narrator and the compliance reviewer agree", () => 
   it("outside Türkiye the narrator gets the warning-sign rule without the Türkiye line", async () => {
     const { client, systems } = recorder({ text: "Night pain is a signal." });
     await narrate(client, profile("US", "en"), TOPIC, PLAN);
-    expect(systems[0]).toMatch(/looked at by their own dentist soon/);
+    // KM-102: outside Türkiye the narrator is the viewer's dentist, so "have it checked soon", never "your own dentist".
+    expect(systems[0]).toMatch(/is to be checked \("have it checked soon"; never "your own dentist": you are their dentist\) soon/);
+    expect(systems[0]).not.toMatch(/looked at by their own dentist soon/);
     expect(systems[0]).not.toMatch(/In Türkiye/);
+    // F9 / F11 (KM-107, KM-106): scene order and card strength.
+    expect(systems[0]).toMatch(/Voice the scenes in the order they appear on screen/);
+    expect(systems[0]).toMatch(/when a card forbids something \("No straws"\), say it as firmly \("don't use a straw"\)/);
   });
 
   for (const [country, language] of <const>[

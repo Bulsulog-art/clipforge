@@ -45,13 +45,14 @@ const SERVICES: [string, string[]][] = [
   ["whitening", ["Teeth whitening", "Diş beyazlatma", "Blanqueamiento", "تبييض الأسنان"]],
   ["aligner", ["Clear aligners", "Şeffaf plak", "Aligneurs"]],
   ["root canal", ["Root canal treatment", "Kanal tedavisi", "Leczenie kanałowe"]],
+  ["crown", ["Crowns", "Zahnkronen", "Diş kronu"]],
   ["children", ["Children's dentistry", "Çocuk diş hekimliği", "Kinderzahnheilkunde"]],
   ["cleaning", ["Hygienist cleaning", "Diş taşı temizliği", "Limpieza dental"]],
 ];
 
 describe("each service's pool of object shots", () => {
   it("has six to eight shots, every one a dental object the guard keeps as it is", () => {
-    expect(SERVICE_SHOTS).toHaveLength(6);
+    expect(SERVICE_SHOTS).toHaveLength(7);
     for (const pool of [...SERVICE_SHOTS.map(([, shots]) => shots), GENERAL_SHOTS]) {
       expect(pool.length).toBeGreaterThanOrEqual(6);
       expect(pool.length).toBeLessThanOrEqual(8);
@@ -163,3 +164,29 @@ describe("with the clinic's weekly rotation (produceWeek)", () => {
   });
 });
 
+describe("F18 (2026-12-03): a root-canal line never plays over home-care footage", () => {
+  it("a Crowns video titled after a root canal gets a crown or tooth-model shot, not the electric toothbrush it got", () => {
+    expect(q(guardFootage(plan("electric toothbrush"), "Crowns", new Set(), undefined, "Why a crown often follows a root canal"))).toBe("dental crown model");
+    expect(q(guardFootage(plan("electric toothbrush close up"), "Kanal tedavisi", new Set()))).toBe("tooth model close up");
+    expect(q(guardFootage(plan("dental floss close up"), "Root canal treatment", new Set()))).toBe("tooth model close up");
+  });
+
+  it("a service with no pool of its own takes the title's; home-care shots stay in cleaning, implant and whitening videos", () => {
+    expect(q(guardFootage(plan("dentist with patient"), "General dentistry", new Set(), undefined, "Root canal myths"))).toBe("tooth model close up");
+    expect(q(guardFootage(plan("toothbrush close up"), "Hygienist cleaning", new Set()))).toBe("toothbrush close up");
+    expect(q(guardFootage(plan("dental floss close up"), "Dental implants", new Set(), undefined, "Implant aftercare"))).toBe("dental floss close up");
+    expect(q(guardFootage(plan("toothbrush and toothpaste"), "Teeth whitening", new Set()))).toBe("toothbrush and toothpaste");
+    expect(q(guardFootage(plan("interdental brush close up"), "Scaling and root planing", new Set()))).toBe("interdental brush close up");
+    // A dental object in a treatment video stays as the model wrote it.
+    expect(q(guardFootage(plan("molar tooth model"), "Crowns", new Set()))).toBe("molar tooth model");
+  });
+
+  it("review round 1: Turkish 'kronik' (chronic) is no crown and 'exposed roots' no root canal; home care stays", () => {
+    expect(q(guardFootage(plan("dental floss close up"), "Diş eti tedavisi", new Set(), undefined, "Kronik diş eti iltihabı neden geri gelir?"))).toBe("dental floss close up");
+    expect(q(guardFootage(plan("toothbrush close up"), "Genel diş hekimliği", new Set(), undefined, "Kronik ağız kokusu: diş fırçası yetmiyor mu?"))).toBe("toothbrush close up");
+    expect(q(guardFootage(plan("sensitivity toothpaste close up"), "General dentistry", new Set(), undefined, "Why exposed roots feel the cold"))).toBe("sensitivity toothpaste close up");
+    // The treatments themselves still get treatment shots.
+    expect(q(guardFootage(plan("toothbrush close up"), "Genel diş hekimliği", new Set(), undefined, "Diş kronu ne kadar dayanır?"))).toBe("dental crown model");
+    expect(q(guardFootage(plan("toothbrush close up"), "General dentistry", new Set(), undefined, "What a root treatment feels like"))).toBe("tooth model close up");
+  });
+});

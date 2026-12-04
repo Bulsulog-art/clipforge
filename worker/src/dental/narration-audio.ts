@@ -81,10 +81,12 @@ export async function prepareNarration(
         return mastered;
       });
     }
-    // Slower speech is longer: stretch the plan again (it never shrinks).
+    // Fit again to the mastered length, from the model's own timing (KM-115:
+    // fitting the already-fitted plan applied the readability floor twice, so
+    // a short narration could take cards to ~0.6 of the model's timing).
     // Then move each cut into the pause between two sentences, so a card
     // changes when the voice moves on, not halfway through a sentence.
-    const fitted = fitPlanToVoice(voice.plan, out.seconds);
+    const fitted = fitPlanToVoice({ ...voice.plan, scenes: plan.scenes } as ScenePlan, out.seconds);
     const pauses = await detectPauses(mastered.path).catch((e: Error) => {
       onMasterError?.(e);
       return [];

@@ -229,6 +229,8 @@ export const CompareScene: React.FC<Props<"compare">> = ({ scene, theme, frame }
                 fontWeight: 700,
                 lineHeight: leading(theme, 1.22),
                 ...PHRASE_BREAK,
+                // F29 (2026-12-03): a compare body left one word alone on its last line.
+                textWrap: "balance",
                 color: theme.foreground,
               }}
             >

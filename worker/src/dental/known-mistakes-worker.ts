@@ -40,6 +40,16 @@ type Rule = {
   context?: RegExp;
   /** Must NOT match anywhere in the script for the rule to apply (a reason that was never given). */
   absent?: RegExp;
+  /** Markets where the wording is right and the rule is skipped (Türkiye's "kendi hekiminiz"). */
+  notCountries?: readonly string[];
+  /**
+   * Only a statement of the claim counts (KM-101, review round 1): not a
+   * question ("Does a root canal leave the tooth hollow?"), not a myth or belief
+   * being set up ("Myth: …", "Many people think …"), and not a match negated in
+   * its own clause ("doesn't leave it hollow", "ne reste pas creuse", Turkish
+   * "içi boş kalmaz"). The writer brief tells writers to say exactly those.
+   */
+  claim?: boolean;
   why: string;
   fix: string;
 };
@@ -59,6 +69,11 @@ const WATER_ONLY = re(
 const DECAY_REASON = re(
   "sugar\\p{L}*|sweet\\p{L}*|acid\\p{L}*|decay|cavit\\p{L}*|caries|erosion|zucker\\p{L}*|süß\\p{L}*|säure\\p{L}*|sauer\\p{L}*|karies|şeker\\p{L}*|asit\\p{L}*|çürü\\p{L}*|aşın\\p{L}*|azúcar\\p{L}*|azucarad\\p{L}*|ácid\\p{L}*|sucr\\p{L}*|acide\\p{L}*|carie\\p{L}*|érosion|cukier\\p{L}*|słodk\\p{L}*|kwas\\p{L}*|próchnic\\p{L}*|erozj\\p{L}*|zuccher\\p{L}*|açúcar\\p{L}*|açucar\\p{L}*|cárie\\p{L}*",
   "سكر|حمض|تسوس|تآكل|虫歯|糖|酸",
+);
+/** A root canal named, in the pipeline's languages. */
+const ROOT_CANAL = re(
+  "root[- ]canals?|endodontic\\p{L}*|kanal tedavi\\p{L}*|wurzelbehandl\\p{L}*|wurzelkanal\\p{L}*|endodonci\\p{L}*|tratamiento de conducto\\p{L}*|traitement de canal|traitement des canaux|dévitalis\\p{L}*|leczeni\\p{L}* kanałow\\p{L}*|devitalizzazion\\p{L}*|tratamento de canal",
+  "علاج العصب|علاج الجذور|根管",
 );
 const BLEEDING = re(
   "bleed\\p{L}*|bled|blood\\p{L}*|saign\\p{L}*|sang|blut\\p{L}*|sangr\\p{L}*|kana\\p{L}*|krwaw\\p{L}*|krwi\\p{L}*|sanguin\\p{L}*|sangu\\p{L}*",
@@ -197,6 +212,141 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     fix: "drop the sentence; the line before it (\"have it checked soon\") is the advice",
   },
   {
+    id: "KM-101",
+    code: "root_canal_tooth_hollow",
+    where: ALL,
+    context: ROOT_CANAL,
+    // Compare card "After: A hollow tooth that's drier and weaker", narration
+    // "Inside, it's hollow now, and usually drier and weaker than before." and
+    // caption "The tooth is hollow inside now and usually drier and weaker than
+    // before." (US crown-after-root-canal video, paid quality week 2026-12-03).
+    // After a root canal the canals are cleaned, filled and sealed: the tooth is
+    // not hollow. "Dries out" as the reason it weakens is outdated (no meaningful
+    // moisture or dentine change from the treatment itself); the risk is the tooth
+    // structure already lost to the cavity, filling or crack.
+    // Review round 1: a word list sent back the corrective sentences the brief
+    // asks for ("doesn't leave your tooth hollow", "dişin içi boş kalmaz"), myth
+    // hooks, and anatomy words (Hohlraum, "hollow space", el hueco, le creux,
+    // içi boşaltılan, تجفيف). Now: claim-shaped words only, and `claim` skips
+    // questions, myths and negated clauses. Japanese, Italian and Portuguese
+    // are left to the accuracy reviewer.
+    languages: ["en", "de", "es", "fr", "tr", "pl", "ar"],
+    claim: true,
+    all: [
+      re(
+        [
+          "hollow(?:ed)?(?!\\s+(?:space|spaces|chamber|area|part|cent(?:er|re)|core|middle|canals?|tube|interior|inside\\s+of)(?!\\p{L}))",
+          // "dried out" only with the tooth as its subject: "the canals are cleaned, dried out and sealed" is a step of the treatment (review round 2).
+          "empty inside|empty on the inside|drier(?!\\s+mouth)|dries out|(?:tooth|teeth|it)(?:\\s+(?:is|are|was|were|gets?|becomes?|has|have|been|got))+\\s+(?:\\p{L}+\\s+)?dried out|dry and brittle|brittle and dry|dries up",
+          "hohl|hohle[nmrs]?|ausgehöhlt|ausgetrocknet\\p{L}*|trocknet aus",
+          "(?:queda|quedan|quede|quedará|está|es|se vuelve|se queda)\\s+(?:\\p{L}+\\s+)?huec[oa]s?|dientes? huec[oa]s?|vací[oa] por dentro|(?<!boca )más sec[oa]s?|(?:el|tu|su) diente se seca|se seca(?:rá)? (?:el|tu|su) diente",
+          "(?:est|devient|reste|restera|sera|deviendra|devenue?)\\s+(?:\\p{L}+\\s+)?creu(?:x|se)s?|dents? creu(?:x|se)s?|vide à l['’]intérieur|(?<!bouche )plus s(?:ec|èche)s?|se dessèche",
+          "içi boş(?!alt)\\p{L}*|diş\\p{L}* (?:\\p{L}+ )?kuru(?:r|muş|yor)|kurumuş diş\\p{L}*",
+          "pust\\p{L}* w środku|wysycha\\p{L}*",
+        ].join("|"),
+        "مجوف",
+      ),
+    ],
+    why: "says a root-canal-treated tooth is hollow, empty or dried out — wrong: the canals are filled and sealed, and the treatment itself does not dry the tooth out; it is weaker because tooth structure was already lost (a big cavity, filling or crack)",
+    fix: "say why it is weaker the way the guidance does: a tooth that needs a root canal often has a big cavity or filling already, so less tooth is left and it can crack more easily; the canals are filled and sealed",
+  },
+  {
+    id: "KM-102",
+    code: "your_own_dentist_outside_tr",
+    languages: ["en", "de", "es", "fr", "pl", "it", "pt"],
+    notCountries: ["TR"],
+    where: ALL,
+    // Card "Pain or swelling that keeps getting worse? Call your own dentist
+    // soon." and the same words spoken (US implant-recovery video, paid quality
+    // week 2026-12-03): KM-79's "your own dentist", written for Türkiye's
+    // information-only rule, came back through the writer and narration briefs.
+    // On a US practice's own post-surgery video it sends the patient to someone
+    // else. Türkiye keeps it ("kendi hekiminiz").
+    all: [
+      re(
+        "(?:your|their|his|her) own dentists?|(?:ihr|dein)\\p{L}* eigen\\p{L}* zahn(?:arzt|ärzt)\\p{L}*|(?:su|tu) propi[oa] dentista|(?:votre|ton|leur) propre dentiste|własn\\p{L}* (?:dentyst|stomatolog)\\p{L}*|(?:seu|teu) próprio dentista",
+      ),
+    ],
+    why: "\"your own dentist\" (Türkiye's information-only wording) on a practice's own post tells its patients to see someone else",
+    fix: "say \"have it checked soon, without waiting for your routine check-up\" (or \"call us\" after a treatment this practice did)",
+  },
+  {
+    id: "KM-103",
+    code: "inflamed_gums_nothing_wrong",
+    languages: ["en", "de", "es", "fr"],
+    where: ALL,
+    // Caption opener, also the whole TikTok/Shorts text: "A sting at the gumline
+    // during a cleaning often means your gums are inflamed, not that something
+    // is wrong with you." (US cleaning video, paid quality week 2026-12-03).
+    // Inflamed gums that sting and bleed are gingivitis, early gum disease
+    // (reversible); the sentence names the condition and then says nothing is
+    // wrong. KM-46's family: gum inflammation played down.
+    // Review round 1: "nothing to worry about", "nothing serious", "rien de
+    // grave" and bare Spanish "no es nada" sent back normal aftercare ("a little
+    // bleeding on the first day is nothing to worry about"), the corrective
+    // sentence itself ("doesn't mean nothing is wrong") and "no es nada raro"
+    // (= it is not unusual). Now: the reported shape only ("not that something
+    // is wrong", "nothing is wrong with you"), next to the gums themselves, not
+    // blood or swelling after a procedure.
+    all: [
+      re(
+        [
+          "not that (?:something|anything)(?: is|['’]s)? wrong",
+          "nothing(?: is|['’]s)? wrong(?:\\s+with\\s+(?:you|your gums|them))?(?!\\s+with)",
+          "doesn['’]t mean (?:something|anything)(?: is|['’]s)? wrong",
+          "nicht,? dass (?:etwas|was) (?:mit (?:dir|ihnen) )?nicht stimmt",
+          "no (?:es|significa) que (?:algo|haya algo) (?:esté|ande|vaya) mal",
+          "(?:pas|non) (?:parce )?que quelque chose (?:ne )?(?:va|aille) mal",
+        ].join("|"),
+      ),
+      re(
+        "gums?|gumline|gingiv\\p{L}*|inflam\\p{L}*|zahnfleisch\\p{L}*|entzünd\\p{L}*|encías?|inflamad\\p{L}*|gencives?|enflamm\\p{L}*",
+      ),
+    ],
+    // The corrective sentence: "doesn't mean nothing is wrong", "don't assume nothing's wrong".
+    none: [/(?:n['’]t|not|never)\s+(?:\p{L}+\s+)?(?:mean|means|assume|think|say|believe)\s+(?:that\s+)?nothing/iu],
+    claim: true,
+    why: "calls inflamed or bleeding gums \"nothing wrong\" — they are gingivitis, early (reversible) gum disease, and the sentence contradicts itself",
+    fix: "say it is common and usually improves with daily brushing and flossing (and nothing to be embarrassed about), never that nothing is wrong",
+  },
+  {
+    id: "KM-104",
+    code: "en_means_bare_imperative",
+    languages: ["en"],
+    where: ALL,
+    // "A sharp edge, pain when you bite, or a loose filling means have your
+    // dentist look soon." (US fillings video, paid quality week 2026-12-03,
+    // spoken with no pause after "means"): an order after "means" sounds like
+    // words were dropped. "By all means call us" is English and passes.
+    all: [/(?<!\bby (?:all|no) )\bmeans\s+(?:have|call|see|get|ask|tell|book|go|let|make|give|try)\b/iu],
+    why: "\"… means have your dentist look\": an instruction straight after \"means\" is not English — it sounds like words were dropped",
+    fix: "\"If you notice X, Y or Z, have your dentist take a look soon.\" (or \"… means it's time to have it checked\")",
+  },
+  {
+    id: "KM-105",
+    code: "en_go_gently_on",
+    languages: ["en"],
+    where: ALL,
+    // "Enjoy the season, and go gently on the tough stuff." (narration) and
+    // "…so go gently on the tough stuff this season." (caption, Instagram and
+    // TikTok text), same video. The English idiom is "go easy on".
+    all: [re("go(?:ing|es)? gently on")],
+    why: "\"go gently on\" is not the English idiom",
+    fix: "say \"go easy on\" (\"go easy on the hard stuff\")",
+  },
+  {
+    id: "KM-108",
+    code: "hedge_label_after_label",
+    languages: ["en", "es"],
+    where: ["screen"],
+    // Compare card "Days after" / "Usually: tender, swollen, a bit bruised."
+    // (US implant-recovery video, paid quality week 2026-12-03): a hedge written
+    // as a second label under the side's own label. Say it as a sentence.
+    all: [/^[^:]{1,30}:\s*(?:usually|often|typically|generally|mostly|sometimes|por lo general|a menudo|normalmente|generalmente)\s*:/iu],
+    why: "a hedge written as a second label (\"Days after: Usually: …\") stacks two labels on one card",
+    fix: "put the qualifier in the sentence (\"Usually tender, swollen and a bit bruised\")",
+  },
+  {
     id: "KM-90",
     code: "trailing_hedge_on_card",
     languages: ["en", "es"],
@@ -209,6 +359,65 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     all: [/,\s*(?:often|usually|sometimes|typically|generally|mostly|a menudo|por lo general|normalmente|generalmente|a veces|casi siempre)\s*[.!]?$/iu],
     why: "a hedge tacked onto the end of a card (\", often\", \", a menudo\") reads as an afterthought, not as the language",
     fix: "put the qualifier where English puts it (\"Often: teeth with big fillings\", or a heading \"Crowns are often advised for\" and the item \"Teeth with big fillings\")",
+  },
+  {
+    id: "KM-125",
+    code: "tr_empty_deferral",
+    languages: ["tr"],
+    where: ["screen", "narration", "caption"],
+    // All three Turkish samples on dentvideo.com/tr closed on the same empty
+    // sentence (owner, 2026-12-03: "bilgiler çok mantıksız ve gereksiz"):
+    // "Sizde hangi aşamanın geçerli olduğunu kontrolünüzde hekiminiz söyler.",
+    // "Diş taşı ve kanama için size neyin uygun olduğunu kontrolünüzde
+    // hekiminize sorun.", "Sizin durumunuzda neyin normal olduğunu
+    // kontrolünüzde hekiminiz açıklar.", card "Beyazlatma sonrası sizin için
+    // normal olanı hekiminiz söyler." The video's last spoken words teach
+    // nothing, and the RG 33075 notice under the video already says to ask the
+    // doctor. "neyin", "hangi aşama", "normal olanı" name no question.
+    all: [
+      re(
+        "(?:neyin|nelerin|hangi (?:aşama|adım|süre|yöntem|seçenek|yol|durum)\\p{L}*)(?: [\\p{L}]+){0,3}? (?:uygun|normal|geçerli|doğru) olduğunu|(?:uygun|normal|geçerli) olan(?:ı|ları)",
+      ),
+      re("hekim\\p{L}*|diş hekim\\p{L}*|doktor\\p{L}*"),
+    ],
+    why: "an empty deferral (\"size neyin uygun olduğunu hekiminiz söyler\"): it names no question, teaches nothing, and repeats the notice under the video",
+    fix: "close on something concrete: the one question to ask (\"Geçici diş takılıp takılmayacağını hekiminize sorun.\"), or the sign to show them (\"Sızı bir haftayı geçerse hekiminize gösterin.\")",
+  },
+  {
+    id: "KM-126",
+    code: "tr_filler_sentence",
+    languages: ["tr"],
+    where: ALL,
+    // TR samples, 2026-12-03: "Bu bekleme boşuna değildir." (implant),
+    // "Bir de size verilen önerilere uyun." and the list item "Hekiminizin
+    // talimatını izleyin" (cleaning). A sentence that would fit any video:
+    // which wait, which advice? Plus the stock lines models reach for in
+    // Turkish health copy.
+    all: [
+      re(
+        "boşuna değil\\p{L}*|^(?:bir de\\s+)?(?:size verilen\\s+|hekiminizin\\s+|doktorunuzun\\s+)?(?:önerilere|önerilerine|talimat\\p{L}*)\\s+(?:uyun|izleyin|uygulayın)[.!]?$|unutmayın|unutmamak gerek\\p{L}*|çok önemli(?:dir)?|büyük önem taşı\\p{L}*|önemli bir rol oynar|ihmal etmeyin|göz ardı etmeyin|sağlığınız için önemli\\p{L}*",
+      ),
+    ],
+    why: "filler: it fits any video and tells the viewer nothing (which wait, which advice?)",
+    fix: "cut it, or say the specific thing (\"Kemiğin implantı sarması birkaç ay sürer.\", \"İlk gün sert fırçalamayın.\")",
+  },
+  {
+    id: "KM-127",
+    code: "tr_calque",
+    languages: ["tr"],
+    where: ALL,
+    // TR samples, 2026-12-03: "Soğukla sıcak daha çok hissettirir." (cold-with-
+    // hot makes-feel-more), "sonra diş etleri sakinleşir" (gums calm down),
+    // "Amaç, kemiğin implantı taşımasıdır." (the aim is…), "İlk günlerde kısa
+    // sürer." (lasts short in the first days: says nothing). Each is English
+    // grammar in Turkish words; no Turkish dentist says it.
+    all: [
+      re(
+        "soğukla sıcak|(?:diş ?eti|diş ?etleri|diş ?etiniz|dişler\\p{L}*|bölge)\\s+sakinleş\\p{L}*|daha (?:çok|fazla) hissettirir|[iİ]lk günlerde kısa sürer|^amaç,",
+      ),
+    ],
+    why: "reads as translated from English, not as spoken Turkish",
+    fix: "say it the way a Turkish dentist would: \"Özellikle soğukta ve sıcakta sızlar.\", \"Diş eti birkaç günde toparlanır.\", \"Kemiğin implantı sarması için beklenir.\", \"Genelde ilk birkaç gün sürer.\"",
   },
 ];
 
@@ -247,6 +456,79 @@ export function brandsNotOffered(text: string, services: readonly string[] = [])
 
 const lang2 = (l: string | undefined) => (l ?? "").toLowerCase().slice(0, 2);
 
+const nb = (s: string) => new RegExp(`(?<![\\p{L}])(?:${s})(?![\\p{L}])`, "iu");
+/** A negation in the clause before the match. */
+const NEGATION: Record<string, RegExp> = {
+  en: /(?<![\p{L}])(?:not|no|never|nor|without)(?![\p{L}])|n['’]t(?![\p{L}])/iu,
+  de: nb("nicht|kein\\p{L}*|nie|niemals|ohne"),
+  es: nb("no|ni|nunca|jamás|sin"),
+  fr: /(?<![\p{L}])(?:ne|pas|jamais|sans)(?![\p{L}])|(?<![\p{L}])n['’](?=\p{L})/iu,
+  pl: nb("nie|bez"),
+  tr: nb("asla|hiç|hiçbir"),
+  ar: /(?:^|\s)(?:لا|ليس|ليست|لن|لم|غير)(?:\s|$)/u,
+};
+/** Turkish negates after the word: "içi boş kalmaz", "boş değildir". */
+const NEGATION_AFTER: Record<string, RegExp> = {
+  // The negative stem with any suffix (review round 2): kalmaz, kalmayacaktır,
+  // kalmamaktadır, kalmadı, olmayan, olmadığı; never kalması / olmalı (positive).
+  tr: /^\s*(?:\p{L}+\s+)?(?:kalma[zymd]\p{L}*|kalmıyor\p{L}*|değil\p{L}*|olma[zymd]\p{L}*|olmuyor\p{L}*)(?![\p{L}])/iu,
+};
+/** A myth or belief being set up, not stated: "Myth: …", "Many people think …". */
+const BELIEF: Record<string, RegExp> = {
+  en: nb("myths?|think|thinks|believe|believes|assume|assumes|heard|worry|worries|worried|fear|fears|afraid|say|says|told"),
+  de: nb("mythos|glaub\\p{L}*|denke|denkst|denkt|denken|meinen|meint"),
+  es: nb("mitos?|cree|crees|creen|creer|piensa|piensas|piensan"),
+  fr: nb("mythes?|croi\\p{L}*|pense|penses|pensent|penser"),
+  tr: nb("efsane\\p{L}*|sanı\\p{L}*|sanar|sanır|düşünü\\p{L}*"),
+  pl: nb("mit|mity|myśl\\p{L}*|sądz\\p{L}*"),
+  ar: /خرافة|يعتقد|يظن/u,
+};
+/** Where a clause starts, within a sentence. */
+const CLAUSE = /[,;:—–(]|(?<![\p{L}])(?:but|aber|pero|mais|ama|fakat|ale|لكن)(?![\p{L}])/giu;
+
+/**
+ * KM-101 review rounds 2–3: "hollow" / "hohl" is anatomy, not a claim about the treated tooth, only when the
+ * line says outright that it speaks of every (healthy) tooth or of the space where the nerve lives
+ * ("Jeder Zahn ist innen hohl, dort sitzt der Nerv", "Inside, every tooth is hollow: that is where the
+ * nerve lives"), or uses "the hollow inside of" as a noun ("A root canal cleans out the hollow inside of
+ * the tooth"). Fail-closed: a line that also mentions the treatment, its aftermath or the nerve being gone
+ * anywhere ("After a root canal, the inside of the tooth is hollow", "Without its nerve, the tooth is
+ * hollow", "Once the nerve is removed, …") stays a claim. Round 2 tested only the match's own clause and let
+ * those through (recheck 2026-12-03, blocker).
+ */
+const HOLLOW_WORD = /^(?:hollow|hohl)/iu;
+const UNIVERSAL: Record<string, RegExp> = {
+  en: nb("every tooth|each tooth|all teeth|a healthy tooth|healthy teeth|naturally|by nature|where the nerve lives|where the nerve sits|that is where"),
+  de: /(?<![\p{L}])(?:jeder zahn|jeder gesunde zahn|alle zähne|ein gesunder zahn|gesunde zähne|von natur aus|natürlicherweise|dort sitzt|dort liegt|dort befindet|wo der nerv)(?![\p{L}])/iu,
+};
+const TREATED: Record<string, RegExp> = {
+  en: nb("root[- ]canals?|treated|treatment|after|afterwards|now|then|anymore|any more|becomes?|left|leaves?|turns?|removed|removes?|gone|without|once|lost|dead|died|extracted|filled"),
+  de: /wurzel\p{L}*|behandl\p{L}*|behandelt\p{L}*|(?<![\p{L}])(?:nach|danach|jetzt|nun|dann|wird|bleibt|ohne|entfernt\p{L}*|abgestorben\p{L}*|tot|einmal|sobald|gefüllt\p{L}*)(?![\p{L}])/iu,
+};
+function isAnatomy(line: string, at: number, length: number, language: string): boolean {
+  if (!HOLLOW_WORD.test(line.slice(at, at + length))) return false;
+  // "the hollow inside of the tooth": a noun, describing the space a treatment cleans, not the tooth's state.
+  if (language === "en" && /(?<![\p{L}])the\s+$/iu.test(line.slice(0, at)) && /^\s+(?:inside|interior|space|centre|center|core|part)(?![\p{L}])/iu.test(line.slice(at + length))) {
+    return true;
+  }
+  return Boolean(UNIVERSAL[language]?.test(line)) && !TREATED[language]?.test(line);
+}
+
+/** Whether the match at `at` is stated as a claim (see Rule.claim). */
+function isClaim(line: string, at: number, length: number, language: string): boolean {
+  const before = line.slice(0, at);
+  // A question (the hook "Does a root canal leave your tooth hollow?") sets the claim up to answer it.
+  if (/^[^.!。]*?[?？؟]/u.test(line.slice(at))) return false;
+  if (BELIEF[language]?.test(before)) return false;
+  let start = 0;
+  for (const c of before.matchAll(CLAUSE)) start = (c.index ?? 0) + c[0].length;
+  const clause = before.slice(start);
+  if (NEGATION[language]?.test(clause)) return false;
+  if (NEGATION_AFTER[language]?.test(line.slice(at + length))) return false;
+  if (isAnatomy(line, at, length, language)) return false;
+  return true;
+}
+
 function sentencesOf(text: string): string[] {
   return text
     .split(/(?<=[.!?。？！؟…])\s*|\n+/u)
@@ -260,8 +542,11 @@ export function scanWorkerKnownMistakes(
   language: string | undefined,
   /** The whole script, when only a part is scanned (the caption is checked against the approved script's reasons). */
   script?: string,
+  /** The clinic's market: a rule that is right wording there (notCountries) is skipped. */
+  country?: string,
 ): KnownHit[] {
   const l = lang2(language);
+  const market = (country ?? "").toUpperCase();
   const whole = [parts.hook ?? "", ...(parts.screen ?? []), parts.narration ?? "", parts.caption ?? "", script ?? ""].join("\n");
   const units: [KnownWhere, string][] = [
     ...(parts.hook?.trim() ? ([["hook", parts.hook.trim()]] as [KnownWhere, string][]) : []),
@@ -272,6 +557,7 @@ export function scanWorkerKnownMistakes(
   const out: KnownHit[] = [];
   for (const rule of WORKER_KNOWN_RULES) {
     if (rule.languages !== "*" && !rule.languages.includes(l)) continue;
+    if (market && rule.notCountries?.includes(market)) continue;
     if (rule.context && !rule.context.test(whole)) continue;
     if (rule.absent && rule.absent.test(whole)) continue;
     // A missing reason is judged on a script: a caption alone, without the
@@ -282,6 +568,7 @@ export function scanWorkerKnownMistakes(
       const m = line.match(rule.all[0]);
       if (!m || !rule.all.slice(1).every((r) => r.test(line))) continue;
       if (rule.none?.some((r) => r.test(line))) continue;
+      if (rule.claim && !isClaim(line, m.index ?? 0, m[0].length, l)) continue;
       out.push({ id: rule.id, code: rule.code, where, line, match: m[0], why: rule.why, fix: rule.fix });
       // A missing reason is one problem, however many lines ask for water.
       if (rule.absent) break;
