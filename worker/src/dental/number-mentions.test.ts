@@ -63,3 +63,63 @@ describe("numberMentions", () => {
     expect(ns("yüz 20", "tr")).toEqual(["100", "20"]);
   });
 });
+
+describe("numberMentions: articles and everyday words (re-review)", () => {
+  it.each([
+    ["en", "A soft brush is gentler on gums."],
+    ["de", "Eine weiche Bürste ist sanfter zum Zahnfleisch."],
+    ["es", "Un cepillo suave cuida las encías."],
+    ["tr", "Bir yumuşak fırça diş etini korur."],
+    ["tr", "Diş eti altı temizlenir."],
+    ["it", "Se sei sensibile, spazzola piano."],
+    ["fr", "Avec un appareil neuf, brossez doucement."],
+    ["it", "Sciacqua prima di dormire."],
+    ["pl", "Drugi sposób to nić."],
+  ])("%s: %s states no number", (l, t) => {
+    expect(numberMentions(t, l)).toEqual([]);
+  });
+
+  it("they still count with a unit or next to a number", () => {
+    expect(ns("a week", "en")).toEqual(["1 week"]);
+    expect(ns("altı ay", "tr")).toEqual(["6 month"]);
+    expect(ns("sei mesi", "it")).toEqual(["6 month"]);
+    expect(ns("üçte bir", "tr")).toEqual(["3", "1"]);
+    expect(ns("a few days", "en")).toEqual([]);
+  });
+});
+
+describe("numberMentions: age, lookahead and compounds (re-review)", () => {
+  it("age is a unit, after or before the number", () => {
+    expect(ns("İlk muayene 1 yaşında", "tr")).toEqual(["1 age"]);
+    expect(ns("first visit by age 1", "en")).toEqual(["1 age"]);
+    expect(ns("mit 3 Jahren", "de")).toEqual(["3 year"]);
+  });
+
+  it("the unit one or two words on", () => {
+    expect(ns("2 full days", "en")).toEqual(["2 day"]);
+    expect(ns("2 tam gün", "tr")).toEqual(["2 day"]);
+  });
+
+  it("compound number words", () => {
+    expect(ns("veinticuatro horas", "es")).toEqual(["24 hour"]);
+    expect(ns("treinta y dos dientes", "es")).toEqual(["32"]);
+    expect(ns("sesenta", "es")).toEqual(["60"]);
+    expect(ns("vingt-quatre heures", "fr")).toEqual(["24 hour"]);
+    expect(ns("quatre-vingt-dix", "fr")).toEqual(["90"]);
+    expect(ns("ventiquattro ore", "it")).toEqual(["24 hour"]);
+    expect(ns("quarantotto ore", "it")).toEqual(["48 hour"]);
+    expect(ns("vinte e dois dias", "pt")).toEqual(["22 day"]);
+    expect(ns("czterdzieści dni", "pl")).toEqual(["40 day"]);
+    expect(ns("dwadzieścia cztery godziny", "pl")).toEqual(["24 hour"]);
+    expect(ns("vierundzwanzig Stunden", "de")).toEqual(["24 hour"]);
+    expect(ns("achtzehn Monate", "de")).toEqual(["18 month"]);
+    expect(ns("sechzig", "de")).toEqual(["60"]);
+    expect(ns("iki-üç gün", "tr")).toEqual(["2 day", "3 day"]);
+    expect(ns("the second day", "en")).toEqual(["2 day"]);
+    expect(ns("wait a second", "en")).toEqual(["1 second"]);
+  });
+
+  it("Spanish 'once' is eleven, not 'one time'", () => {
+    expect(ns("once meses", "es")).toEqual(["11 month"]);
+  });
+});

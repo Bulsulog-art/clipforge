@@ -122,7 +122,7 @@ const CERTAINTY: readonly RegExp[] = [
   /guarantee|never hurts?|completely painless|100 ?percent|garantiert|garantie|schmerzfrei|garantizad|sin ningún dolor|garanti|sans aucune douleur|garantit|senza alcun dolore|garantid|sem nenhuma dor|gwarant|bezboles|مضمون|بدون أي ألم|保証|絶対|痛くない|必ず/iu,
 ];
 
-const UNIT_WORD: Record<Unit, string> = { day: "days", week: "weeks", month: "months", year: "years", hour: "hours", minute: "minutes", second: "seconds", times: "times", percent: "percent" };
+const UNIT_WORD: Record<Unit, string> = { day: "days", week: "weeks", month: "months", year: "years", hour: "hours", minute: "minutes", second: "seconds", times: "times", percent: "percent", age: "years of age" };
 
 /** The whole word around a stem, for the fix ("ibuprofen", not "ibuprof"). */
 function wordAround(text: string, re: RegExp): string | undefined {
@@ -146,7 +146,7 @@ export function shootCardProblems(card: ShootCard, script: string, profile: Pick
   const extra = new Set<number>();
   for (const m of numberMentions(text, profile.language)) {
     if (!values.has(m.n)) extra.add(m.n);
-    else if (m.unit && !pairs.has(`${m.n}|${m.unit}`)) out.push(`"${m.n} ${m.n === 1 ? UNIT_WORD[m.unit].replace(/s$/, "") : UNIT_WORD[m.unit]}" is not what the approved script says — use the script's own amounts, or none`);
+    else if (m.unit && !pairs.has(`${m.n}|${m.unit}`)) out.push(`"${m.unit === "age" ? `age ${m.n}` : `${m.n} ${m.n === 1 ? UNIT_WORD[m.unit].replace(/s$/, "") : UNIT_WORD[m.unit]}`}" is not what the approved script says — use the script's own amounts, or none`);
   }
   if (extra.size) out.push(`the number${extra.size > 1 ? "s" : ""} ${[...extra].join(", ")} ${extra.size > 1 ? "are" : "is"} not in the approved script — use only the script's numbers, or none`);
   for (const t of ADDED_TERMS) {

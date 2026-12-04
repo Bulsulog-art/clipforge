@@ -92,10 +92,36 @@ describe("shoot card: the review's probes (each one a regression test)", () => {
   });
 
   it("the same number with another amount or unit: 1 hafta, dos semanas, 2 hours", () => {
-    expect(joined(trCard(["1 hafta içinde geçmezse hekiminize gidin.", "Yumuşak fırça."]), SCRIPT_TR, TR)).toMatch(/"1 week" is not what the approved script says/);
+    expect(joined(trCard(["1 hafta içinde geçmezse hekiminize gidin.", "Yumuşak fırça."]), SCRIPT_TR, TR)).toMatch(/"1 week" is not what the approved script says|the number 1 is not in the approved script/);
     const es = { language: "es", country: "ES" } as const;
     expect(joined(card(["Si dura dos semanas, consulte.", "Cepillo suave."], "Use un cepillo suave.", "¿Dientes sensibles?"), "¿Dientes sensibles? Use un cepillo suave. Si dura tres semanas, consulte a su dentista.", es)).toMatch(/number 2 is not/);
     expect(joined(enCard(["If it lasts 2 hours, see your dentist.", "Soft brush."]), SCRIPT_SENS, EN)).toMatch(/"2 hours" is not what the approved script says/);
+  });
+
+  it("re-review: articles and everyday words are not numbers the script lacks", () => {
+    const cases: [string, string, string][] = [
+      ["en", "A soft brush is gentler on gums.", "Soft bristles are gentler on gums."],
+      ["de", "Eine weiche Bürste ist sanfter.", "Weiche Borsten sind sanfter."],
+      ["es", "Un cepillo suave es más suave.", "Las cerdas suaves cuidan las encías."],
+      ["tr", "Bir yumuşak fırça diş etini korur.", "Yumuşak kıllar diş etini korur."],
+      ["tr", "Diş eti altı temizlenir.", "Diş eti çizgisi nazikçe temizlenir."],
+      ["it", "Se sei sensibile, spazzola piano.", "Spazzola piano le gengive."],
+      ["fr", "Avec un appareil neuf, brossez doucement.", "Brossez doucement les gencives."],
+      ["it", "Sciacqua prima di dormire.", "Sciacqua la sera."],
+    ];
+    for (const [l, line, script] of cases) {
+      const r = shootCardProblems(card([line, line]), script, { language: l, country: "DE" } as Parameters<typeof shootCardProblems>[2]);
+      expect(r.filter((x) => /number|amount/.test(x)), `${l}: ${line}`).toEqual([]);
+    }
+  });
+
+  it("re-review: an age, a unit two words on, a compound", () => {
+    expect(joined(trCard(["İlk muayene 1 yaşında olsun.", "Yumuşak fırça."]), "İlk muayene 6 aylıkken olsun.", TR)).toMatch(/not (?:in|what) the approved script/);
+    expect(joined(enCard(["Plan the first visit by age 1.", "Soft brush."]), "Plan the first visit at 6 months.", EN)).toMatch(/not (?:in|what) the approved script/);
+    expect(joined(enCard(["Wait 2 full days.", "Soft brush."]), SCRIPT_SENS, EN)).toMatch(/"2 days" is not what/);
+    expect(joined(trCard(["2 tam gün bekleyin.", "Yumuşak fırça."]), "2 hafta bekleyin.", TR)).toMatch(/"2 days" is not what/);
+    const it_ = { language: "it", country: "IT" } as const;
+    expect(joined(card(["Aspetta ventiquattro ore.", "Spazzola piano."], "Spazzola piano.", "Denti sensibili?"), "Denti sensibili? Aspetta due ore. Spazzola piano.", it_)).toMatch(/24 is not in the approved script/);
   });
 
   it("a faithful card passes, in words or digits", () => {

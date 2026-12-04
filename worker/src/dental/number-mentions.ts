@@ -8,15 +8,21 @@
  * quantity: "1", "bir", "a", "ein", "one"; halves ("yarım", "half", "anderthalb"
  * 1.5); ordinals and fractions' parts ("üçüncü", "üçte"); Arabic-Indic,
  * full-width and kanji digits; Arabic duals ("أسبوعين" two weeks).
- * Each mention carries the unit that follows it (day, week, month, year,
- * hour, minute, second, times, percent), so "2 hours" is not "2 weeks".
+ * Each mention carries the unit that follows it, one or two words on (day,
+ * week, month, year, hour, minute, second, times, percent, age), so "2 hours"
+ * and "2 full days" are not "2 weeks", and "by age 1" is not "6 months".
+ *
+ * Articles and words that are also ordinary words (a, ein, un, bir; Turkish
+ * "altı" under / "yedi" ate, Italian "sei" you are / "prima" before, French
+ * "neuf" new, Polish "drugi" other) and "first" count only next to a unit or another
+ * number: "A soft brush" states no number, "a week" and "üçte bir" do.
  *
  * Over-reading is the safe direction here: a card that says a number the
  * script did not is sent back once, then left out; the video never depends on
  * it. Pure and dependency-free.
  */
 
-export type Unit = "day" | "week" | "month" | "year" | "hour" | "minute" | "second" | "times" | "percent";
+export type Unit = "day" | "week" | "month" | "year" | "hour" | "minute" | "second" | "times" | "percent" | "age";
 export type Mention = { n: number; unit?: Unit };
 
 const lang2 = (l: string | undefined) => (l ?? "").toLowerCase().slice(0, 2);
@@ -71,6 +77,89 @@ const WORDS: Record<string, Record<string, number>> = {
   },
 };
 
+/** Spanish, French, Italian and Portuguese 1-99, built (veinticuatro, vingt-quatre, ventiquattro, quarantotto, vinte e dois is two tokens). */
+function romance(): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = { es: {}, fr: {}, it: {}, pt: {} };
+  // es
+  const esU = ["", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"];
+  const esTeen = ["diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve"];
+  const esT = ["", "", "veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+  const veinti = ["", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
+  esU.forEach((w, i) => w && (out.es[w] = i));
+  esTeen.forEach((w, i) => (out.es[w] = 10 + i));
+  esT.forEach((w, i) => w && (out.es[w] = i * 10));
+  veinti.forEach((w, i) => w && (out.es[w] = 20 + i));
+  Object.assign(out.es, { veintiún: 21, veintiuna: 21, dieciseis: 16, veintidos: 22, veintitres: 23, veintiseis: 26 });
+  // fr
+  const frU = ["", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"];
+  const frTeen = ["dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
+  const frT = ["", "", "vingt", "trente", "quarante", "cinquante", "soixante"];
+  frU.forEach((w, i) => w && (out.fr[w] = i));
+  frTeen.forEach((w, i) => (out.fr[w] = 10 + i));
+  for (let t = 2; t <= 6; t++) {
+    out.fr[frT[t]] = t * 10;
+    out.fr[`${frT[t]}-et-un`] = t * 10 + 1;
+    for (let u = 2; u <= 9; u++) out.fr[`${frT[t]}-${frU[u]}`] = t * 10 + u;
+  }
+  frTeen.forEach((w, i) => (out.fr[`soixante-${w}`] = 70 + i));
+  out.fr["soixante-et-onze"] = 71;
+  out.fr["quatre-vingts"] = 80;
+  out.fr["quatre-vingt"] = 80;
+  for (let u = 1; u <= 9; u++) out.fr[`quatre-vingt-${frU[u]}`] = 80 + u;
+  frTeen.forEach((w, i) => (out.fr[`quatre-vingt-${w}`] = 90 + i));
+  // it
+  const itU = ["", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove"];
+  const itTeen = ["dieci", "undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette", "diciotto", "diciannove"];
+  const itT = ["", "", "venti", "trenta", "quaranta", "cinquanta", "sessanta", "settanta", "ottanta", "novanta"];
+  itU.forEach((w, i) => w && (out.it[w] = i));
+  itTeen.forEach((w, i) => (out.it[w] = 10 + i));
+  for (let t = 2; t <= 9; t++) {
+    out.it[itT[t]] = t * 10;
+    for (let u = 1; u <= 9; u++) {
+      const stem = u === 1 || u === 8 ? itT[t].slice(0, -1) : itT[t];
+      out.it[stem + (u === 3 ? "tré" : itU[u])] = t * 10 + u;
+      if (u === 3) out.it[`${stem}tre`] = t * 10 + 3;
+    }
+  }
+  // pt
+  const ptU = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"];
+  const ptTeen = ["dez", "onze", "doze", "treze", "catorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+  const ptT = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+  ptU.forEach((w, i) => w && (out.pt[w] = i));
+  ptTeen.forEach((w, i) => (out.pt[w] = 10 + i));
+  ptT.forEach((w, i) => w && (out.pt[w] = i * 10));
+  Object.assign(out.pt, { quatorze: 14, dezasseis: 16, dezassete: 17, dezanove: 19, duas: 2, uma: 1 });
+  return out;
+}
+const ROMANCE = romance();
+for (const l of ["es", "fr", "it", "pt"]) WORDS[l] = { ...ROMANCE[l], ...WORDS[l] };
+Object.assign(WORDS.de, {
+  dreizehn: 13, vierzehn: 14, fünfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19,
+  sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, eines: 1,
+});
+Object.assign(WORDS.pl, {
+  jedenaście: 11, trzynaście: 13, czternaście: 14, szesnaście: 16, siedemnaście: 17, osiemnaście: 18, dziewiętnaście: 19,
+  czterdzieści: 40, pięćdziesiąt: 50, sześćdziesiąt: 60, siedemdziesiąt: 70, osiemdziesiąt: 80, dziewięćdziesiąt: 90,
+  dwudziestu: 20, trzydziestu: 30, czterdziestu: 40, pięćdziesięciu: 50, sześćdziesięciu: 60,
+});
+Object.assign(WORDS.en, { seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12, twentieth: 20 });
+
+/** Articles, "first", and words that are also ordinary words: a number only next to a unit or another number. */
+const WEAK: Record<string, ReadonlySet<string>> = {
+  // "first" too: "the first visit" is an order, not an amount ("the first day" still counts).
+  en: new Set(["a", "an", "first"]),
+  de: new Set(["ein", "eine", "einen", "einem", "einer", "eines", "erste", "ersten"]),
+  es: new Set(["un", "una", "uno", "primer", "primera", "primero"]),
+  fr: new Set(["un", "une", "neuf", "premier", "première"]),
+  it: new Set(["un", "uno", "una", "sei", "prima", "primo"]),
+  pt: new Set(["um", "uma", "primeiro", "primeira"]),
+  pl: new Set(["drugi", "druga", "pierwszy", "pierwsza"]),
+  tr: new Set(["bir", "altı", "yedi"]),
+};
+
+/** Ordinals that are also a unit ("a second"): a number only before another unit ("second day", "segundo día"). */
+const SECOND: Record<string, string> = { en: "second", es: "segundo", it: "secondo", pt: "segundo" };
+
 /** Turkish stems that carry a suffix ("üçte", "ikiye", "beşinci", "dördüncü"); not "on", "altı", "yedi": they are also words. */
 const TR_STEMS: [RegExp, number][] = [
   [/^bir(?:inci|er|i|e|de|den|den)$/u, 1],
@@ -87,6 +176,9 @@ const TR_STEMS: [RegExp, number][] = [
   [/^otuz(?:uncu|ar|da|dan|u|a)$/u, 30],
 ];
 
+/** Age, after the number ("1 yaşında", "6 Jahre alt" is a year) or before it ("age 1", "edad de"). */
+const AGE_WORD = /^(?:yaş(?:ında|ından|ına|ını|ı|lı|tan|ta|a|lar\p{L}*)?|ages?|aged|alter[sn]?|edad(?:es)?|âges?|età|idades?|wiek\p{L}*|عمر\p{L}*)$/iu;
+
 /** Units: [unit, token pattern] per language; a token is checked against every language's list (cards mix nothing, but it is cheap). */
 const UNIT_PATTERNS: [Unit, RegExp][] = [
   ["day", /^(?:gün\p{L}*|days?|tag\p{L}*|tage\p{L}*|días?|dias?|jours?|giorn[oi]|dni|dzie[nń]\p{L}*|dnia|يوم|أيام|يومين|يوما)$/iu],
@@ -98,6 +190,7 @@ const UNIT_PATTERNS: [Unit, RegExp][] = [
   ["second", /^(?:saniye\p{L}*|sn|seconds?|secs?|sekunde\p{L}*|segundos?|secondes?|second[oi]|sekund\p{L}*|ثانية|ثوان)$/iu],
   ["times", /^(?:kez|kere|defa|times?|mal|vez|veces|fois|volt[ae]|vezes|raz|razy|مرة|مرات|مرتين)$/iu],
   ["percent", /^(?:pct|percent|prozent|por|pour|per|procent|بالمئة|بالمائة)$/iu],
+  ["age", AGE_WORD],
 ];
 
 /** Arabic duals: one token, two of a unit. */
@@ -158,6 +251,7 @@ const JA_UNITS: [Unit, RegExp][] = [
   ["times", /^回/u],
   ["percent", /^[%％]/u],
   ["day", /^日/u],
+  ["age", /^歳/u],
 ];
 
 function japanese(text: string): Mention[] {
@@ -187,30 +281,34 @@ export function numberMentions(text: string, language: string | undefined): Ment
     .split(/[^\p{L}\p{N}.,\-]+/u)
     .map((x) => x.replace(/^[.,\-]+|[.,\-]+$/g, ""))
     .filter(Boolean);
-  const words = { ...(WORDS[l] ?? {}) };
-  const found: { i: number; n: number; unit?: Unit }[] = [];
+  const words = WORDS[l] ?? {};
+  const weakWords = WEAK[l] ?? new Set<string>();
+  // s: the first token of the mention, i: its last (a compound spans several).
+  type Found = { s: number; i: number; n: number; unit?: Unit; weak?: boolean };
+  const found: Found[] = [];
+  const push = (i: number, n: number, extra: Partial<Found> = {}) => found.push({ s: i, i, n, ...extra });
   for (let i = 0; i < tokens.length; i++) {
     const tok = tokens[i];
     const low = tok.toLocaleLowerCase(l || "en");
     // Digits: "3-6" is two numbers, "3,5"/"3.5" one.
     if (/^[\d.,\-]+$/.test(tok) && /\d/.test(tok)) {
-      for (const d of tok.match(/\d+(?:[.,]\d+)?/g) ?? []) found.push({ i, n: Number(d.replace(",", ".")) });
+      for (const d of tok.match(/\d+(?:[.,]\d+)?/g) ?? []) push(i, Number(d.replace(",", ".")));
       continue;
     }
     // Digits glued to a unit or a suffix: "2x", "10mm", "3'te" (the apostrophe was a split).
     const glued = /^(\d+(?:[.,]\d+)?)(\p{L}+)$/u.exec(tok);
     if (glued) {
-      found.push({ i, n: Number(glued[1].replace(",", ".")), unit: unitOf(glued[2]) });
+      push(i, Number(glued[1].replace(",", ".")), { unit: unitOf(glued[2]) });
       continue;
     }
-    if (low in TIMES_WORDS) {
-      found.push({ i, n: TIMES_WORDS[low], unit: "times" });
+    if (low in TIMES_WORDS && (l === "en" || l === "de")) {
+      push(i, TIMES_WORDS[low], { unit: "times" });
       continue;
     }
     if (l === "ar") {
       const dual = AR_DUAL.find(([re]) => re.test(tok));
       if (dual) {
-        found.push({ i, n: 2, unit: dual[1] });
+        push(i, 2, { unit: dual[1] });
         continue;
       }
     }
@@ -221,45 +319,80 @@ export function numberMentions(text: string, language: string | undefined): Ment
       if (prev && prev.i === i - 1 && prev.n < 10) {
         prev.n *= 100;
         prev.i = i;
-      } else if (next && (next in words || /^\d/.test(next))) found.push({ i, n: 100 });
+        prev.weak = false;
+      } else if (next && (next in words || /^\d/.test(next))) push(i, 100);
+      continue;
+    }
+    // "second day" is 2; "a second" is a unit.
+    if (SECOND[l] === low) {
+      const u = unitOf(tokens[i + 1]);
+      if (u && u !== "second") push(i, 2);
       continue;
     }
     let v: number | undefined = words[low];
     if (v === undefined && l === "tr") v = TR_STEMS.find(([re]) => re.test(low))?.[1];
-    if (v === undefined && l === "en") {
-      const c = /^(\p{L}+)-(\p{L}+)$/u.exec(low);
-      if (c && c[1] in words && c[2] in words) v = words[c[1]] + words[c[2]];
-    }
     if (v === undefined && l === "de") {
       const c = /^(\p{L}+?)und(\p{L}+)$/u.exec(low);
       if (c && c[2] in words && (c[1] === "ein" || c[1] in words)) v = words[c[2]] + (c[1] === "ein" ? 1 : words[c[1]]);
     }
+    // Hyphenated words: "twenty-two" is one number, "iki-üç" two (a range).
+    if (v === undefined && low.includes("-")) {
+      const parts = low.split("-").map((x) => words[x] ?? (l === "tr" ? TR_STEMS.find(([re]) => re.test(x))?.[1] : undefined));
+      if (parts.length === 2 && parts.every((x) => x !== undefined)) {
+        const [a, b] = parts as number[];
+        if (a >= 20 && a % 10 === 0 && b >= 1 && b < 10) push(i, a + b);
+        else {
+          push(i, a);
+          push(i, b);
+        }
+      }
+      continue;
+    }
     if (v === undefined) continue;
+    const weak = weakWords.has(low);
     // "half an hour": the article after "half" is not a second number.
     const last = found.at(-1);
     if (last && last.i === i - 1 && last.n === 0.5 && v === 1 && !/\d/.test(tokens[i - 1])) {
       last.i = i;
       continue;
     }
-    // Compounds: "yirmi iki", "on beş", "twenty two", "üç buçuk" (3.5).
-    const prev = found.at(-1);
-    if (prev && prev.i === i - 1 && !prev.unit && ((prev.n >= 10 && prev.n % 10 === 0 && v < 10 && v >= 1) || (prev.n >= 100 && prev.n % 100 === 0 && v < 100 && v >= 1) || (v === 0.5 && low === "buçuk"))) {
+    // Compounds: "yirmi iki", "on beş", "twenty two", "üç buçuk" (3.5), "treinta y dos", "vinte e dois", "vingt et un".
+    let prev = found.at(-1);
+    let gap = 1;
+    if (prev && prev.i === i - 2 && /^(?:y|e|et)$/.test(tokens[i - 1]?.toLowerCase() ?? "") && ["es", "pt", "fr"].includes(l) && prev.n >= 20) gap = 2;
+    else if (!prev || prev.i !== i - 1) prev = undefined;
+    if (
+      prev &&
+      !prev.unit &&
+      !prev.weak &&
+      ((prev.n >= 10 && prev.n % 10 === 0 && v < 10 && v >= 1) || (gap === 1 && prev.n >= 100 && prev.n % 100 === 0 && v < 100 && v >= 1) || (v === 0.5 && low === "buçuk"))
+    ) {
       prev.n += v;
       prev.i = i;
       continue;
     }
-    found.push({ i, n: v });
+    push(i, v, weak ? { weak } : {});
   }
-  // The unit: the token after the number, or after a range ("3-6 ay", "üç ila altı ay", "two to three weeks"); "yüzde 20" before it.
+  // The unit: one or two tokens after the number ("2 weeks", "2 full days"), or after a range
+  // ("3-6 ay", "üç ila altı ay", "two to three weeks"); "yüzde 20", "age 1" before it.
   const RANGE_WORD = /^(?:ila|ile|veya|ya|to|or|bis|oder|a|o|à|ou|do|lub|albo|إلى|أو|-)$/iu;
+  const isNumberAt = (j: number) => found.some((f) => f.s <= j && j <= f.i);
   for (let k = 0; k < found.length; k++) {
     const f = found[k];
     if (f.unit) continue;
     let j = f.i + 1;
     // Within a range: skip the connector and the next number.
     const next = found[k + 1];
-    if (next && (next.i === j || (next.i === j + 1 && RANGE_WORD.test(tokens[j] ?? "")))) j = next.i + 1;
-    f.unit = unitOf(tokens[j]) ?? (/^(?:yüzde|pct)$/iu.test(tokens[f.i - 1] ?? "") ? "percent" : undefined);
+    if (next && next.s > f.i && (next.s === j || (next.s === j + 1 && RANGE_WORD.test(tokens[j] ?? "")))) j = next.i + 1;
+    // An article looks one word on ("a few days" is not "1 day"); a number two, past a word that is not a number.
+    f.unit = unitOf(tokens[j]) ?? (!f.weak && tokens[j] && !isNumberAt(j) ? unitOf(tokens[j + 1]) : undefined);
+    if (!f.unit) {
+      const before = tokens[f.s - 1] ?? "";
+      if (/^(?:yüzde|pct)$/iu.test(before)) f.unit = "percent";
+      else if (AGE_WORD.test(before)) f.unit = "age";
+    }
   }
-  return found.map(({ n, unit }) => (unit ? { n, unit } : { n }));
+  // An article or an everyday word is a number only with a unit, or next to another number ("üçte bir", "bir iki gün").
+  const kept = found.filter((f) => !f.weak || f.unit || isNumberAt(f.s - 1) || isNumberAt(f.i + 1));
+  return kept.map(({ n, unit }) => (unit ? { n, unit } : { n }));
 }
