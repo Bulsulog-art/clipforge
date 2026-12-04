@@ -246,6 +246,22 @@ describe("speech layer: the review's probes (each one a regression test)", () =>
     expect(speechText(input, lang)).toBe(expected);
   });
 
+  it("a list marker is stripped only in a real list (2+ numbered lines); a lone '2. Molar' keeps its number", () => {
+    expect(speechText("2. Molar dişte sorun var.", "tr")).toBe("2. Molar dişte sorun var.");
+    expect(speechText("Giriş.\n2. Molar dişte sorun var.\nSonra.", "tr")).toBe("Giriş. 2. Molar dişte sorun var. Sonra.");
+    expect(speechText("2. Molar is sore.", "en")).toBe("2. Molar is sore.");
+    expect(speechText("1. Fırçalayın.\n2. İp kullanın.", "tr")).toBe("Fırçalayın. İp kullanın.");
+    expect(speechText("1) Fırça\n2) İp", "tr")).toBe("Fırça. İp.");
+    expect(speechText("1. Brush.\n\n2. Floss.", "en")).toBe("Brush. Floss.");
+    expect(speechText("- Brush.\n- Floss.", "en")).toBe("Brush. Floss.");
+  });
+
+  it("Italian 'ad es.' and 'per es.' are read once, not 'ad ad esempio'", () => {
+    expect(speechText("Usa, ad es. il filo.", "it")).toBe("Usa, ad esempio il filo.");
+    expect(speechText("Per es. lo spazzolino.", "it")).toBe("Per esempio lo spazzolino.");
+    expect(speechText("Es. il filo.", "it")).toBe("Ad esempio il filo.");
+  });
+
   it("pacing does not split after an abbreviation", () => {
     expect(sentencesForPacing("Das dauert ca. 30 Minuten, z. B. bei Kindern.")).toHaveLength(1);
     expect(sentencesForPacing("Das heißt, d. h. vorsichtig, bzw. sanft putzen.")).toHaveLength(1);

@@ -46,7 +46,8 @@ const ABBREVIATIONS: Partial<Record<Lang, Record<string, string>>> = {
   es: { "Dra.": "doctora", "Dr.": "doctor", "p. ej.": "por ejemplo", "etc.": "etcétera", "aprox.": "aproximadamente", "Uds.": "ustedes", "Ud.": "usted", "OMS": "Organización Mundial de la Salud" },
   en: { "Dr.": "Doctor", "e.g.": "for example", "i.e.": "that is", "etc.": "et cetera", "vs.": "versus", "approx.": "approximately", "WHO": "World Health Organization" },
   fr: { "p. ex.": "par exemple", "etc.": "et cetera", "env.": "environ" },
-  it: { "Dott.ssa": "dottoressa", "Dott.": "dottor", "ecc.": "eccetera", "es.": "ad esempio", "ca.": "circa" },
+  // "ad es." and "per es." first, or "es." inside them gives "ad ad esempio".
+  it: { "Dott.ssa": "dottoressa", "Dott.": "dottor", "ecc.": "eccetera", "ad es.": "ad esempio", "per es.": "per esempio", "es.": "ad esempio", "ca.": "circa" },
   pt: { "Dra.": "doutora", "Dr.": "doutor", "p. ex.": "por exemplo", "etc.": "et cetera", "aprox.": "aproximadamente" },
   pl: { "np.": "na przykład", "itd.": "i tak dalej", "itp.": "i tym podobne", "ok.": "około", "m.in.": "między innymi" },
 };
@@ -133,6 +134,24 @@ function symbols(t: string, lang: Lang | undefined): string {
   return t;
 }
 
+const NUMBERED = /^\s*\d+[.)]\s+/;
+
+/**
+ * "1." / "2)" at the start of a line is a list marker only in a real list:
+ * two or more numbered lines in a row (blank lines between them allowed).
+ * A lone "2. Molar dişte…" keeps its number, for the ordinal step to read.
+ * Runs before the numbers are spelled out, which would hide the marker.
+ */
+function stripListNumbers(t: string): string {
+  const lines = t.split("\n");
+  const filled = lines.map((l, i) => [l, i] as const).filter(([l]) => l.trim());
+  const strip = new Set<number>();
+  filled.forEach(([l, i], k) => {
+    if (NUMBERED.test(l) && (NUMBERED.test(filled[k - 1]?.[0] ?? "") || NUMBERED.test(filled[k + 1]?.[0] ?? ""))) strip.add(i);
+  });
+  return lines.map((l, i) => (strip.has(i) ? l.replace(NUMBERED, "") : l)).join("\n");
+}
+
 /**
  * Prosody through punctuation. Each line (a section in the narrator's text)
  * ends a sentence, so the voice pauses there; dashes and brackets become
@@ -142,7 +161,7 @@ function symbols(t: string, lang: Lang | undefined): string {
 function prosody(t: string): string {
   return t
     .split(/\n+/)
-    .map((l) => l.replace(/^\s*(?:[-•–—*]|\d+[.)])\s+/, "").trim())
+    .map((l) => l.replace(/^\s*[-•–—*]\s+/, "").trim())
     .filter(Boolean)
     .map((l) => (/[.!?…:;,。？！]$/.test(l) ? l : `${l}.`))
     .join(" ")
@@ -166,7 +185,7 @@ function prosody(t: string): string {
 
 export function speechText(text: string, language: string | undefined): string {
   const lang = langOf(language);
-  let t = stripUnspoken(text);
+  let t = stripListNumbers(stripUnspoken(text));
   for (const [re, to] of abbr(ABBREVIATIONS[lang ?? "en"] && lang ? ABBREVIATIONS[lang]! : {})) t = t.replace(re, to as string);
   // Brand names spelled the way the language's speakers say them (lexicon.ts).
   for (const [re, to] of abbr(respellings(lang), "giu")) t = t.replace(re, to as string);
