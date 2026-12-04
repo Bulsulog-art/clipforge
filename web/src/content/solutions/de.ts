@@ -51,13 +51,13 @@ export const SOLUTIONS_DE: SolutionPage[] = [
           "Ton und Bild: Sprache vorhanden und verständlich, keine stillen Lücken oder schwarzen Bilder, richtiges Format.",
         ],
         after: [
-          "Die Prüfung ist ein sorgfältiger Filter, keine Rechtsberatung. Was das HWG konkret erlaubt, erklärt unser Ratgeber [Heilmittelwerbegesetz und Social Media für Zahnärzte](guide:heilmittelwerbegesetz-zahnarzt-social-media); verantwortlich bleibt die Praxis.",
+          "Die Prüfung ist ein sorgfältiger Filter, keine Rechtsberatung. Was das HWG konkret erlaubt, erklärt unser Ratgeber [Heilmittelwerbegesetz und Social Media für Zahnärzte](guide:heilmittelwerbegesetz-zahnarzt-social-media). Verantwortlich bleibt die Praxis.",
         ],
       },
       {
-        heading: "Wo Praxen die Videos einsetzen",
+        heading: "Wo die Videos hinpassen",
         paragraphs: [
-          "Meist als Instagram-Reels, TikTok-Videos, YouTube Shorts oder Facebook-Beiträge. Dieselben Videos passen auf Leistungsseiten Ihrer Website, in eine Nachricht vor dem Termin oder auf einen Hochkant-Bildschirm im Wartezimmer. Wie Aufklärungsvideos im Praxisalltag helfen, steht im Ratgeber [Patientenaufklärung mit Videos](guide:patientenaufklaerung-videos-zahnarztpraxis); Themen für einen ganzen Monat finden Sie in [Social-Media-Ideen für Zahnarztpraxen](guide:social-media-zahnarztpraxis-ideen).",
+          "Gedacht sind sie für Instagram-Reels, TikTok, YouTube Shorts und Facebook-Beiträge. Dieselben Videos passen auf Leistungsseiten Ihrer Website, in eine Nachricht vor dem Termin oder auf einen Hochkant-Bildschirm im Wartezimmer. Wie Aufklärungsvideos im Praxisalltag helfen, steht im Ratgeber [Patientenaufklärung mit Videos](guide:patientenaufklaerung-videos-zahnarztpraxis); Themen für einen ganzen Monat finden Sie in [Social-Media-Ideen für Zahnarztpraxen](guide:social-media-zahnarztpraxis-ideen).",
         ],
       },
       {
@@ -89,9 +89,9 @@ export const SOLUTIONS_DE: SolutionPage[] = [
       },
     ],
     faq: [
-      { q: "Ist DentVideo eine Mediathek mit fertigen Zahnarzt-Videos?", a: "Nein. DentVideo erstellt jede Woche neue Videos für Ihre Praxis, in Ihrer Sprache und Ihren Farben, zu Ihren Leistungen. Wer für das Beratungsgespräch feste Behandlungsanimationen braucht, bekommt sie bei Fachverlagen; viele Praxen nutzen beides." },
-      { q: "Kommen KI-Avatare oder Schauspieler-Patienten vor?", a: "Nein. Die Stimme ist synthetisch, aber es gibt keine Avatare, falschen Ärzte oder Patienten. Bildmaterial zeigt nur Gegenstände; jedes Video trägt Ihr Logo und Ihre Farben." },
-      { q: "Taugen die Videos für Wartezimmer-TV?", a: "Auf einem hochkant montierten Bildschirm ja; die Videos sind im Hochformat für Smartphones gemacht. Für Wartezimmer-Musik und Bildrechte gelten eigene Regeln, die Sie unabhängig von DentVideo prüfen sollten." },
+      { q: "Ist DentVideo eine Mediathek mit fertigen Zahnarzt-Videos?", a: "Nein. DentVideo erstellt jede Woche neue Videos für Ihre Praxis, in Ihrer Sprache und Ihren Farben, zu Ihren Leistungen. Wer für das Beratungsgespräch feste Behandlungsanimationen braucht, bekommt sie bei Fachverlagen. Beides lässt sich gut kombinieren." },
+      { q: "Kommen KI-Avatare oder Schauspieler-Patienten vor?", a: "Nein. Die Stimme ist synthetisch, aber es gibt keine Avatare, falschen Ärzte oder Patienten. Bildmaterial zeigt nur Gegenstände. Jedes Video trägt Ihr Logo und Ihre Farben." },
+      { q: "Taugen die Videos für Wartezimmer-TV?", a: "Auf einem hochkant montierten Bildschirm ja. Die Videos sind im Hochformat für Smartphones gemacht. Für Wartezimmer-Musik und Bildrechte gelten eigene Regeln, die Sie unabhängig von DentVideo prüfen sollten." },
       { q: "Kann ich meine Videos vor der Zahlung sehen?", a: "Ja. Nachdem Sie Ihre Praxis beschrieben haben, sehen Sie eine Live-Vorschau mit Ihrem Logo, Ihren Farben und Ihrem Praxisnamen. Die erste volle Woche entsteht direkt nach der Tarifwahl." },
       { q: "Ist die Prüfung eine Rechtsberatung?", a: "Nein. Sie fängt häufig verbotene Aussagen ab und markiert Auffälliges. Regeln unterscheiden sich in Deutschland, Österreich und der Schweiz und ändern sich; Sie geben jedes Video frei." },
     ],
@@ -117,7 +117,7 @@ export const SOLUTIONS_DE: SolutionPage[] = [
       caption: "Videos für eine Zahnarztpraxis: vier Wege",
       columns: ["DentVideo", "Social-Media-Agentur", "Canva", "ChatGPT"],
       rows: [
-        { label: "Was Sie bekommen", values: ["Fünf fertige, vertonte und untertitelte Videos pro Woche", "Was der Vertrag umfasst: oft Beiträge, Dreh, Anzeigen, Community", "Vorlagen und Editor; das Video machen Sie", "Text: Ideen, Skripte, Beitragstexte"] },
+        { label: "Was Sie bekommen", values: ["Fünf fertige, vertonte und untertitelte Videos pro Woche", "Was der Vertrag umfasst: oft Beiträge, Dreh, Anzeigen, Community", "Vorlagen und Editor. Das Video machen Sie", "Text: Ideen, Skripte, Beitragstexte"] },
         { label: "Ihre Zeit pro Woche", values: ["Ein paar Minuten zum Ansehen und Freigeben", "Briefings, Feedbackrunden, Abnahmen", "Stunden für Text, Gestaltung, Aufnahme, Schnitt", "Prompten, prüfen, dann das Video anderswo bauen"] },
         { label: "Wer wählt Themen", values: ["Aus Ihren Leistungen und Patientenfragen", "Redaktionsplan der Agentur, mit Ihnen abgestimmt", "Sie", "Sie, mit Vorschlägen"] },
         { label: "Prüfung auf Werberecht", values: ["Jedes Skript und jeder Text, softwaregestützt, bevor Sie es sehen", "Je nach Agentur, fragen Sie nach", "Ihre Aufgabe", "Ihre Aufgabe"] },
@@ -125,13 +125,13 @@ export const SOLUTIONS_DE: SolutionPage[] = [
         { label: "Ihr eigenes Gesicht", values: ["Ein paar Minuten aufnehmen; Clips werden geschnitten", "Meist, mit Dreh vor Ort", "Wenn Sie selbst drehen und schneiden", "Nein"] },
         { label: "Bindung", values: ["Monatlich, ohne Mindestlaufzeit", "Oft Pauschale mit Mindestlaufzeit", "Abo für ein Design-Tool", "Abo für einen KI-Assistenten"] },
       ],
-      note: "Agenturen unterscheiden sich stark; die mittleren Spalten beschreiben typische Modelle, keinen bestimmten Anbieter.",
+      note: "Agenturen unterscheiden sich stark. Die mittleren Spalten beschreiben typische Modelle, keinen bestimmten Anbieter.",
     },
     sections: [
       {
         heading: "Wann eine Agentur die richtige Wahl ist",
         paragraphs: [
-          "Wenn jemand alles übernehmen soll (Dreh in der Praxis, Anzeigen, Kommentare, Website), leistet eine gute Dentalmarketing-Agentur mehr als jedes Tool. Sie bezahlen Arbeitszeit, also meist deutlich mehr, und nehmen an Briefings und Abnahmen teil. Fragen Sie vor Vertragsschluss, wer die Inhalte auf HWG und Berufsordnung prüft; unser Ratgeber [Praxismarketing: Agentur oder selbst machen?](guide:praxismarketing-zahnarzt-agentur-oder-selbst) listet die Fragen auf.",
+          "Wenn jemand alles übernehmen soll (Dreh in der Praxis, Anzeigen, Kommentare, Website), leistet eine gute Dentalmarketing-Agentur mehr als jedes Tool. Sie bezahlen Arbeitszeit, also meist deutlich mehr, und nehmen an Briefings und Abnahmen teil. Fragen Sie vor Vertragsschluss, wer die Inhalte auf HWG und Berufsordnung prüft. Unser Ratgeber [Praxismarketing: Agentur oder selbst machen?](guide:praxismarketing-zahnarzt-agentur-oder-selbst) listet die Fragen auf.",
         ],
       },
       {
@@ -166,8 +166,8 @@ export const SOLUTIONS_DE: SolutionPage[] = [
     ],
     faq: [
       { q: "Ist DentVideo günstiger als eine Agentur?", a: "In der Regel ja, weil es Software ist und keine Arbeitszeit. Die Tarife stehen auf der [DentVideo-Startseite](landing:). Eine Agentur kann mehr (Dreh, Anzeigen, Community), vergleichen Sie also nach Bedarf, nicht nur nach Preis." },
-      { q: "Kann ich DentVideo zusammen mit Canva oder ChatGPT nutzen?", a: "Ja. Viele Praxen behalten Canva für Plakate und Flyer und einen Assistenten für Newsletter, während DentVideo die wöchentlichen Videos liefert." },
-      { q: "Kann unsere Agentur die DentVideo-Videos posten?", a: "Ja. Sie geben die Videos in DentVideo frei und laden sie herunter; wer Ihre Kanäle betreut, kann sie posten." },
+      { q: "Kann ich DentVideo zusammen mit Canva oder ChatGPT nutzen?", a: "Ja. Sie können Canva für Plakate und Flyer und einen Assistenten für Newsletter behalten, und DentVideo liefert die wöchentlichen Videos." },
+      { q: "Kann unsere Agentur die DentVideo-Videos posten?", a: "Ja. Sie geben die Videos in DentVideo frei und laden sie herunter. Wer Ihre Kanäle betreut, kann sie posten." },
       { q: "Sind die Videos dann sicher rechtskonform?", a: "Das kann niemand seriös zusagen. DentVideo filtert häufig unzulässige Aussagen und markiert Auffälliges; Sie geben jedes Video frei und bleiben verantwortlich." },
     ],
     guides: ["praxismarketing-zahnarzt-agentur-oder-selbst", "heilmittelwerbegesetz-zahnarzt-social-media", "social-media-zahnarztpraxis-ideen", "zahnarzt-werbung-oesterreich-schweiz"],

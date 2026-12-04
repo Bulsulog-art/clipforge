@@ -298,7 +298,7 @@ export const SEQUENCE_COPY: Record<string, SequenceCopy> = {
       title: "Örnek videolarınız",
       intro: "{clinic} önizlemesindeki videolar şunlar; her biri logonuz ve renklerinizle:",
       outro: "Her hafta, hizmetleriniz hakkında ve kendi dilinizde bunlar gibi yeni videolar alırsınız.",
-      whyUs: "Her video klinik doğruluk ve sağlık reklamı kurallarına göre yazılımla kontrol edilir; son karar sizindir ve siz onaylamadan hiçbir şey yayınlanmaz.",
+      whyUs: "Her video klinik doğruluk ve sağlık reklamı kurallarına göre yazılımla kontrol edilir; son karar sizindir ve siz onaylamadan hiçbir şey yayımlanmaz.",
       button: "Örnek videolarımı izle",
     },
     objections: {
@@ -307,7 +307,7 @@ export const SEQUENCE_COPY: Record<string, SequenceCopy> = {
       title: "Başlamadan önce sorulan üç soru",
       intro: "Sizi durduran bir şey varsa, büyük ihtimalle bunlardan biridir.",
       qa: [
-        { q: "İçerik doğru mu, yayınlamakta sakınca var mı?", a: "Her video, siz görmeden önce klinik doğruluk ve sağlık reklamı kurallarına göre yazılımla kontrol edilir. Bu otomatik bir kontroldür, hukuki danışmanlık değildir: son karar sizindir ve siz onaylamadan hiçbir şey yayınlanmaz." },
+        { q: "İçerik doğru mu, yayımlamakta sakınca var mı?", a: "Her video, siz görmeden önce klinik doğruluk ve sağlık reklamı kurallarına göre yazılımla kontrol edilir. Bu otomatik bir kontroldür, hukuki danışmanlık değildir: son karar sizindir ve siz onaylamadan hiçbir şey yayımlanmaz." },
         { q: "Yeni bir araca ayıracak vaktim yok.", a: "Her videoyu biz yazar, seslendirir ve altyazılarız; her biri yazılımla kontrol edilir. Her pazartesi yenileri gelir; siz yalnızca izler, onaylar ve “{post}” düğmesine dokunursunuz." },
         { q: "Ücreti ne kadar, taahhüt var mı?", a: "Planlar aylık {from} ile başlar. Aylık, istediğiniz zaman iptal." },
       ],

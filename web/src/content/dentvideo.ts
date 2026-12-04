@@ -246,7 +246,7 @@ const BASE_GUIDES: Guide[] = [
         "Kurallar değişebilir ve duruma göre yorumlanır; emin olmadığınızda bağlı olduğunuz meslek odasına ya da il sağlık müdürlüğüne danışın.",
       ]},
       { heading: "DentVideo nasıl yardımcı olur", paragraphs: [
-        "DentVideo, sizin kısa bir kaydınızı logonuzla altyazılı kliplere dönüştürür; çekim yapamadığınız haftalar için bilgilendirme videolarını yazar ve seslendirir. Her senaryo klinik doğruluk ve tanıtım kurallarına göre denetlenir, siz onaylamadan hiçbir şey yayınlanmaz.",
+        "DentVideo, sizin kısa bir kaydınızı logonuzla altyazılı kliplere dönüştürür; çekim yapamadığınız haftalar için bilgilendirme videolarını yazar ve seslendirir. Her senaryo klinik doğruluk ve tanıtım kurallarına göre denetlenir, siz onaylamadan hiçbir şey yayımlanmaz.",
       ]},
     ],
     faq: [

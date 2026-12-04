@@ -839,9 +839,6 @@ function Trust({ locale }: { locale: Locale }) {
       <H2 id="trust-heading">{t.heading}</H2>
       <p className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-[0.9375rem] text-dv-body">
         <span>
-          {t.director}: <span className="font-semibold text-dv-ink">{OPERATOR.director}</span>
-        </span>
-        <span>
           {t.contact}{" "}
           <a href={`mailto:${OPERATOR.productEmail}`} className="dv-link font-semibold" dir="ltr">
             {OPERATOR.productEmail}

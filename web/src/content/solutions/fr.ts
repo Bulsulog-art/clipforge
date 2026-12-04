@@ -53,7 +53,7 @@ export const SOLUTIONS_FR: SolutionPage[] = [
       {
         heading: "Votre propre visage, quand vous avez cinq minutes",
         paragraphs: [
-          "Les patients font volontiers confiance à la personne qui va les soigner. Avec les formules qui incluent vos propres enregistrements, une fiche de tournage vous suggère quoi dire ; vous filmez quelques minutes au téléphone et DentVideo en tire de courts extraits sous-titrés à votre logo. Vos mots ne sont jamais modifiés : un extrait à revoir est signalé avec le motif et une formulation proposée. Conseils de tournage : [vidéos pour cabinets dentaires](guide:videos-pour-cabinets-dentaires).",
+          "Les patients font volontiers confiance à la personne qui va les soigner. Avec les formules qui incluent vos propres enregistrements, une fiche de tournage vous suggère quoi dire. Vous filmez quelques minutes au téléphone et DentVideo en tire de courts extraits sous-titrés à votre logo. Vos mots ne sont jamais modifiés : un extrait à revoir est signalé avec le motif et une formulation proposée. Conseils de tournage : [vidéos pour cabinets dentaires](guide:videos-pour-cabinets-dentaires).",
         ],
       },
       {
@@ -62,7 +62,7 @@ export const SOLUTIONS_FR: SolutionPage[] = [
         list: [
           "Il ne publie pas à votre place : vous validez, téléchargez ou partagez, et publiez vous-même.",
           "Il ne gère pas de publicité payante, ne répond pas aux commentaires et ne tourne pas au cabinet.",
-          "Il ne promet pas de patients. Il vous rend visible avec des réponses claires ; les résultats dépendent de nombreux facteurs.",
+          "Il ne promet pas de patients. Il vous rend visible avec des réponses claires. Les résultats dépendent de nombreux facteurs.",
           "Ce n'est pas une banque d'animations de soins : chaque vidéo est faite pour votre cabinet.",
         ],
       },

@@ -230,7 +230,7 @@ const tr: PostingText = {
     title: "Paylaşmaya hazır",
     pendingLead: "İzleyin, sonra tek dokunuşla onaylayıp paylaşın.",
     approvedLead: "Onaylandı. Telefonunuza kaydedin ve aşağıdaki açıklamayla paylaşın.",
-    approvedNote: "Siz paylaşmadan hiçbir şey yayınlanmaz.",
+    approvedNote: "Siz paylaşmadan hiçbir şey yayımlanmaz.",
     openApp: "Bu haftanın tüm videolarını görün",
     invalidTitle: "Bu bağlantının süresi doldu",
     invalidBody: "E-postadaki bağlantılar {days} gün geçerlidir. Videolarınızı görmek için uygulamayı açın.",
