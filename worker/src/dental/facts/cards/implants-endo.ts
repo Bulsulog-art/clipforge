@@ -29,10 +29,11 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
       },
       {
         id: "IMH-03",
-        statement: "In suitable cases a tooth can be fitted on the implant the same day or within 1 week (immediate loading); trials found no convincing difference in failure compared with waiting.",
-        numbers: [{ min: 0, max: 1, unit: "week", what: "immediate loading window" }],
+        statement: "In suitable cases a tooth can be fitted on the implant the same day or within 1 week; trials found no clear difference in implant failure in the first year compared with waiting.",
+        numbers: [{ min: 0, max: 1, unit: "week", what: "immediate loading" }],
         certainty: "sometimes",
         sources: ["esposito-2013", "gallucci-2018", "ohf-implants"],
+        individual: "Only where the dentist judges the bone and the case suitable; the Cochrane trials followed patients for up to 1 year.",
       },
       {
         id: "IMH-04",
@@ -48,15 +49,42 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["İmplanttan sonra üst diş ne zaman takılır?", "İmplant iyileşirken geçici diş takılır mı?"],
-      "en-US": ["How long after an implant do you get the crown?", "Will I have a gap while my implant heals?"],
-      "en-GB": ["How long does an implant take to heal?", "Can I have a temporary tooth while I wait for my implant?"],
-      de: ["Wie lange muss ein Implantat einheilen?", "Bekomme ich in der Zwischenzeit ein Provisorium?"],
-      es: ["¿Cuánto tarda en integrarse un implante?", "¿Me ponen un diente provisional mientras cicatriza?"],
-      fr: ["Combien de temps avant de poser la couronne sur l'implant ?", "Aurai-je une dent provisoire ?"],
-      pl: ["Ile trwa wgajanie implantu?", "Czy dostanę tymczasowy ząb?"],
-      ja: ["インプラントの上の歯が入るまでどれくらいかかりますか？", "治るまでの間、仮の歯は入りますか？"],
-      ar: ["متى يتم تركيب التاج بعد زرع السن؟", "هل أحصل على سن مؤقت أثناء الالتئام؟"],
+      tr: [
+        { q: "İmplanttan sonra üst diş ne zaman takılır?", answeredBy: ["IMH-02", "IMH-03"] },
+        { q: "İmplant iyileşirken geçici diş takılır mı?", answeredBy: ["IMH-04"] },
+      ],
+      "en-US": [
+        { q: "How long after an implant do you get the crown?", answeredBy: ["IMH-02", "IMH-03"] },
+        { q: "Will I have a gap while my implant heals?", answeredBy: ["IMH-04"] },
+      ],
+      "en-GB": [
+        { q: "How long does an implant take to heal?", answeredBy: ["IMH-02", "IMH-03"] },
+        { q: "Can I have a temporary tooth while I wait for my implant?", answeredBy: ["IMH-04"] },
+      ],
+      de: [
+        { q: "Wie lange muss ein Implantat einheilen?", answeredBy: ["IMH-02", "IMH-03"] },
+        { q: "Bekomme ich in der Zwischenzeit ein Provisorium?", answeredBy: ["IMH-04"] },
+      ],
+      es: [
+        { q: "¿Cuánto tarda en integrarse un implante?", answeredBy: ["IMH-02", "IMH-03"] },
+        { q: "¿Me ponen un diente provisional mientras cicatriza?", answeredBy: ["IMH-04"] },
+      ],
+      fr: [
+        { q: "Combien de temps avant de poser la couronne sur l'implant ?", answeredBy: ["IMH-02", "IMH-03"] },
+        { q: "Aurai-je une dent provisoire ?", answeredBy: ["IMH-04"] },
+      ],
+      pl: [
+        { q: "Ile trwa wgajanie implantu?", answeredBy: ["IMH-02", "IMH-03"] },
+        { q: "Czy dostanę tymczasowy ząb?", answeredBy: ["IMH-04"] },
+      ],
+      ja: [
+        { q: "インプラントの上の歯が入るまでどれくらいかかりますか？", answeredBy: ["IMH-02", "IMH-03"] },
+        { q: "治るまでの間、仮の歯は入りますか？", answeredBy: ["IMH-04"] },
+      ],
+      ar: [
+        { q: "متى يتم تركيب التاج بعد زرع السن؟", answeredBy: ["IMH-02", "IMH-03"] },
+        { q: "هل أحصل على سن مؤقت أثناء الالتئام؟", answeredBy: ["IMH-04"] },
+      ],
     },
     warningSigns: [
       { sign: "Pain or swelling that gets worse instead of better in the days after surgery", urgency: "same-day", sources: ["nhs-wisdom", "ohf-extraction"] },
@@ -86,14 +114,11 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
       {
         id: "IML-01",
         statement: "In studies, about 93 to 96% of implants were still in place after 10 years.",
-        numbers: [
-          { min: 93, max: 96, unit: "percent", what: "10-year implant survival" },
-          { min: 10, max: 10, unit: "year", what: "follow-up" },
-        ],
+        numbers: [{ min: 93, max: 96, unit: "percent", what: "10-year implant survival" }, { min: 10, max: 10, unit: "year", what: "follow-up" }],
         certainty: "usually",
-        individual: "Lower in people aged 65 and over in the same review (about 91.5%), and in smokers.",
-        sources: ["howe-2019"],
-        conflict: "96.4% in the standard analysis; 93.2% when people lost to follow-up are accounted for. Use the range.",
+        sources: ["howe-2019", "moraschini-2016"],
+        individual: "Lower in people aged 65 and over in the same review (about 91.5%), and implants fail more often in smokers (Moraschini 2016).",
+        outcomeStat: true,
       },
       {
         id: "IML-02",
@@ -109,15 +134,42 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["İmplant kaç yıl dayanır?", "İmplantın üstündeki diş değişir mi?"],
-      "en-US": ["How long do dental implants last?", "Will I ever need to replace my implant crown?"],
-      "en-GB": ["Do implants last longer than bridges?", "How long does an implant crown last?"],
-      de: ["Wie lange hält ein Zahnimplantat?", "Muss die Krone auf dem Implantat irgendwann erneuert werden?"],
-      es: ["¿Cuántos años dura un implante?", "¿Hay que cambiar la corona del implante?"],
-      fr: ["Combien de temps dure un implant ?", "La couronne sur implant doit-elle être changée ?"],
-      pl: ["Ile lat wytrzymuje implant?", "Czy koronę na implancie trzeba wymieniać?"],
-      ja: ["インプラントは何年もちますか？", "インプラントの上の歯は交換が必要ですか？"],
-      ar: ["كم سنة يدوم زرع الأسنان؟", "هل يحتاج التاج فوق الزرعة إلى تغيير؟"],
+      tr: [
+        { q: "İmplant kaç yıl dayanır?", answeredBy: ["IML-01", "IML-03"] },
+        { q: "İmplantın üstündeki diş değişir mi?", answeredBy: ["IML-02"] },
+      ],
+      "en-US": [
+        { q: "How long do dental implants last?", answeredBy: ["IML-01", "IML-03"] },
+        { q: "Will I ever need to replace my implant crown?", answeredBy: ["IML-02"] },
+      ],
+      "en-GB": [
+        { q: "How long do dental implants last?", answeredBy: ["IML-01", "IML-03"] },
+        { q: "How long does an implant crown last?", answeredBy: ["IML-02"] },
+      ],
+      de: [
+        { q: "Wie lange hält ein Zahnimplantat?", answeredBy: ["IML-01", "IML-03"] },
+        { q: "Muss die Krone auf dem Implantat irgendwann erneuert werden?", answeredBy: ["IML-02"] },
+      ],
+      es: [
+        { q: "¿Cuántos años dura un implante?", answeredBy: ["IML-01", "IML-03"] },
+        { q: "¿Hay que cambiar la corona del implante?", answeredBy: ["IML-02"] },
+      ],
+      fr: [
+        { q: "Combien de temps dure un implant ?", answeredBy: ["IML-01", "IML-03"] },
+        { q: "La couronne sur implant doit-elle être changée ?", answeredBy: ["IML-02"] },
+      ],
+      pl: [
+        { q: "Ile lat wytrzymuje implant?", answeredBy: ["IML-01", "IML-03"] },
+        { q: "Czy koronę na implancie trzeba wymieniać?", answeredBy: ["IML-02"] },
+      ],
+      ja: [
+        { q: "インプラントは何年もちますか？", answeredBy: ["IML-01", "IML-03"] },
+        { q: "インプラントの上の歯は交換が必要ですか？", answeredBy: ["IML-02"] },
+      ],
+      ar: [
+        { q: "كم سنة يدوم زرع الأسنان؟", answeredBy: ["IML-01", "IML-03"] },
+        { q: "هل يحتاج التاج فوق الزرعة إلى تغيير؟", answeredBy: ["IML-02"] },
+      ],
     },
     warningSigns: [
       { sign: "Bleeding or swollen gum around an implant, or an implant that feels loose", urgency: "soon", sources: ["ohf-implants"] },
@@ -148,13 +200,12 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
       },
       {
         id: "IMC-02",
-        statement: "Inflammation of the gum around implants is common: in pooled studies about 2 in 3 people with implants had mucositis and about 1 in 4 had peri-implantitis.",
-        numbers: [
-          { min: 2, max: 3, unit: "ratio", what: "mucositis: about 2 in 3 people" },
-          { min: 1, max: 4, unit: "ratio", what: "peri-implantitis: about 1 in 4 people" },
-        ],
+        statement: "Inflammation of the gum around implants is common: in studies about 2 in 3 people with implants (63%) had mucositis and about 1 in 4 (25%) had peri-implantitis.",
+        numbers: [{ min: 63, max: 63, unit: "percent", what: "patients with peri-implant mucositis" }, { min: 25, max: 25, unit: "percent", what: "patients with peri-implantitis" }],
+        ratios: [{ count: 2, outOf: 3, what: "people with implants who had mucositis" }, { count: 1, outOf: 4, what: "people with implants who had peri-implantitis" }],
         certainty: "usually",
         sources: ["periimplant-2025"],
+        conflict: "Pooled prevalence; the risk of bias was high in half of the included studies.",
       },
       {
         id: "IMC-03",
@@ -165,27 +216,54 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
       {
         id: "IMC-04",
         statement: "Smokers have about 2 times the odds of implant failure, and more bone loss around implants.",
-        numbers: [{ min: 2, max: 2, unit: "ratio", what: "odds of implant failure in smokers (OR 1.96, CI 1.68-2.30)" }],
+        numbers: [{ min: 2, max: 2, unit: "times", what: "odds of implant failure in smokers (OR 1.96, CI 1.68-2.30)" }],
         certainty: "usually",
         sources: ["moraschini-2016", "ada-implants"],
       },
       {
         id: "IMC-05",
-        statement: "General health matters more than age for implants; conditions such as uncontrolled diabetes can interfere with healing.",
+        statement: "General health matters more than age for implants; long-term illnesses such as diabetes can interfere with healing.",
         certainty: "usually",
         sources: ["ada-implants"],
       },
     ],
     patientQuestions: {
-      tr: ["İmplantın etrafı kanıyor, ne yapmalıyım?", "Sigara içersem implant tutar mı?"],
-      "en-US": ["How do I clean around my implant?", "Can I get implants if I smoke?"],
-      "en-GB": ["Can an implant get gum disease?", "Am I too old for implants?"],
-      de: ["Wie pflege ich mein Implantat?", "Kann ich als Raucher ein Implantat bekommen?"],
-      es: ["¿Cómo se limpia un implante?", "¿Puedo ponerme implantes si fumo?"],
-      fr: ["Comment nettoyer autour d'un implant ?", "Peut-on poser un implant chez un fumeur ?"],
-      pl: ["Jak dbać o implant?", "Czy palacz może mieć implant?"],
-      ja: ["インプラントの周りはどうやって掃除しますか？", "タバコを吸っていてもインプラントはできますか？"],
-      ar: ["كيف أنظف حول زرعة الأسنان؟", "هل يمكن عمل زراعة أسنان للمدخنين؟"],
+      tr: [
+        { q: "İmplantın etrafı kanıyor, ne yapmalıyım?", answeredBy: ["IMC-01", "IMC-03"] },
+        { q: "Sigara içersem implant tutar mı?", answeredBy: ["IMC-04"] },
+      ],
+      "en-US": [
+        { q: "How do I clean around my implant?", answeredBy: ["IMC-03"] },
+        { q: "Can I get implants if I smoke?", answeredBy: ["IMC-04"] },
+      ],
+      "en-GB": [
+        { q: "Can an implant get gum disease?", answeredBy: ["IMC-01", "IMC-02"] },
+        { q: "Am I too old for implants?", answeredBy: ["IMC-05"] },
+      ],
+      de: [
+        { q: "Wie pflege ich mein Implantat?", answeredBy: ["IMC-03"] },
+        { q: "Kann ich als Raucher ein Implantat bekommen?", answeredBy: ["IMC-04"] },
+      ],
+      es: [
+        { q: "¿Cómo se limpia un implante?", answeredBy: ["IMC-03"] },
+        { q: "¿Puedo ponerme implantes si fumo?", answeredBy: ["IMC-04"] },
+      ],
+      fr: [
+        { q: "Comment nettoyer autour d'un implant ?", answeredBy: ["IMC-03"] },
+        { q: "Peut-on poser un implant chez un fumeur ?", answeredBy: ["IMC-04"] },
+      ],
+      pl: [
+        { q: "Jak dbać o implant?", answeredBy: ["IMC-03"] },
+        { q: "Czy palacz może mieć implant?", answeredBy: ["IMC-04"] },
+      ],
+      ja: [
+        { q: "インプラントの周りはどうやって掃除しますか？", answeredBy: ["IMC-03"] },
+        { q: "タバコを吸っていてもインプラントはできますか？", answeredBy: ["IMC-04"] },
+      ],
+      ar: [
+        { q: "كيف أنظف حول زرعة الأسنان؟", answeredBy: ["IMC-03"] },
+        { q: "هل يمكن عمل زراعة أسنان للمدخنين؟", answeredBy: ["IMC-04"] },
+      ],
     },
     warningSigns: [
       { sign: "Bleeding, swelling or pus around an implant", urgency: "soon", sources: ["ohf-implants"] },
@@ -243,6 +321,7 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
         ],
         certainty: "usually",
         sources: ["ng-2010"],
+        outcomeStat: true,
       },
       {
         id: "RCT-06",
@@ -251,18 +330,46 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
         certainty: "usually",
         sources: ["ng-2007"],
         conflict: "Survival (tooth still in the mouth, 86-93%, Ng 2010) and strict healing (68-85%, Ng 2007) measure different things; a script must not mix them.",
+        outcomeStat: true,
       },
     ],
     patientQuestions: {
-      tr: ["Kanal tedavisi acıtır mı?", "Kanal tedavisi kaç seans sürer?"],
-      "en-US": ["Does a root canal hurt?", "Is it better to pull the tooth or get a root canal?"],
-      "en-GB": ["How many appointments does root canal treatment take?", "Is root canal treatment worth it?"],
-      de: ["Tut eine Wurzelbehandlung weh?", "Wie viele Sitzungen braucht eine Wurzelbehandlung?"],
-      es: ["¿Duele una endodoncia?", "¿Es mejor sacar la muela o hacer endodoncia?"],
-      fr: ["Une dévitalisation, ça fait mal ?", "Combien de séances pour un traitement de canal ?"],
-      pl: ["Czy leczenie kanałowe boli?", "Ile wizyt trwa leczenie kanałowe?"],
-      ja: ["根管治療は痛いですか？", "根管治療は何回通いますか？"],
-      ar: ["هل علاج العصب مؤلم؟", "كم جلسة يحتاج علاج العصب؟"],
+      tr: [
+        { q: "Kanal tedavisi acıtır mı?", answeredBy: ["RCT-02"] },
+        { q: "Kanal tedavisi kaç seans sürer?", answeredBy: ["RCT-03"] },
+      ],
+      "en-US": [
+        { q: "Does a root canal hurt?", answeredBy: ["RCT-02"] },
+        { q: "Is it better to pull the tooth or get a root canal?", answeredBy: ["RCT-04", "RCT-05"] },
+      ],
+      "en-GB": [
+        { q: "How many appointments does root canal treatment take?", answeredBy: ["RCT-03"] },
+        { q: "Is root canal treatment worth it?", answeredBy: ["RCT-04", "RCT-05"] },
+      ],
+      de: [
+        { q: "Tut eine Wurzelbehandlung weh?", answeredBy: ["RCT-02"] },
+        { q: "Wie viele Sitzungen braucht eine Wurzelbehandlung?", answeredBy: ["RCT-03"] },
+      ],
+      es: [
+        { q: "¿Duele una endodoncia?", answeredBy: ["RCT-02"] },
+        { q: "¿Es mejor sacar la muela o hacer endodoncia?", answeredBy: ["RCT-04", "RCT-05"] },
+      ],
+      fr: [
+        { q: "Une dévitalisation, ça fait mal ?", answeredBy: ["RCT-02"] },
+        { q: "Combien de séances pour un traitement de canal ?", answeredBy: ["RCT-03"] },
+      ],
+      pl: [
+        { q: "Czy leczenie kanałowe boli?", answeredBy: ["RCT-02"] },
+        { q: "Ile wizyt trwa leczenie kanałowe?", answeredBy: ["RCT-03"] },
+      ],
+      ja: [
+        { q: "根管治療は痛いですか？", answeredBy: ["RCT-02"] },
+        { q: "根管治療は何回通いますか？", answeredBy: ["RCT-03"] },
+      ],
+      ar: [
+        { q: "هل علاج العصب مؤلم؟", answeredBy: ["RCT-02"] },
+        { q: "كم جلسة يحتاج علاج العصب؟", answeredBy: ["RCT-03"] },
+      ],
     },
     warningSigns: [
       { sign: "Facial swelling, fever, or difficulty opening the mouth or swallowing", urgency: "emergency", sources: ["nhs-abscess"] },
@@ -297,7 +404,7 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
         id: "RCA-02",
         statement: "Until the tooth has its final filling or crown, avoid chewing or biting hard on it.",
         certainty: "established",
-        sources: ["aae-root-canal", "ada-root-canals"],
+        sources: ["aae-root-canal"],
       },
       {
         id: "RCA-03",
@@ -307,19 +414,46 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Kanal tedavisinden sonra ağrı ne kadar sürer?", "Kanal tedavisinden sonra o taraftan yemek yiyebilir miyim?"],
-      "en-US": ["How long will my tooth hurt after a root canal?", "Can I eat after a root canal?"],
-      "en-GB": ["Is it normal for my tooth to ache after root canal treatment?", "How long should I avoid chewing on it?"],
-      de: ["Wie lange tut der Zahn nach der Wurzelbehandlung weh?", "Darf ich nach der Wurzelbehandlung darauf kauen?"],
-      es: ["¿Cuánto dura el dolor tras una endodoncia?", "¿Puedo masticar con ese lado?"],
-      fr: ["Combien de temps la dent reste sensible après une dévitalisation ?", "Peut-on manger dessus ?"],
-      pl: ["Jak długo boli ząb po leczeniu kanałowym?", "Czy mogę gryźć tą stroną?"],
-      ja: ["根管治療の後の痛みはどれくらい続きますか？", "治療した歯で噛んでもいいですか？"],
-      ar: ["كم يستمر الألم بعد علاج العصب؟", "هل يمكنني المضغ على السن المعالج؟"],
+      tr: [
+        { q: "Kanal tedavisinden sonra ağrı ne kadar sürer?", answeredBy: ["RCA-01"] },
+        { q: "Kanal tedavisinden sonra o taraftan yemek yiyebilir miyim?", answeredBy: ["RCA-02"] },
+      ],
+      "en-US": [
+        { q: "How long will my tooth hurt after a root canal?", answeredBy: ["RCA-01"] },
+        { q: "Can I eat after a root canal?", answeredBy: ["RCA-02"] },
+      ],
+      "en-GB": [
+        { q: "Is it normal for my tooth to ache after root canal treatment?", answeredBy: ["RCA-01"] },
+        { q: "How long should I avoid chewing on it?", answeredBy: ["RCA-02"] },
+      ],
+      de: [
+        { q: "Wie lange tut der Zahn nach der Wurzelbehandlung weh?", answeredBy: ["RCA-01"] },
+        { q: "Darf ich nach der Wurzelbehandlung darauf kauen?", answeredBy: ["RCA-02"] },
+      ],
+      es: [
+        { q: "¿Cuánto dura el dolor tras una endodoncia?", answeredBy: ["RCA-01"] },
+        { q: "¿Puedo masticar con ese lado?", answeredBy: ["RCA-02"] },
+      ],
+      fr: [
+        { q: "Combien de temps la dent reste sensible après une dévitalisation ?", answeredBy: ["RCA-01"] },
+        { q: "Peut-on manger dessus ?", answeredBy: ["RCA-02"] },
+      ],
+      pl: [
+        { q: "Jak długo boli ząb po leczeniu kanałowym?", answeredBy: ["RCA-01"] },
+        { q: "Czy mogę gryźć tą stroną?", answeredBy: ["RCA-02"] },
+      ],
+      ja: [
+        { q: "根管治療の後の痛みはどれくらい続きますか？", answeredBy: ["RCA-01"] },
+        { q: "治療した歯で噛んでもいいですか？", answeredBy: ["RCA-02"] },
+      ],
+      ar: [
+        { q: "كم يستمر الألم بعد علاج العصب؟", answeredBy: ["RCA-01"] },
+        { q: "هل يمكنني المضغ على السن المعالج؟", answeredBy: ["RCA-02"] },
+      ],
     },
     warningSigns: [
       { sign: "Pain or swelling that is severe or keeps getting worse instead of better", urgency: "same-day", sources: ["aae-root-canal", "nhs-abscess"] },
-      { sign: "The temporary filling falls out", urgency: "soon", sources: ["ada-root-canals"] },
+      { sign: "Pain that is severe, gets worse, or lasts more than a few days", urgency: "soon", sources: ["aae-root-canal"] },
     ],
     doNotSay: [
       { pattern: /salt[- ]?water rinse[^.]*root canal|root canal[^.]*salt[- ]?water rinse/i, why: "Salt-water rinses belong to extraction aftercare, not root canals (AFTERCARE_GUIDE).", example: "Use a salt-water rinse after your root canal." },
@@ -340,9 +474,10 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
     facts: [
       {
         id: "RCC-01",
-        statement: "A root-canal-treated tooth does not become hollow or brittle: the canals are filled and sealed, and the dentine keeps its strength.",
-        certainty: "established",
+        statement: "A root-canal-treated tooth is not hollow: the canals are filled and sealed, and in a lab study treated teeth were not more brittle than untreated ones.",
+        certainty: "usually",
         sources: ["sedgley-1992", "aae-root-canal"],
+        conflict: "One lab study of 23 tooth pairs; it found no difference in toughness or fracture load, though the dentine was 3.5% softer.",
       },
       {
         id: "RCC-02",
@@ -359,21 +494,49 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
       {
         id: "RCC-04",
         statement: "In studies, a crown after root canal treatment was the factor most strongly linked to keeping the tooth; in one study teeth without a crown were lost about 6 times as often.",
-        numbers: [{ min: 6, max: 6, unit: "ratio", what: "rate of tooth loss without vs with a crown (one study)" }],
+        numbers: [{ min: 6, max: 6, unit: "times", what: "rate of tooth loss without vs with a crown (one study)" }],
         certainty: "usually",
         sources: ["ng-2010", "aquilino-2002"],
+        outcomeStat: true,
       },
     ],
     patientQuestions: {
-      tr: ["Kanal tedavisinden sonra kaplama şart mı?", "Kanal tedavili diş neden kırılır?"],
-      "en-US": ["Do I really need a crown after a root canal?", "Why does my dentist want a crown on a root canal tooth?"],
-      "en-GB": ["Is a crown necessary after root canal treatment?", "Can I just have a filling instead of a crown?"],
-      de: ["Brauche ich nach der Wurzelbehandlung eine Krone?", "Warum brechen wurzelbehandelte Zähne?"],
-      es: ["¿Es necesaria una corona después de la endodoncia?", "¿Por qué se rompen las muelas endodonciadas?"],
-      fr: ["Faut-il une couronne après une dévitalisation ?", "Pourquoi une dent dévitalisée casse-t-elle ?"],
-      pl: ["Czy po leczeniu kanałowym trzeba koronę?", "Dlaczego ząb po leczeniu kanałowym pęka?"],
-      ja: ["根管治療の後は被せ物が必要ですか？", "神経を取った歯はなぜ割れやすいのですか？"],
-      ar: ["هل يجب وضع تاج بعد علاج العصب؟", "لماذا ينكسر السن بعد علاج العصب؟"],
+      tr: [
+        { q: "Kanal tedavisinden sonra kaplama şart mı?", answeredBy: ["RCC-03", "RCC-04"] },
+        { q: "Kanal tedavili diş neden kırılır?", answeredBy: ["RCC-01", "RCC-02"] },
+      ],
+      "en-US": [
+        { q: "Do I really need a crown after a root canal?", answeredBy: ["RCC-03", "RCC-04"] },
+        { q: "Why does my dentist want a crown on a root canal tooth?", answeredBy: ["RCC-02", "RCC-03"] },
+      ],
+      "en-GB": [
+        { q: "Is a crown necessary after root canal treatment?", answeredBy: ["RCC-03", "RCC-04"] },
+        { q: "Can I just have a filling instead of a crown?", answeredBy: ["RCC-03", "RCC-04"] },
+      ],
+      de: [
+        { q: "Brauche ich nach der Wurzelbehandlung eine Krone?", answeredBy: ["RCC-03", "RCC-04"] },
+        { q: "Warum brechen wurzelbehandelte Zähne?", answeredBy: ["RCC-01", "RCC-02"] },
+      ],
+      es: [
+        { q: "¿Es necesaria una corona después de la endodoncia?", answeredBy: ["RCC-03", "RCC-04"] },
+        { q: "¿Por qué se rompen las muelas endodonciadas?", answeredBy: ["RCC-01", "RCC-02"] },
+      ],
+      fr: [
+        { q: "Faut-il une couronne après une dévitalisation ?", answeredBy: ["RCC-03", "RCC-04"] },
+        { q: "Pourquoi une dent dévitalisée casse-t-elle ?", answeredBy: ["RCC-01", "RCC-02"] },
+      ],
+      pl: [
+        { q: "Czy po leczeniu kanałowym trzeba koronę?", answeredBy: ["RCC-03", "RCC-04"] },
+        { q: "Dlaczego ząb po leczeniu kanałowym pęka?", answeredBy: ["RCC-01", "RCC-02"] },
+      ],
+      ja: [
+        { q: "根管治療の後は被せ物が必要ですか？", answeredBy: ["RCC-03", "RCC-04"] },
+        { q: "神経を取った歯はなぜ割れやすいのですか？", answeredBy: ["RCC-01", "RCC-02"] },
+      ],
+      ar: [
+        { q: "هل يجب وضع تاج بعد علاج العصب؟", answeredBy: ["RCC-03", "RCC-04"] },
+        { q: "لماذا ينكسر السن بعد علاج العصب؟", answeredBy: ["RCC-01", "RCC-02"] },
+      ],
     },
     warningSigns: [
       { sign: "A crack, a piece breaking off, or pain on biting in a root-canal-treated tooth", urgency: "soon", sources: ["ada-emergencies", "aae-root-canal"] },
@@ -386,6 +549,7 @@ export const IMPLANT_AND_ENDO_CARDS: readonly FactCard[] = [
       "The real reason for the crown: how much tooth was lost before the root canal, not the root canal itself.",
       "Front teeth with little damage may only need a filling: the dentist decides tooth by tooth.",
     ],
+    evidenceNote: "RCC-01 rests on one lab study (Sedgley 1992); certainty lowered to usually.",
     reviewedBy: UNREVIEWED,
     lastChecked: CHECKED,
   },

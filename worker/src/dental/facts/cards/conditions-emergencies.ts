@@ -36,15 +36,42 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Dişlerim soğuğa neden hassas?", "Hassasiyet macunu işe yarar mı?"],
-      "en-US": ["Why are my teeth suddenly sensitive to cold?", "Does sensitive toothpaste actually work?"],
-      "en-GB": ["Why do my teeth hurt when I drink something cold?", "How long does sensitive toothpaste take to work?"],
-      de: ["Warum sind meine Zähne kälteempfindlich?", "Hilft Zahnpasta für empfindliche Zähne?"],
-      es: ["¿Por qué tengo sensibilidad al frío?", "¿Funciona la pasta para dientes sensibles?"],
-      fr: ["Pourquoi mes dents sont sensibles au froid ?", "Le dentifrice désensibilisant marche-t-il ?"],
-      pl: ["Dlaczego zęby bolą od zimnego?", "Czy pasta na nadwrażliwość działa?"],
-      ja: ["冷たいものがしみるのはなぜですか？", "知覚過敏用の歯みがき粉は効きますか？"],
-      ar: ["لماذا أسناني حساسة للبارد؟", "هل معجون الأسنان الحساسة فعّال؟"],
+      tr: [
+        { q: "Dişlerim soğuğa neden hassas?", answeredBy: ["SEN-01", "SEN-04"] },
+        { q: "Hassasiyet macunu işe yarar mı?", answeredBy: ["SEN-02"] },
+      ],
+      "en-US": [
+        { q: "Why are my teeth suddenly sensitive to cold?", answeredBy: ["SEN-01", "SEN-04"] },
+        { q: "Does sensitive toothpaste actually work?", answeredBy: ["SEN-02"] },
+      ],
+      "en-GB": [
+        { q: "Why do my teeth hurt when I drink something cold?", answeredBy: ["SEN-01", "SEN-04"] },
+        { q: "How long does sensitive toothpaste take to work?", answeredBy: ["SEN-02"] },
+      ],
+      de: [
+        { q: "Warum sind meine Zähne kälteempfindlich?", answeredBy: ["SEN-01", "SEN-04"] },
+        { q: "Hilft Zahnpasta für empfindliche Zähne?", answeredBy: ["SEN-02"] },
+      ],
+      es: [
+        { q: "¿Por qué tengo sensibilidad al frío?", answeredBy: ["SEN-01", "SEN-04"] },
+        { q: "¿Funciona la pasta para dientes sensibles?", answeredBy: ["SEN-02"] },
+      ],
+      fr: [
+        { q: "Pourquoi mes dents sont sensibles au froid ?", answeredBy: ["SEN-01", "SEN-04"] },
+        { q: "Le dentifrice désensibilisant marche-t-il ?", answeredBy: ["SEN-02"] },
+      ],
+      pl: [
+        { q: "Dlaczego zęby bolą od zimnego?", answeredBy: ["SEN-01", "SEN-04"] },
+        { q: "Czy pasta na nadwrażliwość działa?", answeredBy: ["SEN-02"] },
+      ],
+      ja: [
+        { q: "冷たいものがしみるのはなぜですか？", answeredBy: ["SEN-01", "SEN-04"] },
+        { q: "知覚過敏用の歯みがき粉は効きますか？", answeredBy: ["SEN-02"] },
+      ],
+      ar: [
+        { q: "لماذا أسناني حساسة للبارد؟", answeredBy: ["SEN-01", "SEN-04"] },
+        { q: "هل معجون الأسنان الحساسة فعّال؟", answeredBy: ["SEN-02"] },
+      ],
     },
     warningSigns: [
       { sign: "Pain that lingers after hot or cold, wakes you at night, or comes with swelling", urgency: "soon", sources: ["ada-sensitive", "nhs-abscess"] },
@@ -65,7 +92,7 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
     facts: [
       {
         id: "BRX-01",
-        statement: "Grinding or clenching can happen awake or asleep, and many people do not know they do it.",
+        statement: "Grinding or clenching can happen awake or asleep; a partner may be the first to notice it during sleep.",
         certainty: "established",
         sources: ["nhs-grinding"],
       },
@@ -100,15 +127,42 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Uykuda diş gıcırdatmak zarar verir mi?", "Gece plağı ne işe yarar?"],
-      "en-US": ["Do I need a night guard for grinding?", "Can grinding cause headaches?"],
-      "en-GB": ["How do I stop grinding my teeth at night?", "Is a mouth guard for grinding worth it?"],
-      de: ["Was hilft gegen nächtliches Zähneknirschen?", "Brauche ich eine Aufbissschiene?"],
-      es: ["¿Qué hago si aprieto los dientes de noche?", "¿Sirve la férula de descarga?"],
-      fr: ["Que faire contre le bruxisme ?", "Une gouttière contre le grincement, ça sert ?"],
-      pl: ["Jak przestać zgrzytać zębami w nocy?", "Czy szyna relaksacyjna pomaga?"],
-      ja: ["歯ぎしりは歯に悪いですか？", "ナイトガードは必要ですか？"],
-      ar: ["هل صرير الأسنان أثناء النوم مضر؟", "هل أحتاج واقي ليلي للأسنان؟"],
+      tr: [
+        { q: "Uykuda diş gıcırdatmak zarar verir mi?", answeredBy: ["BRX-02"] },
+        { q: "Gece plağı ne işe yarar?", answeredBy: ["BRX-05"] },
+      ],
+      "en-US": [
+        { q: "Do I need a night guard for grinding?", answeredBy: ["BRX-05"] },
+        { q: "Can grinding cause headaches?", answeredBy: ["BRX-02"] },
+      ],
+      "en-GB": [
+        { q: "How do I stop grinding my teeth at night?", answeredBy: ["BRX-04", "BRX-05"] },
+        { q: "Is a mouth guard for grinding worth it?", answeredBy: ["BRX-05"] },
+      ],
+      de: [
+        { q: "Was hilft gegen nächtliches Zähneknirschen?", answeredBy: ["BRX-04", "BRX-05"] },
+        { q: "Brauche ich eine Aufbissschiene?", answeredBy: ["BRX-05"] },
+      ],
+      es: [
+        { q: "¿Qué hago si aprieto los dientes de noche?", answeredBy: ["BRX-05"] },
+        { q: "¿Sirve la férula de descarga?", answeredBy: ["BRX-05"] },
+      ],
+      fr: [
+        { q: "Que faire contre le bruxisme ?", answeredBy: ["BRX-05"] },
+        { q: "Une gouttière contre le grincement, ça sert ?", answeredBy: ["BRX-05"] },
+      ],
+      pl: [
+        { q: "Jak przestać zgrzytać zębami w nocy?", answeredBy: ["BRX-05"] },
+        { q: "Czy szyna relaksacyjna pomaga?", answeredBy: ["BRX-05"] },
+      ],
+      ja: [
+        { q: "歯ぎしりは歯に悪いですか？", answeredBy: ["BRX-02"] },
+        { q: "ナイトガードは必要ですか？", answeredBy: ["BRX-05"] },
+      ],
+      ar: [
+        { q: "هل صرير الأسنان أثناء النوم مضر؟", answeredBy: ["BRX-02"] },
+        { q: "هل أحتاج واقي ليلي للأسنان؟", answeredBy: ["BRX-05"] },
+      ],
     },
     warningSigns: [
       { sign: "Worn, chipped or broken teeth, or jaw, face or ear pain", urgency: "soon", sources: ["nhs-grinding"] },
@@ -152,15 +206,42 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Diş hekiminden çok korkuyorum, ne yapabilirim?", "Tedavi sırasında mola isteyebilir miyim?"],
-      "en-US": ["How do I tell my dentist I have anxiety?", "Can I take breaks during a dental appointment?"],
-      "en-GB": ["I'm scared of the dentist, what can I do?", "Can I listen to music during treatment?"],
-      de: ["Ich habe Angst vor dem Zahnarzt, was hilft?", "Darf ich während der Behandlung Pausen machen?"],
-      es: ["Tengo miedo al dentista, ¿qué hago?", "¿Puedo pedir pausas durante el tratamiento?"],
-      fr: ["J'ai peur du dentiste, que faire ?", "Peut-on demander une pause pendant les soins ?"],
-      pl: ["Boję się dentysty, co mogę zrobić?", "Czy mogę prosić o przerwę w trakcie leczenia?"],
-      ja: ["歯医者が怖いです。どうすればいいですか？", "治療中に休憩をお願いできますか？"],
-      ar: ["أخاف من طبيب الأسنان، ماذا أفعل؟", "هل يمكنني طلب استراحة أثناء العلاج؟"],
+      tr: [
+        { q: "Diş hekiminden çok korkuyorum, ne yapabilirim?", answeredBy: ["ANX-02", "ANX-03"] },
+        { q: "Tedavi sırasında mola isteyebilir miyim?", answeredBy: ["ANX-03"] },
+      ],
+      "en-US": [
+        { q: "How do I tell my dentist I have anxiety?", answeredBy: ["ANX-02"] },
+        { q: "Can I take breaks during a dental appointment?", answeredBy: ["ANX-03"] },
+      ],
+      "en-GB": [
+        { q: "I'm scared of the dentist, what can I do?", answeredBy: ["ANX-02", "ANX-03"] },
+        { q: "Can I listen to music during treatment?", answeredBy: ["ANX-03"] },
+      ],
+      de: [
+        { q: "Ich habe Angst vor dem Zahnarzt, was hilft?", answeredBy: ["ANX-02", "ANX-03"] },
+        { q: "Darf ich während der Behandlung Pausen machen?", answeredBy: ["ANX-03"] },
+      ],
+      es: [
+        { q: "Tengo miedo al dentista, ¿qué hago?", answeredBy: ["ANX-02", "ANX-03"] },
+        { q: "¿Puedo pedir pausas durante el tratamiento?", answeredBy: ["ANX-03"] },
+      ],
+      fr: [
+        { q: "J'ai peur du dentiste, que faire ?", answeredBy: ["ANX-02", "ANX-03"] },
+        { q: "Peut-on demander une pause pendant les soins ?", answeredBy: ["ANX-03"] },
+      ],
+      pl: [
+        { q: "Boję się dentysty, co mogę zrobić?", answeredBy: ["ANX-02", "ANX-03"] },
+        { q: "Czy mogę prosić o przerwę w trakcie leczenia?", answeredBy: ["ANX-03"] },
+      ],
+      ja: [
+        { q: "歯医者が怖いです。どうすればいいですか？", answeredBy: ["ANX-02", "ANX-03"] },
+        { q: "治療中に休憩をお願いできますか？", answeredBy: ["ANX-03"] },
+      ],
+      ar: [
+        { q: "أخاف من طبيب الأسنان، ماذا أفعل؟", answeredBy: ["ANX-02", "ANX-03"] },
+        { q: "هل يمكنني طلب استراحة أثناء العلاج؟", answeredBy: ["ANX-03"] },
+      ],
     },
     warningSigns: [],
     doNotSay: [
@@ -200,15 +281,42 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Diş apsesi kendiliğinden geçer mi?", "Yüzüm şişti, acile gitmeli miyim?"],
-      "en-US": ["Is a swollen face from a tooth an emergency?", "Can a tooth abscess go away on its own?"],
-      "en-GB": ["Should I go to A&E for a dental abscess?", "What do I do about a dental abscess at the weekend?"],
-      de: ["Geht ein Zahnabszess von allein weg?", "Wann muss ich mit dicker Backe ins Krankenhaus?"],
-      es: ["¿Un flemón se cura solo?", "¿Cuándo ir a urgencias por un absceso dental?"],
-      fr: ["Un abcès dentaire peut-il guérir seul ?", "Quand aller aux urgences pour une joue gonflée ?"],
-      pl: ["Czy ropień zęba sam przejdzie?", "Kiedy jechać na SOR z opuchniętą twarzą?"],
-      ja: ["歯の膿は自然に治りますか？", "顔が腫れたら救急に行くべきですか？"],
-      ar: ["هل يزول خراج السن من تلقاء نفسه؟", "متى أذهب للطوارئ بسبب تورم الوجه؟"],
+      tr: [
+        { q: "Diş apsesi kendiliğinden geçer mi?", answeredBy: ["EMA-02"] },
+        { q: "Yüzüm şişti, acile gitmeli miyim?", answeredBy: ["EMA-03"] },
+      ],
+      "en-US": [
+        { q: "Is a swollen face from a tooth an emergency?", answeredBy: ["EMA-03"] },
+        { q: "Can a tooth abscess go away on its own?", answeredBy: ["EMA-02"] },
+      ],
+      "en-GB": [
+        { q: "Should I go to A&E for a dental abscess?", answeredBy: ["EMA-03"] },
+        { q: "Will a dental abscess go away on its own?", answeredBy: ["EMA-02"] },
+      ],
+      de: [
+        { q: "Geht ein Zahnabszess von allein weg?", answeredBy: ["EMA-02"] },
+        { q: "Wann muss ich mit dicker Backe ins Krankenhaus?", answeredBy: ["EMA-03"] },
+      ],
+      es: [
+        { q: "¿Un flemón se cura solo?", answeredBy: ["EMA-02"] },
+        { q: "¿Cuándo ir a urgencias por un absceso dental?", answeredBy: ["EMA-03"] },
+      ],
+      fr: [
+        { q: "Un abcès dentaire peut-il guérir seul ?", answeredBy: ["EMA-02"] },
+        { q: "Quand aller aux urgences pour une joue gonflée ?", answeredBy: ["EMA-03"] },
+      ],
+      pl: [
+        { q: "Czy ropień zęba sam przejdzie?", answeredBy: ["EMA-02"] },
+        { q: "Kiedy jechać na SOR z opuchniętą twarzą?", answeredBy: ["EMA-03"] },
+      ],
+      ja: [
+        { q: "歯の膿は自然に治りますか？", answeredBy: ["EMA-02"] },
+        { q: "顔が腫れたら救急に行くべきですか？", answeredBy: ["EMA-03"] },
+      ],
+      ar: [
+        { q: "هل يزول خراج السن من تلقاء نفسه؟", answeredBy: ["EMA-02"] },
+        { q: "متى أذهب للطوارئ بسبب تورم الوجه؟", answeredBy: ["EMA-03"] },
+      ],
     },
     warningSigns: [
       { sign: "Swelling with difficulty breathing, speaking, swallowing or opening the mouth, or swelling around the eye", urgency: "emergency", sources: ["nhs-abscess"] },
@@ -217,7 +325,10 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
     doNotSay: [
       { pattern: /abscess(es)? (will |can )?(go away|clear up|heal) (on (its|their) own|by (it|them)sel(f|ves))/i, why: "An abscess needs treatment.", example: "An abscess will go away on its own." },
     ],
-    usefulAngles: ["Less pain is not the same as better: an abscess can quieten and still be there."],
+    usefulAngles: [
+      "Less pain is not the same as better: an abscess does not go away on its own.",
+      "Do not drive yourself to hospital: ask someone to drive you or call an ambulance.",
+    ],
     reviewedBy: UNREVIEWED,
     lastChecked: CHECKED,
   },
@@ -230,15 +341,17 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
     facts: [
       {
         id: "EMK-01",
-        statement: "Pick an adult tooth up by the crown, the white part, not the root, and rinse it gently with water only if it is dirty.",
+        statement: "Pick an adult tooth up by the crown, the white part, not the root; if it is dirty, rinse it briefly without scrubbing.",
         certainty: "established",
         sources: ["nhs-knocked-out", "aae-knocked-out"],
+        individual: "Sources differ on the rinse: NHS milk, saline or saliva; AAE water only. Both: hold by the crown, do not scrub.",
       },
       {
         id: "EMK-02",
-        statement: "Put it back in the socket if you can; if not, keep it in milk or in the mouth next to the cheek.",
+        statement: "Put it back in the socket if you can; if not, keep it in milk or the person's saliva, and do not store it in tap water.",
         certainty: "established",
         sources: ["nhs-knocked-out", "aae-knocked-out", "aapd-faq"],
+        individual: "The AAE also lists holding the tooth inside the cheek; the NHS has a child spit into a container instead, so mouth storage suits adults and older children only.",
       },
       {
         id: "EMK-03",
@@ -254,17 +367,50 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
         certainty: "established",
         sources: ["nhs-knocked-out"],
       },
+      {
+        id: "EMK-05",
+        statement: "Ask for an emergency dental appointment straight away, even if the tooth cannot be found.",
+        certainty: "established",
+        sources: ["nhs-knocked-out"],
+      },
     ],
     patientQuestions: {
-      tr: ["Dişim tamamen çıktı, ne yapmalıyım?", "Çıkan dişi sütte mi saklamalıyım?"],
-      "en-US": ["What do I do if a tooth gets knocked out?", "Can a knocked-out tooth be saved?"],
-      "en-GB": ["My child's tooth was knocked out, what do I do?", "Should I put a knocked-out tooth in milk?"],
-      de: ["Zahn ausgeschlagen, was tun?", "Zahn in Milch aufbewahren?"],
-      es: ["¿Qué hago si se me cae un diente por un golpe?", "¿Se guarda el diente en leche?"],
-      fr: ["Que faire si une dent est tombée après un choc ?", "Faut-il mettre la dent dans du lait ?"],
-      pl: ["Co zrobić, gdy ząb wypadł po uderzeniu?", "Czy przechowywać ząb w mleku?"],
-      ja: ["歯が抜けてしまったらどうすればいいですか？", "抜けた歯は牛乳に入れるべきですか？"],
-      ar: ["ماذا أفعل إذا سقط سني بسبب ضربة؟", "هل أحفظ السن في الحليب؟"],
+      tr: [
+        { q: "Dişim tamamen çıktı, ne yapmalıyım?", answeredBy: ["EMK-01", "EMK-02", "EMK-05"] },
+        { q: "Çıkan dişi sütte mi saklamalıyım?", answeredBy: ["EMK-02"] },
+      ],
+      "en-US": [
+        { q: "What do I do if a tooth gets knocked out?", answeredBy: ["EMK-01", "EMK-02", "EMK-05"] },
+        { q: "Can a knocked-out tooth be saved?", answeredBy: ["EMK-03"] },
+      ],
+      "en-GB": [
+        { q: "My child's tooth was knocked out, what do I do?", answeredBy: ["EMK-01", "EMK-02", "EMK-04"] },
+        { q: "Should I put a knocked-out tooth in milk?", answeredBy: ["EMK-02"] },
+      ],
+      de: [
+        { q: "Zahn ausgeschlagen, was tun?", answeredBy: ["EMK-01", "EMK-02", "EMK-05"] },
+        { q: "Zahn in Milch aufbewahren?", answeredBy: ["EMK-02"] },
+      ],
+      es: [
+        { q: "¿Qué hago si se me cae un diente por un golpe?", answeredBy: ["EMK-01", "EMK-02", "EMK-05"] },
+        { q: "¿Se guarda el diente en leche?", answeredBy: ["EMK-02"] },
+      ],
+      fr: [
+        { q: "Que faire si une dent est tombée après un choc ?", answeredBy: ["EMK-01", "EMK-02", "EMK-05"] },
+        { q: "Faut-il mettre la dent dans du lait ?", answeredBy: ["EMK-02"] },
+      ],
+      pl: [
+        { q: "Co zrobić, gdy ząb wypadł po uderzeniu?", answeredBy: ["EMK-01", "EMK-02", "EMK-05"] },
+        { q: "Czy przechowywać ząb w mleku?", answeredBy: ["EMK-02"] },
+      ],
+      ja: [
+        { q: "歯が抜けてしまったらどうすればいいですか？", answeredBy: ["EMK-01", "EMK-02", "EMK-05"] },
+        { q: "抜けた歯は牛乳に入れるべきですか？", answeredBy: ["EMK-02"] },
+      ],
+      ar: [
+        { q: "ماذا أفعل إذا سقط سني بسبب ضربة؟", answeredBy: ["EMK-01", "EMK-02", "EMK-05"] },
+        { q: "هل أحفظ السن في الحليب؟", answeredBy: ["EMK-02"] },
+      ],
     },
     warningSigns: [
       { sign: "An adult tooth knocked out", urgency: "emergency", sources: ["aae-knocked-out", "nhs-knocked-out"] },
@@ -274,7 +420,7 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       { pattern: /(?<!not )put (the |a )?baby tooth back/i, why: "Baby teeth are not replanted.", example: "Put the baby tooth back in the socket." },
     ],
     usefulAngles: ["Crown, rinse, back in, or milk: the minutes before the dentist decide the most."],
-    evidenceNote: "Time window differs by source (15 vs 30 minutes). Reviewer: add head-injury first-aid advice from a source you have read.",
+    evidenceNote: "Time window differs by source (15 vs 30 minutes) and so does rinse advice (NHS milk/saline/saliva vs AAE water). The full IADT guideline was not read (paywall): read it before sign-off. Reviewer: add head-injury first-aid advice from a source you have read.",
     reviewedBy: UNREVIEWED,
     lastChecked: CHECKED,
   },
@@ -293,28 +439,48 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       },
       {
         id: "EMC-02",
-        statement: "Do not put aspirin on the gum next to a painful tooth: it can burn the gum.",
+        statement: "Do not put aspirin on the aching tooth or the gum.",
         certainty: "established",
         sources: ["ada-emergencies"],
       },
-      {
-        id: "EMC-03",
-        statement: "How a broken tooth is repaired depends on how much is lost: bonding, a filling, a veneer or a crown, or root canal treatment if the nerve is involved.",
-        certainty: "sometimes",
-        individual: "Depends on how much tooth is lost and whether the nerve is exposed.",
-        sources: ["ohf-crowns", "ohf-veneers", "nhs-dental-treatments"],
-      },
     ],
     patientQuestions: {
-      tr: ["Dişim kırıldı, acil mi?", "Kırık diş nasıl onarılır?"],
-      "en-US": ["Is a chipped tooth an emergency?", "Can a cracked tooth be fixed?"],
-      "en-GB": ["I've chipped my front tooth, what now?", "Does a broken tooth need a crown?"],
-      de: ["Ist ein abgebrochener Zahn ein Notfall?", "Kann man einen gesprungenen Zahn retten?"],
-      es: ["¿Un diente roto es una urgencia?", "¿Se puede arreglar un diente partido?"],
-      fr: ["Une dent cassée, c'est une urgence ?", "Peut-on réparer une dent fêlée ?"],
-      pl: ["Czy ukruszony ząb to nagły przypadek?", "Czy pęknięty ząb da się naprawić?"],
-      ja: ["歯が欠けたら急いで受診すべきですか？", "割れた歯は治せますか？"],
-      ar: ["هل كسر السن حالة طارئة؟", "هل يمكن إصلاح السن المكسور؟"],
+      tr: [
+        { q: "Dişim kırıldı, acil mi?", answeredBy: ["EMC-01"] },
+        { q: "Diş kırılınca hemen ne yapmalıyım?", answeredBy: ["EMC-01", "EMC-02"] },
+      ],
+      "en-US": [
+        { q: "Is a chipped tooth an emergency?", answeredBy: ["EMC-01"] },
+        { q: "What should I do right away if I crack a tooth?", answeredBy: ["EMC-01", "EMC-02"] },
+      ],
+      "en-GB": [
+        { q: "I've chipped my front tooth, what now?", answeredBy: ["EMC-01"] },
+        { q: "What should I do straight away if I break a tooth?", answeredBy: ["EMC-01", "EMC-02"] },
+      ],
+      de: [
+        { q: "Ist ein abgebrochener Zahn ein Notfall?", answeredBy: ["EMC-01"] },
+        { q: "Was soll ich sofort tun, wenn ein Zahn abbricht?", answeredBy: ["EMC-01", "EMC-02"] },
+      ],
+      es: [
+        { q: "¿Un diente roto es una urgencia?", answeredBy: ["EMC-01"] },
+        { q: "¿Qué hago enseguida si se me rompe un diente?", answeredBy: ["EMC-01", "EMC-02"] },
+      ],
+      fr: [
+        { q: "Une dent cassée, c'est une urgence ?", answeredBy: ["EMC-01"] },
+        { q: "Que faire tout de suite si je me casse une dent ?", answeredBy: ["EMC-01", "EMC-02"] },
+      ],
+      pl: [
+        { q: "Czy ukruszony ząb to nagły przypadek?", answeredBy: ["EMC-01"] },
+        { q: "Co zrobić od razu, gdy ułamie się ząb?", answeredBy: ["EMC-01", "EMC-02"] },
+      ],
+      ja: [
+        { q: "歯が欠けたら急いで受診すべきですか？", answeredBy: ["EMC-01"] },
+        { q: "歯が欠けたらすぐ何をすればいいですか？", answeredBy: ["EMC-01", "EMC-02"] },
+      ],
+      ar: [
+        { q: "هل كسر السن حالة طارئة؟", answeredBy: ["EMC-01"] },
+        { q: "ماذا أفعل فورًا إذا انكسر سني؟", answeredBy: ["EMC-01", "EMC-02"] },
+      ],
     },
     warningSigns: [
       { sign: "A broken tooth with severe pain, bleeding from inside the tooth or swelling", urgency: "same-day", sources: ["ada-emergencies", "nhs-abscess"] },
@@ -322,7 +488,8 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
     doNotSay: [
       { pattern: /(?<!not )(put|rub|place) (an? )?aspirin (on|against) (the|your) gums?/i, why: "Aspirin on the gum can burn it (ADA).", example: "Put an aspirin on your gum next to the tooth." },
     ],
-    usefulAngles: ["A small chip often takes one short visit; the fix depends on what the dentist finds."],
+    usefulAngles: ["Rinse with warm water, hold a cold compress on the face, and call the dentist."],
+    evidenceNote: "Repair options for a broken tooth (bonding, filling, veneer, crown, root canal) were removed: no source read covers fractured-tooth repair. Reviewer: add from the IADT crown-fracture guideline once read.",
     reviewedBy: UNREVIEWED,
     lastChecked: CHECKED,
   },
@@ -341,15 +508,16 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       },
       {
         id: "PRG-02",
-        statement: "Dental check-ups and treatment are encouraged during pregnancy, and local anaesthetics and dental X-rays are considered safe.",
+        statement: "Dental check-ups and needed treatment are encouraged in pregnancy, and local anaesthetics and dental X-rays are considered safe; in a high-risk pregnancy the dentist or doctor may postpone some treatments.",
         certainty: "established",
         sources: ["ada-pregnancy"],
       },
       {
         id: "PRG-03",
-        statement: "After morning sickness, rinse with a teaspoon of baking soda in water rather than brushing straight away.",
+        statement: "After being sick, rinse with water or a teaspoon of baking soda in water, and wait at least 30 minutes before brushing.",
+        numbers: [{ min: 30, max: 30, unit: "minute", what: "wait before brushing after vomiting" }],
         certainty: "usually",
-        sources: ["ada-pregnancy"],
+        sources: ["ada-pregnancy", "healthdirect-erosion"],
       },
       {
         id: "PRG-04",
@@ -357,18 +525,46 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
         numbers: [{ min: 1, max: 1, unit: "year", what: "free care after birth (England)" }],
         certainty: "established",
         sources: ["nhs-gum-disease"],
+        markets: ["en-GB"],
       },
     ],
     patientQuestions: {
-      tr: ["Hamileyken diş tedavisi yaptırabilir miyim?", "Hamilelikte diş röntgeni çekilir mi?"],
-      "en-US": ["Is it safe to go to the dentist while pregnant?", "Can I get a dental X-ray while pregnant?"],
-      "en-GB": ["Is dental treatment free when pregnant?", "Why do my gums bleed in pregnancy?"],
-      de: ["Darf ich in der Schwangerschaft zum Zahnarzt?", "Warum bluten meine Zähne in der Schwangerschaft?"],
-      es: ["¿Puedo ir al dentista embarazada?", "¿Es segura la anestesia dental en el embarazo?"],
-      fr: ["Peut-on aller chez le dentiste enceinte ?", "L'anesthésie dentaire est-elle sans risque enceinte ?"],
-      pl: ["Czy w ciąży można leczyć zęby?", "Czy znieczulenie u dentysty w ciąży jest bezpieczne?"],
-      ja: ["妊娠中に歯の治療を受けても大丈夫ですか？", "妊娠中に歯ぐきから血が出るのはなぜですか？"],
-      ar: ["هل علاج الأسنان آمن أثناء الحمل؟", "لماذا تنزف اللثة أثناء الحمل؟"],
+      tr: [
+        { q: "Hamileyken diş tedavisi yaptırabilir miyim?", answeredBy: ["PRG-02"] },
+        { q: "Hamilelikte diş röntgeni çekilir mi?", answeredBy: ["PRG-02"] },
+      ],
+      "en-US": [
+        { q: "Is it safe to go to the dentist while pregnant?", answeredBy: ["PRG-02"] },
+        { q: "Can I get a dental X-ray while pregnant?", answeredBy: ["PRG-02"] },
+      ],
+      "en-GB": [
+        { q: "Is dental treatment free when pregnant?", answeredBy: ["PRG-04"] },
+        { q: "Why do my gums bleed in pregnancy?", answeredBy: ["PRG-01"] },
+      ],
+      de: [
+        { q: "Darf ich in der Schwangerschaft zum Zahnarzt?", answeredBy: ["PRG-02"] },
+        { q: "Warum blutet mein Zahnfleisch in der Schwangerschaft?", answeredBy: ["PRG-01"] },
+      ],
+      es: [
+        { q: "¿Puedo ir al dentista embarazada?", answeredBy: ["PRG-02"] },
+        { q: "¿Es segura la anestesia dental en el embarazo?", answeredBy: ["PRG-02"] },
+      ],
+      fr: [
+        { q: "Peut-on aller chez le dentiste enceinte ?", answeredBy: ["PRG-02"] },
+        { q: "L'anesthésie dentaire est-elle sans risque enceinte ?", answeredBy: ["PRG-02"] },
+      ],
+      pl: [
+        { q: "Czy w ciąży można leczyć zęby?", answeredBy: ["PRG-02"] },
+        { q: "Czy znieczulenie u dentysty w ciąży jest bezpieczne?", answeredBy: ["PRG-02"] },
+      ],
+      ja: [
+        { q: "妊娠中に歯の治療を受けても大丈夫ですか？", answeredBy: ["PRG-02"] },
+        { q: "妊娠中に歯ぐきから血が出るのはなぜですか？", answeredBy: ["PRG-01"] },
+      ],
+      ar: [
+        { q: "هل علاج الأسنان آمن أثناء الحمل؟", answeredBy: ["PRG-02"] },
+        { q: "لماذا تنزف اللثة أثناء الحمل؟", answeredBy: ["PRG-01"] },
+      ],
     },
     warningSigns: [
       { sign: "A lump on the gum during pregnancy", urgency: "soon", sources: ["ada-pregnancy"] },
@@ -393,7 +589,7 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       {
         id: "DIA-01",
         statement: "People with diabetes are about 3 times more likely to develop periodontitis, according to the European Federation of Periodontology.",
-        numbers: [{ min: 3, max: 3, unit: "ratio", what: "relative likelihood of periodontitis" }],
+        numbers: [{ min: 3, max: 3, unit: "times", what: "relative likelihood of periodontitis" }],
         certainty: "usually",
         sources: ["efp-periodontitis"],
       },
@@ -405,13 +601,11 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       },
       {
         id: "DIA-03",
-        statement: "In trials, gum treatment lowered HbA1c by about 0.43 percentage points at 3 to 4 months and 0.30 at 6 months.",
-        numbers: [
-          { min: 0.3, max: 0.43, unit: "percent", what: "HbA1c reduction (percentage points)" },
-          { min: 3, max: 6, unit: "month", what: "follow-up" },
-        ],
+        statement: "In trials of people with diabetes and gum disease, gum treatment lowered HbA1c by about 0.43 percentage points at 3 to 4 months and 0.30 at 6 months compared with no treatment; it does not replace diabetes care.",
+        numbers: [{ min: 0.3, max: 0.43, unit: "percent", what: "HbA1c reduction (percentage points)" }, { min: 3, max: 6, unit: "month", what: "follow-up" }],
         certainty: "usually",
         sources: ["simpson-2022"],
+        outcomeStat: true,
       },
       {
         id: "DIA-04",
@@ -421,15 +615,42 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Şeker hastalığı dişleri etkiler mi?", "Diş eti tedavisi şekeri düşürür mü?"],
-      "en-US": ["Does diabetes affect your gums?", "Can treating gum disease help my A1C?"],
-      "en-GB": ["Why do diabetics get gum disease?", "Should I tell my dentist I have diabetes?"],
-      de: ["Beeinflusst Diabetes das Zahnfleisch?", "Hilft eine Parodontitis-Behandlung dem Blutzucker?"],
-      es: ["¿La diabetes afecta a las encías?", "¿Tratar las encías ayuda con el azúcar?"],
-      fr: ["Le diabète abîme-t-il les gencives ?", "Soigner les gencives aide-t-il la glycémie ?"],
-      pl: ["Czy cukrzyca wpływa na dziąsła?", "Czy leczenie dziąseł pomaga przy cukrzycy?"],
-      ja: ["糖尿病は歯ぐきに影響しますか？", "歯周病の治療で血糖値は下がりますか？"],
-      ar: ["هل يؤثر السكري على اللثة؟", "هل علاج اللثة يساعد في ضبط السكر؟"],
+      tr: [
+        { q: "Şeker hastalığı dişleri etkiler mi?", answeredBy: ["DIA-01", "DIA-02"] },
+        { q: "Diş eti tedavisi şekeri düşürür mü?", answeredBy: ["DIA-02", "DIA-03"] },
+      ],
+      "en-US": [
+        { q: "Does diabetes affect your gums?", answeredBy: ["DIA-01", "DIA-02"] },
+        { q: "Can treating gum disease help my A1C?", answeredBy: ["DIA-03"] },
+      ],
+      "en-GB": [
+        { q: "Why do diabetics get gum disease?", answeredBy: ["DIA-01", "DIA-02"] },
+        { q: "Should I tell my dentist I have diabetes?", answeredBy: ["DIA-01", "DIA-02"] },
+      ],
+      de: [
+        { q: "Beeinflusst Diabetes das Zahnfleisch?", answeredBy: ["DIA-01", "DIA-02"] },
+        { q: "Hilft eine Parodontitis-Behandlung dem Blutzucker?", answeredBy: ["DIA-02", "DIA-03"] },
+      ],
+      es: [
+        { q: "¿La diabetes afecta a las encías?", answeredBy: ["DIA-01", "DIA-02"] },
+        { q: "¿Tratar las encías ayuda con el azúcar?", answeredBy: ["DIA-02", "DIA-03"] },
+      ],
+      fr: [
+        { q: "Le diabète abîme-t-il les gencives ?", answeredBy: ["DIA-01", "DIA-02"] },
+        { q: "Soigner les gencives aide-t-il la glycémie ?", answeredBy: ["DIA-02", "DIA-03"] },
+      ],
+      pl: [
+        { q: "Czy cukrzyca wpływa na dziąsła?", answeredBy: ["DIA-01", "DIA-02"] },
+        { q: "Czy leczenie dziąseł pomaga przy cukrzycy?", answeredBy: ["DIA-02", "DIA-03"] },
+      ],
+      ja: [
+        { q: "糖尿病は歯ぐきに影響しますか？", answeredBy: ["DIA-01", "DIA-02"] },
+        { q: "歯周病の治療で血糖値は下がりますか？", answeredBy: ["DIA-02", "DIA-03"] },
+      ],
+      ar: [
+        { q: "هل يؤثر السكري على اللثة؟", answeredBy: ["DIA-01", "DIA-02"] },
+        { q: "هل علاج اللثة يساعد في ضبط السكر؟", answeredBy: ["DIA-02", "DIA-03"] },
+      ],
     },
     warningSigns: [
       { sign: "Bleeding, swollen gums or loose teeth in someone with diabetes", urgency: "soon", sources: ["nhs-gum-disease", "ada-diabetes"] },
@@ -452,7 +673,7 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       {
         id: "SMK-01",
         statement: "Smokers have about twice the risk of gum disease of non-smokers.",
-        numbers: [{ min: 2, max: 2, unit: "ratio", what: "relative risk of gum disease" }],
+        numbers: [{ min: 2, max: 2, unit: "times", what: "relative risk of gum disease" }],
         certainty: "established",
         sources: ["cdc-smoking-gums"],
       },
@@ -483,15 +704,42 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Sigara diş etlerine zarar verir mi?", "Sigara içenlere implant yapılır mı?"],
-      "en-US": ["Does smoking cause gum disease?", "Can smokers get dental implants?"],
-      "en-GB": ["Why don't my gums bleed even though I smoke?", "Does vaping affect your teeth?"],
-      de: ["Schadet Rauchen dem Zahnfleisch?", "Kann man als Raucher Implantate bekommen?"],
-      es: ["¿Fumar daña las encías?", "¿Un fumador puede ponerse implantes?"],
-      fr: ["Le tabac abîme-t-il les gencives ?", "Peut-on poser des implants chez un fumeur ?"],
-      pl: ["Czy palenie szkodzi dziąsłom?", "Czy palacz może mieć implanty?"],
-      ja: ["タバコは歯ぐきに悪いですか？", "喫煙者でもインプラントはできますか？"],
-      ar: ["هل التدخين يضر اللثة؟", "هل يمكن للمدخن زراعة الأسنان؟"],
+      tr: [
+        { q: "Sigara diş etlerine zarar verir mi?", answeredBy: ["SMK-01"] },
+        { q: "Sigara içenlere implant yapılır mı?", answeredBy: ["SMK-03"] },
+      ],
+      "en-US": [
+        { q: "Does smoking cause gum disease?", answeredBy: ["SMK-01"] },
+        { q: "Can smokers get dental implants?", answeredBy: ["SMK-03"] },
+      ],
+      "en-GB": [
+        { q: "Does smoking cause gum disease?", answeredBy: ["SMK-01"] },
+        { q: "Will my gums get better if I stop smoking?", answeredBy: ["SMK-05"] },
+      ],
+      de: [
+        { q: "Schadet Rauchen dem Zahnfleisch?", answeredBy: ["SMK-01"] },
+        { q: "Kann man als Raucher Implantate bekommen?", answeredBy: ["SMK-03"] },
+      ],
+      es: [
+        { q: "¿Fumar daña las encías?", answeredBy: ["SMK-01"] },
+        { q: "¿Un fumador puede ponerse implantes?", answeredBy: ["SMK-03"] },
+      ],
+      fr: [
+        { q: "Le tabac abîme-t-il les gencives ?", answeredBy: ["SMK-01"] },
+        { q: "Peut-on poser des implants chez un fumeur ?", answeredBy: ["SMK-03"] },
+      ],
+      pl: [
+        { q: "Czy palenie szkodzi dziąsłom?", answeredBy: ["SMK-01"] },
+        { q: "Czy palacz może mieć implanty?", answeredBy: ["SMK-03"] },
+      ],
+      ja: [
+        { q: "タバコは歯ぐきに悪いですか？", answeredBy: ["SMK-01"] },
+        { q: "喫煙者でもインプラントはできますか？", answeredBy: ["SMK-03"] },
+      ],
+      ar: [
+        { q: "هل التدخين يضر اللثة؟", answeredBy: ["SMK-01"] },
+        { q: "هل يمكن للمدخن زراعة الأسنان؟", answeredBy: ["SMK-03"] },
+      ],
     },
     warningSigns: [
       { sign: "A mouth ulcer that has not healed after 3 weeks, or a red or white patch", urgency: "soon", sources: ["nhs-mouth-cancer-symptoms"] },
@@ -527,21 +775,48 @@ export const CONDITION_AND_EMERGENCY_CARDS: readonly FactCard[] = [
       {
         id: "ORC-03",
         statement: "The WHO counted 389,846 new cancers of the lip and mouth worldwide in 2022.",
-        numbers: [{ min: 389846, max: 389846, unit: "cases", what: "new lip and oral cavity cancers worldwide, 2022" }],
+        numbers: [{ min: 389846, max: 389846, unit: "cases", what: "new lip and oral cavity cancers worldwide" }, { min: 2022, max: 2022, unit: "year", what: "year counted" }],
         certainty: "established",
         sources: ["who-oral-health"],
       },
     ],
     patientQuestions: {
-      tr: ["Geçmeyen ağız yarası tehlikeli mi?", "Diş hekimi kontrolde ağız kanserine bakar mı?"],
-      "en-US": ["Does my dentist check for oral cancer?", "When should I worry about a mouth sore?"],
-      "en-GB": ["How long should a mouth ulcer last before I see someone?", "Who checks for mouth cancer, GP or dentist?"],
-      de: ["Wann ist eine Wunde im Mund gefährlich?", "Untersucht der Zahnarzt auf Mundkrebs?"],
-      es: ["¿Cuándo preocuparse por una llaga en la boca?", "¿El dentista revisa el cáncer oral?"],
-      fr: ["Quand s'inquiéter d'un aphte qui ne guérit pas ?", "Le dentiste dépiste-t-il le cancer de la bouche ?"],
-      pl: ["Kiedy niegojąca się rana w ustach jest groźna?", "Czy dentysta sprawdza raka jamy ustnej?"],
-      ja: ["治らない口内炎は危険ですか？", "歯科検診で口腔がんも見てもらえますか？"],
-      ar: ["متى تكون قرحة الفم مقلقة؟", "هل يفحص طبيب الأسنان سرطان الفم؟"],
+      tr: [
+        { q: "Geçmeyen ağız yarası tehlikeli mi?", answeredBy: ["ORC-01"] },
+        { q: "Diş hekimi kontrolde ağız kanserine bakar mı?", answeredBy: ["ORC-01"] },
+      ],
+      "en-US": [
+        { q: "Does my dentist check for oral cancer?", answeredBy: ["ORC-01"] },
+        { q: "When should I worry about a mouth sore?", answeredBy: ["ORC-01"] },
+      ],
+      "en-GB": [
+        { q: "How long should a mouth ulcer last before I see someone?", answeredBy: ["ORC-01"] },
+        { q: "Who checks for mouth cancer, GP or dentist?", answeredBy: ["ORC-01"] },
+      ],
+      de: [
+        { q: "Wann ist eine Wunde im Mund gefährlich?", answeredBy: ["ORC-01"] },
+        { q: "Untersucht der Zahnarzt auf Mundkrebs?", answeredBy: ["ORC-01"] },
+      ],
+      es: [
+        { q: "¿Cuándo preocuparse por una llaga en la boca?", answeredBy: ["ORC-01"] },
+        { q: "¿El dentista revisa el cáncer oral?", answeredBy: ["ORC-01"] },
+      ],
+      fr: [
+        { q: "Quand s'inquiéter d'un aphte qui ne guérit pas ?", answeredBy: ["ORC-01"] },
+        { q: "Le dentiste dépiste-t-il le cancer de la bouche ?", answeredBy: ["ORC-01"] },
+      ],
+      pl: [
+        { q: "Kiedy niegojąca się rana w ustach jest groźna?", answeredBy: ["ORC-01"] },
+        { q: "Czy dentysta sprawdza raka jamy ustnej?", answeredBy: ["ORC-01"] },
+      ],
+      ja: [
+        { q: "治らない口内炎は危険ですか？", answeredBy: ["ORC-01"] },
+        { q: "歯科検診で口腔がんも見てもらえますか？", answeredBy: ["ORC-01"] },
+      ],
+      ar: [
+        { q: "متى تكون قرحة الفم مقلقة؟", answeredBy: ["ORC-01"] },
+        { q: "هل يفحص طبيب الأسنان سرطان الفم؟", answeredBy: ["ORC-01"] },
+      ],
     },
     warningSigns: [
       { sign: "An ulcer that has not healed after 3 weeks", urgency: "soon", sources: ["nhs-mouth-cancer-symptoms"] },

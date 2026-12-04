@@ -11,7 +11,7 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
     facts: [
       {
         id: "EXT-01",
-        statement: "The first 24 hours matter most: do not rinse, spit hard or disturb the blood clot in the socket.",
+        statement: "In the first 24 hours, avoid rinsing and do not disturb the blood clot in the socket.",
         numbers: [{ min: 24, max: 24, unit: "hour", what: "protect the clot" }],
         certainty: "established",
         sources: ["ohf-extraction"],
@@ -25,7 +25,7 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
       },
       {
         id: "EXT-03",
-        statement: "Avoid smoking, alcohol, heavy exercise and very hot drinks at first; after the first day, gentle warm salt-water rinses are commonly advised.",
+        statement: "Avoid smoking, alcohol, heavy exercise and very hot drinks at first; once your dentist says you can start rinsing, gentle warm salt-water rinses help keep the area clean.",
         certainty: "usually",
         sources: ["ohf-extraction", "nhs-wisdom"],
       },
@@ -38,15 +38,42 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Diş çekiminden sonra ne zaman yemek yiyebilirim?", "Çekimden sonra ağzımı ne zaman çalkalayabilirim?"],
-      "en-US": ["When can I drink through a straw after an extraction?", "How long does it take for a tooth extraction to heal?"],
-      "en-GB": ["When can I rinse with salt water after an extraction?", "Can I smoke after having a tooth out?"],
-      de: ["Wann darf ich nach dem Zahnziehen wieder essen?", "Wann darf ich den Mund ausspülen?"],
-      es: ["¿Cuándo puedo enjuagarme después de una extracción?", "¿Puedo fumar después de sacarme una muela?"],
-      fr: ["Quand peut-on se rincer après une extraction ?", "Peut-on fumer après une extraction ?"],
-      pl: ["Kiedy mogę płukać usta po ekstrakcji?", "Czy mogę palić po wyrwaniu zęba?"],
-      ja: ["抜歯の後、いつからうがいしていいですか？", "抜歯後にタバコを吸ってもいいですか？"],
-      ar: ["متى يمكنني المضمضة بعد خلع السن؟", "هل يمكنني التدخين بعد خلع السن؟"],
+      tr: [
+        { q: "Çekimden sonra kanama olursa ne yapmalıyım?", answeredBy: ["EXT-02"] },
+        { q: "Çekimden sonra ağzımı ne zaman çalkalayabilirim?", answeredBy: ["EXT-01", "EXT-03"] },
+      ],
+      "en-US": [
+        { q: "What should I avoid after a tooth extraction?", answeredBy: ["EXT-03"] },
+        { q: "How long does it take for a tooth extraction to heal?", answeredBy: ["EXT-04"] },
+      ],
+      "en-GB": [
+        { q: "When can I rinse with salt water after an extraction?", answeredBy: ["EXT-01", "EXT-03"] },
+        { q: "Can I smoke after having a tooth out?", answeredBy: ["EXT-03"] },
+      ],
+      de: [
+        { q: "Was tun, wenn es nach dem Zahnziehen blutet?", answeredBy: ["EXT-02"] },
+        { q: "Wann darf ich den Mund ausspülen?", answeredBy: ["EXT-01", "EXT-03"] },
+      ],
+      es: [
+        { q: "¿Cuándo puedo enjuagarme después de una extracción?", answeredBy: ["EXT-01", "EXT-03"] },
+        { q: "¿Puedo fumar después de sacarme una muela?", answeredBy: ["EXT-03"] },
+      ],
+      fr: [
+        { q: "Quand peut-on se rincer après une extraction ?", answeredBy: ["EXT-01", "EXT-03"] },
+        { q: "Peut-on fumer après une extraction ?", answeredBy: ["EXT-03"] },
+      ],
+      pl: [
+        { q: "Kiedy mogę płukać usta po ekstrakcji?", answeredBy: ["EXT-01", "EXT-03"] },
+        { q: "Czy mogę palić po wyrwaniu zęba?", answeredBy: ["EXT-03"] },
+      ],
+      ja: [
+        { q: "抜歯の後、いつからうがいしていいですか？", answeredBy: ["EXT-01", "EXT-03"] },
+        { q: "抜歯後にタバコを吸ってもいいですか？", answeredBy: ["EXT-03"] },
+      ],
+      ar: [
+        { q: "متى يمكنني المضمضة بعد خلع السن؟", answeredBy: ["EXT-01", "EXT-03"] },
+        { q: "هل يمكنني التدخين بعد خلع السن؟", answeredBy: ["EXT-03"] },
+      ],
     },
     warningSigns: [
       { sign: "Bleeding that does not stop with firm pressure", urgency: "same-day", sources: ["ohf-extraction", "nhs-wisdom"] },
@@ -89,15 +116,42 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Kuru soket nasıl anlaşılır?", "Çekimden sonra ağrı neden arttı?"],
-      "en-US": ["How do I know if I have dry socket?", "When is dry socket no longer a risk?"],
-      "en-GB": ["What does dry socket feel like?", "Can smoking cause dry socket?"],
-      de: ["Woran erkenne ich eine trockene Alveole?", "Warum werden die Schmerzen nach dem Zahnziehen stärker?"],
-      es: ["¿Cómo sé si tengo alveolitis seca?", "¿Fumar causa alveolitis?"],
-      fr: ["Comment reconnaître une alvéolite ?", "Pourquoi la douleur augmente après l'extraction ?"],
-      pl: ["Jak rozpoznać suchy zębodół?", "Czy palenie powoduje suchy zębodół?"],
-      ja: ["ドライソケットはどうやって分かりますか？", "抜歯後に痛みが強くなったのはなぜですか？"],
-      ar: ["كيف أعرف أن لدي سنخًا جافًا؟", "لماذا زاد الألم بعد خلع السن؟"],
+      tr: [
+        { q: "Kuru soket nasıl anlaşılır?", answeredBy: ["DRY-02"] },
+        { q: "Çekimden sonra ağrı neden arttı?", answeredBy: ["DRY-01", "DRY-02"] },
+      ],
+      "en-US": [
+        { q: "How do I know if I have dry socket?", answeredBy: ["DRY-02"] },
+        { q: "What increases the risk of dry socket?", answeredBy: ["DRY-03"] },
+      ],
+      "en-GB": [
+        { q: "What does dry socket feel like?", answeredBy: ["DRY-02"] },
+        { q: "Can smoking cause dry socket?", answeredBy: ["DRY-03"] },
+      ],
+      de: [
+        { q: "Woran erkenne ich eine trockene Alveole?", answeredBy: ["DRY-02"] },
+        { q: "Warum werden die Schmerzen nach dem Zahnziehen stärker?", answeredBy: ["DRY-02"] },
+      ],
+      es: [
+        { q: "¿Cómo sé si tengo alveolitis seca?", answeredBy: ["DRY-02"] },
+        { q: "¿Fumar causa alveolitis?", answeredBy: ["DRY-03"] },
+      ],
+      fr: [
+        { q: "Comment reconnaître une alvéolite ?", answeredBy: ["DRY-02"] },
+        { q: "Pourquoi la douleur augmente après l'extraction ?", answeredBy: ["DRY-02"] },
+      ],
+      pl: [
+        { q: "Jak rozpoznać suchy zębodół?", answeredBy: ["DRY-02"] },
+        { q: "Czy palenie powoduje suchy zębodół?", answeredBy: ["DRY-03"] },
+      ],
+      ja: [
+        { q: "ドライソケットはどうやって分かりますか？", answeredBy: ["DRY-02"] },
+        { q: "抜歯後に痛みが強くなったのはなぜですか？", answeredBy: ["DRY-02"] },
+      ],
+      ar: [
+        { q: "كيف أعرف أن لدي سنخًا جافًا؟", answeredBy: ["DRY-02"] },
+        { q: "لماذا زاد الألم بعد خلع السن؟", answeredBy: ["DRY-02"] },
+      ],
     },
     warningSigns: [
       { sign: "Pain getting worse a few days after an extraction, spreading to the ear, with a bad taste or smell", urgency: "same-day", sources: ["ohf-extraction"] },
@@ -117,7 +171,7 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
     facts: [
       {
         id: "WIS-01",
-        statement: "Wisdom teeth usually come through in the late teens or early 20s, but can cause problems at any age.",
+        statement: "Wisdom teeth usually come through in the late teens or early twenties, but can cause problems at any age.",
         certainty: "usually",
         sources: ["nhs-wisdom"],
       },
@@ -141,15 +195,42 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Yirmilik dişler mutlaka çekilmeli mi?", "Gömülü yirmilik diş zarar verir mi?"],
-      "en-US": ["Do wisdom teeth always need to be removed?", "What age should wisdom teeth come out?"],
-      "en-GB": ["Will my wisdom teeth need to come out?", "How long is recovery from wisdom tooth removal?"],
-      de: ["Müssen Weisheitszähne immer raus?", "Wie lange dauert die Heilung nach der Weisheitszahn-OP?"],
-      es: ["¿Hay que sacar siempre las muelas del juicio?", "¿Cuánto dura la recuperación?"],
-      fr: ["Faut-il toujours enlever les dents de sagesse ?", "Combien de temps pour récupérer ?"],
-      pl: ["Czy ósemki zawsze trzeba usuwać?", "Ile trwa gojenie po usunięciu ósemki?"],
-      ja: ["親知らずは必ず抜くべきですか？", "親知らずの抜歯後はどれくらいで治りますか？"],
-      ar: ["هل يجب خلع ضرس العقل دائمًا؟", "كم تستغرق فترة التعافي بعد خلع ضرس العقل؟"],
+      tr: [
+        { q: "Yirmilik dişler mutlaka çekilmeli mi?", answeredBy: ["WIS-02", "WIS-03", "WIS-04"] },
+        { q: "Gömülü yirmilik diş zarar verir mi?", answeredBy: ["WIS-03", "WIS-04"] },
+      ],
+      "en-US": [
+        { q: "Do wisdom teeth always need to be removed?", answeredBy: ["WIS-02", "WIS-03", "WIS-04"] },
+        { q: "What age should wisdom teeth come out?", answeredBy: ["WIS-01"] },
+      ],
+      "en-GB": [
+        { q: "Will my wisdom teeth need to come out?", answeredBy: ["WIS-02", "WIS-04"] },
+        { q: "When do wisdom teeth come through?", answeredBy: ["WIS-01"] },
+      ],
+      de: [
+        { q: "Müssen Weisheitszähne immer raus?", answeredBy: ["WIS-02", "WIS-03", "WIS-04"] },
+        { q: "Wann kommen Weisheitszähne durch?", answeredBy: ["WIS-01"] },
+      ],
+      es: [
+        { q: "¿Hay que sacar siempre las muelas del juicio?", answeredBy: ["WIS-02", "WIS-03", "WIS-04"] },
+        { q: "¿A qué edad salen las muelas del juicio?", answeredBy: ["WIS-01"] },
+      ],
+      fr: [
+        { q: "Faut-il toujours enlever les dents de sagesse ?", answeredBy: ["WIS-02", "WIS-03", "WIS-04"] },
+        { q: "À quel âge sortent les dents de sagesse ?", answeredBy: ["WIS-01"] },
+      ],
+      pl: [
+        { q: "Czy ósemki zawsze trzeba usuwać?", answeredBy: ["WIS-02", "WIS-03", "WIS-04"] },
+        { q: "Kiedy wyrastają ósemki?", answeredBy: ["WIS-01"] },
+      ],
+      ja: [
+        { q: "親知らずは必ず抜くべきですか？", answeredBy: ["WIS-02", "WIS-03", "WIS-04"] },
+        { q: "親知らずはいつ生えてきますか？", answeredBy: ["WIS-01"] },
+      ],
+      ar: [
+        { q: "هل يجب خلع ضرس العقل دائمًا؟", answeredBy: ["WIS-02", "WIS-03", "WIS-04"] },
+        { q: "متى يظهر ضرس العقل؟", answeredBy: ["WIS-01"] },
+      ],
     },
     warningSigns: [
       { sign: "Swelling at the back of the jaw with difficulty opening the mouth or swallowing", urgency: "emergency", sources: ["nhs-abscess"] },
@@ -191,15 +272,42 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Çocuğumu ilk kez diş hekimine ne zaman götürmeliyim?", "Bebeğin dişleri ne zaman fırçalanmaya başlanır?"],
-      "en-US": ["When should my baby first see a dentist?", "Is one year old too early for the dentist?"],
-      "en-GB": ["When should I take my baby to the dentist?", "When do I start brushing my baby's teeth?"],
-      de: ["Wann zum ersten Mal mit dem Baby zum Zahnarzt?", "Ab wann Zähne putzen beim Baby?"],
-      es: ["¿Cuándo es la primera visita al dentista del bebé?", "¿Cuándo empiezo a cepillar sus dientes?"],
-      fr: ["Quand emmener bébé chez le dentiste ?", "À quel âge brosser les dents de bébé ?"],
-      pl: ["Kiedy pierwsza wizyta dziecka u dentysty?", "Kiedy zacząć myć zęby niemowlęciu?"],
-      ja: ["子どもの初めての歯医者はいつがいいですか？", "赤ちゃんの歯みがきはいつから始めますか？"],
-      ar: ["متى أول زيارة لطبيب الأسنان للطفل؟", "متى أبدأ بتنظيف أسنان الرضيع؟"],
+      tr: [
+        { q: "Çocuğumu ilk kez diş hekimine ne zaman götürmeliyim?", answeredBy: ["KFV-01"] },
+        { q: "Bebeğin dişleri ne zaman fırçalanmaya başlanır?", answeredBy: ["KFV-03"] },
+      ],
+      "en-US": [
+        { q: "When should my baby first see a dentist?", answeredBy: ["KFV-01"] },
+        { q: "Is one year old too early for the dentist?", answeredBy: ["KFV-01"] },
+      ],
+      "en-GB": [
+        { q: "When should I take my baby to the dentist?", answeredBy: ["KFV-01"] },
+        { q: "When do I start brushing my baby's teeth?", answeredBy: ["KFV-03"] },
+      ],
+      de: [
+        { q: "Wann zum ersten Mal mit dem Baby zum Zahnarzt?", answeredBy: ["KFV-01"] },
+        { q: "Ab wann Zähne putzen beim Baby?", answeredBy: ["KFV-03"] },
+      ],
+      es: [
+        { q: "¿Cuándo es la primera visita al dentista del bebé?", answeredBy: ["KFV-01"] },
+        { q: "¿Cuándo empiezo a cepillar sus dientes?", answeredBy: ["KFV-03"] },
+      ],
+      fr: [
+        { q: "Quand emmener bébé chez le dentiste ?", answeredBy: ["KFV-01"] },
+        { q: "À quel âge brosser les dents de bébé ?", answeredBy: ["KFV-03"] },
+      ],
+      pl: [
+        { q: "Kiedy pierwsza wizyta dziecka u dentysty?", answeredBy: ["KFV-01"] },
+        { q: "Kiedy zacząć myć zęby niemowlęciu?", answeredBy: ["KFV-03"] },
+      ],
+      ja: [
+        { q: "子どもの初めての歯医者はいつがいいですか？", answeredBy: ["KFV-01"] },
+        { q: "赤ちゃんの歯みがきはいつから始めますか？", answeredBy: ["KFV-03"] },
+      ],
+      ar: [
+        { q: "متى أول زيارة لطبيب الأسنان للطفل؟", answeredBy: ["KFV-01"] },
+        { q: "متى أبدأ بتنظيف أسنان الرضيع؟", answeredBy: ["KFV-03"] },
+      ],
     },
     warningSigns: [
       { sign: "White or brown spots on a young child's teeth", urgency: "soon", sources: ["nhs-childrens-teeth", "aapd-faq"] },
@@ -238,29 +346,57 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
       {
         id: "KFT-03",
         statement: "From 7, children use toothpaste with 1350 to 1500 ppm fluoride, like adults.",
-        numbers: [{ min: 1350, max: 1500, unit: "ppm", what: "fluoride from age 7" }],
+        numbers: [{ min: 1350, max: 1500, unit: "ppm", what: "fluoride from age 7 (UK)" }, { min: 7, max: 7, unit: "age-years", what: "from age" }],
+        markets: ["en-GB"],
         certainty: "established",
         sources: ["nhs-childrens-teeth", "dboh-2025"],
       },
       {
         id: "KFT-04",
-        statement: "Children need an adult to help or supervise brushing until about age 6 or 7.",
-        numbers: [{ min: 6, max: 7, unit: "age-years", what: "supervised brushing until" }],
+        statement: "Children need an adult to brush or supervise their brushing until at least age 6 or 7 (NHS: at least 7).",
+        numbers: [{ min: 6, max: 7, unit: "age-years", what: "supervise at least until" }],
         certainty: "usually",
         sources: ["nhs-clean", "ada-fluoride-kids"],
-        conflict: "NHS: until at least 7; ADA: until at least 5 or 6.",
+        conflict: "NHS: until at least 7; ADA: until at least 5 or 6. Both are minimums, not an age to stop.",
       },
     ],
     patientQuestions: {
-      tr: ["Bebeğime florürlü diş macunu kullanabilir miyim?", "Çocuğuma ne kadar diş macunu sürmeliyim?"],
-      "en-US": ["When can my child use fluoride toothpaste?", "What if my toddler swallows toothpaste?"],
-      "en-GB": ["How much toothpaste should a toddler use?", "Can my child use adult toothpaste?"],
-      de: ["Ab wann fluoridhaltige Zahnpasta fürs Kind?", "Wie viel Zahnpasta für Kleinkinder?"],
-      es: ["¿Desde cuándo pasta con flúor para niños?", "¿Cuánta pasta le pongo a mi hijo?"],
-      fr: ["Dès quel âge un dentifrice fluoré pour l'enfant ?", "Quelle quantité de dentifrice ?"],
-      pl: ["Od kiedy pasta z fluorem dla dziecka?", "Ile pasty nakładać dziecku?"],
-      ja: ["子どもにフッ素入り歯みがき粉はいつから使えますか？", "子どもの歯みがき粉の量はどれくらいですか？"],
-      ar: ["متى يستخدم الطفل معجونًا بالفلورايد؟", "كم كمية المعجون المناسبة للطفل؟"],
+      tr: [
+        { q: "Bebeğime florürlü diş macunu kullanabilir miyim?", answeredBy: ["KFT-01"] },
+        { q: "Çocuğuma ne kadar diş macunu sürmeliyim?", answeredBy: ["KFT-01", "KFT-02"] },
+      ],
+      "en-US": [
+        { q: "When can my child use fluoride toothpaste?", answeredBy: ["KFT-01"] },
+        { q: "How much toothpaste should my child use?", answeredBy: ["KFT-01", "KFT-02"] },
+      ],
+      "en-GB": [
+        { q: "How much toothpaste should a toddler use?", answeredBy: ["KFT-01", "KFT-02"] },
+        { q: "Can my child use adult toothpaste?", answeredBy: ["KFT-03"] },
+      ],
+      de: [
+        { q: "Ab wann fluoridhaltige Zahnpasta fürs Kind?", answeredBy: ["KFT-01"] },
+        { q: "Wie viel Zahnpasta für Kleinkinder?", answeredBy: ["KFT-01", "KFT-02"] },
+      ],
+      es: [
+        { q: "¿Desde cuándo pasta con flúor para niños?", answeredBy: ["KFT-01"] },
+        { q: "¿Cuánta pasta le pongo a mi hijo?", answeredBy: ["KFT-01", "KFT-02"] },
+      ],
+      fr: [
+        { q: "Dès quel âge un dentifrice fluoré pour l'enfant ?", answeredBy: ["KFT-01"] },
+        { q: "Quelle quantité de dentifrice ?", answeredBy: ["KFT-01", "KFT-02"] },
+      ],
+      pl: [
+        { q: "Od kiedy pasta z fluorem dla dziecka?", answeredBy: ["KFT-01"] },
+        { q: "Ile pasty nakładać dziecku?", answeredBy: ["KFT-01", "KFT-02"] },
+      ],
+      ja: [
+        { q: "子どもにフッ素入り歯みがき粉はいつから使えますか？", answeredBy: ["KFT-01"] },
+        { q: "子どもの歯みがき粉の量はどれくらいですか？", answeredBy: ["KFT-01", "KFT-02"] },
+      ],
+      ar: [
+        { q: "متى يستخدم الطفل معجونًا بالفلورايد؟", answeredBy: ["KFT-01"] },
+        { q: "كم كمية المعجون المناسبة للطفل؟", answeredBy: ["KFT-01", "KFT-02"] },
+      ],
     },
     warningSigns: [],
     doNotSay: [
@@ -287,6 +423,7 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
         ],
         certainty: "established",
         sources: ["nhs-childrens-teeth", "dboh-2025"],
+        markets: ["en-GB"],
       },
       {
         id: "KVA-02",
@@ -297,24 +434,52 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
         ],
         certainty: "usually",
         sources: ["marinho-2013"],
+        outcomeStat: true,
       },
       {
         id: "KVA-03",
-        statement: "After varnish, children are asked not to eat or drink for a short time; the dental team says how long.",
-        certainty: "established",
+        statement: "After varnish, children may be asked not to eat or drink for a short time, maybe about 30 minutes; the dental team says how long.",
+        numbers: [{ min: 30, max: 30, unit: "minute", what: "no food or drink after varnish (approximate)" }],
+        certainty: "usually",
         sources: ["ada-fluoride-kids"],
       },
     ],
     patientQuestions: {
-      tr: ["Florür vernik çocuklar için güvenli mi?", "Florür uygulamasından sonra ne zaman yiyebilir?"],
-      "en-US": ["Is fluoride varnish safe for kids?", "How long after fluoride varnish can my child eat?"],
-      "en-GB": ["What is fluoride varnish and does my child need it?", "How often should children have fluoride varnish?"],
-      de: ["Ist Fluoridlack für Kinder sicher?", "Wann darf mein Kind nach dem Fluoridieren essen?"],
-      es: ["¿Es seguro el barniz de flúor en niños?", "¿Cuándo puede comer después del flúor?"],
-      fr: ["Le vernis fluoré est-il sans danger ?", "Quand mon enfant peut-il manger après ?"],
-      pl: ["Czy lakierowanie fluorem jest bezpieczne?", "Kiedy dziecko może jeść po fluoryzacji?"],
-      ja: ["フッ素塗布は子どもに安全ですか？", "フッ素塗布の後いつから食べられますか？"],
-      ar: ["هل ورنيش الفلورايد آمن للأطفال؟", "متى يمكن للطفل الأكل بعد الفلورايد؟"],
+      tr: [
+        { q: "Florür uygulamasından sonra ne zaman yiyebilir?", answeredBy: ["KVA-03"] },
+      ],
+      "en-US": [
+        { q: "Does fluoride varnish work?", answeredBy: ["KVA-02"] },
+        { q: "How long after fluoride varnish can my child eat?", answeredBy: ["KVA-03"] },
+      ],
+      "en-GB": [
+        { q: "What is fluoride varnish and does my child need it?", answeredBy: ["KVA-01", "KVA-02"] },
+        { q: "How often should children have fluoride varnish?", answeredBy: ["KVA-01"] },
+      ],
+      de: [
+        { q: "Hilft Fluoridlack gegen Karies?", answeredBy: ["KVA-02"] },
+        { q: "Wann darf mein Kind nach dem Fluoridieren essen?", answeredBy: ["KVA-03"] },
+      ],
+      es: [
+        { q: "¿El barniz de flúor ayuda contra las caries?", answeredBy: ["KVA-02"] },
+        { q: "¿Cuándo puede comer después del flúor?", answeredBy: ["KVA-03"] },
+      ],
+      fr: [
+        { q: "Le vernis fluoré protège-t-il des caries ?", answeredBy: ["KVA-02"] },
+        { q: "Quand mon enfant peut-il manger après ?", answeredBy: ["KVA-03"] },
+      ],
+      pl: [
+        { q: "Czy lakier fluorowy chroni przed próchnicą?", answeredBy: ["KVA-02"] },
+        { q: "Kiedy dziecko może jeść po fluoryzacji?", answeredBy: ["KVA-03"] },
+      ],
+      ja: [
+        { q: "フッ素塗布は虫歯に効きますか？", answeredBy: ["KVA-02"] },
+        { q: "フッ素塗布の後いつから食べられますか？", answeredBy: ["KVA-03"] },
+      ],
+      ar: [
+        { q: "هل يساعد ورنيش الفلورايد ضد التسوس؟", answeredBy: ["KVA-02"] },
+        { q: "متى يمكن للطفل الأكل بعد الفلورايد؟", answeredBy: ["KVA-03"] },
+      ],
     },
     warningSigns: [],
     doNotSay: [
@@ -339,43 +504,73 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
       },
       {
         id: "KSE-02",
-        statement: "Resin sealants on permanent molars reduced decay by between 11% and 51% compared with no sealant over 24 months, depending on how much decay the group had.",
-        numbers: [
-          { min: 11, max: 51, unit: "percent", what: "decay reduction" },
-          { min: 24, max: 24, unit: "month", what: "follow-up" },
-        ],
+        statement: "In trials in children, sealed back teeth got decay much less often over 2 years than unsealed ones.",
+        numbers: [{ min: 2, max: 2, unit: "year", what: "follow-up (24 months)" }],
         certainty: "usually",
         sources: ["ahovuo-2017"],
+        outcomeStat: true,
+        individual: "The size of the benefit depended on how much decay the group had (Cochrane: 11% to 51% at 24 months, an absolute difference that is easy to misread).",
       },
       {
         id: "KSE-03",
-        statement: "Sealants are usually placed when the adult back teeth come through, around 6 or 7 and again between 11 and 14, and can last up to 4 years.",
-        numbers: [
-          { min: 6, max: 7, unit: "age-years", what: "first molars" },
-          { min: 11, max: 14, unit: "age-years", what: "second molars" },
-          { min: 4, max: 4, unit: "year", what: "sealant lasts up to" },
-        ],
+        statement: "Sealants are usually placed when the adult back teeth come through, around 6 or 7 and again between 11 and 14, and are checked at visits.",
+        numbers: [{ min: 6, max: 7, unit: "age-years", what: "first molars" }, { min: 11, max: 14, unit: "age-years", what: "second molars" }],
         certainty: "usually",
         sources: ["nhs-childrens-teeth"],
       },
+      {
+        id: "KSE-04",
+        statement: "Sealants can protect the teeth for years: the NHS says up to 4 years, the AAPD says many years, and a worn sealant can be checked and topped up.",
+        numbers: [{ min: 4, max: 4, unit: "year", what: "sealant lasts up to (NHS)" }],
+        certainty: "usually",
+        sources: ["nhs-childrens-teeth", "aapd-faq"],
+        conflict: "NHS: lasts up to 4 years; AAPD: can protect teeth for many years.",
+      },
     ],
     patientQuestions: {
-      tr: ["Fissür örtücü nedir, gerekli mi?", "Fissür örtücü ne kadar dayanır?"],
-      "en-US": ["Are dental sealants worth it for my kid?", "How long do sealants last?"],
-      "en-GB": ["What are fissure sealants?", "Does my child need fissure sealants?"],
-      de: ["Lohnt sich eine Fissurenversiegelung?", "Wie lange hält die Versiegelung?"],
-      es: ["¿Sirven los selladores de fisuras?", "¿Cuánto duran los selladores?"],
-      fr: ["Le scellement des sillons est-il utile ?", "Combien de temps dure un scellement ?"],
-      pl: ["Czy lakowanie zębów ma sens?", "Jak długo trzyma się lak?"],
-      ja: ["シーラントは必要ですか？", "シーラントはどれくらいもちますか？"],
-      ar: ["هل سدادات الشقوق مفيدة للأطفال؟", "كم تدوم سدادات الشقوق؟"],
+      tr: [
+        { q: "Fissür örtücü nedir, gerekli mi?", answeredBy: ["KSE-01", "KSE-03"] },
+        { q: "Fissür örtücü ne kadar dayanır?", answeredBy: ["KSE-04"] },
+      ],
+      "en-US": [
+        { q: "Are dental sealants worth it for my kid?", answeredBy: ["KSE-01", "KSE-02"] },
+        { q: "How long do sealants last?", answeredBy: ["KSE-04"] },
+      ],
+      "en-GB": [
+        { q: "What are fissure sealants?", answeredBy: ["KSE-01"] },
+        { q: "Does my child need fissure sealants?", answeredBy: ["KSE-01", "KSE-03"] },
+      ],
+      de: [
+        { q: "Lohnt sich eine Fissurenversiegelung?", answeredBy: ["KSE-01", "KSE-02"] },
+        { q: "Wie lange hält die Versiegelung?", answeredBy: ["KSE-04"] },
+      ],
+      es: [
+        { q: "¿Sirven los selladores de fisuras?", answeredBy: ["KSE-01", "KSE-02"] },
+        { q: "¿Cuánto duran los selladores?", answeredBy: ["KSE-04"] },
+      ],
+      fr: [
+        { q: "Le scellement des sillons est-il utile ?", answeredBy: ["KSE-01", "KSE-02"] },
+        { q: "Combien de temps dure un scellement ?", answeredBy: ["KSE-04"] },
+      ],
+      pl: [
+        { q: "Czy lakowanie zębów ma sens?", answeredBy: ["KSE-01", "KSE-02"] },
+        { q: "Jak długo trzyma się lak?", answeredBy: ["KSE-04"] },
+      ],
+      ja: [
+        { q: "シーラントは必要ですか？", answeredBy: ["KSE-01", "KSE-03"] },
+        { q: "シーラントはどれくらいもちますか？", answeredBy: ["KSE-04"] },
+      ],
+      ar: [
+        { q: "هل سدادات الشقوق مفيدة للأطفال؟", answeredBy: ["KSE-01", "KSE-02"] },
+        { q: "كم تدوم سدادات الشقوق؟", answeredBy: ["KSE-04"] },
+      ],
     },
     warningSigns: [],
     doNotSay: [
       { pattern: /sealants? (make|makes) (teeth|molars) (cavity|decay)[- ]proof/i, why: "Sealants reduce decay; brushing and diet still matter.", example: "Sealants make molars cavity-proof." },
     ],
     usefulAngles: ["Sealants are checked at each visit: a worn sealant can be topped up."],
-    evidenceNote: "Benefit depends on the group's decay rate; most trials are old (1970s) with a few from the 2010s.",
+    evidenceNote: "Benefit depends on the group's decay rate; most trials are old (1970s) with a few from the 2010s. Duration differs: NHS up to 4 years, AAPD many years.",
     reviewedBy: UNREVIEWED,
     lastChecked: CHECKED,
   },
@@ -394,7 +589,7 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
       },
       {
         id: "KBT-02",
-        statement: "Baby teeth hold the space and guide the adult teeth into place.",
+        statement: "Baby teeth help children chew and speak clearly, and help guide the adult teeth into place.",
         certainty: "established",
         sources: ["aapd-faq"],
       },
@@ -407,25 +602,49 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
       },
       {
         id: "KBT-04",
-        statement: "By about age 21 all 32 adult teeth have usually come through.",
-        numbers: [
-          { min: 21, max: 21, unit: "age-years", what: "all adult teeth erupted" },
-          { min: 32, max: 32, unit: "teeth", what: "adult teeth" },
-        ],
+        statement: "By about age 21 the adult teeth have usually come through, including the wisdom teeth where there is room for them.",
+        numbers: [{ min: 21, max: 21, unit: "age-years", what: "permanent teeth erupted by" }],
         certainty: "usually",
-        sources: ["ada-eruption"],
+        sources: ["ada-eruption", "nhs-wisdom"],
       },
     ],
     patientQuestions: {
-      tr: ["Süt dişleri nasıl olsa düşecek, tedavi etmek gerekir mi?", "Parmak emmek dişleri bozar mı?"],
-      "en-US": ["Do cavities in baby teeth really need fillings?", "When should my child stop sucking their thumb?"],
-      "en-GB": ["Why treat baby teeth if they fall out anyway?", "Is a dummy bad for my baby's teeth?"],
-      de: ["Muss man Milchzähne behandeln?", "Schadet Daumenlutschen den Zähnen?"],
-      es: ["¿Hay que tratar las caries de los dientes de leche?", "¿Chuparse el dedo deforma los dientes?"],
-      fr: ["Faut-il soigner les dents de lait ?", "Le pouce abîme-t-il les dents ?"],
-      pl: ["Czy trzeba leczyć mleczaki?", "Czy ssanie kciuka psuje zęby?"],
-      ja: ["乳歯の虫歯は治療が必要ですか？", "指しゃぶりはいつまでなら大丈夫ですか？"],
-      ar: ["هل يجب علاج تسوس الأسنان اللبنية؟", "هل مص الإبهام يضر الأسنان؟"],
+      tr: [
+        { q: "Süt dişleri nasıl olsa düşecek, tedavi etmek gerekir mi?", answeredBy: ["KBT-02"] },
+        { q: "Parmak emmek dişleri bozar mı?", answeredBy: ["KBT-03"] },
+      ],
+      "en-US": [
+        { q: "Do cavities in baby teeth really need fillings?", answeredBy: ["KBT-02"] },
+        { q: "When should my child stop sucking their thumb?", answeredBy: ["KBT-03"] },
+      ],
+      "en-GB": [
+        { q: "Why treat baby teeth if they fall out anyway?", answeredBy: ["KBT-02"] },
+        { q: "Is thumb sucking bad for my child's teeth?", answeredBy: ["KBT-03"] },
+      ],
+      de: [
+        { q: "Muss man Milchzähne behandeln?", answeredBy: ["KBT-02"] },
+        { q: "Schadet Daumenlutschen den Zähnen?", answeredBy: ["KBT-03"] },
+      ],
+      es: [
+        { q: "¿Hay que tratar las caries de los dientes de leche?", answeredBy: ["KBT-02"] },
+        { q: "¿Chuparse el dedo deforma los dientes?", answeredBy: ["KBT-03"] },
+      ],
+      fr: [
+        { q: "Faut-il soigner les dents de lait ?", answeredBy: ["KBT-02"] },
+        { q: "Le pouce abîme-t-il les dents ?", answeredBy: ["KBT-03"] },
+      ],
+      pl: [
+        { q: "Czy trzeba leczyć mleczaki?", answeredBy: ["KBT-02"] },
+        { q: "Czy ssanie kciuka psuje zęby?", answeredBy: ["KBT-03"] },
+      ],
+      ja: [
+        { q: "乳歯の虫歯は治療が必要ですか？", answeredBy: ["KBT-02"] },
+        { q: "指しゃぶりはいつまでなら大丈夫ですか？", answeredBy: ["KBT-03"] },
+      ],
+      ar: [
+        { q: "هل يجب علاج تسوس الأسنان اللبنية؟", answeredBy: ["KBT-02"] },
+        { q: "هل مص الإبهام يضر الأسنان؟", answeredBy: ["KBT-03"] },
+      ],
     },
     warningSigns: [
       { sign: "A child with toothache, facial swelling or fever", urgency: "same-day", sources: ["nhs-abscess"] },
@@ -446,7 +665,7 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
     facts: [
       {
         id: "MGD-01",
-        statement: "A mouthguard helps cushion a blow to the face and lowers the risk of broken teeth, in contact and non-contact sports alike.",
+        statement: "A mouthguard helps cushion a blow to the face and lowers the risk of broken teeth; it is worth wearing in contact sports and in others with a risk of falls, such as skating or gymnastics.",
         certainty: "established",
         sources: ["ada-mouthguards"],
       },
@@ -470,15 +689,42 @@ export const SURGERY_AND_CHILDREN_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Çocuğum spor yaparken ağız koruyucu takmalı mı?", "Hazır ağız koruyucu yeterli mi?"],
-      "en-US": ["Does my kid need a mouthguard for basketball?", "Are boil-and-bite mouthguards good enough?"],
-      "en-GB": ["Should my child wear a gum shield for rugby?", "Is a custom gum shield worth it?"],
-      de: ["Braucht mein Kind beim Sport einen Zahnschutz?", "Reicht ein Zahnschutz aus dem Laden?"],
-      es: ["¿Mi hijo necesita protector bucal para deporte?", "¿Sirven los protectores de farmacia?"],
-      fr: ["Faut-il un protège-dents pour le sport ?", "Un protège-dents du commerce suffit-il ?"],
-      pl: ["Czy dziecko potrzebuje ochraniacza na zęby?", "Czy ochraniacz ze sklepu wystarczy?"],
-      ja: ["スポーツ用マウスガードは必要ですか？", "市販のマウスガードで十分ですか？"],
-      ar: ["هل يحتاج طفلي واقي أسنان أثناء الرياضة؟", "هل الواقي الجاهز كافٍ؟"],
+      tr: [
+        { q: "Çocuğum spor yaparken ağız koruyucu takmalı mı?", answeredBy: ["MGD-01"] },
+        { q: "Hazır ağız koruyucu yeterli mi?", answeredBy: ["MGD-02"] },
+      ],
+      "en-US": [
+        { q: "Does my kid need a mouthguard for basketball?", answeredBy: ["MGD-01"] },
+        { q: "Are boil-and-bite mouthguards good enough?", answeredBy: ["MGD-02"] },
+      ],
+      "en-GB": [
+        { q: "Should my child wear a gum shield for rugby?", answeredBy: ["MGD-01"] },
+        { q: "Is a custom gum shield worth it?", answeredBy: ["MGD-02"] },
+      ],
+      de: [
+        { q: "Braucht mein Kind beim Sport einen Zahnschutz?", answeredBy: ["MGD-01"] },
+        { q: "Reicht ein Zahnschutz aus dem Laden?", answeredBy: ["MGD-02"] },
+      ],
+      es: [
+        { q: "¿Mi hijo necesita protector bucal para deporte?", answeredBy: ["MGD-01"] },
+        { q: "¿Sirven los protectores de farmacia?", answeredBy: ["MGD-02"] },
+      ],
+      fr: [
+        { q: "Faut-il un protège-dents pour le sport ?", answeredBy: ["MGD-01"] },
+        { q: "Un protège-dents du commerce suffit-il ?", answeredBy: ["MGD-02"] },
+      ],
+      pl: [
+        { q: "Czy dziecko potrzebuje ochraniacza na zęby?", answeredBy: ["MGD-01"] },
+        { q: "Czy ochraniacz ze sklepu wystarczy?", answeredBy: ["MGD-02"] },
+      ],
+      ja: [
+        { q: "スポーツ用マウスガードは必要ですか？", answeredBy: ["MGD-01"] },
+        { q: "市販のマウスガードで十分ですか？", answeredBy: ["MGD-02"] },
+      ],
+      ar: [
+        { q: "هل يحتاج طفلي واقي أسنان أثناء الرياضة؟", answeredBy: ["MGD-01"] },
+        { q: "هل الواقي الجاهز كافٍ؟", answeredBy: ["MGD-02"] },
+      ],
     },
     warningSigns: [],
     doNotSay: [

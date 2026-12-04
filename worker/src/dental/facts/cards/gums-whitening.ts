@@ -29,21 +29,48 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
       },
       {
         id: "GUM-04",
-        statement: "Keep brushing the bleeding areas gently: bleeding is a reason to clean better, not to stop.",
-        certainty: "usually",
+        statement: "Keep brushing twice a day and cleaning between the teeth daily, and see a dentist if your gums bleed.",
+        certainty: "established",
         sources: ["nhs-gum-disease", "ada-gum-disease"],
       },
     ],
     patientQuestions: {
-      tr: ["Diş etim fırçalarken kanıyor, normal mi?", "Diş eti kanaması kaç günde geçer?"],
-      "en-US": ["Is it normal for my gums to bleed when I floss?", "Should I stop brushing if my gums bleed?"],
-      "en-GB": ["Why do my gums bleed when I brush?", "How long does it take for bleeding gums to stop?"],
-      de: ["Ist Zahnfleischbluten beim Putzen normal?", "Soll ich bei Zahnfleischbluten weniger putzen?"],
-      es: ["¿Es normal que sangren las encías al cepillarme?", "¿Debo dejar de cepillar si sangra?"],
-      fr: ["Est-ce normal que mes gencives saignent ?", "Faut-il arrêter de brosser quand ça saigne ?"],
-      pl: ["Czy krwawienie dziąseł przy myciu jest normalne?", "Czy przestać myć, gdy dziąsła krwawią?"],
-      ja: ["歯みがきで歯ぐきから血が出るのは普通ですか？", "血が出るなら歯みがきをやめたほうがいいですか？"],
-      ar: ["هل نزيف اللثة عند التنظيف أمر طبيعي؟", "هل أتوقف عن التنظيف إذا نزفت اللثة؟"],
+      tr: [
+        { q: "Diş etim fırçalarken kanıyor, normal mi?", answeredBy: ["GUM-01", "GUM-02"] },
+        { q: "Diş etim kanıyorsa fırçalamayı bırakmalı mıyım?", answeredBy: ["GUM-04"] },
+      ],
+      "en-US": [
+        { q: "Is it normal for my gums to bleed when I floss?", answeredBy: ["GUM-01", "GUM-02"] },
+        { q: "Should I stop brushing if my gums bleed?", answeredBy: ["GUM-04"] },
+      ],
+      "en-GB": [
+        { q: "Why do my gums bleed when I brush?", answeredBy: ["GUM-01", "GUM-02"] },
+        { q: "Should I keep brushing if my gums bleed?", answeredBy: ["GUM-04"] },
+      ],
+      de: [
+        { q: "Ist Zahnfleischbluten beim Putzen normal?", answeredBy: ["GUM-01", "GUM-02"] },
+        { q: "Soll ich bei Zahnfleischbluten weniger putzen?", answeredBy: ["GUM-04"] },
+      ],
+      es: [
+        { q: "¿Es normal que sangren las encías al cepillarme?", answeredBy: ["GUM-01", "GUM-02"] },
+        { q: "¿Debo dejar de cepillar si sangra?", answeredBy: ["GUM-04"] },
+      ],
+      fr: [
+        { q: "Est-ce normal que mes gencives saignent ?", answeredBy: ["GUM-01", "GUM-02"] },
+        { q: "Faut-il arrêter de brosser quand ça saigne ?", answeredBy: ["GUM-04"] },
+      ],
+      pl: [
+        { q: "Czy krwawienie dziąseł przy myciu jest normalne?", answeredBy: ["GUM-01", "GUM-02"] },
+        { q: "Czy przestać myć, gdy dziąsła krwawią?", answeredBy: ["GUM-04"] },
+      ],
+      ja: [
+        { q: "歯みがきで歯ぐきから血が出るのは普通ですか？", answeredBy: ["GUM-01", "GUM-02"] },
+        { q: "血が出るなら歯みがきをやめたほうがいいですか？", answeredBy: ["GUM-04"] },
+      ],
+      ar: [
+        { q: "هل نزيف اللثة عند التنظيف أمر طبيعي؟", answeredBy: ["GUM-01", "GUM-02"] },
+        { q: "هل أتوقف عن التنظيف إذا نزفت اللثة؟", answeredBy: ["GUM-04"] },
+      ],
     },
     warningSigns: [
       { sign: "Very sore, swollen gums, or teeth that feel loose", urgency: "same-day", sources: ["nhs-gum-disease"] },
@@ -82,10 +109,9 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
       },
       {
         id: "PER-03",
-        statement: "With treatment and good daily cleaning its progress can usually be stopped, but lost bone does not simply grow back.",
+        statement: "With treatment and good daily cleaning its progress can usually be stopped completely; in some cases surgery can rebuild some of the lost bone.",
         certainty: "usually",
         sources: ["efp-periodontitis", "nhs-gum-disease"],
-        conflict: "EFP says progress can usually be completely halted; 'bone does not grow back by itself' is implied by the surgery option on NHS/EFP pages, not stated: reviewer to confirm wording.",
       },
       {
         id: "PER-04",
@@ -96,22 +122,48 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
       },
       {
         id: "PER-05",
-        statement: "Severe periodontitis affects roughly 1 in 10 adults worldwide (11.2% in a global review of 1990 to 2010).",
-        numbers: [{ min: 11.2, max: 11.2, unit: "percent", what: "global prevalence of severe periodontitis" }],
-        certainty: "usually",
-        sources: ["kassebaum-2014", "who-oral-health"],
+        statement: "Severe gum disease is among the most common conditions in the world: the WHO estimates more than a billion cases.",
+        certainty: "established",
+        sources: ["who-oral-health"],
       },
     ],
     patientQuestions: {
-      tr: ["Diş eti çekilmesi tedavi edilebilir mi?", "Dişlerim sallanıyor, kurtarılabilir mi?"],
-      "en-US": ["Can periodontal disease be reversed?", "What is scaling and root planing?"],
-      "en-GB": ["Is gum disease curable?", "Will I lose my teeth with periodontitis?"],
-      de: ["Ist Parodontitis heilbar?", "Was passiert bei einer Parodontitis-Behandlung?"],
-      es: ["¿La periodontitis tiene cura?", "¿Se me van a caer los dientes por piorrea?"],
-      fr: ["La parodontite se soigne-t-elle ?", "Vais-je perdre mes dents avec une parodontite ?"],
-      pl: ["Czy paradontozę da się wyleczyć?", "Czy przez paradontozę stracę zęby?"],
-      ja: ["歯周病は治りますか？", "歯がぐらぐらしても残せますか？"],
-      ar: ["هل يمكن علاج التهاب دواعم السن؟", "هل سأفقد أسناني بسبب أمراض اللثة؟"],
+      tr: [
+        { q: "Diş eti hastalığı tedavi edilebilir mi?", answeredBy: ["PER-03"] },
+        { q: "Dişlerim sallanıyor, kurtarılabilir mi?", answeredBy: ["PER-01", "PER-03"] },
+      ],
+      "en-US": [
+        { q: "Can periodontal disease be reversed?", answeredBy: ["PER-03"] },
+        { q: "How often do I need gum maintenance visits after treatment?", answeredBy: ["PER-04"] },
+      ],
+      "en-GB": [
+        { q: "Is gum disease curable?", answeredBy: ["PER-03"] },
+        { q: "Will I lose my teeth with periodontitis?", answeredBy: ["PER-01", "PER-03"] },
+      ],
+      de: [
+        { q: "Ist Parodontitis heilbar?", answeredBy: ["PER-03"] },
+        { q: "Was passiert bei einer Parodontitis-Behandlung?", answeredBy: ["PER-03", "PER-04"] },
+      ],
+      es: [
+        { q: "¿La periodontitis tiene cura?", answeredBy: ["PER-03"] },
+        { q: "¿Se me van a caer los dientes por piorrea?", answeredBy: ["PER-01", "PER-03"] },
+      ],
+      fr: [
+        { q: "La parodontite se soigne-t-elle ?", answeredBy: ["PER-03"] },
+        { q: "Vais-je perdre mes dents avec une parodontite ?", answeredBy: ["PER-01", "PER-03"] },
+      ],
+      pl: [
+        { q: "Czy paradontozę da się wyleczyć?", answeredBy: ["PER-03"] },
+        { q: "Czy przez paradontozę stracę zęby?", answeredBy: ["PER-01", "PER-03"] },
+      ],
+      ja: [
+        { q: "歯周病は治りますか？", answeredBy: ["PER-03"] },
+        { q: "歯がぐらぐらしても残せますか？", answeredBy: ["PER-01", "PER-03"] },
+      ],
+      ar: [
+        { q: "هل يمكن علاج التهاب دواعم السن؟", answeredBy: ["PER-03"] },
+        { q: "هل سأفقد أسناني بسبب أمراض اللثة؟", answeredBy: ["PER-01", "PER-03"] },
+      ],
     },
     warningSigns: [
       { sign: "Teeth becoming loose or moving", urgency: "same-day", sources: ["nhs-gum-disease"] },
@@ -124,6 +176,7 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
       "Gum disease often causes no pain: bleeding and receding gums are the early clues.",
       "Smoking hides bleeding and makes treatment work less well.",
     ],
+    evidenceNote: "Weak prevalence evidence: Kassebaum 2014 gave 11.2% severe periodontitis (1990 to 2010, ages 15+), now outdated; WHO 2025 gives only 'more than 1 billion cases'. The percentage was dropped.",
     reviewedBy: UNREVIEWED,
     lastChecked: CHECKED,
   },
@@ -140,6 +193,7 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
         numbers: [{ min: 0.1, max: 6, unit: "percent", what: "hydrogen peroxide allowed under dental supervision" }],
         certainty: "established",
         sources: ["eu-2011-84"],
+        markets: ["de", "es", "fr", "pl", "en-GB"],
       },
       {
         id: "WHT-02",
@@ -147,12 +201,14 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
         numbers: [{ min: 18, max: 18, unit: "age-years", what: "minimum age for peroxide whitening (EU)" }],
         certainty: "established",
         sources: ["eu-2011-84", "nhs-whitening"],
+        markets: ["de", "es", "fr", "pl", "en-GB"],
       },
       {
         id: "WHT-03",
         statement: "Whitening by beauticians or at kiosks is illegal in the UK and EU, and salon or online kits may harm teeth and gums.",
         certainty: "established",
         sources: ["ohf-whitening", "nhs-whitening"],
+        markets: ["de", "es", "fr", "pl", "en-GB"],
       },
       {
         id: "WHT-04",
@@ -160,17 +216,50 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
         certainty: "established",
         sources: ["nhs-whitening", "ohf-whitening"],
       },
+      {
+        id: "WHT-05",
+        statement: "Whitening is not recommended during pregnancy or breastfeeding, or for people with unhealthy teeth or gums.",
+        certainty: "established",
+        sources: ["nhs-whitening"],
+      },
     ],
     patientQuestions: {
-      tr: ["Diş beyazlatma dişe zarar verir mi?", "Kuaförde diş beyazlatma yaptırmak güvenli mi?"],
-      "en-US": ["Is teeth whitening safe for enamel?", "Do whitening strips work on crowns?"],
-      "en-GB": ["Is it legal to have teeth whitening at a beauty salon?", "Can I whiten my teeth at 16?"],
-      de: ["Ist Bleaching schädlich für die Zähne?", "Werden Kronen beim Bleaching auch heller?"],
-      es: ["¿El blanqueamiento daña el esmalte?", "¿Se blanquean también las coronas?"],
-      fr: ["Le blanchiment abîme-t-il les dents ?", "Peut-on se faire blanchir les dents en institut ?"],
-      pl: ["Czy wybielanie niszczy szkliwo?", "Czy korony też się wybielą?"],
-      ja: ["ホワイトニングで歯は傷みませんか？", "被せ物も白くなりますか？"],
-      ar: ["هل تبييض الأسنان يضر المينا؟", "هل يتغير لون التيجان مع التبييض؟"],
+      tr: [
+        { q: "Beyazlatma kaplamaları da beyazlatır mı?", answeredBy: ["WHT-04"] },
+        { q: "Hamileyken diş beyazlatma yapılır mı?", answeredBy: ["WHT-05"] },
+      ],
+      "en-US": [
+        { q: "Can I whiten my teeth while pregnant?", answeredBy: ["WHT-05"] },
+        { q: "Do whitening strips work on crowns?", answeredBy: ["WHT-04"] },
+      ],
+      "en-GB": [
+        { q: "Is it legal to have teeth whitening at a beauty salon?", answeredBy: ["WHT-03"] },
+        { q: "Can I whiten my teeth at 16?", answeredBy: ["WHT-02"] },
+      ],
+      de: [
+        { q: "Wer darf ein Bleaching machen?", answeredBy: ["WHT-01", "WHT-03"] },
+        { q: "Werden Kronen beim Bleaching auch heller?", answeredBy: ["WHT-04"] },
+      ],
+      es: [
+        { q: "¿Quién puede hacer un blanqueamiento dental?", answeredBy: ["WHT-01", "WHT-03"] },
+        { q: "¿Se blanquean también las coronas?", answeredBy: ["WHT-04"] },
+      ],
+      fr: [
+        { q: "Qui a le droit de faire un blanchiment des dents ?", answeredBy: ["WHT-01"] },
+        { q: "Peut-on se faire blanchir les dents en institut ?", answeredBy: ["WHT-03"] },
+      ],
+      pl: [
+        { q: "Kto może wykonywać wybielanie zębów?", answeredBy: ["WHT-01", "WHT-03"] },
+        { q: "Czy korony też się wybielą?", answeredBy: ["WHT-04"] },
+      ],
+      ja: [
+        { q: "妊娠中でもホワイトニングできますか？", answeredBy: ["WHT-05"] },
+        { q: "被せ物も白くなりますか？", answeredBy: ["WHT-04"] },
+      ],
+      ar: [
+        { q: "هل يمكن تبييض الأسنان أثناء الحمل؟", answeredBy: ["WHT-05"] },
+        { q: "هل يتغير لون التيجان مع التبييض؟", answeredBy: ["WHT-04"] },
+      ],
     },
     warningSigns: [
       { sign: "White patches or burning on the gums after a whitening product", urgency: "soon", sources: ["nhs-whitening"] },
@@ -201,9 +290,9 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
       },
       {
         id: "WHS-02",
-        statement: "This sensitivity is usually temporary.",
+        statement: "This sensitivity is usually temporary and should settle within a few days of finishing treatment; see the dentist if it does not.",
         certainty: "usually",
-        sources: ["nhs-whitening", "ohf-whitening"],
+        sources: ["ohf-whitening", "nhs-whitening"],
       },
       {
         id: "WHS-03",
@@ -213,15 +302,42 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Beyazlatmadan sonra dişlerim sızlıyor, ne kadar sürer?", "Beyazlatma sonrası hassasiyet için ne yapabilirim?"],
-      "en-US": ["How long does sensitivity last after whitening?", "Is it normal for teeth to hurt after whitening?"],
-      "en-GB": ["Why do my teeth hurt after whitening?", "Does sensitivity from whitening go away?"],
-      de: ["Wie lange sind die Zähne nach dem Bleaching empfindlich?", "Was hilft gegen Schmerzen nach dem Bleaching?"],
-      es: ["¿Cuánto dura la sensibilidad tras el blanqueamiento?", "¿Es normal que duelan los dientes después?"],
-      fr: ["Combien de temps dure la sensibilité après un blanchiment ?", "Que faire contre la sensibilité ?"],
-      pl: ["Jak długo trwa nadwrażliwość po wybielaniu?", "Co pomaga na ból zębów po wybielaniu?"],
-      ja: ["ホワイトニング後にしみるのはいつまで続きますか？", "しみるときはどうすればいいですか？"],
-      ar: ["كم تستمر حساسية الأسنان بعد التبييض؟", "ماذا أفعل لحساسية الأسنان بعد التبييض؟"],
+      tr: [
+        { q: "Beyazlatmadan sonra dişlerim sızlıyor, ne kadar sürer?", answeredBy: ["WHS-02"] },
+        { q: "Beyazlatma sonrası hassasiyet için ne yapabilirim?", answeredBy: ["WHS-02", "WHS-03"] },
+      ],
+      "en-US": [
+        { q: "How long does sensitivity last after whitening?", answeredBy: ["WHS-02"] },
+        { q: "Is it normal for teeth to hurt after whitening?", answeredBy: ["WHS-01", "WHS-02"] },
+      ],
+      "en-GB": [
+        { q: "Why do my teeth hurt after whitening?", answeredBy: ["WHS-01"] },
+        { q: "Does sensitivity from whitening go away?", answeredBy: ["WHS-02"] },
+      ],
+      de: [
+        { q: "Wie lange sind die Zähne nach dem Bleaching empfindlich?", answeredBy: ["WHS-02"] },
+        { q: "Was hilft gegen Schmerzen nach dem Bleaching?", answeredBy: ["WHS-02", "WHS-03"] },
+      ],
+      es: [
+        { q: "¿Cuánto dura la sensibilidad tras el blanqueamiento?", answeredBy: ["WHS-02"] },
+        { q: "¿Es normal que duelan los dientes después?", answeredBy: ["WHS-01", "WHS-02"] },
+      ],
+      fr: [
+        { q: "Combien de temps dure la sensibilité après un blanchiment ?", answeredBy: ["WHS-02"] },
+        { q: "Que faire contre la sensibilité ?", answeredBy: ["WHS-02", "WHS-03"] },
+      ],
+      pl: [
+        { q: "Jak długo trwa nadwrażliwość po wybielaniu?", answeredBy: ["WHS-02"] },
+        { q: "Co pomaga na ból zębów po wybielaniu?", answeredBy: ["WHS-02", "WHS-03"] },
+      ],
+      ja: [
+        { q: "ホワイトニング後にしみるのはいつまで続きますか？", answeredBy: ["WHS-02"] },
+        { q: "しみるときはどうすればいいですか？", answeredBy: ["WHS-02", "WHS-03"] },
+      ],
+      ar: [
+        { q: "كم تستمر حساسية الأسنان بعد التبييض؟", answeredBy: ["WHS-02"] },
+        { q: "ماذا أفعل لحساسية الأسنان بعد التبييض؟", answeredBy: ["WHS-02", "WHS-03"] },
+      ],
     },
     warningSigns: [
       { sign: "Pain that keeps getting worse, throbs in one tooth, or lingers long after the cold is gone", urgency: "soon", sources: ["nhs-abscess", "ada-sensitive"] },
@@ -234,7 +350,7 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
       "Sensitivity is a known, usually short side effect, not a sign that something went wrong.",
       "The questions to ask before whitening: existing sensitivity, gum recession, old fillings at the front.",
     ],
-    evidenceNote: "No source read gives a duration in days for whitening sensitivity; 'usually temporary' only.",
+    evidenceNote: "Oral Health Foundation: symptoms are usually temporary and should disappear within a few days of the treatment finishing.",
     reviewedBy: UNREVIEWED,
     lastChecked: CHECKED,
   },
@@ -272,15 +388,42 @@ export const GUM_AND_WHITENING_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Diş beyazlatma ne kadar kalıcı?", "Beyazlatmadan sonra kahve içebilir miyim?"],
-      "en-US": ["How long do whitening results last?", "Can I drink coffee after whitening?"],
-      "en-GB": ["How long does teeth whitening last?", "Home whitening trays or in-surgery whitening?"],
-      de: ["Wie lange hält ein Bleaching?", "Darf ich nach dem Bleaching Kaffee trinken?"],
-      es: ["¿Cuánto dura el blanqueamiento?", "¿Puedo tomar café después del blanqueamiento?"],
-      fr: ["Combien de temps dure un blanchiment ?", "Peut-on boire du café après ?"],
-      pl: ["Jak długo utrzymuje się efekt wybielania?", "Czy po wybielaniu mogę pić kawę?"],
-      ja: ["ホワイトニングの効果はどのくらい続きますか？", "ホワイトニング後にコーヒーを飲んでもいいですか？"],
-      ar: ["كم يدوم تبييض الأسنان؟", "هل يمكنني شرب القهوة بعد التبييض؟"],
+      tr: [
+        { q: "Diş beyazlatma ne kadar kalıcı?", answeredBy: ["WHD-01"] },
+        { q: "Beyazlatmadan sonra kahve içebilir miyim?", answeredBy: ["WHD-03"] },
+      ],
+      "en-US": [
+        { q: "How long do whitening results last?", answeredBy: ["WHD-01"] },
+        { q: "Can I drink coffee after whitening?", answeredBy: ["WHD-03"] },
+      ],
+      "en-GB": [
+        { q: "How long does teeth whitening last?", answeredBy: ["WHD-01"] },
+        { q: "Home whitening trays or in-surgery whitening?", answeredBy: ["WHD-02"] },
+      ],
+      de: [
+        { q: "Wie lange hält ein Bleaching?", answeredBy: ["WHD-01"] },
+        { q: "Darf ich nach dem Bleaching Kaffee trinken?", answeredBy: ["WHD-03"] },
+      ],
+      es: [
+        { q: "¿Cuánto dura el blanqueamiento?", answeredBy: ["WHD-01"] },
+        { q: "¿Puedo tomar café después del blanqueamiento?", answeredBy: ["WHD-03"] },
+      ],
+      fr: [
+        { q: "Combien de temps dure un blanchiment ?", answeredBy: ["WHD-01"] },
+        { q: "Peut-on boire du café après ?", answeredBy: ["WHD-03"] },
+      ],
+      pl: [
+        { q: "Jak długo utrzymuje się efekt wybielania?", answeredBy: ["WHD-01"] },
+        { q: "Czy po wybielaniu mogę pić kawę?", answeredBy: ["WHD-03"] },
+      ],
+      ja: [
+        { q: "ホワイトニングの効果はどのくらい続きますか？", answeredBy: ["WHD-01"] },
+        { q: "ホワイトニング後にコーヒーを飲んでもいいですか？", answeredBy: ["WHD-03"] },
+      ],
+      ar: [
+        { q: "كم يدوم تبييض الأسنان؟", answeredBy: ["WHD-01"] },
+        { q: "هل يمكنني شرب القهوة بعد التبييض؟", answeredBy: ["WHD-03"] },
+      ],
     },
     warningSigns: [],
     doNotSay: [

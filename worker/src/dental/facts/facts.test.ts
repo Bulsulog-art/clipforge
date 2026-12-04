@@ -10,10 +10,18 @@ import {
   SOURCE_LIST,
   cardsForService,
   getCard,
+  OUTCOME_STAT_EXCLUDED_MARKETS,
+  checkNumbers,
+  factFor,
+  factsForMarket,
   hedgeFor,
   reviewedCards,
+  type Fact,
   type FactCard,
+  type FactMarket,
 } from "./index.js";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { FAMILIES } from "../families.js";
 import { scanKnownMistakes } from "../known-mistakes.js";
 import { scanWorkerKnownMistakes } from "../known-mistakes-worker.js";
@@ -27,15 +35,33 @@ const rangeSchema = z
   .strict()
   .refine((r) => r.min <= r.max, "min must not exceed max");
 
+const ratioSchema = z
+  .object({ count: z.number().int().positive(), outOf: z.number().int().positive(), what: z.string().min(3) })
+  .strict()
+  .refine((r) => r.count < r.outOf, "a ratio is N in M with N < M");
+
+const variantSchema = z
+  .object({
+    statement: z.string().min(20),
+    numbers: z.array(rangeSchema).optional(),
+    ratios: z.array(ratioSchema).optional(),
+    sources: z.array(z.string()).min(1),
+  })
+  .strict();
+
 const factSchema = z
   .object({
     id: z.string().regex(/^[A-Z]{3}-\d{2}$/),
     statement: z.string().min(20),
     numbers: z.array(rangeSchema).optional(),
+    ratios: z.array(ratioSchema).optional(),
     certainty: z.enum(CERTAINTIES),
     individual: z.string().min(5).optional(),
     sources: z.array(z.string()).min(1),
     conflict: z.string().min(10).optional(),
+    markets: z.array(z.enum(FACT_MARKETS)).min(1).optional(),
+    byMarket: z.record(z.enum(FACT_MARKETS), variantSchema).optional(),
+    outcomeStat: z.literal(true).optional(),
   })
   .strict();
 
@@ -47,7 +73,7 @@ const cardSchema = z
     topic: z.string().min(3),
     services: z.array(z.string()),
     facts: z.array(factSchema).min(2),
-    patientQuestions: z.record(z.array(z.string().min(5)).min(1)),
+    patientQuestions: z.record(z.array(z.object({ q: z.string().min(5), answeredBy: z.array(z.string()).min(1) }).strict()).min(1)),
     warningSigns: z.array(
       z.object({ sign: z.string().min(5), urgency: z.enum(["emergency", "same-day", "soon"]), sources: z.array(z.string()).min(1) }).strict(),
     ),
@@ -61,7 +87,19 @@ const cardSchema = z
 
 /** Every text a card itself puts forward as safe to say. */
 function ownTexts(c: FactCard): string[] {
-  return [...c.facts.map((f) => f.statement), ...c.warningSigns.map((w) => w.sign), ...c.usefulAngles];
+  return [
+    ...c.facts.flatMap((f) => [f.statement, ...Object.values(f.byMarket ?? {}).map((v) => v!.statement)]),
+    ...c.warningSigns.map((w) => w.sign),
+    ...c.usefulAngles,
+  ];
+}
+
+/** A fact's wordings: the default and every market variant, each with its own numbers. */
+function wordings(f: Fact) {
+  return [
+    { statement: f.statement, numbers: f.numbers ?? [], ratios: f.ratios ?? [], sources: f.sources },
+    ...Object.values(f.byMarket ?? {}).map((v) => ({ statement: v!.statement, numbers: v!.numbers ?? [], ratios: v!.ratios ?? [], sources: v!.sources })),
+  ];
 }
 
 /** Numbers written in a sentence ("1,350", "0.43", "389,846"). */
@@ -117,10 +155,11 @@ describe("fact library: shape", () => {
 describe("fact library: sources", () => {
   it("every fact and warning sign cites at least one known source", () => {
     for (const c of FACT_CARDS) {
-      for (const f of c.facts) {
-        ids(f.sources);
-        for (const s of f.sources) expect(SOURCES[s], `${f.id} cites ${s}`).toBeDefined();
-      }
+      for (const f of c.facts)
+        for (const w of wordings(f)) {
+          ids(w.sources);
+          for (const s of w.sources) expect(SOURCES[s], `${f.id} cites ${s}`).toBeDefined();
+        }
       for (const w of c.warningSigns) for (const s of ids(w.sources)) expect(SOURCES[s], `${c.id} warning cites ${s}`).toBeDefined();
     }
   });
@@ -141,7 +180,7 @@ describe("fact library: sources", () => {
   });
 
   it("every source is cited by at least one card", () => {
-    const cited = new Set(FACT_CARDS.flatMap((c) => [...c.facts.flatMap((f) => f.sources), ...c.warningSigns.flatMap((w) => w.sources)]));
+    const cited = new Set(FACT_CARDS.flatMap((c) => [...c.facts.flatMap((f) => wordings(f).flatMap((w) => w.sources)), ...c.warningSigns.flatMap((w) => w.sources)]));
     const unused = SOURCE_LIST.map((s) => s.id).filter((id) => !cited.has(id));
     expect(unused).toEqual([]);
   });
@@ -150,20 +189,21 @@ describe("fact library: sources", () => {
 describe("fact library: numbers", () => {
   it("every range's ends are written in its statement", () => {
     for (const c of FACT_CARDS) {
-      for (const f of c.facts) {
-        const said = numbersIn(f.statement);
-        for (const r of f.numbers ?? []) {
-          expect(said, `${f.id} max ${r.max}`).toContain(r.max);
-          if (r.min !== 0) expect(said, `${f.id} min ${r.min}`).toContain(r.min);
+      for (const f of c.facts)
+        for (const w of wordings(f)) {
+          const said = numbersIn(w.statement);
+          for (const r of w.numbers) {
+            expect(said, `${f.id} max ${r.max}`).toContain(r.max);
+            if (r.min !== 0) expect(said, `${f.id} min ${r.min}`).toContain(r.min);
+          }
         }
-      }
     }
   });
 
   it("percentages stay within 0 to 100 and durations are positive", () => {
     for (const c of FACT_CARDS)
       for (const f of c.facts)
-        for (const r of f.numbers ?? []) {
+        for (const r of wordings(f).flatMap((w) => w.numbers)) {
           if (r.unit === "percent") expect(r.max, f.id).toBeLessThanOrEqual(100);
           expect(r.min, f.id).toBeGreaterThanOrEqual(0);
         }
@@ -227,6 +267,145 @@ describe("fact library: lookups and hedges", () => {
     for (const m of FACT_MARKETS) {
       expect(hedgeFor("established", m)).toBe("");
       for (const lvl of ["usually", "sometimes", "uncertain"] as const) expect(HEDGE_WORDS[lvl][m].length, `${lvl} ${m}`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("fact library: ratios and the number checker", () => {
+  const imc02 = factFor(getCard("implant-care")!.facts.find((f) => f.id === "IMC-02")!, "en-US")!;
+
+  it("every ratio is written as 'N in M' in its statement", () => {
+    for (const c of FACT_CARDS)
+      for (const f of c.facts)
+        for (const w of wordings(f))
+          for (const r of w.ratios) {
+            const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+            const re = new RegExp(`\\b(${r.count}|${words[r.count]}) in (${r.outOf}|${words[r.outOf]})\\b`, "i");
+            expect(w.statement, `${f.id} ${r.count} in ${r.outOf}`).toMatch(re);
+          }
+  });
+
+  it("no 'N in M' figure is stored as a range", () => {
+    for (const c of FACT_CARDS)
+      for (const f of c.facts)
+        for (const w of wordings(f)) {
+          const said = [...w.statement.matchAll(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten) in (\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b/gi)];
+          if (said.length) expect(w.ratios.length, `${f.id} says "${said[0]![0]}" but has no ratios`).toBeGreaterThanOrEqual(said.length);
+        }
+  });
+
+  it("accepts the right figures and rejects wrong ones", () => {
+    expect(checkNumbers("About 2 in 3 people with implants had mucositis.", imc02).ok).toBe(true);
+    expect(checkNumbers("About two in three had mucositis and one in four peri-implantitis.", imc02).ok).toBe(true);
+    expect(checkNumbers("63% had mucositis and 25% peri-implantitis.", imc02).ok).toBe(true);
+    expect(checkNumbers("About 3 in 2 people had mucositis.", imc02).ok).toBe(false);
+    expect(checkNumbers("About 1 in 3 people had peri-implantitis.", imc02).ok).toBe(false);
+    expect(checkNumbers("Smokers have 1 to 4 times the risk.", imc02).ok).toBe(false);
+    expect(checkNumbers("Mucositis affects 2 to 3 people.", imc02).ok).toBe(false);
+    expect(checkNumbers("70% had mucositis.", imc02)).toEqual({ ok: false, unmatched: ["70"] });
+    expect(checkNumbers("Gum inflammation around implants is common.", imc02).ok).toBe(true);
+  });
+
+  it("every fact's own wording passes the checker for every market it applies in", () => {
+    const fails: string[] = [];
+    for (const c of FACT_CARDS)
+      for (const m of FACT_MARKETS)
+        for (const f of factsForMarket(c, m, { allowOutcomeStats: true })) {
+          const r = checkNumbers(f.statement, f);
+          if (!r.ok) fails.push(`${f.id} ${m}: ${r.unmatched.join(", ")}`);
+        }
+    expect(fails).toEqual([]);
+  });
+});
+
+describe("fact library: market scope", () => {
+  const bru02 = getCard("brushing-fluoride")!.facts.find((f) => f.id === "BRU-02")!;
+
+  it("adult toothpaste strength resolves per market", () => {
+    expect(factFor(bru02, "en-GB")!.numbers[0]).toMatchObject({ min: 1350, max: 1500 });
+    expect(factFor(bru02, "en-US")!.numbers[0]).toMatchObject({ min: 1000, max: 1500 });
+    expect(factFor(bru02, "tr")!.numbers[0]).toMatchObject({ min: 1000, max: 1500 });
+    expect(factFor(bru02, "en-US")!.statement).not.toMatch(/1350/);
+    expect(checkNumbers("Use a toothpaste with 1450 ppm fluoride.", factFor(bru02, "en-US")!).ok).toBe(true);
+    expect(checkNumbers("Use a toothpaste with 1000 ppm fluoride.", factFor(bru02, "en-GB")!).ok).toBe(false);
+  });
+
+  it("UK- and EU-only facts do not reach other markets", () => {
+    const byId = new Map(FACT_CARDS.flatMap((c) => c.facts.map((f) => [f.id, f] as const)));
+    for (const id of ["CHK-03", "PRG-04", "KVA-01"]) {
+      expect(factFor(byId.get(id)!, "en-GB"), id).not.toBeNull();
+      for (const m of ["tr", "en-US", "de", "ja"] as FactMarket[]) expect(factFor(byId.get(id)!, m), `${id} ${m}`).toBeNull();
+    }
+    expect(factFor(byId.get("FIL-02")!, "de")).not.toBeNull();
+    expect(factFor(byId.get("FIL-02")!, "en-US")).toBeNull();
+    expect(factFor(byId.get("WHT-02")!, "tr")).toBeNull();
+  });
+
+  it("every fact applies in at least one market, and every card has facts in every market", () => {
+    for (const c of FACT_CARDS) {
+      for (const f of c.facts) expect(FACT_MARKETS.some((m) => factFor(f, m, { allowOutcomeStats: true })), f.id).toBe(true);
+      for (const m of FACT_MARKETS) expect(factsForMarket(c, m).length, `${c.id} ${m}`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("fact library: outcome statistics", () => {
+  const all = FACT_CARDS.flatMap((c) => c.facts);
+  const outcome = all.filter((f) => f.outcomeStat);
+
+  it("the known survival and effect percentages are flagged", () => {
+    const ids = outcome.map((f) => f.id);
+    for (const id of ["IML-01", "RCT-05", "RCT-06", "RCC-04", "CRN-03", "BRG-03", "VEN-02", "KVA-02", "KSE-02", "DIA-03"]) expect(ids).toContain(id);
+  });
+
+  it("any statement that reads like a study result is flagged", () => {
+    const looksLikeOutcome = /still in (place|use)|fully healed|fewer decayed|got decay .* less often|lowered HbA1c|lost about \d+ times/i;
+    for (const f of all) if (looksLikeOutcome.test(f.statement)) expect(f.outcomeStat, f.id).toBe(true);
+  });
+
+  it("flagged facts are framed as studies or trials, never as a result", () => {
+    for (const f of outcome) expect(f.statement, f.id).toMatch(/\b(in studies|in trials|studies report|in one study)\b/i);
+  });
+
+  it("TR leaves them out by default; other markets keep them; the option brings them back", () => {
+    expect(OUTCOME_STAT_EXCLUDED_MARKETS).toContain("tr");
+    for (const f of outcome) {
+      if (f.markets && !f.markets.includes("tr")) continue;
+      expect(factFor(f, "tr"), f.id).toBeNull();
+      expect(factFor(f, "tr", { allowOutcomeStats: true }), f.id).not.toBeNull();
+    }
+    for (const f of outcome) if (!f.markets || f.markets.includes("en-US")) expect(factFor(f, "en-US"), f.id).not.toBeNull();
+  });
+});
+
+describe("fact library: patient questions", () => {
+  const BRANDS = /\b(sonicare|oral-?b|invisalign|clearcorrect|smile ?direct|sensodyne|colgate|crest|philips|waterpik|listerine|parodontax|elmex|straumann|nobel ?biocare)\b/i;
+
+  it("name no brands", () => {
+    for (const c of FACT_CARDS)
+      for (const m of FACT_MARKETS) for (const q of c.patientQuestions[m]) expect(BRANDS.test(q.q), `${c.id} ${m}: ${q.q}`).toBe(false);
+  });
+
+  it("are each answered by a fact on the same card that applies in that market", () => {
+    const problems: string[] = [];
+    for (const c of FACT_CARDS) {
+      const own = new Map(c.facts.map((f) => [f.id, f]));
+      for (const m of FACT_MARKETS)
+        for (const q of c.patientQuestions[m]) {
+          for (const id of q.answeredBy) if (!own.has(id)) problems.push(`${c.id} ${m} "${q.q}": ${id} is not on this card`);
+          if (!q.answeredBy.some((id) => own.has(id) && factFor(own.get(id)!, m))) problems.push(`${c.id} ${m} "${q.q}": no answering fact applies in ${m}`);
+        }
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
+describe("fact library: Turkish review sheet", () => {
+  it("lists every card and every fact id", () => {
+    const sheet = readFileSync(fileURLToPath(new URL("../../../../docs/FACT_LIBRARY_REVIEW_TR.md", import.meta.url)), "utf8");
+    for (const c of FACT_CARDS) {
+      expect(sheet, c.id).toContain(c.id);
+      for (const f of c.facts) expect(sheet, f.id).toContain(f.id);
     }
   });
 });

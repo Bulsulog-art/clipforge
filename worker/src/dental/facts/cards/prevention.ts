@@ -21,11 +21,18 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       },
       {
         id: "BRU-02",
-        statement: "Adults are advised to use a toothpaste with 1350 to 1500 ppm fluoride.",
-        numbers: [{ min: 1350, max: 1500, unit: "ppm", what: "fluoride in adult toothpaste" }],
-        certainty: "usually",
-        sources: ["dboh-2025", "nhs-clean"],
-        conflict: "WHO gives 1000 to 1500 ppm for everyone; the UK toolkit gives 1350 to 1500 ppm for adults and children from 7. Both include 1450 ppm family toothpaste.",
+        statement: "Use a fluoride toothpaste; the WHO range for toothpaste is 1000 to 1500 ppm fluoride.",
+        numbers: [{ min: 1000, max: 1500, unit: "ppm", what: "fluoride in toothpaste (WHO)" }],
+        certainty: "established",
+        sources: ["who-oral-health", "walsh-2019"],
+        byMarket: {
+          "en-GB": {
+            statement: "Adults are advised to use a toothpaste with 1350 to 1500 ppm fluoride.",
+            numbers: [{ min: 1350, max: 1500, unit: "ppm", what: "fluoride in adult toothpaste (UK)" }],
+            sources: ["dboh-2025", "nhs-clean"],
+          },
+        },
+        
       },
       {
         id: "BRU-03",
@@ -49,15 +56,42 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Dişlerimi fırçaladıktan sonra ağzımı çalkalamalı mıyım?", "Diş macununda florür oranı kaç olmalı?"],
-      "en-US": ["Should I rinse after brushing my teeth?", "How long should I really brush for?"],
-      "en-GB": ["Should I rinse my mouth out after brushing?", "What fluoride level should my toothpaste have?"],
-      de: ["Soll ich nach dem Zähneputzen den Mund ausspülen?", "Wie viel Fluorid sollte in der Zahnpasta sein?"],
-      es: ["¿Hay que enjuagarse después de cepillarse los dientes?", "¿Cuánto tiempo hay que cepillarse?"],
-      fr: ["Faut-il se rincer la bouche après le brossage ?", "Quelle dose de fluor dans le dentifrice ?"],
-      pl: ["Czy płukać usta po myciu zębów?", "Ile fluoru powinna mieć pasta do zębów?"],
-      ja: ["歯みがきの後は口をすすいだほうがいいですか？", "歯みがき粉のフッ素はどのくらいがいいですか？"],
-      ar: ["هل أشطف فمي بالماء بعد تنظيف الأسنان؟", "كم يجب أن تكون نسبة الفلورايد في معجون الأسنان؟"],
+      tr: [
+        { q: "Dişlerimi fırçaladıktan sonra ağzımı çalkalamalı mıyım?", answeredBy: ["BRU-03"] },
+        { q: "Diş macununda florür oranı kaç olmalı?", answeredBy: ["BRU-02"] },
+      ],
+      "en-US": [
+        { q: "Should I rinse after brushing my teeth?", answeredBy: ["BRU-03"] },
+        { q: "How long should I really brush for?", answeredBy: ["BRU-01"] },
+      ],
+      "en-GB": [
+        { q: "Should I rinse my mouth out after brushing?", answeredBy: ["BRU-03"] },
+        { q: "What fluoride level should my toothpaste have?", answeredBy: ["BRU-02"] },
+      ],
+      de: [
+        { q: "Soll ich nach dem Zähneputzen den Mund ausspülen?", answeredBy: ["BRU-03"] },
+        { q: "Wie viel Fluorid sollte in der Zahnpasta sein?", answeredBy: ["BRU-02"] },
+      ],
+      es: [
+        { q: "¿Hay que enjuagarse después de cepillarse los dientes?", answeredBy: ["BRU-03"] },
+        { q: "¿Cuánto tiempo hay que cepillarse?", answeredBy: ["BRU-01"] },
+      ],
+      fr: [
+        { q: "Faut-il se rincer la bouche après le brossage ?", answeredBy: ["BRU-03"] },
+        { q: "Quelle dose de fluor dans le dentifrice ?", answeredBy: ["BRU-02"] },
+      ],
+      pl: [
+        { q: "Czy płukać usta po myciu zębów?", answeredBy: ["BRU-03"] },
+        { q: "Ile fluoru powinna mieć pasta do zębów?", answeredBy: ["BRU-02"] },
+      ],
+      ja: [
+        { q: "歯みがきの後は口をすすいだほうがいいですか？", answeredBy: ["BRU-03"] },
+        { q: "歯みがき粉のフッ素はどのくらいがいいですか？", answeredBy: ["BRU-02"] },
+      ],
+      ar: [
+        { q: "هل أشطف فمي بالماء بعد تنظيف الأسنان؟", answeredBy: ["BRU-03"] },
+        { q: "كم يجب أن تكون نسبة الفلورايد في معجون الأسنان؟", answeredBy: ["BRU-02"] },
+      ],
     },
     warningSigns: [],
     doNotSay: [
@@ -69,6 +103,7 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       "The night brush matters most: saliva flow drops during sleep.",
       "Check the ppm on the tube: many 'natural' pastes have little or no fluoride.",
     ],
+    evidenceNote: "Toothpaste strength is market-scoped (BRU-02): WHO 1000 to 1500 ppm for everyone; UK toolkit and NHS 1350 to 1500 ppm for adults and children from 7 (en-GB variant). The ADA sets no 1350 ppm floor, so en-US and other markets use the WHO range.",
     reviewedBy: UNREVIEWED,
     lastChecked: CHECKED,
   },
@@ -94,15 +129,42 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Şarjlı diş fırçası gerçekten daha mı iyi temizler?", "Elektrikli fırça diş etine zarar verir mi?"],
-      "en-US": ["Is an electric toothbrush really better than a manual one?", "Is a Sonicare worth it?"],
-      "en-GB": ["Is an electric toothbrush worth buying?", "Do dentists recommend electric toothbrushes?"],
-      de: ["Ist eine elektrische Zahnbürste wirklich besser?", "Lohnt sich eine Schallzahnbürste?"],
-      es: ["¿El cepillo eléctrico limpia mejor que el manual?", "¿Vale la pena un cepillo eléctrico?"],
-      fr: ["La brosse à dents électrique est-elle vraiment meilleure ?", "Brosse électrique ou manuelle : que choisir ?"],
-      pl: ["Czy szczoteczka elektryczna jest lepsza od zwykłej?", "Soniczna czy rotacyjna?"],
-      ja: ["電動歯ブラシは手みがきより良いですか？", "電動歯ブラシで歯ぐきが傷つきませんか？"],
-      ar: ["هل فرشاة الأسنان الكهربائية أفضل من العادية؟", "هل تضر الفرشاة الكهربائية باللثة؟"],
+      tr: [
+        { q: "Şarjlı diş fırçası gerçekten daha mı iyi temizler?", answeredBy: ["PTB-01", "PTB-02"] },
+        { q: "Elektrikli diş fırçası şart mı?", answeredBy: ["PTB-01", "PTB-02"] },
+      ],
+      "en-US": [
+        { q: "Is an electric toothbrush really better than a manual one?", answeredBy: ["PTB-01", "PTB-02"] },
+        { q: "Is a sonic toothbrush worth it?", answeredBy: ["PTB-01", "PTB-02"] },
+      ],
+      "en-GB": [
+        { q: "Is an electric toothbrush worth buying?", answeredBy: ["PTB-01", "PTB-02"] },
+        { q: "Do dentists recommend electric toothbrushes?", answeredBy: ["PTB-01", "PTB-02"] },
+      ],
+      de: [
+        { q: "Ist eine elektrische Zahnbürste wirklich besser?", answeredBy: ["PTB-01", "PTB-02"] },
+        { q: "Lohnt sich eine Schallzahnbürste?", answeredBy: ["PTB-01", "PTB-02"] },
+      ],
+      es: [
+        { q: "¿El cepillo eléctrico limpia mejor que el manual?", answeredBy: ["PTB-01", "PTB-02"] },
+        { q: "¿Vale la pena un cepillo eléctrico?", answeredBy: ["PTB-01", "PTB-02"] },
+      ],
+      fr: [
+        { q: "La brosse à dents électrique est-elle vraiment meilleure ?", answeredBy: ["PTB-01", "PTB-02"] },
+        { q: "Brosse électrique ou manuelle : que choisir ?", answeredBy: ["PTB-01", "PTB-02"] },
+      ],
+      pl: [
+        { q: "Czy szczoteczka elektryczna jest lepsza od zwykłej?", answeredBy: ["PTB-01", "PTB-02"] },
+        { q: "Czy szczoteczka elektryczna jest konieczna?", answeredBy: ["PTB-01", "PTB-02"] },
+      ],
+      ja: [
+        { q: "電動歯ブラシは手みがきより良いですか？", answeredBy: ["PTB-01", "PTB-02"] },
+        { q: "電動歯ブラシは必要ですか？", answeredBy: ["PTB-01", "PTB-02"] },
+      ],
+      ar: [
+        { q: "هل فرشاة الأسنان الكهربائية أفضل من العادية؟", answeredBy: ["PTB-01", "PTB-02"] },
+        { q: "هل الفرشاة الكهربائية ضرورية؟", answeredBy: ["PTB-01", "PTB-02"] },
+      ],
     },
     warningSigns: [],
     doNotSay: [
@@ -132,28 +194,56 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       },
       {
         id: "IDC-02",
-        statement: "Interdental brushes may clean better than floss where they fit between the teeth.",
+        statement: "Interdental brushes may reduce gum inflammation a little more than floss, where they fit between the teeth.",
         certainty: "uncertain",
         sources: ["worthington-2019"],
       },
       {
         id: "IDC-03",
-        statement: "Clean between the teeth once a day, before brushing.",
+        statement: "Clean between the teeth once a day; UK guidance suggests doing it before brushing.",
         numbers: [{ min: 1, max: 1, unit: "times-per-day", what: "interdental cleaning" }],
-        certainty: "established",
+        certainty: "usually",
         sources: ["dboh-2025", "nhs-clean", "nhs-bad-breath"],
+        individual: "The UK toolkit's interdental advice is aimed at people with gum disease; the NHS advises it for everyone.",
       },
     ],
     patientQuestions: {
-      tr: ["Diş ipi mi ara yüz fırçası mı daha iyi?", "Diş ipi kullanınca diş etim kanıyor, bırakmalı mıyım?"],
-      "en-US": ["Do I really need to floss every day?", "Is a water flosser as good as floss?"],
-      "en-GB": ["Floss or interdental brushes, which is better?", "Should I floss before or after brushing?"],
-      de: ["Zahnseide oder Interdentalbürste – was ist besser?", "Muss ich wirklich jeden Tag Zahnzwischenräume reinigen?"],
-      es: ["¿Hilo dental o cepillos interdentales?", "¿Es normal que sangren las encías al usar hilo dental?"],
-      fr: ["Fil dentaire ou brossettes, que choisir ?", "Faut-il passer le fil avant ou après le brossage ?"],
-      pl: ["Nić dentystyczna czy szczoteczki międzyzębowe?", "Czy trzeba nitkować zęby codziennie?"],
-      ja: ["フロスと歯間ブラシ、どちらがいいですか？", "フロスをすると血が出ますが、やめたほうがいいですか？"],
-      ar: ["خيط الأسنان أم فرشاة ما بين الأسنان؟", "هل يجب استخدام خيط الأسنان كل يوم؟"],
+      tr: [
+        { q: "Diş ipi mi ara yüz fırçası mı daha iyi?", answeredBy: ["IDC-02"] },
+        { q: "Her gün diş arası temizliği gerekli mi?", answeredBy: ["IDC-01", "IDC-03"] },
+      ],
+      "en-US": [
+        { q: "Do I really need to floss every day?", answeredBy: ["IDC-01", "IDC-03"] },
+        { q: "Should I floss before or after brushing?", answeredBy: ["IDC-03"] },
+      ],
+      "en-GB": [
+        { q: "Floss or interdental brushes, which is better?", answeredBy: ["IDC-02"] },
+        { q: "Should I floss before or after brushing?", answeredBy: ["IDC-03"] },
+      ],
+      de: [
+        { q: "Zahnseide oder Interdentalbürste – was ist besser?", answeredBy: ["IDC-02"] },
+        { q: "Muss ich wirklich jeden Tag Zahnzwischenräume reinigen?", answeredBy: ["IDC-01", "IDC-03"] },
+      ],
+      es: [
+        { q: "¿Hilo dental o cepillos interdentales?", answeredBy: ["IDC-02"] },
+        { q: "¿Hay que limpiar entre los dientes cada día?", answeredBy: ["IDC-01", "IDC-03"] },
+      ],
+      fr: [
+        { q: "Fil dentaire ou brossettes, que choisir ?", answeredBy: ["IDC-02"] },
+        { q: "Faut-il passer le fil avant ou après le brossage ?", answeredBy: ["IDC-03"] },
+      ],
+      pl: [
+        { q: "Nić dentystyczna czy szczoteczki międzyzębowe?", answeredBy: ["IDC-02"] },
+        { q: "Czy trzeba nitkować zęby codziennie?", answeredBy: ["IDC-01", "IDC-03"] },
+      ],
+      ja: [
+        { q: "フロスと歯間ブラシ、どちらがいいですか？", answeredBy: ["IDC-02"] },
+        { q: "歯と歯の間は毎日掃除すべきですか？", answeredBy: ["IDC-01", "IDC-03"] },
+      ],
+      ar: [
+        { q: "خيط الأسنان أم فرشاة ما بين الأسنان؟", answeredBy: ["IDC-02"] },
+        { q: "هل يجب استخدام خيط الأسنان كل يوم؟", answeredBy: ["IDC-01", "IDC-03"] },
+      ],
     },
     warningSigns: [
       { sign: "Gums that still bleed after two weeks of gentle daily cleaning", urgency: "soon", sources: ["nhs-gum-disease", "ada-gum-disease"] },
@@ -197,18 +287,45 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Şekeri hangi sıklıkla yemek dişe daha çok zarar verir?", "Meyve suyu çocuğun dişine zararlı mı?"],
-      "en-US": ["Is it worse to snack on candy all day or eat it at once?", "Is juice bad for my kid's teeth?"],
-      "en-GB": ["Is it better to have sweets with meals?", "Are fruit juices bad for teeth?"],
-      de: ["Ist es schlimmer, den ganzen Tag zu naschen?", "Ist Saft schlecht für Kinderzähne?"],
-      es: ["¿Es peor picar dulces durante todo el día?", "¿El zumo es malo para los dientes de los niños?"],
-      fr: ["Grignoter du sucré toute la journée, c'est pire ?", "Le jus de fruits abîme-t-il les dents ?"],
-      pl: ["Czy podjadanie słodyczy przez cały dzień jest gorsze?", "Czy soki szkodzą zębom dziecka?"],
-      ja: ["甘いものはだらだら食べるほうが悪いですか？", "ジュースは子どもの歯に悪いですか？"],
-      ar: ["هل تناول الحلوى طوال اليوم أسوأ للأسنان؟", "هل العصير مضر بأسنان الأطفال؟"],
+      tr: [
+        { q: "Şekeri hangi sıklıkla yemek dişe daha çok zarar verir?", answeredBy: ["SUG-01"] },
+        { q: "Meyve suyu çocuğun dişine zararlı mı?", answeredBy: ["SUG-01", "SUG-03"] },
+      ],
+      "en-US": [
+        { q: "Is it worse to snack on candy all day or eat it at once?", answeredBy: ["SUG-01"] },
+        { q: "Is juice bad for my kid's teeth?", answeredBy: ["SUG-01", "SUG-03"] },
+      ],
+      "en-GB": [
+        { q: "Is it better to have sweets with meals?", answeredBy: ["SUG-01"] },
+        { q: "Are fruit juices bad for teeth?", answeredBy: ["SUG-01"] },
+      ],
+      de: [
+        { q: "Ist es schlimmer, den ganzen Tag zu naschen?", answeredBy: ["SUG-01"] },
+        { q: "Ist Saft schlecht für Kinderzähne?", answeredBy: ["SUG-01", "SUG-03"] },
+      ],
+      es: [
+        { q: "¿Es peor picar dulces durante todo el día?", answeredBy: ["SUG-01"] },
+        { q: "¿El zumo es malo para los dientes de los niños?", answeredBy: ["SUG-01", "SUG-03"] },
+      ],
+      fr: [
+        { q: "Grignoter du sucré toute la journée, c'est pire ?", answeredBy: ["SUG-01"] },
+        { q: "Le jus de fruits abîme-t-il les dents ?", answeredBy: ["SUG-01"] },
+      ],
+      pl: [
+        { q: "Czy podjadanie słodyczy przez cały dzień jest gorsze?", answeredBy: ["SUG-01"] },
+        { q: "Czy soki szkodzą zębom dziecka?", answeredBy: ["SUG-01", "SUG-03"] },
+      ],
+      ja: [
+        { q: "甘いものはだらだら食べるほうが悪いですか？", answeredBy: ["SUG-01"] },
+        { q: "ジュースは子どもの歯に悪いですか？", answeredBy: ["SUG-01", "SUG-03"] },
+      ],
+      ar: [
+        { q: "هل تناول الحلوى طوال اليوم أسوأ للأسنان؟", answeredBy: ["SUG-01"] },
+        { q: "هل العصير مضر بأسنان الأطفال؟", answeredBy: ["SUG-01", "SUG-03"] },
+      ],
     },
     warningSigns: [
-      { sign: "A dark spot or hole in a tooth, or pain with sweet food", urgency: "soon", sources: ["ada-sensitive", "nhs-dental-treatments"] },
+      { sign: "A hole in a tooth, or pain or sensitivity with sweet food", urgency: "soon", sources: ["nhs-dental-treatments", "ada-sensitive"] },
     ],
     doNotSay: [
       { pattern: /sugar[- ]free (drinks?|soda) (are|is) (safe|harmless) for (your )?teeth/i, why: "Sugar-free soft drinks can still be acidic and cause erosion.", example: "Sugar-free soda is safe for your teeth." },
@@ -242,15 +359,42 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Gargarayı fırçalamadan hemen sonra mı kullanmalıyım?", "Gargara diş fırçalamanın yerini tutar mı?"],
-      "en-US": ["Should I use mouthwash right after brushing?", "Can mouthwash replace flossing?"],
-      "en-GB": ["When is the best time to use mouthwash?", "Does mouthwash wash away the fluoride?"],
-      de: ["Mundspülung direkt nach dem Putzen?", "Ersetzt Mundspülung das Zähneputzen?"],
-      es: ["¿Hay que usar enjuague justo después del cepillado?", "¿El enjuague sustituye al hilo dental?"],
-      fr: ["Bain de bouche juste après le brossage ?", "Le bain de bouche remplace-t-il le fil ?"],
-      pl: ["Czy płukać płynem zaraz po myciu zębów?", "Czy płyn do płukania zastąpi nitkę?"],
-      ja: ["マウスウォッシュは歯みがきの直後に使うべきですか？", "マウスウォッシュだけで歯みがきの代わりになりますか？"],
-      ar: ["هل أستخدم غسول الفم مباشرة بعد تنظيف الأسنان؟", "هل يغني غسول الفم عن الفرشاة؟"],
+      tr: [
+        { q: "Gargarayı fırçalamadan hemen sonra mı kullanmalıyım?", answeredBy: ["MWH-01"] },
+        { q: "Gargaradan sonra ne zaman yiyip içebilirim?", answeredBy: ["MWH-02"] },
+      ],
+      "en-US": [
+        { q: "Should I use mouthwash right after brushing?", answeredBy: ["MWH-01"] },
+        { q: "How long after fluoride mouthwash can I eat or drink?", answeredBy: ["MWH-02"] },
+      ],
+      "en-GB": [
+        { q: "When is the best time to use mouthwash?", answeredBy: ["MWH-01"] },
+        { q: "Does mouthwash wash away the fluoride?", answeredBy: ["MWH-01"] },
+      ],
+      de: [
+        { q: "Mundspülung direkt nach dem Putzen?", answeredBy: ["MWH-01"] },
+        { q: "Wann darf ich nach der Fluorid-Mundspülung essen?", answeredBy: ["MWH-02"] },
+      ],
+      es: [
+        { q: "¿Hay que usar enjuague justo después del cepillado?", answeredBy: ["MWH-01"] },
+        { q: "¿Cuándo puedo comer después del enjuague con flúor?", answeredBy: ["MWH-02"] },
+      ],
+      fr: [
+        { q: "Bain de bouche juste après le brossage ?", answeredBy: ["MWH-01"] },
+        { q: "Quand manger après un bain de bouche fluoré ?", answeredBy: ["MWH-02"] },
+      ],
+      pl: [
+        { q: "Czy płukać płynem zaraz po myciu zębów?", answeredBy: ["MWH-01"] },
+        { q: "Kiedy mogę jeść po płukance z fluorem?", answeredBy: ["MWH-02"] },
+      ],
+      ja: [
+        { q: "マウスウォッシュは歯みがきの直後に使うべきですか？", answeredBy: ["MWH-01"] },
+        { q: "フッ素洗口の後はいつから食べられますか？", answeredBy: ["MWH-02"] },
+      ],
+      ar: [
+        { q: "هل أستخدم غسول الفم مباشرة بعد تنظيف الأسنان؟", answeredBy: ["MWH-01"] },
+        { q: "متى يمكنني الأكل بعد غسول الفم بالفلورايد؟", answeredBy: ["MWH-02"] },
+      ],
     },
     warningSigns: [],
     doNotSay: [
@@ -283,27 +427,54 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       },
       {
         id: "ERO-03",
-        statement: "Drinking acidic drinks through a straw and with meals rather than sipping them over time limits the acid on the teeth.",
+        statement: "Using a straw, and not sipping acidic drinks slowly over a long time, limits the acid on the teeth.",
         certainty: "usually",
         sources: ["ada-acids", "healthdirect-erosion"],
       },
       {
         id: "ERO-04",
-        statement: "Signs of erosion include sensitivity to hot, cold or sweet, teeth that look more yellow, and fillings that seem to stand out.",
+        statement: "Signs of erosion include sensitivity to hot, cold or sweet, teeth that look more yellow, and fillings that look different than before.",
         certainty: "usually",
         sources: ["ada-acids"],
       },
     ],
     patientQuestions: {
-      tr: ["Asitli içecekten sonra hemen dişimi fırçalamalı mıyım?", "Limonlu su dişlere zarar verir mi?"],
-      "en-US": ["Should I brush right after drinking soda or orange juice?", "Are diet sodas bad for your teeth?"],
-      "en-GB": ["How long should I wait to brush after fruit juice?", "Is fizzy water bad for teeth?"],
-      de: ["Soll ich nach Saft sofort Zähne putzen?", "Schadet Zitronenwasser dem Zahnschmelz?"],
-      es: ["¿Me cepillo justo después de un zumo o refresco?", "¿El agua con limón daña el esmalte?"],
-      fr: ["Faut-il se brosser les dents juste après un soda ?", "L'eau citronnée abîme-t-elle l'émail ?"],
-      pl: ["Czy myć zęby zaraz po soku?", "Czy woda z cytryną niszczy szkliwo?"],
-      ja: ["酸っぱい飲み物のあとすぐに歯をみがいてもいいですか？", "炭酸水は歯に悪いですか？"],
-      ar: ["هل أنظف أسناني مباشرة بعد المشروبات الحمضية؟", "هل الماء مع الليمون يضر مينا الأسنان؟"],
+      tr: [
+        { q: "Asitli içecekten sonra hemen dişimi fırçalamalı mıyım?", answeredBy: ["ERO-02"] },
+        { q: "Limonlu su dişlere zarar verir mi?", answeredBy: ["ERO-01"] },
+      ],
+      "en-US": [
+        { q: "Should I brush right after drinking soda or orange juice?", answeredBy: ["ERO-02"] },
+        { q: "Are diet sodas bad for your teeth?", answeredBy: ["ERO-01"] },
+      ],
+      "en-GB": [
+        { q: "How long should I wait to brush after fruit juice?", answeredBy: ["ERO-02"] },
+        { q: "Are sugar-free fizzy drinks bad for teeth?", answeredBy: ["ERO-01"] },
+      ],
+      de: [
+        { q: "Soll ich nach Saft sofort Zähne putzen?", answeredBy: ["ERO-02"] },
+        { q: "Schadet Zitronenwasser dem Zahnschmelz?", answeredBy: ["ERO-01"] },
+      ],
+      es: [
+        { q: "¿Me cepillo justo después de un zumo o refresco?", answeredBy: ["ERO-02"] },
+        { q: "¿El agua con limón daña el esmalte?", answeredBy: ["ERO-01"] },
+      ],
+      fr: [
+        { q: "Faut-il se brosser les dents juste après un soda ?", answeredBy: ["ERO-02"] },
+        { q: "L'eau citronnée abîme-t-elle l'émail ?", answeredBy: ["ERO-01"] },
+      ],
+      pl: [
+        { q: "Czy myć zęby zaraz po soku?", answeredBy: ["ERO-02"] },
+        { q: "Czy woda z cytryną niszczy szkliwo?", answeredBy: ["ERO-01"] },
+      ],
+      ja: [
+        { q: "酸っぱい飲み物のあとすぐに歯をみがいてもいいですか？", answeredBy: ["ERO-02"] },
+        { q: "無糖の炭酸飲料も歯に悪いですか？", answeredBy: ["ERO-01"] },
+      ],
+      ar: [
+        { q: "هل أنظف أسناني مباشرة بعد المشروبات الحمضية؟", answeredBy: ["ERO-02"] },
+        { q: "هل الماء مع الليمون يضر مينا الأسنان؟", answeredBy: ["ERO-01"] },
+      ],
     },
     warningSigns: [
       { sign: "Teeth that have become sensitive, thinner-looking at the edges or more yellow", urgency: "soon", sources: ["ada-acids"] },
@@ -329,38 +500,65 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
     facts: [
       {
         id: "CHK-01",
-        statement: "The time between check-ups is set by the dentist from each person's own risk, rather than one fixed interval for everyone.",
+        statement: "Studies have not found one check-up interval that is clearly better for everyone: risk-based, 6-month and 24-month recalls gave similar results.",
+        numbers: [{ min: 6, max: 24, unit: "month", what: "recall intervals compared" }],
         certainty: "usually",
         sources: ["riley-2020"],
+        conflict: "Risk-based vs 6-month: high certainty, one UK trial; 24-month vs 6-month: moderate certainty. Risk-based recall is NICE CG19 guidance, which could not be opened and is not cited.",
       },
       {
         id: "CHK-02",
-        statement: "For adults who attend regularly, risk-based intervals and 6-month intervals gave similar results for decay and gum bleeding over 4 years.",
-        numbers: [
-          { min: 6, max: 6, unit: "month", what: "fixed recall compared" },
-          { min: 4, max: 4, unit: "year", what: "trial follow-up" },
-        ],
+        statement: "In a large UK trial of adults who saw a dentist regularly, check-ups based on each person's risk and check-ups every 6 months gave similar results for decay and gum bleeding over 4 years.",
+        numbers: [{ min: 6, max: 6, unit: "month", what: "fixed recall" }, { min: 4, max: 4, unit: "year", what: "follow-up" }],
         certainty: "established",
         sources: ["riley-2020"],
       },
       {
         id: "CHK-03",
         statement: "Someone who has not had a check-up for 2 years (1 year for under-18s) should book one, even without symptoms.",
-        numbers: [{ min: 1, max: 2, unit: "year", what: "gap without a check-up" }],
+        numbers: [{ min: 1, max: 2, unit: "year", what: "gap without a check-up" }, { min: 18, max: 18, unit: "age-years", what: "under-18s" }],
         certainty: "established",
         sources: ["nhs-gum-disease"],
+        markets: ["en-GB"],
       },
     ],
     patientQuestions: {
-      tr: ["Diş kontrolüne ne sıklıkla gitmeliyim?", "Hiçbir şikayetim yoksa yine de kontrole gitmeli miyim?"],
-      "en-US": ["Do I really need a checkup every six months?", "How often should I see the dentist if nothing hurts?"],
-      "en-GB": ["How often should I see my dentist?", "Why does my dentist want to see me every 6 months?"],
-      de: ["Wie oft sollte ich zur Kontrolle?", "Brauche ich die Kontrolle, wenn nichts weh tut?"],
-      es: ["¿Cada cuánto debo ir a la revisión?", "¿Tengo que ir al dentista si no me duele nada?"],
-      fr: ["Tous les combien faut-il un contrôle chez le dentiste ?", "Faut-il y aller sans douleur ?"],
-      pl: ["Jak często chodzić na przegląd?", "Czy iść do dentysty, jeśli nic nie boli?"],
-      ja: ["歯科検診はどれくらいの間隔で受ければいいですか？", "痛くなくても歯医者に行くべきですか？"],
-      ar: ["كل كم شهر يجب أن أفحص أسناني؟", "هل أذهب لطبيب الأسنان إذا لم يكن هناك ألم؟"],
+      tr: [
+        { q: "Diş kontrolüne ne sıklıkla gitmeliyim?", answeredBy: ["CHK-01"] },
+        { q: "Her 6 ayda bir kontrol şart mı?", answeredBy: ["CHK-01"] },
+      ],
+      "en-US": [
+        { q: "Do I really need a checkup every six months?", answeredBy: ["CHK-01"] },
+        { q: "How often should I see the dentist if nothing hurts?", answeredBy: ["CHK-01"] },
+      ],
+      "en-GB": [
+        { q: "How often should I see my dentist?", answeredBy: ["CHK-01", "CHK-03"] },
+        { q: "Why does my dentist want to see me every 6 months?", answeredBy: ["CHK-01", "CHK-02"] },
+      ],
+      de: [
+        { q: "Wie oft sollte ich zur Kontrolle?", answeredBy: ["CHK-01"] },
+        { q: "Muss es wirklich alle 6 Monate sein?", answeredBy: ["CHK-01"] },
+      ],
+      es: [
+        { q: "¿Cada cuánto debo ir a la revisión?", answeredBy: ["CHK-01"] },
+        { q: "¿Hace falta ir cada 6 meses?", answeredBy: ["CHK-01"] },
+      ],
+      fr: [
+        { q: "Tous les combien faut-il un contrôle chez le dentiste ?", answeredBy: ["CHK-01"] },
+        { q: "Faut-il vraiment y aller tous les 6 mois ?", answeredBy: ["CHK-01"] },
+      ],
+      pl: [
+        { q: "Jak często chodzić na przegląd?", answeredBy: ["CHK-01"] },
+        { q: "Czy przegląd co 6 miesięcy jest konieczny?", answeredBy: ["CHK-01"] },
+      ],
+      ja: [
+        { q: "歯科検診はどれくらいの間隔で受ければいいですか？", answeredBy: ["CHK-01"] },
+        { q: "検診は本当に半年ごとに必要ですか？", answeredBy: ["CHK-01"] },
+      ],
+      ar: [
+        { q: "كل كم شهر يجب أن أفحص أسناني؟", answeredBy: ["CHK-01"] },
+        { q: "هل الفحص كل 6 أشهر ضروري؟", answeredBy: ["CHK-01"] },
+      ],
     },
     warningSigns: [],
     doNotSay: [
@@ -370,6 +568,7 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       "Ask the dentist why your interval is what it is: it says something about your risk.",
       "Gum disease and early decay often cause no pain at first, which is what a check-up is for.",
     ],
+    evidenceNote: "Risk-based recall is NICE CG19 guidance, which refused automated access; Cochrane (Fee 2020) found little to no difference between intervals.",
     reviewedBy: UNREVIEWED,
     lastChecked: CHECKED,
   },
@@ -401,15 +600,42 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Diş röntgeni zararlı mı?", "Hamileyken diş röntgeni çekilebilir mi?"],
-      "en-US": ["How safe are dental X-rays?", "Why do I need X-rays every year?"],
-      "en-GB": ["Are dental X-rays safe?", "Why didn't they give me a lead apron?"],
-      de: ["Wie gefährlich ist Röntgen beim Zahnarzt?", "Darf man in der Schwangerschaft Zähne röntgen?"],
-      es: ["¿Son peligrosas las radiografías dentales?", "¿Me pueden hacer una radiografía estando embarazada?"],
-      fr: ["Les radios dentaires sont-elles dangereuses ?", "Radio dentaire pendant la grossesse ?"],
-      pl: ["Czy zdjęcie RTG zęba jest szkodliwe?", "Czy w ciąży można zrobić RTG zęba?"],
-      ja: ["歯のレントゲンは体に悪くないですか？", "妊娠中でも歯のレントゲンは撮れますか？"],
-      ar: ["هل أشعة الأسنان ضارة؟", "هل يمكن عمل أشعة للأسنان أثناء الحمل؟"],
+      tr: [
+        { q: "Diş röntgeni zararlı mı?", answeredBy: ["XRY-01"] },
+        { q: "Hamileyken diş röntgeni çekilebilir mi?", answeredBy: ["XRY-03"] },
+      ],
+      "en-US": [
+        { q: "How safe are dental X-rays?", answeredBy: ["XRY-01"] },
+        { q: "Why do I need X-rays every year?", answeredBy: ["XRY-02"] },
+      ],
+      "en-GB": [
+        { q: "Are dental X-rays safe?", answeredBy: ["XRY-01"] },
+        { q: "Why didn't they give me a lead apron?", answeredBy: ["XRY-03"] },
+      ],
+      de: [
+        { q: "Wie gefährlich ist Röntgen beim Zahnarzt?", answeredBy: ["XRY-01"] },
+        { q: "Darf man in der Schwangerschaft Zähne röntgen?", answeredBy: ["XRY-03"] },
+      ],
+      es: [
+        { q: "¿Son peligrosas las radiografías dentales?", answeredBy: ["XRY-01"] },
+        { q: "¿Me pueden hacer una radiografía estando embarazada?", answeredBy: ["XRY-03"] },
+      ],
+      fr: [
+        { q: "Les radios dentaires sont-elles dangereuses ?", answeredBy: ["XRY-01"] },
+        { q: "Radio dentaire pendant la grossesse ?", answeredBy: ["XRY-03"] },
+      ],
+      pl: [
+        { q: "Czy zdjęcie RTG zęba jest szkodliwe?", answeredBy: ["XRY-01"] },
+        { q: "Czy w ciąży można zrobić RTG zęba?", answeredBy: ["XRY-03"] },
+      ],
+      ja: [
+        { q: "歯のレントゲンは体に悪くないですか？", answeredBy: ["XRY-01"] },
+        { q: "妊娠中でも歯のレントゲンは撮れますか？", answeredBy: ["XRY-03"] },
+      ],
+      ar: [
+        { q: "هل أشعة الأسنان ضارة؟", answeredBy: ["XRY-01"] },
+        { q: "هل يمكن عمل أشعة للأسنان أثناء الحمل؟", answeredBy: ["XRY-03"] },
+      ],
     },
     warningSigns: [],
     doNotSay: [
@@ -440,21 +666,48 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       },
       {
         id: "CLN-03",
-        statement: "Deeper gum disease may need cleaning below the gumline, which is a different, longer treatment than a routine scale and polish.",
+        statement: "More advanced gum disease may need deep cleaning under the gums, which is a different treatment from a routine scale and polish.",
         certainty: "established",
         sources: ["nhs-gum-disease", "efp-periodontitis"],
       },
     ],
     patientQuestions: {
-      tr: ["Diş taşı temizliği mineye zarar verir mi?", "Diş taşı temizliğinden sonra dişlerimin arası neden açıldı?"],
-      "en-US": ["Does a deep cleaning hurt?", "Why do my gums bleed during a cleaning?"],
-      "en-GB": ["How often should I see the hygienist?", "Does a scale and polish damage enamel?"],
-      de: ["Schadet die Zahnreinigung dem Zahnschmelz?", "Wie oft sollte man zur PZR?"],
-      es: ["¿La limpieza dental daña el esmalte?", "¿Por qué sangran las encías en la limpieza?"],
-      fr: ["Le détartrage abîme-t-il l'émail ?", "Pourquoi les gencives saignent pendant le détartrage ?"],
-      pl: ["Czy skaling niszczy szkliwo?", "Dlaczego po skalingu mam szpary między zębami?"],
-      ja: ["歯石取りでエナメル質が削れませんか？", "クリーニングで歯ぐきから血が出るのはなぜですか？"],
-      ar: ["هل تنظيف الجير يضر مينا الأسنان؟", "لماذا تنزف اللثة أثناء تنظيف الأسنان؟"],
+      tr: [
+        { q: "Diş taşı temizliğinde ne yapılır?", answeredBy: ["CLN-01"] },
+        { q: "Diş eti iltihabı temizlikle geçer mi?", answeredBy: ["CLN-02"] },
+      ],
+      "en-US": [
+        { q: "What happens during a dental cleaning?", answeredBy: ["CLN-01"] },
+        { q: "Can a cleaning get rid of gingivitis?", answeredBy: ["CLN-02"] },
+      ],
+      "en-GB": [
+        { q: "What does a scale and polish involve?", answeredBy: ["CLN-01"] },
+        { q: "Is a deep clean different from a scale and polish?", answeredBy: ["CLN-03"] },
+      ],
+      de: [
+        { q: "Was passiert bei einer professionellen Zahnreinigung?", answeredBy: ["CLN-01"] },
+        { q: "Hilft eine Zahnreinigung gegen Zahnfleischentzündung?", answeredBy: ["CLN-02"] },
+      ],
+      es: [
+        { q: "¿Qué se hace en una limpieza dental?", answeredBy: ["CLN-01"] },
+        { q: "¿La limpieza cura la gingivitis?", answeredBy: ["CLN-02"] },
+      ],
+      fr: [
+        { q: "Que se passe-t-il pendant un détartrage ?", answeredBy: ["CLN-01"] },
+        { q: "Le détartrage soigne-t-il la gingivite ?", answeredBy: ["CLN-02"] },
+      ],
+      pl: [
+        { q: "Na czym polega skaling?", answeredBy: ["CLN-01"] },
+        { q: "Czy skaling wyleczy zapalenie dziąseł?", answeredBy: ["CLN-02"] },
+      ],
+      ja: [
+        { q: "歯石取りでは何をしますか？", answeredBy: ["CLN-01"] },
+        { q: "クリーニングで歯肉炎は治りますか？", answeredBy: ["CLN-02"] },
+      ],
+      ar: [
+        { q: "ماذا يحدث أثناء تنظيف الأسنان عند الطبيب؟", answeredBy: ["CLN-01"] },
+        { q: "هل يعالج تنظيف الأسنان التهاب اللثة؟", answeredBy: ["CLN-02"] },
+      ],
     },
     warningSigns: [
       { sign: "Gums that keep bleeding, or teeth that feel loose", urgency: "soon", sources: ["nhs-gum-disease", "ada-gum-disease"] },
@@ -499,15 +752,42 @@ export const PREVENTION_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Ağız kokusu neden geçmiyor?", "Dil temizlemek ağız kokusuna iyi gelir mi?"],
-      "en-US": ["Why do I still have bad breath after brushing?", "Does tongue scraping actually help?"],
-      "en-GB": ["What causes bad breath in the morning?", "Can gum disease cause bad breath?"],
-      de: ["Warum habe ich trotz Putzen Mundgeruch?", "Hilft ein Zungenschaber?"],
-      es: ["¿Por qué tengo mal aliento aunque me cepille?", "¿Sirve limpiar la lengua?"],
-      fr: ["Pourquoi j'ai mauvaise haleine malgré le brossage ?", "Le gratte-langue est-il utile ?"],
-      pl: ["Skąd nieświeży oddech mimo mycia zębów?", "Czy skrobaczka do języka pomaga?"],
-      ja: ["歯をみがいても口臭が消えないのはなぜですか？", "舌みがきは口臭に効きますか？"],
-      ar: ["لماذا تبقى رائحة الفم رغم تنظيف الأسنان؟", "هل تنظيف اللسان يساعد؟"],
+      tr: [
+        { q: "Ağız kokusu neden geçmiyor?", answeredBy: ["HAL-01", "HAL-03"] },
+        { q: "Dil temizlemek ağız kokusuna iyi gelir mi?", answeredBy: ["HAL-02"] },
+      ],
+      "en-US": [
+        { q: "Why do I still have bad breath after brushing?", answeredBy: ["HAL-01", "HAL-03"] },
+        { q: "Does tongue scraping actually help?", answeredBy: ["HAL-02"] },
+      ],
+      "en-GB": [
+        { q: "What causes bad breath in the morning?", answeredBy: ["HAL-01"] },
+        { q: "Can gum disease cause bad breath?", answeredBy: ["HAL-01"] },
+      ],
+      de: [
+        { q: "Warum habe ich trotz Putzen Mundgeruch?", answeredBy: ["HAL-01", "HAL-03"] },
+        { q: "Hilft ein Zungenschaber?", answeredBy: ["HAL-02"] },
+      ],
+      es: [
+        { q: "¿Por qué tengo mal aliento aunque me cepille?", answeredBy: ["HAL-01", "HAL-03"] },
+        { q: "¿Sirve limpiar la lengua?", answeredBy: ["HAL-02"] },
+      ],
+      fr: [
+        { q: "Pourquoi j'ai mauvaise haleine malgré le brossage ?", answeredBy: ["HAL-01", "HAL-03"] },
+        { q: "Le gratte-langue est-il utile ?", answeredBy: ["HAL-02"] },
+      ],
+      pl: [
+        { q: "Skąd nieświeży oddech mimo mycia zębów?", answeredBy: ["HAL-01", "HAL-03"] },
+        { q: "Czy skrobaczka do języka pomaga?", answeredBy: ["HAL-02"] },
+      ],
+      ja: [
+        { q: "歯をみがいても口臭が消えないのはなぜですか？", answeredBy: ["HAL-01", "HAL-03"] },
+        { q: "舌みがきは口臭に効きますか？", answeredBy: ["HAL-02"] },
+      ],
+      ar: [
+        { q: "لماذا تبقى رائحة الفم رغم تنظيف الأسنان؟", answeredBy: ["HAL-01", "HAL-03"] },
+        { q: "هل تنظيف اللسان يساعد؟", answeredBy: ["HAL-02"] },
+      ],
     },
     warningSigns: [
       { sign: "Bad breath with painful, bleeding or swollen gums, or a loose adult tooth", urgency: "soon", sources: ["nhs-bad-breath"] },

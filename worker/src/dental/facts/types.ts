@@ -75,7 +75,8 @@ export const FACT_UNITS = [
   "times-per-year",
   "hours-per-day",
   "visit",
-  "ratio",
+  /** A multiplier: "about 2 times the odds", "3 times more likely". Never "N in M": that is a Ratio. */
+  "times",
   "teeth",
   "cases",
 ] as const;
@@ -101,6 +102,24 @@ export type NumericRange = {
   what: string;
 };
 
+/**
+ * "N in M people": a proportion said as a fraction. Kept apart from ranges so
+ * "2 in 3" can never be read as "2 to 3" (or accepted as "3 in 2").
+ */
+export type Ratio = {
+  count: number;
+  outOf: number;
+  what: string;
+};
+
+/** A fact's wording for one market, where the right advice differs (toothpaste strength, local rules). */
+export type MarketVariant = {
+  statement: string;
+  numbers?: readonly NumericRange[];
+  ratios?: readonly Ratio[];
+  sources: readonly string[];
+};
+
 /** Where a fact comes from. Read and checked on `checked`; a guideline or patient page, or the literature. */
 export type FactSource = {
   id: string;
@@ -124,6 +143,8 @@ export type Fact = {
   /** Plain English, one claim, the way a careful dentist would say it to a patient. */
   statement: string;
   numbers?: readonly NumericRange[];
+  /** "N in M" figures said in the statement. */
+  ratios?: readonly Ratio[];
   certainty: Certainty;
   /** What varies between patients and why: the one honest hedge, inside the sentence. */
   individual?: string;
@@ -131,6 +152,26 @@ export type Fact = {
   sources: readonly string[];
   /** Where the sources disagree or are weak: what each says. A script uses the range, never one end as fact. */
   conflict?: string;
+  /**
+   * Only true in these markets (an NHS rule, an EU law). Absent: every market.
+   * A market with an entry in `byMarket` is in scope even when not listed here.
+   */
+  markets?: readonly FactMarket[];
+  /** Replaces statement, numbers and sources for one market (UK toothpaste strength, ...). */
+  byMarket?: Partial<Record<FactMarket, MarketVariant>>;
+  /**
+   * A success, survival or effect percentage from studies (literature averages,
+   * not a clinic's results). The statement must frame it as "in studies" or
+   * "in trials"; markets in OUTCOME_STAT_EXCLUDED_MARKETS drop it entirely
+   * until their reviewing dentist says otherwise.
+   */
+  outcomeStat?: true;
+};
+
+/** A patient question and the facts on the same card that answer it. */
+export type PatientQuestion = {
+  q: string;
+  answeredBy: readonly string[];
 };
 
 export type WarningSign = {
@@ -160,7 +201,7 @@ export type FactCard = {
   services: readonly ServiceFamily[];
   facts: readonly Fact[];
   /** What patients ask, in their own words, per market. */
-  patientQuestions: Readonly<Record<FactMarket, readonly string[]>>;
+  patientQuestions: Readonly<Record<FactMarket, readonly PatientQuestion[]>>;
   warningSigns: readonly WarningSign[];
   doNotSay: readonly DoNotSay[];
   /** Concrete things patients miss and a video can teach (the wait, the temporary tooth, what to do meanwhile). */

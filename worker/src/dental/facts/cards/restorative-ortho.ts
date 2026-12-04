@@ -20,18 +20,17 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
         statement: "It usually takes two visits; a temporary crown protects the tooth while the crown is made.",
         numbers: [{ min: 2, max: 2, unit: "visit", what: "typical crown visits" }],
         certainty: "usually",
-        individual: "Some practices make the crown in one visit with digital milling (not in the sources read).",
+        individual: "Some ceramic crowns can be made and fitted on the same day.",
         sources: ["ohf-crowns", "nhs-dental-treatments"],
       },
       {
         id: "CRN-03",
-        statement: "In studies, about 92 to 97% of crowns on natural teeth were still in use after 5 years, depending on the material.",
-        numbers: [
-          { min: 92, max: 97, unit: "percent", what: "5-year crown survival by material" },
-          { min: 5, max: 5, unit: "year", what: "follow-up" },
-        ],
+        statement: "In studies, about 92 to 97% of crowns of the most common materials were still in use after 5 years.",
+        numbers: [{ min: 92, max: 97, unit: "percent", what: "5-year crown survival, common materials" }, { min: 5, max: 5, unit: "year", what: "follow-up" }],
         certainty: "usually",
         sources: ["sailer-2015-sc"],
+        conflict: "Feldspathic and silica-based ceramic crowns survived significantly less well and are not in the range.",
+        outcomeStat: true,
       },
       {
         id: "CRN-04",
@@ -41,15 +40,42 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Zirkonyum kaplama kaç yıl dayanır?", "Kaplama yapılırken diş çok küçültülür mü?"],
-      "en-US": ["How long does a dental crown last?", "Porcelain or zirconia crown, which is better?"],
-      "en-GB": ["How long does a crown take to fit?", "Can a crown fall off?"],
-      de: ["Wie lange hält eine Zahnkrone?", "Keramik- oder Zirkonkrone?"],
-      es: ["¿Cuánto dura una corona dental?", "¿Corona de zirconio o de porcelana?"],
-      fr: ["Combien de temps dure une couronne ?", "Couronne zircone ou céramique ?"],
-      pl: ["Ile lat wytrzymuje korona?", "Korona cyrkonowa czy porcelanowa?"],
-      ja: ["被せ物はどれくらいもちますか？", "セラミックとジルコニア、どちらがいいですか？"],
-      ar: ["كم سنة يدوم تاج الأسنان؟", "تاج زيركون أم بورسلين؟"],
+      tr: [
+        { q: "Kaplamanın uzun süre dayanması için ne yapmalıyım?", answeredBy: ["CRN-04"] },
+        { q: "Kaplama kaç seansta yapılır?", answeredBy: ["CRN-02"] },
+      ],
+      "en-US": [
+        { q: "How long does a dental crown last?", answeredBy: ["CRN-03", "CRN-04"] },
+        { q: "How many visits does a crown take?", answeredBy: ["CRN-02"] },
+      ],
+      "en-GB": [
+        { q: "How long does a crown take to fit?", answeredBy: ["CRN-02"] },
+        { q: "How do I look after a crown?", answeredBy: ["CRN-04"] },
+      ],
+      de: [
+        { q: "Wie lange hält eine Zahnkrone?", answeredBy: ["CRN-03", "CRN-04"] },
+        { q: "Wie viele Termine braucht eine Krone?", answeredBy: ["CRN-02"] },
+      ],
+      es: [
+        { q: "¿Cuánto dura una corona dental?", answeredBy: ["CRN-03", "CRN-04"] },
+        { q: "¿Cuántas citas se necesitan para una corona?", answeredBy: ["CRN-02"] },
+      ],
+      fr: [
+        { q: "Combien de temps dure une couronne ?", answeredBy: ["CRN-03", "CRN-04"] },
+        { q: "Combien de rendez-vous pour une couronne ?", answeredBy: ["CRN-02"] },
+      ],
+      pl: [
+        { q: "Ile lat wytrzymuje korona?", answeredBy: ["CRN-03", "CRN-04"] },
+        { q: "Ile wizyt trwa robienie korony?", answeredBy: ["CRN-02"] },
+      ],
+      ja: [
+        { q: "被せ物はどれくらいもちますか？", answeredBy: ["CRN-03", "CRN-04"] },
+        { q: "被せ物は何回の通院で入りますか？", answeredBy: ["CRN-02"] },
+      ],
+      ar: [
+        { q: "كم سنة يدوم تاج الأسنان؟", answeredBy: ["CRN-03", "CRN-04"] },
+        { q: "كم زيارة يحتاج تركيب التاج؟", answeredBy: ["CRN-02"] },
+      ],
     },
     warningSigns: [
       { sign: "A crown that is loose, has come off, or a sharp edge or pain when biting", urgency: "soon", sources: ["ohf-crowns", "ada-emergencies"] },
@@ -83,13 +109,12 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       },
       {
         id: "BRG-03",
-        statement: "In studies, about 89 to 94% of bridges were still in use after 5 years, depending on the material.",
-        numbers: [
-          { min: 89, max: 94, unit: "percent", what: "5-year bridge survival by material" },
-          { min: 5, max: 5, unit: "year", what: "follow-up" },
-        ],
+        statement: "In studies, about 86 to 94% of conventional bridges (crowns on the teeth either side) were still in use after 5 years, depending on the material.",
+        numbers: [{ min: 86, max: 94, unit: "percent", what: "5-year survival of conventional bridges" }, { min: 5, max: 5, unit: "year", what: "follow-up" }],
         certainty: "usually",
         sources: ["pjetursson-2015-fdp"],
+        individual: "The review covered conventional tooth-supported bridges only, not adhesive bridges.",
+        outcomeStat: true,
       },
       {
         id: "BRG-04",
@@ -99,15 +124,42 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Köprü mü implant mı daha iyi?", "Köprünün altı nasıl temizlenir?"],
-      "en-US": ["Bridge or implant, which is better?", "How do you floss under a bridge?"],
-      "en-GB": ["How long does a bridge last?", "Do they have to file down my good teeth for a bridge?"],
-      de: ["Brücke oder Implantat?", "Wie reinige ich unter einer Brücke?"],
-      es: ["¿Puente o implante?", "¿Cómo se limpia debajo de un puente?"],
-      fr: ["Bridge ou implant ?", "Comment nettoyer sous un bridge ?"],
-      pl: ["Most czy implant?", "Jak czyścić pod mostem?"],
-      ja: ["ブリッジとインプラント、どちらがいいですか？", "ブリッジの下はどう掃除しますか？"],
-      ar: ["جسر أم زراعة؟", "كيف أنظف تحت جسر الأسنان؟"],
+      tr: [
+        { q: "Köprü için yan dişler küçültülür mü?", answeredBy: ["BRG-01", "BRG-02"] },
+        { q: "Köprünün altı nasıl temizlenir?", answeredBy: ["BRG-04"] },
+      ],
+      "en-US": [
+        { q: "Do they have to file down the teeth next to the gap for a bridge?", answeredBy: ["BRG-01", "BRG-02"] },
+        { q: "How do you floss under a bridge?", answeredBy: ["BRG-04"] },
+      ],
+      "en-GB": [
+        { q: "How long does a bridge last?", answeredBy: ["BRG-03"] },
+        { q: "Do they have to file down my good teeth for a bridge?", answeredBy: ["BRG-01", "BRG-02"] },
+      ],
+      de: [
+        { q: "Werden für eine Brücke die Nachbarzähne beschliffen?", answeredBy: ["BRG-01", "BRG-02"] },
+        { q: "Wie reinige ich unter einer Brücke?", answeredBy: ["BRG-04"] },
+      ],
+      es: [
+        { q: "¿Hay que tallar los dientes vecinos para un puente?", answeredBy: ["BRG-01", "BRG-02"] },
+        { q: "¿Cómo se limpia debajo de un puente?", answeredBy: ["BRG-04"] },
+      ],
+      fr: [
+        { q: "Faut-il tailler les dents voisines pour un bridge ?", answeredBy: ["BRG-01", "BRG-02"] },
+        { q: "Comment nettoyer sous un bridge ?", answeredBy: ["BRG-04"] },
+      ],
+      pl: [
+        { q: "Czy pod most szlifuje się sąsiednie zęby?", answeredBy: ["BRG-01", "BRG-02"] },
+        { q: "Jak czyścić pod mostem?", answeredBy: ["BRG-04"] },
+      ],
+      ja: [
+        { q: "ブリッジのために隣の歯を削りますか？", answeredBy: ["BRG-01", "BRG-02"] },
+        { q: "ブリッジの下はどう掃除しますか？", answeredBy: ["BRG-04"] },
+      ],
+      ar: [
+        { q: "هل تُبرد الأسنان المجاورة لتركيب الجسر؟", answeredBy: ["BRG-01", "BRG-02"] },
+        { q: "كيف أنظف تحت جسر الأسنان؟", answeredBy: ["BRG-04"] },
+      ],
     },
     warningSigns: [
       { sign: "A bridge that moves, or pain or swelling at one of its supporting teeth", urgency: "soon", sources: ["ohf-bridges", "ohf-crowns"] },
@@ -141,6 +193,7 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
         ],
         certainty: "usually",
         sources: ["morimoto-2016"],
+        outcomeStat: true,
       },
       {
         id: "VEN-03",
@@ -150,21 +203,48 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       },
       {
         id: "VEN-04",
-        statement: "Veneers do not change colour with whitening, so any whitening is usually done before they are made.",
-        certainty: "usually",
+        statement: "Veneers do not change colour with whitening.",
+        certainty: "established",
         sources: ["ohf-whitening", "nhs-whitening"],
       },
     ],
     patientQuestions: {
-      tr: ["Yaprak porselen için dişler kesilir mi?", "Lamina kaç yıl dayanır?"],
-      "en-US": ["Do veneers ruin your natural teeth?", "How long do porcelain veneers last?"],
-      "en-GB": ["Are veneers reversible?", "Veneers or whitening?"],
-      de: ["Werden für Veneers die Zähne abgeschliffen?", "Wie lange halten Veneers?"],
-      es: ["¿Hay que limar los dientes para las carillas?", "¿Cuánto duran las carillas?"],
-      fr: ["Faut-il limer les dents pour des facettes ?", "Combien de temps durent les facettes ?"],
-      pl: ["Czy pod licówki szlifuje się zęby?", "Ile wytrzymują licówki?"],
-      ja: ["ラミネートベニアは歯を削りますか？", "ベニアはどれくらいもちますか？"],
-      ar: ["هل تُبرد الأسنان لتركيب الفينير؟", "كم تدوم قشور الأسنان؟"],
+      tr: [
+        { q: "Yaprak porselen için dişler kesilir mi?", answeredBy: ["VEN-01"] },
+        { q: "Lamina kırılır mı?", answeredBy: ["VEN-03"] },
+      ],
+      "en-US": [
+        { q: "Do veneers ruin your natural teeth?", answeredBy: ["VEN-01"] },
+        { q: "How long do porcelain veneers last?", answeredBy: ["VEN-02", "VEN-03"] },
+      ],
+      "en-GB": [
+        { q: "Are veneers reversible?", answeredBy: ["VEN-01"] },
+        { q: "Veneers or whitening?", answeredBy: ["VEN-04"] },
+      ],
+      de: [
+        { q: "Werden für Veneers die Zähne abgeschliffen?", answeredBy: ["VEN-01"] },
+        { q: "Wie lange halten Veneers?", answeredBy: ["VEN-02", "VEN-03"] },
+      ],
+      es: [
+        { q: "¿Hay que limar los dientes para las carillas?", answeredBy: ["VEN-01"] },
+        { q: "¿Cuánto duran las carillas?", answeredBy: ["VEN-02", "VEN-03"] },
+      ],
+      fr: [
+        { q: "Faut-il limer les dents pour des facettes ?", answeredBy: ["VEN-01"] },
+        { q: "Combien de temps durent les facettes ?", answeredBy: ["VEN-02", "VEN-03"] },
+      ],
+      pl: [
+        { q: "Czy pod licówki szlifuje się zęby?", answeredBy: ["VEN-01"] },
+        { q: "Ile wytrzymują licówki?", answeredBy: ["VEN-02", "VEN-03"] },
+      ],
+      ja: [
+        { q: "ラミネートベニアは歯を削りますか？", answeredBy: ["VEN-01"] },
+        { q: "ベニアはどれくらいもちますか？", answeredBy: ["VEN-02", "VEN-03"] },
+      ],
+      ar: [
+        { q: "هل تُبرد الأسنان لتركيب الفينير؟", answeredBy: ["VEN-01"] },
+        { q: "كم تدوم قشور الأسنان؟", answeredBy: ["VEN-02", "VEN-03"] },
+      ],
     },
     warningSigns: [
       { sign: "A veneer that has chipped, cracked or come off", urgency: "soon", sources: ["ohf-veneers"] },
@@ -174,7 +254,7 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       { pattern: /veneers? (last|lasts) (a lifetime|forever)/i, why: "No restoration lasts for life.", example: "Veneers last a lifetime." },
     ],
     usefulAngles: ["Removing enamel is not undone: the decision is long-term."],
-    evidenceNote: "Survival is for ceramic laminate veneers; composite veneer figures were not read.",
+    evidenceNote: "Survival is for ceramic laminate veneers; composite veneer figures were not read. Whitening before veneers are made is common advice, but no source read states it; not stated as a fact.",
     reviewedBy: UNREVIEWED,
     lastChecked: CHECKED,
   },
@@ -193,11 +273,12 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       },
       {
         id: "FIL-02",
-        statement: "Since 1 January 2025 dental amalgam is no longer used in the EU, except where a dentist judges it strictly necessary for a patient's specific medical needs.",
+        statement: "Since January 2025 dental amalgam is no longer used in the EU, except where it is judged strictly necessary for a patient's specific medical needs.",
         numbers: [{ min: 2025, max: 2025, unit: "year", what: "EU amalgam phase-out" }],
         certainty: "established",
-        individual: "Some member states had a temporary derogation until 30 June 2026; outside the EU rules differ.",
+        individual: "A temporary derogation in some member states ended on 30 June 2026; outside the EU the rules differ.",
         sources: ["ec-mercury"],
+        markets: ["de", "es", "fr", "pl"],
       },
       {
         id: "FIL-03",
@@ -207,15 +288,42 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Amalgam dolgularımı değiştirmeli miyim?", "Dolgudan sonra diş neden hassas?"],
-      "en-US": ["Should I replace my silver fillings?", "Why is my tooth sensitive after a filling?"],
-      "en-GB": ["Are white fillings as strong as amalgam?", "How long does a filling last?"],
-      de: ["Muss ich meine Amalgamfüllungen austauschen?", "Warum ist der Zahn nach der Füllung empfindlich?"],
-      es: ["¿Debo cambiar mis empastes de amalgama?", "¿Por qué duele el diente después del empaste?"],
-      fr: ["Faut-il remplacer mes plombages ?", "Pourquoi la dent est sensible après un plombage ?"],
-      pl: ["Czy wymieniać plomby amalgamatowe?", "Dlaczego ząb boli po plombowaniu?"],
-      ja: ["銀歯は交換したほうがいいですか？", "詰め物のあとしみるのはなぜですか？"],
-      ar: ["هل يجب تغيير الحشوات الفضية؟", "لماذا السن حساس بعد الحشوة؟"],
+      tr: [
+        { q: "Dolgu ne işe yarar?", answeredBy: ["FIL-01"] },
+        { q: "Eski dolgu hassasiyet yapar mı?", answeredBy: ["FIL-03"] },
+      ],
+      "en-US": [
+        { q: "Do I need a filling for a cavity?", answeredBy: ["FIL-01"] },
+        { q: "Can an old filling make my tooth sensitive?", answeredBy: ["FIL-03"] },
+      ],
+      "en-GB": [
+        { q: "What does a filling fix?", answeredBy: ["FIL-01"] },
+        { q: "Can a worn filling cause sensitivity?", answeredBy: ["FIL-03"] },
+      ],
+      de: [
+        { q: "Werden noch Amalgamfüllungen gemacht?", answeredBy: ["FIL-02"] },
+        { q: "Kann eine alte Füllung den Zahn empfindlich machen?", answeredBy: ["FIL-03"] },
+      ],
+      es: [
+        { q: "¿Todavía se usan empastes de amalgama?", answeredBy: ["FIL-02"] },
+        { q: "¿Un empaste viejo puede causar sensibilidad?", answeredBy: ["FIL-03"] },
+      ],
+      fr: [
+        { q: "Les plombages à l'amalgame sont-ils encore utilisés ?", answeredBy: ["FIL-02"] },
+        { q: "Un vieux plombage peut-il rendre la dent sensible ?", answeredBy: ["FIL-03"] },
+      ],
+      pl: [
+        { q: "Czy nadal zakłada się plomby amalgamatowe?", answeredBy: ["FIL-02"] },
+        { q: "Czy stara plomba może powodować nadwrażliwość?", answeredBy: ["FIL-03"] },
+      ],
+      ja: [
+        { q: "虫歯の詰め物は何のためにしますか？", answeredBy: ["FIL-01"] },
+        { q: "古い詰め物でしみることはありますか？", answeredBy: ["FIL-03"] },
+      ],
+      ar: [
+        { q: "ما فائدة حشوة الأسنان؟", answeredBy: ["FIL-01"] },
+        { q: "هل يمكن أن تسبب الحشوة القديمة حساسية؟", answeredBy: ["FIL-03"] },
+      ],
     },
     warningSigns: [
       { sign: "A filling that has fallen out, a sharp edge, or pain on biting", urgency: "soon", sources: ["ada-sensitive", "ada-emergencies"] },
@@ -263,15 +371,42 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Şeffaf plakla çay ya da kahve içebilir miyim?", "Plakları günde kaç saat takmalıyım?"],
-      "en-US": ["Can I drink coffee with my Invisalign in?", "What happens if I don't wear my aligners 22 hours?"],
-      "en-GB": ["Can I drink tea with my aligners in?", "How many hours a day do I need to wear aligners?"],
-      de: ["Darf ich mit Alignern Kaffee trinken?", "Wie viele Stunden am Tag muss ich die Schienen tragen?"],
-      es: ["¿Puedo beber café con los alineadores puestos?", "¿Cuántas horas al día hay que llevarlos?"],
-      fr: ["Peut-on boire du café avec les gouttières ?", "Combien d'heures par jour faut-il les porter ?"],
-      pl: ["Czy mogę pić kawę w nakładkach?", "Ile godzin dziennie nosić nakładki?"],
-      ja: ["マウスピース矯正中にコーヒーを飲んでもいいですか？", "1日何時間つける必要がありますか？"],
-      ar: ["هل يمكنني شرب القهوة مع التقويم الشفاف؟", "كم ساعة يجب ارتداء التقويم الشفاف يوميًا؟"],
+      tr: [
+        { q: "Şeffaf plakla çay ya da kahve içebilir miyim?", answeredBy: ["ALN-02"] },
+        { q: "Plakları günde kaç saat takmalıyım?", answeredBy: ["ALN-01"] },
+      ],
+      "en-US": [
+        { q: "Can I drink coffee with my aligners in?", answeredBy: ["ALN-02"] },
+        { q: "How many hours a day do I need to wear aligners?", answeredBy: ["ALN-01"] },
+      ],
+      "en-GB": [
+        { q: "Can I drink tea with my aligners in?", answeredBy: ["ALN-02"] },
+        { q: "How many hours a day do I need to wear aligners?", answeredBy: ["ALN-01"] },
+      ],
+      de: [
+        { q: "Darf ich mit Alignern Kaffee trinken?", answeredBy: ["ALN-02"] },
+        { q: "Wie viele Stunden am Tag muss ich die Schienen tragen?", answeredBy: ["ALN-01"] },
+      ],
+      es: [
+        { q: "¿Puedo beber café con los alineadores puestos?", answeredBy: ["ALN-02"] },
+        { q: "¿Cuántas horas al día hay que llevarlos?", answeredBy: ["ALN-01"] },
+      ],
+      fr: [
+        { q: "Peut-on boire du café avec les gouttières ?", answeredBy: ["ALN-02"] },
+        { q: "Combien d'heures par jour faut-il les porter ?", answeredBy: ["ALN-01"] },
+      ],
+      pl: [
+        { q: "Czy mogę pić kawę w nakładkach?", answeredBy: ["ALN-02"] },
+        { q: "Ile godzin dziennie nosić nakładki?", answeredBy: ["ALN-01"] },
+      ],
+      ja: [
+        { q: "マウスピース矯正中にコーヒーを飲んでもいいですか？", answeredBy: ["ALN-02"] },
+        { q: "1日何時間つける必要がありますか？", answeredBy: ["ALN-01"] },
+      ],
+      ar: [
+        { q: "هل يمكنني شرب القهوة مع التقويم الشفاف؟", answeredBy: ["ALN-02"] },
+        { q: "كم ساعة يجب ارتداء التقويم الشفاف يوميًا؟", answeredBy: ["ALN-01"] },
+      ],
     },
     warningSigns: [
       { sign: "An aligner that cracks, no longer fits, or rubs a sore that does not heal", urgency: "soon", sources: ["aao-aligners", "aao-living"] },
@@ -321,15 +456,42 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Tel tedavisi ne kadar sürer?", "Tellerle neler yenmez?"],
-      "en-US": ["How long will I have to wear braces?", "What foods can't you eat with braces?"],
-      "en-GB": ["How long do braces stay on?", "How do I clean my teeth with a fixed brace?"],
-      de: ["Wie lange muss man eine feste Zahnspange tragen?", "Was darf man mit Zahnspange nicht essen?"],
-      es: ["¿Cuánto tiempo se llevan los brackets?", "¿Qué no se puede comer con brackets?"],
-      fr: ["Combien de temps dure un appareil dentaire ?", "Que ne pas manger avec des bagues ?"],
-      pl: ["Jak długo nosi się aparat stały?", "Czego nie jeść z aparatem?"],
-      ja: ["ワイヤー矯正はどれくらいかかりますか？", "矯正中に食べてはいけないものは？"],
-      ar: ["كم مدة تقويم الأسنان الثابت؟", "ما الأطعمة الممنوعة مع التقويم؟"],
+      tr: [
+        { q: "Tel tedavisi ne kadar sürer?", answeredBy: ["BRC-01"] },
+        { q: "Tellerle neler yenmez?", answeredBy: ["BRC-03"] },
+      ],
+      "en-US": [
+        { q: "How long will I have to wear braces?", answeredBy: ["BRC-01"] },
+        { q: "What foods can't you eat with braces?", answeredBy: ["BRC-03"] },
+      ],
+      "en-GB": [
+        { q: "How long do braces stay on?", answeredBy: ["BRC-01"] },
+        { q: "How do I clean my teeth with a fixed brace?", answeredBy: ["BRC-02"] },
+      ],
+      de: [
+        { q: "Wie lange muss man eine feste Zahnspange tragen?", answeredBy: ["BRC-01"] },
+        { q: "Was darf man mit Zahnspange nicht essen?", answeredBy: ["BRC-03"] },
+      ],
+      es: [
+        { q: "¿Cuánto tiempo se llevan los brackets?", answeredBy: ["BRC-01"] },
+        { q: "¿Qué no se puede comer con brackets?", answeredBy: ["BRC-03"] },
+      ],
+      fr: [
+        { q: "Combien de temps dure un appareil dentaire ?", answeredBy: ["BRC-01"] },
+        { q: "Que ne pas manger avec des bagues ?", answeredBy: ["BRC-03"] },
+      ],
+      pl: [
+        { q: "Jak długo nosi się aparat stały?", answeredBy: ["BRC-01"] },
+        { q: "Czego nie jeść z aparatem?", answeredBy: ["BRC-03"] },
+      ],
+      ja: [
+        { q: "ワイヤー矯正はどれくらいかかりますか？", answeredBy: ["BRC-01"] },
+        { q: "矯正中に食べてはいけないものは？", answeredBy: ["BRC-03"] },
+      ],
+      ar: [
+        { q: "كم مدة تقويم الأسنان الثابت؟", answeredBy: ["BRC-01"] },
+        { q: "ما الأطعمة الممنوعة مع التقويم؟", answeredBy: ["BRC-03"] },
+      ],
     },
     warningSigns: [
       { sign: "A broken bracket or a wire that pokes and cuts the cheek", urgency: "soon", sources: ["aao-living"] },
@@ -361,15 +523,42 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Pekiştirme plağını ne kadar süre takmalıyım?", "Sabit retainer mı hareketli plak mı?"],
-      "en-US": ["Do I have to wear my retainer forever?", "What happens if I stop wearing my retainer?"],
-      "en-GB": ["How long do I need to wear a retainer?", "Fixed or removable retainer?"],
-      de: ["Wie lange muss ich den Retainer tragen?", "Was passiert, wenn ich den Retainer weglasse?"],
-      es: ["¿Cuánto tiempo hay que llevar el retenedor?", "¿Qué pasa si dejo de usarlo?"],
-      fr: ["Combien de temps porter la contention ?", "Contention fixe ou amovible ?"],
-      pl: ["Jak długo nosić retainer?", "Co się stanie, jak przestanę go nosić?"],
-      ja: ["リテーナーはいつまでつける必要がありますか？", "リテーナーをやめると歯は戻りますか？"],
-      ar: ["كم مدة ارتداء المثبت بعد التقويم؟", "ماذا يحدث إذا توقفت عن ارتداء المثبت؟"],
+      tr: [
+        { q: "Pekiştirme plağını ne kadar süre takmalıyım?", answeredBy: ["RET-02"] },
+        { q: "Sabit retainer mı hareketli plak mı?", answeredBy: ["RET-02"] },
+      ],
+      "en-US": [
+        { q: "Do I have to wear my retainer forever?", answeredBy: ["RET-02"] },
+        { q: "What happens if I stop wearing my retainer?", answeredBy: ["RET-01"] },
+      ],
+      "en-GB": [
+        { q: "How long do I need to wear a retainer?", answeredBy: ["RET-02"] },
+        { q: "Fixed or removable retainer?", answeredBy: ["RET-02"] },
+      ],
+      de: [
+        { q: "Wie lange muss ich den Retainer tragen?", answeredBy: ["RET-02"] },
+        { q: "Was passiert, wenn ich den Retainer weglasse?", answeredBy: ["RET-01"] },
+      ],
+      es: [
+        { q: "¿Cuánto tiempo hay que llevar el retenedor?", answeredBy: ["RET-02"] },
+        { q: "¿Qué pasa si dejo de usarlo?", answeredBy: ["RET-01"] },
+      ],
+      fr: [
+        { q: "Combien de temps porter la contention ?", answeredBy: ["RET-02"] },
+        { q: "Contention fixe ou amovible ?", answeredBy: ["RET-02"] },
+      ],
+      pl: [
+        { q: "Jak długo nosić retainer?", answeredBy: ["RET-02"] },
+        { q: "Co się stanie, jak przestanę go nosić?", answeredBy: ["RET-01"] },
+      ],
+      ja: [
+        { q: "リテーナーはいつまでつける必要がありますか？", answeredBy: ["RET-02"] },
+        { q: "リテーナーをやめると歯は戻りますか？", answeredBy: ["RET-01"] },
+      ],
+      ar: [
+        { q: "كم مدة ارتداء المثبت بعد التقويم؟", answeredBy: ["RET-02"] },
+        { q: "ماذا يحدث إذا توقفت عن ارتداء المثبت؟", answeredBy: ["RET-01"] },
+      ],
     },
     warningSigns: [{ sign: "A fixed retainer wire that has come loose", urgency: "soon", sources: ["littlewood-2023", "nhs-braces"] }],
     doNotSay: [
@@ -414,15 +603,42 @@ export const RESTORATIVE_AND_ORTHO_CARDS: readonly FactCard[] = [
       },
     ],
     patientQuestions: {
-      tr: ["Protezle uyunur mu?", "Protez neden zamanla gevşer?"],
-      "en-US": ["Should I sleep with my dentures in?", "How do I clean my dentures?"],
-      "en-GB": ["Can I use toothpaste on my dentures?", "Why are my dentures loose?"],
-      de: ["Soll ich die Prothese nachts herausnehmen?", "Warum sitzt meine Prothese locker?"],
-      es: ["¿Hay que quitarse la dentadura para dormir?", "¿Por qué se mueve la dentadura?"],
-      fr: ["Faut-il enlever son dentier la nuit ?", "Pourquoi mon dentier bouge-t-il ?"],
-      pl: ["Czy wyjmować protezę na noc?", "Dlaczego proteza się rusza?"],
-      ja: ["入れ歯は寝るときに外すべきですか？", "入れ歯がゆるくなるのはなぜですか？"],
-      ar: ["هل أنزع طقم الأسنان أثناء النوم؟", "لماذا أصبح طقم الأسنان غير ثابت؟"],
+      tr: [
+        { q: "Protezle uyunur mu?", answeredBy: ["DNT-02"] },
+        { q: "Protez neden zamanla gevşer?", answeredBy: ["DNT-04"] },
+      ],
+      "en-US": [
+        { q: "Should I sleep with my dentures in?", answeredBy: ["DNT-02"] },
+        { q: "How do I clean my dentures?", answeredBy: ["DNT-01"] },
+      ],
+      "en-GB": [
+        { q: "Can I use toothpaste on my dentures?", answeredBy: ["DNT-01"] },
+        { q: "Why are my dentures loose?", answeredBy: ["DNT-04"] },
+      ],
+      de: [
+        { q: "Soll ich die Prothese nachts herausnehmen?", answeredBy: ["DNT-02"] },
+        { q: "Warum sitzt meine Prothese locker?", answeredBy: ["DNT-04"] },
+      ],
+      es: [
+        { q: "¿Hay que quitarse la dentadura para dormir?", answeredBy: ["DNT-02"] },
+        { q: "¿Por qué se mueve la dentadura?", answeredBy: ["DNT-04"] },
+      ],
+      fr: [
+        { q: "Faut-il enlever son dentier la nuit ?", answeredBy: ["DNT-02"] },
+        { q: "Pourquoi mon dentier bouge-t-il ?", answeredBy: ["DNT-04"] },
+      ],
+      pl: [
+        { q: "Czy wyjmować protezę na noc?", answeredBy: ["DNT-02"] },
+        { q: "Dlaczego proteza się rusza?", answeredBy: ["DNT-04"] },
+      ],
+      ja: [
+        { q: "入れ歯は寝るときに外すべきですか？", answeredBy: ["DNT-02"] },
+        { q: "入れ歯がゆるくなるのはなぜですか？", answeredBy: ["DNT-04"] },
+      ],
+      ar: [
+        { q: "هل أنزع طقم الأسنان أثناء النوم؟", answeredBy: ["DNT-02"] },
+        { q: "لماذا أصبح طقم الأسنان غير ثابت؟", answeredBy: ["DNT-04"] },
+      ],
     },
     warningSigns: [
       { sign: "A sore spot that does not heal, or a denture that causes pain", urgency: "soon", sources: ["nhs-dentures"] },
