@@ -22,7 +22,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const N = await import(path.join(tree, "src/remotion/logo-normalise.ts"));
 const L = await import(path.join(tree, "src/dental/logo.ts"));
 const F = await import(path.join(here, "../../src/dental/logo-fixtures.ts"));
-const { thumb } = await import(path.join(here, "thumb.ts"));
+const { thumb } = await import(path.join(here, "../../src/dental/logo-thumb.ts"));
 L._assumeLogoCapProven();
 
 const sha = (img: { width: number; height: number; data: ArrayLike<number> }) =>

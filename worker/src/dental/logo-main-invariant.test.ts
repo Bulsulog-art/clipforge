@@ -8,7 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { LOGO_FIXTURE_NAMES, LOGO_FIXTURES, PRINT_FIXTURE_NAMES, PRINT_FIXTURES } from "./logo-fixtures.js";
 import { _assumeLogoCapProven, brandFromLogo, decodeRgba, readyLogo } from "./logo.js";
 import { logoOrigin, normaliseLogo, type LogoOrigin, type Rgba } from "../remotion/logo-normalise.js";
-import { thumb, thumbDiff, type Thumb } from "../../test-fixtures/logo/thumb.js";
+import { thumb, thumbDiff, type Thumb } from "./logo-thumb.js";
 
 // loadClinic's import graph (jobs.ts) builds clients at module level; the logo path needs none of them.
 vi.mock("openai", () => ({ default: class {} }));
