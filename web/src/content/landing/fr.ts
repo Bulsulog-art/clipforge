@@ -204,7 +204,6 @@ export const fr: LandingContent = {
       { title: "Vos données restent à vous", text: "Nous ne vendons pas vos données, ne les utilisons pas pour du ciblage publicitaire et n'entraînons aucun modèle d'IA avec vos fichiers ou vos vidéos. Supprimez votre compte dans les Réglages : sous 30 jours, il ne reste plus rien chez nous." },
       { title: "Sans engagement", text: "Résiliable à tout moment dans les Réglages. Vous gardez l'accès jusqu'à la fin de la période payée, et les vidéos téléchargées restent les vôtres." },
     ],
-    director: "Gérant",
     contact: "Une personne répond à vos questions à",
     data: [
       { title: "Aucune donnée patient nécessaire", text: "DentVideo ne demande jamais d'informations sur vos patients : votre compte ne contient aucune donnée de santé de patients. Avec Practice, merci de ne pas filmer de patients." },

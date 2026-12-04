@@ -204,7 +204,6 @@ export const es: LandingContent = {
       { title: "Tus datos son tuyos", text: "No vendemos tus datos, no los usamos para anuncios dirigidos ni entrenamos modelos de IA con lo que subes o con tus vídeos. Si borras tu cuenta en Ajustes, en 30 días no queda nada de ella en nuestros sistemas." },
       { title: "Sin permanencia", text: "Cancela cuando quieras en Ajustes. Mantienes el acceso hasta el final del periodo pagado, y los vídeos que descargaste siguen siendo tuyos." },
     ],
-    director: "Administrador",
     contact: "Tus preguntas las responde una persona en",
     data: [
       { title: "No hacen falta datos de pacientes", text: "DentVideo nunca pide información de pacientes, así que tu cuenta no contiene datos de salud de pacientes. Con Practice, te pedimos que no aparezcan pacientes en tus grabaciones." },

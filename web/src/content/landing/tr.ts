@@ -204,7 +204,6 @@ export const tr: LandingContent = {
       { title: "Verileriniz sizindir", text: "Verilerinizi satmayız, hedefli reklam için kullanmayız ve yüklediklerinizle ya da videolarınızla yapay zekâ modeli eğitmeyiz. Hesabınızı Ayarlar'dan silerseniz 30 gün içinde ona dair hiçbir şey bizde kalmaz." },
       { title: "Taahhüt yok", text: "Ayarlar'dan istediğiniz zaman iptal edebilirsiniz. Ödediğiniz dönemin sonuna kadar erişiminiz sürer ve indirdiğiniz videolar sizde kalır." },
     ],
-    director: "Genel müdür",
     contact: "Sorularınız için:",
     data: [
       { title: "Hasta verisi gerekmez", text: "DentVideo hiçbir zaman hasta bilgisi istemez, hesabınızda hastalara ait sağlık verisi bulunmaz. Practice planında kendi kayıtlarınıza hasta almamanızı rica ederiz." },

@@ -204,7 +204,6 @@ export const de: LandingContent = {
       { title: "Ihre Daten gehören Ihnen", text: "Wir verkaufen Ihre Daten nicht, nutzen sie nicht für gezielte Werbung und trainieren keine KI-Modelle mit Ihren Uploads und Videos. Löschen Sie Ihr Konto in den Einstellungen, ist nach spätestens 30 Tagen nichts mehr davon bei uns." },
       { title: "Keine Vertragsbindung", text: "Jederzeit in den Einstellungen kündbar. Sie behalten den Zugang bis zum Ende des bezahlten Zeitraums, und heruntergeladene Videos gehören weiter Ihnen." },
     ],
-    director: "Geschäftsführer",
     contact: "Ihre Fragen beantwortet ein Mensch unter",
     data: [
       { title: "Keine Patientendaten nötig", text: "DentVideo fragt nie nach Patientendaten, in Ihrem Konto liegen keine Gesundheitsdaten von Patienten. Im Tarif Practice bitten wir Sie, keine Patienten aufzunehmen." },

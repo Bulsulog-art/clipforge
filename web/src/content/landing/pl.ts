@@ -204,7 +204,6 @@ export const pl: LandingContent = {
       { title: "Dane należą do Państwa", text: "Nie sprzedajemy Państwa danych, nie używamy ich do reklam i nie trenujemy modeli AI na Państwa plikach ani filmach. Po usunięciu konta w Ustawieniach w ciągu 30 dni nic z niego u nas nie zostaje." },
       { title: "Bez umowy", text: "Rezygnacja w dowolnym momencie w Ustawieniach. Dostęp pozostaje do końca opłaconego okresu, a pobrane filmy zostają u Państwa." },
     ],
-    director: "Prezes zarządu",
     contact: "Na pytania odpowiada człowiek:",
     data: [
       { title: "Bez danych pacjentów", text: "DentVideo nigdy nie prosi o dane pacjentów, więc na Państwa koncie nie ma danych o zdrowiu pacjentów. W planie Practice prosimy nie nagrywać pacjentów." },

@@ -231,12 +231,12 @@ describe("landing page structure", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it.each(LOCALES)("%s: the trust section names the company, a person and the support address, and links every legal page and the DPA", (l) => {
+  it.each(LOCALES)("%s: the trust section gives the support address without the owner's name or title (owner decision 2026-12-03), and links every legal page and the DPA", (l) => {
     const page = html(l);
     const trust = page.indexOf('id="trust"');
     expect(trust).toBeGreaterThan(page.indexOf('id="pricing"'));
     const section = page.slice(trust, page.indexOf("</section>", trust));
-    expect(section).toContain(OPERATOR.director);
+    expect(section).not.toContain(OPERATOR.director);
     expect(section).toContain(`mailto:${OPERATOR.productEmail}`);
     for (const k of LEGAL_KINDS) expect(section, k).toContain(`href="${legalPath(k, l)}"`);
     expect(section).toContain(LANDING[l].trust.dpaLink);

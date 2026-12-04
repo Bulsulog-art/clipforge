@@ -207,7 +207,6 @@ export const en: LandingContent = {
       { title: "Your data stays yours", text: "We do not sell your data, use it to target ads or train AI models on your uploads and videos. Delete your account in Settings and within 30 days nothing about it remains with us." },
       { title: "No contract", text: "Cancel anytime in Settings. You keep access until the end of the period you paid for, and the videos you downloaded stay yours." },
     ],
-    director: "Managing director",
     contact: "Questions reach a person at",
     data: [
       { title: "No patient data needed", text: "DentVideo never asks for patient information, so your account holds no patient health information (PHI, in HIPAA terms). On Practice, please keep patients out of your own recordings." },
