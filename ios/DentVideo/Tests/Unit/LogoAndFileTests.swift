@@ -106,25 +106,93 @@ final class LogoAndFileTests: XCTestCase {
 
     // MARK: File names on the phone
 
-    func testASharedVideoCarriesTheWebsDownloadName() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cache-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let cached = dir.appendingPathComponent("9d1e2f3a.mp4")
-        try Data("video".utf8).write(to: cached)
+    /// A cache in its own folders whose downloads are counted and never touch the network.
+    private func testCache() throws -> (cache: VideoCache, root: URL, downloads: Counter) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("cache-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        let downloads = Counter()
+        let cache = VideoCache(directory: root.appendingPathComponent("videos", isDirectory: true),
+                               shareRoot: root.appendingPathComponent("share", isDirectory: true),
+                               demoPlaceholders: false) { url in
+            downloads.bump()
+            let tmp = root.appendingPathComponent("download-\(UUID().uuidString)")
+            try Data("video".utf8).write(to: tmp)
+            return (tmp, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        return (cache, root, downloads)
+    }
 
-        let first = VideoCache.shareCopy(of: cached, named: "sample-dental-2026-11-16-2-bleeding-gums.mp4")
+    private let remote = URL(string: "https://video.example/9d1e2f3a.mp4")!
+
+    func testASharedVideoCarriesTheWebsDownloadName() async throws {
+        let (cache, _, downloads) = try testCache()
+        let cached = try await cache.file(for: "9d1e2f3a", from: remote)
+        XCTAssertEqual(downloads.value, 1)
+
+        let first = try await cache.shareFile(for: "9d1e2f3a", from: remote, named: "sample-dental-2026-11-16-2-bleeding-gums.mp4")
         XCTAssertEqual(first.lastPathComponent, "sample-dental-2026-11-16-2-bleeding-gums.mp4")
         XCTAssertEqual(try Data(contentsOf: first), Data("video".utf8))
         XCTAssertTrue(FileManager.default.fileExists(atPath: cached.path), "the cache keeps its own file")
+        XCTAssertEqual(downloads.value, 1, "a cached video is not downloaded again")
 
-        // The next one lets the previous name go.
-        let second = VideoCache.shareCopy(of: cached, named: "sample-dental-2026-11-16-3-floss.mp4")
+        // The next share gets a folder of its own and leaves the first in place: a share sheet may still have it.
+        let second = try await cache.shareFile(for: "9d1e2f3a", from: remote, named: "sample-dental-2026-11-16-3-floss.mp4")
         XCTAssertEqual(second.lastPathComponent, "sample-dental-2026-11-16-3-floss.mp4")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: first.path))
+        XCTAssertNotEqual(first.deletingLastPathComponent(), second.deletingLastPathComponent())
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: second.path))
 
         // A name that is not one file name is never used: the cached file is shared as it is.
-        XCTAssertEqual(VideoCache.shareCopy(of: cached, named: "../escape.mp4"), cached)
+        let escaped = try await cache.shareFile(for: "9d1e2f3a", from: remote, named: "../escape.mp4")
+        XCTAssertEqual(escaped, cached)
+    }
+
+    /// The cached video was pruned (or never downloaded): it is downloaded again before linking,
+    /// never shared as a path that no longer exists.
+    func testAPrunedVideoIsDownloadedAgainBeforeSharing() async throws {
+        let (cache, _, downloads) = try testCache()
+        let cached = try await cache.file(for: "9d1e2f3a", from: remote)
+        await cache.prune(keeping: [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: cached.path))
+
+        let shared = try await cache.shareFile(for: "9d1e2f3a", from: remote, named: "sample-dental-2026-11-16-2-bleeding-gums.mp4")
+        XCTAssertEqual(downloads.value, 2)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: shared.path))
+        XCTAssertEqual(try Data(contentsOf: shared), Data("video".utf8))
+    }
+
+    /// No cached file and no address to download from: an error (the sheet says "download failed"), not a dead path.
+    func testAVideoWithNeitherFileNorAddressFails() async throws {
+        let (cache, _, downloads) = try testCache()
+        do {
+            _ = try await cache.shareFile(for: "9d1e2f3a", from: nil, named: "sample-dental-2026-11-16-2-bleeding-gums.mp4")
+            XCTFail("expected an error")
+        } catch {}
+        XCTAssertEqual(downloads.value, 0)
+    }
+
+    func testAGoneSourceIsNeverLinked() async throws {
+        let (cache, root, _) = try testCache()
+        let gone = root.appendingPathComponent("gone.mp4")
+        let result = await cache.shareCopy(of: gone, named: "sample.mp4")
+        XCTAssertNil(result)
+    }
+
+    /// Share folders older than an hour go on the next share; sign-out empties them all.
+    func testOldShareFoldersAreSweptAndSignOutClearsThem() async throws {
+        let (cache, _, _) = try testCache()
+        let old = try await cache.shareFile(for: "9d1e2f3a", from: remote, named: "old.mp4")
+        let oldFolder = old.deletingLastPathComponent()
+        try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-2 * VideoCache.shareMaxAge)], ofItemAtPath: oldFolder.path)
+        let recent = try await cache.shareFile(for: "9d1e2f3a", from: remote, named: "recent.mp4")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: oldFolder.path), "an hour-old share is gone")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: recent.path))
+
+        let shareRoot = recent.deletingLastPathComponent().deletingLastPathComponent()
+        await cache.clearAll()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: shareRoot.path))
+        XCTAssertNil(cache.localURL(for: "9d1e2f3a"))
     }
 
     func testSubtitlesAreSavedUnderTheWebsDownloadName() async throws {
@@ -143,4 +211,12 @@ final class LogoAndFileTests: XCTestCase {
         let b = try await m.subtitlesFile(for: unnamed)
         XCTAssertEqual(b.lastPathComponent, "dentvideo-bleeding-gums.srt", "an older server: the title-only name")
     }
+}
+
+/// A thread-safe count, for downloads made by a test cache.
+final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var n = 0
+    func bump() { lock.lock(); n += 1; lock.unlock() }
+    var value: Int { lock.lock(); defer { lock.unlock() }; return n }
 }

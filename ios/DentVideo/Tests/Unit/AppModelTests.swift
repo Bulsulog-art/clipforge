@@ -217,7 +217,10 @@ final class AppModelTests: XCTestCase {
         m.phase = .signedIn
         await m.refresh()
         XCTAssertFalse(m.items.isEmpty)
+        try? FileManager.default.createDirectory(at: AppModel.subtitlesDir, withIntermediateDirectories: true)
+        try? Data("1\n".utf8).write(to: AppModel.subtitlesDir.appendingPathComponent("clinic-a.srt"))
         await m.signOut()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: AppModel.subtitlesDir.path), "another clinic signing in finds no subtitle files")
         XCTAssertEqual(m.phase, .signedOut)
         XCTAssertNil(m.me)
         XCTAssertTrue(m.items.isEmpty)

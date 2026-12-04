@@ -119,6 +119,7 @@ final class AppModel {
         snapshots.clear()
         uploads.reset()
         await VideoCache.shared.clearAll()
+        try? FileManager.default.removeItem(at: Self.subtitlesDir)
         await Notifications.clearAll()
         Prefs.clear()
         me = nil
