@@ -267,7 +267,11 @@ function figurePhrases(sentence: string, language: string | undefined): string[]
 export function unverifiedFigures(text: string, card: ScriptCard, language?: string): FigureProblem[] {
   const out: FigureProblem[] = [];
   for (const sentence of splitSentences(text)) {
-    const failed = figurePhrases(sentence, language).flatMap((phrase) => figuresOffCard(phrase, card));
+    // A figure found by number-mentions is reported as its English phrase ("2 years"), which says more than "2".
+    const failed = figurePhrases(sentence, language).flatMap((phrase) => {
+      const off = figuresOffCard(phrase, card);
+      return off.length && phrase !== sentence ? [phrase] : off;
+    });
     if (failed.length) out.push({ sentence, figures: [...new Set(failed)] });
   }
   return out;

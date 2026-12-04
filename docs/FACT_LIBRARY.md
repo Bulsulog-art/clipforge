@@ -105,8 +105,13 @@ Code: `worker/src/dental/fact-wire.ts`, called from `strategist.ts` (planWeek), 
   `DENTVID_FACTS=1` lets unsigned cards feed scripts, and logs a warning every time a card is read
   that way; it is for a supervised eval only. Tests use `allowUnreviewedFactCardsForTests`, which
   throws outside vitest.
-- **Known limits.** `checkNumbers` reads number words only in English and Turkish (other languages:
-  digits), so a German "drei Wochen" is not checked. A range that starts at 0 accepts any shorter
+- **Other languages.** `checkNumbers` reads number words only in English and Turkish. For every
+  other language Gate A finds the figures with `number-mentions.ts` (number words, kanji, Arabic
+  duals, each with its unit) and hands each one to `checkNumbers` written out in English ("3
+  weeks", "age 7"), so `checkNumbers` stays the one range check. number-mentions over-reads on
+  purpose ("ein Tag" is 1 day), so in those languages a sentence is sent back or dropped more often
+  than in English or Turkish.
+- **Known limits.** A figure with no unit is compared by value with every range. A range that starts at 0 accepts any shorter
   duration ("0-1 week" accepts "half an hour"). The prompts still carry the general aftercare
   reference and the TR warning-sign examples with timeframes ("İki haftada azalmazsa…"); with a card,
   a timeframe the card does not give is sent back or dropped, so a warning sign may lose its
