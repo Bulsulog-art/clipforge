@@ -59,7 +59,7 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
   // RELIABILITY R5 / R10: the email banner and the failed-recording notice.
   const emailKinds = ["bounced", "complained", "delayed"] as const;
   const emailKind = emailKinds.find((k) => k === sp.email);
-  const emailIssue: { issue: EmailIssueView; email: string } | null = emailKind ? { issue: { kind: emailKind, at: new Date().toISOString() }, email: "dr.aylin@smile-dental.example" } : null;
+  const emailIssue: { issue: EmailIssueView; email: string } | null = emailKind ? { issue: { kind: emailKind, at: new Date().toISOString() }, email: "dr@clinic.example" } : null;
   const recordingReasons = ["too_long", "too_large", "unreadable"] as const;
   const recordingReason = sp.recording === "failed" ? "other" : recordingReasons.find((r) => r === sp.recording);
   const recordingFailure: RecordingFailureView | null = recordingReason ? { uploadedAt: new Date(Date.now() - 86_400_000).toISOString(), reason: recordingReason } : null;
