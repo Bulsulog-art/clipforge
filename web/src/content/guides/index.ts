@@ -37,6 +37,8 @@ import { TIKTOK_EN } from "./tiktok";
 import { HEALTH_TOURISM_TR } from "./health-tourism-tr";
 import { RULES_TR } from "./rules-tr";
 import { IMPRESSUM_DE } from "./impressum-de";
+import { WAITING_ROOM_DE } from "./waiting-room-de";
+import { AI_KVKK_TR } from "./ai-kvkk-tr";
 import { REVIEW_REPLIES_EN } from "./review-replies-en";
 import { CHANNELS_EN } from "./channels-en";
 import { BUYERS_EN } from "./buyers-en";
@@ -51,11 +53,13 @@ export const GUIDE_LIBRARY: Guide[] = [
   ...GUIDES_TR,
   HEALTH_TOURISM_TR,
   ...RULES_TR,
+  AI_KVKK_TR,
   CALENDAR_TR,
   POSTING_RHYTHM_TR,
   ...TREATMENTS_TR,
   ...GUIDES_DE,
   IMPRESSUM_DE,
+  WAITING_ROOM_DE,
   CALENDAR_DE,
   POSTING_RHYTHM_DE,
   ...TREATMENTS_DE,

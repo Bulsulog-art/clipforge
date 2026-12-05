@@ -391,6 +391,7 @@ const FREE_VIDEOS: Guide = {
     { q: "Can I add our practice logo to a public-domain video?", a: "Generally yes for truly public-domain material, but do not use the NIH or HHS logos or suggest the agency endorses you, credit the source as it asks, and check that the content is current." },
     { q: "Are free waiting room videos licensed for public display?", a: "Only the ones whose terms say so, or public-domain material. A video being free to download from a website does not mean it is licensed for display in a business." },
     { q: "Is this legal advice?", a: "No. It is a general overview of the terms these sources published on 29 November 2026. For a specific video, read its notice or ask the owner." },
+    { q: "What if the free videos are not enough?", a: "Paid libraries license finished explainer videos for the chair and the website. [dental patient education video libraries compared](video:dental-patient-education-video-libraries-compared) sets four of them side by side from their own pages, with dates." },
   ],
   sources: [YT_TERMS, NIDCR_POLICIES, MEDLINEPLUS_USE, USC_105, ADA_TERMS, COPYRIGHT_FAIR_USE],
 };

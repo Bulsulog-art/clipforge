@@ -32,7 +32,7 @@ export const SOLUTIONS: SolutionPage[] = [
 ];
 
 /** Order within a language: the product page, the comparison, then the answer pages. */
-const KIND_ORDER: Record<SolutionKind, number> = { product: 0, compare: 1, options: 2, "vs-agency": 3, "vs-canva": 4 };
+const KIND_ORDER: Record<SolutionKind, number> = { product: 0, compare: 1, options: 2, "vs-agency": 3, "vs-canva": 4, "vs-library": 5 };
 
 /** The in-app path; on dentvideo.com it is /videos/<slug>. */
 export function solutionPath(p: Pick<SolutionPage, "slug">): string {
@@ -66,4 +66,4 @@ export function commercialPageForGuide(g: { locale: Locale; category?: string })
 }
 
 export type { SolutionKind, SolutionPage } from "./types";
-export { ANSWER_KINDS } from "./types";
+export { ANSWER_KINDS, EN_ONLY_ANSWER_KINDS } from "./types";
