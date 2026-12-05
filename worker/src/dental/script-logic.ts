@@ -23,6 +23,8 @@
  * never cost the video. Pure and dependency-free.
  */
 
+import { choppy } from "./pacing.js";
+
 const lang2 = (l: string | undefined) => (l ?? "").toLowerCase().slice(0, 2);
 
 export function sentencesOf(text: string): string[] {
@@ -143,26 +145,15 @@ export function listReadAloud(narration: string): string | undefined {
 }
 
 /**
- * A narration chopped into short statements (KM-130): on average under seven
- * words a sentence over six sentences or more, or three sentences of five
- * words or fewer in a row. Turkish only: its words are long (one Turkish word
- * is often two or three English ones), so the samples' 5.6 words a sentence
- * is a telegram, and every full stop gives the voice a falling cadence and a
- * pause. Other languages have their own measure in the eval.
+ * A narration chopped into short statements (KM-130): every language since
+ * KM-137, measured against the language's own pacing band (pacing.ts): on
+ * average more than one unit under the band over six sentences or more, or
+ * three very short sentences in a row. For Turkish this is the original
+ * measure (under seven words, runs of five words or fewer); every full stop
+ * gives the voice a falling cadence and a pause, in any language.
  */
 export function choppyNarration(narration: string, language: string | undefined): { mean: number; run: number; sentences: number } | undefined {
-  if (lang2(language) !== "tr") return undefined;
-  const lens = sentencesOf(narration).map((s) => wordsOf(s).length);
-  if (lens.length < 4) return undefined;
-  const mean = lens.reduce((a, b) => a + b, 0) / lens.length;
-  let run = 0;
-  let best = 0;
-  for (const n of lens) {
-    run = n <= 5 ? run + 1 : 0;
-    best = Math.max(best, run);
-  }
-  if ((lens.length >= 6 && mean < 7) || best >= 3) return { mean: Math.round(mean * 10) / 10, run: best, sentences: lens.length };
-  return undefined;
+  return choppy(narration, language);
 }
 
 /**
@@ -187,6 +178,11 @@ const TR_REFERRAL = /(?<![\p{L}])(?:diş hekim|hekim|doktor)\p{L}*\s+(?:\p{L}+\s
 const TR_TRIGGER = /(?<![\p{L}])(?!(?:varsa|yoksa|isterseniz|istersen|ederseniz|değilseniz|değilsen)(?![\p{L}]))\p{L}{2,}(?:se|sa)(?:niz|nız)?(?![\p{L}])/iu;
 
 export type ReferralClosing = { line: string; trigger: boolean };
+
+/** Where a sentence's Turkish warning-sign trigger verb ("azalmazsa", "geçerse") starts, or -1 (fact-wire.ts Gate A). */
+export function trTriggerAt(sentence: string): number {
+  return sentence.search(TR_TRIGGER);
+}
 
 /**
  * Owner decision, 2026-12-03 (KM-136): a Turkish video ends on the useful

@@ -80,6 +80,8 @@ export async function reviewAccuracy(
    * filling tip was flagged as "off topic" against an auto-generated title.)
    */
   mode: "script" | "recording" = "script",
+  /** The topic's fact card (fact-wire.ts factBrief), as the reference to check against; absent, the request is as before. */
+  facts?: string,
 ): Promise<AccuracyResult> {
   return agentJson(client, {
     system:
@@ -89,12 +91,18 @@ export async function reviewAccuracy(
     user:
       `Language: ${profile.language}. Country: ${profile.country}.\n` +
       `Topic: ${topic.title} (service: ${topic.service}). Patient question: ${topic.question}\n\n` +
+      (facts
+        ? `REFERENCE for this topic, the facts the writers were given (flag a clinical claim or a figure that contradicts it or falls outside its ranges; a general, mainstream statement it does not cover is not wrong for that alone):\n${facts}\n\n`
+        : "") +
       `VIDEO SCRIPT:\n${parts.script}` +
       (parts.caption ? `\n\nCAPTION:\n${parts.caption}` : ""),
     schema: accuracySchema,
     temperature: 0.1,
     model: REVIEW_MODEL,
     effort: REVIEW_EFFORT,
+    // The same system prompt for every clinic, about six calls a video: kept for an hour, so a
+    // slow render between two videos (or two clinics' weeks) does not write it again.
+    cache: { ttl: "1h" },
   });
 }
 

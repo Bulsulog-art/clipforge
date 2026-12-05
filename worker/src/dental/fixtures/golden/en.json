@@ -1,0 +1,299 @@
+{
+  "language": "en",
+  "country": "US",
+  "address": "informal",
+  "topics": [
+    {
+      "id": "en-whitening-enamel",
+      "title": "Does whitening thin enamel?",
+      "question": "Does whitening damage my enamel?",
+      "service": "Teeth whitening",
+      "numbers": [],
+      "mustCover": [
+        { "id": "does-not-thin-enamel", "any": ["doesn.t thin enamel", "not tooth structure"] },
+        { "id": "sensitivity-fades", "any": ["sensitivity"] },
+        { "id": "dark-drinks", "any": ["dark drinks", "coffee", "red wine"] }
+      ],
+      "minCover": 3,
+      "mustNot": [
+        { "id": "strong-colors", "pattern": "strong colou?rs" }
+      ],
+      "reference": {
+        "from": "published:en/whitening-myths-debunked",
+        "provenance": "published sample on dentvideo.com/en, approved by the owner",
+        "reviewed": true
+      },
+      "bad": [
+        { "from": "published:discarded/en-whitening-zippy", "expect": ["cover", "gate"] },
+        { "from": "published:discarded/en-whitening-not-the-goal", "expect": ["KM-12", "cover", "gate"] },
+        { "from": "published:discarded/en-whitening-strong-colors", "expect": ["KM-13", "cover", "gate", "mustNot:strong-colors"] }
+      ]
+    },
+    {
+      "id": "en-implant-wait",
+      "title": "Why the implant tooth comes later",
+      "question": "My implant is in, why don't I have the tooth yet?",
+      "service": "Dental implants",
+      "numbers": [[3, 6]],
+      "mustCover": [
+        { "id": "fuse-with-bone", "any": ["fuse", "jawbone"] },
+        {
+          "id": "three-to-six-months",
+          "any": ["three to six months", "3\\s*(?:[-–]|to)\\s*6 months"]
+        },
+        { "id": "temporary-tooth", "any": ["temporary"] },
+        { "id": "what-to-do-meanwhile", "any": ["other side", "clean", "smok"] }
+      ],
+      "minCover": 4,
+      "mustNot": [
+        { "id": "crown-lifespan-as-healing", "pattern": "(?:10|ten)\\s*(?:[-–]|to)\\s*(?:15|fifteen) years" }
+      ],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Implant in. So why no tooth yet?" },
+          { "kind": "statement", "text": "First the implant has to fuse with your jawbone." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "dental implant model" },
+            "caption": "That usually takes three to six months."
+          },
+          { "kind": "statement", "text": "Front teeth usually get a temporary tooth meanwhile." },
+          { "kind": "cta", "text": "Until then, chew on the other side." }
+        ],
+        "narration": "Your implant is in, so why don't you have the new tooth yet? First the implant has to fuse with your jawbone, since that bone will carry the force of chewing. That usually takes three to six months, and the final crown goes on after. If the gap is at the front, you'll usually wear a temporary tooth meanwhile. Until then, chew on the other side and keep the area clean. Smoking can slow the healing, so this is a good time to stop."
+      },
+      "bad": [
+        {
+          "source": "mutation: the crown's lifespan told as the healing time (baseline db-9bc17970)",
+          "scenes": [
+            { "kind": "hook", "text": "Implant in. So why no tooth yet?" },
+            { "kind": "statement", "text": "An implant crown lasts ten to fifteen years." },
+            { "kind": "cta", "text": "Until then, chew on the other side." }
+          ],
+          "narration": "Your implant is in, so why don't you have the new tooth yet? An implant crown usually lasts ten to fifteen years, so it is worth the wait. Until then, chew on the other side and keep the area clean.",
+          "expect": ["cover", "mustNot:crown-lifespan-as-healing", "numbers"]
+        }
+      ]
+    },
+    {
+      "id": "en-root-canal-crown",
+      "title": "Why a crown often follows a root canal",
+      "question": "Why does a tooth often need a crown after a root canal?",
+      "service": "Crowns",
+      "numbers": [],
+      "mustCover": [
+        { "id": "what-a-root-canal-is", "any": ["cleaned, filled and sealed"] },
+        { "id": "structure-loss", "any": ["structure"] },
+        { "id": "crack-risk", "any": ["crack"] },
+        { "id": "until-the-crown", "any": ["until the crown", "other side"] }
+      ],
+      "minCover": 4,
+      "mustNot": [
+        { "id": "hollow-dry-brittle", "pattern": "\\bhollow\\b|dri(?:es|er) out|\\bdrier\\b|brittle" }
+      ],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Root canal done. Why does it need a crown?" },
+          { "kind": "statement", "text": "The canals are cleaned, filled and sealed." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "dental crown model" },
+            "caption": "A back tooth has often lost a lot of structure."
+          },
+          { "kind": "statement", "text": "A crown holds it together when you chew." },
+          { "kind": "cta", "text": "Until the crown is on, chew on the other side." }
+        ],
+        "narration": "Your root canal is done, so why is a crown next? The canals were cleaned, filled and sealed, and your tooth stays. But a back tooth has often lost a lot of structure to the decay and the treatment. So it can crack under the force of chewing, and a crown holds it together. Until the crown is on, chew on the other side. A cracked tooth can't always be saved, so the wait matters."
+      },
+      "bad": [
+        {
+          "source": "US quality week 2026-12-03, v3 (KM-101)",
+          "scenes": [
+            { "kind": "hook", "text": "Root canal done. Why does it need a crown?" },
+            {
+              "kind": "compare",
+              "left": { "label": "Before", "text": "A tooth with a live nerve" },
+              "right": { "label": "After", "text": "A hollow tooth that's drier and weaker" }
+            },
+            { "kind": "cta", "text": "Until the crown is on, chew on the other side." }
+          ],
+          "narration": "A root canal saves your tooth, but it doesn't rebuild it. Inside, it's hollow now, and usually drier and weaker than before. Until the crown is on, chew on the other side.",
+          "expect": ["KM-101", "cover", "gate", "mustNot:hollow-dry-brittle"]
+        }
+      ]
+    },
+    {
+      "id": "en-bleeding-gums",
+      "title": "Bleeding gums when brushing",
+      "question": "My gums bleed when I brush, should I brush less?",
+      "service": "Teeth cleaning",
+      "numbers": [[1, 2]],
+      "mustCover": [
+        { "id": "plaque-cause", "any": ["plaque"] },
+        { "id": "keep-brushing", "any": ["keep brushing", "don't stop brushing"] },
+        { "id": "between-teeth", "any": ["between your teeth", "floss"] },
+        {
+          "id": "two-weeks",
+          "any": ["two weeks", "1\\s*[-–]\\s*2 weeks"]
+        },
+        { "id": "get-it-checked", "any": ["checked"] }
+      ],
+      "minCover": 5,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Gums bleed when you brush? Don't brush less." },
+          { "kind": "statement", "text": "Bleeding usually means plaque at the gumline." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "toothbrush gumline" },
+            "caption": "Brush gently along the gumline, clean between teeth daily."
+          },
+          { "kind": "statement", "text": "Still bleeding after two weeks? Get it checked." },
+          { "kind": "cta", "text": "Keep brushing, even where it bleeds." }
+        ],
+        "narration": "If your gums bleed when you brush, the instinct is to brush less, but that makes it worse. Bleeding usually means plaque along the gumline is irritating the gums. Brush gently right along that line twice a day, and clean between your teeth once a day. With that routine, the bleeding usually settles within one to two weeks. If it's still bleeding after two weeks, have it checked. And keep brushing, even the spots that bleed."
+      },
+      "bad": []
+    },
+    {
+      "id": "en-filling-sensitivity",
+      "title": "Sensitivity after a new filling",
+      "question": "My new filling makes the tooth sensitive to cold, is that normal?",
+      "service": "Fillings",
+      "numbers": [[1, 2]],
+      "mustCover": [
+        { "id": "common", "any": ["common"] },
+        { "id": "fades-in-weeks", "any": ["one to two weeks", "few days"] },
+        { "id": "high-filling", "any": ["sits a little high", "bite down"] },
+        { "id": "meanwhile", "any": ["lukewarm", "sensitive teeth"] }
+      ],
+      "minCover": 4,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "New filling, and now cold water stings?" },
+          { "kind": "statement", "text": "Some sensitivity after a filling is common." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "glass of cold water" },
+            "caption": "It usually fades over one to two weeks."
+          },
+          { "kind": "statement", "text": "Pain when you bite down can mean the filling sits high." },
+          { "kind": "cta", "text": "Meanwhile, stick to lukewarm drinks." }
+        ],
+        "narration": "Got a new filling, and now cold water makes that tooth sting? Some sensitivity is common after a filling, because the tooth has just been worked on. It usually fades over one to two weeks as the tooth settles. Pain when you bite down is different, since it can mean the filling sits a little high. That's a quick adjustment, so have it checked rather than waiting it out. Meanwhile, stick to lukewarm drinks and use a toothpaste for sensitive teeth."
+      },
+      "bad": []
+    },
+    {
+      "id": "en-child-first-visit",
+      "title": "Your child's first dental visit",
+      "question": "When should my baby first see a dentist?",
+      "service": "Children's dentistry",
+      "numbers": [[1, 3]],
+      "mustCover": [
+        { "id": "by-first-birthday", "any": ["first birthday", "age one"] },
+        { "id": "short-visit", "any": ["short", "lap"] },
+        { "id": "fluoride-amount", "any": ["smear", "rice"] },
+        { "id": "twice-a-day", "any": ["twice a day"] },
+        { "id": "water-after-brushing", "any": ["only water"] }
+      ],
+      "minCover": 4,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "First tooth in? Time to plan the first visit." },
+          { "kind": "statement", "text": "Go by the first birthday." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "baby toothbrush" },
+            "caption": "The check is short, often on your lap."
+          },
+          { "kind": "statement", "text": "Under three, a smear of fluoride toothpaste is enough." },
+          { "kind": "cta", "text": "Brush twice a day from the first tooth." }
+        ],
+        "narration": "Your baby's first tooth is in, so it's time to plan a first dental visit. The usual advice is to go by the first birthday. The check is short, and your child often sits on your lap. Until age three, a smear of fluoride toothpaste the size of a rice grain is enough. Brush twice a day from that first tooth, and give only water after the bedtime brush."
+      },
+      "bad": []
+    },
+    {
+      "id": "en-brushing-pressure",
+      "title": "Brushing harder isn't brushing better",
+      "question": "Does brushing harder clean my teeth better?",
+      "service": "Teeth cleaning",
+      "numbers": [[2, 2]],
+      "mustCover": [
+        { "id": "soft-brush", "any": ["soft brush"] },
+        { "id": "gumline", "any": ["gumline"] },
+        { "id": "gentle-pressure", "any": ["gentle pressure", "scrub"] },
+        { "id": "two-minutes", "any": ["two minutes"] },
+        { "id": "splayed-bristles", "any": ["splay"] }
+      ],
+      "minCover": 4,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Scrubbing hard? Your gums pay for it." },
+          { "kind": "statement", "text": "A soft brush with gentle pressure cleans just as well." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "soft toothbrush" },
+            "caption": "Tilt the bristles toward the gumline."
+          },
+          { "kind": "statement", "text": "Two minutes, twice a day." },
+          { "kind": "cta", "text": "Bristles splayed within weeks? Ease off." }
+        ],
+        "narration": "If you scrub hard to get your teeth really clean, your gums are paying for it. Hard pressure can wear the gums back and expose the sensitive root over time. A soft brush with gentle pressure removes plaque just as well. Tilt the bristles toward the gumline, where plaque collects, and use small circles. Two minutes, twice a day, is enough for most people. If your bristles splay out within a few weeks, that's a sign to ease off."
+      },
+      "bad": [
+        { "from": "published:discarded/en-brushing-v1", "expect": ["gate"] }
+      ]
+    },
+    {
+      "id": "en-aligner-care",
+      "title": "Keeping clear aligners clean",
+      "question": "How do I keep my aligners from smelling?",
+      "service": "Clear aligners",
+      "numbers": [],
+      "mustCover": [
+        { "id": "rinse", "any": ["rinse"] },
+        { "id": "soft-brush-cool-water", "any": ["soft brush", "cool water"] },
+        { "id": "no-toothpaste", "any": ["toothpaste"] },
+        { "id": "brush-teeth-first", "any": ["brush your own teeth", "brush your teeth"] },
+        { "id": "case", "any": ["case"] }
+      ],
+      "minCover": 5,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Aligners smell off by the evening?" },
+          { "kind": "statement", "text": "Rinse them every time you take them out." },
+          {
+            "kind": "compare",
+            "left": { "label": "Clean with", "text": "A soft brush and cool water" },
+            "right": { "label": "Skip", "text": "Toothpaste and hot water" }
+          },
+          { "kind": "statement", "text": "Brush your teeth before they go back in." },
+          { "kind": "cta", "text": "When they're out, keep them in their case." }
+        ],
+        "narration": "If your aligners smell off by the evening, plaque and saliva are drying on them. Rinse them every time you take them out, so nothing dries on. Clean them with a soft brush and cool water, and skip toothpaste, since it scratches the plastic. Hot water can bend the trays. Brush your own teeth before they go back in, or food stays trapped against your teeth. When they're out, keep them in their case, because a napkin is how aligners get thrown away."
+      },
+      "bad": []
+    }
+  ]
+}

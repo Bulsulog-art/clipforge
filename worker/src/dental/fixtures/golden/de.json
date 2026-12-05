@@ -1,0 +1,278 @@
+{
+  "language": "de",
+  "country": "DE",
+  "address": "formal",
+  "topics": [
+    {
+      "id": "de-kinder-zahnarztangst",
+      "title": "Kinder und Zahnarztangst",
+      "question": "Wie bereite ich mein Kind auf den ersten Zahnarztbesuch vor?",
+      "service": "Kinderzahnheilkunde",
+      "numbers": [],
+      "mustCover": [
+        { "id": "calm-beforehand", "any": ["ruhig"] },
+        { "id": "honest", "any": ["ehrlich"] },
+        { "id": "no-threats-or-promises", "any": ["Drohungen", "gar nicht weh"] },
+        { "id": "next-step-only", "any": ["nächsten Schritt"] }
+      ],
+      "minCover": 4,
+      "mustNot": [],
+      "reference": {
+        "from": "published:de/kinder-zahnarztangst",
+        "provenance": "published sample on dentvideo.com/de, approved by the owner",
+        "reviewed": true
+      },
+      "bad": [
+        { "from": "baseline:preview-de-children-kinderzahnheilkunde-zahnarztangst-vermeiden", "expect": ["cover", "gate", "narration"] }
+      ]
+    },
+    {
+      "id": "de-aligner-getraenke",
+      "title": "Aligner und Getränke",
+      "question": "Darf ich mit Aligner Kaffee trinken?",
+      "service": "Aligner",
+      "numbers": [],
+      "mustCover": [
+        { "id": "water-only", "any": ["nur Wasser"] },
+        { "id": "staining", "any": ["färbt", "verfärb"] },
+        { "id": "sugar-acid-under-tray", "any": ["Süße", "Saure", "Zucker"] },
+        { "id": "take-it-out", "any": ["heraus"] },
+        { "id": "rinse-then-back", "any": ["spülen", "putzen"] }
+      ],
+      "minCover": 5,
+      "mustNot": [
+        { "id": "english-tray", "pattern": "\\bTray\\b" }
+      ],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Kaffee mit Aligner im Mund? Die Schiene färbt sich." },
+          { "kind": "statement", "text": "Mit Schiene im Mund nur Wasser trinken." },
+          {
+            "kind": "compare",
+            "left": { "label": "Kaffee, Tee", "text": "färben die Schiene" },
+            "right": { "label": "Süßes, Saures", "text": "bleibt lange an den Zähnen" }
+          },
+          { "kind": "statement", "text": "Vor jedem anderen Getränk die Schiene herausnehmen." },
+          { "kind": "cta", "text": "Danach mit Wasser spülen und wieder einsetzen." }
+        ],
+        "narration": "Kaffee mit Aligner im Mund färbt die Schiene schneller, als die meisten denken. Trinken Sie deshalb mit Schiene im Mund nur Wasser. Bei Süßem oder Saurem kommt noch etwas dazu. Es bleibt unter der Schiene lange an den Zähnen. Nehmen Sie die Schiene vor jedem anderen Getränk heraus und halten Sie die Pause kurz. Danach spülen Sie kurz mit Wasser und setzen die Schiene wieder ein."
+      },
+      "bad": [
+        { "from": "published:de/aligner-verfaerbung", "expect": ["KM-47", "cover", "gate"] },
+        { "from": "published:discarded/de-aligner-pass3", "expect": ["KM-18", "cover", "gate", "mustNot:english-tray"] },
+        { "from": "published:discarded/de-aligner-clickbait", "expect": ["KM-18", "cover", "gate", "mustNot:english-tray"] }
+      ]
+    },
+    {
+      "id": "de-bleaching-schmelz",
+      "title": "Bleaching und Zahnschmelz",
+      "question": "Macht Bleaching den Zahnschmelz kaputt?",
+      "service": "Bleaching",
+      "numbers": [[2, 2]],
+      "mustCover": [
+        { "id": "enamel-not-attacked", "any": ["greift es den Schmelz nicht an", "Schmelz bleibt"] },
+        { "id": "sensitivity-passes", "any": ["empfindlich"] },
+        { "id": "staining-drinks", "any": ["Kaffee", "Rotwein"] },
+        { "id": "follow-the-time", "any": ["Anwendungszeit"] }
+      ],
+      "minCover": 4,
+      "mustNot": [
+        { "id": "strong-colours", "pattern": "kräftige Farben|stark gefärbt" }
+      ],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Macht Bleaching den Zahnschmelz dünner?" },
+          { "kind": "statement", "text": "Richtig angewendet greift Bleaching den Schmelz nicht an." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "teeth whitening tray" },
+            "caption": "Danach sind die Zähne oft ein paar Tage empfindlich."
+          },
+          { "kind": "statement", "text": "In den ersten zwei Tagen Kaffee, Tee und Rotwein meiden." },
+          { "kind": "cta", "text": "Halten Sie sich an die genannte Anwendungszeit." }
+        ],
+        "narration": "Viele fürchten, dass Bleaching den Zahnschmelz dünner macht. Richtig angewendet greift es den Schmelz nicht an, es hellt die Farbe im Zahn auf. Danach sind die Zähne oft ein paar Tage empfindlich. Das geht meist von selbst vorbei. In den ersten zwei Tagen meiden Sie Kaffee, Tee und Rotwein, weil die Zähne Farbe leichter aufnehmen. Halten Sie sich an die genannte Anwendungszeit, länger bringt nicht mehr."
+      },
+      "bad": [
+        { "from": "published:de/bleaching-zahnschmelz", "expect": ["KM-53", "cover", "gate", "mustNot:strong-colours"] },
+        { "from": "baseline:db-89beed2e", "expect": ["KM-53", "cover", "gate", "mustNot:strong-colours"] }
+      ]
+    },
+    {
+      "id": "de-implantat-einheilung",
+      "title": "Warum der Implantatzahn später kommt",
+      "question": "Mein Implantat ist gesetzt, warum habe ich noch keinen Zahn?",
+      "service": "Implantologie",
+      "numbers": [[3, 6]],
+      "mustCover": [
+        { "id": "fuse-with-bone", "any": ["verwachsen", "Knochen"] },
+        {
+          "id": "three-to-six-months",
+          "any": ["drei bis sechs Monate", "3\\s*(?:[-–]|bis)\\s*6 Monate"]
+        },
+        { "id": "temporary-tooth", "any": ["Provisorium"] },
+        { "id": "what-to-do-meanwhile", "any": ["anderen Seite", "sauber"] }
+      ],
+      "minCover": 4,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Implantat gesetzt, aber noch kein Zahn?" },
+          { "kind": "statement", "text": "Das Implantat muss erst mit dem Knochen verwachsen." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "dental implant model" },
+            "caption": "Das dauert meist drei bis sechs Monate."
+          },
+          { "kind": "statement", "text": "Vorne gibt es in dieser Zeit meist ein Provisorium." },
+          { "kind": "cta", "text": "Bis dahin auf der anderen Seite kauen." }
+        ],
+        "narration": "Ihr Implantat ist gesetzt, aber der neue Zahn fehlt noch? Das Implantat muss erst fest mit dem Kieferknochen verwachsen, denn der Knochen trägt später die Kaukraft. Das dauert meist drei bis sechs Monate, erst danach kommt die endgültige Krone. Im sichtbaren Bereich bekommen Sie in dieser Zeit meist ein Provisorium. Kauen Sie bis dahin auf der anderen Seite und halten Sie die Stelle sauber."
+      },
+      "bad": [
+        { "from": "baseline:db-4c3cb78f", "expect": ["cover", "gate"] }
+      ]
+    },
+    {
+      "id": "de-wurzelbehandlung-danach",
+      "title": "Nach der Wurzelbehandlung",
+      "question": "Ist es normal, dass der Zahn nach der Wurzelbehandlung beim Kauen drückt?",
+      "service": "Endodontie",
+      "numbers": [],
+      "mustCover": [
+        { "id": "common", "any": ["häufig"] },
+        { "id": "gets-better", "any": ["besser"] },
+        { "id": "warning-sign", "any": ["anschwillt", "stärker werden"] },
+        { "id": "temporary-filling", "any": ["provisorische"] },
+        { "id": "other-side", "any": ["anderen Seite"] }
+      ],
+      "minCover": 5,
+      "mustNot": [
+        { "id": "hollow-dry", "pattern": "\\bhohl|trocknet aus|spröde" }
+      ],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Wurzelbehandlung vorbei, aber der Zahn drückt?" },
+          { "kind": "statement", "text": "Druck beim Aufbeißen ist in den ersten Tagen häufig." },
+          { "kind": "statement", "text": "Meist wird es nach wenigen Tagen besser." },
+          { "kind": "statement", "text": "Schwellung oder stärkere Schmerzen: bald melden." },
+          { "kind": "cta", "text": "Bis zur endgültigen Füllung auf der anderen Seite kauen." }
+        ],
+        "narration": "Die Wurzelbehandlung ist vorbei, aber der Zahn drückt beim Kauen? Das ist in den ersten Tagen häufig, weil das Gewebe um die Wurzel noch gereizt ist. Meist wird es nach wenigen Tagen deutlich besser. Wenn die Wange anschwillt oder die Schmerzen stärker werden, melden Sie sich bald. Die provisorische Füllung ist weicher als die endgültige. Kauen Sie deshalb bis zur endgültigen Füllung auf der anderen Seite."
+      },
+      "bad": [
+        { "from": "baseline:db-859faf81", "expect": ["cover", "gate"] }
+      ]
+    },
+    {
+      "id": "de-zahnreinigung",
+      "title": "Wozu eine professionelle Zahnreinigung?",
+      "question": "Ich putze gründlich, brauche ich trotzdem eine Zahnreinigung?",
+      "service": "Professionelle Zahnreinigung",
+      "numbers": [[1, 2]],
+      "mustCover": [
+        { "id": "tartar", "any": ["Zahnstein"] },
+        { "id": "between-teeth", "any": ["zwischen den Zähnen"] },
+        { "id": "polished", "any": ["poliert"] },
+        { "id": "afterwards", "any": ["empfindlich", "bluten"] },
+        { "id": "how-often", "any": ["im Jahr"] }
+      ],
+      "minCover": 5,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Sie putzen gründlich. Wozu dann eine Zahnreinigung?" },
+          { "kind": "statement", "text": "Zahnstein bekommt keine Zahnbürste weg." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "dental cleaning tools" },
+            "caption": "Beläge werden auch zwischen den Zähnen entfernt."
+          },
+          { "kind": "statement", "text": "Danach kann das Zahnfleisch ein, zwei Tage empfindlich sein." },
+          { "kind": "cta", "text": "Für viele ist ein- bis zweimal im Jahr sinnvoll." }
+        ],
+        "narration": "Sie putzen gründlich, wozu dann noch eine professionelle Zahnreinigung? Aus Belägen wird mit der Zeit harter Zahnstein, und den bekommt keine Zahnbürste mehr weg. Bei der Reinigung werden Zahnstein und Beläge entfernt, auch zwischen den Zähnen. Danach werden die Zähne poliert, damit neue Beläge schlechter haften. Das Zahnfleisch kann danach ein, zwei Tage empfindlich sein oder leicht bluten. Für viele ist ein- bis zweimal im Jahr sinnvoll."
+      },
+      "bad": [
+        { "from": "baseline:db-db5ffc60", "expect": ["cover", "gate"] },
+        { "from": "baseline:preview-de-cleaning-regelma-ige-reinigung-verlangert-zahngesundheit", "expect": ["cover", "gate", "narration", "numbers"] }
+      ]
+    },
+    {
+      "id": "de-zahnfleischbluten",
+      "title": "Zahnfleischbluten beim Putzen",
+      "question": "Mein Zahnfleisch blutet beim Putzen, soll ich dort weniger putzen?",
+      "service": "Parodontologie",
+      "numbers": [[1, 2]],
+      "mustCover": [
+        { "id": "inflammation", "any": ["Entzündung"] },
+        { "id": "plaque", "any": ["Beläge"] },
+        { "id": "between-teeth", "any": ["Zwischenräume", "zwischen den Zähnen"] },
+        { "id": "two-weeks", "any": ["zwei Wochen"] },
+        { "id": "keep-brushing", "any": ["nicht auf zu putzen", "weiterputzen"] }
+      ],
+      "minCover": 5,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Zahnfleisch blutet beim Putzen? Trotzdem weiterputzen." },
+          { "kind": "statement", "text": "Bluten ist meist ein Zeichen für eine Entzündung durch Beläge." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "toothbrush gumline" },
+            "caption": "Sanft am Zahnfleischrand putzen, täglich die Zwischenräume reinigen."
+          },
+          { "kind": "statement", "text": "Nach zwei Wochen noch Bluten? Untersuchen lassen." },
+          { "kind": "cta", "text": "An blutenden Stellen nicht aufhören zu putzen." }
+        ],
+        "narration": "Wenn das Zahnfleisch beim Putzen blutet, putzen viele dort vorsichtshalber weniger. Dabei ist das Bluten meist ein Zeichen für eine Entzündung durch Beläge am Zahnfleischrand. Putzen Sie genau dort sanft und gründlich, und reinigen Sie einmal täglich die Zwischenräume. So wird das Bluten meist innerhalb von ein bis zwei Wochen weniger. Blutet es nach zwei Wochen noch, lassen Sie es untersuchen. Und hören Sie an den blutenden Stellen nicht auf zu putzen."
+      },
+      "bad": []
+    },
+    {
+      "id": "de-empfindliche-zaehne",
+      "title": "Empfindliche Zähne bei Kälte",
+      "question": "Warum zieht mein Zahn bei kaltem Wasser?",
+      "service": "Zahnerhaltung",
+      "numbers": [],
+      "mustCover": [
+        { "id": "exposed-necks", "any": ["Zahnhälse"] },
+        { "id": "toothpaste", "any": ["Zahnpasta"] },
+        { "id": "takes-weeks", "any": ["Wochen"] },
+        { "id": "warning-sign", "any": ["lange nach", "untersuchen"] },
+        { "id": "soft-brush", "any": ["weichen Bürste"] }
+      ],
+      "minCover": 5,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Kaltes Wasser, und der Zahn zieht kurz?" },
+          { "kind": "statement", "text": "Oft liegen Zahnhälse frei." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "toothpaste tube" },
+            "caption": "Zahnpasta für empfindliche Zähne täglich verwenden."
+          },
+          { "kind": "statement", "text": "Zieht ein Zahn lange nach, untersuchen lassen." },
+          { "kind": "cta", "text": "Mit weicher Bürste und wenig Druck putzen." }
+        ],
+        "narration": "Bei kaltem Wasser zieht ein Zahn kurz, und dann ist es wieder vorbei? Oft liegen dann Zahnhälse frei, weil sich das Zahnfleisch etwas zurückgezogen hat. Dort erreicht Kälte den Nerv leichter. Eine Zahnpasta für empfindliche Zähne hilft, wenn Sie sie täglich über einige Wochen verwenden. Zieht ein Zahn lange nach, lassen Sie ihn untersuchen. Putzen Sie mit einer weichen Bürste und wenig Druck, damit das Zahnfleisch nicht weiter zurückgeht."
+      },
+      "bad": []
+    }
+  ]
+}

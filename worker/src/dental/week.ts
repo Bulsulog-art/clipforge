@@ -2,6 +2,7 @@ import type OpenAI from "openai";
 import { countMismatch, referralClosing } from "./script-logic.js";
 import { planFromPrompt } from "../remotion/plan-from-prompt.js";
 import { narrate, voiceSlipExcess, voiceSlips, type VoiceProfile } from "./narrate.js";
+import { pacingProblems } from "./pacing.js";
 import { AGENT_MODEL } from "./llm.js";
 import { guardFootage } from "./footage.js";
 import { clipIds, shownClipIds, takeFootage, withShownClips, withoutClipIds, type FootageFields } from "../remotion/stock.js";
@@ -16,7 +17,7 @@ import { narratorOf, openaiVoiceFor } from "./voice.js";
 import { screenNotice, withCaptionNotice } from "./mandatory-notice.js";
 import { planWeek, sharpenHooks, type RequestRefusal, type Topic } from "./strategist.js";
 import { AFTERCARE_GUIDE, reviewAccuracy, type AccuracyResult } from "./accuracy.js";
-import { shootCardText, writeShootCard, type ShootCard } from "./shoot-card.js";
+import { shootCardFromScript, type ShootCard } from "./shoot-card.js";
 import { inspectVideo, type QaReport } from "../steps/qa.js";
 import { exampleBlock, exampleFor } from "./examples.js";
 import {
@@ -48,6 +49,7 @@ import { spreadServiceFamilies } from "./families.js";
 import { droppedHedges, hedgeRatio, narrationOrder, notQuite, offRegister, overHedged, practiceClaims, softenedProhibitions, stackedHedges, wrongLanguage } from "./claims.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
 import { brandsNotOffered, scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
+import { factBrief, factCardFor, factLockedText, gateBudget, screenFigureProblems } from "./fact-wire.js";
 
 /**
  * The orchestrator: one clinic profile in, a week of ready-to-post videos out.
@@ -362,22 +364,46 @@ export function scriptBrief(
    * (produceWeek), and which of the week's delivered videos this one will be.
    */
   closing?: { seed: string; index?: number },
+  /** The topic's fact card (fact-wire.ts factBrief); absent, the brief is as before. */
+  facts?: string,
 ): string {
+  const { clinic, video } = scriptBriefParts(profile, topic, fixes, week, change, closing, facts);
+  return [clinic, video].filter(Boolean).join("\n");
+}
+
+/**
+ * The script brief in two parts, for the prompt cache:
+ *
+ *   clinic  the rules that depend only on the clinic (language, address,
+ *           market, aftercare guide …): the same for every video of its
+ *           week, so it is sent first and cached (planFromPrompt cachedPrefix)
+ *   video   this topic, its closing move, the week so far, the example,
+ *           a change request and the reviewers' fixes
+ *
+ * Every line is the one scriptBrief always had, word for word; only the
+ * topic, takeaway and hook lines moved from the top to the start of the
+ * video part (they used to be lines 2, 4 and 5).
+ */
+export function scriptBriefParts(
+  profile: ClinicProfile,
+  topic: Topic,
+  fixes: string[] = [],
+  week?: WeekVoice,
+  change?: ChangeGuidance,
+  closing?: { seed: string; index?: number },
+  /** DENTVID_FACTS: the topic's fact card, in the video part (never the cached clinic part). */
+  facts?: string,
+): { clinic: string; video: string } {
   const example = exampleFor(profile, topic);
   // Each video of the week closes with a different move (style.ts closingMoves).
   // A change request keeps the closing the dentist already saw unless the note asks otherwise.
   // Without an index (a single video: eval, cli), the closings this week already has count.
   const nth = closing?.index ?? week?.closings.length ?? 0;
   const move = change?.note.trim() ? undefined : closingMove(profile.country, profile.language, closing?.seed ?? profile.name, nth);
-  return [
+  const clinic = [
     `An educational ${profile.language} video for the dental clinic "${profile.name}".`,
-    `Topic: ${topic.title}. It answers the patient question: "${topic.question}".`,
     // KM-72: a cold-sensitivity topic came back as a hot-tea video; KM-73: the question's "my tooth" reached a card that says "your dentist".
     `Stay on the title's own situation and trigger: a topic about cold stays about cold in the hook, the cards and the narration, never swapped for heat or a hot drink (and the reverse). The patient question is in the patient's own words; the video never speaks as the patient ("my tooth", "my pain") — every card and sentence speaks to the viewer, in one form of address.`,
-    topic.takeaway
-      ? `The ONE takeaway, which every scene serves and the viewer should be able to repeat: "${topic.takeaway}". Anything that does not serve it (a second tip list, general check-up advice) stays out.`
-      : `Build the video on ONE takeaway the viewer could repeat to a friend; anything that does not serve it stays out.`,
-    `The hook scene's text must be this line, word for word or tightened but never made more generic: "${topic.hook}".`,
     `Include narration exactly in this shape: "voiceover": { "text": "<the full narration, every sentence>", "voice": "nova" } (voice may be "nova" or "onyx"). The text is natural spoken ${profile.language}, same form of address, covering the same points as the screen. It should sound like a friendly dentist talking to one patient: varied sentences, contractions where the language uses them, every sentence adding something new, no word or idea repeated, never list items read out. About ${speechRate(profile.language).perSecond} ${speechRate(profile.language).unit === "characters" ? "Japanese characters" : "words"} per second of video.`,
     `Structure: hook → the answer in 2-4 varied scenes (never two "statement" scenes in a row; use a list or compare at least once) → cta. The scene right after the hook starts answering what the hook asked. At most 3 items in a list.`,
     `Every scene says something NEW. Never restate the takeaway or an earlier scene in other words, and never end the body with a recap or summary list ("Kısaca", "Kurz gesagt", "In short", "What to do") — the viewer just saw it. One short sentence per on-screen line: statements under 90 characters, list items under 6 words. Only when the hook states a belief that is wrong, answer it with "${notQuite(profile.language)}" (never a bare "No." / "Nein." / "Hayır.") and why. After a hook that is a moment, a mistake or a question about what to do, go straight to the answer: a reflexive "${notQuite(profile.language)}" there reads as nonsense ("Missing the gumline? Not quite.").`,
@@ -406,6 +432,14 @@ export function scriptBrief(
     `Include exactly ONE footage scene with stock footage — { "kind": "footage", "source": { "type": "stock", "query": "..." }, "caption": "<one short line of the answer>", "seconds": 3-4 } — placed right after the hook or in the middle, so the video is not only text. The query: 2-4 English words naming a DENTAL object you can film for THIS topic (e.g. "teeth whitening tray", "dental floss close up", "clear aligner case", "tooth model close up", "toothbrush and toothpaste") — never food, drinks, a sink or a room on its own, never a "dentist office", sign or logo, no people, no clinic or treatment scenes.`,
     `End with a cta scene. ${ctaGuide(profile.country, profile.address)}` +
       (profile.handle ? ` Put "@${profile.handle.replace(/^@/, "")}" only in the cta scene's "handle" field, never inside any text.` : ""),
+  ];
+  const video = [
+    `Topic: ${topic.title}. It answers the patient question: "${topic.question}".`,
+    topic.takeaway
+      ? `The ONE takeaway, which every scene serves and the viewer should be able to repeat: "${topic.takeaway}". Anything that does not serve it (a second tip list, general check-up advice) stays out.`
+      : `Build the video on ONE takeaway the viewer could repeat to a friend; anything that does not serve it stays out.`,
+    `The hook scene's text must be this line, word for word or tightened but never made more generic: "${topic.hook}".`,
+    facts ?? "",
     move ? `Close this video with this move: ${move}` : "",
     weekVoiceBrief(week),
     example ? exampleBlock(example) : "",
@@ -414,9 +448,9 @@ export function scriptBrief(
       : `On-screen length limits: hook and every list item and the cta at most 80 characters; other lines at most ${SCREEN_LINE_MAX - 20} — a viewer has 3-4 seconds to read each. When a reviewer's fix is longer, shorten it to fit — keep its meaning, not its length.`,
     changeBrief(change),
     fixes.length ? `A compliance or clinical reviewer required these changes: ${fixes.join(" | ")}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ];
+  const join = (lines: string[]) => lines.filter(Boolean).join("\n");
+  return { clinic: join(clinic), video: join(video) };
 }
 
 type Review = { verdict: "pass" | "revise" | "block"; issues: { quote: string; problem: string; fix: string }[]; hard?: ComplianceResult["hard"] };
@@ -859,6 +893,19 @@ export async function produceVideo(
   let draftsChecked = 0;
   // One house look, except a change to a video made in another look keeps it.
   const look = keptLook(change) ?? HOUSE_THEME;
+  // DENTVID_FACTS=1 and a signed card for this topic and market; null leaves every request as before.
+  // Gate A never rejects a topic: where a figure still contradicts the card
+  // and nothing can be safely dropped, the card is given up for this topic
+  // and the rest of the video is made and reviewed as with the flag off.
+  let card = factCardFor(profile, topic, deps.log);
+  let cardBrief = card ? factBrief(card) : undefined;
+  const gate = gateBudget();
+  const giveUpCard = (where: string) => {
+    if (!card) return;
+    deps.log?.("facts: card given up for this topic", { topic: topic.title, card: card.id, where });
+    card = null;
+    cardBrief = undefined;
+  };
   const script = await reviewed(
     deps,
     "script",
@@ -870,29 +917,60 @@ export async function produceVideo(
       // A rewrite edits the draft the reviewer saw. Writing from scratch
       // fixed one sentence and introduced new problems elsewhere (eval:
       // most rejections were a third, different objection).
+      const parts = scriptBriefParts(profile, topic, fixes, week, change, visual && { seed: visual.seed, index: visual.closingIndex }, cardBrief);
+      // The clinic part is the same for every video of the week: sent first and cached (a cache read is 0.05x).
+      const cachedPrefix = `${parts.clinic}\n`;
       const brief =
-        scriptBrief(profile, topic, fixes, week, change, visual && { seed: visual.seed, index: visual.closingIndex }) +
+        [parts.clinic, parts.video].filter(Boolean).join("\n") +
         (previous && fixes.length
           ? `\nThis is a revision. Keep the previous version below — its structure, scenes and wording — and change ONLY what the reviewer required:\n${JSON.stringify({ scenes: previous.scenes, voiceover: previous.voiceover })}`
           : "");
-      const { plan } = await planFromPrompt({ prompt: brief, aspect: "9:16", theme: look, model: AGENT_MODEL }, deps.client).catch((err: Error) =>
-        planFromPrompt({ prompt: `${brief}\nThe previous attempt was invalid: ${err.message}. Keep every on-screen text well under its limit.`, aspect: "9:16", theme: look, model: AGENT_MODEL }, deps.client),
+      let { plan } = await planFromPrompt({ prompt: brief, aspect: "9:16", theme: look, model: AGENT_MODEL, cachedPrefix }, deps.client).catch((err: Error) =>
+        planFromPrompt({ prompt: `${brief}\nThe previous attempt was invalid: ${err.message}. Keep every on-screen text well under its limit.`, aspect: "9:16", theme: look, model: AGENT_MODEL, cachedPrefix }, deps.client),
       );
+      // Gate A on screen, before anything is narrated from it: one re-plan
+      // within the video's single extra call, else the card is given up.
+      if (card) {
+        const screen = screenFigureProblems(plan, card, profile.language, deps.log);
+        if (screen.length) {
+          let fixed = false;
+          if (gate.left > 0) {
+            gate.left--;
+            const again = await planFromPrompt({ prompt: `${brief}\nFix: ${screen.join("; ")}.`, aspect: "9:16", theme: look, model: AGENT_MODEL, cachedPrefix, repair: false }, deps.client)
+              .then((r) => r.plan)
+              .catch(() => null);
+            if (again && !screenFigureProblems(again, card, profile.language).length) {
+              plan = again;
+              fixed = true;
+            }
+          }
+          if (!fixed) giveUpCard("screen");
+        }
+      }
       // The planner's voice-over reads like a leaflet; the narrator rewrites
       // it from the screen text alone, so the reviews below still see one story.
       const deduped = withoutReflexiveNotQuite(dropEchoes(plan), profile.language);
       if (!deduped.voiceover) return deduped;
       // The narrator writes from the screen text; a clinic's change request reaches it too.
       const asked = change?.note.trim() ? [...fixes, `the clinic asked for this change (apply it within the rules): "${change.note.replace(/"/g, "'").slice(0, 300)}"`] : fixes;
-      let text = await narrate(deps.client, profile, topic, deduped, asked, previous?.voiceover?.text, week).catch(() => deduped.voiceover!.text);
+      let text = await narrate(deps.client, profile, topic, deduped, asked, previous?.voiceover?.text, week, cardBrief).catch(() => deduped.voiceover!.text);
       const first = text;
-      text = await lessHedged(first, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], first, week), profile.language);
+      text = await lessHedged(first, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], first, week, cardBrief), profile.language);
       const hedged = text;
-      text = await smootherVoice(hedged, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], hedged, week), profile);
+      text = await smootherVoice(hedged, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], hedged, week, cardBrief), profile);
+      // Gate A (fact card): a figure the card contradicts goes back to the
+      // narrator if the video's one extra call is unused; still there, its one
+      // sentence is dropped when safe, else the card is given up (text kept).
+      if (card) {
+        const smooth = text;
+        const r = await factLockedText("narration", smooth, card, profile.language, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], smooth, week, cardBrief), gate, deps.log, topic.title);
+        text = r.text;
+        if (r.dropCard) giveUpCard("narration");
+      }
       return withoutReflexiveNotQuite({ ...deduped, voiceover: { ...deduped.voiceover, text } }, profile.language);
     },
     planText,
-    (plan) => reviewAccuracy(deps.client, profile, topic, { script: planText(plan) }),
+    (plan) => reviewAccuracy(deps.client, profile, topic, { script: planText(plan) }, "script", cardBrief),
     profile,
     (plan) => [
       ...narrationProblems(plan, profile.language),
@@ -902,6 +980,9 @@ export async function produceVideo(
     ],
   );
   if (!script.ok) return { status: "rejected", topic, stage: "script", reasons: script.rejected };
+  // Pacing (KM-137): a warning for now, logged so the paid eval can compare it with the judge.
+  const pacing = script.value.voiceover?.text ? pacingProblems(script.value.voiceover.text, profile.language) : [];
+  if (pacing.length) deps.log?.("script pacing", { topic: topic.title, problems: pacing.map((p) => `${p.code}: ${p.detail}`) });
   // Remember how this one opened and closed, for the rest of the week.
   if (script.value.voiceover?.text) week.openers.push(firstSentence(script.value.voiceover.text));
   const closing = script.value.scenes.find((s) => s.kind === "cta");
@@ -914,28 +995,28 @@ export async function produceVideo(
     deps,
     "copy",
     topic,
-    (fixes) => writePostCopy(deps.client, profile, topic, fixes, facts),
+    async (fixes) => {
+      const copy = await writePostCopy(deps.client, profile, topic, fixes, facts);
+      if (!card) return copy;
+      const r = await factLockedText("caption", copy.caption, card, profile.language, (fix) => writePostCopy(deps.client, profile, topic, [...fixes, fix], facts).then((c) => c.caption), gate, deps.log, topic.title);
+      if (r.dropCard) giveUpCard("caption");
+      return { ...copy, caption: r.text };
+    },
     (c) => `${c.caption}\n${c.hashtags.join(" ")}`,
-    (c) => reviewAccuracy(deps.client, profile, topic, { script: facts, caption: c.caption }),
+    (c) => reviewAccuracy(deps.client, profile, topic, { script: facts, caption: c.caption }, "script", cardBrief),
     profile,
     (c) => captionProblems(c.caption, script.value.voiceover?.text, profile.country, profile),
   );
   if (!post.ok) return { status: "rejected", topic, stage: "copy", reasons: post.rejected };
 
-  // The dentist will SAY these words on camera, so the card gets the same
-  // two reviews as the video. A card that cannot pass is left out; the
-  // video itself does not depend on it. (Seen live: a card recommending
-  // over-the-counter painkillers without deferring to the dentist.)
-  const card = await reviewed(
-    deps,
-    "shoot card",
-    topic,
-    (fixes) => writeShootCard(deps.client, profile, topic, fixes),
-    shootCardText,
-    (c) => reviewAccuracy(deps.client, profile, topic, { script: shootCardText(c) }),
-    profile,
-  ).catch(() => undefined);
-  const shootCard = card?.ok ? card.value : undefined;
+  // The dentist will SAY these words on camera. The card is derived from the
+  // approved script (which passed both reviews) on the small model, and a
+  // deterministic net keeps it inside that script (shoot-card.ts, KM-140);
+  // it is not reviewed a second time. A card that cannot pass is left out;
+  // the video itself does not depend on it. (Seen live, when it was written
+  // from the topic: a card recommending over-the-counter painkillers without
+  // deferring to the dentist.)
+  const shootCard = await shootCardFromScript(deps.client, profile, topic, facts, deps.log).catch(() => undefined);
   // Painted in the clinic's colour, so the week reads as theirs.
   // Objects only, never people or a clinic in stock footage; no repeats.
   // In a week, a replaced query follows the clinic's rotation, like its clips.

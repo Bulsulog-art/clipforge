@@ -9,6 +9,8 @@ import { marketRules, speechTarget, variantRule } from "./locale.js";
 import type { Topic } from "./strategist.js";
 import { totalSeconds, type ScenePlan } from "../remotion/scene-plan.js";
 import { choppyNarration, listReadAloud, sequenceToldTwice } from "./script-logic.js";
+import { JOIN_WORDS, pacingFor } from "./pacing.js";
+import { spokenFormProblems } from "./speech-text.js";
 
 /**
  * The narrator.
@@ -28,11 +30,14 @@ import { choppyNarration, listReadAloud, sequenceToldTwice } from "./script-logi
  * ("gerçekleştirilir", "sağlanmaktadır") read aloud. Formal address is the
  * clinic's choice and stays; the register is what changes.
  */
+/** The Turkish cue's sentence band, from the one pacing table (KM-138: two numbers for one rule contradicted each other). */
+const TR_BAND = `${pacingFor("tr").mean[0]}-${pacingFor("tr").mean[1]}`;
+
 export const SPOKEN_CUES: Record<string, string> = {
   // Described, not listed: a cue that names a phrase gets that phrase in
   // every script. The old Turkish cue offered "değil mi?" and the Nov 2026
   // live run ended two of three narrations with a bolted-on "…, değil mi?".
-  tr: `Konuşma Türkçesi, bir diş hekiminin koltuktaki hastasına anlattığı gibi: kısa ve orta cümleler, gündelik kelimeler, "-ebilir/-abilir" yalnızca sonucun kişiden kişiye gerçekten değiştiği yerde (en fazla bir iki cümlede); tedavinin ne olduğu, yerleşik bilgiler ve yapılacaklar düz söylenir ("çıkmayabilir" değil "çıkmaz", "sınırlamak faydalı olabilir" değil "sınırlayın"). Düz söylemek kesin söz vermek değildir: "kesin", "garanti", "hiç ağrımaz" yok. Yazı dili ve çeviri kokan kalıplar yok: "gerçekleştirilir", "sağlanmaktadır", "mevcuttur", "önem arz eder", "oldukça önemlidir", "-mektedir", "söz konusu", İngilizceden birebir çevrilmiş ifadeler ("bölge sakin görünüyorsa", "yumuşak başlama"). Cümle sonuna "değil mi?" eklemeyin; soru sadece açılışta, gerçek bir soru olarak. Hastanın kelimesini seçin: belirsizse "film" değil "röntgen". "Daha fazla bilgi için" ve "Unutmayın" demeyin. Cümleleri konuşur gibi bağlayın ("çünkü", "o yüzden", "ama", "-ince", "-diği için"): dört beş kelimelik cümleleri art arda dizmeyin, cümlelerin çoğu 8-14 kelime olsun; her nokta sesin düşüp durduğu yerdir. Aynı sırayı ("önce … sonra") iki kez anlatmayın, listeyi iki nokta üst üsteyle sayıp okumayın. Hastanın gerçekten sorduğu bir şeyi söyleyin (ne kadar sürer, ne hisseder, o arada ne yapar); "Bu bekleme boşuna değildir", "Bir de size verilen önerilere uyun", "Amaç, … -dır" gibi her videoya uyan boş cümleler yok. Çeviri kokan kalıplar yok: "soğukla sıcak daha çok hissettirir" değil "özellikle soğukta ve sıcakta sızlar", "diş etleri sakinleşir" değil "diş eti birkaç günde toparlanır". Video somut önerinin kendisiyle biter ("Kanıyor diye fırçalamayı bırakmayın."): "hekiminize sorun", "size neyin uygun olduğunu / hangi aşamanın geçerli olduğunu hekiminiz söyler" ile bitmez, videonun altındaki yasal not bunu zaten söylüyor. Hekime yönlendirme yalnızca gerçek bir uyarı işareti için, tetikleyicisiyle ("İki haftada azalmazsa hekiminize gösterin.") ve son öneriden önce.`,
+  tr: `Konuşma Türkçesi, bir diş hekiminin koltuktaki hastasına anlattığı gibi: kısa ve orta cümleler, gündelik kelimeler, "-ebilir/-abilir" yalnızca sonucun kişiden kişiye gerçekten değiştiği yerde (en fazla bir iki cümlede); tedavinin ne olduğu, yerleşik bilgiler ve yapılacaklar düz söylenir ("çıkmayabilir" değil "çıkmaz", "sınırlamak faydalı olabilir" değil "sınırlayın"). Düz söylemek kesin söz vermek değildir: "kesin", "garanti", "hiç ağrımaz" yok. Yazı dili ve çeviri kokan kalıplar yok: "gerçekleştirilir", "sağlanmaktadır", "mevcuttur", "önem arz eder", "oldukça önemlidir", "-mektedir", "söz konusu", İngilizceden birebir çevrilmiş ifadeler ("bölge sakin görünüyorsa", "yumuşak başlama"). Cümle sonuna "değil mi?" eklemeyin; soru sadece açılışta, gerçek bir soru olarak. Hastanın kelimesini seçin: belirsizse "film" değil "röntgen". "Daha fazla bilgi için" ve "Unutmayın" demeyin. Cümleleri konuşur gibi bağlayın ("çünkü", "o yüzden", "ama", "-ince", "-diği için"): dört beş kelimelik cümleleri art arda dizmeyin, cümlelerin çoğu ${TR_BAND} kelime olsun; her nokta sesin düşüp durduğu yerdir. Aynı sırayı ("önce … sonra") iki kez anlatmayın, listeyi iki nokta üst üsteyle sayıp okumayın. Hastanın gerçekten sorduğu bir şeyi söyleyin (ne kadar sürer, ne hisseder, o arada ne yapar); "Bu bekleme boşuna değildir", "Bir de size verilen önerilere uyun", "Amaç, … -dır" gibi her videoya uyan boş cümleler yok. Çeviri kokan kalıplar yok: "soğukla sıcak daha çok hissettirir" değil "özellikle soğukta ve sıcakta sızlar", "diş etleri sakinleşir" değil "diş eti birkaç günde toparlanır". Video somut önerinin kendisiyle biter ("Kanıyor diye fırçalamayı bırakmayın."): "hekiminize sorun", "size neyin uygun olduğunu / hangi aşamanın geçerli olduğunu hekiminiz söyler" ile bitmez, videonun altındaki yasal not bunu zaten söylüyor. Hekime yönlendirme yalnızca gerçek bir uyarı işareti için, tetikleyicisiyle ("İki haftada azalmazsa hekiminize gösterin.") ve son öneriden önce.`,
   de: `Gesprochenes Deutsch, wie eine Zahnärztin am Behandlungsstuhl erklärt: kurze und mittlere Sätze, Alltagswörter, Verben statt Substantivketten, ein Fachwort nur mit kurzer Erklärung. Keine angehängten Rückfragen ("…, oder?", "…, nicht wahr?") und kein Einstieg mit "Wissen Sie was?". Kein Behörden-, Prospekt- oder Übersetzungsdeutsch ("erfolgt", "gewährleistet", "im Rahmen von", "Es ist wichtig, dass", "Ihr Lächeln ist uns wichtig", schiefe Bilder wie "Kaffee pausiert").`,
   es: `Español hablado y cercano: frases cortas, alguna muletilla natural ("la verdad", "o sea") como mucho una vez y nunca para abrir. NUNCA empieces con "Pues mira, la verdad es que" ni con "¿Te has preguntado…?". Nada de folleto ("se lleva a cabo", "cabe destacar", "tu salud bucal es clave", "estamos aquí para ayudarte", "un viaje hacia tu nueva sonrisa").`,
   fr: `Français parlé : phrases courtes, un "en fait" ou "du coup" au plus une fois, jamais en ouverture. Pas de style brochure ("il convient de", "s'effectue", "n'hésitez pas").`,
@@ -80,12 +85,24 @@ function slipCounts(text: string, profile: VoiceProfile): { fix: string; excess:
   const list = lang === "ja" ? undefined : listReadAloud(text);
   if (list) out.push({ excess: 1, fix: `"${list}" reads a list aloud — say the one step that matters most in a normal sentence (the screen already shows the list) (known mistake KM-129)` });
   // KM-130: the TR samples, 5.6-6.6 words a sentence; every full stop is a falling cadence and a pause.
+  // KM-137: every language, against its own band.
   const choppy = choppyNarration(text, lang);
-  if (choppy)
+  if (choppy) {
+    const p = pacingFor(lang);
     out.push({
       excess: 1,
-      fix: `the narration is chopped into short statements (${choppy.sentences} sentences, ${choppy.mean} words on average${choppy.run >= 3 ? `, ${choppy.run} very short ones in a row` : ""}), so the voice stops and drops after every few words — join related points the way people speak (çünkü, o yüzden, ama, -ince, -diği için), most sentences 8 to 14 words (known mistake KM-130)`,
+      fix: `the narration is chopped into short statements (${choppy.sentences} sentences, ${choppy.mean} ${p.unit} on average${choppy.run >= 3 ? `, ${choppy.run} very short ones in a row` : ""}), so the voice stops and drops after every few words — join related points the way people speak (${JOIN_WORDS[lang] ?? JOIN_WORDS.en}), most sentences ${p.mean[0]} to ${p.mean[1]} ${p.unit}, none over ${p.longest} (known mistake KM-130)`,
     });
+  }
+  // KM-139: what the voice would misread, or what speech-text drops although it was meant to be heard.
+  const spoken = spokenFormProblems(text, lang);
+  if (spoken.length) {
+    const seen = [...new Set(spoken.map((p) => `"${p.text}"`))].slice(0, 4).join(", ");
+    out.push({
+      excess: spoken.length,
+      fix: `a voice reads this: ${seen} would be misread or dropped — say it the way you would aloud (numbers with your language's decimal mark or as people say them; abbreviations in full; no links, handles, hashtags, emoji or symbols) (known mistake KM-139)`,
+    });
+  }
   // KM-131: "İmplant önce kemiğe tutunur, sonra…" and again "Önce implant… Ardından…".
   if (sequenceToldTwice(text, lang))
     out.push({ excess: 1, fix: `the order of events ("önce … sonra") is told twice — say it once and use the time for something new (how long it takes, what the patient feels or does) (known mistake KM-131)` });
@@ -108,6 +125,18 @@ function slipCounts(text: string, profile: VoiceProfile): { fix: string; excess:
   return out;
 }
 
+/**
+ * The sentence-length rule, from the one pacing table (pacing.ts). It used to
+ * be a cap alone ("none longer than about 12/14/15 words"), below the pacing
+ * ceiling and with no floor, while the Turkish cue asked for 8-14: two rules
+ * for one thing, and the cap pushed toward the choppy narrations KM-130 is
+ * about (KM-138).
+ */
+export function sentenceRule(language: string | undefined): string {
+  const p = pacingFor(language);
+  return `Sentences of about ${p.mean[0]} to ${p.mean[1]} ${p.unit} on average, mixed short and medium, none longer than ${p.longest} ${p.unit}`;
+}
+
 const narrationSchema = z.object({ text: z.string().min(20).max(1200) });
 
 /** Every point on screen, in order — the only material the narrator may use. */
@@ -127,9 +156,19 @@ function screenPoints(plan: ScenePlan): string[] {
   return out;
 }
 
-export function narrationBrief(profile: ClinicProfile, topic: Topic, plan: ScenePlan, fixes: string[] = [], previous?: string, week?: WeekVoice): string {
+export function narrationBrief(
+  profile: ClinicProfile,
+  topic: Topic,
+  plan: ScenePlan,
+  fixes: string[] = [],
+  previous?: string,
+  week?: WeekVoice,
+  /** The topic's fact card (fact-wire.ts factBrief), for checking figures; absent, the brief is as before. */
+  facts?: string,
+): string {
   const target = speechTarget(totalSeconds(plan), profile.language);
   return [
+    `Clinic: ${profile.name}${profile.city ? `, ${profile.city}` : ""} (never say its name in the narration).`,
     `Video: "${topic.title}" — answers the patient question "${topic.question}".` + (topic.takeaway ? ` The one thing the viewer should remember: "${topic.takeaway}"` : ""),
     `On screen, in order:\n${screenPoints(plan).map((p) => `- ${p}`).join("\n")}`,
     // The narrator ran 21-33% long on every German and English script of the
@@ -137,6 +176,7 @@ export function narrationBrief(profile: ClinicProfile, topic: Topic, plan: Scene
     // a long narration is a slow video. A ceiling, not just a target.
     `Write about ${target} — never more than ${speechTarget(totalSeconds(plan) * 1.1, profile.language)}.`,
     weekVoiceBrief(week),
+    facts ? `The fact card the screen was written from. It is for checking, not new material: still say only what is on screen, and any figure you say must be one the card gives, inside its range.\n${facts}` : "",
     fixes.length ? `A reviewer required: ${fixes.join(" | ")}` : "",
     previous && fixes.length ? `Your previous narration — keep it and change only what the reviewer required:\n${previous}` : "",
   ]
@@ -152,18 +192,19 @@ export async function narrate(
   fixes: string[] = [],
   previous?: string,
   week?: WeekVoice,
+  facts?: string,
 ): Promise<string> {
   const example = exampleFor(profile, topic);
   const { text } = await agentJson(client, {
     model: REVIEW_MODEL,
     effort: REVIEW_EFFORT,
     temperature: 0.7,
-    system: `You are the dentist at ${profile.name}${profile.city ? ` in ${profile.city}` : ""}, recording the voice-over for a short educational video. You speak native, everyday ${profile.language}.
+    system: `You are the dentist at a dental clinic (named in the brief), recording the voice-over for a short educational video. You speak native, everyday ${profile.language}.
 How it must sound:
 - One person talking to one patient across the chair. Tone: ${profile.tone}. ${addressRule(profile)} Formal address can still be warm: everyday words, not brochure language.
 - ${SPOKEN_CUES[profile.language] ?? SPOKEN_CUES.en}
 - Open by saying the hook in your own spoken words, in the first sentence (it must land in the first two seconds) — as a question or a moment the viewer recognises, not as a headline. Do not repeat the on-screen hook word for word, and do not say it twice: the viewer already reads the hook, so your first sentence puts them in the moment or reacts to it ("You bite down, and there it is."). Never open with a stock filler phrase.
-- Short and medium sentences mixed, none longer than about ${profile.language === "de" ? 12 : profile.language === "tr" ? 14 : 15} words — a voice reads this, and long sentences lose the listener. Vary the rhythm so it flows like speech, not a row of equally short statements: join related points with the spoken links people use ("and", "so", "because", "but" in your language). Never "firstly/secondly", and never read a list as a list, even when the screen shows one.
+- ${sentenceRule(profile.language)} — a voice reads this: long sentences lose the listener, and a row of very short ones sounds like a list read out. Vary the rhythm so it flows like speech, not a row of equally short statements: join related points with the spoken links people use ("and", "so", "because", "but" in your language). Never "firstly/secondly", and never read a list as a list, even when the screen shows one.
 - Each sentence adds something new. Do not repeat a word or idea you already said, and do not restate the takeaway at the end.
 - No tag questions bolted onto statements ("…, right?", "…, değil mi?", "…, oder?") and never a bare "No." — say "not quite" / "usually not" in your language and why.
 - Never say the clinic's name; say "we" / "us" if you need to.${variantRule(profile) ? `\n- ${variantRule(profile)}` : ""}
@@ -181,7 +222,7 @@ Content rules (a clinical and a compliance reviewer read this next):
 - Hedge where outcomes vary ("usually", "can", "for most people"), once per claim. What the treatment is, well-established facts and instructions are said plainly, not hedged; plain never means a promise or a guarantee.
 - Never use: ${AVOID_WORDS[profile.language] ?? AVOID_WORDS.en}. No prices, discounts or patient stories.${marketRules(profile.country) ? `\n- ${marketRules(profile.country)}` : ""}${profile.country.toUpperCase() === "JP" ? `\n- When the self-pay (自由診療) note applies, say it ONCE, as one natural spoken sentence inside the explanation and before the closing, joined to its main risk (for example 「保険のきかない自由診療で、しみることもあるので、始める前に説明しますね。」). Never a bracketed label such as 「自由診療（保険適用外）」, never a row of short disclaimer sentences, never after the closing. A device's approval status (未承認医療機器) and the full self-pay details belong in the caption, never in the narration.` : ""}
 ${example ? `How it should sound — a reference narration in this language on a different subject (never reuse its subject or sentences):\n${example.narration}\n` : ""}Return JSON: { "text": "<the full narration>" }`,
-    user: narrationBrief(profile, topic, plan, fixes, previous, week),
+    user: narrationBrief(profile, topic, plan, fixes, previous, week, facts),
     schema: narrationSchema,
   });
   return text.trim();

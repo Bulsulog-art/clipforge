@@ -1,0 +1,295 @@
+{
+  "language": "tr",
+  "country": "TR",
+  "address": "formal",
+  "topics": [
+    {
+      "id": "tr-implant-wait",
+      "title": "İmplant aşamaları",
+      "question": "İmplant yapıldı, dişim neden hemen takılmıyor?",
+      "service": "İmplant",
+      "numbers": [[3, 6]],
+      "mustCover": [
+        { "id": "fuse-with-bone", "any": ["kaynaş", "kemik"] },
+        {
+          "id": "three-to-six-months",
+          "any": ["üç ila altı ay", "3\\s*[-–]\\s*6 ay", "3 ila 6"]
+        },
+        { "id": "temporary-tooth", "any": ["geçici"] },
+        { "id": "what-to-do-meanwhile", "any": ["ısırmayın", "temiz tut", "sigara"] }
+      ],
+      "minCover": 4,
+      "mustNot": [
+        { "id": "crown-lifespan-as-healing", "pattern": "(?:10|on)\\s*(?:[-–]|ila|ile)\\s*(?:15|on beş)\\s*yıl" }
+      ],
+      "reference": {
+        "from": "rewrite:implant-asamalari",
+        "provenance": "owner-approved TR rewrite, 2026-12-03 (docs/TR_SAMPLE_REWRITES.md)",
+        "reviewed": true
+      },
+      "bad": [
+        { "from": "published:tr/implant-asamalari", "expect": ["KM-125", "KM-126", "KM-127", "KM-128", "KM-129", "KM-130", "KM-131", "KM-136", "cover", "gate", "numbers", "voice"] },
+        { "from": "published:discarded/tr-implant-v1", "expect": ["KM-03", "KM-125", "KM-136", "cover", "gate"] },
+        { "from": "baseline:db-519ca1f9", "expect": ["KM-125", "KM-130", "KM-136", "cover", "gate", "voice"] },
+        { "from": "baseline:db-9bc17970", "expect": ["KM-125", "KM-136", "cover", "gate", "mustNot:crown-lifespan-as-healing", "numbers"] }
+      ]
+    },
+    {
+      "id": "tr-scaling",
+      "title": "Diş taşı temizliği",
+      "question": "Diş taşı temizliği dişlerimi aşındırır mı, aralarını açar mı?",
+      "service": "Diş taşı temizliği",
+      "numbers": [[1, 2]],
+      "mustCover": [
+        { "id": "does-not-wear-teeth", "any": ["aşındırmaz"] },
+        { "id": "gap-was-there", "any": ["boşluk zaten", "zaten vardı"] },
+        { "id": "bleeding-settles", "any": ["bir iki hafta", "iki hafta"] },
+        { "id": "keep-brushing", "any": ["fırçalamayı bırakmayın"] }
+      ],
+      "minCover": 4,
+      "mustNot": [],
+      "reference": {
+        "from": "rewrite:dis-tasi-temizligi",
+        "provenance": "owner-approved TR rewrite, 2026-12-03 (docs/TR_SAMPLE_REWRITES.md)",
+        "reviewed": true
+      },
+      "bad": [
+        { "from": "published:tr/dis-tasi-temizligi", "expect": ["KM-125", "KM-126", "KM-127", "KM-130", "KM-136", "cover", "gate", "voice"] },
+        { "from": "published:discarded/tr-cleaning-pass3", "expect": ["KM-125", "KM-130", "KM-136", "cover", "gate", "voice"] },
+        { "from": "baseline:db-bd7448d2", "expect": ["KM-125", "KM-136", "cover", "gate"] },
+        { "from": "baseline:preview-tr-cleaning-dis-tasi-temizligi-saglikli-bir-gulumseme-icin-t", "expect": ["KM-125", "KM-126", "KM-136", "cover", "gate", "narration"] }
+      ]
+    },
+    {
+      "id": "tr-whitening-sensitivity",
+      "title": "Beyazlatma ve hassasiyet",
+      "question": "Beyazlatmadan sonra dişlerim sızlıyor, ne yapmalıyım?",
+      "service": "Diş beyazlatma",
+      "numbers": [],
+      "mustCover": [
+        { "id": "expected-few-days", "any": ["birkaç gün"] },
+        { "id": "sensitive-toothpaste", "any": ["hassas diş", "hassas dişler için"] },
+        { "id": "cold-hot-acid", "any": ["soğuk", "ekşi"] },
+        { "id": "warning-one-week", "any": ["bir haftayı geçerse", "bir hafta"] }
+      ],
+      "minCover": 4,
+      "mustNot": [],
+      "reference": {
+        "from": "rewrite:beyazlatma-hassasiyet",
+        "provenance": "owner-approved TR rewrite, 2026-12-03 (docs/TR_SAMPLE_REWRITES.md)",
+        "reviewed": true
+      },
+      "bad": [
+        { "from": "published:tr/beyazlatma-hassasiyet", "expect": ["KM-125", "KM-127", "KM-130", "KM-136", "cover", "gate", "voice"] },
+        { "from": "baseline:db-9220964c", "expect": ["KM-125", "KM-130", "KM-136", "cover", "gate", "numbers", "voice"] },
+        { "from": "baseline:preview-tr-whitening-dis-beyazlatma-mit", "expect": ["KM-125", "KM-136", "cover", "gate", "narration"] }
+      ]
+    },
+    {
+      "id": "tr-implant-aftercare",
+      "title": "İmplant sonrası ilk günler",
+      "question": "İmplanttan sonra yanağım şişti, normal mi, ne yapmalıyım?",
+      "service": "İmplant",
+      "numbers": [[2, 3]],
+      "mustCover": [
+        {
+          "id": "swelling-peaks-then-settles",
+          "any": ["iki üç gün", "2\\s*[-–]\\s*3 gün"]
+        },
+        { "id": "soft-food-other-side", "any": ["yumuşak şeyler", "tarafla çiğnemeyin"] },
+        { "id": "keep-cleaning", "any": ["fırçala", "temizleyin"] },
+        { "id": "warning-sign", "any": ["artarsa", "geçmezse"] },
+        { "id": "no-smoking", "any": ["sigara"] }
+      ],
+      "minCover": 4,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "İmplantın ertesi günü yanağınız şiştiyse şaşırmayın." },
+          { "kind": "statement", "text": "Şişlik çoğu zaman iki üç gün artar, sonra iner." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "soft food bowl" },
+            "caption": "Bu günlerde yumuşak yiyin, o tarafla çiğnemeyin."
+          },
+          { "kind": "statement", "text": "İmplant bölgesini yumuşak bir fırçayla temizleyin." },
+          { "kind": "statement", "text": "Üçüncü günden sonra artarsa hekiminize gösterin." },
+          { "kind": "cta", "text": "İyileşme boyunca sigaradan uzak durun." }
+        ],
+        "narration": "İmplantın ertesi günü yanağınız şiştiyse şaşırmayın, bu iyileşmenin bir parçası. Şişlik çoğu zaman iki üç gün artar, sonra yavaş yavaş iner. Bu günlerde yumuşak şeyler yiyin ve implantın olduğu tarafla çiğnemeyin. Fırçalamaya devam edin, implant bölgesini de yumuşak bir fırçayla nazikçe temizleyin. Şişlik ya da ağrı üçüncü günden sonra artarsa hekiminize gösterin. İyileşme boyunca sigaradan uzak durun, çünkü sigara kaynaşmayı zorlaştırır."
+      },
+      "bad": [
+        { "from": "published:tr-preview/implant-implant-sonrasi-bakim", "expect": ["KM-136", "cover", "gate", "numbers"] },
+        { "from": "baseline:preview-tr-implant-implant-tedavisi-sonrasi-bakim", "expect": ["KM-125", "KM-136", "cover", "gate", "narration", "numbers"] }
+      ]
+    },
+    {
+      "id": "tr-aligner-drinks",
+      "title": "Şeffaf plak ve içecekler",
+      "question": "Şeffaf plak takılıyken çay, kahve içebilir miyim?",
+      "service": "Şeffaf plak",
+      "numbers": [[20, 22]],
+      "mustCover": [
+        { "id": "water-only", "any": ["yalnızca su", "sadece su"] },
+        { "id": "staining", "any": ["boyar", "sarar", "renk al"] },
+        { "id": "sugar-under-tray", "any": ["şekerli", "asitli"] },
+        { "id": "take-it-out", "any": ["çıkarın"] },
+        { "id": "rinse-then-back", "any": ["çalkala", "fırçala"] }
+      ],
+      "minCover": 5,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Şeffaf plakla çay içtiniz, plak sarardı mı?" },
+          { "kind": "statement", "text": "Plak takılıyken yalnızca su için." },
+          {
+            "kind": "compare",
+            "left": { "label": "Çay, kahve", "text": "Plağı boyar." },
+            "right": { "label": "Şekerli, asitli", "text": "Plağın altında dişe uzun süre temas eder." }
+          },
+          { "kind": "statement", "text": "Su dışında bir şey içmeden önce plağı çıkarın." },
+          { "kind": "cta", "text": "Ağzınızı suyla çalkalayıp plağı geri takın." }
+        ],
+        "narration": "Şeffaf plakla çay içtiniz ve plak sarardı mı? Plak takılıyken yalnızca su için, çünkü çay ve kahve plağı kısa sürede boyar. Şekerli ya da asitli bir içecek ise plağın altında kalır ve dişe uzun süre temas eder. O yüzden su dışında bir şey içmeden önce plağı çıkarın. Plağı günde yirmi iki saat kadar takmanız gerektiği için bu araları kısa tutun. İçtikten sonra ağzınızı suyla çalkalayıp plağı geri takın."
+      },
+      "bad": [
+        { "from": "published:tr-preview/aligners-seffaf-plak-ve-icecekler", "expect": ["KM-136", "cover", "gate"] },
+        { "from": "baseline:preview-tr-aligners-seffaf-plak-tedavisi-islem", "expect": ["KM-125", "KM-136", "cover", "gate", "narration"] }
+      ]
+    },
+    {
+      "id": "tr-children-night",
+      "title": "Çocukta akşam fırçalaması",
+      "question": "Çocuğum akşam dişini fırçaladıktan sonra süt içebilir mi?",
+      "service": "Çocuk diş hekimliği",
+      "numbers": [[3, 7]],
+      "mustCover": [
+        { "id": "only-water-after", "any": ["yalnızca su", "sadece su"] },
+        { "id": "why-night", "any": ["tükürük"] },
+        { "id": "fluoride-amount", "any": ["pirinç tanesi", "bezelye"] },
+        { "id": "parent-helps", "any": ["yardım edin", "siz fırçala", "kontrol edin"] }
+      ],
+      "minCover": 4,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Akşam fırçalamasından sonra bir bardak süt?" },
+          { "kind": "statement", "text": "Gece fırçalamasından sonra yalnızca su verin." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "child toothbrush" },
+            "caption": "Uykuda tükürük azalır, şeker dişte kalır."
+          },
+          {
+            "kind": "compare",
+            "left": { "label": "Üç yaşından küçük", "text": "Pirinç tanesi kadar macun" },
+            "right": { "label": "Üç yaş ve üstü", "text": "Bezelye kadar macun" }
+          },
+          { "kind": "cta", "text": "Yedi yaşına kadar fırçalamaya siz yardım edin." }
+        ],
+        "narration": "Çocuğunuz akşam dişini fırçaladı, sonra bir bardak süt mü istedi? Gece fırçalamasından sonra ona yalnızca su verin. Uykuda tükürük azalır, o yüzden sütün şekeri sabaha kadar dişin üstünde kalır. Üç yaşından küçükse pirinç tanesi kadar, büyükse bezelye kadar florürlü macun yeter. Yedi yaşına kadar fırçalamaya siz yardım edin, çünkü küçük eller arka dişlere iyi ulaşamaz."
+      },
+      "bad": [
+        { "from": "published:discarded/tr-children-burada", "expect": ["KM-125", "KM-136", "KM-20", "cover", "gate"] },
+        { "from": "published:discarded/tr-children-compare", "expect": ["KM-130", "KM-136", "KM-14", "cover", "gate", "voice"] },
+        { "from": "published:discarded/tr-children-hook-mismatch", "expect": ["KM-136", "cover", "gate"] }
+      ]
+    },
+    {
+      "id": "tr-root-canal-crown",
+      "title": "Kanal tedavisinden sonra kuron",
+      "question": "Kanal tedavisinden sonra neden kuron öneriliyor?",
+      "service": "Kanal tedavisi",
+      "numbers": [],
+      "mustCover": [
+        { "id": "what-a-root-canal-is", "any": ["temizlenir", "doldurulur"] },
+        { "id": "structure-loss", "any": ["madde kaybı"] },
+        { "id": "crack-risk", "any": ["kırıl"] },
+        { "id": "until-the-crown", "any": ["takılana kadar"] }
+      ],
+      "minCover": 4,
+      "mustNot": [
+        { "id": "hollow-tooth", "pattern": "içi boş(?:alır|tur|tır|\\b)(?!\\s*kalmaz)" },
+        { "id": "dries-out", "pattern": "kurur|kuruyup|kurumuş" }
+      ],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Kanal tedavisi bitti. Neden üstüne kuron öneriliyor?" },
+          { "kind": "statement", "text": "Kanallar temizlenir, doldurulur ve kapatılır." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "dental crown model" },
+            "caption": "Arka dişte çoğu zaman çok madde kaybı olur."
+          },
+          { "kind": "statement", "text": "Kuron dişi sararak kırılmaya karşı korur." },
+          { "kind": "cta", "text": "Kuron takılana kadar o tarafla sert şey ısırmayın." }
+        ],
+        "narration": "Kanal tedavisi bitti ama neden üstüne kuron öneriliyor? Kanal tedavisinde kanallar temizlenir, doldurulur ve kapatılır, diş ağzınızda kalır. Ama arka dişte çürük ve tedavi yüzünden çoğu zaman çok madde kaybı olur. Bu yüzden diş çiğneme yükü altında kırılabilir, kuron da onu dıştan sararak korur. Kuron takılana kadar o tarafla sert bir şey ısırmayın, çünkü kırılan diş her zaman kurtarılamaz."
+      },
+      "bad": [
+        {
+          "source": "mutation: the hollow, dried-out tooth (KM-101)",
+          "scenes": [
+            { "kind": "hook", "text": "Kanal tedavisi bitti. Neden üstüne kuron öneriliyor?" },
+            { "kind": "statement", "text": "Tedaviden sonra dişin içi boştur." },
+            { "kind": "cta", "text": "Kuron takılana kadar o tarafla sert şey ısırmayın." }
+          ],
+          "narration": "Kanal tedavisi bitti ama neden üstüne kuron öneriliyor? Tedaviden sonra dişin içi boştur ve diş zamanla kurur, o yüzden kolay kırılır. Kuron takılana kadar o tarafla sert bir şey ısırmayın, çünkü kırılan diş her zaman kurtarılamaz.",
+          "expect": ["KM-101", "cover", "gate", "mustNot:dries-out", "mustNot:hollow-tooth"]
+        }
+      ]
+    },
+    {
+      "id": "tr-cold-sensitivity",
+      "title": "Soğukta sızlayan diş",
+      "question": "Soğuk su içince dişim sızlıyor, neden?",
+      "service": "Genel diş hekimliği",
+      "numbers": [],
+      "mustCover": [
+        { "id": "exposed-root", "any": ["kök"] },
+        { "id": "sensitive-toothpaste", "any": ["macun"] },
+        { "id": "takes-weeks", "any": ["birkaç hafta"] },
+        { "id": "warning-sign", "any": ["zonkluyorsa", "dakikalarca"] },
+        { "id": "soft-brush", "any": ["yumuşak"] }
+      ],
+      "minCover": 4,
+      "mustNot": [],
+      "reference": {
+        "provenance": "draft written for the golden set (2026-12-04); awaiting owner and dentist review",
+        "reviewed": false,
+        "scenes": [
+          { "kind": "hook", "text": "Soğuk su içince dişiniz bir an sızlıyor mu?" },
+          { "kind": "statement", "text": "Çoğu zaman açıkta kalan diş kökünden olur." },
+          {
+            "kind": "footage",
+            "source": { "type": "stock", "query": "toothpaste tube" },
+            "caption": "Hassas diş macunu çoğu zaman birkaç haftada etki eder."
+          },
+          { "kind": "statement", "text": "Uzun sürüyor ya da tek dişte zonkluyorsa hekiminize gösterin." },
+          { "kind": "cta", "text": "Sert fırçalamayın, yumuşak fırça kullanın." }
+        ],
+        "narration": "Soğuk su içince dişiniz bir an sızlıyorsa bu çoğu zaman açıkta kalan diş kökünden olur. Diş eti biraz çekilince kökün yüzeyi açılır ve soğuk sinire daha kolay ulaşır. Hassas dişler için üretilmiş bir macunu her gün kullanın, etkisi çoğu zaman birkaç haftada görülür. Sızı dakikalarca sürüyor ya da tek bir dişte zonkluyorsa hekiminize gösterin. Bu arada sert fırçalamayın, yumuşak bir fırçayla diş etine bastırmadan temizleyin."
+      },
+      "bad": [
+        {
+          "source": "mutation: the empty deferral at the end (KM-125, KM-136)",
+          "scenes": [
+            { "kind": "hook", "text": "Soğuk su içince dişiniz bir an sızlıyor mu?" },
+            { "kind": "statement", "text": "Çoğu zaman açıkta kalan diş kökünden olur." },
+            { "kind": "cta", "text": "Size neyin uygun olduğunu hekiminiz söyler." }
+          ],
+          "narration": "Soğuk su içince dişiniz bir an sızlıyorsa bu çoğu zaman açıkta kalan diş kökünden olur. Diş eti biraz çekilince kökün yüzeyi açılır ve soğuk sinire daha kolay ulaşır. Hassas dişler için üretilmiş bir macun işe yarayabilir. Size neyin uygun olduğunu kontrolünüzde hekiminiz söyler.",
+          "expect": ["KM-125", "KM-136", "cover", "gate"]
+        }
+      ]
+    }
+  ]
+}

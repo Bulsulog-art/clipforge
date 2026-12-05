@@ -11,6 +11,9 @@
  * Only the audio is affected; the plan keeps the narrator's text.
  */
 
+import { knownAcronyms, respellings } from "./lexicon.js";
+import { plNumbersToWords, trNumbersToWords } from "./spoken-numbers.js";
+
 type Lang = "tr" | "de" | "es" | "en" | "fr" | "it" | "pt" | "pl" | "ar" | "ja";
 
 /** Letters and digits either side: a token boundary that works for ş, ß, ñ, ł. */
@@ -43,19 +46,10 @@ const ABBREVIATIONS: Partial<Record<Lang, Record<string, string>>> = {
   es: { "Dra.": "doctora", "Dr.": "doctor", "p. ej.": "por ejemplo", "etc.": "etcétera", "aprox.": "aproximadamente", "Uds.": "ustedes", "Ud.": "usted", "OMS": "Organización Mundial de la Salud" },
   en: { "Dr.": "Doctor", "e.g.": "for example", "i.e.": "that is", "etc.": "et cetera", "vs.": "versus", "approx.": "approximately", "WHO": "World Health Organization" },
   fr: { "p. ex.": "par exemple", "etc.": "et cetera", "env.": "environ" },
-  it: { "Dott.ssa": "dottoressa", "Dott.": "dottor", "ecc.": "eccetera", "es.": "ad esempio", "ca.": "circa" },
+  // "ad es." and "per es." first, or "es." inside them gives "ad ad esempio".
+  it: { "Dott.ssa": "dottoressa", "Dott.": "dottor", "ecc.": "eccetera", "ad es.": "ad esempio", "per es.": "per esempio", "es.": "ad esempio", "ca.": "circa" },
   pt: { "Dra.": "doutora", "Dr.": "doutor", "p. ex.": "por exemplo", "etc.": "et cetera", "aprox.": "aproximadamente" },
   pl: { "np.": "na przykład", "itd.": "i tak dalej", "itp.": "i tym podobne", "ok.": "około", "m.in.": "między innymi" },
-};
-
-/**
- * Written forms a voice reads in the wrong language's sounds: brand names
- * spelled the way speakers of the language say them.
- */
-const RESPELL: Partial<Record<Lang, Record<string, string>>> = {
-  tr: { Invisalign: "İnvizalayn" },
-  de: { Invisalign: "Invisalein" },
-  es: { Invisalign: "Invisalain" },
 };
 
 const RANGE: Partial<Record<Lang, string>> = { tr: "ile", de: "bis", es: "a", en: "to", fr: "à", pt: "a" };
@@ -108,9 +102,15 @@ function numbers(t: string, lang: Lang | undefined): string {
   if (!lang) return t;
   const n = NUM;
   // 24/7 first, before "/" becomes "or".
+  // Turkish writes it the other way round: "7/24".
+  if (lang === "tr") t = t.replace(new RegExp(`${B}7\\s?/\\s?24${E}`, "gu"), ROUND_THE_CLOCK.tr!);
   if (ROUND_THE_CLOCK[lang]) t = t.replace(new RegExp(`${B}24\\s?/\\s?7${E}`, "gu"), ROUND_THE_CLOCK[lang]!);
   // Ranges: "20-22" read as "twenty minus twenty-two" or one number. Not dates/phone numbers (a third part).
-  if (RANGE[lang]) t = t.replace(new RegExp(`(?<![\\d.,/–-])${n}\\s?[-–—]\\s?${n}(?![\\d]|[-–/.,]\\d)`, "gu"), `$1 ${RANGE[lang]} $2`);
+  // Opening hours ("9.00-18.00") and phone numbers ("+90 532-123", "0532-123") are not ranges.
+  if (RANGE[lang])
+    t = t.replace(new RegExp(`(?<![\\d.,/–+-])${n}\\s?[-–—]\\s?${n}(?![\\d]|[-–/.,]\\d)`, "gu"), (m, a: string, b: string, off: number, all: string) =>
+      (/^\d{1,2}[.:]\d{2}$/.test(a) && /^\d{1,2}[.:]\d{2}$/.test(b)) || /^0\d/.test(a) || /\+\d*\s?$/.test(all.slice(0, off)) ? m : `${a} ${RANGE[lang]} ${b}`,
+    );
   // Percent. Turkish writes and says it first ("%20" → "yüzde 20"), also when written after.
   if (lang === "tr") {
     t = t.replace(new RegExp(`%\\s?${n}`, "gu"), "yüzde $1").replace(new RegExp(`${n}\\s?%`, "gu"), "yüzde $1");
@@ -134,6 +134,24 @@ function symbols(t: string, lang: Lang | undefined): string {
   return t;
 }
 
+const NUMBERED = /^\s*\d+[.)]\s+/;
+
+/**
+ * "1." / "2)" at the start of a line is a list marker only in a real list:
+ * two or more numbered lines in a row (blank lines between them allowed).
+ * A lone "2. Molar dişte…" keeps its number, for the ordinal step to read.
+ * Runs before the numbers are spelled out, which would hide the marker.
+ */
+function stripListNumbers(t: string): string {
+  const lines = t.split("\n");
+  const filled = lines.map((l, i) => [l, i] as const).filter(([l]) => l.trim());
+  const strip = new Set<number>();
+  filled.forEach(([l, i], k) => {
+    if (NUMBERED.test(l) && (NUMBERED.test(filled[k - 1]?.[0] ?? "") || NUMBERED.test(filled[k + 1]?.[0] ?? ""))) strip.add(i);
+  });
+  return lines.map((l, i) => (strip.has(i) ? l.replace(NUMBERED, "") : l)).join("\n");
+}
+
 /**
  * Prosody through punctuation. Each line (a section in the narrator's text)
  * ends a sentence, so the voice pauses there; dashes and brackets become
@@ -143,7 +161,7 @@ function symbols(t: string, lang: Lang | undefined): string {
 function prosody(t: string): string {
   return t
     .split(/\n+/)
-    .map((l) => l.replace(/^\s*(?:[-•–—*]|\d+[.)])\s+/, "").trim())
+    .map((l) => l.replace(/^\s*[-•–—*]\s+/, "").trim())
     .filter(Boolean)
     .map((l) => (/[.!?…:;,。？！]$/.test(l) ? l : `${l}.`))
     .join(" ")
@@ -167,11 +185,52 @@ function prosody(t: string): string {
 
 export function speechText(text: string, language: string | undefined): string {
   const lang = langOf(language);
-  let t = stripUnspoken(text);
+  let t = stripListNumbers(stripUnspoken(text));
   for (const [re, to] of abbr(ABBREVIATIONS[lang ?? "en"] && lang ? ABBREVIATIONS[lang]! : {})) t = t.replace(re, to as string);
-  for (const [re, to] of abbr(lang ? (RESPELL[lang] ?? {}) : {}, "giu")) t = t.replace(re, to as string);
+  // Brand names spelled the way the language's speakers say them (lexicon.ts).
+  for (const [re, to] of abbr(respellings(lang), "giu")) t = t.replace(re, to as string);
   if (lang === "tr") t = t.replace(TR_DOTTED_I, "İ");
   t = numbers(t, lang);
   t = symbols(t, lang);
+  // Where grammar decides how a number is said (spoken-numbers.ts): Turkish suffixes, Polish case.
+  if (lang === "tr") t = trNumbersToWords(t);
+  if (lang === "pl") t = plNumbersToWords(t);
   return prosody(t);
+}
+
+export type SpokenFormProblem = { code: "decimal" | "roman" | "acronym" | "unspoken" | "symbol"; text: string };
+
+/**
+ * What the voice would still misread after speechText, or what speechText
+ * drops although the narrator meant it to be heard (design §3.1, KM-139).
+ * Run on the narration before it goes to the voice; each finding goes to the
+ * narrator's extra pass (narrate.ts voiceSlips), never blocks a video.
+ *  - decimal: the other language's decimal mark ("3.5" in German, "3,5" in
+ *    English, read "thirty-five"). Turkish decimals are spelled out.
+ *  - roman: "II", "IV" (read as letters).
+ *  - acronym: two or more capitals the language's abbreviation table and the
+ *    lexicon do not know (read letter by letter, or as a word).
+ *  - unspoken: a link, @handle, hashtag or emoji: speechText removes it, so
+ *    the sentence around it no longer makes sense.
+ *  - symbol: =, <, >, ~, § and the like, which no table spells out.
+ */
+export function spokenFormProblems(text: string, language: string | undefined): SpokenFormProblem[] {
+  const lang = langOf(language);
+  const out: SpokenFormProblem[] = [];
+  const raw = text.normalize("NFC");
+  for (const m of raw.matchAll(/\bhttps?:\/\/\S+|\bwww\.\S+|(?:^|\s)[@#][\p{L}\p{N}_.]+|[\p{Extended_Pictographic}]/gu)) out.push({ code: "unspoken", text: m[0].trim() });
+  const spoken = speechText(text, language);
+  // The other language's decimal mark: "3.5" in German or Polish, "3,5" in English (read "thirty-five").
+  // Three digits after the mark are a thousands group, not a decimal.
+  const wrongMark = lang === "en" || lang === "ja" ? "," : ".";
+  if (lang && lang !== "tr" && lang !== "ar")
+    for (const m of spoken.matchAll(/(?<![\p{N}.,])\d+([.,])(\d+)(?![\p{N}]|[.,]\d)/gu)) if (m[1] === wrongMark && m[2].length !== 3) out.push({ code: "decimal", text: m[0] });
+  for (const m of spoken.matchAll(/(?<![\p{L}\p{N}])(?:II|III|IV|VI|VII|VIII|IX|XI|XII)(?![\p{L}\p{N}])/gu)) out.push({ code: "roman", text: m[0] });
+  const known = new Set([...Object.keys(ABBREVIATIONS[lang ?? "en"] ?? {}), ...knownAcronyms(lang), "OK"]);
+  for (const m of spoken.matchAll(/(?<![\p{L}\p{N}])\p{Lu}{2,6}(?![\p{L}\p{N}])/gu)) {
+    if (known.has(m[0]) || /^(?:II|III|IV|VI|VII|VIII|IX|XI|XII)$/.test(m[0])) continue;
+    out.push({ code: "acronym", text: m[0] });
+  }
+  for (const m of spoken.matchAll(/[=<>~§^|\\]/gu)) out.push({ code: "symbol", text: m[0] });
+  return out;
 }

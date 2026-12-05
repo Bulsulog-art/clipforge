@@ -11,7 +11,7 @@
  * notes below), which the OpenAI steerable TTS models read. ElevenLabs takes
  * no brief, so nothing sends it today; it stays for a steerable model later.
  */
-import { allowedClinicVoice, resolveEleven, type ElevenConfig, type NarratorGender } from "./elevenlabs.js";
+import { allowedClinicVoice, elevenSeed, resolveEleven, type ElevenConfig, type NarratorGender } from "./elevenlabs.js";
 
 const LANGUAGE_NAMES: Record<string, string> = {
   tr: "Turkish",
@@ -113,11 +113,13 @@ export function clinicVoice(
   profile: NarratorProfile & { country?: string },
   env: Record<string, string | undefined> = process.env,
   onFallback?: (info: { language: string | undefined; rejected: string; used: string; gender: NarratorGender }) => void,
+  /** "<clinic id>|<week>": the week's videos share one sampling seed (elevenlabs.ts elevenSeed). */
+  seedKey?: string,
 ): VoiceConfig {
   const choice = narratorChoice(profile);
   const cfg = resolveVoice(profile.language, env, profile.country, choice.gender, choice.voiceId);
   if (choice.rejected) onFallback?.({ language: profile.language, rejected: choice.rejected, used: cfg.eleven.voiceId, gender: choice.gender });
-  return cfg;
+  return seedKey ? { eleven: { ...cfg.eleven, seed: elevenSeed(seedKey) } } : cfg;
 }
 
 /** The OpenAI voice that speaks for this narrator in this language. */
@@ -154,5 +156,6 @@ export function resolveVoice(
   voiceId?: string,
 ): VoiceConfig {
   const lang = (language ?? "").toLowerCase();
-  return { eleven: resolveEleven(lang || undefined, narrator, env, voiceId, country) };
+  // DentVideo's narration asks ElevenLabs to normalise numbers and units too (ClipForge does not).
+  return { eleven: { ...resolveEleven(lang || undefined, narrator, env, voiceId, country), normalize: true } };
 }
