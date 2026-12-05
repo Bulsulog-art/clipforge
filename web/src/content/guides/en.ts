@@ -158,7 +158,7 @@ export const GUIDES_EN: Guide[] = [
     topic: "patient-education",
     category: "video",
     published: "2026-11-08",
-    updated: "2026-12-05",
+    updated: "2026-11-23",
     reviewed: "2026-11-08",
     title: "Patient-education videos for dental clinics: topics, uses and accuracy",
     seoTitle: "Dental patient education videos: topics and uses",

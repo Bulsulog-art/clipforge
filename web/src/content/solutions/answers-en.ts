@@ -293,7 +293,7 @@ export const ANSWERS_EN: SolutionPage[] = [
     intro:
       "A patient education video library gives a practice ready-made explanations of conditions and treatments to play chairside, in the lobby, by email or on its website. Toothflix (ADA) is a one-time purchase, Spear comes with most Spear memberships, Optio is a monthly subscription and ViewMedica sells its library as a service. DentVideo is not a library: it makes new short videos for social media each week in the clinic's own colors and logo.",
     table: {
-      caption: "Four dental video libraries and DentVideo, as each describes itself (read 2026-12-05)",
+      caption: "Four dental video libraries and DentVideo, as each describes itself on its own page",
       columns: ["DentVideo", "Toothflix (ADA)", "Spear", "ViewMedica", "Optio Dentistry"],
       rows: [
         {
@@ -301,7 +301,7 @@ export const ANSWERS_EN: SolutionPage[] = [
           values: [
             "Software that makes five new short videos a week for the clinic",
             "A fixed series of explainer videos",
-            "A library of animated explainer videos",
+            "A library of explainer videos",
             "A library of patient education videos and players",
             "A library of explainer videos with apps",
           ],
@@ -327,19 +327,15 @@ export const ANSWERS_EN: SolutionPage[] = [
           ],
         },
         {
-          label: "Made for",
-          values: ["One clinic: its logo, colors, name and treatments", "Any dental office", "Any member practice", "Any subscribing practice", "Any subscribing practice"],
-        },
-        {
           label: "Languages",
           values: ["Ten, narrated and captioned", "English, Spanish voiceovers", "English, Spanish subtitles", "See the publisher", "English, French and Spanish subtitles"],
         },
         {
-          label: "New videos",
-          values: ["Five every Monday (seven on Practice)", "Fixed set of topics", "Library grows over time", "Library grows over time", "New videos added over time"],
+          label: "Topics",
+          values: ["Five new videos every Monday (seven on Practice)", "34 topics in the complete series", "250+ videos", "Thousands of videos", "New videos added when released"],
         },
       ],
-      note: "Each library's facts are summarised from its own page as read on 2026-12-05; the sources, with prices where published, are in the sections below. Offers change: check each page before you buy.",
+      note: "Each library's facts are summarised from its own page; the sources, each with the date it was read, and prices where published, are in the sections below. Offers change: check each page before you buy.",
     },
     sections: [
       {
@@ -354,7 +350,7 @@ export const ANSWERS_EN: SolutionPage[] = [
         paragraphs: [
           `${c("toothflix-terms")}.`,
           `${c("toothflix-series")}.`,
-          "It suits a US practice that wants a stable set of explanations with an ADA name behind them, paid once. It is not meant as a weekly social feed, and the set of topics is fixed.",
+          "It suits a US practice that wants a stable set of explanations with an ADA name behind them, paid once. It is a series to buy once rather than a weekly social feed.",
         ],
       },
       {
@@ -384,7 +380,7 @@ export const ANSWERS_EN: SolutionPage[] = [
           "you want content that does not change and does not need anyone to approve it each week.",
         ],
         after: [
-          "A library is a weaker fit when the goal is a steady social media presence: the same videos appear on many practices' sites, they do not carry your name, and they are longer than most short-video feeds reward. Posting someone else's video may also need permission beyond the license; read the terms, and see [free dental patient education videos](guide:free-dental-patient-education-videos) for what reposting allows.",
+          "A library is a weaker fit when the goal is a steady social media presence: the same videos are offered to every practice that buys them, so ask the publisher what can carry your name, and many run longer than short-video feeds usually favor. Posting someone else's video may also need permission beyond the license; read the terms, and see [free dental patient education videos](guide:free-dental-patient-education-videos) for what reposting allows.",
         ],
       },
       {

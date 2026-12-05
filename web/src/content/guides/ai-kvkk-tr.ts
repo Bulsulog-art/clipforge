@@ -8,8 +8,8 @@ import type { Guide } from "../dentvideo";
 //
 // 6698 sayılı Kanun'un 3, 6, 9 ve 12. maddeleri 2026-12-05'te mevzuat.gov.tr'deki
 // güncel metinden (7499 sayılı Kanun'la 2 Mart 2024 değişikliği dahil) okundu.
-// kvkk.gov.tr bu oturumdan açılamadı: Kurum'un iki yayını yalnızca adı, adresi ve
-// (rehber için) yayın tarihiyle anılıyor, içerikleri hakkında bir şey söylenmiyor.
+// kvkk.gov.tr bu oturumdan açılamadı (TLS hatası): Kurum'un yapay zekâ yayınları
+// doğrulanamadığı için adı ya da tarihiyle anılmıyor; yalnızca Kurum'un sitesine yönlendiriliyor.
 // Tanıtım yönetmeliğine dair her cümle mevcut rehberlerle (tr.ts, rules-tr.ts) aynı
 // kapsamda tutuldu. Rakam, yüzde, fiyat yok.
 
@@ -17,13 +17,9 @@ const KANUN_6698 = {
   label: "6698 sayılı Kişisel Verilerin Korunması Kanunu, güncel metin (md. 3, 6, 9 ve 12; 7499 sayılı Kanun değişiklikleri dahil), Mevzuat Bilgi Sistemi",
   url: "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.6698.pdf",
 };
-const KVKK_UYZ = {
-  label: "Kişisel Verileri Koruma Kurumu: Üretken Yapay Zekâ ve Kişisel Verilerin Korunması Rehberi (15 Soruda), 24 Kasım 2025",
-  url: "https://www.kvkk.gov.tr/Icerik/8547/uretken-yapay-zeka-ve-kisisel-verilerin-korunmasi-rehberi-15-soruda",
-};
-const KVKK_CHATBOT = {
-  label: "Kişisel Verileri Koruma Kurumu: Sohbet Robotları (ChatGPT Örneği) Hakkında Bilgi Notu",
-  url: "https://www.kvkk.gov.tr/Icerik/8047/Sohbet-Robotlari-ChatGPT-Ornegi-Hakkinda-Bilgi-Notu",
+const KVKK_SITE = {
+  label: "Kişisel Verileri Koruma Kurumu, resmî site",
+  url: "https://www.kvkk.gov.tr/",
 };
 const RG_TEXT = {
   label: "Resmî Gazete, 12 Kasım 2025, sayı 33075: Sağlık Hizmetlerinde Tanıtım ve Bilgilendirme Faaliyetleri Hakkında Yönetmelik (tam metin)",
@@ -56,7 +52,7 @@ export const AI_KVKK_TR: Guide = {
   intro:
     "Evet, hasta verisi girmediğiniz sürece. ChatGPT gibi genel yapay zekâ araçları; paylaşım fikri, video senaryosu ya da genel bilgilendirme metni taslağı için kullanılabilir. Hastanın adı, fotoğrafı, röntgeni ya da tedavi bilgisi ise 6698 sayılı KVKK'ya göre özel nitelikli kişisel veridir ve bir sohbet robotuna yazılmamalıdır. Yapay zekânın yazdığı metin de 2025 tanıtım yönetmeliğine tabidir; hekim okumadan yayımlanmamalıdır.",
   takeaways: [
-    "Genel bir bilgilendirme metni ya da video senaryosu için yapay zekâ kullanmak, hasta verisi girilmediği sürece KVKK açısından sorun yaratmaz.",
+    "Genel bir bilgilendirme metni ya da video senaryosu için yapay zekâ kullanmak, hasta verisi girilmediği sürece KVKK'nın hasta verisine ilişkin şartlarını devreye sokmaz.",
     "Sağlık verisi KVKK md. 6'ya göre özel nitelikli kişisel veridir; işlenmesi kural olarak yasaktır ve yalnızca kanunda sayılan hâllerde mümkündür.",
     "Yurt dışındaki bir hizmete kişisel veri göndermek KVKK md. 9'daki şartlara bağlıdır: yeterlilik kararı ya da standart sözleşme gibi uygun güvenceler.",
     "Paylaşımı kimin yazdığı fark etmez: 2025 tanıtım yönetmeliği yapay zekânın yazdığı metne de uygulanır ve sorumluluk kliniğindir.",
@@ -99,9 +95,9 @@ export const AI_KVKK_TR: Guide = {
       },
     },
     {
-      heading: "KVKK yapay zekâ hakkında ne yayımladı?",
+      heading: "KVKK'nın yapay zekâ ile ilgili yayınlarına nereden bakılır?",
       paragraphs: [
-        "Kişisel Verileri Koruma Kurumu, 24 Kasım 2025'te “Üretken Yapay Zekâ ve Kişisel Verilerin Korunması Rehberi (15 Soruda)” adlı bir rehber yayımladı. Kurum'un ayrıca sohbet robotları üzerine, ChatGPT örneğinden yola çıkan bir bilgi notu var. İkisi de Kurum'un sitesinde; kliniğinizde yapay zekâ kullanımı için bir iç kural yazacaksanız önce bu iki metni okuyun.",
+        "Kişisel Verileri Koruma Kurumu rehberlerini, bilgi notlarını ve kararlarını kendi sitesinde (kvkk.gov.tr) yayımlar. Kliniğinizde yapay zekâ kullanımı için bir iç kural yazacaksanız, önce sitede yapay zekâ ve sohbet robotları başlıklı güncel yayınları arayıp okuyun. Bu rehberi hazırlarken Kurum'un sitesine erişemediğimiz için o yayınları burada özetlemiyoruz.",
         "Bu rehberde Kanun'un kendi maddelerini esas aldık. Kurum'un yayınları uygulamayı yorumlar, Kanun'un yerine geçmez; bir çelişki görürseniz Kanun'un güncel metnine bakın.",
       ],
     },
@@ -162,11 +158,11 @@ export const AI_KVKK_TR: Guide = {
     },
   ],
   faq: [
-    { q: "ChatGPT KVKK'ya uygun mu?", a: "Uygunluk araca değil, nasıl kullandığınıza bağlıdır. Hasta verisi girmeden genel metin hazırlamak sorun yaratmaz. Hasta verisi girerseniz KVKK md. 6'daki işleme şartları ve md. 9'daki yurt dışına aktarım şartları gündeme gelir." },
+    { q: "ChatGPT KVKK'ya uygun mu?", a: "Uygunluk araca değil, nasıl kullandığınıza bağlıdır. Hasta verisi girmeden genel metin hazırlamak, KVKK'nın hasta verisine ilişkin şartlarını devreye sokmaz. Hasta verisi girerseniz KVKK md. 6'daki işleme şartları ve md. 9'daki yurt dışına aktarım şartları gündeme gelir." },
     { q: "Hastanın adını silersem yapay zekâya vaka anlatabilir miyim?", a: "Çoğu zaman hayır. KVKK, kimliği belirlenebilir kişiye ait bilgiyi de kişisel veri sayar. Yaş, meslek, tarih ve tedavi bir araya gelince isim olmadan da hasta tanınabilir." },
     { q: "Yapay zekâya hasta yorumu yazdırabilir miyim?", a: "Hayır. Gerçek olmayan bir hasta deneyimi sunmak yanıltıcıdır ve tanıtım yönetmeliği gerçek hasta teşekkürlerini bile sınırlar." },
     { q: "Yapay zekâ ile yazılan paylaşıma etiket koymak zorunlu mu?", a: "Metin için genel bir zorunluluk bulmadık. Instagram, Facebook ve TikTok, gerçekçi yapay zekâ görüntü ve sesleri için beyan istiyor." },
     { q: "Bu rehber hukuki görüş mü?", a: "Hayır. 6698 sayılı Kanun'un ve 2025 tanıtım yönetmeliğinin 5 Aralık 2026 itibarıyla yayımlanmış metinlerine dayanan genel bilgidir. Kendi durumunuz için bir avukata ya da KVKK danışmanına başvurun." },
   ],
-  sources: [KANUN_6698, KVKK_UYZ, KVKK_CHATBOT, RG_TEXT, META_LABELS, TIKTOK_INTEGRITY],
+  sources: [KANUN_6698, KVKK_SITE, RG_TEXT, META_LABELS, TIKTOK_INTEGRITY],
 };

@@ -126,7 +126,7 @@ const WAITING_ROOM: Guide = {
   slug: "dental-waiting-room-tv-videos",
   category: "video",
   published: DATE,
-  updated: "2026-12-05",
+  updated: "2026-11-23",
   reviewed: DATE,
   title: "Dental waiting room TV: what to show patients, and what to keep off the screen",
   seoTitle: "Dental waiting room TV: what to show patients",

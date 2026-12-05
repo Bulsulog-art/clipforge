@@ -308,7 +308,7 @@ const FREE_VIDEOS: Guide = {
   slug: "free-dental-patient-education-videos",
   category: "tools",
   published: DATE,
-  updated: "2026-12-05",
+  updated: DATE,
   reviewed: DATE,
   title: "Free dental patient education videos: what a practice can legally share, embed or reuse",
   seoTitle: "Free dental patient education videos: what's allowed",

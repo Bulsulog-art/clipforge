@@ -347,7 +347,7 @@ export const GUIDES_DE: Guide[] = [
     topic: "patient-education",
     category: "video",
     published: "2026-11-08",
-    updated: "2026-12-05",
+    updated: "2026-11-08",
     title: "Patientenaufklärung per Video in der Zahnarztpraxis: Themen, Einsatz und Genauigkeit",
     seoTitle: "Patientenaufklärung per Video in der Zahnarztpraxis",
     seoDescription: "Aufklärungsvideos für die Zahnarztpraxis: welche Themen zuerst, Wartezimmer, E-Mail und Instagram, Skriptvorlage, Genauigkeit und Aufklärungspflicht.",

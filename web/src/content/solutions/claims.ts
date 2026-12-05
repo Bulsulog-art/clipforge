@@ -114,6 +114,8 @@ export const CLAIMS: CompetitorClaim[] = [
     id: "optio-library",
     subject: "optio",
     url: "https://www.optiopublishing.com/dental-videos",
+    // Re-read 2026-12-05 for the library comparison: unchanged. The date stays at the first
+    // reading so the DE and TR pages quoting it keep their own review dates (as toothflix-series).
     checked: CHECKED,
     text: {
       en: "Optio Dentistry is a library of patient-education videos on treatments such as implants and oral hygiene, made to be played chairside on a tablet or computer and embedded on a practice website, with French and Spanish subtitles",
@@ -125,6 +127,8 @@ export const CLAIMS: CompetitorClaim[] = [
     id: "optio-price",
     subject: "optio",
     url: "https://optiopublishing.com/order",
+    // Re-read 2026-12-05 for the library comparison: unchanged. The date stays at the first
+    // reading so the DE and TR pages quoting it keep their own review dates (as toothflix-series).
     checked: CHECKED,
     text: {
       en: "Optio's order page lists the Optio Dentistry subscription at $49 a month",
@@ -161,7 +165,7 @@ export const CLAIMS: CompetitorClaim[] = [
     url: "https://www.speareducation.com/patient-education",
     checked: "2026-12-05",
     text: {
-      en: "Spear Education says most Spear memberships include its patient education platform, with access to more than 250 animated videos for chairside use, the lobby, text and email follow-up and website embeds, with Spanish subtitles",
+      en: "Spear Education says most Spear memberships include its patient education platform, with access to more than 250 videos for chairside use, the lobby, text and email follow-up and website embeds, with Spanish subtitles",
     },
   },
   {
@@ -185,10 +189,10 @@ export const CLAIMS: CompetitorClaim[] = [
   {
     id: "optio-subtitles",
     subject: "optio",
-    url: "https://www.optiopublishing.com/dental-videos",
+    url: "https://optiopublishing.com/order",
     checked: "2026-12-05",
     text: {
-      en: "Optio's page lists embed codes for a practice website, apps for tablets and computers, chairside consultation slides, English, French and Spanish subtitles and a license to use the videos anywhere in the office",
+      en: "Optio's order page lists embed codes for a practice website, apps for tablets and computers, chairside consultation slides, English, French and Spanish subtitles and a license to use the videos anywhere in the office",
     },
   },
 ];
