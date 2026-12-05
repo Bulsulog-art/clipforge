@@ -21,6 +21,8 @@ import { afterRerender, rowFromClip, rowFromPackage, storageKey, type ItemRow } 
 import { reasonText } from "./reasons.js";
 import { withPostKit } from "./post-kit.js";
 import { notifyReady, sendReadyAtCivilHour } from "./notify.js";
+import { sendChangeNotice, type ChangeNoticeDeps } from "./change-notice.js";
+import { DOWNGRADED_WEEK_KEY, type WeekDowngrade } from "./downgrade.js";
 import { shouldRun, validWeek, weekOf } from "./schedule.js";
 import { clinicTimeZone } from "./timezone.js";
 import { classifyFailure, isLastAttempt, providerRefused, TransientWeekError } from "./retry.js";
@@ -35,7 +37,7 @@ import type { LogoStyle } from "../remotion/logo-style.js";
 import { UnrecoverableError } from "bullmq";
 import type { TtsProvider } from "../dental/elevenlabs.js";
 import { alertRefusal, sendOwnerAlert, SpendGuard, type AlertSender, type RefusalReason, type SpendOp } from "./spend-guard.js";
-import type { ParkStore } from "./park.js";
+import type { ParkReason, ParkStore } from "./park.js";
 import { probeDuration } from "../lib/media-input.js";
 import { subtitleCues, type Subtitles } from "../dental/subtitles.js";
 import { loadPendingRequests, requestOutcomes, saveOutcomes } from "./topic-requests.js";
@@ -96,7 +98,7 @@ async function meterNarration(voice: { voiceoverPath?: string; ttsProvider?: Tts
 /** The job was refused by the spend guard and parked (or refused outright); BullMQ must not retry it. */
 export class SpendRefusedError extends UnrecoverableError {
   constructor(
-    public reason: RefusalReason,
+    public reason: ParkReason,
     detail: string,
     public parked: boolean,
   ) {
@@ -131,6 +133,86 @@ async function reserveOrPark(op: Extract<SpendOp, "week" | "recording">, data: {
   await alertRefusal(spend.guard, { op, clinicId: data.clinicId, reason: d.reason, detail: d.detail, parked }, spend.alert).catch(() => false);
   if (!parked) throw new Error(`spend guard: ${d.reason} — ${d.detail} (not parked; BullMQ will retry)`);
   throw new SpendRefusedError(d.reason, d.detail, true);
+}
+
+/**
+ * Park a week to be resumed by resumeParked (park.ts): a week whose providers refuse before it
+ * spends (R2, "provider_down"), or a Practice week's extras the spend guard refused (R3,
+ * `also: "practice"`, under its own job id). A job parked again keeps its first parkedAt, so the
+ * 7-day drop (and its owner alert) still comes. False when there is no park store or it fails.
+ */
+async function parkWeek(jobId: string | undefined, data: WeekJob & { week: string }, reason: ParkReason, also?: "practice", opts: { realCall?: boolean } = {}): Promise<boolean> {
+  if (!jobId || !spend.park) return false;
+  if (reason === "provider_down" && opts.realCall) {
+    // At most PROVIDER_DOWN_PARKS times per job after a REAL call was refused: a provider whose free
+    // check passes while its real calls are refused would otherwise be resumed every 15 minutes for
+    // 7 days. Past the cap the week takes the normal path (retries, then "delayed" and the owner
+    // alerted). A pre-flight park spends nothing and does not count (re-review): a long outage keeps
+    // the week parked, and resumeParked marks it delayed and tells the owner after
+    // PROVIDER_DOWN_OVERDUE_MS (park.ts).
+    const n = await opsStore()?.incr(PROVIDER_DOWN_PARKS_KEY(jobId), 8 * 86_400).catch(() => null);
+    if (n == null || n > PROVIDER_DOWN_PARKS) {
+      logger.warn({ jobId, parks: n }, "dentvid: provider_down park cap reached (or no store); the week takes the normal failure path");
+      return false;
+    }
+  }
+  try {
+    const before = (await spend.park.all().catch(() => [])).find((p) => p.jobId === jobId);
+    await spend.park.put({ jobId, name: "week", data: { ...data }, reason, parkedAt: before?.parkedAt ?? new Date().toISOString(), ...(before?.overdueAt ? { overdueAt: before.overdueAt } : {}), ...(also ? { also } : {}) });
+    return true;
+  } catch (e) {
+    logger.error({ jobId, reason, err: (e as Error).message }, "dentvid: could not park the week");
+    return false;
+  }
+}
+
+/** A week run's paid calls (runDentvidWeek): model calls that answered, narrations made. */
+type RunSpend = {
+  paid: number;
+  /** The week's budget was reserved by this run (an extras run reserves only Practice). */
+  weekReserved?: boolean;
+  /** This run is a Practice week's parked extras (R3) and holds a Practice reservation. */
+  extrasRun?: boolean;
+  practiceReserved?: boolean;
+};
+
+/** The run's model client, counting every call that answers (a refused call is not paid for). */
+function countPaid<T extends object>(client: T, run: RunSpend): T {
+  const wrap = <O extends object>(target: O): O =>
+    new Proxy(target, {
+      get(t, prop) {
+        const value: unknown = Reflect.get(t, prop, t);
+        if (typeof value === "function") {
+          return (...args: unknown[]) => {
+            const out = Reflect.apply(value as (...a: unknown[]) => unknown, t, args);
+            if (out && typeof (out as Promise<unknown>).then === "function") (out as Promise<unknown>).then(() => void run.paid++, () => {});
+            return out;
+          };
+        }
+        if (value !== null && typeof value === "object") return wrap(value as object);
+        return value;
+      },
+    });
+  return wrap(client);
+}
+
+/** How often one week job may be parked as provider_down (review #1). */
+export const PROVIDER_DOWN_PARKS = 3;
+export const PROVIDER_DOWN_PARKS_KEY = (jobId: string) => `dv:ops:provider-down-parks:${jobId}`;
+
+/** The job id a Practice week's parked extras run under (R3): its own, so the week's job (completed) is not the one resumed. */
+export const extrasJobId = (clinicId: string, week: string) => `week:${clinicId}:${week}:extras`;
+
+/**
+ * The week run, for the ready email's job id (notify.ts readyMailJobId, H3): the job id without the
+ * week's own prefix ("late" for `week:c:w:late`, "extras" for the parked extras). The week's own
+ * job keeps the plain id, so a retry of the same job (another attempt) still lands on the email it
+ * already queued and the dentist is not told twice; a different run gets its own email.
+ */
+export function runTag(job: Pick<WeekJob, "clinicId">, week: string, ctx: Pick<WeekCtx, "jobId">): string | undefined {
+  const own = `week:${job.clinicId}:${week}`;
+  if (!ctx.jobId || ctx.jobId === own) return undefined;
+  return ctx.jobId.startsWith(`${own}:`) ? ctx.jobId.slice(own.length + 1) : ctx.jobId;
 }
 
 /** A storage key the worker may touch for this owner: inside their folder, no traversal. */
@@ -554,8 +636,11 @@ const usableRow = (r: ItemRow) => (r.status === "ready" || r.status === "flagged
 export async function runDentvidWeek(job: WeekJob, ctx: WeekCtx = {}): Promise<WeekResult> {
   const week = jobWeek(job);
   const last = isLastAttempt(ctx.attemptsMade ?? 0, ctx.attempts ?? 1);
+  // Paid calls this run made (model calls that answered, narrations made): a refusal after any of
+  // them is not "nothing was spent" (below).
+  const run: RunSpend = { paid: 0 };
   try {
-    const result = await makeWeek(job, ctx, week);
+    const result = await makeWeek(job, ctx, week, run);
     // Videos were made: whatever refusal was remembered is over.
     if (result.ready + result.flagged > 0) for (const p of weekProviders()) await clearProviderDown(opsStore(), p);
     await setWeekDelay(job.clinicId, week, null);
@@ -569,11 +654,22 @@ export async function runDentvidWeek(job: WeekJob, ctx: WeekCtx = {}): Promise<W
     const kind = classifyFailure(e);
     // A real call refused for a reason on our side: the next weeks stop before spending (provider-health.ts).
     if (!(e instanceof ProviderPreflightError)) await noteProviderRefused(opsStore(), providerOfError(e), e);
-    if (providerRefused(e) && !(e instanceof TransientWeekError)) {
+    if (providerRefused(e) && !(e instanceof TransientWeekError) && run.paid === 0) {
       // The provider refused the week's first call (out of credit, bad key):
       // nothing was spent, so the clinic's week budget is given back and its
       // retry after the outage is not refused by the spend guard.
-      await spend.guard.release("week", job.clinicId, { week }).catch(() => false);
+      if (run.weekReserved) await spend.guard.release("week", job.clinicId, { week }).catch(() => false);
+      // An extras run reserved only Practice: that goes back too, and it is parked as extras again.
+      if (run.practiceReserved) await spend.guard.release("practice", job.clinicId).catch(() => false);
+      // R2: parked like a pre-flight refusal, resumed once the free check passes, instead of
+      // failing for good while the account is topped up (out of credit does not show on the free
+      // check). Only when nothing was paid: a refusal after paid calls (the voice out of quota
+      // mid-run while its free check still passes) keeps its spend on the guard and fails as
+      // before, or every resume would pay again unseen (review #1). Capped (parkWeek).
+      if (await parkWeek(ctx.jobId, { ...job, week }, "provider_down", run.extrasRun ? "practice" : undefined, { realCall: true })) {
+        await setWeekDelay(job.clinicId, week, "retrying");
+        throw new SpendRefusedError("provider_down", cleanError(e), true);
+      }
     }
     if (kind === "transient" && !last) {
       logger.warn({ clinicId: job.clinicId, attempt: (ctx.attemptsMade ?? 0) + 1, err: (e as Error).message }, "dentvid: week failed — will retry");
@@ -787,6 +883,8 @@ export async function resumeReadyEmail(
   clinicId: string,
   week: string,
   batch: boolean,
+  /** The run that sends it (runTag, H3): its own ready-email job id. */
+  run?: string,
 ): Promise<"none" | "busy" | "sent" | "kept" | "nothing ready"> {
   const store = opsStore();
   if (!store) return "none";
@@ -817,6 +915,9 @@ export async function resumeReadyEmail(
       tz: clinicTimeZone(profile.country ?? "", profile.timezone),
       batch: typeof owed.batch === "boolean" ? owed.batch : batch,
       counts,
+      // The run's own id (H3), no suffix: a retry of the same job that stalled after queueing its
+      // email lands on that email's id and BullMQ ignores the second add (review #4).
+      ...(run ? { run } : {}),
     });
     if (readySettled(out)) {
       await store.del(READY_OWED_KEY(clinicId, week));
@@ -833,7 +934,7 @@ export async function resumeReadyEmail(
   }
 }
 
-async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekResult> {
+async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend = { paid: 0 }): Promise<WeekResult> {
   const db = dentvidDb();
   const tier = await payingTier(db, job.clinicId, "week");
   if (tier === false) return { ready: 0, flagged: 0, rejected: 0 };
@@ -850,7 +951,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
       return 0;
     });
     // A run that stopped after storing the week also never sent its "videos ready" email: send it now, once.
-    await resumeReadyEmail(db, job.clinicId, week, job.batch === true);
+    await resumeReadyEmail(db, job.clinicId, week, job.batch === true, runTag(job, week, ctx));
     return { ready: 0, flagged: 0, rejected: 0, already, ...(translated !== undefined ? { translated } : {}) };
   }
   // Fail fast, before the budget and before any paid call, when the provider is known to refuse
@@ -858,25 +959,71 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
   const pre = await preflightCheck().catch(() => ({ ok: true }) as Preflight);
   if (!pre.ok) {
     await ownerAlert(alerts.providerDown({ provider: pre.provider, reason: pre.reason, when: "preflight", clinic: await clinicRef(db, job.clinicId), week })).catch(() => "failed");
-    throw new ProviderPreflightError(`preflight: ${pre.provider} refuses (${pre.reason}); nothing was spent`);
+    const detail = `preflight: ${pre.provider} refuses (${pre.reason}); nothing was spent`;
+    // R2: parked and resumed once the pre-flight passes (park.ts), like a spend-guard refusal. Before,
+    // the week burnt its 4 attempts in ~14 minutes against a refusal remembered for 6 hours.
+    if (await parkWeek(ctx.jobId, { ...job, week }, "provider_down")) throw new SpendRefusedError("provider_down", detail, true);
+    throw new ProviderPreflightError(detail);
   }
-  // Budget first: nothing below may call a paid API before this passes. Counted against the
-  // Monday this week delivers, not the week the job runs in (the batch runs the Saturday before).
-  await reserveOrPark("week", { ...job }, ctx.jobId, week);
-  // Practice: its two extra videos and the second-language versions are budgeted on top. Refused,
-  // the week is still made at Starter's size, with no second language (never parked for the extras).
+  // A Practice week's parked extras (R3) run under their own job id: they reserve only the Practice
+  // budget. Before, that run reserved a whole week too and, refused again, returned without giving
+  // it back, so each 15-minute resume leaked a week into the guard's counters (review #3).
+  const extrasRun = ctx.jobId !== undefined && ctx.jobId === extrasJobId(job.clinicId, week);
+  const promised = weekSize;
+  let downgrade: { reason: string; parked: boolean } | null = null;
   let extras = weekSize > WEEK_VIDEOS || tier === "practice";
-  if (extras) {
+  if (extrasRun) {
+    if (!extras) return { ready: 0, flagged: 0, rejected: 0, already }; // moved to Starter: nothing owed
     const d = await spend.guard.reserve("practice", job.clinicId);
+    if (!d.ok) {
+      const parked = await parkWeek(ctx.jobId, { clinicId: job.clinicId, count: WEEK_VIDEOS, week, ...(job.batch ? { batch: true } : {}) }, d.reason, "practice");
+      logger.warn({ clinicId: job.clinicId, week, reason: d.reason, parked }, "dentvid: Practice extras refused again by the spend guard; still parked");
+      return { ready: 0, flagged: 0, rejected: 0, already };
+    }
+    run.extrasRun = true;
+    run.practiceReserved = true;
+    // Only the extras, on the Practice budget (re-review): at most the promised size minus a Starter
+    // week (2 videos, and their second-language versions). Videos missing from the Starter part are
+    // the week's own business, on the week budget (its top-up, the thin-week alert, the delivery
+    // watchdog's re-run); made here they would be paid from the Practice reservation unseen.
+    const extrasOwed = Math.max(0, promised - Math.max(already, WEEK_VIDEOS));
+    if (want > extrasOwed) {
+      logger.warn({ clinicId: job.clinicId, week, already, want, extrasOwed }, "dentvid: extras run made only the Practice extras; the Starter part of the week is short and stays with the week's own path");
+      want = extrasOwed;
+    }
+    if (want === 0) {
+      await spend.guard.release("practice", job.clinicId).catch(() => false);
+      run.practiceReserved = false;
+      return { ready: 0, flagged: 0, rejected: 0, already };
+    }
+  } else {
+    // Budget first: nothing below may call a paid API before this passes. Counted against the
+    // Monday this week delivers, not the week the job runs in (the batch runs the Saturday before).
+    await reserveOrPark("week", { ...job }, ctx.jobId, week);
+    run.weekReserved = true;
+  }
+  // Practice: its two extra videos and the second-language versions are budgeted on top. Refused,
+  // the week is still made at Starter's size, with no second language for now (R3): the thin-week
+  // alert counts against the promised size, the week is marked downgraded (DOWNGRADED_WEEK_KEY and
+  // the ready email's `downgraded`), and the extras are parked under their own job id and made by
+  // themselves once the guard has room (resumeParked; the run makes only what the week misses).
+  if (extras && !extrasRun) {
+    const d = await spend.guard.reserve("practice", job.clinicId);
+    if (d.ok) run.practiceReserved = true;
     if (!d.ok) {
       extras = false;
       weekSize = WEEK_VIDEOS;
       want = videosToMake(job.count, already, weekSize);
-      logger.warn({ clinicId: job.clinicId, reason: d.reason }, "dentvid: Practice extras refused by the spend guard; making a Starter-size week");
-      await alertRefusal(spend.guard, { op: "practice", clinicId: job.clinicId, reason: d.reason, detail: d.detail, parked: false }, spend.alert).catch(() => false);
+      const parked = await parkWeek(extrasJobId(job.clinicId, week), { clinicId: job.clinicId, count: WEEK_VIDEOS, week, ...(job.batch ? { batch: true } : {}) }, d.reason, "practice");
+      downgrade = { reason: d.reason, parked };
+      logger.warn({ clinicId: job.clinicId, reason: d.reason, parked }, "dentvid: Practice extras refused by the spend guard; making a Starter-size week, the extras follow");
+      await alertRefusal(spend.guard, { op: "practice", clinicId: job.clinicId, reason: d.reason, detail: d.detail, parked }, spend.alert).catch(() => false);
       if (want === 0) {
+        // Nothing to make: the week's reservation goes back (review #3).
+        await spend.guard.release("week", job.clinicId, { week }).catch(() => false);
+        run.weekReserved = false;
         logger.info({ clinicId: job.clinicId, week, already }, "dentvid: week already has a Starter week's videos — nothing to make");
-        await resumeReadyEmail(db, job.clinicId, week, job.batch === true);
+        await resumeReadyEmail(db, job.clinicId, week, job.batch === true, runTag(job, week, ctx));
         return { ready: 0, flagged: 0, rejected: 0, already };
       }
     }
@@ -888,13 +1035,16 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
     const { ownerId, profile, logoPath, logoStyle } = await loadClinic(db, job.clinicId, workDir, { alertAs: "week", willRetry: !lastTry }).catch(async (e) => {
       // The logo could not be had: nothing was spent, the budget goes back, the queue retries the week.
       if (isLogoStop(e)) {
-        await spend.guard.release("week", job.clinicId, { week }).catch(() => false);
+        if (run.weekReserved) await spend.guard.release("week", job.clinicId, { week }).catch(() => false);
         if (extras) await spend.guard.release("practice", job.clinicId).catch(() => false);
+        run.weekReserved = false;
+        run.practiceReserved = false;
       }
       throw e;
     });
     // Practice: every usable video of this run is made again in the clinic's second language (entitlements.ts).
-    const second = extras ? weekSecondLanguage(tier, profile) : null;
+    const owedLanguage = weekSecondLanguage(tier, profile);
+    const second = extras ? owedLanguage : null;
     // The clinic's last 200 items, newest weeks first: titles for the repeat
     // filter, and topic + week for the strategist's memory (services covered
     // lately, recent hooks and their shapes — dental/memory.ts). Before, only
@@ -945,7 +1095,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
     const produce = (count: number, avoidTitles: string[], history: PastTopic[], withRequests = false) =>
       produceWeek(
         {
-          client: gatedClient(textClient(), voiceIsDown),
+          client: gatedClient(countPaid(textClient(), run), voiceIsDown),
           log: (msg, extra) => logger.info({ clinicId: job.clinicId, ...extra }, `dentvid: ${msg}`),
           searches: (p) => patientSearches(p.services, p.language, p.country),
           // A topic the breaker skipped is not a render failure (the error-spike alert counts those).
@@ -956,6 +1106,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
             const dir = await fs.mkdtemp(path.join(workDir, "v-"));
             // No voice, no render: a silent video is never made (NarrationFailedError).
             const voice = await narrateWeekVideo(plan, dir, profile, topic, job.clinicId, narration);
+            run.paid++;
             const res = await renderPlan({
               plan: voice.plan,
               voiceoverSrc: voice.voiceoverPath,
@@ -1064,6 +1215,14 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
         if (real.length && real.every((r) => providerRefused({ message: r.error }))) throw new Error(`zero usable videos — the AI provider refused (${detail})`);
         throw new TransientWeekError(`zero usable videos (${detail})`);
       }
+      if (usable() === 0 && already === 0) {
+        // B1: the review turned down every topic, the top-up's too. Before, those rejected rows were
+        // stored and the week counted as made: the clinic got nothing, no email and no alert. Now
+        // nothing is stored and the week is retried (new topics); after its last attempt the owner
+        // is told (runDentvidWeek / stalled-week.ts) and the delivery watchdog sees it as late.
+        const turned = rows.filter((r) => r.status === "rejected").length;
+        throw new TransientWeekError(`zero usable videos: the review turned down all ${turned} topics of this run (top-up included)`);
+      }
     } catch (e) {
       // Nothing of this run will be stored (zero usable videos, or an error before the insert):
       // no row will point to what it uploaded, silent renders included, so it goes again.
@@ -1077,11 +1236,14 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
     // records that it is owed a version in this language, in the same insert. A run that stops
     // before the versions (worker restart, stalled job) leaves them owed, and the next run of the
     // week makes exactly those (owedVersions), never one twice.
-    if (second)
+    // A downgraded Practice week (R3) marks its videos too: the extras run, or any later run of the
+    // week (resumeVersions), makes their versions once the guard has room.
+    const mark = second ?? (downgrade ? owedLanguage : null);
+    if (mark)
       for (const r of rows)
         if (usableRow(r) && r.kind === "generated") {
           r.id ??= randomUUID();
-          r.topic = { ...(r.topic as Record<string, unknown>), secondLanguage: second };
+          r.topic = { ...(r.topic as Record<string, unknown>), secondLanguage: mark };
         }
     // From here the dentist is owed the "videos ready" email until it is settled (resumeReadyEmail).
     const earlierOwed = await markReadyOwed(job.clinicId, week, job.batch === true);
@@ -1129,21 +1291,35 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
     }
     const count = (s: ItemRow["status"]) => rows.filter((r) => r.status === s).length;
     const result = { ready: count("ready"), flagged: count("flagged"), rejected: count("rejected"), toppedUp, ...(translated !== undefined ? { translated } : {}) };
-    // The promise is the plan's week (five, seven on Practice): count what the library now holds for the week (earlier runs included).
+    // The promise is the plan's week (five, seven on Practice), also when the extras were refused
+    // (R3: `promised`): count what the library now holds for the week (earlier runs included).
     const delivered = already + usable();
-    if (delivered < weekSize) {
-      const missing = weekSize - delivered;
+    if (delivered < promised) {
+      const missing = promised - delivered;
       const reasons = rows
         .filter((r) => !usableRow(r))
         .map((r) => `${r.title ?? "untitled"}: ${r.error ? cleanError(r.error) : r.findings.map(reasonText).join("; ") || "rejected by review"}`);
       if (topupNote) reasons.push(topupNote);
+      if (downgrade) for (let i = 1; i <= promised - weekSize; i++) reasons.push(`Practice extra video ${i}: not made, the spend guard refused the Practice extras (${downgrade.reason})`);
       while (reasons.length < missing) reasons.push("no video was attempted for this slot");
       await ownerAlertOnce(
         SHORT_WEEK_ALERT_KEY(job.clinicId, week),
         14 * 86_400,
-        alerts.thinWeek({ clinic: await clinicRef(db, job.clinicId), week, usable: delivered, wanted: weekSize, reasons }),
+        alerts.thinWeek({
+          clinic: await clinicRef(db, job.clinicId),
+          week,
+          usable: delivered,
+          wanted: promised,
+          reasons,
+          ...(downgrade ? { downgrade: { ...downgrade, language: owedLanguage } } : {}),
+        }),
       ).catch(() => "failed");
     }
+    // The downgrade the web reads (DOWNGRADED_WEEK_KEY): set while the week is short of its plan's
+    // size because of it, gone once a later run filled it.
+    const downgraded: WeekDowngrade | undefined = downgrade ? { promised, made: delivered, secondLanguage: owedLanguage, reason: downgrade.reason } : undefined;
+    if (downgraded) await opsStore()?.set(DOWNGRADED_WEEK_KEY(job.clinicId, week), JSON.stringify(downgraded), 14 * 86_400).catch(() => {});
+    else if (delivered >= promised) await opsStore()?.del(DOWNGRADED_WEEK_KEY(job.clinicId, week)).catch(() => {});
     // The dentist hears about it — they should not have to keep checking —
     // at a civil hour of their own morning (notify.ts). When an earlier run of the week stored
     // videos and stopped before telling the dentist, the email counts the whole week, not this run.
@@ -1155,7 +1331,8 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string): Promise<WeekR
       week,
       tz: clinicTimeZone(profile.country, (profile as { timezone?: string }).timezone),
       batch: job.batch === true,
-      counts,
+      counts: downgraded ? { ...counts, downgraded } : counts,
+      run: runTag(job, week, ctx),
     });
     await settleReadyOwed(job.clinicId, week, mailed);
     return result;
@@ -1287,7 +1464,12 @@ async function makeTranslations(a: {
     const { secondLanguage: _owed, ...topic } = src.topic as Topic & { secondLanguage?: string };
     const plan = src.plan as Parameters<typeof produceTranslation>[3]["plan"] | undefined;
     const copy = src.copy as (PostCopy & { post?: unknown }) | undefined;
-    if (!src.id || !plan || !copy?.caption) continue;
+    if (!src.id || !plan || !copy?.caption) {
+      // H2: owed but not makeable (a row stored without its id, plan or caption): named for the
+      // owner like any version not made, instead of silently skipped.
+      notMade.push(`${src.title ?? "untitled"}: the stored video has no ${!src.id ? "id" : !plan ? "plan" : "caption"} to make a version from`);
+      continue;
+    }
     const uploaded: string[] = [];
     let subs: Subtitles | undefined;
     try {
@@ -1575,7 +1757,19 @@ type ChangeRow = { id: string; clinic_id: string; owner_id: string; item_id: str
  *    change is never paid twice.
  * Idempotent: a request that is no longer "queued" is left alone.
  */
-export async function runDentvidChange(job: ChangeJob): Promise<ChangeResult> {
+export async function runDentvidChange(job: ChangeJob, notice?: Omit<ChangeNoticeDeps, "alert" | "clinic">): Promise<ChangeResult> {
+  const ran: { clinicId?: string } = {};
+  const r = await makeChange(job, ran);
+  // The dentist hears how it ended (web kind "change"). After the request is marked; never throws,
+  // so the email can neither fail nor undo the change. A skipped run (duplicate, already finished)
+  // sends nothing: the run that finished it did.
+  if (ran.clinicId && r.status !== "skipped") {
+    await sendChangeNotice({ clinicId: ran.clinicId, requestId: job.requestId, outcome: r.reason ? `${r.status} (${r.reason})` : r.status }, { ...notice, alert: ownerAlert, clinic: (id) => clinicRef(dentvidDb(), id) });
+  }
+  return r;
+}
+
+async function makeChange(job: ChangeJob, ran: { clinicId?: string }): Promise<ChangeResult> {
   const db = dentvidDb();
   const { data: reqRow, error: reqErr } = await db
     .from("dentvid_change_requests")
@@ -1596,6 +1790,7 @@ export async function runDentvidChange(job: ChangeJob): Promise<ChangeResult> {
     .select("id");
   if (claimErr) throw new Error(`change request ${req.id} could not be claimed: ${claimErr.message}`);
   if (!claimed?.length) return { status: "skipped", reason: "already claimed" };
+  ran.clinicId = req.clinic_id;
 
   const mark = async (status: "working" | "done" | "refused" | "failed", reason: string | null = null) => {
     const now = new Date().toISOString();

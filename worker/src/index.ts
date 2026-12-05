@@ -9,23 +9,25 @@ import { runGenerate } from "./generate.js";
 import { configureSpend, countActiveClinics, countWeeklyNarrations, dentvidDb, runDentvidChange, runDentvidRecording, runDentvidRestyle, runDentvidWeek, SpendRefusedError, WEEK_VIDEOS } from "./dentvid/jobs.js";
 import { RedisGuardStore, SpendGuard } from "./dentvid/spend-guard.js";
 import { RedisParkStore, resumeParked } from "./dentvid/park.js";
-import { DISPATCH_SCHEDULE, dispatchWeeks } from "./dentvid/schedule.js";
+import { dispatchWeeks } from "./dentvid/schedule.js";
 import { isBatchPriority } from "./dentvid/job-options.js";
 import { batchNice, withNicedChildren } from "./dentvid/nice.js";
-import { configureReadyMail, notifyReadyChecked, type ReadyMailJob } from "./dentvid/notify.js";
-import { LIFECYCLE_SCHEDULE, runLifecycle } from "./dentvid/lifecycle.js";
-import { clinicRef, configureOps, opsStore, ownerAlert, ownerAlertOnce, RedisOpsStore, setWeekDelay } from "./dentvid/ops.js";
+import { configureReadyMail, notifyDelayChecked, notifyPausedChecked, notifyReadyChecked, type ChangeNoticeJob, type DelayNoticeJob, type ReadyMailJob } from "./dentvid/notify.js";
+import { runLifecycle } from "./dentvid/lifecycle.js";
+import { clinicRef, configureOps, flushMissedAlerts, opsStore, ownerAlert, ownerAlertOnce, RedisOpsStore, setWeekDelay } from "./dentvid/ops.js";
 import { alerts, resendSender } from "./dentvid/ops-alert.js";
-import { dailyProviderCheck, dailyTtsQuotaCheck } from "./dentvid/provider-health.js";
-import { checkFirstWeeks, checkMondayDispatch, FIRST_WEEK_SCHEDULE, supabaseWatchDb, WATCHDOG_SCHEDULE } from "./dentvid/watchdog.js";
-import { DIGEST_SCHEDULE, runDigest } from "./dentvid/digest.js";
-import { checkWeekDelivery, DELIVERY_SCHEDULE, supabaseDeliveryDb } from "./dentvid/delivery.js";
+import { dailyProviderCheck, dailyTtsQuotaCheck, preflight } from "./dentvid/provider-health.js";
+import { checkFirstWeeks, checkMondayDispatch, runDelayNotice, supabaseWatchDb } from "./dentvid/watchdog.js";
+import { runChangeNotice } from "./dentvid/change-notice.js";
+import { runDigest } from "./dentvid/digest.js";
+import { checkWeekDelivery, supabaseDeliveryDb } from "./dentvid/delivery.js";
+import { ensureSchedulers, schedulerPlan } from "./dentvid/schedulers.js";
 import { endPaidUpPlans, supabasePlanEndDb } from "./dentvid/plan-end.js";
 import { supabaseAppleTakeoverDb } from "./dentvid/apple-takeover.js";
-import { RETENTION_SCHEDULE, retentionAlertDue, runRetention, supabaseRetentionDb, webNoticeSender } from "./dentvid/retention.js";
+import { retentionAlertDue, runRetention, supabaseRetentionDb, webNoticeSender } from "./dentvid/retention.js";
 import { dentvidConcurrency, generateConcurrency } from "./remotion/capacity.js";
 import { workerRoles } from "./roles.js";
-import { dodoLookup, purgeAdData, RECONCILE_SCHEDULE, reconcileBilling, revenuecatLookup, supabaseReconcileDb } from "./dentvid/reconcile.js";
+import { checkDodoEnvironment, dodoLookup, purgeAdData, reconcileBilling, revenuecatLookup, supabaseReconcileDb } from "./dentvid/reconcile.js";
 import { handleFailedRestyle, handleFailedWeek, MAX_STALLED_COUNT, refuseRestartedExtraRun, weekClinic, weekRunCtx } from "./dentvid/stalled-week.js";
 import { recordWeekDuration } from "./dentvid/capacity.js";
 import { runPublish } from "./publish.js";
@@ -34,8 +36,8 @@ import { buildAllSnapshots } from "./jobs/trend-snapshot.js";
 import { runMetricsSnapshot } from "./jobs/metrics-snapshot.js";
 import { runCostMonitor } from "./jobs/cost-monitor.js";
 import { startHeartbeat } from "./dentvid/heartbeat.js";
-import { MONITOR_SCHEDULE, monitorConfig, runMonitor } from "./dentvid/synthetic.js";
-import { assertRunOk, CRON_JOB_OPTS, failureAlert, type FailedJob } from "./dentvid/job-failures.js";
+import { monitorConfig, runMonitor } from "./dentvid/synthetic.js";
+import { assertRunOk, failureAlert, type FailedJob } from "./dentvid/job-failures.js";
 
 /** Tell the owner about a failed job that matters (dentvid/job-failures.ts). Never throws. */
 function alertOnFailure(queue: "dentvid" | "dentvid-mail", job: FailedJob | undefined, err: Error) {
@@ -184,12 +186,9 @@ const dentvidQueue = new Queue("dentvid", { connection });
 // The worker's pulse for the owner's admin panel (dentvid/heartbeat.ts): every
 // minute, version, uptime, roles and render concurrency, plus the day's API
 // spend copied into a long-lived per-day record.
-const stopHeartbeat = startHeartbeat(connection, { roles: ROLES, renderConcurrency: DENTVID_CONCURRENCY });
-if (process.env.DENTVID_SUPABASE_URL && ROLES.has("dentvid-mail")) {
-  dentvidQueue
-    .upsertJobScheduler("dentvid-monday", DISPATCH_SCHEDULE, { name: "dispatch", data: {}, opts: CRON_JOB_OPTS })
-    .catch((e) => logger.error({ err: (e as Error).message }, "dentvid: scheduler setup failed"));
-}
+// Every hour from the heartbeat the repeatable jobs are created again (dentvid/schedulers.ts, R9):
+// a scheduler lost to a Redis restore or a removed key comes back within the hour, not at the next deploy.
+const stopHeartbeat = startHeartbeat(connection, { roles: ROLES, renderConcurrency: DENTVID_CONCURRENCY, hourly: () => ensureAllSchedulers(true) });
 dentvidWorker.on("failed", (job, err) => {
   logger.error({ jobId: job?.id, err: err.message }, "dentvid job failed");
   // The Saturday dispatch and a dentist's recording: the owner hears about a final failure.
@@ -248,9 +247,19 @@ const dentvidMailWorker = new Worker(
       const d = job.data as ReadyMailJob;
       // A notice that failed for a passing reason throws, so BullMQ retries it (READY_MAIL_JOB_OPTS)
       // and, after the last attempt, the owner is told (job-failures.ts). Before, it "succeeded" with false.
-      const r = await notifyReadyChecked(d.clinicId, d.kind, { ready: d.ready, flagged: d.flagged });
+      const r = await notifyReadyChecked(d.clinicId, d.kind, { ready: d.ready, flagged: d.flagged, ...(d.downgraded ? { downgraded: d.downgraded } : {}) });
       if (!r.sent && r.retry) throw new Error(`ready email not sent: ${r.reason}`);
       return r;
+    }
+    if (job.name === "delay-notice") {
+      // A "running late" email that failed for a passing reason (watchdog.ts noticeClinicOnce, R4): retried
+      // like the ready email; after the last attempt the owner is told (job-failures.ts).
+      return runDelayNotice(job.data as DelayNoticeJob, { weekMade: supabaseWatchDb(dentvidDb()).weekMade, notify: notifyDelayChecked });
+    }
+    if (job.name === "change-notice") {
+      // A "your change is done / could not be made" email that failed for a passing reason
+      // (change-notice.ts): retried like the ready email; after the last attempt the owner is told.
+      return runChangeNotice(job.data as ChangeNoticeJob, { alert: ownerAlert, clinic: (id) => clinicRef(dentvidDb(), id) });
     }
     if (job.name === "digest") {
       // Once a day with the digest: can the AI providers work? Free endpoints only (dentvid/provider-health.ts).
@@ -265,17 +274,22 @@ const dentvidMailWorker = new Worker(
       return assertRunOk("digest", await runDigest());
     }
     if (job.name === "billing-reconcile") {
-      const result = await reconcileBilling({ db: supabaseReconcileDb(dentvidDb()), dodo: dodoLookup(), revenuecat: revenuecatLookup(), alert: ownerAlert, apple: supabaseAppleTakeoverDb(dentvidDb()) });
+      const result = await reconcileBilling({ db: supabaseReconcileDb(dentvidDb()), dodo: dodoLookup(), revenuecat: revenuecatLookup(), alert: ownerAlert, apple: supabaseAppleTakeoverDb(dentvidDb()), store: opsStore(), notifyPaused: (id, reason) => notifyPausedChecked(id, reason) });
       // Nightly retention: Google Ads click ids older than 90 days (migration 0019; a no-op error before it is applied).
       await purgeAdData(dentvidDb());
       return result;
     }
     if (job.name === "watchdog-delivery") {
+      // First and on its own (review #8): urgent one-time alerts muted or not delivered since the last
+      // run, as one summary (ops.ts, R7). A Liman outage that fails the delivery check below is
+      // exactly when alerts get lost, so the summary must not depend on it.
+      const missed = await flushMissedAlerts();
       const r = await checkWeekDelivery({ db: supabaseDeliveryDb(dentvidDb()), queue: dentvidQueue, store: opsStore(), alert: ownerAlert });
       // Same hour: cancelled plans whose paid period is over become cancelled (dentvid/plan-end.ts).
       const ended = await endPaidUpPlans(supabasePlanEndDb(dentvidDb()), new Date(), { db: supabaseAppleTakeoverDb(dentvidDb()), alert: ownerAlert });
-      return { due: r.due, delivered: r.delivered, late: r.late.length, behind: r.behind.length, plansEnded: ended.ended.length, movedToApple: ended.movedToApple?.length ?? 0 };
+      return { due: r.due, delivered: r.delivered, late: r.late.length, behind: r.behind.length, coverage: !!r.coverage, plansEnded: ended.ended.length, movedToApple: ended.movedToApple?.length ?? 0, missedAlerts: missed };
     }
+
     if (job.name === "retention") {
       // 90 days after a plan ends the library goes (dentvid/retention.ts); reminders 14 and 1 day before.
       const r = await runRetention({ db: supabaseRetentionDb(dentvidDb()), notify: webNoticeSender() });
@@ -299,25 +313,9 @@ dentvidMailWorker.on("failed", (job, err) => {
   logger.error({ jobId: job?.id, name: job?.name, err: err.message }, "dentvid-mail job failed");
   alertOnFailure("dentvid-mail", job, err);
 });
-if (process.env.DENTVID_SUPABASE_URL && ROLES.has("dentvid-mail")) {
-  dentvidMailQueue
-    .upsertJobScheduler("dentvid-lifecycle", LIFECYCLE_SCHEDULE, { name: "lifecycle", data: {}, opts: CRON_JOB_OPTS })
-    .catch((e) => logger.error({ err: (e as Error).message }, "dentvid: lifecycle scheduler setup failed"));
-  // Watchdogs (dentvid/watchdog.ts) and the owner's daily digest — on this light
-  // queue, so they never wait behind a Monday of renders.
-  for (const [id, schedule, name] of [
-    ["dentvid-watchdog-monday", WATCHDOG_SCHEDULE, "watchdog-monday"],
-    ["dentvid-watchdog-first-week", FIRST_WEEK_SCHEDULE, "watchdog-first-week"],
-    ["dentvid-watchdog-delivery", DELIVERY_SCHEDULE, "watchdog-delivery"],
-    ["dentvid-digest", DIGEST_SCHEDULE, "digest"],
-    ["dentvid-billing-reconcile", RECONCILE_SCHEDULE, "billing-reconcile"],
-    ["dentvid-retention", RETENTION_SCHEDULE, "retention"],
-  ] as const) {
-    dentvidMailQueue
-      .upsertJobScheduler(id, schedule, { name, data: {}, opts: CRON_JOB_OPTS })
-      .catch((e) => logger.error({ err: (e as Error).message, id }, "dentvid: scheduler setup failed"));
-  }
-}
+// H6: lookups against the test API fail every night; since R6 a failure never pauses a clinic, so
+// the wrong setting would otherwise go unnoticed. Logged and the owner told once at start-up.
+if (process.env.DENTVID_SUPABASE_URL && ROLES.has("dentvid-mail")) void checkDodoEnvironment(process.env, ownerAlert);
 
 // The synthetic monitor (dentvid/synthetic.ts): every 15 minutes, the live
 // site checked from this server the way a clinic would use it — pages,
@@ -339,13 +337,15 @@ const cronsWorker = new Worker(
   { connection, autorun: ROLES.has("crons"), concurrency: 1, removeOnComplete: { count: 200 }, removeOnFail: { count: 200 } },
 );
 cronsWorker.on("failed", (job, err) => logger.error({ jobId: job?.id, err: err.message }, "crons job failed"));
-if (ROLES.has("crons") && process.env.DENTVIDEO_MONITOR !== "off") {
-  cronsQueue
-    .upsertJobScheduler("dentvid-synthetic-monitor", MONITOR_SCHEDULE, { name: "synthetic-monitor", data: {} })
-    .catch((e) => logger.error({ err: (e as Error).message }, "dentvid: monitor scheduler setup failed"));
-} else if (process.env.DENTVIDEO_MONITOR === "off") {
-  cronsQueue.removeJobScheduler("dentvid-synthetic-monitor").catch(() => {});
+if (process.env.DENTVIDEO_MONITOR === "off") cronsQueue.removeJobScheduler("dentvid-synthetic-monitor").catch(() => {});
+
+// Every repeatable job this process owns (dentvid/schedulers.ts): the weekly dispatch, the watchdogs,
+// the digest, reconcile, retention, lifecycle and the synthetic monitor. At start-up and every hour (R9).
+const SCHEDULERS = schedulerPlan(ROLES);
+function ensureAllSchedulers(onlyMissing = false) {
+  return ensureSchedulers({ dentvid: dentvidQueue, "dentvid-mail": dentvidMailQueue, crons: cronsQueue }, SCHEDULERS, { onlyMissing });
 }
+void ensureAllSchedulers();
 
 // Parked dentvid jobs go back on the queue once the spend guard has room
 // again (cap raised, clinic count readable again, pause lifted, Redis back,
@@ -356,12 +356,26 @@ async function startParkedResumeCron() {
   while (true) {
     await new Promise((r) => setTimeout(r, PARK_RESUME_MS));
     try {
-      await resumeParked(parkStore, dentvidQueue, spendGuard, new Date(), async (p) => {
-        // A parked week or recording given up on after 7 days: the clinic did not get it — the owner hears, the library says so.
-        const week = typeof p.data.week === "string" ? p.data.week : null;
-        if (p.name === "week" && week) await setWeekDelay(p.data.clinicId, week, "delayed");
-        await ownerAlert(alerts.parkedDropped({ clinic: await clinicRef(dentvidDb(), p.data.clinicId), job: p.name, jobId: p.jobId, reason: p.reason, parkedAt: p.parkedAt }));
-      });
+      await resumeParked(
+        parkStore,
+        dentvidQueue,
+        spendGuard,
+        new Date(),
+        async (p) => {
+          // A parked week or recording given up on after 7 days: the clinic did not get it — the owner hears, the library says so.
+          const week = typeof p.data.week === "string" ? p.data.week : null;
+          if (p.name === "week" && week) await setWeekDelay(p.data.clinicId, week, "delayed");
+          await ownerAlert(alerts.parkedDropped({ clinic: await clinicRef(dentvidDb(), p.data.clinicId), job: p.name, jobId: p.jobId, reason: p.reason, parkedAt: p.parkedAt }));
+        },
+        // Weeks parked because a provider refused (R2) go back once the free check passes again.
+        () => preflight(opsStore()),
+        async (p) => {
+          // Still waiting on the provider after a day: the library says delayed and the owner hears, once.
+          const week = typeof p.data.week === "string" ? p.data.week : null;
+          if (week) await setWeekDelay(p.data.clinicId, week, "delayed");
+          await ownerAlert(alerts.parkedOverdue({ clinic: await clinicRef(dentvidDb(), p.data.clinicId), jobId: p.jobId, week, parkedAt: p.parkedAt, hours: Math.floor((Date.now() - Date.parse(p.parkedAt)) / 3_600_000) }));
+        },
+      );
     } catch (e) {
       logger.error({ err: (e as Error).message }, "dentvid: resume parked failed");
     }

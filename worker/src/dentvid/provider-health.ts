@@ -37,14 +37,31 @@ type Env = Record<string, string | undefined>;
 type Fetch = typeof fetch;
 
 export const PROVIDER_DOWN_KEY = (p: Provider) => `dv:ops:provider-down:${p.toLowerCase()}`;
-/** How long a refusal seen on a real call stops new weeks before they spend (a successful week clears it sooner). */
+/** How long a refusal seen on a real call is kept at most (a successful week or a passing free check clears it sooner). */
 export const PROVIDER_DOWN_TTL_SEC = 6 * 3600;
+/**
+ * A remembered refusal older than this is checked again with the free endpoint (R2): when the key
+ * works again it is cleared, so a topped-up account or a fixed key does not hold every week for
+ * the rest of the 6 hours. Younger, it is trusted without a call.
+ */
+export const PROVIDER_RECHECK_MS = 15 * 60_000;
+
+/** The stored refusal: when it was seen and why. A value from before this format reads as old (re-checked). */
+function readRefusal(raw: string): { at: number; reason: string } {
+  try {
+    const v = JSON.parse(raw) as { at?: unknown; reason?: unknown };
+    if (v && typeof v.reason === "string") return { at: typeof v.at === "string" ? Date.parse(v.at) || 0 : 0, reason: v.reason };
+  } catch {
+    // the old plain-text format
+  }
+  return { at: 0, reason: raw };
+}
 const PROBE_TIMEOUT_MS = 10_000;
 
 /** A real call was refused for a reason on our side (out of credit, bad key): remember it. Never throws. */
 export async function noteProviderRefused(store: OpsStore | null, provider: Provider, err: unknown): Promise<void> {
   if (!store || !providerRefused(err)) return;
-  await store.set(PROVIDER_DOWN_KEY(provider), cleanError(err), PROVIDER_DOWN_TTL_SEC).catch(() => {});
+  await store.set(PROVIDER_DOWN_KEY(provider), JSON.stringify({ at: new Date().toISOString(), reason: cleanError(err) }), PROVIDER_DOWN_TTL_SEC).catch(() => {});
 }
 
 /** A week was made: the provider works again. Never throws. */
@@ -211,21 +228,32 @@ export type Preflight = { ok: true } | { ok: false; provider: Provider; reason: 
  * and ElevenLabs (narration) able to work? For each, a refusal remembered
  * from a real call, else the free key check.
  */
-export async function preflight(store: OpsStore | null, env: Env = process.env, fetchImpl: Fetch = fetch): Promise<Preflight> {
+export async function preflight(store: OpsStore | null, env: Env = process.env, fetchImpl: Fetch = fetch, now: () => Date = () => new Date()): Promise<Preflight> {
   for (const provider of weekProviders(env)) {
-    const one = await checkProvider(provider, store, env, fetchImpl);
+    const one = await checkProvider(provider, store, env, fetchImpl, now);
     if (!one.ok) return one;
   }
   return { ok: true };
 }
 
-/** One provider: a refusal remembered from a real call, else its free key check (none for the OpenAI test seam). */
-async function checkProvider(provider: Provider, store: OpsStore | null, env: Env, fetchImpl: Fetch): Promise<Preflight> {
-  const remembered = store ? await store.get(PROVIDER_DOWN_KEY(provider)).catch(() => null) : null;
-  if (remembered) return { ok: false, provider, reason: `refused on a recent call: ${remembered}` };
+/**
+ * One provider: a refusal remembered from a real call in the last PROVIDER_RECHECK_MS, else its
+ * free key check. An older remembered refusal is checked again: "ok" clears it, a refusal or no
+ * answer keeps it (the OpenAI test seam has no free check, so its memory stays until it expires).
+ */
+async function checkProvider(provider: Provider, store: OpsStore | null, env: Env, fetchImpl: Fetch, now: () => Date = () => new Date()): Promise<Preflight> {
+  const raw = store ? await store.get(PROVIDER_DOWN_KEY(provider)).catch(() => null) : null;
+  const remembered = raw ? readRefusal(raw) : null;
+  const hasProbe = provider === "Anthropic" || provider === "ElevenLabs";
+  if (remembered && (!hasProbe || now().getTime() - remembered.at < PROVIDER_RECHECK_MS)) return { ok: false, provider, reason: `refused on a recent call: ${remembered.reason}` };
   const probe: ProbeResult =
     provider === "Anthropic" ? await probeAnthropic(env, fetchImpl) : provider === "ElevenLabs" ? await probeElevenLabs(env, fetchImpl) : { state: "ok" };
   if (probe.state === "refused") return { ok: false, provider, reason: probe.reason };
+  if (remembered) {
+    if (probe.state === "unknown") return { ok: false, provider, reason: `refused on a recent call: ${remembered.reason} (the free check could not answer: ${probe.reason})` };
+    // The free check passes again: the refusal is over (a real call that is refused again writes it back).
+    await clearProviderDown(store, provider);
+  }
   return { ok: true };
 }
 

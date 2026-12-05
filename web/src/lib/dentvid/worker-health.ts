@@ -32,6 +32,13 @@ import { HEARTBEAT_KEY, lastDispatch, parseDispatch, parseHeartbeats, type Heart
  *              slot while its process still beats and renews its lock, so
  *              neither the heartbeat nor BullMQ's stall check would notice,
  *              and every clinic behind it would miss its Monday
+ *   delivery   the hourly delivery watchdog's report (dv:ops:delivery, worker
+ *              delivery.ts) is missing or older than 3 hours while a
+ *              dentvid-mail worker has been up for more than 3 hours (R9). The
+ *              heartbeat only says the process lives; a lost scheduler (Redis
+ *              restored, a key removed) stopped the watchdogs in silence. A
+ *              worker up for less than that may not have run it yet: no flapping
+ *              on every restart.
  *   database   a head count on dentvid_clinics (Liman) fails
  *   Redis      cannot be read at all: none of the above can be known
  *
@@ -55,10 +62,16 @@ export const ACTIVE_RUN_MAX_MS = 2 * 3_600_000;
 /** Ids read from the queue for the oldest-job check (its oldest and its next to run). */
 export const QUEUE_SAMPLE = 100;
 
+/** The delivery report older than this (it is written every hour at :41) means the watchdog stopped. */
+export const DELIVERY_REPORT_MAX_AGE_MS = 3 * 3_600_000;
+/** …judged only once a dentvid-mail worker has been up this long (one that just started has not run it yet). */
+export const DELIVERY_UPTIME_MIN_MS = 3 * 3_600_000;
+export const DELIVERY_REPORT_KEY = "dv:ops:delivery";
+
 export type Check = { ok: boolean; detail?: string };
 export type WorkerHealth = {
   ok: boolean;
-  checks: { heartbeat: Check; dispatch: Check; queue: Check; database: Check };
+  checks: { heartbeat: Check; dispatch: Check; queue: Check; delivery: Check; database: Check };
 };
 
 /** What the checks read from Redis; null when Redis could not be read. */
@@ -71,6 +84,8 @@ export type WorkerState = {
   active: number;
   /** Epoch ms when the longest-running active dentvid job's current attempt started (processedOn), null when none is known. */
   longestActiveSince?: number | null;
+  /** Epoch ms of the delivery watchdog's last report (its `at`); null when there is none; undefined when not read. */
+  deliveryReportAt?: number | null;
 };
 
 /** The watched roles that no fresh heartbeat covers. */
@@ -85,10 +100,24 @@ export function quietRoles(beats: HeartbeatView[]): WatchedRole[] {
   );
 }
 
+/**
+ * The delivery watchdog check (R9): its report must be younger than DELIVERY_REPORT_MAX_AGE_MS, once
+ * the longest-running fresh dentvid-mail process has been up for DELIVERY_UPTIME_MIN_MS. Unknown
+ * uptime or no such process: not judged here (the heartbeat check already reports a quiet role).
+ */
+export function deliveryCheck(state: Pick<WorkerState, "heartbeats" | "deliveryReportAt">, now: Date): Check {
+  if (state.deliveryReportAt === undefined) return { ok: true };
+  const uptimes = state.heartbeats.filter((b) => !b.stale && b.roles.includes("dentvid-mail") && typeof b.uptimeSec === "number").map((b) => b.uptimeSec! * 1000);
+  if (!uptimes.length || Math.max(...uptimes) <= DELIVERY_UPTIME_MIN_MS) return { ok: true };
+  if (state.deliveryReportAt === null) return { ok: false, detail: "the delivery watchdog has not reported" };
+  const age = now.getTime() - state.deliveryReportAt;
+  return age > DELIVERY_REPORT_MAX_AGE_MS ? { ok: false, detail: `the delivery watchdog last reported ${(age / 3_600_000).toFixed(1)} h ago` } : { ok: true };
+}
+
 export function judgeWorkerHealth(state: WorkerState | null, database: Check, now: Date): WorkerHealth {
   if (!state) {
     const down = { ok: false, detail: "redis unreachable" };
-    return { ok: false, checks: { heartbeat: down, dispatch: down, queue: down, database } };
+    return { ok: false, checks: { heartbeat: down, dispatch: down, queue: down, delivery: down, database } };
   }
   const quiet = quietRoles(state.heartbeats);
   const heartbeat: Check = quiet.length ? { ok: false, detail: `no fresh heartbeat for: ${quiet.join(", ")}` } : { ok: true };
@@ -107,7 +136,8 @@ export function judgeWorkerHealth(state: WorkerState | null, database: Check, no
         ? { ok: false, detail: `a job has been running for ${(runningMs / 3_600_000).toFixed(1)} h` }
         : { ok: true };
 
-  return { ok: heartbeat.ok && dispatch.ok && queue.ok && database.ok, checks: { heartbeat, dispatch, queue, database } };
+  const delivery = deliveryCheck(state, now);
+  return { ok: heartbeat.ok && dispatch.ok && queue.ok && delivery.ok && database.ok, checks: { heartbeat, dispatch, queue, delivery, database } };
 }
 
 /**
@@ -170,6 +200,8 @@ export async function readWorkerState(redis: IORedis, now: Date): Promise<Worker
   p.zrange("bull:dentvid:prioritized", 0, QUEUE_SAMPLE - 1);
   // The jobs running now (one per render slot), for how long their current attempt has run.
   p.lrange("bull:dentvid:active", 0, QUEUE_SAMPLE - 1);
+  // The hourly delivery watchdog's report (worker delivery.ts), for when it last ran.
+  p.get(DELIVERY_REPORT_KEY);
   const res = ((await p.exec()) ?? []) as Reply[];
   const heartbeats = parseHeartbeats(value(res[0]) as Record<string, string> | null, now);
   const dispatchMarker = (value(res[1]) as string | null) ?? null;
@@ -177,6 +209,8 @@ export async function readWorkerState(redis: IORedis, now: Date): Promise<Worker
   const ids = [...new Set([...((value(res[3]) as string[] | null) ?? []), ...((value(res[4]) as string[] | null) ?? [])])];
   // Optional reply: a Redis or fake without it still answers the other checks.
   const activeIds = [...new Set(((res[5] && !res[5][0] ? res[5][1] : null) as string[] | null) ?? [])];
+  // Optional too: without the reply the delivery check is not judged (undefined).
+  const deliveryReportAt = res[6] && !res[6][0] ? reportAt(res[6][1] as string | null) : undefined;
 
   let oldestWaitingAt: number | null = null;
   let longestActiveSince: number | null = null;
@@ -196,7 +230,18 @@ export async function readWorkerState(redis: IORedis, now: Date): Promise<Worker
       if (Number.isFinite(started) && started > 0 && (longestActiveSince === null || started < longestActiveSince)) longestActiveSince = started;
     }
   }
-  return { heartbeats, dispatchMarker, oldestWaitingAt, active, longestActiveSince };
+  return { heartbeats, dispatchMarker, oldestWaitingAt, active, longestActiveSince, deliveryReportAt };
+}
+
+/** The report's `at` in epoch ms; null when there is no report or it cannot be read (written by our own worker: unreadable is not "fine"). */
+function reportAt(raw: string | null): number | null {
+  if (!raw) return null;
+  try {
+    const t = Date.parse((JSON.parse(raw) as { at?: string }).at ?? "");
+    return Number.isFinite(t) ? t : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

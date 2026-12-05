@@ -105,15 +105,43 @@ export async function beat(r: Pick<IORedis, "hset" | "hgetall" | "hdel" | "hkeys
   }
 }
 
-/** Starts the minute heartbeat; returns a stop function. */
-export function startHeartbeat(r: IORedis, info: { roles: Iterable<string>; renderConcurrency: number }): () => void {
+export const HOURLY_MS = 3_600_000;
+
+/**
+ * A task the heartbeat runs at most once per `everyMs` (R9: re-creating the schedulers every hour).
+ * The returned tick is called every minute; it runs the task when an hour has passed since the last
+ * run started (the first tick waits a full hour: start-up does its own run), never two at once.
+ * Never throws; resolves to whether it ran the task.
+ */
+export function everyHour(task: () => Promise<unknown>, everyMs = HOURLY_MS, start = Date.now()): (now?: number) => Promise<boolean> {
+  let last = start;
+  let running = false;
+  return async (now = Date.now()) => {
+    if (running || now - last < everyMs) return false;
+    running = true;
+    last = now;
+    try {
+      await task();
+    } catch (e) {
+      logger.warn({ err: (e as Error).message }, "dentvid: hourly heartbeat task failed");
+    } finally {
+      running = false;
+    }
+    return true;
+  };
+}
+
+/** Starts the minute heartbeat; returns a stop function. `hourly`: run once an hour from the beat (everyHour). */
+export function startHeartbeat(r: IORedis, info: { roles: Iterable<string>; renderConcurrency: number; hourly?: () => Promise<unknown> }): () => void {
   const startedAt = new Date();
   const roles = [...info.roles];
+  const hourly = info.hourly ? everyHour(info.hourly) : null;
   const tick = () => {
     if (r.status !== "ready") return;
     beat(r, heartbeatPayload({ roles, renderConcurrency: info.renderConcurrency, startedAt })).catch((e) =>
       logger.warn({ err: (e as Error).message }, "dentvid: heartbeat not written"),
     );
+    void hourly?.();
   };
   if (r.status === "ready") tick();
   else r.once("ready", tick);

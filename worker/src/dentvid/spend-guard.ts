@@ -208,6 +208,8 @@ export interface GuardStore {
   reserve(counters: Counter[], dryRun?: boolean): Promise<number>;
   /** SET key NX EX ttl — true when created (alert de-duplication). */
   once(key: string, ttlSec: number): Promise<boolean>;
+  /** DEL key: give a `once` claim back (an alert that was not sent). */
+  forget?(key: string): Promise<void>;
   /** Take back what `reserve` added (never below zero). */
   release?(counters: Counter[]): Promise<void>;
   /** INCRBY with a TTL set on first write; metering only, never a cap. */
@@ -401,6 +403,16 @@ export class SpendGuard {
     return { chars, usd };
   }
 
+  /** Give a `once` claim back, so the next call for the key is first again. Best effort; never throws. */
+  async forget(key: string): Promise<void> {
+    localOnce.delete(key);
+    try {
+      await this.store?.forget?.(key);
+    } catch {
+      // the claim expires with its ttl
+    }
+  }
+
   /** True once per key per ttl (Redis), or once per process per ttl when Redis is down. */
   async once(key: string, ttlSec: number): Promise<boolean> {
     if (this.store) {
@@ -449,6 +461,9 @@ export class RedisGuardStore implements GuardStore {
   }
   async once(key: string, ttlSec: number): Promise<boolean> {
     return (await this.r.set(key, "1", "EX", ttlSec, "NX")) === "OK";
+  }
+  async forget(key: string): Promise<void> {
+    await this.r.del(key);
   }
   async add(key: string, by: number, ttlSec: number): Promise<void> {
     if (this.r.status !== "ready") throw new Error(`redis ${this.r.status}`);
@@ -504,6 +519,10 @@ export class MemoryGuardStore implements GuardStore {
     if (this.onceKeys.has(key)) return false;
     this.onceKeys.add(key);
     return true;
+  }
+  async forget(key: string): Promise<void> {
+    if (this.down) throw new Error("store down");
+    this.onceKeys.delete(key);
   }
 }
 
@@ -565,7 +584,8 @@ export async function alertRefusal(
   now = new Date(),
 ): Promise<boolean> {
   const scope = isGlobalReason(args.reason) ? "global" : args.clinicId;
-  if (!(await guard.once(`dv:spend:alert:${args.reason}:${scope}:${dayOf(now)}`, DAY))) return false;
+  const claim = `dv:spend:alert:${args.reason}:${scope}:${dayOf(now)}`;
+  if (!(await guard.once(claim, DAY))) return false;
   const subject = `[DentVideo] spend guard: ${args.reason}${args.parked ? " — jobs parked" : ""}`;
   const text = [
     REASON_TEXT[args.reason],
@@ -581,5 +601,9 @@ export async function alertRefusal(
     "No further email for this reason today. See docs/SECURITY.md → Spend guards for the knobs.",
   ].join("\n");
   logger.error({ ...args }, "dentvid: spend guard refused");
-  return send(subject, text);
+  const sent = await send(subject, text).catch(() => false);
+  // Not sent (muted, Resend down): the claim goes back, so the next refusal today tells the owner.
+  // Before, a failed send used up the day's only email for this reason.
+  if (!sent) await guard.forget(claim);
+  return sent;
 }
