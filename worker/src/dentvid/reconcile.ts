@@ -3,6 +3,7 @@ import { takeOverWithWaitingApple, type AppleTakeoverDb } from "./apple-takeover
 import { logger } from "../logger.js";
 import { activeClinicRows } from "./schedule.js";
 import { alerts, type ClinicRef, type DeliverResult, type OwnerAlert } from "./ops-alert.js";
+import { noticeLost, type NotifyOutcome, type PauseReason } from "./notify.js";
 
 /**
  * Nightly billing reconciliation (BullMQ job "billing-reconcile" on the
@@ -78,6 +79,8 @@ export type ReconcileDeps = {
   now?: Date;
   /** A web plan ended here: an App Store subscription waiting for it takes over (apple-takeover.ts). */
   apple?: AppleTakeoverDb;
+  /** The clinic's "videos paused" email (notify.ts notifyPausedChecked); off when absent. */
+  notifyPaused?: ((clinicId: string, reason: PauseReason) => Promise<NotifyOutcome>) | null;
 };
 
 export type ReconcileResult = {
@@ -91,6 +94,8 @@ export type ReconcileResult = {
   dodoFailed?: number;
   /** Clinics past their renewal + grace left active because their lookup failed (R6). */
   heldBack?: string[];
+  /** Paused clinics whose "videos paused" email went out. */
+  pauseNotified?: string[];
 };
 
 const ENDED_CANCELLED = new Set(["cancelled", "expired"]);
@@ -98,8 +103,10 @@ const ENDED_PAUSED = new Set(["failed", "on_hold", "paused"]);
 
 export async function reconcileBilling(deps: ReconcileDeps): Promise<ReconcileResult> {
   const now = deps.now ?? new Date();
-  const res: ReconcileResult = { checked: 0, paused: [], cancelled: [], corrected: [], appStore: 0, dodoAsked: 0, dodoFailed: 0, heldBack: [] };
+  const res: ReconcileResult = { checked: 0, paused: [], cancelled: [], corrected: [], appStore: 0, dodoAsked: 0, dodoFailed: 0, heldBack: [], pauseNotified: [] };
   const failures: string[] = [];
+  const lostNotices: { id: string; reason: string; error: string }[] = [];
+  const tellPaused = (id: string, reason: PauseReason) => notifyPausedOnce(deps, id, reason, res, lostNotices);
   const apple = deps.db.appleClinics ? await deps.db.appleClinics().catch(() => null) : null;
   for (const c of await deps.db.activeClinics()) {
     res.checked++;
@@ -107,7 +114,7 @@ export async function reconcileBilling(deps: ReconcileDeps): Promise<ReconcileRe
     const ac = apple?.get(c.id);
     if (ac) {
       res.appStore = (res.appStore ?? 0) + 1;
-      await reconcileAppStore(c, ac, renews, now, deps, res);
+      await reconcileAppStore(c, ac, renews, now, deps, res, lostNotices);
       continue;
     }
     let live: DodoSub | null = null;
@@ -138,6 +145,7 @@ export async function reconcileBilling(deps: ReconcileDeps): Promise<ReconcileRe
       if (to && (await deps.db.setPlan(c, to))) {
         (to === "cancelled" ? res.cancelled : res.paused).push(c.id);
         if (c.dodo_subscription_id) await deps.db.markLedger(c.dodo_subscription_id, live.status).catch(() => {});
+        if (to === "paused") await tellPaused(c.id, "on_hold");
         const moved = to === "cancelled" && deps.apple ? await takeOverWithWaitingApple({ db: deps.apple, alert: deps.alert }, c.id, `Dodo ${live.status} (reconcile)`, now) : null;
         if (!moved) await deps.alert(alerts.accessLapsed({ clinic: await deps.db.clinic(c.id), renewsAt: c.plan_renews_at ?? now.toISOString(), dodoStatus: live.status })).catch(() => {});
         logger.warn({ clinicId: c.id, dodo: live.status, to, ...(moved ? { movedToApple: moved } : {}) }, "dentvid: reconcile — Dodo says the subscription is not active");
@@ -158,10 +166,12 @@ export async function reconcileBilling(deps: ReconcileDeps): Promise<ReconcileRe
     if (await deps.db.setPlan(c, "paused")) {
       res.paused.push(c.id);
       if (c.dodo_subscription_id) await deps.db.markLedger(c.dodo_subscription_id, "lapsed").catch(() => {});
+      await tellPaused(c.id, "lapsed");
       await deps.alert(alerts.accessLapsed({ clinic: await deps.db.clinic(c.id), renewsAt: c.plan_renews_at! })).catch(() => {});
       logger.warn({ clinicId: c.id, renewsAt: c.plan_renews_at }, "dentvid: reconcile — no renewal past the grace, access paused");
     }
   }
+  if (lostNotices.length) await Promise.resolve(deps.alert(alerts.pauseNoticeFailed({ clinics: lostNotices }))).catch(() => {});
   if (res.dodoFailed) {
     // One alert per run (and per day: the alert keys dedupe), urgent when every lookup failed.
     await deps.alert(alerts.dodoLookupFailed({ failed: res.dodoFailed, asked: res.dodoAsked ?? res.dodoFailed, heldBack: res.heldBack ?? [], sample: failures })).catch(() => {});
@@ -185,8 +195,29 @@ export async function checkDodoEnvironment(env: Record<string, string | undefine
   return true;
 }
 
+/**
+ * After a pause: the clinic's "videos paused" email (web kind "paused"). Never throws and never
+ * undoes the pause. One try: a failure (web or email provider down, or an older web app that
+ * answers 4xx to the unknown kind) is logged and collected for one owner alert per run; it is
+ * not retried, since the paused clinic is not in the next run's active list.
+ */
+async function notifyPausedOnce(deps: ReconcileDeps, clinicId: string, reason: PauseReason, res: ReconcileResult, lost: { id: string; reason: string; error: string }[]): Promise<void> {
+  if (!deps.notifyPaused) return;
+  const out = await deps.notifyPaused(clinicId, reason).catch((e: Error) => ({ sent: false, retry: true, reason: e.message || "notice threw" }) as NotifyOutcome);
+  if (out.sent) {
+    res.pauseNotified!.push(clinicId);
+    return;
+  }
+  if (!noticeLost(out)) {
+    logger.info({ clinicId, reason, why: out.reason }, "dentvid: reconcile — paused notice not sent (the web app decided)");
+    return;
+  }
+  logger.error({ clinicId, reason, err: out.reason }, "dentvid: reconcile — paused notice could not be sent");
+  lost.push({ id: clinicId, reason, error: out.reason.slice(0, 200) });
+}
+
 /** One App Store clinic (see the header): RevenueCat when on, else the clock. */
-async function reconcileAppStore(c: ActiveClinic, ac: AppleClinic, renews: number, now: Date, deps: ReconcileDeps, res: ReconcileResult): Promise<void> {
+async function reconcileAppStore(c: ActiveClinic, ac: AppleClinic, renews: number, now: Date, deps: ReconcileDeps, res: ReconcileResult, lost: { id: string; reason: string; error: string }[]): Promise<void> {
   const live = deps.revenuecat ? await deps.revenuecat(ac.owner_id).catch(() => null) : null;
   if (live) {
     const exp = live.expiresAt ? Date.parse(live.expiresAt) : Number.NaN;
@@ -216,6 +247,7 @@ async function reconcileAppStore(c: ActiveClinic, ac: AppleClinic, renews: numbe
   if (now.getTime() <= renews + RENEWAL_GRACE_MS) return;
   if (await deps.db.setPlan(c, "paused")) {
     res.paused.push(c.id);
+    await notifyPausedOnce(deps, c.id, "lapsed", res, lost);
     await deps.alert(alerts.accessLapsed({ clinic: await deps.db.clinic(c.id), renewsAt: c.plan_renews_at!, dodoStatus: "App Store: no renewal webhook" })).catch(() => {});
     logger.warn({ clinicId: c.id, renewsAt: c.plan_renews_at }, "dentvid: reconcile — App Store plan, no renewal past the grace, access paused");
   }

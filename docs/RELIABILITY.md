@@ -186,6 +186,7 @@ Nightly reconcile: App Store clinics never asked at Dodo; RevenueCat REST when D
 | 37 | **Watchdog query errors** (H1) | read as "nothing found": the re-queue marker was consumed and the week never re-queued; `firstPayments` limited before filtering, so renewals could hide a new payer | query errors throw (the cron fails and alerts); the marker is not consumed on an error; first/activated filtered in SQL before `.limit` | `watchdog.test.ts` H1 |
 | 38 | **A Practice source without id, plan or caption** (H2) | skipped silently: one version fewer, nobody told | named in the second-language alert ("the stored video has no caption …") | `jobs-practice.test.ts` H2 |
 | 39 | **A later run's ready email** (H3) | every run used `ready:<clinic>:<week>`: a late or extras run's email was swallowed by the earlier job of the same id | the run is in the id (`:late`, `:extras`); the week's own job keeps the plain id, so a retry still does not email twice | `jobs-week.test.ts` H3 |
+| 40 | **Reconcile pauses a clinic without telling it** | the clinic's videos stopped with no word to the clinic; only the owner's `accessLapsed` alert | after `setPlan(…, "paused")` succeeds, POST `{clinicId, kind: "paused", reason}` (`on_hold` when Dodo said on_hold / failed / paused, `lapsed` for no renewal past the grace, App Store clock too); one try, never fails reconcile or undoes the pause; a lost notice (5xx, network, no token, or a 4xx from a web app older than PR #332) → one `pauseNoticeFailed` alert per run; nothing for the R6 hold | `reconcile.test.ts` "reconcile tells a paused clinic" |
 
 ## 4. Fixes in this round
 
@@ -242,11 +243,12 @@ Nightly reconcile: App Store clinics never asked at Dodo; RevenueCat REST when D
 - **R8** `delivery.ts` `weeklyCoverage` (`dv:ops:coverage:<week>`), alerts `weeklyCoverage`,
   `coverageBehind`.
 - **R9** `schedulers.ts` + `heartbeat.ts` `everyHour`; web `worker-health.ts` `deliveryCheck`.
+- **Pause notice** `reconcile.ts` `notifyPausedOnce` → `notify.ts` `notifyPausedChecked` (web kind `paused`, PR #332), `noticeLost`; alert `pauseNoticeFailed`.
 - **H1** `watchdog.ts` `checkFirstWeeks` / `supabaseWatchDb`; **H2** `jobs.ts` `makeTranslations`;
   **H3** `jobs.ts` `runTag`, `notify.ts` `readyMailJobId(…, run)`.
 
 `ops-alert.ts` (byte-identical in web and worker) adds `delayNoticeFailed`, `dodoLookupFailed`,
-`dodoNotLive`, `weeklyCoverage`, `coverageBehind`, `missedAlerts` and `thinWeek.downgrade`.
+`dodoNotLive`, `weeklyCoverage`, `coverageBehind`, `missedAlerts`, `pauseNoticeFailed` and `thinWeek.downgrade`.
 
 Not in this round: backups (R1), the Resend bounce webhook, and the web side reading
 `dv:weekdowngrade:*` / the `downgraded` field (the ready email and the library do not show it yet).

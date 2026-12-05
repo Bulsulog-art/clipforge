@@ -60,6 +60,26 @@ export async function notifyDelayChecked(
   return postNotice({ clinicId, kind, week, queued: opts.queued === true }, "delay notice", fetchImpl);
 }
 
+/** Why reconcile paused a clinic: Dodo said on_hold / failed / paused, or no renewal past the grace. */
+export type PauseReason = "on_hold" | "lapsed";
+
+/**
+ * The clinic's "your videos are paused, here is how to fix billing" email (web kind "paused",
+ * lib/dentvid/paused-notice.ts), after reconcile paused it. Sent once: reconcile runs nightly and
+ * the clinic is no longer active the next night. Never throws.
+ */
+export async function notifyPausedChecked(clinicId: string, reason: PauseReason, fetchImpl: typeof fetch = fetch): Promise<NotifyOutcome> {
+  return postNotice({ clinicId, kind: "paused", reason }, "paused notice", fetchImpl);
+}
+
+/**
+ * Not delivered for a reason the owner should hear about: the web app or the email provider
+ * failed, the token is missing, or the web refused the request (a 4xx: an older web app does not
+ * know the kind). A 200 with a reason is the web app's own decision (no address, test account,
+ * no longer paused) and is final and quiet.
+ */
+export const noticeLost = (o: NotifyOutcome): boolean => !o.sent && (o.retry || /^HTTP \d/.test(o.reason) || o.reason === "no WORKER_INTERNAL_TOKEN");
+
 /**
  * The dentvid-mail "delay-notice" job: a "running late" email that failed for a passing reason,
  * retried with the ready email's backoff (READY_MAIL_JOB_OPTS); index.ts runs it, job-failures.ts
@@ -131,8 +151,8 @@ export const READY_RETRY_DELAY_MS = 2 * 60_000;
 /** The "notify" job on the light dentvid-mail queue: a ready email held for the clinic's morning. */
 export type ReadyMailJob = { clinicId: string; kind: "week"; ready: number; flagged: number; week: string; downgraded?: WeekDowngrade };
 /**
- * The held ready email's job id. `run` names the week run that made the videos (H3: the week job's
- * id and attempt, e.g. `week:<c>:<w>:late#0`): BullMQ ignores an add whose id it still keeps, so
+ * The held ready email's job id. `run` names the week run that made the videos (H3, jobs.ts runTag: the
+ * week job's id past the week, e.g. `late` or `extras`; none for the week's own job): BullMQ ignores an add whose id it still keeps, so
  * with one id per week the email of a later run of the same week (the delivery watchdog's re-run,
  * a parked extras run, the owner's requeue) was silently dropped. Without a run (old callers) the
  * id is the week's, as before.

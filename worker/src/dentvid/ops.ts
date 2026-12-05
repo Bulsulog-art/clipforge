@@ -76,7 +76,7 @@ export async function ownerAlert(a: OwnerAlert): Promise<DeliverResult> {
  * the delivery watchdog), so a noisy hour or a Resend outage never loses a short week.
  */
 export const MISSED_ALERTS_KEY = "dv:ops:alerts:missed";
-const ONE_TIME = /^(thin_week|week_failed|second_language_short|weekly_coverage|coverage_behind|dodo_lookup_failed|dodo_not_live|delay_notice_failed|parked_dropped|ready_email_failed):/;
+const ONE_TIME = /^(thin_week|week_failed|second_language_short|weekly_coverage|coverage_behind|dodo_lookup_failed|dodo_not_live|delay_notice_failed|parked_dropped|ready_email_failed|pause_notice_failed):/;
 const missable = (a: OwnerAlert) => a.key !== "muted" && !a.key.startsWith("missed_alerts:") && (a.severity === "urgent" || ONE_TIME.test(`${a.key}:`)) && (deps.send as { configured?: boolean }).configured !== false;
 
 type MissedEntry = { at: string; key: string; title: string; clinic: string | null; what: string };

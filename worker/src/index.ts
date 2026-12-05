@@ -12,7 +12,7 @@ import { RedisParkStore, resumeParked } from "./dentvid/park.js";
 import { dispatchWeeks } from "./dentvid/schedule.js";
 import { isBatchPriority } from "./dentvid/job-options.js";
 import { batchNice, withNicedChildren } from "./dentvid/nice.js";
-import { configureReadyMail, notifyDelayChecked, notifyReadyChecked, type DelayNoticeJob, type ReadyMailJob } from "./dentvid/notify.js";
+import { configureReadyMail, notifyDelayChecked, notifyPausedChecked, notifyReadyChecked, type DelayNoticeJob, type ReadyMailJob } from "./dentvid/notify.js";
 import { runLifecycle } from "./dentvid/lifecycle.js";
 import { clinicRef, configureOps, flushMissedAlerts, opsStore, ownerAlert, ownerAlertOnce, RedisOpsStore, setWeekDelay } from "./dentvid/ops.js";
 import { alerts, resendSender } from "./dentvid/ops-alert.js";
@@ -271,7 +271,7 @@ const dentvidMailWorker = new Worker(
       return assertRunOk("digest", await runDigest());
     }
     if (job.name === "billing-reconcile") {
-      const result = await reconcileBilling({ db: supabaseReconcileDb(dentvidDb()), dodo: dodoLookup(), revenuecat: revenuecatLookup(), alert: ownerAlert, apple: supabaseAppleTakeoverDb(dentvidDb()) });
+      const result = await reconcileBilling({ db: supabaseReconcileDb(dentvidDb()), dodo: dodoLookup(), revenuecat: revenuecatLookup(), alert: ownerAlert, apple: supabaseAppleTakeoverDb(dentvidDb()), notifyPaused: (id, reason) => notifyPausedChecked(id, reason) });
       // Nightly retention: Google Ads click ids older than 90 days (migration 0019; a no-op error before it is applied).
       await purgeAdData(dentvidDb());
       return result;

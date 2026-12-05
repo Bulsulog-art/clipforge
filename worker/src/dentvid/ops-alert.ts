@@ -1357,6 +1357,27 @@ export const alerts = {
   },
 
   /**
+   * Reconcile paused clinics but their "videos paused, fix billing" email did not go out
+   * (reconcile.ts): the web app or the email provider failed, or the web app is older than the
+   * "paused" notice. One alert per run; the pause itself stands.
+   */
+  pauseNoticeFailed(a: { clinics: { id: string; reason: string; error: string }[] }): OwnerAlert {
+    const n = a.clinics.length;
+    return {
+      key: "pause_notice_failed",
+      severity: "warning",
+      titleTr: "Duraklatılan kliniğe e-posta gitmedi",
+      titleEn: `${n} paused clinic${n === 1 ? "" : "s"} not emailed`,
+      what: [
+        `Billing reconcile paused ${n} clinic${n === 1 ? "" : "s"}, but the "your videos are paused" email could not be sent.`,
+        ...a.clinics.slice(0, 10).map((c) => `${c.id} (${c.reason}): ${c.error}`),
+      ],
+      done: ["The pause stands. The email is not retried automatically: the clinic is no longer active, so the next reconcile does not see it."],
+      todo: ["Tell these clinics yourself that their videos are paused and how to fix billing, and check that the web app is up and current (the \"paused\" notice needs the web deploy from PR #332)."],
+    };
+  },
+
+  /**
    * The weekly coverage note (delivery.ts), after the last time zone's Monday deadline: how many
    * paying clinics have their week, which got a short one, and which have none.
    */
