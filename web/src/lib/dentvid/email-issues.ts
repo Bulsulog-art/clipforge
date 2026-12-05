@@ -64,7 +64,7 @@ export function supabaseEmailIssueStore(admin: SupabaseClient): EmailIssueStore 
         p_clinic: clinicId,
         p_hash: e.addressHash,
         p_kind: e.kind,
-        p_detail: e.detail ? e.detail.slice(0, 300) : null,
+        p_detail: e.detail ? clipCodePoints(e.detail, 300) : null,
         p_event: e.eventId.slice(0, 200),
         p_at: e.at.toISOString(),
       });
@@ -119,6 +119,21 @@ export async function loadEmailIssue(store: EmailIssueStore | null, clinicId: st
  * withheld whole, so 0037's check (no address in `detail`) always holds.
  */
 export function redactAddresses(s: string): string {
-  const out = s.slice(0, 2000).replace(/[^\s<>@]{1,64}@[^\s<>@]{1,253}/g, "<address>");
+  const out = clipCodePoints(s.slice(0, 4000), 2000).replace(/[^\s<>@]{1,64}@[^\s<>@]{1,253}/g, "<address>");
   return out.includes("@") ? "(reason withheld: it contained an address)" : out;
+}
+
+/**
+ * The first `max` characters by code point (what Postgres' length() counts), never by UTF-16
+ * unit: a cut through an emoji would leave half a surrogate pair, which is not valid text.
+ */
+export function clipCodePoints(s: string, max: number): string {
+  if (s.length <= max) return s;
+  let out = "";
+  let n = 0;
+  for (const ch of s) {
+    if (n++ >= max) break;
+    out += ch;
+  }
+  return out;
 }

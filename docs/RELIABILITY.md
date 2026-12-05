@@ -316,7 +316,7 @@ Run workflow) to see a green run, and confirm that a failed run would email the 
   - "This address is right" does NOT make email arrive: Resend still suppresses the address. The click
     records `confirmed_at` (the row is kept), alerts the owner in Turkish ("Klinik e-posta adresini
     doğruladı: Resend engelini kaldırın") and tells the clinic only that we will check and write. If
-    that alert cannot be delivered, nothing is recorded and the banner stays.
+    that alert is not delivered (failed, muted or disabled alerts), nothing is recorded and the banner stays.
   - Delay: never shown to the clinic. Counted over a rolling 7 days; the owner hears once, at the
     third delay with no bounce since. `email.delivered` to that address removes the delay row.
   - Idempotent on `svix-id` (Redis and the row).

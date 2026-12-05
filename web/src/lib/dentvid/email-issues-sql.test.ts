@@ -18,6 +18,13 @@ describe("0037 (static)", () => {
     expect(fn).toMatch(/for update/);
     expect(fn).toMatch(/if r\.kind <> 'delayed' then\s+return query select 'kept'/);
     expect(fn).toMatch(/confirmed_at = null/);
+    // A row removed between the insert and the lock: insert again, never 'flagged' without a row.
+    expect(fn).toMatch(/loop\s+insert into public\.dentvid_email_issues[\s\S]*for update;\s+exit when found;\s+end loop;/);
+  });
+  it("invoker's rights and a pinned search_path (pg_catalog first)", () => {
+    expect(fn).toMatch(/\nsecurity invoker\n/);
+    expect(fn).not.toMatch(/security definer/);
+    expect(fn).toMatch(/set search_path = pg_catalog, public/);
   });
   it("service role only, and the check queries prove it", () => {
     expect(SQL).toMatch(/revoke all on public\.dentvid_email_issues from anon, authenticated;/);
@@ -46,6 +53,8 @@ describe.skipIf(!URL)("0037 (live, throwaway Postgres)", () => {
            if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
            if not exists (select from pg_roles where rolname = 'service_role') then create role service_role; end if;
          end $$;
+         -- As on Supabase (Liman): the service role bypasses RLS; the function runs with its rights.
+         alter role service_role bypassrls;
          grant usage on schema public to anon, authenticated, service_role;
          create table public.dentvid_clinics (id uuid primary key, plan text);
          insert into public.dentvid_clinics values ('${C}', 'active');`);
@@ -78,6 +87,23 @@ describe.skipIf(!URL)("0037 (live, throwaway Postgres)", () => {
       await Promise.all([a, b]);
       expect(run(`select kind from public.dentvid_email_issues`)).toBe("bounced");
     }
+  });
+
+  it("a row deleted while the event waits for its lock: the event inserts it again (never 'flagged' without a row)", async () => {
+    reset();
+    run(flag("delayed", "d0"));
+    // Session A locks the row, then deletes it (email.delivered); session B's bounce finds the row
+    // on insert, waits on A's lock, and finds it gone when the lock is released.
+    const a = runAsync(`begin; select 1 from public.dentvid_email_issues where clinic_id = '${C}' for update; select pg_sleep(0.8); delete from public.dentvid_email_issues where clinic_id = '${C}'; commit;`);
+    await new Promise((r) => setTimeout(r, 250));
+    const b = runAsync(flag("bounced", "b-race"));
+    const [, outcome] = await Promise.all([a, b]);
+    expect(outcome).toBe("flagged,0");
+    expect(run(`select kind || ',' || last_event_id || ',' || events from public.dentvid_email_issues`)).toBe("bounced,b-race,1");
+  });
+
+  it("runs with the caller's rights", () => {
+    expect(run(`select prosecdef::text || ',' || array_to_string(proconfig, ';') from pg_proc where proname = 'dentvid_flag_email_issue'`)).toBe("false,search_path=pg_catalog, public");
   });
 
   it("service_role can write; anon and authenticated cannot read, write or call", () => {

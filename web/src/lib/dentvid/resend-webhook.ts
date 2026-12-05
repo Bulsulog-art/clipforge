@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { ClinicRef, OwnerAlert } from "./ops-alert";
-import { addressHash, DELAY_ALERT_AT, redactAddresses, type EmailIssueKind, type EmailIssueStore, type FlagOutcome, type IssueRow } from "./email-issues";
+import { addressHash, clipCodePoints, DELAY_ALERT_AT, redactAddresses, type EmailIssueKind, type EmailIssueStore, type FlagOutcome, type IssueRow } from "./email-issues";
 import type { ClinicByEmail } from "./billing-webhook";
 
 /**
@@ -94,7 +94,7 @@ export function bounceDetail(evt: ResendEvent): string | null {
   const b = evt.data?.bounce;
   if (!b) return null;
   const parts = [b.type, b.subType, b.message].filter((x): x is string => typeof x === "string" && x.trim() !== "");
-  return parts.length ? redactAddresses(parts.join(" · ")).replace(/\s+/g, " ").slice(0, 300) : null;
+  return parts.length ? clipCodePoints(redactAddresses(parts.join(" · ")).replace(/\s+/g, " "), 300) : null;
 }
 
 const TITLES: Record<EmailIssueKind, { tr: string; en: string; what: string }> = {
@@ -111,7 +111,7 @@ export function emailIssueAlert(a: { clinic: ClinicRef; kind: EmailIssueKind; su
   const t = TITLES[a.kind];
   const facts: [string, string][] = [];
   if (a.kind === "delayed" && a.delays) facts.push(["Delays in 7 days", String(a.delays)]);
-  if (a.subject) facts.push(["Email", a.subject.slice(0, 120)]);
+  if (a.subject) facts.push(["Email", clipCodePoints(a.subject, 120)]);
   if (a.detail) facts.push(["Reason", a.detail]);
   return {
     key: `email_issue:${a.clinic.id}:${a.kind}`,

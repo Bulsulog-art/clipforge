@@ -63,8 +63,11 @@ create or replace function public.dentvid_flag_email_issue(
 )
 returns table (o_outcome text, o_delays integer)
 language plpgsql
-security definer
-set search_path = public
+-- Invoker's rights: only the service role (granted below) can call it, and it writes with the
+-- service role's own table grants. A pinned search_path, pg_catalog first, so no object in another
+-- schema can stand in for a built-in.
+security invoker
+set search_path = pg_catalog, public
 as $$
 declare
   r public.dentvid_email_issues%rowtype;
@@ -74,19 +77,24 @@ begin
     raise exception 'dentvid_flag_email_issue: kind %', p_kind using errcode = '22023';
   end if;
 
-  insert into public.dentvid_email_issues as t (clinic_id, address_hash, kind, detail, last_event_id, events, delays, delay_since, first_at, last_at)
-  values (p_clinic, p_hash, p_kind, p_detail, p_event, 1,
-          case when p_kind = 'delayed' then 1 else 0 end,
-          case when p_kind = 'delayed' then p_at end,
-          p_at, p_at)
-  on conflict (clinic_id) do nothing;
-  if found then
-    return query select 'flagged'::text, (case when p_kind = 'delayed' then 1 else 0 end)::integer;
-    return;
-  end if;
-
-  -- The row exists: lock it, so a concurrent event for this clinic waits for this one.
-  select * into r from public.dentvid_email_issues t where t.clinic_id = p_clinic for update;
+  -- Insert, or lock the existing row. If the row is removed between the two (email.delivered
+  -- deleting a delay row, or the clinic deleted), try the insert again: this event is never lost
+  -- and 'flagged' is never returned without a row.
+  loop
+    insert into public.dentvid_email_issues as t (clinic_id, address_hash, kind, detail, last_event_id, events, delays, delay_since, first_at, last_at)
+    values (p_clinic, p_hash, p_kind, p_detail, p_event, 1,
+            case when p_kind = 'delayed' then 1 else 0 end,
+            case when p_kind = 'delayed' then p_at end,
+            p_at, p_at)
+    on conflict (clinic_id) do nothing;
+    if found then
+      return query select 'flagged'::text, (case when p_kind = 'delayed' then 1 else 0 end)::integer;
+      return;
+    end if;
+    -- The row exists: lock it, so a concurrent event for this clinic waits for this one.
+    select * into r from public.dentvid_email_issues t where t.clinic_id = p_clinic for update;
+    exit when found;
+  end loop;
   if r.last_event_id = p_event then
     return query select 'duplicate'::text, r.delays;
     return;
@@ -128,6 +136,8 @@ grant execute on function public.dentvid_flag_email_issue(uuid, text, text, text
 -- select has_table_privilege('service_role', 'public.dentvid_email_issues', 'update');                    -- t
 -- select has_function_privilege('service_role', 'public.dentvid_flag_email_issue(uuid,text,text,text,text,timestamptz)', 'execute');   -- t
 -- select has_function_privilege('authenticated', 'public.dentvid_flag_email_issue(uuid,text,text,text,text,timestamptz)', 'execute'); -- f
+-- select rolbypassrls from pg_roles where rolname = 'service_role';                                     -- t (Supabase default; the invoker function relies on it)
+-- select prosecdef, proconfig from pg_proc where proname = 'dentvid_flag_email_issue';                    -- f, {"search_path=pg_catalog, public"}
 -- select count(*) from public.dentvid_email_issues;                                                     -- 0 until the first event
 -- Existing rows are untouched (run before and after; must match):
 -- select plan, count(*) from public.dentvid_clinics group by plan order by plan;

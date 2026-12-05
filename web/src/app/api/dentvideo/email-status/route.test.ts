@@ -95,10 +95,12 @@ describe("POST /api/dentvideo/email-status", () => {
     expect(alerts[0].todo.join(" ")).toMatch(/ask before/);
     expect(rows[B].confirmed_at).not.toBeNull();
   });
-  it("the alert could not be delivered: nothing recorded, 500, the banner stays", async () => {
-    alertResult = "failed";
-    expect((await post()).status).toBe(500);
-    expect(rows[A].confirmed_at).toBeNull();
+  it("the alert was not delivered (failed, muted, disabled, no recipient): nothing recorded, 500, the banner stays", async () => {
+    for (const r of ["failed", "muted", "disabled", "no_recipient"]) {
+      alertResult = r;
+      expect((await post()).status, r).toBe(500);
+      expect(rows[A].confirmed_at, r).toBeNull();
+    }
   });
   it("a deduped alert (second click the same day) still records", async () => {
     alertResult = "deduped";
