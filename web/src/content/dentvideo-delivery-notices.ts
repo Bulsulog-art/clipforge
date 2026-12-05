@@ -80,10 +80,11 @@ export type DeliveryNotices = {
   };
   /**
    * The worker made the week smaller than the plan promised (lib/dentvid/week-downgrade.ts):
-   * `line` {made} {promised}; `second` when the second-language versions were not made either;
-   * `noReplaceApp` the library's version of short.noReplace ({email}, no "reply to this email").
+   * the extras are parked and made later (worker jobs.ts R3), so: `line` {made} {promised} "so far; the rest
+   * follow"; `second` when the second-language versions follow too. No "we don't replace them" here: that is
+   * the genuinely short week's line (short.noReplace).
    */
-  downgrade: { line: string; second: string; noReplaceApp: string };
+  downgrade: { line: string; second: string };
   late: DelayNotice;
   firstLate: DelayNotice;
 };
@@ -127,9 +128,8 @@ const en: DeliveryNotices = {
     noReplace: { one: "We don't replace it automatically; reply to this email and we'll look at it.", many: "We don't replace them automatically; reply to this email and we'll look at them." },
   },
   downgrade: {
-    line: "This week: {made} of {promised} videos.",
-    second: "The second-language versions were not made this week.",
-    noReplaceApp: "We don't replace them automatically; write to {email} and we'll look at them.",
+    line: "This week: {made} of {promised} so far; the rest follow.",
+    second: "The second-language versions follow too.",
   },
   late: {
     subject: "This week's videos are running late",
@@ -200,9 +200,8 @@ const de: DeliveryNotices = {
     noReplace: { one: "Wir ersetzen es nicht automatisch; antworten Sie auf diese E-Mail, und wir sehen es uns an.", many: "Wir ersetzen sie nicht automatisch; antworten Sie auf diese E-Mail, und wir sehen sie uns an." },
   },
   downgrade: {
-    line: "Diese Woche: {made} von {promised} Videos.",
-    second: "Die Fassungen in Ihrer zweiten Sprache wurden diese Woche nicht erstellt.",
-    noReplaceApp: "Wir ersetzen sie nicht automatisch; schreiben Sie an {email}, und wir sehen sie uns an.",
+    line: "Diese Woche: bisher {made} von {promised}; die übrigen folgen.",
+    second: "Die Fassungen in Ihrer zweiten Sprache folgen ebenfalls.",
   },
   late: {
     subject: "Die Videos dieser Woche verspäten sich",
@@ -273,9 +272,8 @@ const es: DeliveryNotices = {
     noReplace: { one: "No lo sustituimos automáticamente; responde a este correo y lo revisamos.", many: "No los sustituimos automáticamente; responde a este correo y los revisamos." },
   },
   downgrade: {
-    line: "Esta semana: {made} de {promised} vídeos.",
-    second: "Esta semana no se hicieron las versiones en tu segundo idioma.",
-    noReplaceApp: "No los sustituimos automáticamente; escribe a {email} y los revisamos.",
+    line: "Esta semana: {made} de {promised} por ahora; el resto llega después.",
+    second: "Las versiones en tu segundo idioma también llegan después.",
   },
   late: {
     subject: "Los vídeos de esta semana llegan con retraso",
@@ -346,9 +344,8 @@ const fr: DeliveryNotices = {
     noReplace: { one: "Nous ne la remplaçons pas automatiquement : répondez à cet e-mail et nous regarderons.", many: "Nous ne les remplaçons pas automatiquement : répondez à cet e-mail et nous regarderons." },
   },
   downgrade: {
-    line: "Cette semaine : {made} vidéos sur {promised}.",
-    second: "Les versions dans votre deuxième langue n'ont pas été réalisées cette semaine.",
-    noReplaceApp: "Nous ne les remplaçons pas automatiquement ; écrivez à {email} et nous regarderons.",
+    line: "Cette semaine : {made} sur {promised} pour l'instant ; les autres suivent.",
+    second: "Les versions dans votre deuxième langue suivent aussi.",
   },
   late: {
     subject: "Les vidéos de la semaine ont du retard",
@@ -419,9 +416,8 @@ const tr: DeliveryNotices = {
     noReplace: { one: "Yerine otomatik olarak yenisini koymuyoruz; bu e-postayı yanıtlarsanız inceleriz.", many: "Yerlerine otomatik olarak yenilerini koymuyoruz; bu e-postayı yanıtlarsanız inceleriz." },
   },
   downgrade: {
-    line: "Bu hafta: {promised} videodan {made} tanesi hazır.",
-    second: "Bu hafta ikinci dildeki sürümler hazırlanmadı.",
-    noReplaceApp: "Yerlerine otomatik olarak yenilerini koymuyoruz; {email} adresine yazarsanız inceleriz.",
+    line: "Bu hafta: şimdilik {promised} videodan {made} tanesi hazır; kalanlar ardından gelecek.",
+    second: "İkinci dildeki sürümler de ardından gelecek.",
   },
   late: {
     subject: "Bu haftanın videoları gecikiyor",
@@ -492,9 +488,8 @@ const ja: DeliveryNotices = {
     noReplace: { one: "自動では差し替えません。このメールにご返信いただければ確認します。", many: "自動では差し替えません。このメールにご返信いただければ確認します。" },
   },
   downgrade: {
-    line: "今週は{promised}本中{made}本です。",
-    second: "今週は2つ目の言語版を制作していません。",
-    noReplaceApp: "自動では差し替えません。{email} までご連絡いただければ確認します。",
+    line: "今週はこれまでに{promised}本中{made}本です。残りは後ほどお届けします。",
+    second: "2つ目の言語版も後ほどお届けします。",
   },
   late: {
     subject: "今週の動画のお届けが遅れています",
@@ -565,9 +560,8 @@ const ar: DeliveryNotices = {
     noReplace: { one: "لا نستبدله تلقائياً؛ ردّوا على هذا البريد وسننظر في الأمر.", many: "لا نستبدلها تلقائياً؛ ردّوا على هذا البريد وسننظر في الأمر." },
   },
   downgrade: {
-    line: "هذا الأسبوع: {made} من {promised} فيديوهات.",
-    second: "لم تُعَدّ نسخ اللغة الثانية هذا الأسبوع.",
-    noReplaceApp: "لا نستبدلها تلقائياً؛ راسلونا على {email} وسننظر في الأمر.",
+    line: "هذا الأسبوع: {made} من {promised} حتى الآن، والباقي يتبع.",
+    second: "ونسخ اللغة الثانية تتبع أيضاً.",
   },
   late: {
     subject: "فيديوهات هذا الأسبوع تتأخر قليلاً",
@@ -638,9 +632,8 @@ const pl: DeliveryNotices = {
     noReplace: { one: "Nie zastępujemy go automatycznie; wystarczy odpowiedzieć na ten e-mail, a przyjrzymy się sprawie.", many: "Nie zastępujemy ich automatycznie; wystarczy odpowiedzieć na ten e-mail, a przyjrzymy się sprawie." },
   },
   downgrade: {
-    line: "W tym tygodniu: {made} z {promised} filmów.",
-    second: "W tym tygodniu nie powstały wersje w drugim języku.",
-    noReplaceApp: "Nie zastępujemy ich automatycznie; wystarczy napisać na {email}, a przyjrzymy się sprawie.",
+    line: "W tym tygodniu: na razie {made} z {promised}; pozostałe dotrą później.",
+    second: "Wersje w drugim języku również dotrą później.",
   },
   late: {
     subject: "Filmy na ten tydzień się opóźniają",

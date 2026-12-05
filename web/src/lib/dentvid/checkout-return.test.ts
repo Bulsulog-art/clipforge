@@ -250,6 +250,34 @@ describe("the lookup and the webhook at the same moment (review #334 #4)", () =>
     expect(r).toBe("activated");
   });
 
+  it("concurrent, two DIFFERENT subscriptions (two checkouts paid at once): one switches the clinic on, the other raises the duplicate alert (re-review N3)", async () => {
+    const { db, clinic, updates } = fakeDb(unpaid());
+    const owner: { key: string }[] = [];
+    const { enqueueWeek, d } = deps();
+    const withAlert = { ...d, alert: async (a: { key: string }) => void owner.push(a) } as unknown as Parameters<typeof handleDentvideoEvent>[2];
+    const event = (id: string) =>
+      handleDentvideoEvent(db, { type: "subscription.active", timestamp: "2026-12-05T11:41:00Z", data: { ...dodoSub(), subscription_id: id, status: "active" } } as Parameters<typeof handleDentvideoEvent>[1], { ...withAlert, dodoStatus: async () => "active" });
+    const [a, b] = await Promise.all([event("sub_1"), event("sub_2")]);
+    expect(clinic.plan).toBe("active");
+    expect(updates.filter((u) => u.plan === "active")).toHaveLength(1);
+    expect(enqueueWeek).toHaveBeenCalledTimes(1);
+    const loser = [a, b].find((r) => (r.body as { raced?: boolean }).raced)!;
+    expect(loser.body).toMatchObject({ raced: true, duplicate: true, kept: clinic.dodo_subscription_id });
+    const loserSub = clinic.dodo_subscription_id === "sub_1" ? "sub_2" : "sub_1";
+    expect(owner.filter((x) => x.key.startsWith("dup_sub:"))).toEqual([expect.objectContaining({ key: `dup_sub:${CLINIC}:${loserSub}` })]);
+  });
+
+  it("concurrent, the SAME subscription (lookup and webhook): raced, but no duplicate alert", async () => {
+    const { db } = fakeDb(unpaid());
+    const owner: { key: string }[] = [];
+    const { d } = deps();
+    const withAlert = { ...d, alert: async (a: { key: string }) => void owner.push(a) } as unknown as Parameters<typeof handleDentvideoEvent>[2];
+    const results = await Promise.all([webhook(db, withAlert), webhook(db, withAlert)]);
+    expect(results.filter((r) => (r.body as { raced?: boolean }).raced)).toHaveLength(1);
+    expect(results.some((r) => (r.body as { duplicate?: boolean }).duplicate)).toBe(false);
+    expect(owner.filter((x) => x.key.startsWith("dup_sub:"))).toEqual([]);
+  });
+
   it("webhook first, lookup a moment later (the page read 'trial'): no second activation, the hold is settled", async () => {
     const { db, clinic } = fakeDb(unpaid());
     const { enqueueWeek, d } = deps();

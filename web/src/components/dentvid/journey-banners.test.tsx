@@ -44,15 +44,16 @@ describe("library banners (journey C8, B2)", () => {
     expect(home()).not.toContain('data-testid="second-language-missing"');
   });
 
-  it("a downgraded week says how many of how many, the missing versions, and that nothing is replaced automatically", () => {
+  it("a downgraded week says how many of how many so far, that the rest (and the second-language versions) follow, and never 'we don't replace them'", () => {
     const h = home({ downgrade: downgradeText("en", { made: 5, promised: 7, secondLanguage: true }) });
-    expect(h).toContain("This week: 5 of 7 videos.");
+    expect(h).toContain("This week: 5 of 7 so far; the rest follow.");
     expect(h).toContain(DELIVERY_NOTICES.en.downgrade.second);
-    expect(h).toContain("We don't replace them automatically; write to hello@dentvideo.com");
+    expect(h).not.toMatch(/replace them automatically/);
     expect(home({ downgrade: downgradeText("en", { made: 5, promised: 7, secondLanguage: false }) })).not.toContain(DELIVERY_NOTICES.en.downgrade.second);
     expect(home()).not.toContain('data-testid="week-downgrade"');
     const tr = decode(renderToStaticMarkup(<AppHomeView locale="tr" plan={practice} items={[]} firstWeek={false} madeThisWeek={false} notice={null} plans={plans} currentWeek="2026-11-09" downgrade={downgradeText("tr", { made: 5, promised: 7, secondLanguage: false })} />));
-    expect(tr).toContain("Bu hafta: 7 videodan 5 tanesi hazır.");
+    expect(tr).toContain("Bu hafta: şimdilik 7 videodan 5 tanesi hazır; kalanlar ardından gelecek.");
+    expect(tr).not.toMatch(/otomatik/);
   });
 });
 

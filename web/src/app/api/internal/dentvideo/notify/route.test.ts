@@ -91,6 +91,14 @@ describe("POST /api/internal/dentvideo/notify: a downgraded week (B2)", () => {
     expect((await call("Bearer worker", { ...body, downgraded })).status).toBe(200);
     expect(readyNotice).toHaveBeenCalledWith(expect.anything(), CLINIC, "week", { ready: 5, flagged: 0 }, { downgraded });
   });
+  it("the live worker's exact shape (#331: secondLanguage is the owed language code or null) reaches the email", async () => {
+    readyNotice.mockClear();
+    expect((await call("Bearer worker", { ...body, downgraded: { promised: 7, made: 5, secondLanguage: "de", reason: "spend_guard" } })).status).toBe(200);
+    expect(readyNotice).toHaveBeenCalledWith(expect.anything(), CLINIC, "week", { ready: 5, flagged: 0 }, { downgraded: { promised: 7, made: 5, secondLanguage: true, reason: "spend_guard" } });
+    readyNotice.mockClear();
+    await call("Bearer worker", { ...body, downgraded: { promised: 7, made: 5, secondLanguage: null, reason: "spend_guard" } });
+    expect(readyNotice).toHaveBeenCalledWith(expect.anything(), CLINIC, "week", { ready: 5, flagged: 0 }, { downgraded: { promised: 7, made: 5, secondLanguage: false, reason: "spend_guard" } });
+  });
   it("absent (an older worker): the call is exactly as before", async () => {
     await call("Bearer worker", body);
     expect(readyNotice).toHaveBeenCalledWith(expect.anything(), CLINIC, "week", { ready: 5, flagged: 0 });

@@ -796,8 +796,21 @@ export async function handleDentvideoEvent(db: SupabaseClient, evt: DvWebhookEve
     ({ error, data: changed } = (await write({ plan: update.plan ?? clinic.plan, updated_at: now.toISOString() })) as { error: PostgrestLikeError; data?: unknown });
   }
   if (error) return { status: 500, body: { error: error.message } };
-  // Lost the race (no row matched the plan we read): the winner did everything once already.
-  if (activating && Array.isArray(changed) && changed.length === 0) return { status: 200, body: { ok: true, app: "dentvideo", unchanged: true, raced: true } };
+  // Lost the race (no row matched the plan we read): the winner did everything once already. If the winner
+  // switched the clinic on with a DIFFERENT subscription (two checkouts paid within seconds), this one is a
+  // duplicate the step-4 check above could not see (it read the clinic before the winner wrote): tell the owner.
+  if (activating && Array.isArray(changed) && changed.length === 0) {
+    const { data: now2 } = await db.from("dentvid_clinics").select("plan, dodo_subscription_id").eq("id", clinic.id).maybeSingle();
+    const winner = (now2 as { plan?: string; dodo_subscription_id?: string | null } | null) ?? null;
+    const existing = winner?.dodo_subscription_id ?? null;
+    if (existing && existing !== t.subscriptionId) {
+      await tell(db, deps, clinic.id, (c) =>
+        alerts.duplicateSubscription({ clinic: c, existing, existingStatus: winner?.plan ?? "active", duplicate: t.subscriptionId, kept: existing }),
+      );
+      return { status: 200, body: { ok: true, app: "dentvideo", unchanged: true, raced: true, duplicate: true, kept: existing } };
+    }
+    return { status: 200, body: { ok: true, app: "dentvideo", unchanged: true, raced: true } };
+  }
 
   const from = clinic.plan;
   const to = update.plan ?? clinic.plan;

@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MemoryOpsStore } from "./ops-alert";
+import { handleAdminAction, type RouteDeps } from "./admin-action-route";
+import type { ActionDeps } from "./admin-actions";
+import type { AuditEntry } from "./admin-audit";
+import { csrfToken } from "./admin-csrf";
 import { checkoutStartedRecently, handleCheckoutReturn, markCheckoutStarted, returnHolds, supabaseCheckoutReturnStore, type CheckoutReturn } from "./checkout-return";
 
 /**
@@ -16,7 +20,7 @@ const NOW = new Date("2026-12-05T12:00:00Z");
 type Row = Record<string, unknown>;
 type Filter = [op: "eq" | "is" | "gte", k: string, v: unknown];
 
-function fakeAdmin(opts: { missing?: boolean; events?: Row[]; subs?: Row[] } = {}) {
+function fakeAdmin(opts: { missing?: boolean; events?: Row[]; subs?: Row[]; clinics?: Row[] } = {}) {
   const rows: Row[] = [];
   const writes: { op: string; table: string; values?: Row; filters: Filter[] }[] = [];
   let n = 0;
@@ -29,7 +33,7 @@ function fakeAdmin(opts: { missing?: boolean; events?: Row[]; subs?: Row[] } = {
       let mode: "select" | "insert" | "update" = "select";
       let values: Row = {};
       let returning = false;
-      const source = () => (table === "dentvid_checkout_returns" ? rows : table === "dentvid_events" ? (opts.events ?? []) : table === "dentvid_subscriptions" ? (opts.subs ?? []) : []);
+      const source = () => (table === "dentvid_checkout_returns" ? rows : table === "dentvid_events" ? (opts.events ?? []) : table === "dentvid_subscriptions" ? (opts.subs ?? []) : table === "dentvid_clinics" ? (opts.clinics ?? []) : []);
       const run = () => {
         if (opts.missing && table === "dentvid_checkout_returns") return { data: null, error: err };
         if (mode === "insert") {
@@ -220,5 +224,86 @@ describe("the app page's step (handleCheckoutReturn)", () => {
     const step = await handleCheckoutReturn({ clinic, fresh: fresh(), store, started: async () => true, lookup: async () => "not_active", now: NOW });
     expect(step).toMatchObject({ plan: "trial", lookup: "not_active" });
     expect(returnHolds({ ret: step.returned, plan: step.plan, now: NOW })).toBe(true);
+  });
+});
+
+describe("admin route: clear_checkout_return (re-review N2)", () => {
+  const ADMIN = "7d3f1c2a-9b8e-4f6d-a1c2-3e4f5a6b7c8d";
+  const SESSION = "1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b";
+  const SECRET = "test-secret-at-least-16";
+  const OTHER = "99999999-8888-4777-8666-555555555555";
+  const viewer = { id: ADMIN, email: "owner@dentvideo.com", sessionId: SESSION, csrf: csrfToken(ADMIN, SESSION, SECRET) };
+  const form = (o: Record<string, string> = {}) =>
+    new URLSearchParams({ action: "clear_checkout_return", clinicId: CLINIC, csrf: viewer.csrf, confirm: "yes", back: `/admin/clinic/${CLINIC}`, ...o }).toString();
+  const req = (body: string) =>
+    new Request("https://dentvideo.com/api/dentvideo/admin/action", {
+      method: "POST",
+      headers: { origin: "https://dentvideo.com", "sec-fetch-site": "same-origin", host: "dentvideo.com", "content-type": "application/x-www-form-urlencoded" },
+      body,
+    });
+  const flash = (res: Response) => new URL(res.headers.get("location")!, "https://x").searchParams.get("flash");
+
+  /** The route as production wires it: the real store's clear() over a fake PostgREST and an in-memory Redis. */
+  async function setup() {
+    const f = fakeAdmin({ clinics: [{ id: CLINIC, plan: "trial" }, { id: OTHER, plan: "trial" }] });
+    const { ops, kv } = memKv();
+    const store = supabaseCheckoutReturnStore(f.admin, kv);
+    const old = new Date(NOW.getTime() - 30 * 60_000);
+    await store.record(CLINIC, fresh(), old);
+    await store.record(OTHER, fresh({ subscriptionId: "sub_other", paymentId: "pay_other" }), old);
+    const audits: AuditEntry[] = [];
+    const actions = vi.fn(
+      (): ActionDeps => ({
+        db: f.admin,
+        dentvid: { add: async () => undefined, getJob: async () => null } as unknown as ActionDeps["dentvid"],
+        queueFor: () => ({ getJob: async () => null }) as unknown as ReturnType<ActionDeps["queueFor"]>,
+        sendReady: async () => ({ sent: false, reason: "send failed" }) as Awaited<ReturnType<ActionDeps["sendReady"]>>,
+        clearCheckoutReturn: (clinicId) => store.clear(clinicId),
+      }),
+    );
+    const r: RouteDeps = {
+      viewer: async () => viewer,
+      allowedOrigins: ["https://dentvideo.com"],
+      env: { DENTVIDEO_ADMIN_CSRF_SECRET: SECRET },
+      limit: async () => true,
+      actions,
+      audit: async (e) => (audits.push(e), "stored"),
+    };
+    return { f, ops, store, r, audits, actions };
+  }
+  const open = (rows: Row[], clinic: string) => rows.filter((x) => x.clinic_id === clinic && x.resolved_at == null).length;
+
+  it("a forged or missing CSRF token is refused: nothing runs, nothing is settled, nothing is audited", async () => {
+    const { f, r, audits, actions } = await setup();
+    expect(flash(await handleAdminAction(req(form({ csrf: "forged" })), r))).toBe("bad_csrf");
+    expect(flash(await handleAdminAction(req(form({ csrf: "" })), r))).toBe("bad_csrf");
+    expect(flash(await handleAdminAction(req(form({ csrf: csrfToken(ADMIN, "another-session-id-1", SECRET) })), r))).toBe("bad_csrf");
+    expect(actions).not.toHaveBeenCalled();
+    expect(audits).toEqual([]);
+    expect(open(f.rows, CLINIC)).toBe(1);
+  });
+
+  it("settles only that clinic's markers, writes an audit row, and the clinic may pay again", async () => {
+    const { f, store, r, audits } = await setup();
+    const res = await handleAdminAction(req(form()), r);
+    expect(res.status).toBe(303);
+    expect(flash(res)).toBe("return_cleared");
+    expect(open(f.rows, CLINIC)).toBe(0);
+    expect(f.rows.find((x) => x.clinic_id === CLINIC)).toMatchObject({ resolution: "cleared" });
+    // Another clinic's hold is untouched.
+    expect(open(f.rows, OTHER)).toBe(1);
+    expect(f.rows.find((x) => x.clinic_id === OTHER)).toMatchObject({ resolved_at: null, resolution: null });
+    const clearWrite = f.writes.find((w) => w.op === "update" && w.values?.resolution === "cleared");
+    expect(clearWrite?.filters).toEqual(expect.arrayContaining([["eq", "clinic_id", CLINIC], ["is", "resolved_at", null]]));
+    expect(audits).toEqual([expect.objectContaining({ adminId: ADMIN, action: "clear_checkout_return", clinicId: CLINIC, outcome: "ok", params: { clinicId: CLINIC } })]);
+    const after = await store.latest(CLINIC);
+    expect(after && returnHolds({ ret: after, plan: "trial", now: NOW })).toBe(false);
+  });
+
+  it("a second clear has nothing to settle: refused and audited as such", async () => {
+    const { r, audits } = await setup();
+    await handleAdminAction(req(form()), r);
+    expect(flash(await handleAdminAction(req(form()), r))).toBe("no_return_hold");
+    expect(audits[1]).toMatchObject({ action: "clear_checkout_return", outcome: "refused", detail: expect.stringContaining("no_return_hold") });
   });
 });

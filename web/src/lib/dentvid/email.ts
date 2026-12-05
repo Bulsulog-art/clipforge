@@ -338,7 +338,7 @@ export function readyEmail(args: {
   const shortLine = missing && n ? n.short[args.missingReason === "checks" ? "checks" : "unfinished"][missing as 1 | 2 | 3 | 4 | 5 | 6] : null;
   const shortSized = shortLine && n && size === PRACTICE_WEEK_VIDEOS && missing <= 4 ? shortLine.replace(n.short.size.five, n.short.size.seven) : shortLine;
   const short = downgraded && n
-    ? [fmt(n.downgrade.line, { made: downgraded.made, promised: downgraded.promised }), downgraded.secondLanguage ? n.downgrade.second : "", n.short.noReplace.many].filter(Boolean).join(" ")
+    ? [fmt(n.downgrade.line, { made: downgraded.made, promised: downgraded.promised }), downgraded.secondLanguage ? n.downgrade.second : ""].filter(Boolean).join(" ")
     : shortSized && n
       ? `${shortSized} ${missing === 1 ? n.short.noReplace.one : n.short.noReplace.many}`
       : null;

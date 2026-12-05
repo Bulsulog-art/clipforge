@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { deliveryNoticesText } from "@/content/dentvideo-delivery-notices";
 import { fmt } from "@/content/dentvideo-app";
-import { DV_SUPPORT_EMAIL } from "./app-ui";
 
 /**
  * A week the worker made smaller than the plan promised (B2: e.g. a Practice week made at Starter
@@ -9,7 +8,11 @@ import { DV_SUPPORT_EMAIL } from "./app-ui";
  * worker/src/dentvid/downgrade.ts (copied here, not imported across packages) and sends it two ways:
  *   - as `downgraded` on the notify POST for a ready week (optional: older workers do not send it);
  *   - in Redis under dv:weekdowngrade:<clinicId>:<week> (same JSON, 14-day TTL; a later full week clears it).
- * The ready email and the library then say plainly "This week: {made} of {promised} videos".
+ * The worker parks the extras and makes them later (jobs.ts R3), so the ready email and the library say
+ * "This week: {made} of {promised} so far; the rest follow".
+ *
+ * The worker's shape is `secondLanguage: string | null` (the language code still owed, or null). Older
+ * drafts of this contract used a boolean; both are accepted and read as "are second-language versions owed".
  */
 export type WeekDowngrade = {
   promised: number;
@@ -24,7 +27,11 @@ export const WeekDowngradeSchema = z
   .object({
     promised: z.number().int().min(1).max(14),
     made: z.number().int().min(0).max(14),
-    secondLanguage: z.boolean(),
+    // Worker (#331): the owed language code or null. A boolean is accepted too (an earlier draft of the contract).
+    secondLanguage: z
+      .union([z.string().max(16), z.null(), z.boolean()])
+      .optional()
+      .transform((v) => (typeof v === "string" ? v.trim().length > 0 : v === true)),
     reason: z.string().max(80),
   })
   .refine((d) => d.made < d.promised, { message: "made must be fewer than promised" });
@@ -59,11 +66,11 @@ export async function readWeekDowngrade(clinicId: string, week: string): Promise
 }
 
 /**
- * The library banner's sentence: "This week: 5 of 7 videos." + the missing second language + "we don't
- * replace them automatically, write to us". Rendered on the server so the delivery-notice copy (mostly
- * email text, every language) never ships to the browser.
+ * The library banner's sentence: "This week: 5 of 7 so far; the rest follow." + "The second-language
+ * versions follow too." when owed. Rendered on the server so the delivery-notice copy (mostly email text,
+ * every language) never ships to the browser.
  */
 export function downgradeText(locale: string, d: Pick<WeekDowngrade, "made" | "promised" | "secondLanguage">): string {
   const n = deliveryNoticesText(locale).copy.downgrade;
-  return [fmt(n.line, { made: d.made, promised: d.promised }), d.secondLanguage ? n.second : "", fmt(n.noReplaceApp, { email: DV_SUPPORT_EMAIL })].filter(Boolean).join(" ");
+  return [fmt(n.line, { made: d.made, promised: d.promised }), d.secondLanguage ? n.second : ""].filter(Boolean).join(" ");
 }

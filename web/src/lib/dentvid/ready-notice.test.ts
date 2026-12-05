@@ -389,12 +389,14 @@ describe("the pieces", () => {
 
 describe("sendReadyNotice: a week the worker made smaller than promised (B2)", () => {
   const items = () => [...week("2026-11-09", 7), ...week("2026-11-16", 5)];
-  it("says 'This week: 5 of 7 videos', the missing versions, and that nothing is replaced automatically, instead of the short line", async () => {
+  it("says 'This week: 5 of 7 so far; the rest follow' and that the second-language versions follow, instead of the short line", async () => {
     await sendReadyNotice(fakeDb({ items: items(), clinic: { plan_tier: "practice" } }).db, CLINIC, "week", { ready: 5, flagged: 0 }, { send, recordFunnel: false, downgraded: { promised: 7, made: 5, secondLanguage: true, reason: "spend_guard" } });
     const text = mailed()[1].text;
-    expect(text).toContain("This week: 5 of 7 videos.");
+    expect(text).toContain("This week: 5 of 7 so far; the rest follow.");
     expect(text).toContain(EN.downgrade.second);
-    expect(text).toContain(EN.short.noReplace.many);
+    // The extras are parked and made later (worker #331): never "we don't replace them" for this case.
+    expect(text).not.toContain(EN.short.noReplace.many);
+    expect(text).not.toMatch(/replace them automatically/);
     expect(text).not.toMatch(/of this week's seven videos/);
   });
   it("absent: the email is what it was (the plan-size short line)", async () => {
@@ -405,7 +407,7 @@ describe("sendReadyNotice: a week the worker made smaller than promised (B2)", (
   });
   it("in Turkish too", async () => {
     await sendReadyNotice(fakeDb({ items: items(), clinic: { plan_tier: "practice" }, profile: { language: "tr" } }).db, CLINIC, "week", { ready: 5, flagged: 0 }, { send, recordFunnel: false, downgraded: { promised: 7, made: 5, secondLanguage: false, reason: "spend_guard" } });
-    expect(mailed()[1].text).toContain("Bu hafta: 7 videodan 5 tanesi hazır.");
+    expect(mailed()[1].text).toContain("Bu hafta: şimdilik 7 videodan 5 tanesi hazır; kalanlar ardından gelecek.");
   });
 });
 
@@ -415,6 +417,6 @@ describe("parseWeekDowngrade", () => {
     const ok = { promised: 7, made: 5, secondLanguage: true, reason: "spend_guard" };
     expect(parseWeekDowngrade(ok)).toEqual(ok);
     expect(parseWeekDowngrade(JSON.stringify(ok))).toEqual(ok);
-    for (const bad of [null, "nope", "{", { ...ok, made: 7 }, { ...ok, made: 1.5 }, { ...ok, promised: 0 }, { ...ok, secondLanguage: "yes" }, { ...ok, reason: "x".repeat(81) }]) expect(parseWeekDowngrade(bad), JSON.stringify(bad)).toBeNull();
+    for (const bad of [null, "nope", "{", { ...ok, made: 7 }, { ...ok, made: 1.5 }, { ...ok, promised: 0 }, { ...ok, secondLanguage: 3 }, { ...ok, secondLanguage: "x".repeat(17) }, { ...ok, reason: "x".repeat(81) }]) expect(parseWeekDowngrade(bad), JSON.stringify(bad)).toBeNull();
   });
 });
