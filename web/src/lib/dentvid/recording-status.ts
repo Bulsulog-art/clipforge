@@ -52,7 +52,12 @@ export async function readRecordingFailure(db: SupabaseClient, queue: RecordingQ
 
 /** As above, but never throws and gives up after `ms` (the page never waits on Redis). */
 export async function recordingFailureOrNull(db: SupabaseClient, queue: RecordingQueue, ownerId: string, clinicId: string, ms = 1_500): Promise<RecordingFailure | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const ask = readRecordingFailure(db, queue, ownerId, clinicId).catch(() => null);
-  const timeout = new Promise<null>((r) => setTimeout(() => r(null), ms));
-  return Promise.race([ask, timeout]);
+  const timeout = new Promise<null>((r) => (timer = setTimeout(() => r(null), ms)));
+  try {
+    return await Promise.race([ask, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

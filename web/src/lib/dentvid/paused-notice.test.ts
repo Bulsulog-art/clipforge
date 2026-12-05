@@ -13,7 +13,7 @@ import { BILLING_LANGUAGES } from "@/content/dentvideo-billing";
 const CLINIC = "5f1e2d3c-4b5a-4968-8776-655443322110";
 
 describe("the paused emails", () => {
-  const mail = (kind: "disputed" | "lapsed", language: string, fix: "portal" | "email" = "email") =>
+  const mail = (kind: "disputed" | "lapsed", language: string, fix: "portal" | "email" | "checkout" = "email") =>
     paymentProblemEmail({ language, clinicName: "Smile & Co", kind, fix, appUrl: "https://dentvideo.com/app" });
 
   it("a chargeback: says the payment is under review, videos paused, write to us, don't buy a new plan (EN and TR)", () => {
@@ -53,10 +53,10 @@ describe("the paused emails", () => {
   });
 });
 
-function clinicDb(plan: string | null) {
+function clinicDb(plan: string | null, extra: Record<string, unknown> = {}) {
   return {
     from: () => {
-      const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: plan ? { plan } : null, error: null }) };
+      const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: plan ? { plan, ...extra } : null, error: null }) };
       return q;
     },
   } as unknown as SupabaseClient;
@@ -81,5 +81,40 @@ describe("sendPausedNotice (the worker's reconcile pause, via notify kind 'pause
   it("a provider failure is retryable (no reason); a decision (deduped, test account) is final", async () => {
     expect(await sendPausedNotice(clinicDb("paused"), CLINIC, "lapsed", { send: async () => "failed" })).toEqual({ sent: false });
     expect(await sendPausedNotice(clinicDb("paused"), CLINIC, "lapsed", { send: async () => "deduped" })).toEqual({ sent: false, reason: "deduped" });
+  });
+
+  it("an App Store clinic gets no card or checkout email (final 'app store'): Apple bills it, and the app shows Apple's wording", async () => {
+    const send = vi.fn(async () => "sent");
+    const appleManaged = vi.fn(async () => true);
+    expect(await sendPausedNotice(clinicDb("paused"), CLINIC, "lapsed", { send, appleManaged, selfServe: true })).toEqual({ sent: false, reason: "app store" });
+    expect(await sendPausedNotice(clinicDb("paused"), CLINIC, "on_hold", { send, appleManaged })).toEqual({ sent: false, reason: "app store" });
+    expect(send).not.toHaveBeenCalled();
+    // Read from billing_source = 'apple' by default.
+    expect(await sendPausedNotice(clinicDb("paused", { billing_source: "apple" }), CLINIC, "lapsed", { send })).toEqual({ sent: false, reason: "app store" });
+  });
+
+  it("lapsed and Dodo says the subscription has ended: 'choose a plan' (checkout), not 'update your card'", async () => {
+    const send = vi.fn(async () => "sent");
+    const db = clinicDb("paused", { dodo_subscription_id: "sub_1" });
+    for (const status of ["cancelled", "expired", "failed"]) {
+      await sendPausedNotice(db, CLINIC, "lapsed", { send, selfServe: true, appleManaged: async () => false, dodoStatus: async () => status });
+      expect(send).toHaveBeenLastCalledWith(expect.anything(), CLINIC, "lapsed", "checkout");
+    }
+    const m = paymentProblemEmail({ language: "en", clinicName: "Smile & Co", kind: "lapsed", fix: "checkout", appUrl: "https://dentvideo.com/app" });
+    expect(m.text).not.toMatch(/Settings → Plan and billing/);
+  });
+
+  it("lapsed with a live or unreadable subscription keeps the card fix; on_hold never asks Dodo", async () => {
+    const send = vi.fn(async () => "sent");
+    const db = clinicDb("paused", { dodo_subscription_id: "sub_1" });
+    const base = { send, selfServe: true, appleManaged: async () => false };
+    await sendPausedNotice(db, CLINIC, "lapsed", { ...base, dodoStatus: async () => "active" });
+    expect(send).toHaveBeenLastCalledWith(expect.anything(), CLINIC, "lapsed", "portal");
+    await sendPausedNotice(db, CLINIC, "lapsed", { ...base, dodoStatus: async () => { throw new Error("dodo 503"); } });
+    expect(send).toHaveBeenLastCalledWith(expect.anything(), CLINIC, "lapsed", "portal");
+    const dodoStatus = vi.fn(async () => "cancelled");
+    await sendPausedNotice(db, CLINIC, "on_hold", { ...base, dodoStatus });
+    expect(dodoStatus).not.toHaveBeenCalled();
+    expect(send).toHaveBeenLastCalledWith(expect.anything(), CLINIC, "on_hold", "portal");
   });
 });

@@ -5,7 +5,7 @@ import type { Locale } from "./dentvideo-locales";
  * clinic would otherwise never find out:
  *
  *   email      our email to the account address bounced, was marked as spam,
- *              or is delayed (Resend webhook, lib/dentvid/email-issues.ts).
+ *              (Resend webhook, lib/dentvid/email-issues.ts). A delay is never shown.
  *              "This address is right" clears it; the address itself is
  *              changed by writing to us (the app has no address field).
  *   recording  the clinic's newest recording could not be turned into clips
@@ -21,8 +21,6 @@ export type AppNotices = {
     bouncedBody: string;
     complainedTitle: string;
     complainedBody: string;
-    delayedTitle: string;
-    delayedBody: string;
     /** What to do, under every kind. {contact} */
     howTo: string;
     confirm: string;
@@ -51,12 +49,10 @@ const NOTICES: Record<Locale, AppNotices> = {
       bouncedBody: "Our last email to {email} came back undelivered, so you may be missing messages from us, such as when your videos are ready.",
       complainedTitle: "Our email to you was marked as spam",
       complainedBody: "An email we sent to {email} was marked as spam, so we can't send you messages there any more, such as when your videos are ready.",
-      delayedTitle: "Our email to you is being delayed",
-      delayedBody: "Your email provider hasn't accepted our last email to {email} yet. It may still arrive.",
       howTo: "If the address is right, tell us below. If it has changed or has a typo, write to {contact} and we'll update it.",
       confirm: "This address is right",
       saving: "Saving…",
-      saved: "Thanks. We'll keep sending to this address.",
+      saved: "Thanks. We'll check it on our side and write to you. Until then, our emails may still not reach this address.",
       failed: "That didn't work. Please try again, or write to {contact}.",
     },
     recording: {
@@ -76,12 +72,10 @@ const NOTICES: Record<Locale, AppNotices> = {
       bouncedBody: "Unsere letzte E-Mail an {email} kam unzustellbar zurück. Ihnen fehlen also womöglich Nachrichten von uns, etwa wenn Ihre Videos fertig sind.",
       complainedTitle: "Unsere E-Mail wurde als Spam markiert",
       complainedBody: "Eine E-Mail von uns an {email} wurde als Spam markiert. Wir können Ihnen dorthin daher keine Nachrichten mehr schicken, etwa wenn Ihre Videos fertig sind.",
-      delayedTitle: "Unsere E-Mail an Sie verzögert sich",
-      delayedBody: "Ihr E-Mail-Anbieter hat unsere letzte E-Mail an {email} noch nicht angenommen. Sie kann noch ankommen.",
       howTo: "Wenn die Adresse stimmt, sagen Sie es uns unten. Hat sie sich geändert oder enthält sie einen Tippfehler, schreiben Sie an {contact}, dann ändern wir sie.",
       confirm: "Die Adresse stimmt",
       saving: "Wird gespeichert…",
-      saved: "Danke. Wir schreiben weiter an diese Adresse.",
+      saved: "Danke. Wir prüfen das bei uns und melden uns bei Ihnen. Bis dahin erreichen unsere E-Mails diese Adresse möglicherweise noch nicht.",
       failed: "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal oder schreiben Sie an {contact}.",
     },
     recording: {
@@ -101,12 +95,10 @@ const NOTICES: Record<Locale, AppNotices> = {
       bouncedBody: "Nuestro último correo a {email} fue devuelto, así que puede que no te lleguen nuestros avisos, como cuando tus vídeos están listos.",
       complainedTitle: "Nuestro correo se marcó como spam",
       complainedBody: "Un correo que enviamos a {email} se marcó como spam, así que ya no podemos escribirte a esa dirección, por ejemplo para avisarte de que tus vídeos están listos.",
-      delayedTitle: "Nuestro correo se está retrasando",
-      delayedBody: "Tu proveedor de correo aún no ha aceptado nuestro último correo a {email}. Puede que todavía llegue.",
       howTo: "Si la dirección es correcta, dínoslo aquí abajo. Si ha cambiado o tiene un error, escribe a {contact} y la actualizamos.",
       confirm: "La dirección es correcta",
       saving: "Guardando…",
-      saved: "Gracias. Seguiremos escribiéndote a esta dirección.",
+      saved: "Gracias. Lo revisaremos por nuestra parte y te escribiremos. Hasta entonces, es posible que nuestros correos aún no lleguen a esta dirección.",
       failed: "No ha funcionado. Inténtalo de nuevo o escribe a {contact}.",
     },
     recording: {
@@ -126,12 +118,10 @@ const NOTICES: Record<Locale, AppNotices> = {
       bouncedBody: "{email} adresine gönderdiğimiz son e-posta geri döndü. Videolarınızın hazır olduğu gibi bildirimlerimizi kaçırıyor olabilirsiniz.",
       complainedTitle: "E-postamız spam olarak işaretlendi",
       complainedBody: "{email} adresine gönderdiğimiz bir e-posta spam olarak işaretlendi. Bu yüzden o adrese artık bildirim gönderemiyoruz, videolarınız hazır olduğunda da.",
-      delayedTitle: "E-postamız gecikiyor",
-      delayedBody: "E-posta sağlayıcınız {email} adresine gönderdiğimiz son e-postayı henüz kabul etmedi. Yine de ulaşabilir.",
       howTo: "Adres doğruysa aşağıdan bize bildirin. Adres değiştiyse ya da yazımında hata varsa {contact} adresine yazın, güncelleyelim.",
       confirm: "Bu adres doğru",
       saving: "Kaydediliyor…",
-      saved: "Teşekkürler. Bu adrese yazmaya devam edeceğiz.",
+      saved: "Teşekkürler. Kendi tarafımızda kontrol edip size yazacağız. O zamana kadar e-postalarımız bu adrese yine ulaşmayabilir.",
       failed: "Olmadı. Lütfen tekrar deneyin ya da {contact} adresine yazın.",
     },
     recording: {
@@ -151,12 +141,10 @@ const NOTICES: Record<Locale, AppNotices> = {
       bouncedBody: "Notre dernier e-mail à {email} nous est revenu. Vous ne recevez donc peut-être pas nos messages, par exemple quand vos vidéos sont prêtes.",
       complainedTitle: "Notre e-mail a été signalé comme spam",
       complainedBody: "Un e-mail envoyé à {email} a été signalé comme spam : nous ne pouvons donc plus vous écrire à cette adresse, par exemple quand vos vidéos sont prêtes.",
-      delayedTitle: "Notre e-mail est retardé",
-      delayedBody: "Votre messagerie n’a pas encore accepté notre dernier e-mail à {email}. Il peut encore arriver.",
       howTo: "Si l’adresse est correcte, dites-le-nous ci-dessous. Si elle a changé ou contient une faute, écrivez à {contact} et nous la mettrons à jour.",
       confirm: "Cette adresse est correcte",
       saving: "Enregistrement…",
-      saved: "Merci. Nous continuerons à vous écrire à cette adresse.",
+      saved: "Merci. Nous allons vérifier de notre côté et vous écrire. D’ici là, nos e-mails risquent encore de ne pas arriver à cette adresse.",
       failed: "Cela n’a pas fonctionné. Réessayez ou écrivez à {contact}.",
     },
     recording: {
@@ -176,12 +164,10 @@ const NOTICES: Record<Locale, AppNotices> = {
       bouncedBody: "{email} 宛ての最新のメールが届かずに戻ってきました。動画の準備ができたお知らせなどが届いていない可能性があります。",
       complainedTitle: "メールが迷惑メールとして報告されました",
       complainedBody: "{email} 宛てに送ったメールが迷惑メールとして報告されたため、このアドレスには動画の準備ができたお知らせなどをお送りできなくなりました。",
-      delayedTitle: "メールの配信が遅れています",
-      delayedBody: "{email} 宛ての最新のメールを、ご利用のメールサービスがまだ受け付けていません。この後届く可能性もあります。",
       howTo: "アドレスが正しい場合は、下のボタンでお知らせください。変更や入力ミスがある場合は {contact} までご連絡いただければ更新いたします。",
       confirm: "このアドレスで正しい",
       saving: "保存しています…",
-      saved: "ありがとうございます。引き続きこのアドレスにお送りします。",
+      saved: "ありがとうございます。こちらで確認のうえ、ご連絡します。それまでは、このアドレスに私たちのメールが届かない場合があります。",
       failed: "うまくいきませんでした。もう一度お試しいただくか、{contact} までご連絡ください。",
     },
     recording: {
@@ -201,12 +187,10 @@ const NOTICES: Record<Locale, AppNotices> = {
       bouncedBody: "عادت رسالتنا الأخيرة إلى {email} دون أن تُسلَّم، لذا قد تفوتكم رسائلنا، مثل إشعار جاهزية الفيديوهات.",
       complainedTitle: "تم تصنيف رسالتنا كبريد مزعج",
       complainedBody: "تم تصنيف رسالة أرسلناها إلى {email} كبريد مزعج، لذا لم يعد بإمكاننا مراسلتكم على هذا العنوان، ومنها إشعار جاهزية الفيديوهات.",
-      delayedTitle: "رسالتنا إليكم متأخرة",
-      delayedBody: "لم يقبل مزوّد بريدكم رسالتنا الأخيرة إلى {email} بعد. قد تصل لاحقاً.",
       howTo: "إن كان العنوان صحيحاً فأخبرونا بالزر أدناه. وإن تغيّر أو كان فيه خطأ فراسلونا على {contact} وسنحدّثه.",
       confirm: "هذا العنوان صحيح",
       saving: "جارٍ الحفظ…",
-      saved: "شكراً. سنواصل مراسلتكم على هذا العنوان.",
+      saved: "شكراً. سنتحقق من ذلك من جهتنا ونراسلكم. وحتى ذلك الحين، قد لا تصل رسائلنا إلى هذا العنوان بعد.",
       failed: "لم تنجح العملية. يُرجى المحاولة مرة أخرى أو مراسلتنا على {contact}.",
     },
     recording: {
@@ -226,12 +210,10 @@ const NOTICES: Record<Locale, AppNotices> = {
       bouncedBody: "Nasza ostatnia wiadomość na adres {email} wróciła jako niedostarczona, więc mogą Państwo nie dostawać od nas powiadomień, np. o gotowych filmach.",
       complainedTitle: "Nasz e-mail oznaczono jako spam",
       complainedBody: "Wiadomość wysłana na adres {email} została oznaczona jako spam, dlatego nie możemy już tam pisać, np. z informacją o gotowych filmach.",
-      delayedTitle: "Nasz e-mail do Państwa się opóźnia",
-      delayedBody: "Państwa dostawca poczty nie przyjął jeszcze naszej ostatniej wiadomości na adres {email}. Może jeszcze dotrzeć.",
       howTo: "Jeśli adres jest poprawny, prosimy dać nam znać poniżej. Jeśli się zmienił lub zawiera literówkę, prosimy napisać na {contact}, a go zaktualizujemy.",
       confirm: "Ten adres jest poprawny",
       saving: "Zapisywanie…",
-      saved: "Dziękujemy. Nadal będziemy pisać na ten adres.",
+      saved: "Dziękujemy. Sprawdzimy to po naszej stronie i napiszemy do Państwa. Do tego czasu nasze wiadomości mogą nadal nie docierać na ten adres.",
       failed: "Nie udało się. Prosimy spróbować ponownie lub napisać na {contact}.",
     },
     recording: {

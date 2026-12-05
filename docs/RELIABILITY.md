@@ -304,19 +304,34 @@ Run workflow) to see a green run, and confirm that a failed run would email the 
 ## 8. Customer communication gaps (2026-12-05)
 
 - **R5 — email bounces were invisible.** `POST /api/dentvideo/resend/webhook` (Svix-signed with
-  `RESEND_WEBHOOK_SECRET`; 503 without it) takes `email.bounced`, `email.complained` and
-  `email.delivery_delayed`, matches the recipient to exactly one clinic by its owner's login, flags
-  that clinic (`dentvid_email_issues`, migration 0037, SHA-256 of the address only), alerts the owner,
-  and the app shows a banner (home and Settings) until the clinic confirms the address or the
-  address changes. Idempotent on `svix-id` (Redis and the row). A delay never hides a bounce.
-  Owner: create the webhook in Resend, set the secret, apply 0037; after a bounce, remove a fixed or
-  confirmed address from Resend's suppression list.
+  `RESEND_WEBHOOK_SECRET`; 503 without it) takes `email.bounced`, `email.complained`,
+  `email.delivery_delayed` and `email.delivered`, and matches the recipient to exactly one clinic by
+  its owner's login. Every write goes through one SQL function (`dentvid_flag_email_issue`, migration
+  0037) under a row lock, so a delay can never overwrite a bounce, even when both arrive at once
+  (tested on a real Postgres). Only the SHA-256 of the address is stored, and every address in
+  Resend's bounce reason is replaced by `<address>` before it is stored or alerted (the table refuses
+  a `detail` that contains one).
+  - Bounce / spam report: owner alert at once; the app shows a banner (home and Settings) until the
+    clinic clicks "This address is right" or the address changes.
+  - "This address is right" does NOT make email arrive: Resend still suppresses the address. The click
+    records `confirmed_at` (the row is kept), alerts the owner in Turkish ("Klinik e-posta adresini
+    doğruladı: Resend engelini kaldırın") and tells the clinic only that we will check and write. If
+    that alert cannot be delivered, nothing is recorded and the banner stays.
+  - Delay: never shown to the clinic. Counted over a rolling 7 days; the owner hears once, at the
+    third delay with no bounce since. `email.delivered` to that address removes the delay row.
+  - Idempotent on `svix-id` (Redis and the row).
+  Owner: create the webhook in Resend with all four events, set the secret, apply 0037; when the
+  Turkish "confirmed" alert arrives, remove the address from Resend's suppression list.
 - **R10 — pauses the clinic never heard about.** A chargeback pause now also emails the clinic
-  ("payment under review, write to us, don't buy a new plan"; `paymentProblemEmail` kind
-  `disputed`). For the worker's reconcile pause the web exposes the email: `POST
-  /api/internal/dentvideo/notify` `{clinicId, kind: "paused", reason: "on_hold" | "lapsed"}`
-  (Bearer `WORKER_INTERNAL_TOKEN`), sent only while the clinic is still paused, once per 3 days per
-  reason. `reconcile.ts` does not call it yet (another branch owns that file): after
+  (`paymentProblemEmail` kind `disputed`: "payment under review, write to us, don't buy a new
+  plan"; kind `dispute_closed` when the first event we see is `dispute.lost` / `dispute.accepted`:
+  "the payment was returned to your card", never "under review"). For the worker's reconcile pause
+  the web exposes the email: `POST /api/internal/dentvideo/notify` `{clinicId, kind: "paused", reason:
+  "on_hold" | "lapsed"}` (Bearer `WORKER_INTERNAL_TOKEN`), sent only while the clinic is still
+  paused, once per 3 days per reason. An App Store clinic gets no email (final reason `app store`:
+  Apple bills it, and the app already shows Apple's own wording); `lapsed` with a Dodo subscription
+  that has ended offers "choose a plan" (checkout) instead of "update your card".
+  **Still open (worker):** `reconcile.ts` does not call it yet; the caller is added in PR #331. After
   `setPlan(c, "paused")` returns true, post that body the way `notify.ts` `postNotice` does
   (`on_hold` when Dodo reported on_hold/failed/paused, `lapsed` for the no-renewal grace). The app's
   billing panels already explained both pauses.

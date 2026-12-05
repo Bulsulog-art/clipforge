@@ -44,6 +44,7 @@ export const SAMPLE_KINDS = [
   "payment-hold",
   "payment-lapsed",
   "payment-disputed",
+  "payment-dispute-closed",
   "plan-cancelled",
   "plan-changed",
   "retention-14",
@@ -121,6 +122,9 @@ export function sampleEmailFor(kind: SampleKind, language: string, opts: { brand
     case "payment-disputed":
       // A chargeback paused the clinic (billing webhook): write to us, never a new plan.
       return paymentProblemEmail({ language, clinicName, kind: "disputed", fix: "email", appUrl: `${BASE}/app`, brand });
+    case "payment-dispute-closed":
+      // A chargeback already lost or accepted when we first heard of it: the payment went back to the card.
+      return paymentProblemEmail({ language, clinicName, kind: "dispute_closed", fix: "email", appUrl: `${BASE}/app`, brand });
     case "plan-cancelled":
       // The written confirmation of a cancellation (billing webhook): videos until the paid-through date, library 90 days after.
       return cancelledEmail({ language, clinicName, endsAt: new Date("2026-12-10T12:00:00Z"), timeZone: "UTC", appUrl: `${BASE}/app`, brand });

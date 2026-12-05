@@ -72,4 +72,11 @@ describe("recordingFailureOrNull", () => {
     const broken: RecordingQueue = { getJob: async () => { throw new Error("redis down"); } };
     expect(await recordingFailureOrNull(fakeDb().db, broken, OWNER, CLINIC)).toBeNull();
   });
+  it("clears its timer once the answer is in (no timer left per page view)", async () => {
+    vi.useFakeTimers();
+    const quick: RecordingQueue = { getJob: async () => null };
+    await recordingFailureOrNull(fakeDb().db, quick, OWNER, CLINIC, 1_500);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
 });

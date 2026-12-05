@@ -8,7 +8,7 @@ import { DV_SUPPORT_EMAIL, mailtoHref } from "@/lib/dentvid/app-ui";
 export type EmailIssueStrings = { title: string; body: string; howTo: string; confirm: string; saving: string; saved: string; failed: string };
 
 /**
- * Our email to the account address bounced / was marked as spam / is delayed.
+ * Our email to the account address bounced or was marked as spam (a delay is never shown).
  * "This address is right" clears it (POST /api/dentvideo/email-status); a new
  * address is set by writing to us (the app has no address field).
  */

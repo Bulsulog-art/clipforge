@@ -31,9 +31,12 @@ export default async function RecordPage() {
   const cards = shootCards.map((r) => ({ title: r.title, card: r.shoot_card as ShootCard }));
 
   // Starter has no own recordings: the page shows what Practice adds instead of an upload that would be refused.
-  const plan = clinic ? await loadClinicPlan(db, clinic.id) : null;
-  // The newest recording failed for good: say so above the upload (docs/RELIABILITY.md §5 item 3).
-  const recordingFailure = clinic && plan && canRecord(plan.plan, plan.tier) ? await recordingFailureOrNull(db, dentvidQueue as unknown as RecordingQueue, user.id, clinic.id as string) : null;
+  // The newest recording failed for good: say so above the upload (docs/RELIABILITY.md §5 item 3). Read in
+  // parallel with the plan (bounded at 1.5 s), and shown only when the plan can record.
+  const [plan, failure] = clinic
+    ? await Promise.all([loadClinicPlan(db, clinic.id), recordingFailureOrNull(db, dentvidQueue as unknown as RecordingQueue, user.id, clinic.id as string)])
+    : [null, null];
+  const recordingFailure = plan && canRecord(plan.plan, plan.tier) ? failure : null;
 
   // Only whether a key exists reaches the page — never the key.
   return <RecordView locale={locale} cards={cards} plan={plan} selfServe={!!dodoApiKey()} recordingFailure={recordingFailure} />;

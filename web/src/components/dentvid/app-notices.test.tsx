@@ -48,6 +48,18 @@ describe("the notices' copy", () => {
   it("no promises: no credit, discount, free video or date", () => {
     for (const l of LOCALES) expect(JSON.stringify(appNoticesText(l)), l).not.toMatch(/discount|coupon|free|credit|guarantee|indirim|ücretsiz|garanti/i);
   });
+  it("'This address is right' never promises that our email gets through (Resend still suppresses it)", () => {
+    // Every language says we'll check and write, and that email may still not arrive until then.
+    expect(appNoticesText("en").email.saved).toBe("Thanks. We'll check it on our side and write to you. Until then, our emails may still not reach this address.");
+    expect(appNoticesText("tr").email.saved).toMatch(/ulaşmayabilir/);
+    for (const l of LOCALES) {
+      const saved = appNoticesText(l).email.saved;
+      expect(saved, l).not.toMatch(/keep sending|weiter an|Seguiremos escribiéndote|devam edeceğiz|continuerons|引き続き|سنواصل|Nadal będziemy/);
+    }
+  });
+  it("there is no clinic-facing delay copy (delays go to the owner only)", () => {
+    for (const l of LOCALES) expect(Object.keys(appNoticesText(l).email).some((k) => /delay/i.test(k)), l).toBe(false);
+  });
 });
 
 describe("email that could not reach the clinic (R5)", () => {

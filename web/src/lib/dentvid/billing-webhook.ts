@@ -504,7 +504,9 @@ async function moneyBack(db: SupabaseClient, evt: DvWebhookEvent, deps: DvWebhoo
     if (current) await subs.put({ ...current, status: "disputed" });
     // The clinic hears it too (RELIABILITY R10): its app shows "payment under review", and an email says
     // the same with the one way out (write to us; a new plan would be a second subscription). Never fails the webhook.
-    clinicEmail = await (deps.sendPaymentMail ?? paymentMail)(db, clinic.id, "disputed", "email").catch((e) => {
+    // dispute.lost / dispute.accepted arriving first (dispute.opened missed): already decided, so not "under review".
+    const kind = evt.type === "dispute.opened" ? "disputed" : "dispute_closed";
+    clinicEmail = await (deps.sendPaymentMail ?? paymentMail)(db, clinic.id, kind, "email").catch((e) => {
       console.error("[dodo:dentvideo] dispute email failed", clinic.id, (e as Error).message);
       return "failed";
     });

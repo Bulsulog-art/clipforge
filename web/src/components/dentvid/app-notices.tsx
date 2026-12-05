@@ -16,7 +16,7 @@ import { EmailIssueBanner, type EmailIssueStrings } from "./email-issue-banner";
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
 
 /** Mirrors lib/dentvid/email-issues.ts EmailIssue. */
-export type EmailIssueView = { kind: "bounced" | "complained" | "delayed"; at: string };
+export type EmailIssueView = { kind: "bounced" | "complained"; at: string };
 /** Mirrors lib/dentvid/recording-status.ts RecordingFailure. */
 export type RecordingFailureView = { uploadedAt: string; reason: "too_long" | "too_large" | "unreadable" | "other" };
 
@@ -24,7 +24,7 @@ export function emailIssueStrings(locale: Locale, issue: EmailIssueView, email: 
   const t = appNoticesText(locale).email;
   const vars = { email, contact: DV_SUPPORT_EMAIL };
   const [title, body] =
-    issue.kind === "bounced" ? [t.bouncedTitle, t.bouncedBody] : issue.kind === "complained" ? [t.complainedTitle, t.complainedBody] : [t.delayedTitle, t.delayedBody];
+    issue.kind === "bounced" ? [t.bouncedTitle, t.bouncedBody] : [t.complainedTitle, t.complainedBody];
   return { title, body: fill(body, vars), howTo: fill(t.howTo, vars), confirm: t.confirm, saving: t.saving, saved: t.saved, failed: fill(t.failed, vars) };
 }
 

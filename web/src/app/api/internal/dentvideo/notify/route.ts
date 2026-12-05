@@ -64,6 +64,7 @@ const FINAL = new Set([
   "not active",
   // paused: sendPaymentProblem's decisions, and a clinic that is no longer paused.
   "not paused",
+  "app store",
   "deduped",
   "unverified",
   "disabled",

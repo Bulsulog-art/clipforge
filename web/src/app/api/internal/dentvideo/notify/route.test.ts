@@ -148,6 +148,8 @@ describe("POST /api/internal/dentvideo/notify: paused (billing reconcile, RELIAB
   it("a clinic no longer paused, or an email already sent, is a final answer (the worker does not retry)", async () => {
     pausedNotice.mockResolvedValueOnce({ sent: false, reason: "not paused" });
     expect(await (await call("Bearer worker", { clinicId: CLINIC, kind: "paused", reason: "on_hold" })).json()).toEqual({ sent: false, reason: "not paused" });
+    pausedNotice.mockResolvedValueOnce({ sent: false, reason: "app store" });
+    expect(await (await call("Bearer worker", { clinicId: CLINIC, kind: "paused", reason: "lapsed" })).json()).toEqual({ sent: false, reason: "app store" });
     pausedNotice.mockResolvedValueOnce({ sent: false, reason: "deduped" });
     expect(await (await call("Bearer worker", { clinicId: CLINIC, kind: "paused", reason: "on_hold" })).json()).toEqual({ sent: false, reason: "deduped" });
     pausedNotice.mockResolvedValueOnce({ sent: false });

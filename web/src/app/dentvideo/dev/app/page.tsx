@@ -44,7 +44,7 @@ export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
  *   &billing=email shows the path without DODO_API_KEY (default: self-serve);
  *   &dialog=delete opens the delete-account dialog
  * record states: practice (default), starter, nocards
- *   &email=bounced|complained|delayed shows the "we couldn't deliver our email" banner (library, settings)
+ *   &email=bounced|complained shows the "we couldn't deliver our email" banner (library, settings)
  *   &recording=failed|too_long|too_large|unreadable shows a recording that could not be processed (library, record)
  *   &country=MX puts the demo clinic in another country (e.g. a Spanish clinic in the Americas,
  *   whose voice cards play the Latin American samples)
@@ -57,7 +57,7 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
   const state = sp.state ?? "";
   const plans = dvAvailablePlans();
   // RELIABILITY R5 / R10: the email banner and the failed-recording notice.
-  const emailKinds = ["bounced", "complained", "delayed"] as const;
+  const emailKinds = ["bounced", "complained"] as const;
   const emailKind = emailKinds.find((k) => k === sp.email);
   const emailIssue: { issue: EmailIssueView; email: string } | null = emailKind ? { issue: { kind: emailKind, at: new Date().toISOString() }, email: "dr@clinic.example" } : null;
   const recordingReasons = ["too_long", "too_large", "unreadable"] as const;

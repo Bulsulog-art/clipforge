@@ -17,22 +17,50 @@ const OWNERS: Record<string, { clinicId: string } | { problem: "several clinics"
   "broken@x.example": { problem: "lookup failed" },
 };
 
-/** dentvid_email_issues in memory, behind the slice of the Supabase client the store uses. */
+/**
+ * dentvid_email_issues in memory, behind the slice of the Supabase client the store uses: the
+ * rpc mirrors 0037's dentvid_flag_email_issue (its SQL is proved in email-issues-sql.test.ts).
+ */
 const rows = new Map<string, Record<string, unknown>>();
 let tableMissing = false;
+const DAY = 86_400_000;
+const missingErr = { code: "42883", message: "function public.dentvid_flag_email_issue does not exist" };
+function flagFn(p: { p_clinic: string; p_hash: string; p_kind: string; p_detail: string | null; p_event: string; p_at: string }) {
+  const r = rows.get(p.p_clinic);
+  const delayed = p.p_kind === "delayed";
+  if (!r) {
+    rows.set(p.p_clinic, { clinic_id: p.p_clinic, address_hash: p.p_hash, kind: p.p_kind, detail: p.p_detail, last_event_id: p.p_event, events: 1, delays: delayed ? 1 : 0, delay_since: delayed ? p.p_at : null, confirmed_at: null, last_at: p.p_at });
+    return { o_outcome: "flagged", o_delays: delayed ? 1 : 0 };
+  }
+  if (r.last_event_id === p.p_event) return { o_outcome: "duplicate", o_delays: r.delays };
+  if (delayed) {
+    if (r.kind !== "delayed") return { o_outcome: "kept", o_delays: r.delays };
+    const n = r.address_hash === p.p_hash && r.delay_since && Date.parse(String(r.delay_since)) > Date.parse(p.p_at) - 7 * DAY ? Number(r.delays) + 1 : 1;
+    Object.assign(r, { address_hash: p.p_hash, detail: p.p_detail, last_event_id: p.p_event, events: Number(r.events) + 1, delays: n, delay_since: n === 1 ? p.p_at : r.delay_since, last_at: p.p_at });
+    return { o_outcome: "flagged", o_delays: n };
+  }
+  Object.assign(r, { kind: p.p_kind, address_hash: p.p_hash, detail: p.p_detail, last_event_id: p.p_event, events: Number(r.events) + 1, delays: 0, delay_since: null, confirmed_at: null, last_at: p.p_at });
+  return { o_outcome: "flagged", o_delays: 0 };
+}
 const db = {
+  async rpc(fn: string, args: Parameters<typeof flagFn>[0]) {
+    if (fn !== "dentvid_flag_email_issue") throw new Error(`unexpected rpc ${fn}`);
+    if (tableMissing) return { data: null, error: missingErr };
+    return { data: [flagFn(args)], error: null };
+  },
   from(table: string) {
     if (table !== "dentvid_email_issues") throw new Error(`unexpected table ${table}`);
-    const filters: [string, unknown][] = [];
-    const missing = { data: null, error: { code: "42P01", message: 'relation "dentvid_email_issues" does not exist' } };
+    const filters: Record<string, unknown> = {};
+    let deleting = false;
     const q = {
-      select: () => q,
-      eq: (k: string, v: unknown) => (filters.push([k, v]), q),
-      maybeSingle: async () => (tableMissing ? missing : { data: rows.get(String(filters.find(([k]) => k === "clinic_id")?.[1])) ?? null, error: null }),
-      upsert: async (row: Record<string, unknown>) => {
-        if (tableMissing) return missing;
-        rows.set(String(row.clinic_id), { ...rows.get(String(row.clinic_id)), ...row });
-        return { error: null };
+      delete: () => ((deleting = true), q),
+      eq: (k: string, v: unknown) => ((filters[k] = v), q),
+      select: async () => {
+        if (!deleting) throw new Error("only delete().select() is used here");
+        if (tableMissing) return { data: null, error: { code: "42P01", message: 'relation "dentvid_email_issues" does not exist' } };
+        const gone = [...rows.entries()].filter(([, r]) => r.address_hash === filters.address_hash && r.kind === filters.kind);
+        for (const [k] of gone) rows.delete(k);
+        return { data: gone.map(([k]) => ({ clinic_id: k })), error: null };
       },
     };
     return q;
@@ -168,7 +196,7 @@ describe("POST /api/dentvideo/resend/webhook", () => {
     expect(rows.size).toBe(1);
   });
 
-  it("a spam report and a delay are flagged too, but a delay never hides a bounce", async () => {
+  it("a spam report is flagged too; a delay never hides a bounce", async () => {
     await post(bounce("dr@b.example", "email.complained"), { id: "c1" });
     expect(rows.get(B)).toMatchObject({ kind: "complained" });
     await post(bounce("dr@a.example"), { id: "b1" });
@@ -177,9 +205,56 @@ describe("POST /api/dentvideo/resend/webhook", () => {
     expect(raised.map((a) => a.key)).toEqual([`email_issue:${B}:complained`, `email_issue:${A}:bounced`]);
   });
 
+  it("a bounce and a delay at the same moment: the bounce wins whichever lands last", async () => {
+    await Promise.all([post(bounce("dr@a.example"), { id: "x1" }), post(bounce("dr@a.example", "email.delivery_delayed"), { id: "x2" })]);
+    expect(rows.get(A)).toMatchObject({ kind: "bounced" });
+    rows.clear();
+    await Promise.all([post(bounce("dr@a.example", "email.delivery_delayed"), { id: "y1" }), post(bounce("dr@a.example"), { id: "y2" })]);
+    expect(rows.get(A)).toMatchObject({ kind: "bounced", delays: 0 });
+  });
+
+  it("delays: counted, no clinic banner, the owner hears once at the third within 7 days", async () => {
+    const delay = bounce("dr@a.example", "email.delivery_delayed");
+    await post(delay, { id: "d1" });
+    await post(delay, { id: "d2" });
+    expect(rows.get(A)).toMatchObject({ kind: "delayed", delays: 2 });
+    expect(raised).toEqual([]);
+    await post(delay, { id: "d3" });
+    expect(raised).toHaveLength(1);
+    expect(raised[0]).toMatchObject({ key: `email_issue:${A}:delayed`, severity: "warning", titleTr: "Kliniğe giden e-postalar tekrar tekrar gecikiyor" });
+    expect(raised[0].facts).toContainEqual(["Delays in 7 days", "3"]);
+    expect(raised[0].done.join(" ")).toMatch(/Nothing is shown to the clinic/);
+    await post(delay, { id: "d4" });
+    expect(raised).toHaveLength(1);
+    // A delay older than 7 days starts the count again.
+    rows.get(A)!.delay_since = new Date(Date.now() - 8 * DAY).toISOString();
+    await post(delay, { id: "d5" });
+    expect(rows.get(A)).toMatchObject({ delays: 1 });
+  });
+
+  it("email.delivered removes a delay row for that address (no clinic lookup), never a bounce", async () => {
+    await post(bounce("dr@a.example", "email.delivery_delayed"), { id: "d1" });
+    await post(bounce("dr@b.example"), { id: "b1" });
+    const res = await post(JSON.stringify({ type: "email.delivered", data: { to: ["Dr A <DR@a.example>", "dr@b.example"] } }), { id: "ok1" });
+    expect(await res.json()).toMatchObject({ ok: true, event: "email.delivered", cleared: 1 });
+    expect(rows.has(A)).toBe(false);
+    expect(rows.get(B)).toMatchObject({ kind: "bounced" });
+  });
+
+  it("an address in the bounce reason is never stored or sent to the owner", async () => {
+    const body = JSON.stringify({
+      type: "email.bounced",
+      data: { to: ["dr@a.example"], bounce: { type: "Permanent", message: "550 5.1.1 <owner@clinic.com>: Recipient address rejected" } },
+    });
+    await post(body);
+    expect(rows.get(A)?.detail).toBe("Permanent · 550 5.1.1 <<address>>: Recipient address rejected");
+    expect(JSON.stringify(raised)).not.toContain("owner@clinic.com");
+    expect(JSON.stringify([...rows.values()])).not.toMatch(/[^\s<>@]+@[^\s<>@]+/);
+  });
+
   it("other event types are acknowledged and ignored", async () => {
-    const res = await post(JSON.stringify({ type: "email.delivered", data: { to: ["dr@a.example"] } }));
-    expect(await res.json()).toMatchObject({ ok: true, ignored: "email.delivered" });
+    const res = await post(JSON.stringify({ type: "email.opened", data: { to: ["dr@a.example"] } }));
+    expect(await res.json()).toMatchObject({ ok: true, ignored: "email.opened" });
     expect(rows.size).toBe(0);
   });
 
