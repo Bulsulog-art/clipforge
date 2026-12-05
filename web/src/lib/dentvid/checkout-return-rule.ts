@@ -20,9 +20,20 @@ export type CheckoutReturn = {
   status: string | null;
   /** When Dodo was last asked about it (ISO), or null. */
   checkedAt?: string | null;
-  /** Set once it no longer holds (activated, or Dodo said it was not paid). */
+  /** Set once it no longer holds (activated, Dodo said it was not paid, not this clinic's, cleared by the owner). */
   resolvedAt?: string | null;
+  resolution?: string | null;
+  /** The table row's id (uuid) when it came from dentvid_checkout_returns; absent for the Redis fallback. */
+  id?: string;
 };
+
+/** How recently the clinic must have opened a checkout for a return to count (review #334: a forged link blocks nobody). */
+export const CHECKOUT_START_WINDOW_MS = 2 * 3600_000;
+
+/** Is this return the same payment attempt as a marker already recorded (same Dodo subscription or payment)? */
+export function sameAttempt(a: Pick<CheckoutReturn, "subscriptionId" | "paymentId">, b: Pick<CheckoutReturn, "subscriptionId" | "paymentId">): boolean {
+  return (!!a.subscriptionId && a.subscriptionId === b.subscriptionId) || (!!a.paymentId && a.paymentId === b.paymentId);
+}
 
 /** Dodo ids: short opaque tokens (as dodo-account.ts accepts them). */
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
@@ -44,9 +55,10 @@ export const RETURN_ACTION_HOLD_MS = 60 * 60_000;
 export const RETURN_STILL_CONFIRMING: ReadonlySet<string> = new Set(["processing", "requires_customer_action", "pending"]);
 
 /**
- * What a ?billing=success return carries, or null when it carries none of
- * Dodo's parameters (a bookmarked or shared ?billing=success link: never a
- * marker, so it cannot block anyone's checkout for two days).
+ * What a ?billing=success return carries, or null when it names neither a
+ * Dodo subscription nor a payment (Dodo always sends one; a bookmarked or
+ * shared ?billing=success&status=… link is never a marker, so it cannot
+ * block anyone's checkout).
  */
 export function parseCheckoutReturn(sp: Record<string, string | string[] | undefined>): Omit<CheckoutReturn, "at"> | null {
   if (one(sp.billing) !== "success") return null;
@@ -54,7 +66,7 @@ export function parseCheckoutReturn(sp: Record<string, string | string[] | undef
   const paymentId = cleanId(sp.payment_id);
   const raw = one(sp.status)?.trim().toLowerCase() ?? "";
   const status = STATUS.test(raw) ? raw : null;
-  if (!subscriptionId && !paymentId && !status) return null;
+  if (!subscriptionId && !paymentId) return null;
   return { subscriptionId, paymentId, status };
 }
 

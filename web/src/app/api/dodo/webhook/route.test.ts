@@ -50,11 +50,15 @@ function fakeDb(rows: Record<string, Record<string, unknown>[]> = {}) {
       },
       eq: (col: string, v: unknown) => {
         filters.push([col, v]);
-        if (op === "update") {
-          for (const r of rows[table] ?? []) if (filters.every(([c, x]) => same(r[c], x))) Object.assign(r, payload);
-          return Promise.resolve({ data: null, error: null });
-        }
         return q;
+      },
+      // An update runs when awaited, with every filter (the activation is compare-and-set on the plan it read),
+      // and answers the rows it changed, as PostgREST does after .select().
+      then: (resolve: (v: unknown) => void, reject?: (e: unknown) => void) => {
+        if (op !== "update") return Promise.resolve({ data: null, error: null }).then(resolve, reject);
+        const hit = (rows[table] ?? []).filter((r) => filters.every(([c, x]) => same(r[c], x)));
+        for (const r of hit) Object.assign(r, payload);
+        return Promise.resolve({ data: hit.map((r) => ({ id: r.id })), error: null }).then(resolve, reject);
       },
       // dentvid_items head count ("is this week already made?"): none yet.
       neq: (col: string, v: unknown) => {

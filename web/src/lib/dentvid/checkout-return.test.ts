@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { checkoutBlock } from "./billing";
+import { checkoutBlock as checkoutBlockFlag } from "./billing";
 import { handleDentvideoEvent } from "./billing-webhook";
 import { lookupReturn, parseCheckoutReturn, returnHolds, type CheckoutReturn, type CheckoutReturnStore } from "./checkout-return";
 
@@ -8,6 +8,12 @@ const CLINIC = "11111111-2222-3333-4444-555555555555";
 const OWNER = "owner-1";
 const NOW = new Date("2026-12-05T12:00:00Z");
 const minsAgo = (m: number) => new Date(NOW.getTime() - m * 60_000).toISOString();
+
+/** billing.ts checkoutBlock with the hold worked out as billing-state.ts loadCheckoutBlock does. */
+const checkoutBlock = (a: Parameters<typeof checkoutBlockFlag>[0] & { returned?: CheckoutReturn | null; returnedLive?: string | null }) => {
+  const { returned, returnedLive, ...rest } = a;
+  return checkoutBlockFlag({ ...rest, returnHold: returnHolds({ ret: returned, plan: a.clinic.plan, subs: a.subs, live: returnedLive, now: a.now }) });
+};
 
 const ret = (over: Partial<CheckoutReturn> = {}): CheckoutReturn => ({ at: minsAgo(20), subscriptionId: "sub_1", paymentId: "pay_1", status: "active", ...over });
 
@@ -73,8 +79,15 @@ function fakeDb(clinic: Clinic) {
         then(resolve: (v: unknown) => void) {
           if (table === "dentvid_items") return resolve({ count: 0, error: null });
           if (patch && table === "dentvid_clinics") {
-            updates.push(patch);
-            Object.assign(clinic, patch);
+            const p = patch;
+            // A write lands a moment later than the reads (so two activations can both read "trial"), and is
+            // compare-and-set like PostgREST: it changes the row only when every filter still matches.
+            return void setTimeout(() => {
+              if (!filters.every(([k, v]) => (clinic as Record<string, unknown>)[k] === v)) return resolve({ data: [], error: null });
+              updates.push(p);
+              Object.assign(clinic, p);
+              resolve({ data: [{ id: clinic.id }], error: null });
+            }, 5);
           }
           return resolve({ error: null });
         },
@@ -103,6 +116,7 @@ function memStore() {
     latest: async () => null,
     record: async (_c, r) => ({ at: NOW.toISOString(), ...r }),
     touch: async (_c, _r, patch) => void touches.push(patch),
+    clear: async () => 0,
   };
   return { store, touches };
 }
@@ -168,9 +182,9 @@ describe("live lookup of a return (DODO_API_KEY set)", () => {
     expect(touches.some((t) => t.resolvedAt)).toBe(false);
   });
 
-  it("another clinic's subscription id in the URL touches nobody", async () => {
+  it("another clinic's subscription id in the URL touches nobody, and settles the marker", async () => {
     const activate = vi.fn();
-    const { store } = memStore();
+    const { store, touches } = memStore();
     const r = await lookupReturn({ id: "99999999-2222-3333-4444-555555555555", owner_id: "owner-2", plan: "trial" }, ret(), {
       apiKey: "k",
       getSubscription: async () => dodoSub(),
@@ -180,6 +194,8 @@ describe("live lookup of a return (DODO_API_KEY set)", () => {
     });
     expect(r).toBe("not_ours");
     expect(activate).not.toHaveBeenCalled();
+    // Settled: the forged id holds nobody and Dodo is not asked about it again.
+    expect(touches.some((t) => t.resolution === "not_ours" && t.resolvedAt)).toBe(true);
   });
 
   it("still processing: the hold stays; failed: the hold is lifted", async () => {
@@ -199,5 +215,57 @@ describe("live lookup of a return (DODO_API_KEY set)", () => {
     expect(await lookupReturn({ id: CLINIC, owner_id: OWNER, plan: "trial" }, ret(), { apiKey: null, getSubscription, activate: vi.fn(), store, now: () => NOW })).toBe("skipped");
     expect(await lookupReturn({ id: CLINIC, owner_id: OWNER, plan: "trial" }, ret({ checkedAt: new Date(NOW.getTime() - 5_000).toISOString() }), { apiKey: "k", getSubscription, activate: vi.fn(), store, now: () => NOW })).toBe("skipped");
     expect(getSubscription).not.toHaveBeenCalled();
+  });
+});
+
+describe("the lookup and the webhook at the same moment (review #334 #4)", () => {
+  const deps = () => {
+    const enqueueWeek = vi.fn(async () => "queued" as const);
+    return { enqueueWeek, d: { enqueueWeek, afterPaid: vi.fn(async () => {}) } as unknown as Parameters<typeof handleDentvideoEvent>[2] };
+  };
+  const webhook = (db: SupabaseClient, d: Parameters<typeof handleDentvideoEvent>[2]) =>
+    handleDentvideoEvent(db, { type: "subscription.active", timestamp: "2026-12-05T11:41:00Z", data: { ...dodoSub(), status: "active" } } as Parameters<typeof handleDentvideoEvent>[1], { ...d, dodoStatus: async () => "active" });
+
+  it("concurrent: both read 'trial', one switches the clinic on and runs the paid steps once", async () => {
+    const { db, clinic, updates } = fakeDb(unpaid());
+    const { enqueueWeek, d } = deps();
+    const { store } = memStore();
+    const [r, w] = await Promise.all([
+      lookupReturn({ id: CLINIC, owner_id: OWNER, plan: "trial" }, ret(), {
+        apiKey: "k",
+        getSubscription: async () => dodoSub(),
+        activate: (evt, live) => handleDentvideoEvent(db, evt as Parameters<typeof handleDentvideoEvent>[1], { ...d, dodoStatus: async () => live }),
+        planNow: async () => clinic.plan,
+        store,
+        now: () => NOW,
+      }),
+      webhook(db, d),
+    ]);
+    expect(clinic.plan).toBe("active");
+    // Exactly one activation write and one run of the paid steps (week, owner alert, funnel, markPaid).
+    expect(updates.filter((u) => u.plan === "active")).toHaveLength(1);
+    expect(enqueueWeek).toHaveBeenCalledTimes(1);
+    expect(w.status).toBe(200);
+    // The lookup reports the clinic as on, whichever of the two won.
+    expect(r).toBe("activated");
+  });
+
+  it("webhook first, lookup a moment later (the page read 'trial'): no second activation, the hold is settled", async () => {
+    const { db, clinic } = fakeDb(unpaid());
+    const { enqueueWeek, d } = deps();
+    expect((await webhook(db, d)).status).toBe(200);
+    expect(clinic.plan).toBe("active");
+    const { store, touches } = memStore();
+    const r = await lookupReturn({ id: CLINIC, owner_id: OWNER, plan: "trial" }, ret(), {
+      apiKey: "k",
+      getSubscription: async () => dodoSub(),
+      activate: (evt, live) => handleDentvideoEvent(db, evt as Parameters<typeof handleDentvideoEvent>[1], { ...d, dodoStatus: async () => live }),
+      planNow: async () => clinic.plan,
+      store,
+      now: () => NOW,
+    });
+    expect(r).toBe("activated");
+    expect(enqueueWeek).toHaveBeenCalledTimes(1);
+    expect(touches.some((t) => t.resolution === "activated")).toBe(true);
   });
 });

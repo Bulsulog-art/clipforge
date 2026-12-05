@@ -42,7 +42,7 @@ export const en: HelpContent = {
   articles: {
     "first-videos": {
       q: "When do my first videos arrive?",
-      a: "Your first week of videos is made right after payment and is usually ready within an hour (Practice: up to two hours). The Videos page updates by itself, and we email you as soon as the videos are ready for your review.\n\nAfter that, five new videos (seven on Practice) arrive every Monday, and we email you each time.",
+      a: "Your first week of videos is made right after payment and is usually ready within an hour (longer on Practice). The Videos page updates by itself, and we email you as soon as the videos are ready for your review.\n\nAfter that, five new videos (seven on Practice) arrive every Monday, and we email you each time.",
     },
     "no-videos-this-week": {
       q: "This week's videos aren't there yet. What do I do?",

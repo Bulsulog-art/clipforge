@@ -42,7 +42,7 @@ export const tr: HelpContent = {
   articles: {
     "first-videos": {
       q: "İlk videolarım ne zaman gelir?",
-      a: "İlk haftanızın videoları ödemeden hemen sonra hazırlanır, genellikle bir saat içinde (Practice'te en fazla iki saatte) hazır olur. Videolar sayfası kendiliğinden yenilenir ve videolar incelemenize hazır olduğunda size e-posta göndeririz.\n\nSonrasında her pazartesi beş (Practice'te yedi) yeni video gelir ve her seferinde e-postayla haber veririz.",
+      a: "İlk haftanızın videoları ödemeden hemen sonra hazırlanır, genellikle bir saat içinde (Practice'te biraz daha uzun) hazır olur. Videolar sayfası kendiliğinden yenilenir ve videolar incelemenize hazır olduğunda size e-posta göndeririz.\n\nSonrasında her pazartesi beş (Practice'te yedi) yeni video gelir ve her seferinde e-postayla haber veririz.",
     },
     "no-videos-this-week": {
       q: "Bu haftanın videoları henüz gelmedi. Ne yapmalıyım?",

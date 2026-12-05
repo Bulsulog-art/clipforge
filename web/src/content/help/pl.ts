@@ -42,7 +42,7 @@ export const pl: HelpContent = {
   articles: {
     "first-videos": {
       q: "Kiedy dostanę pierwsze filmy?",
-      a: "Filmy na pierwszy tydzień powstają zaraz po płatności i zwykle trwa to mniej niż godzinę (w planie Practice do dwóch godzin). Strona Filmy odświeża się sama, a gdy filmy będą gotowe do przejrzenia, wyślemy e-mail.\n\nPotem w każdy poniedziałek przychodzi pięć nowych filmów (w planie Practice siedem), za każdym razem z e-mailem.",
+      a: "Filmy na pierwszy tydzień powstają zaraz po płatności i zwykle trwa to mniej niż godzinę (w planie Practice nieco dłużej). Strona Filmy odświeża się sama, a gdy filmy będą gotowe do przejrzenia, wyślemy e-mail.\n\nPotem w każdy poniedziałek przychodzi pięć nowych filmów (w planie Practice siedem), za każdym razem z e-mailem.",
     },
     "no-videos-this-week": {
       q: "Filmów na ten tydzień jeszcze nie ma. Co zrobić?",

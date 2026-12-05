@@ -10,7 +10,6 @@
  * product ids as fallbacks.
  */
 
-import { returnHolds, type CheckoutReturn } from "./checkout-return-rule";
 import { DV_LIST_PRICES, dvCurrencyForCountry, normaliseCountry, type DvCurrency } from "./pricing";
 
 export const DV_TIERS = ["starter", "practice", "group"] as const;
@@ -506,9 +505,12 @@ export function checkoutBlock(args: {
   clinic: { plan: string; dodo_subscription_id?: string | null };
   subs: DvSubRecord[] | null;
   dodoStatus?: string | null;
-  /** The clinic's latest return from checkout (checkout-return.ts), and Dodo's live status of the subscription it names. */
-  returned?: CheckoutReturn | null;
-  returnedLive?: string | null;
+  /**
+   * The clinic's latest return from checkout still holds (checkout-return-rule.ts returnHolds, worked out by
+   * the server with the ledger and Dodo's live word): kept as a flag so this file, which the browser loads,
+   * does not carry the rule.
+   */
+  returnHold?: boolean;
   now?: Date;
 }): DvCheckoutBlock | null {
   const now = (args.now ?? new Date()).getTime();
@@ -529,7 +531,7 @@ export function checkoutBlock(args: {
   if (live === "on_hold" || live === "paused") return { code: "payment_update" };
   const currentEnded = !!live && DV_SUB_ENDED.has(live);
   // Back from checkout and nothing heard since: never a second checkout while the first may still activate.
-  if (returnHolds({ ret: args.returned, plan: clinic.plan, subs, live: args.returnedLive, now: new Date(now) })) return { code: "confirming" };
+  if (args.returnHold) return { code: "confirming" };
 
   if (subs) {
     for (const r of subs) {

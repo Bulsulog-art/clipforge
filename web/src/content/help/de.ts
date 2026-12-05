@@ -42,7 +42,7 @@ export const de: HelpContent = {
   articles: {
     "first-videos": {
       q: "Wann kommen meine ersten Videos?",
-      a: "Die Videos Ihrer ersten Woche entstehen direkt nach der Zahlung, meist innerhalb einer Stunde (bei Practice bis zu zwei Stunden). Die Seite „Videos“ aktualisiert sich von selbst, und wir schicken Ihnen eine E-Mail, sobald die Videos zur Freigabe bereitstehen.\n\nDanach kommen jeden Montag fünf neue Videos (bei Practice sieben), jedes Mal mit einer E-Mail.",
+      a: "Die Videos Ihrer ersten Woche entstehen direkt nach der Zahlung, meist innerhalb einer Stunde (bei Practice etwas länger). Die Seite „Videos“ aktualisiert sich von selbst, und wir schicken Ihnen eine E-Mail, sobald die Videos zur Freigabe bereitstehen.\n\nDanach kommen jeden Montag fünf neue Videos (bei Practice sieben), jedes Mal mit einer E-Mail.",
     },
     "no-videos-this-week": {
       q: "Die Videos dieser Woche sind noch nicht da. Was tun?",

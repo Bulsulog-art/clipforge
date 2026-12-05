@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { changeEmail, sendChangeNotice } from "./change-notice";
 import { REQUESTS_TEXT } from "@/content/dentvideo-requests";
+import { CHANGE_EMAIL_TEXT } from "@/content/dentvideo-change-email";
 import { LOCALES } from "@/content/dentvideo";
 
 const CLINIC = "5f1e2d3c-4b5a-4968-8776-655443322110";
@@ -53,6 +54,13 @@ describe("change notice (journey C4)", () => {
     const msg = (send.mock.calls[0] as unknown as [string, { subject: string; text: string }])[1];
     expect(msg.subject).toBe("We couldn't make your video change");
     expect(msg.text).toContain(REQUESTS_TEXT.en.change.reasons.checks);
+    expect((send.mock.calls[0] as unknown as [string, unknown, { log: { kind: string } }])[2].log.kind).toBe("change_refused");
+  });
+
+  it("a failed change (ours, not the checks) is logged as change_failed", async () => {
+    const send = vi.fn(async () => true);
+    await sendChangeNotice(fakeDb({ request: { id: REQ, clinic_id: CLINIC, status: "failed", reason: "technical" } }), CLINIC, REQ, { send });
+    expect((send.mock.calls[0] as unknown as [string, unknown, { log: { kind: string } }])[2].log.kind).toBe("change_failed");
   });
 
   it("another clinic's request id, a request still working, a test account: nothing sent", async () => {
@@ -72,7 +80,7 @@ describe("change notice (journey C4)", () => {
   it("renders in every language, with an unknown reason falling back to a safe line", () => {
     for (const l of LOCALES) {
       const m = changeEmail({ language: l, clinicName: "A", outcome: "failed", reason: "weird", appUrl: "https://dentvideo.com/app" });
-      expect(m.subject, l).toBe(REQUESTS_TEXT[l].changeEmail.notSubject);
+      expect(m.subject, l).toBe(CHANGE_EMAIL_TEXT[l].notSubject);
       expect(m.text, l).toContain(REQUESTS_TEXT[l].change.reasons.technical);
     }
   });

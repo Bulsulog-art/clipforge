@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { deliveryNoticesText } from "@/content/dentvideo-delivery-notices";
+import { fmt } from "@/content/dentvideo-app";
+import { DV_SUPPORT_EMAIL } from "./app-ui";
 
 /**
  * A week the worker made smaller than the plan promised (B2: e.g. a Practice week made at Starter
@@ -53,4 +56,14 @@ export async function readWeekDowngrade(clinicId: string, week: string): Promise
   } catch {
     return null;
   }
+}
+
+/**
+ * The library banner's sentence: "This week: 5 of 7 videos." + the missing second language + "we don't
+ * replace them automatically, write to us". Rendered on the server so the delivery-notice copy (mostly
+ * email text, every language) never ships to the browser.
+ */
+export function downgradeText(locale: string, d: Pick<WeekDowngrade, "made" | "promised" | "secondLanguage">): string {
+  const n = deliveryNoticesText(locale).copy.downgrade;
+  return [fmt(n.line, { made: d.made, promised: d.promised }), d.secondLanguage ? n.second : "", fmt(n.noReplaceApp, { email: DV_SUPPORT_EMAIL })].filter(Boolean).join(" ");
 }

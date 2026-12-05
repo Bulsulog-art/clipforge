@@ -166,7 +166,7 @@ describe("first week: when the card offers 'try again'", () => {
     expect(firstWeekStuck({ paid: true, job: { state: null, createdAt: null }, seenSince: now - 3 * min, now })).toBe(true);
     expect(firstWeekStuck({ paid: true, job: { state: "failed", createdAt: now }, seenSince: now, now })).toBe(true);
   });
-  it("Practice (seven videos, two languages) waits its promised two hours", () => {
+  it("Practice (seven videos, two languages) gets two hours before the card offers a retry (UI only, no promise)", () => {
     expect(firstWeekStuck({ paid: true, tier: "practice", job: { state: "active", createdAt: now - 90 * min }, seenSince: now - 90 * min, now })).toBe(false);
     expect(firstWeekStuck({ paid: true, tier: "practice", job: { state: "active", createdAt: now - 121 * min }, seenSince: now - 121 * min, now })).toBe(true);
     expect(firstWeekStuck({ paid: true, tier: "starter", job: { state: "active", createdAt: now - 61 * min }, seenSince: now - 61 * min, now })).toBe(true);

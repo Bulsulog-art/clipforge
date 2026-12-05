@@ -6,6 +6,7 @@ import { Check, Loader2, Mail, RotateCcw } from "lucide-react";
 import type { Locale } from "@/content/dentvideo";
 import { appText, fmt } from "@/content/dentvideo-app";
 import { billingText } from "@/content/dentvideo-billing";
+import type { FirstWeekText } from "@/content/dentvideo-first-week";
 import { DV_SUPPORT_EMAIL } from "@/lib/dentvid/app-ui";
 import { firstWeekStuck, type FirstWeekJob } from "@/lib/dentvid/first-week-state";
 import { HelpLink } from "./help-link";
@@ -27,8 +28,14 @@ export function FirstWeek({
   tier = null,
   returnStatus = null,
   weekend = null,
+  lines,
 }: {
   locale: Locale;
+  /**
+   * The card's delayed / processing / one-more-step / weekend lines in the clinic's language
+   * (FIRST_WEEK_TEXT[locale], passed by the server so the eight-language table stays off the client).
+   */
+  lines: FirstWeekText;
   paid: boolean;
   pollMs?: number;
   /** The first week's run is being retried / is delayed: one calm, honest line. */
@@ -37,7 +44,7 @@ export function FirstWeek({
   week?: string;
   /** The week's job as the server saw it (state null = not in the queue; undefined = the queue could not be asked). */
   job?: FirstWeekJob;
-  /** The plan's tier: Practice's promise is "up to two hours", so its "taking longer" note waits longer. */
+  /** The plan's tier: Practice weeks take longer, so its "taking longer" note waits longer (two hours, UI only). */
   tier?: string | null;
   /** Dodo's status on the return from checkout (processing / requires_customer_action get their own line). */
   returnStatus?: string | null;
@@ -45,6 +52,7 @@ export function FirstWeek({
   weekend?: { monday: string; next: string } | null;
 }) {
   const t = appText(locale).onboarding;
+  const w = lines;
   const h = appText(locale).home;
   const router = useRouter();
   const asked = useRef(false);
@@ -85,9 +93,9 @@ export function FirstWeek({
   // Not confirmed yet (no webhook, no live lookup): say so, and say not to pay again.
   const confirmingLine =
     returnStatus === "processing"
-      ? t.firstWeekProcessing
+      ? w.firstWeekProcessing
       : returnStatus === "requires_customer_action"
-        ? fmt(t.firstWeekAction, { email: DV_SUPPORT_EMAIL })
+        ? fmt(w.firstWeekAction, { email: DV_SUPPORT_EMAIL })
         : fmt(billingText(locale).copy.panel.confirmingBody, { email: DV_SUPPORT_EMAIL });
 
   // Much longer than the "usually within an hour" promised, or the job went missing: a calm
@@ -124,7 +132,7 @@ export function FirstWeek({
       </p>
       <h1 className="dv-display dv-h-page mt-5 text-dv-ink">{t.firstWeekTitle}</h1>
       <p className="mt-3 max-w-2xl text-[1.0625rem] leading-relaxed text-dv-body">{t.firstWeekLead}</p>
-      {weekend && <p data-testid="first-week-weekend" className="mt-2 max-w-2xl text-sm leading-relaxed text-dv-body">{fmt(t.firstWeekWeekend, weekend)}</p>}
+      {weekend && <p data-testid="first-week-weekend" className="mt-2 max-w-2xl text-sm leading-relaxed text-dv-body">{fmt(w.firstWeekWeekend, weekend)}</p>}
       <HelpLink locale={locale} id="first-videos" className="mt-2" />
       {!paid && (
         <p role="status" data-testid="first-week-confirming" className="mt-4 max-w-2xl rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line">
@@ -134,7 +142,7 @@ export function FirstWeek({
       {/* Every attempt failed and we are alerted: nothing for the clinic to press (a button here read as "it's up to you"). */}
       {paid && delay && (
         <p role="status" data-testid="first-week-delay" className="mt-4 max-w-2xl rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line">
-          {delay === "delayed" ? t.firstWeekDelayed : h.delayRetrying}
+          {delay === "delayed" ? w.firstWeekDelayed : h.delayRetrying}
         </p>
       )}
       {showSlow && (

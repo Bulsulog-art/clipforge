@@ -42,7 +42,7 @@ export const es: HelpContent = {
   articles: {
     "first-videos": {
       q: "¿Cuándo llegan mis primeros vídeos?",
-      a: "Los vídeos de tu primera semana se crean justo después del pago y suelen estar listos en menos de una hora (con Practice, hasta dos horas). La página Vídeos se actualiza sola y te enviamos un email en cuanto estén listos para que los revises.\n\nDespués llegan cinco vídeos nuevos (siete con Practice) cada lunes, y te avisamos por email cada vez.",
+      a: "Los vídeos de tu primera semana se crean justo después del pago y suelen estar listos en menos de una hora (con Practice, algo más). La página Vídeos se actualiza sola y te enviamos un email en cuanto estén listos para que los revises.\n\nDespués llegan cinco vídeos nuevos (siete con Practice) cada lunes, y te avisamos por email cada vez.",
     },
     "no-videos-this-week": {
       q: "Los vídeos de esta semana aún no están. ¿Qué hago?",

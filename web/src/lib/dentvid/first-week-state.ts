@@ -5,7 +5,10 @@
  */
 /** "Usually within an hour" is the promise; after that hour the first week shows the calm "taking longer" state with "try again". */
 export const FIRST_WEEK_SLOW_MS = 60 * 60_000;
-/** Practice makes seven videos, each also in a second language: "up to two hours" is its promise. */
+/**
+ * Practice makes seven videos, each also in a second language, so the card waits two hours before it
+ * offers a retry. UI only: the copy says "longer on Practice", no figure (the worker bounds no time).
+ */
 export const FIRST_WEEK_SLOW_PRACTICE_MS = 2 * 60 * 60_000;
 
 /** How long the first week may take on this tier before it counts as slow. */

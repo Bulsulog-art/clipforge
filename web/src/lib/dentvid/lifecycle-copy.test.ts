@@ -342,10 +342,12 @@ describe("the emails say what the product really does", () => {
 });
 
 describe("welcome: Practice timing, changes and a weekend payment (journey C1/C3/C4)", () => {
-  it("names Practice's two hours and the weekly changes in every language", () => {
+  it("says Practice weeks take longer (no hour figure for it) and names the weekly changes in every language", () => {
     for (const lang of LOCALES) {
       const w = lifecycleText(lang).copy.welcome;
       expect(w.steps[0].body, lang).toMatch(/Practice/);
+      // Nothing in the worker bounds a Practice first week, so no "up to two hours" in any language.
+      expect(JSON.stringify(w), lang).not.toMatch(/two hours|zwei Stunden|dos horas|iki saat|deux heures|2時間|dwóch godzin|ساعتين/);
       expect(w.steps[1].body, lang).toMatch(/3/);
       expect(w.weekendFirst.body, lang).toContain("{monday}");
       expect(w.weekendFirst.body, lang).toContain("{next}");

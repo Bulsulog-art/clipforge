@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { dvHref } from "@/lib/dentvid/host";
 import { deliveryWeek, dvSession } from "@/lib/dentvid/auth";
 import { weekOf } from "@/lib/dentvid/week";
-import { readWeekDowngrade } from "@/lib/dentvid/week-downgrade";
+import { downgradeText, readWeekDowngrade } from "@/lib/dentvid/week-downgrade";
+import { PRACTICE_MISSING_TEXT } from "@/content/dentvideo-practice-missing";
 import { weekLabelDate } from "@/lib/dentvid/app-ui";
 import { secondLanguageIncluded } from "@/lib/dentvid/entitlements";
 import { loadItems } from "@/lib/dentvid/items";
@@ -18,8 +19,16 @@ import { readWeekDelay } from "@/lib/dentvid/ops-server";
 import { weekDelivered, weekJobId } from "@/lib/dentvid/week-job";
 import { dentvidQueue } from "@/lib/queue";
 import type { FirstWeekJob } from "@/lib/dentvid/first-week-state";
-import { adminOrNull, loadAppBillingPanel, loadCheckoutReturn, loadPlanEnd, paymentSeen } from "@/lib/dentvid/billing-state";
-import { liveReturnLookup, parseCheckoutReturn, returnHolds, supabaseCheckoutReturnStore, type CheckoutReturn } from "@/lib/dentvid/checkout-return";
+import { adminOrNull, loadAppBillingPanel, loadPlanEnd, paymentSeen } from "@/lib/dentvid/billing-state";
+import {
+  checkoutStartedRecently,
+  handleCheckoutReturn,
+  liveReturnLookup,
+  parseCheckoutReturn,
+  returnHolds,
+  supabaseCheckoutReturnStore,
+  type CheckoutReturn,
+} from "@/lib/dentvid/checkout-return";
 import { marksBrowserInternal } from "@/lib/dentvid/internal-traffic";
 import { InternalMark } from "@/components/dentvid/internal-mark";
 import { supabaseRequestStore } from "@/lib/dentvid/clinic-requests";
@@ -57,17 +66,22 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   let [plan, admin] = await Promise.all([loadClinicPlan(db, clinic.id), adminOrNull()]);
   // Back from Dodo's checkout (audit B1): a durable marker blocks a second checkout until the plan is on,
   // and with DODO_API_KEY the subscription is looked up at Dodo and switched on through the webhook's own path.
+  // Recorded only with Dodo's ids and a checkout this clinic opened in the last two hours (a forged link blocks nobody),
+  // deduped on the ids (this page refreshes its return URL every few seconds).
   let returned: CheckoutReturn | null = null;
   if (plan.plan !== "active") {
     const store = supabaseCheckoutReturnStore(admin);
     const fresh = billingReturn(sp.billing, sp.status) === "success" ? parseCheckoutReturn(sp as Record<string, string | string[] | undefined>) : null;
-    returned = (fresh ? await store.record(clinic.id, fresh) : null) ?? (await loadCheckoutReturn(clinic.id, admin));
-    if (admin && returned && returnHolds({ ret: returned, plan: plan.plan })) {
-      const found = await liveReturnLookup(admin, { id: clinic.id, owner_id: user.id, plan: plan.plan }, returned, store);
-      if (found === "activated") plan = await loadClinicPlan(db, clinic.id);
-    }
+    const step = await handleCheckoutReturn({
+      clinic: { id: clinic.id, owner_id: user.id, plan: plan.plan },
+      fresh,
+      store,
+      started: () => checkoutStartedRecently(clinic.id, admin),
+      lookup: (ret) => (admin ? liveReturnLookup(admin, { id: clinic.id, owner_id: user.id, plan: plan.plan }, ret, store) : Promise.resolve("skipped" as const)),
+    });
+    returned = step.returned;
+    if (step.plan === "active") plan = await loadClinicPlan(db, clinic.id);
   }
-  const confirmingReturn = !!returned && returnHolds({ ret: returned, plan: plan.plan });
   // A run that is being retried or is delayed: the library says so calmly (never an error). A cancelled plan
   // that is paid up to a date: the week card must not name a Monday after it (as settings, F9). Not paying:
   // the plan picker — unless buying would double-charge (on hold → update the card, payment being confirmed,
@@ -80,6 +94,10 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
     ]),
   );
   const { items, hasEarlier, weeks, earlierWeeks, postedWeeks } = unsettle(await itemsRead);
+  const [weekDelay, endsAt, panel] = unsettle(await planSide);
+  // "Confirming your payment" only when the checkout API would also refuse a new checkout for it (the panel
+  // weighs the ledger and Dodo's live word too): the page and the API never disagree.
+  const confirmingReturn = !!returned && returnHolds({ ret: returned, plan: plan.plan }) && (!panel || panel.kind === "confirming");
   // Dodo returns to ?billing=success whatever happened and says how it went in &status= (a declined card is "failed").
   const billing = billingReturn(sp.billing, sp.status);
   // A refused card is not a cancelled checkout: say what happened.
@@ -99,8 +117,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   // Paused by DentVideo (admin): nothing is being made, so never "your first week is being made".
   const firstWeek = !plan.adminPaused && showFirstWeek({ plan: plan.plan, billing, madeThisWeek, everMade: hasEarlier || generated.some((i) => i.status !== "failed"), paymentSeen: seen });
   // The first week's job, so a card that waits far longer than promised can offer "try again".
-  const [[weekDelay, endsAt, panel], firstWeekJob, topicsLoaded] = await Promise.all([
-    planSide.then(unsettle),
+  const [firstWeekJob, topicsLoaded] = await Promise.all([
     firstWeek && plan.plan === "active" ? readWeekJob(clinic.id, week) : undefined,
     topicsRead,
   ]);
@@ -111,9 +128,11 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const nextWeek = new Date(Date.parse(`${week}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
   const weekend = weekendStart ? { monday: weekLabelDate(week, locale, profile.country), next: weekLabelDate(nextWeek, locale, profile.country) } : null;
   // Practice without a second language chosen: the library says so (each video would come in one language only).
-  const secondLanguageMissing = plan.plan === "active" && secondLanguageIncluded(plan.tier) && !profile.secondLanguage;
+  const secondLanguageMissing =
+    plan.plan === "active" && secondLanguageIncluded(plan.tier) && !profile.secondLanguage ? { text: PRACTICE_MISSING_TEXT[locale].missing, action: PRACTICE_MISSING_TEXT[locale].missingAction } : null;
   // The worker made this week smaller than the plan promised (B2; Redis note, 14 days).
-  const downgrade = plan.plan === "active" ? await readWeekDowngrade(clinic.id, week) : null;
+  const downgraded = plan.plan === "active" ? await readWeekDowngrade(clinic.id, week) : null;
+  const downgrade = downgraded ? downgradeText(locale, downgraded) : null;
   const b = appText(locale).billing;
   const notice = billing === "cancelled" ? (declined ? b.paymentFailed : b.cancelled) : null;
 

@@ -12,9 +12,11 @@ import { AppHomeView } from "./app-screens";
 import { FirstWeek } from "./first-week";
 import { LOCALES } from "@/content/dentvideo";
 import { appText } from "@/content/dentvideo-app";
-import { PRACTICE_TEXT } from "@/content/dentvideo-practice";
+import { FIRST_WEEK_TEXT } from "@/content/dentvideo-first-week";
+import { PRACTICE_MISSING_TEXT } from "@/content/dentvideo-practice-missing";
 import { DELIVERY_NOTICES } from "@/content/dentvideo-delivery-notices";
 import { dvAvailablePlans } from "@/lib/dentvid/billing";
+import { downgradeText } from "@/lib/dentvid/week-downgrade";
 import type { ClinicPlan } from "@/lib/dentvid/plan";
 
 (globalThis as { React?: typeof React }).React = React;
@@ -30,27 +32,32 @@ const home = (over: Partial<HomeProps> = {}) =>
 describe("library banners (journey C8, B2)", () => {
   it("a Practice clinic without a second language is told where to choose it, in every language", () => {
     for (const locale of LOCALES) {
-      const h = decode(renderToStaticMarkup(<AppHomeView locale={locale} plan={practice} items={[]} firstWeek={false} madeThisWeek={false} notice={null} plans={plans} currentWeek="2026-11-09" secondLanguageMissing />));
-      expect(h, locale).toContain(PRACTICE_TEXT[locale].missing);
+      const t = PRACTICE_MISSING_TEXT[locale];
+      const h = decode(
+        renderToStaticMarkup(
+          <AppHomeView locale={locale} plan={practice} items={[]} firstWeek={false} madeThisWeek={false} notice={null} plans={plans} currentWeek="2026-11-09" secondLanguageMissing={{ text: t.missing, action: t.missingAction }} />,
+        ),
+      );
+      expect(h, locale).toContain(PRACTICE_MISSING_TEXT[locale].missing);
       expect(h, locale).toContain("/dentvideo/app/settings#dv-second-language");
     }
     expect(home()).not.toContain('data-testid="second-language-missing"');
   });
 
   it("a downgraded week says how many of how many, the missing versions, and that nothing is replaced automatically", () => {
-    const h = home({ downgrade: { made: 5, promised: 7, secondLanguage: true } });
+    const h = home({ downgrade: downgradeText("en", { made: 5, promised: 7, secondLanguage: true }) });
     expect(h).toContain("This week: 5 of 7 videos.");
     expect(h).toContain(DELIVERY_NOTICES.en.downgrade.second);
     expect(h).toContain("We don't replace them automatically; write to hello@dentvideo.com");
-    expect(home({ downgrade: { made: 5, promised: 7, secondLanguage: false } })).not.toContain(DELIVERY_NOTICES.en.downgrade.second);
+    expect(home({ downgrade: downgradeText("en", { made: 5, promised: 7, secondLanguage: false }) })).not.toContain(DELIVERY_NOTICES.en.downgrade.second);
     expect(home()).not.toContain('data-testid="week-downgrade"');
-    const tr = decode(renderToStaticMarkup(<AppHomeView locale="tr" plan={practice} items={[]} firstWeek={false} madeThisWeek={false} notice={null} plans={plans} currentWeek="2026-11-09" downgrade={{ made: 5, promised: 7, secondLanguage: false }} />));
+    const tr = decode(renderToStaticMarkup(<AppHomeView locale="tr" plan={practice} items={[]} firstWeek={false} madeThisWeek={false} notice={null} plans={plans} currentWeek="2026-11-09" downgrade={downgradeText("tr", { made: 5, promised: 7, secondLanguage: false })} />));
     expect(tr).toContain("Bu hafta: 7 videodan 5 tanesi hazır.");
   });
 });
 
 describe("first-week card (journey C10, C2, C3)", () => {
-  const card = (props: Partial<React.ComponentProps<typeof FirstWeek>>) => decode(renderToStaticMarkup(<FirstWeek locale="en" paid={false} {...props} />));
+  const card = (props: Partial<React.ComponentProps<typeof FirstWeek>>) => decode(renderToStaticMarkup(<FirstWeek locale="en" lines={FIRST_WEEK_TEXT.en} paid={false} {...props} />));
 
   it("before confirmation: 'confirming', never 'payment received', and 'don't pay again'", () => {
     const h = card({});
@@ -61,7 +68,7 @@ describe("first-week card (journey C10, C2, C3)", () => {
   });
 
   it("processing and requires_customer_action get their own line", () => {
-    expect(card({ returnStatus: "processing" })).toContain(appText("en").onboarding.firstWeekProcessing);
+    expect(card({ returnStatus: "processing" })).toContain(FIRST_WEEK_TEXT.en.firstWeekProcessing);
     expect(card({ returnStatus: "requires_customer_action" })).toMatch(/one more step.*hello@dentvideo\.com/);
   });
 

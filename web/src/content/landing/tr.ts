@@ -16,7 +16,7 @@ export const tr: LandingContent = {
     ctaHint: "Ücretsiz logo önizlemesi · hesap gerekmez",
     samplesLink: "Üç örnek videoyu izleyin",
     priceNote: "aylık ödeme, istediğiniz zaman iptal",
-    facts: ["Onayınız olmadan hiçbir şey yayımlanmaz", "Avatar, sahte hekim ya da hasta görüntüsü yok", "İlk hafta genellikle bir saat içinde hazır (Practice'te 2 saate kadar)"],
+    facts: ["Onayınız olmadan hiçbir şey yayımlanmaz", "Avatar, sahte hekim ya da hasta görüntüsü yok", "İlk hafta genellikle bir saat içinde hazır (Practice'te biraz daha uzun)"],
   },
   mock: { ready: "Onayınıza hazır", copied: "Açıklama metni kopyalandı" },
   video: { play: "Oynat", pause: "Duraklat" },
@@ -66,7 +66,7 @@ export const tr: LandingContent = {
     heading: "Nasıl çalışır?",
     steps: [
       { title: "Kliniğinizi bir kez tanıtın.", text: "Tedaviler, dil, hitap şekli, logo ve renk. Yaklaşık iki dakika sürer. Videolar yalnızca sunduğunuz tedavileri anlatır." },
-      { title: "Her pazartesi beş video.", text: "Videolar hazır olunca size e-posta göndeririz. İlk videolarınız abonelikten sonra genellikle bir saat içinde (Practice'te en fazla iki saatte) hazır olur." },
+      { title: "Her pazartesi beş video.", text: "Videolar hazır olunca size e-posta göndeririz. İlk videolarınız abonelikten sonra genellikle bir saat içinde (Practice'te biraz daha uzun) hazır olur." },
       { title: "İzleyin, onaylayın, paylaşın.", text: "Haftanın tamamını tek dokunuşla ya da videoları tek tek onaylarsınız. Telefonda onayladığınız videonun açıklama metni kopyalanır ve paylaşım menüsü açılır." },
     ],
     shots: ["DentVideo uygulamasında klinik ayarları ekranı", "DentVideo uygulamasında onay bekleyen bir haftalık videolar", "DentVideo uygulamasında bir videoyu inceleme: onayla ya da reddet"],

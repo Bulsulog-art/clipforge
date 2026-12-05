@@ -57,12 +57,6 @@ export type RequestsText = {
     reasons: Record<ChangeReason, string>;
     errors: { length: string; plain: string; limit: string; busy: string; notThis: string; unavailable: string };
   };
-  /**
-   * The email when a change request ends (lib/dentvid/change-notice.ts; the worker asks through
-   * api/internal/dentvideo/notify, kind "change"). Done: `doneBody`. Refused or failed: the
-   * request's reason line (change.reasons) under `notTitle`.
-   */
-  changeEmail: { doneSubject: string; doneBody: string; notSubject: string; button: string; footer: string };
   subtitles: { download: string; hint: string };
   retention: {
     /** {ended}: when the plan ended; {date}: the day the videos are deleted. */
@@ -145,13 +139,6 @@ const en: RequestsText = {
       unavailable: "Change requests aren't available yet. Please write to us instead.",
     },
   },
-  changeEmail: {
-    doneSubject: "Your video change is ready",
-    doneBody: "We made the change you asked for. Please watch the video again in your library before you approve it.",
-    notSubject: "We couldn't make your video change",
-    button: "Open my library",
-    footer: "You get this email because you asked for a change to a video in DentVideo.",
-  },
   subtitles: { download: "Download subtitles (.srt)", hint: "The narration as a subtitle file, for YouTube or Facebook." },
   retention: { notice: "Your plan ended on {ended}. Your videos stay here to watch and download until {date}. After that they are deleted." },
   email: {
@@ -229,13 +216,6 @@ const de: RequestsText = {
       notThis: "So lassen sich nur die Videos ändern, die wir für Sie erstellt haben, keine Clips aus Ihren Aufnahmen.",
       unavailable: "Änderungsanfragen sind noch nicht verfügbar. Schreiben Sie uns gern stattdessen.",
     },
-  },
-  changeEmail: {
-    doneSubject: "Ihre Videoänderung ist fertig",
-    doneBody: "Wir haben die gewünschte Änderung vorgenommen. Bitte sehen Sie sich das Video in Ihrer Bibliothek noch einmal an, bevor Sie es freigeben.",
-    notSubject: "Ihre Videoänderung war nicht möglich",
-    button: "Bibliothek öffnen",
-    footer: "Sie erhalten diese E-Mail, weil Sie in DentVideo eine Änderung an einem Video angefragt haben.",
   },
   subtitles: { download: "Untertitel herunterladen (.srt)", hint: "Der Sprechertext als Untertiteldatei, für YouTube oder Facebook." },
   retention: { notice: "Ihr Tarif ist am {ended} ausgelaufen. Ihre Videos bleiben bis zum {date} hier zum Ansehen und Herunterladen. Danach werden sie gelöscht." },
@@ -315,13 +295,6 @@ const es: RequestsText = {
       unavailable: "Los cambios aún no están disponibles. Escríbenos mientras tanto.",
     },
   },
-  changeEmail: {
-    doneSubject: "Tu cambio de vídeo está listo",
-    doneBody: "Hicimos el cambio que pediste. Vuelve a ver el vídeo en tu biblioteca antes de aprobarlo.",
-    notSubject: "No pudimos hacer el cambio de tu vídeo",
-    button: "Abrir mi biblioteca",
-    footer: "Recibes este correo porque pediste un cambio en un vídeo de DentVideo.",
-  },
   subtitles: { download: "Descargar subtítulos (.srt)", hint: "La narración como archivo de subtítulos, para YouTube o Facebook." },
   retention: { notice: "Tu plan terminó el {ended}. Tus vídeos siguen aquí para verlos y descargarlos hasta el {date}. Después se borran." },
   email: {
@@ -399,13 +372,6 @@ const tr: RequestsText = {
       notThis: "Bu şekilde yalnızca sizin için hazırladığımız videolar değiştirilebilir, kendi kayıtlarınızdan çıkan klipler değil.",
       unavailable: "Değişiklik istekleri henüz kullanılamıyor. Bunun yerine bize yazabilirsiniz.",
     },
-  },
-  changeEmail: {
-    doneSubject: "Video değişikliğiniz hazır",
-    doneBody: "İstediğiniz değişikliği yaptık. Onaylamadan önce lütfen videoyu kütüphanenizde yeniden izleyin.",
-    notSubject: "Video değişikliğinizi yapamadık",
-    button: "Kütüphanemi aç",
-    footer: "Bu e-postayı, DentVideo'da bir video için değişiklik istediğiniz için alıyorsunuz.",
   },
   subtitles: { download: "Altyazıyı indir (.srt)", hint: "Seslendirme metni altyazı dosyası olarak; YouTube veya Facebook için." },
   retention: { notice: "Planınız {ended} tarihinde sona erdi. Videolarınız {date} tarihine kadar burada; izleyebilir ve indirebilirsiniz. Sonrasında silinir." },
@@ -485,13 +451,6 @@ const fr: RequestsText = {
       unavailable: "Les demandes de modification ne sont pas encore disponibles. Écrivez-nous en attendant.",
     },
   },
-  changeEmail: {
-    doneSubject: "Votre modification de vidéo est prête",
-    doneBody: "Nous avons fait la modification demandée. Regardez à nouveau la vidéo dans votre bibliothèque avant de la valider.",
-    notSubject: "Nous n'avons pas pu modifier votre vidéo",
-    button: "Ouvrir ma bibliothèque",
-    footer: "Vous recevez cet e-mail parce que vous avez demandé une modification d'une vidéo dans DentVideo.",
-  },
   subtitles: { download: "Télécharger les sous-titres (.srt)", hint: "La voix off en fichier de sous-titres, pour YouTube ou Facebook." },
   retention: { notice: "Votre formule a pris fin le {ended}. Vos vidéos restent ici, à regarder et à télécharger, jusqu'au {date}. Elles seront ensuite supprimées." },
   email: {
@@ -569,13 +528,6 @@ const ja: RequestsText = {
       notThis: "この方法で修正できるのは当社が制作した動画だけで、ご自身の撮影から作ったクリップは対象外です。",
       unavailable: "修正の依頼はまだご利用いただけません。お手数ですがメールでお知らせください。",
     },
-  },
-  changeEmail: {
-    doneSubject: "動画の修正が完了しました",
-    doneBody: "ご依頼の修正を行いました。承認する前に、ライブラリで動画をもう一度ご確認ください。",
-    notSubject: "動画の修正ができませんでした",
-    button: "ライブラリを開く",
-    footer: "DentVideoで動画の修正をご依頼いただいたため、このメールをお送りしています。",
   },
   subtitles: { download: "字幕をダウンロード（.srt）", hint: "ナレーションの字幕ファイルです。YouTubeやFacebookにお使いください。" },
   retention: { notice: "プランは{ended}に終了しました。動画は{date}までここで視聴・ダウンロードできます。その後、削除されます。" },
@@ -655,13 +607,6 @@ const ar: RequestsText = {
       unavailable: "طلبات التعديل غير متاحة بعد. يمكنكم مراسلتنا بدلاً من ذلك.",
     },
   },
-  changeEmail: {
-    doneSubject: "تعديل الفيديو جاهز",
-    doneBody: "أجرينا التعديل الذي طلبتموه. يُرجى مشاهدة الفيديو مرة أخرى في مكتبتكم قبل اعتماده.",
-    notSubject: "تعذّر علينا تعديل الفيديو",
-    button: "فتح مكتبتي",
-    footer: "تصلكم هذه الرسالة لأنكم طلبتم تعديل فيديو في DentVideo.",
-  },
   subtitles: { download: "تنزيل الترجمة النصية (SRT)", hint: "نص التعليق الصوتي كملف ترجمة نصية، ليوتيوب أو فيسبوك." },
   retention: { notice: "انتهت باقتكم في {ended}. تبقى فيديوهاتكم هنا للمشاهدة والتنزيل حتى {date}، ثم تُحذف." },
   email: {
@@ -739,13 +684,6 @@ const pl: RequestsText = {
       notThis: "W ten sposób można zmieniać tylko filmy przygotowane przez nas, nie klipy z Państwa nagrań.",
       unavailable: "Prośby o zmianę nie są jeszcze dostępne. Prosimy napisać do nas.",
     },
-  },
-  changeEmail: {
-    doneSubject: "Zmiana filmu jest gotowa",
-    doneBody: "Wprowadziliśmy zamówioną zmianę. Prosimy obejrzeć film ponownie w bibliotece przed akceptacją.",
-    notSubject: "Nie udało się zmienić filmu",
-    button: "Otwórz bibliotekę",
-    footer: "Otrzymują Państwo ten e-mail, ponieważ zamówili Państwo zmianę filmu w DentVideo.",
   },
   subtitles: { download: "Pobierz napisy (.srt)", hint: "Tekst lektora jako plik z napisami, do YouTube lub Facebooka." },
   retention: { notice: "Plan zakończył się {ended}. Filmy są tu do obejrzenia i pobrania do {date}. Potem zostaną usunięte." },

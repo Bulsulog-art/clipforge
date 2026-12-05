@@ -19,7 +19,7 @@ import type { ReadyNoticeResult } from "./ready-notice";
  * request would go.
  */
 
-export const ADMIN_ACTIONS = ["requeue_week", "retry_video", "resend_ready", "comp_month", "pause", "unpause", "retry_job"] as const;
+export const ADMIN_ACTIONS = ["requeue_week", "retry_video", "resend_ready", "comp_month", "pause", "unpause", "retry_job", "clear_checkout_return"] as const;
 export type AdminActionName = (typeof ADMIN_ACTIONS)[number];
 
 export type ActionInput =
@@ -29,7 +29,9 @@ export type ActionInput =
   | { action: "comp_month"; clinicId: string; months: number; note: string }
   | { action: "pause"; clinicId: string; note: string }
   | { action: "unpause"; clinicId: string }
-  | { action: "retry_job"; queue: QueueName; jobId: string };
+  | { action: "retry_job"; queue: QueueName; jobId: string }
+  /** Settle the clinic's "confirming your payment" hold (checkout-return.ts): it may then open a checkout again. */
+  | { action: "clear_checkout_return"; clinicId: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid = (v: unknown): string | null => (typeof v === "string" && UUID.test(v.trim()) ? v.trim().toLowerCase() : null);
@@ -41,7 +43,8 @@ export function parseAction(form: Record<string, unknown>): ActionInput | null {
   switch (a) {
     case "requeue_week":
     case "resend_ready":
-    case "unpause": {
+    case "unpause":
+    case "clear_checkout_return": {
       const clinicId = uuid(form.clinicId);
       return clinicId ? { action: a, clinicId } : null;
     }
@@ -100,6 +103,8 @@ export const ACTION_MESSAGES = {
   paused: "Paused: no new weeks, recordings or re-renders until unpaused. Billing is unchanged (pause it in Dodo if needed).",
   unpaused: "Unpaused: the clinic is back in the weekly batch.",
   not_paused: "The clinic was not paused.",
+  return_cleared: "The payment-confirming hold was cleared: the clinic can open a checkout again. Check Dodo first that it was not charged.",
+  no_return_hold: "The clinic had no open payment-confirming hold.",
   needs_migration: "Apply supabase/liman/0010_dentvid_admin.sql first.",
   job_retried: "The failed job was put back on its queue.",
   job_not_failed: "That job is not in the failed state any more.",
@@ -131,6 +136,8 @@ export type ActionDeps = {
   dentvid: QueueLike & { add(name: string, data: unknown, opts: Record<string, unknown>): Promise<unknown> };
   queueFor: (name: QueueName) => QueueLike;
   sendReady: (clinicId: string, counts: { ready: number; flagged: number }) => Promise<ReadyNoticeResult>;
+  /** Settle every open checkout-return marker of the clinic; how many were open (null: not known). */
+  clearCheckoutReturn?: (clinicId: string) => Promise<number | null>;
   now?: () => Date;
 };
 
@@ -285,6 +292,14 @@ export async function runAdminAction(a: ActionInput, deps: ActionDeps): Promise<
         return await setPause(deps, a.clinicId, false, "");
       case "retry_job":
         return await retryJob(deps, a.queue, a.jobId);
+      case "clear_checkout_return": {
+        const c = await clinic(deps, a.clinicId);
+        if (!c) return refused("no_clinic", a.clinicId);
+        if (!deps.clearCheckoutReturn) return { outcome: "error", code: "error", clinicId: a.clinicId, detail: "no checkout-return store" };
+        const n = await deps.clearCheckoutReturn(a.clinicId);
+        if (n === null) return { outcome: "error", code: "error", clinicId: a.clinicId, detail: "the checkout-return store could not be written" };
+        return n > 0 ? ok("return_cleared", a.clinicId, `${n} marker(s)`) : refused("no_return_hold", a.clinicId);
+      }
     }
   } catch (e) {
     return { outcome: "error", code: "error", detail: (e as Error).message };

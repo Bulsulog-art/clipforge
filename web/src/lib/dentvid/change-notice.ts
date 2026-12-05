@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requestsText, type ChangeReason } from "@/content/dentvideo-requests";
+import { CHANGE_EMAIL_TEXT } from "@/content/dentvideo-change-email";
 import { fill, lifecycleText } from "@/content/dentvideo-lifecycle";
 import { CONTACT_EMAIL, renderEmail, type Rendered } from "./email-layout";
 import { clinicLabel, tidy } from "./lifecycle-email";
@@ -24,7 +25,7 @@ const REASONS = new Set<ChangeReason>(["checks", "no_plan", "busy", "technical",
 export function changeEmail(args: { language: string; clinicName: string; outcome: "done" | "refused" | "failed"; reason: string | null; appUrl: string }): Rendered {
   const { lang, copy: c } = lifecycleText(args.language);
   const t = requestsText(lang);
-  const e = t.changeEmail;
+  const e = CHANGE_EMAIL_TEXT[(lang in CHANGE_EMAIL_TEXT ? lang : "en") as keyof typeof CHANGE_EMAIL_TEXT];
   const clinic = clinicLabel(args.clinicName);
   const done = args.outcome === "done";
   const reason = (REASONS.has(args.reason as ChangeReason) ? args.reason : args.outcome === "refused" ? "not_possible" : "technical") as ChangeReason;
@@ -71,7 +72,7 @@ export async function sendChangeNotice(
   });
   const sent = await (opts.send ?? sendEmail)(email, msg, {
     idempotencyKey: `dentvideo-change-${row.id}`,
-    log: { clinicId, kind: row.status === "done" ? "change_done" : "change_refused", language: profile.language ?? null },
+    log: { clinicId, kind: row.status === "done" ? "change_done" : row.status === "refused" ? "change_refused" : "change_failed", language: profile.language ?? null },
   });
   return sent ? { sent: true } : { sent: false, reason: "send failed" };
 }

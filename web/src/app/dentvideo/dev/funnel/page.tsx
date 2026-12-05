@@ -5,6 +5,7 @@ import { RememberLocale } from "@/components/dentvid/chrome";
 import { StartForm } from "@/components/dentvid/start-form";
 import { Onboarding } from "@/components/dentvid/onboarding";
 import { FirstWeek } from "@/components/dentvid/first-week";
+import { FIRST_WEEK_TEXT } from "@/content/dentvideo-first-week";
 import { asLocale } from "@/lib/dentvid/locale";
 import { dirOf, type Locale } from "@/content/dentvideo";
 import { asStep } from "@/lib/dentvid/onboarding";
@@ -55,6 +56,7 @@ export default async function FunnelPreview({ searchParams }: { searchParams: Pr
         <RememberLocale locale={locale} />
         <FirstWeek
           locale={locale}
+          lines={FIRST_WEEK_TEXT[locale]}
           paid={sp.step === "first-week"}
           pollMs={3_600_000}
           delay={sp.delay === "retrying" || sp.delay === "delayed" ? sp.delay : null}

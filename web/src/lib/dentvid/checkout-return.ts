@@ -27,6 +27,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  */
 
 export {
+  CHECKOUT_START_WINDOW_MS,
   NOT_PAID,
   RETURN_HOLD_MS,
   RETURN_LOOKUP_EVERY_MS,
@@ -35,19 +36,26 @@ export {
   lookupDue,
   parseCheckoutReturn,
   returnHolds,
+  sameAttempt,
   type CheckoutReturn,
 } from "./checkout-return-rule";
-import { NOT_PAID, RETURN_HOLD_MS, lookupDue, type CheckoutReturn } from "./checkout-return-rule";
+import { CHECKOUT_START_WINDOW_MS, NOT_PAID, RETURN_HOLD_MS, lookupDue, returnHolds, sameAttempt, type CheckoutReturn } from "./checkout-return-rule";
 
 /* ------------------------------------------------------------------ store */
 
 export interface CheckoutReturnStore {
   /** The clinic's newest return, null if none, undefined when nothing can be read. */
   latest(clinicId: string): Promise<CheckoutReturn | null | undefined>;
-  /** Record a return unless one already holds (a refresh or a bookmark never moves its time). */
+  /**
+   * Record a return, unless it is the payment attempt already recorded (same subscription or payment id,
+   * resolved or not: the "confirming" page refreshes the same return URL every few seconds) or another
+   * marker still holds (a second tab never moves its time).
+   */
   record(clinicId: string, r: Omit<CheckoutReturn, "at">, now?: Date): Promise<CheckoutReturn | null>;
-  /** Remember that Dodo was asked (throttle) and, optionally, that the return is settled. */
+  /** Remember that Dodo was asked (throttle) and, optionally, that the return is settled. Same backend as latest(). */
   touch(clinicId: string, ret: CheckoutReturn, patch: { checkedAt?: string; resolvedAt?: string; resolution?: string }): Promise<void>;
+  /** The owner's admin action: settle every open marker of the clinic. Returns how many were open (null: not known). */
+  clear(clinicId: string, now?: Date): Promise<number | null>;
 }
 
 type PgError = { code?: string; message?: string } | null | undefined;
@@ -56,27 +64,30 @@ const missing = (e: PgError) =>
   (e.code === "42P01" || e.code === "42703" || e.code === "PGRST204" || e.code === "PGRST205" || /relation .* does not exist|Could not find the .* (table|column)/i.test(e.message ?? ""));
 
 type Row = {
-  id?: number;
+  id?: string;
   returned_at: string;
   subscription_id: string | null;
   payment_id: string | null;
   status: string | null;
   last_checked_at: string | null;
   resolved_at: string | null;
+  resolution?: string | null;
 };
-const fromRow = (r: Row): CheckoutReturn & { id?: number } => ({
-  id: r.id,
+const fromRow = (r: Row): CheckoutReturn => ({
+  ...(r.id ? { id: String(r.id) } : {}),
   at: r.returned_at,
   subscriptionId: r.subscription_id,
   paymentId: r.payment_id,
   status: r.status,
   checkedAt: r.last_checked_at,
   resolvedAt: r.resolved_at,
+  resolution: r.resolution ?? null,
 });
 
-/** The Redis fallback (0038 not applied): one JSON value per clinic, kept RETURN_HOLD_MS. */
-type Kv = { get(key: string): Promise<string | null>; set(key: string, value: string, ttlSec: number): Promise<unknown> };
+/** Redis (the fallback while 0038 is not applied, and the checkout-started stamp). */
+export type Kv = { get(key: string): Promise<string | null>; set(key: string, value: string, ttlSec: number): Promise<unknown> };
 const kvKey = (clinicId: string) => `dv:checkout-return:${clinicId}`;
+const startedKey = (clinicId: string) => `dv:checkout-started:${clinicId}`;
 
 async function defaultKv(): Promise<Kv | null> {
   try {
@@ -92,7 +103,9 @@ let warnedMissing = false;
 /**
  * The table (service role: owners cannot read or write it), falling back to
  * Redis when the table is missing. Never throws: a failed write only means
- * the old behaviour.
+ * the old behaviour. A marker lives in one backend: a table row (it has an
+ * `id`) is updated in the table, a Redis marker in Redis, so touch() always
+ * writes where latest() reads.
  */
 export function supabaseCheckoutReturnStore(admin: SupabaseClient | null, kv: () => Promise<Kv | null> = defaultKv): CheckoutReturnStore {
   let tableMissing = !admin;
@@ -110,7 +123,10 @@ export function supabaseCheckoutReturnStore(admin: SupabaseClient | null, kv: ()
     if (!s) return undefined;
     try {
       const v = await s.get(kvKey(clinicId));
-      return v ? (JSON.parse(v) as CheckoutReturn) : null;
+      if (!v) return null;
+      const { id: _id, ...r } = JSON.parse(v) as CheckoutReturn;
+      void _id;
+      return r;
     } catch {
       return undefined;
     }
@@ -119,7 +135,11 @@ export function supabaseCheckoutReturnStore(admin: SupabaseClient | null, kv: ()
     const s = await kv().catch(() => null);
     if (!s) return false;
     try {
-      await s.set(kvKey(clinicId), JSON.stringify(r), Math.ceil(RETURN_HOLD_MS / 1000));
+      const { id: _id, ...plain } = r;
+      void _id;
+      // Kept for the rest of the hold, counted from the return (a touch never extends it).
+      const left = Math.ceil((Date.parse(r.at) + RETURN_HOLD_MS - Date.now()) / 1000);
+      await s.set(kvKey(clinicId), JSON.stringify(plain), Math.max(60, Math.min(left, Math.ceil(RETURN_HOLD_MS / 1000))));
       return true;
     } catch {
       return false;
@@ -131,12 +151,16 @@ export function supabaseCheckoutReturnStore(admin: SupabaseClient | null, kv: ()
         try {
           const { data, error } = await admin
             .from("dentvid_checkout_returns")
-            .select("id, returned_at, subscription_id, payment_id, status, last_checked_at, resolved_at")
+            .select("id, returned_at, subscription_id, payment_id, status, last_checked_at, resolved_at, resolution")
             .eq("clinic_id", clinicId)
             .order("returned_at", { ascending: false })
             .limit(1)
             .maybeSingle();
-          if (!error) return data ? fromRow(data as Row) : null;
+          if (!error) {
+            if (data) return fromRow(data as Row);
+            // Nothing in the table: a marker written to Redis before 0038 was applied still counts (48 h at most).
+            return (await kvRead(clinicId)) ?? null;
+          }
           if (!noteMissing(error)) {
             console.warn("[dentvideo] could not read the checkout return", error.message);
             return undefined;
@@ -150,21 +174,31 @@ export function supabaseCheckoutReturnStore(admin: SupabaseClient | null, kv: ()
     },
     async record(clinicId, r, now = new Date()) {
       const prev = await store.latest(clinicId);
-      // One marker per payment attempt: a refresh, a bookmark or a second tab never restarts the clock.
+      // The same payment attempt (the page refreshes its return URL): never a second marker, never a new clock,
+      // and a settled one stays settled.
+      if (prev && sameAttempt(prev, r)) return prev;
+      // Another return still holds (a second tab, another attempt): its time is kept.
       if (prev && !prev.resolvedAt && now.getTime() - Date.parse(prev.at) < RETURN_HOLD_MS) return prev;
       const at = now.toISOString();
-      const row = { at, subscriptionId: r.subscriptionId, paymentId: r.paymentId, status: r.status, checkedAt: null, resolvedAt: null };
+      const row: CheckoutReturn = { at, subscriptionId: r.subscriptionId, paymentId: r.paymentId, status: r.status, checkedAt: null, resolvedAt: null, resolution: null };
       if (!tableMissing && admin) {
         try {
-          const { error } = await admin.from("dentvid_checkout_returns").insert({
-            clinic_id: clinicId,
-            returned_at: at,
-            subscription_id: r.subscriptionId,
-            payment_id: r.paymentId,
-            status: r.status,
-            params: { subscription_id: r.subscriptionId, payment_id: r.paymentId, status: r.status },
-          });
-          if (!error) return row;
+          const { data, error } = await admin
+            .from("dentvid_checkout_returns")
+            .insert({
+              clinic_id: clinicId,
+              returned_at: at,
+              subscription_id: r.subscriptionId,
+              payment_id: r.paymentId,
+              status: r.status,
+              params: { subscription_id: r.subscriptionId, payment_id: r.paymentId, status: r.status },
+            })
+            .select("id")
+            .single();
+          if (!error) {
+            const id = (data as { id?: string } | null)?.id;
+            return id ? { ...row, id: String(id) } : row;
+          }
           if (!noteMissing(error)) {
             console.warn("[dentvideo] could not record the checkout return", error.message);
             return null;
@@ -177,27 +211,145 @@ export function supabaseCheckoutReturnStore(admin: SupabaseClient | null, kv: ()
       return (await kvWrite(clinicId, row)) ? row : null;
     },
     async touch(clinicId, ret, patch) {
-      const id = (ret as { id?: number }).id;
-      if (!tableMissing && admin && id !== undefined) {
+      if (ret.id) {
+        if (!admin) return;
         const upd: Record<string, unknown> = {};
         if (patch.checkedAt) upd.last_checked_at = patch.checkedAt;
         if (patch.resolvedAt) upd.resolved_at = patch.resolvedAt;
         if (patch.resolution) upd.resolution = patch.resolution;
         if (!Object.keys(upd).length) return;
         try {
-          const { error } = await admin.from("dentvid_checkout_returns").update(upd).eq("id", id).eq("clinic_id", clinicId);
+          const { error } = await admin.from("dentvid_checkout_returns").update(upd).eq("id", ret.id).eq("clinic_id", clinicId);
           if (error && !noteMissing(error)) console.warn("[dentvideo] could not update the checkout return", error.message);
         } catch (e) {
           console.warn("[dentvideo] could not update the checkout return", (e as Error).message);
         }
         return;
       }
-      const { id: _id, ...plain } = ret as CheckoutReturn & { id?: number };
-      void _id;
-      await kvWrite(clinicId, { ...plain, ...(patch.checkedAt ? { checkedAt: patch.checkedAt } : {}), ...(patch.resolvedAt ? { resolvedAt: patch.resolvedAt } : {}) });
+      await kvWrite(clinicId, {
+        ...ret,
+        ...(patch.checkedAt ? { checkedAt: patch.checkedAt } : {}),
+        ...(patch.resolvedAt ? { resolvedAt: patch.resolvedAt } : {}),
+        ...(patch.resolution ? { resolution: patch.resolution } : {}),
+      });
+    },
+    async clear(clinicId, now = new Date()) {
+      const at = now.toISOString();
+      let open: number | null = 0;
+      if (!tableMissing && admin) {
+        try {
+          const { data, error } = await admin
+            .from("dentvid_checkout_returns")
+            .update({ resolved_at: at, resolution: "cleared" })
+            .eq("clinic_id", clinicId)
+            .is("resolved_at", null)
+            .select("id");
+          if (error && !noteMissing(error)) {
+            console.warn("[dentvideo] could not clear the checkout return", error.message);
+            open = null;
+          } else if (!error) open = Array.isArray(data) ? data.length : null;
+        } catch (e) {
+          console.warn("[dentvideo] could not clear the checkout return", (e as Error).message);
+          open = null;
+        }
+      }
+      const k = await kvRead(clinicId);
+      if (k && !k.resolvedAt) {
+        await kvWrite(clinicId, { ...k, resolvedAt: at, resolution: "cleared" });
+        if (open !== null) open += 1;
+      }
+      return open;
     },
   };
   return store;
+}
+
+/* ------------------------------------------------- did this clinic pay? */
+
+/** Stamped by /api/dentvideo/checkout when it hands the clinic a checkout URL (Redis, two hours). */
+export async function markCheckoutStarted(clinicId: string, now = new Date(), kv: () => Promise<Kv | null> = defaultKv): Promise<void> {
+  try {
+    await (await kv())?.set(startedKey(clinicId), now.toISOString(), Math.ceil(CHECKOUT_START_WINDOW_MS / 1000));
+  } catch {
+    /* the events table and the ledger still say it */
+  }
+}
+
+/**
+ * Did this clinic open a checkout in the last two hours? A return is recorded only then (review #334):
+ * a ?billing=success link sent by someone else, to a clinic that never paid, blocks nothing.
+ * Evidence, any of: the checkout route's Redis stamp, a checkout_opened event (dentvid_events), or a
+ * subscription ledger row touched in the window (the webhook already heard of it).
+ */
+export async function checkoutStartedRecently(
+  clinicId: string,
+  admin: SupabaseClient | null,
+  now = new Date(),
+  kv: () => Promise<Kv | null> = defaultKv,
+): Promise<boolean> {
+  const since = now.getTime() - CHECKOUT_START_WINDOW_MS;
+  try {
+    const v = await (await kv())?.get(startedKey(clinicId));
+    if (v && Date.parse(v) >= since) return true;
+  } catch {
+    /* next source */
+  }
+  if (!admin) return false;
+  try {
+    const { data, error } = await admin
+      .from("dentvid_events")
+      .select("id")
+      .eq("clinic_id", clinicId)
+      .eq("name", "checkout_opened")
+      .gte("created_at", new Date(since).toISOString())
+      .limit(1);
+    if (!error && (data?.length ?? 0) > 0) return true;
+  } catch {
+    /* next source */
+  }
+  try {
+    const { data, error } = await admin.from("dentvid_subscriptions").select("dodo_subscription_id").eq("clinic_id", clinicId).gte("updated_at", new Date(since).toISOString()).limit(1);
+    if (!error && (data?.length ?? 0) > 0) return true;
+  } catch {
+    /* nothing else to ask */
+  }
+  return false;
+}
+
+/* ----------------------------------------------------- the app page's step */
+
+export type ReturnStep = {
+  /** The marker the page goes on with (recorded now, or the latest one). */
+  returned: CheckoutReturn | null;
+  /** The plan after a lookup that switched it on ("active"), else the plan the page read. */
+  plan: string;
+  lookup: ReturnLookupResult | null;
+};
+
+/**
+ * What /dentvideo/app does with a return from checkout, kept here so it is tested:
+ *   1. ?billing=success with Dodo's ids, and the clinic opened a checkout in the last two hours → record it
+ *      (deduped on the ids, so the page's refreshes never re-mark it);
+ *   2. otherwise the latest marker;
+ *   3. while it holds and the plan is not on, ask Dodo (throttled) and switch the plan on through the
+ *      webhook's path; the page then reloads the plan.
+ */
+export async function handleCheckoutReturn(args: {
+  clinic: { id: string; owner_id: string; plan: string };
+  fresh: Omit<CheckoutReturn, "at"> | null;
+  store: CheckoutReturnStore;
+  started: () => Promise<boolean>;
+  lookup: (ret: CheckoutReturn) => Promise<ReturnLookupResult>;
+  now?: Date;
+}): Promise<ReturnStep> {
+  const { clinic, store } = args;
+  if (clinic.plan === "active") return { returned: null, plan: clinic.plan, lookup: null };
+  let returned: CheckoutReturn | null = null;
+  if (args.fresh && (await args.started().catch(() => false))) returned = await store.record(clinic.id, args.fresh, args.now);
+  if (!returned) returned = (await store.latest(clinic.id).catch(() => null)) ?? null;
+  if (!returned || !returnHolds({ ret: returned, plan: clinic.plan, now: args.now })) return { returned, plan: clinic.plan, lookup: null };
+  const lookup = await args.lookup(returned);
+  return { returned, plan: lookup === "activated" ? "active" : clinic.plan, lookup };
 }
 
 /* ----------------------------------------------------------- live lookup */
@@ -226,6 +378,8 @@ export type ReturnLookupDeps = {
    */
   activate: (evt: { type: string; data: Record<string, unknown>; timestamp?: string }, liveStatus: string) => Promise<{ status: number; body: Record<string, unknown> }>;
   store: CheckoutReturnStore;
+  /** The clinic's plan as stored now (after a lost race with the webhook). */
+  planNow?: () => Promise<string | null>;
   now?: () => Date;
 };
 
@@ -248,7 +402,11 @@ export async function lookupReturn(clinic: { id: string; owner_id: string; plan:
     const sub = await deps.getSubscription(subscriptionId);
     const meta = sub.metadata ?? {};
     // Only this clinic's own checkout: an id pasted from someone else's return never touches either clinic.
-    if (String(meta.clinic_id ?? "") !== clinic.id || String(meta.owner_id ?? "").toLowerCase() !== clinic.owner_id.toLowerCase()) return "not_ours";
+    if (String(meta.clinic_id ?? "") !== clinic.id || String(meta.owner_id ?? "").toLowerCase() !== clinic.owner_id.toLowerCase()) {
+      // Settled: a link naming someone else's subscription holds nobody (and asks Dodo no more).
+      await deps.store.touch(clinic.id, ret, { resolvedAt: now.toISOString(), resolution: "not_ours" }).catch(() => {});
+      return "not_ours";
+    }
     const status = String(sub.status ?? "");
     if (NOT_PAID.has(status)) {
       await deps.store.touch(clinic.id, ret, { resolvedAt: now.toISOString(), resolution: "not_paid" }).catch(() => {});
@@ -273,7 +431,16 @@ export async function lookupReturn(clinic: { id: string; owner_id: string; plan:
       await deps.store.touch(clinic.id, ret, { resolvedAt: now.toISOString(), resolution: "activated" }).catch(() => {});
       return "activated";
     }
-    if (r.body.ignored === "not a DentVideo product") return "not_ours";
+    if (r.body.ignored === "not a DentVideo product") {
+      await deps.store.touch(clinic.id, ret, { resolvedAt: now.toISOString(), resolution: "not_ours" }).catch(() => {});
+      return "not_ours";
+    }
+    // The webhook may have switched it on a moment before us (its update won; ours changed nothing, or was
+    // stale): the clinic's own row is the answer, not our event's body.
+    if (deps.planNow && (await deps.planNow().catch(() => null)) === "active") {
+      await deps.store.touch(clinic.id, ret, { resolvedAt: now.toISOString(), resolution: "activated" }).catch(() => {});
+      return "activated";
+    }
     return "not_active";
   } catch (e) {
     console.warn("[dentvideo billing] return lookup failed", (e as Error).message);
@@ -291,5 +458,9 @@ export async function liveReturnLookup(admin: SupabaseClient, clinic: { id: stri
     getPayment: (id) => dodoGetPayment({ apiKey: apiKey ?? "" }, id),
     activate: (evt, live) => handleDentvideoEvent(admin, evt as Parameters<typeof handleDentvideoEvent>[1], { dodoStatus: async () => live }),
     store,
+    planNow: async () => {
+      const { data } = await admin.from("dentvid_clinics").select("plan").eq("id", clinic.id).maybeSingle();
+      return (data as { plan?: string } | null)?.plan ?? null;
+    },
   });
 }

@@ -1,4 +1,4 @@
-import { PRACTICE_TEXT } from "@/content/dentvideo-practice";
+import { PRACTICE_MISSING_TEXT } from "@/content/dentvideo-practice-missing";
 import { isInternalEmail } from "./internal-traffic";
 /**
  * "Your videos are ready for your review" — the service email every paying
@@ -343,7 +343,7 @@ export function readyEmail(args: {
       ? `${shortSized} ${missing === 1 ? n.short.noReplace.one : n.short.noReplace.many}`
       : null;
   // Practice without a second language: say where to choose it (in the app's language; it/pt read English).
-  const secondMissing = week && args.secondLanguageMissing ? PRACTICE_TEXT[(Object.hasOwn(PRACTICE_TEXT, lang) ? lang : "en") as Locale].missingEmail : null;
+  const secondMissing = week && args.secondLanguageMissing ? PRACTICE_MISSING_TEXT[(Object.hasOwn(PRACTICE_MISSING_TEXT, lang) ? lang : "en") as Locale].missingEmail : null;
   return renderEmail({
     lang,
     subject,

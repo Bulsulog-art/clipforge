@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { downgradeText } from "@/lib/dentvid/week-downgrade";
+import { PRACTICE_MISSING_TEXT } from "@/content/dentvideo-practice-missing";
 import { DEV_LOGOS, devLogoUrl, type DevLogo, type DevLogoEntry } from "../logo-fixtures";
 import { Onboarding } from "@/components/dentvid/onboarding";
 import type { LogoQuality } from "@/remotion/logo-normalise";
@@ -193,8 +195,8 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
       plans={plans}
       pollMs={3_600_000}
       weekDelay={sp.delay === "retrying" || sp.delay === "delayed" ? sp.delay : null}
-      downgrade={sp.downgrade ? { made: 5, promised: 7, secondLanguage: sp.downgrade === "second" } : null}
-      secondLanguageMissing={sp.second === "missing"}
+      downgrade={sp.downgrade ? downgradeText(locale, { made: 5, promised: 7, secondLanguage: sp.downgrade === "second" }) : null}
+      secondLanguageMissing={sp.second === "missing" ? { text: PRACTICE_MISSING_TEXT[locale].missing, action: PRACTICE_MISSING_TEXT[locale].missingAction } : null}
     />
   );
 }

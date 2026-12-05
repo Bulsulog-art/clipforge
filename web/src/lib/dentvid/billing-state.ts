@@ -70,7 +70,7 @@ export async function loadCheckoutBlock(clinic: ClinicBillingRow, admin: Supabas
       : returned?.subscriptionId && returned.subscriptionId === clinic.dodo_subscription_id
         ? dodoStatus
         : null;
-  return checkoutBlock({ clinic, subs, dodoStatus, returned, returnedLive, now });
+  return checkoutBlock({ clinic, subs, dodoStatus, returnHold: returnHolds({ ret: returned, plan: clinic.plan, subs, live: returnedLive, now }), now });
 }
 
 /** When an active clinic's cancelled plan ends (null: it renews as usual, or the ledger is not readable). */

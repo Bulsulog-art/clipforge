@@ -14,6 +14,7 @@ import { isInternalUser } from "@/lib/dentvid/internal-traffic";
 import { requestCountry } from "@/lib/dentvid/geo-ip";
 import { adminOrNull, checkoutBlockMessage, loadCheckoutBlock } from "@/lib/dentvid/billing-state";
 import { firstTouchOf } from "@/lib/dentvid/first-touch";
+import { markCheckoutStarted } from "@/lib/dentvid/checkout-return";
 
 // POST /api/dentvideo/checkout — open a Dodo hosted checkout for the signed-in
 // clinic owner's plan (monthly only, always at list price: there are no
@@ -85,6 +86,9 @@ export async function POST(req: Request) {
     locale: language,
   });
   if (!built.ok) return built.reason === "contact_sales" ? contactSales(await dvLocale(language)) : NextResponse.json({ error: err.invalidPlan }, { status: 400 });
+  // The app records a return from checkout only for a clinic that opened one in the last two hours
+  // (checkout-return.ts): a forged ?billing=success link blocks nobody. Never blocks the checkout.
+  await markCheckoutStarted(clinic.id as string);
   // Funnel: a checkout URL was handed to the clinic (fire-and-forget). Without the tab's own tags,
   // the owner's account first touch (lib/dentvid/first-touch): the campaign keeps its checkout.
   const opened = (url: string, via: "api" | "link") => {

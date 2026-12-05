@@ -205,10 +205,10 @@ describe("DentVideo public pages: browser bundle", () => {
     // 404: the footer's Instagram link and its links' prefetch={false} (chrome.tsx, ~0.4 KB of source).
     // 405: five new browser events in the shared allow-list (events.ts, ~0.3 KB here; 404.31 with them).
     // 406: "Undo" says what it undoes (undo approval / undo decline) in every language, ~0.4 KB of text (405.42 with it).
-    // 418 (2026-12-05, journey fixes): the app text's first-week lines (confirming the payment, processing,
-    // one more step, taking longer, the weekend Monday) and Practice's "up to two hours", every language,
-    // ~10 KB of text in dentvideo-app.ts; 416.9 with it and the undo labels.
-    expect(kb(g.client)).toBeLessThan(418);
+    // 411 (2026-12-05, journey fixes): the app text's Practice notes ("longer on Practice"), the it/pt note under
+    // the language field and the one support line, every language (~4.5 KB). The first-week card's own lines live
+    // in content/dentvideo-first-week.ts, passed in by the server, so they stay off this page. 409.93 with it.
+    expect(kb(g.client)).toBeLessThan(411);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {
@@ -264,10 +264,11 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // Enter fix (the top button's own submit, the error scrolled into view); 1141.22 with all.
     // Logo review round 3/4: logo-prepare.ts reads the file's origin (EXIF camera, format) before the
     // pipeline runs, ~1.5 KB of commented source; the pipeline itself still loads lazily.
-    // 1180 (2026-12-05, journey fixes): the first-week lines and Practice's two hours (~10 KB), the second
-    // language banner and the short-week/downgrade lines (practice, delivery notices, ~12 KB), the change
-    // dialog's time note and change emails (~4 KB), the 90-day and support lines (~4 KB), every language.
-    // 1175.58 with all.
-    expect(kb(g.client)).toBeLessThan(1180);
+    // 1160 (2026-12-05, journey fixes): the "confirming your payment" panel and refusal text, the 90-day and
+    // support lines, the Practice notes and the change dialog's time note, every language (~10 KB of text), and the
+    // first-week card's states (~1.8 KB of source). Kept off it: the change and downgrade email copy, the
+    // second-language banner text and the first-week card's extra lines (passed in one language by the server),
+    // and the checkout-return rule (billing.ts takes a flag). 1157.70 with all.
+    expect(kb(g.client)).toBeLessThan(1160);
   });
 });

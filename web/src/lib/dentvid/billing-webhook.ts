@@ -337,6 +337,7 @@ async function livePaidThrough(subscriptionId: string): Promise<string | null> {
 }
 
 type ClinicRow = ClinicBilling & { id: string; owner_id: string };
+type PostgrestLikeError = { code?: string; message: string } | null;
 
 /** 0002 not applied yet: PostgREST reports an unknown column. */
 const missingColumn = (e: { code?: string; message?: string } | null) =>
@@ -765,12 +766,22 @@ export async function handleDentvideoEvent(db: SupabaseClient, evt: DvWebhookEve
   await record(reported);
   if (!update) return { status: 200, body: { ok: true, app: "dentvideo", unchanged: true } };
 
-  let { error } = await db.from("dentvid_clinics").update({ ...update, updated_at: now.toISOString() }).eq("id", clinic.id);
+  // Switching a clinic on is compare-and-set on the plan it was read with: the webhook and the app's return
+  // lookup (checkout-return.ts) can land within the same second, both reading "trial". Only the one whose update
+  // changed the row goes on to the owner's alert, the funnel event and markPaid (afterPaid); the other is a no-op.
+  const activating = update.plan === "active" && clinic.plan !== "active";
+  const write = (values: Record<string, unknown>) => {
+    const q = db.from("dentvid_clinics").update(values).eq("id", clinic.id);
+    return activating ? q.eq("plan", clinic.plan).select("id") : q;
+  };
+  let { error, data: changed } = (await write({ ...update, updated_at: now.toISOString() })) as { error: PostgrestLikeError; data?: unknown };
   if (error && missingColumn(error)) {
     // Billing columns not migrated yet: the plan itself still moves.
-    ({ error } = await db.from("dentvid_clinics").update({ plan: update.plan ?? clinic.plan, updated_at: now.toISOString() }).eq("id", clinic.id));
+    ({ error, data: changed } = (await write({ plan: update.plan ?? clinic.plan, updated_at: now.toISOString() })) as { error: PostgrestLikeError; data?: unknown });
   }
   if (error) return { status: 500, body: { error: error.message } };
+  // Lost the race (no row matched the plan we read): the winner did everything once already.
+  if (activating && Array.isArray(changed) && changed.length === 0) return { status: 200, body: { ok: true, app: "dentvideo", unchanged: true, raced: true } };
 
   const from = clinic.plan;
   const to = update.plan ?? clinic.plan;

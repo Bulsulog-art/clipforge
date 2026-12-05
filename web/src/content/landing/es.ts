@@ -16,7 +16,7 @@ export const es: LandingContent = {
     ctaHint: "Vista previa con tu logo · sin crear cuenta",
     samplesLink: "Ver tres vídeos de ejemplo",
     priceNote: "mensual, cancela cuando quieras",
-    facts: ["No se publica nada sin tu aprobación", "Sin avatares, médicos inventados ni pacientes en pantalla", "Primera semana en menos de una hora (Practice: hasta dos horas)"],
+    facts: ["No se publica nada sin tu aprobación", "Sin avatares, médicos inventados ni pacientes en pantalla", "Primera semana en menos de una hora (Practice: algo más)"],
   },
   mock: { ready: "Listo para tu revisión", copied: "Texto copiado" },
   video: { play: "Reproducir", pause: "Pausar" },
@@ -66,7 +66,7 @@ export const es: LandingContent = {
     heading: "Cómo funciona",
     steps: [
       { title: "Describe tu clínica, una sola vez.", text: "Tratamientos, idioma, trato, logo y color. Unos dos minutos. Los vídeos tratan solo de tratamientos que ofreces." },
-      { title: "Cinco vídeos cada lunes.", text: "Te avisamos por correo cuando la semana está lista. Tu primera semana suele llegar en menos de una hora tras suscribirte (con Practice, hasta dos horas)." },
+      { title: "Cinco vídeos cada lunes.", text: "Te avisamos por correo cuando la semana está lista. Tu primera semana suele llegar en menos de una hora tras suscribirte (con Practice, algo más)." },
       { title: "Revisa, aprueba, comparte.", text: "Aprueba la semana entera con un toque, o vídeo a vídeo. En el móvil, un vídeo aprobado abre el menú de compartir con el texto ya copiado." },
     ],
     shots: ["La pantalla de configuración de la clínica en la app de DentVideo", "Una semana de vídeos en la app de DentVideo, lista para revisar", "Revisar un vídeo en la app de DentVideo: aprobar o rechazar"],
