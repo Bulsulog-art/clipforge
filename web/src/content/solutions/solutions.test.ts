@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GUIDES, LANDING, LOCALES, findGuide, guidesFor, type Locale } from "../dentvideo";
 import { ENTITY, SAME_AS } from "../guides/entity";
 import { parseInline, plainText, resolveTarget, solutionTexts, wordCount } from "../guides/text";
-import { SOLUTIONS, commercialPageForGuide, findSolution, solutionOf, solutionPath, solutionTranslations, solutionsFor } from "./index";
+import { EN_ONLY_ANSWER_KINDS, SOLUTIONS, commercialPageForGuide, findSolution, solutionOf, solutionPath, solutionTranslations, solutionsFor } from "./index";
 import { SOLUTION_UI } from "./ui";
 import { withoutClaims } from "./claims";
 import {
@@ -175,6 +175,12 @@ describe("commercial pages: links", () => {
 describe("commercial pages: hreflang, sitemap, structured data, answer engines", () => {
   it("hreflang is reciprocal within each kind and always includes the page itself", () => {
     for (const p of SOLUTIONS) {
+      if (EN_ONLY_ANSWER_KINDS.includes(p.kind)) {
+        // English on purpose (types.ts): no translations, so no hreflang at all.
+        expect(solutionTranslations(p), p.slug).toEqual([p]);
+        expect(solutionAltPaths(p), p.slug).toBeUndefined();
+        continue;
+      }
       const alt = solutionAltPaths(p)!;
       expect(alt, p.slug).toBeDefined();
       expect(alt[p.locale], p.slug).toBe(solutionPath(p));

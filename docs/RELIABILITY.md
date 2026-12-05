@@ -171,7 +171,7 @@ Nightly reconcile: App Store clinics never asked at Dodo; RevenueCat REST when D
 | 22 | Renewal fails then succeeds | on_hold → paused (+clinic email); renewal → active + week (now actually made, #6) | fixed via #6/#7 | `reliability.test.ts` F1, F3 |
 | 23 | Cancellation at period end vs immediate | `subscription.cancelled` → `cancelled` at once, whatever `next_billing_date` says (the app said "paid until {date}" but no weeks came) | **F9:** future paid-through date → active until then, "ends on {date}" in settings, cancelled hourly after the date; past/missing date → at once; re-subscribing clears it; duplicates idempotent | web `reliability.test.ts` F9, `plan-ends.test.tsx`; worker `reliability.test.ts` F9, `reconcile.test.ts` |
 | 24 | Plan change Starter ↔ Practice | tier from the signed product on `plan_changed`; no extra week | unchanged — OK | `billing-webhook-plan-change.test.ts` |
-| 25 | Recording upload failure | owner alerted on final failure; the clinic sees nothing new | unchanged — see §5.3 | `job-failures.test.ts` |
+| 25 | Recording upload failure | owner alerted on final failure; the clinic sees nothing new | 2026-12-05: the app (home and Record) shows "we couldn't process your recording" with the reason and a re-upload hint, read from the failed BullMQ job of the newest recording (`lib/dentvid/recording-status.ts`) | `job-failures.test.ts`, `recording-status.test.ts`, `app-notices.test.tsx` |
 | 26 | Dispute won while Redis is down | week enqueue could hang; failure only logged | bounded, owner alerted, watched (#7) | covered by F2/F3 code path |
 | 27 | **The review turns down every topic of a week (top-up too)** (B1) | the rejected rows were stored; `weekMade` counted any row, so the watchdog saw a delivered week and the clinic had nothing | nothing stored, `TransientWeekError` (BullMQ retries; last attempt → "delayed" + owner alert); `weekMade` and `deliveredSince` count only `ready`/`flagged`, so the delivery watchdog re-queues it once, emails the clinic and alerts the owner | `jobs-week.test.ts` B1; `delivery-reliability-dec05.test.ts` B1 |
 | 28 | **Provider refusal remembered for 6 h** (R2) | a refusal from a real call held every week until its TTL, even after a top-up; the weeks burnt their 4 attempts in ~14 min | a remembered refusal older than 15 min is checked again with the free probe; ok → the key is cleared; a week refused before it spent anything (pre-flight, or its first real call; paid calls are counted per run) is parked as `provider_down` in `dv:parked` and resumed by the 15-minute loop once the pre-flight passes, at most 3 times per job after a refused real call (`dv:ops:provider-down-parks:<jobId>`), then it fails as "delayed" with the owner alert; a pre-flight park spends nothing and does not count, and a week still parked after 24 h is marked delayed with one urgent `parkedOverdue` alert and stays parked until the providers answer (re-review); a refusal after paid calls follows the normal retry/fail path (review #1) | `delivery-reliability-dec05.test.ts` R2; `jobs-week.test.ts` R2, review #1 |
@@ -299,9 +299,11 @@ Not in this round: backups (R1), the Resend bounce webhook, and the web side rea
    Deploy the worker to start the hourly delivery watchdog and the plan-end check; no env change,
    no migration. Deploy web and worker together: the web keeps cancelled-but-paid clinics active and
    the worker's hourly check is what ends them.
-3. **Recording failures are invisible to the clinic** (#25). The owner is alerted, but the library
-   shows nothing pending. Needs a small UI state (a "processing / could not process" card) — a
-   feature-level change for the app agent; not done here.
+3. **Recording failures are invisible to the clinic** (#25). Done 2026-12-05: no table holds a
+   recording's state, so the app reads what exists — the newest file in `<owner>/recordings/`, its
+   clips (`dentvid_items.source_path`) and its BullMQ job `rec:<path>` (kept 14 days after it fails).
+   A failed job with no clips shows a notice on the home and Record pages with the reason (too long,
+   too large, unreadable, other) and a re-upload hint. An upload after it hides it.
 4. **Redis durability.** AOF with `everysec` loses at most ~1 s; losing the volume loses queued jobs,
    parked jobs and alert dedupe. The delivery watchdog now catches the consequence (weeks
    re-queued from Liman's view), but parked recordings would be lost. Keep the Redis volume in the
@@ -381,3 +383,38 @@ render slot misses its Monday.
 After merging, run the workflow once by hand (Actions → "DentVideo uptime (outside the server)" →
 Run workflow) to see a green run, and confirm that a failed run would email the owner's account
 (GitHub → Settings → Notifications → Actions).
+
+## 8. Customer communication gaps (2026-12-05)
+
+- **R5 — email bounces were invisible.** `POST /api/dentvideo/resend/webhook` (Svix-signed with
+  `RESEND_WEBHOOK_SECRET`; 503 without it) takes `email.bounced`, `email.complained`,
+  `email.delivery_delayed` and `email.delivered`, and matches the recipient to exactly one clinic by
+  its owner's login. Every write goes through one SQL function (`dentvid_flag_email_issue`, migration
+  0037) under a row lock, so a delay can never overwrite a bounce, even when both arrive at once
+  (tested on a real Postgres). Only the SHA-256 of the address is stored, and every address in
+  Resend's bounce reason is replaced by `<address>` before it is stored or alerted (the table refuses
+  a `detail` that contains one).
+  - Bounce / spam report: owner alert at once; the app shows a banner (home and Settings) until the
+    clinic clicks "This address is right" or the address changes.
+  - "This address is right" does NOT make email arrive: Resend still suppresses the address. The click
+    records `confirmed_at` (the row is kept), alerts the owner in Turkish ("Klinik e-posta adresini
+    doğruladı: Resend engelini kaldırın") and tells the clinic only that we will check and write. If
+    that alert is not delivered (failed, muted or disabled alerts), nothing is recorded and the banner stays.
+  - Delay: never shown to the clinic. Counted over a rolling 7 days; the owner hears once, at the
+    third delay with no bounce since. `email.delivered` to that address removes the delay row.
+  - Idempotent on `svix-id` (Redis and the row).
+  Owner: create the webhook in Resend with all four events, set the secret, apply 0037; when the
+  Turkish "confirmed" alert arrives, remove the address from Resend's suppression list.
+- **R10 — pauses the clinic never heard about.** A chargeback pause now also emails the clinic
+  (`paymentProblemEmail` kind `disputed`: "payment under review, write to us, don't buy a new
+  plan"; kind `dispute_closed` when the first event we see is `dispute.lost` / `dispute.accepted`:
+  "the payment was returned to your card", never "under review"). For the worker's reconcile pause
+  the web exposes the email: `POST /api/internal/dentvideo/notify` `{clinicId, kind: "paused", reason:
+  "on_hold" | "lapsed"}` (Bearer `WORKER_INTERNAL_TOKEN`), sent only while the clinic is still
+  paused, once per 3 days per reason. An App Store clinic gets no email (final reason `app store`:
+  Apple bills it, and the app already shows Apple's own wording); `lapsed` with a Dodo subscription
+  that has ended offers "choose a plan" (checkout) instead of "update your card".
+  **Still open (worker):** `reconcile.ts` does not call it yet; the caller is added in PR #331. After
+  `setPlan(c, "paused")` returns true, post that body the way `notify.ts` `postNotice` does
+  (`on_hold` when Dodo reported on_hold/failed/paused, `lapsed` for the no-renewal grace). The app's
+  billing panels already explained both pauses.

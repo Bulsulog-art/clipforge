@@ -24,12 +24,22 @@ import type { SectionExtras } from "../guides/types";
  * sourced and dated facts about the other options (claims.ts):
  * "options": every way a clinic can get patient-education videos;
  * "vs-agency": DentVideo or a dental marketing agency;
- * "vs-canva": DentVideo or Canva.
+ * "vs-canva": DentVideo or Canva;
+ * "vs-library": the ready-made patient-education video libraries (Toothflix, Spear,
+ * ViewMedica, Optio) side by side, and when DentVideo is the other job.
  */
-export type SolutionKind = "product" | "compare" | "options" | "vs-agency" | "vs-canva";
+export type SolutionKind = "product" | "compare" | "options" | "vs-agency" | "vs-canva" | "vs-library";
 
 /** The answer pages: they quote other companies only through claims.ts. */
-export const ANSWER_KINDS: readonly SolutionKind[] = ["options", "vs-agency", "vs-canva"];
+export const ANSWER_KINDS: readonly SolutionKind[] = ["options", "vs-agency", "vs-canva", "vs-library"];
+
+/**
+ * Answer kinds that exist in English only, on purpose: the libraries compared
+ * on the "vs-library" page are North American products sold in English (with
+ * Spanish or French options), so a German or Turkish version would compare
+ * products those markets do not buy. A single-language page has no hreflang.
+ */
+export const EN_ONLY_ANSWER_KINDS: readonly SolutionKind[] = ["vs-library"];
 
 export type SolutionSection = { heading: string; paragraphs: string[] } & SectionExtras;
 

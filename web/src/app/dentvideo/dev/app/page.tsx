@@ -15,6 +15,7 @@ import { SERVICE_HINTS, splitServices } from "@/lib/dentvid/service-hints";
 import { samplePostTexts } from "@/lib/dentvid/posting-samples";
 import type { BillingIssue } from "@/components/dentvid/billing-issue";
 import type { TopicView } from "@/components/dentvid/clinic-requests";
+import type { EmailIssueView, RecordingFailureView } from "@/components/dentvid/app-notices";
 import { retentionDates } from "@/lib/dentvid/plan";
 import { suggestBackgrounds } from "@/lib/dentvid/backgrounds/suggest";
 import { demoWeek } from "./demo-samples";
@@ -43,16 +44,25 @@ export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
  *   &billing=email shows the path without DODO_API_KEY (default: self-serve);
  *   &dialog=delete opens the delete-account dialog
  * record states: practice (default), starter, nocards
+ *   &email=bounced|complained shows the "we couldn't deliver our email" banner (library, settings)
+ *   &recording=failed|too_long|too_large|unreadable shows a recording that could not be processed (library, record)
  *   &country=MX puts the demo clinic in another country (e.g. a Spanish clinic in the Americas,
  *   whose voice cards play the Latin American samples)
  */
-export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string }> }) {
+export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string; email?: string; recording?: string }> }) {
   if (process.env.DENTVIDEO_DEV_PREVIEW !== "1") notFound();
   const sp = await searchParams;
   const locale = asLocale(sp.lang) ?? "en";
   const screen = sp.screen ?? "library";
   const state = sp.state ?? "";
   const plans = dvAvailablePlans();
+  // RELIABILITY R5 / R10: the email banner and the failed-recording notice.
+  const emailKinds = ["bounced", "complained"] as const;
+  const emailKind = emailKinds.find((k) => k === sp.email);
+  const emailIssue: { issue: EmailIssueView; email: string } | null = emailKind ? { issue: { kind: emailKind, at: new Date().toISOString() }, email: "dr@clinic.example" } : null;
+  const recordingReasons = ["too_long", "too_large", "unreadable"] as const;
+  const recordingReason = sp.recording === "failed" ? "other" : recordingReasons.find((r) => r === sp.recording);
+  const recordingFailure: RecordingFailureView | null = recordingReason ? { uploadedAt: new Date(Date.now() - 86_400_000).toISOString(), reason: recordingReason } : null;
 
   // &logo=red|white|tooth: a saved, cleaned logo with its stored quality (Settings, wizard).
   const devLogo = sp.logo && Object.hasOwn(DEV_LOGOS, sp.logo) ? (DEV_LOGOS[sp.logo as DevLogo] as DevLogoEntry) : undefined;
@@ -108,6 +118,7 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
         initialDialog={sp.dialog === "delete" ? "delete" : null}
         clinicId="00000000-0000-4000-8000-000000000001"
         topics={planState === "active" ? demoTopics(locale) : undefined}
+        emailIssue={emailIssue}
       />
     );
   }
@@ -115,7 +126,7 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
   if (screen === "record") {
     const plan = demoPlan("active", state === "starter" ? "starter" : "practice");
     const cards = state === "nocards" ? [] : demoCards(locale);
-    return <RecordView locale={locale} cards={cards} plan={plan} selfServe={sp.billing !== "email"} />;
+    return <RecordView locale={locale} cards={cards} plan={plan} selfServe={sp.billing !== "email"} recordingFailure={recordingFailure} />;
   }
 
   const thisWeek = weekOf();
@@ -193,6 +204,8 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
       plans={plans}
       pollMs={3_600_000}
       weekDelay={sp.delay === "retrying" || sp.delay === "delayed" ? sp.delay : null}
+      emailIssue={emailIssue}
+      recordingFailure={recordingFailure}
     />
   );
 }

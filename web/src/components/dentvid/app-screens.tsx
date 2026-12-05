@@ -24,6 +24,7 @@ import { HelpContact } from "./help-contact";
 import { HelpLink } from "./help-link";
 import { HELP } from "@/content/help";
 import { RetentionNotice, TopicRequests, type TopicView } from "./clinic-requests";
+import { EmailIssueNotice, RecordingFailedNotice, type EmailIssueView, type RecordingFailureView } from "./app-notices";
 
 /**
  * The screens of the signed-in app, as plain views of their data. The pages
@@ -55,7 +56,13 @@ export function AppHomeView({
   weeks,
   earlierWeeks = null,
   postedWeeks,
+  emailIssue = null,
+  recordingFailure = null,
 }: {
+  /** Our email to the account address bounced / was marked as spam / is delayed (lib/dentvid/email-issues.ts). */
+  emailIssue?: { issue: EmailIssueView; email: string } | null;
+  /** The newest recording could not be turned into clips (lib/dentvid/recording-status.ts). */
+  recordingFailure?: RecordingFailureView | null;
   /** "Suggest a topic for next week" (0025): the clinic's suggestions; null = not available; undefined = not shown. */
   topics?: TopicView[] | null;
   /** The clinic has weeks older than the ones shown: the library offers "Show earlier weeks" (lib/dentvid/items.ts). */
@@ -101,6 +108,16 @@ export function AppHomeView({
         <p role="status" className="mb-6 rounded-xl bg-dv-teal-50 px-4 py-3 text-sm text-dv-teal ring-1 ring-inset ring-dv-teal/15">
           {notice}
         </p>
+      )}
+      {emailIssue && (
+        <div className="mb-6">
+          <EmailIssueNotice locale={locale} issue={emailIssue.issue} email={emailIssue.email} />
+        </div>
+      )}
+      {recordingFailure && (
+        <div className="mb-6">
+          <RecordingFailedNotice locale={locale} failure={recordingFailure} />
+        </div>
       )}
       {/* A plan that has ended: the library stays 90 days, and the clinic sees until when. */}
       {plan.retention && (
@@ -171,7 +188,10 @@ export function SettingsView({
   billingIssue = null,
   clinicId = null,
   topics,
+  emailIssue = null,
 }: {
+  /** Our email to the account address bounced / was marked as spam / is delayed (lib/dentvid/email-issues.ts). */
+  emailIssue?: { issue: EmailIssueView; email: string } | null;
   /** "Suggest a topic for next week" (0025): shown while videos are being made. */
   topics?: TopicView[] | null;
   locale: Locale;
@@ -202,6 +222,11 @@ export function SettingsView({
   return (
     <main lang={locale} dir={dirOf(locale)} className={`${MAIN} max-w-3xl`}>
       <RememberLocale locale={locale} />
+      {emailIssue && (
+        <div className="mb-6">
+          <EmailIssueNotice locale={locale} issue={emailIssue.issue} email={emailIssue.email} />
+        </div>
+      )}
       <h1 className="dv-display dv-h-page text-dv-ink">{t.title}</h1>
       <p className="mt-2 text-dv-body">{t.lead}</p>
       <div className="mt-8">
@@ -288,9 +313,12 @@ export function RecordView({
   cards,
   plan,
   selfServe = false,
+  recordingFailure = null,
 }: {
   locale: Locale;
   cards: { title: string; card: ShootCard }[];
+  /** The newest recording could not be turned into clips (lib/dentvid/recording-status.ts). */
+  recordingFailure?: RecordingFailureView | null;
   plan?: ClinicPlan | null;
   /** DODO_API_KEY is set: a Starter clinic switches to Practice itself in Settings instead of writing to us. */
   selfServe?: boolean;
@@ -309,6 +337,11 @@ export function RecordView({
       {/* No "back to videos" link: the Videos tab is always right above. On Starter the page is the upsell itself. */}
       <h1 className="dv-display dv-h-page text-dv-ink">{starter ? t.starterTitle : t.title}</h1>
       <p className="mt-3 max-w-2xl leading-relaxed text-dv-body">{starter ? t.starterLead : t.lead}</p>
+      {recordingFailure && !starter && (
+        <div className="mt-6">
+          <RecordingFailedNotice locale={locale} failure={recordingFailure} showUpload={false} />
+        </div>
+      )}
 
       {starter ? (
         <div className="mt-6">

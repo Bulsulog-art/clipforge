@@ -204,7 +204,8 @@ describe("DentVideo public pages: browser bundle", () => {
     // 403: Practice's plan card now says seven videos and the second language, in every language (~0.5 KB of text).
     // 404: the footer's Instagram link and its links' prefetch={false} (chrome.tsx, ~0.4 KB of source).
     // 405: five new browser events in the shared allow-list (events.ts, ~0.3 KB here; 404.31 with them).
-    expect(kb(g.client)).toBeLessThan(405);
+    // 406: "Undo" says what it undoes (undo approval / undo decline) in every language, ~0.4 KB of text (405.42 with it).
+    expect(kb(g.client)).toBeLessThan(406);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {
@@ -260,6 +261,9 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // Enter fix (the top button's own submit, the error scrolled into view); 1141.22 with all.
     // Logo review round 3/4: logo-prepare.ts reads the file's origin (EXIF camera, format) before the
     // pipeline runs, ~1.5 KB of commented source; the pipeline itself still loads lazily.
-    expect(kb(g.client)).toBeLessThan(1145);
+    // 1148 (2026-12-05, R5 email bounces): the email banner's "This address is right" button
+    // (email-issue-banner.tsx, ~2.6 KB); its copy in eight languages stays on the server (app-notices.tsx).
+    // 1150: merged with main's #330 (app undo / wording sweep, on its own budget of 1145); 1148.18 with both.
+    expect(kb(g.client)).toBeLessThan(1150);
   });
 });
