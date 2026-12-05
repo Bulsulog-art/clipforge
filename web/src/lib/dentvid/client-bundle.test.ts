@@ -263,6 +263,7 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // pipeline runs, ~1.5 KB of commented source; the pipeline itself still loads lazily.
     // 1148 (2026-12-05, R5 email bounces): the email banner's "This address is right" button
     // (email-issue-banner.tsx, ~2.6 KB); its copy in eight languages stays on the server (app-notices.tsx).
-    expect(kb(g.client)).toBeLessThan(1148);
+    // 1150: merged with main's #330 (app undo / wording sweep, on its own budget of 1145); 1148.18 with both.
+    expect(kb(g.client)).toBeLessThan(1150);
   });
 });
