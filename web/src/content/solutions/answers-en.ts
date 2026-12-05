@@ -81,7 +81,7 @@ export const ANSWERS_EN: SolutionPage[] = [
         heading: "When is a ready-made video library the right choice?",
         paragraphs: [
           `Libraries are made to explain treatments in the chair and on the website. ${c("optio-library")}. For explaining a procedure to the patient in front of you, a library like this does a job DentVideo does not try to do.`,
-          "They are not a weekly social media feed in your clinic's colors, and their languages are limited: check that the library covers your patients' language before you buy.",
+          "They are not a weekly social media feed in your clinic's colors, and their languages are limited: check that the library covers your patients' language before you buy. Four libraries are set side by side, from their own pages and dated, in [dental patient education video libraries compared](video:dental-patient-education-video-libraries-compared).",
         ],
       },
       {
@@ -99,7 +99,7 @@ export const ANSWERS_EN: SolutionPage[] = [
       { q: "Who is responsible if a video breaks advertising rules?", a: "The clinic that publishes it, whoever made it. Approve every video yourself, and read the [dental advertising rules](guide:dental-social-media-advertising-rules) for your country." },
     ],
     guides: ["patient-education-videos", "instagram-videos-for-dentists", "dental-video-marketing-agency-or-software", "dental-social-media-advertising-rules"],
-    published: "2026-11-16",
+    published: "2026-11-16", updated: "2026-12-05",
     reviewed: "2026-11-16",
   },
   {
@@ -270,5 +270,136 @@ export const ANSWERS_EN: SolutionPage[] = [
     guides: ["patient-education-videos", "dental-social-media-advertising-rules", "instagram-videos-for-dentists", "dental-social-media-post-ideas"],
     published: "2026-11-16",
     reviewed: "2026-11-16",
+  },
+{
+    locale: "en",
+    slug: "dental-patient-education-video-libraries-compared",
+    kind: "vs-library",
+    nav: "Video libraries compared",
+    anchor: "dental patient education video libraries compared: Toothflix, Spear, ViewMedica and Optio",
+    blurb: "Four ready-made libraries side by side, from each company's own page and dated, and when weekly social videos are the different job.",
+    queries: [
+      "spear patient education videos",
+      "american dental association patient education videos",
+      "toothflix",
+      "viewmedica videos",
+      "optio dentistry",
+      "patient education videos dental",
+    ],
+    seoTitle: "Toothflix, Spear, ViewMedica or Optio?",
+    seoDescription:
+      "Four dental patient education video libraries compared from their own pages, dated: how each is sold, where it plays, languages, and who each one suits.",
+    h1: "Dental patient education video libraries compared: Toothflix, Spear, ViewMedica and Optio",
+    intro:
+      "A patient education video library gives a practice ready-made explanations of conditions and treatments to play chairside, in the lobby, by email or on its website. Toothflix (ADA) is a one-time purchase, Spear comes with most Spear memberships, Optio is a monthly subscription and ViewMedica sells its library as a service. DentVideo is not a library: it makes new short videos for social media each week in the clinic's own colors and logo.",
+    table: {
+      caption: "Four dental video libraries and DentVideo, as each describes itself on its own page",
+      columns: ["DentVideo", "Toothflix (ADA)", "Spear", "ViewMedica", "Optio Dentistry"],
+      rows: [
+        {
+          label: "What it is",
+          values: [
+            "Software that makes five new short videos a week for the clinic",
+            "A fixed series of explainer videos",
+            "A library of explainer videos",
+            "A library of patient education videos and players",
+            "A library of explainer videos with apps",
+          ],
+        },
+        {
+          label: "How it is sold",
+          values: [
+            "Monthly plan, no minimum term",
+            "One-time purchase per office",
+            "Included in most memberships",
+            "On request (quote or sign-up)",
+            "Monthly subscription",
+          ],
+        },
+        {
+          label: "Main use",
+          values: [
+            "Social media posts; also usable in the waiting room",
+            "Chairside, website, email",
+            "Chairside, lobby, text and email, website",
+            "Website, office apps, brochures",
+            "Website, chairside apps and slides",
+          ],
+        },
+        {
+          label: "Languages",
+          values: ["Ten, narrated and captioned", "English, Spanish voiceovers", "English, Spanish subtitles", "See the publisher", "English, French and Spanish subtitles"],
+        },
+        {
+          label: "Topics",
+          values: ["Five new videos every Monday (seven on Practice)", "34 topics in the complete series", "250+ videos", "Thousands of videos", "New videos added when released"],
+        },
+      ],
+      note: "Each library's facts are summarised from its own page; the sources, each with the date it was read, and prices where published, are in the sections below. Offers change: check each page before you buy.",
+    },
+    sections: [
+      {
+        heading: "What is a dental patient education video library, and how is DentVideo different?",
+        paragraphs: [
+          "A library is a catalogue of finished videos, usually two to four minutes long and often animated, that explain a condition or a procedure in neutral terms. The practice picks the video that fits the conversation and plays or sends it. The same video is offered to every practice that buys it, so it is about dentistry in general rather than about your clinic; ask the publisher what can be customized.",
+          "DentVideo does a different job. It writes, narrates and captions five new short vertical videos every Monday, only about treatments the clinic offers, in the clinic's colors and logo, for its Instagram, TikTok, Facebook or YouTube Shorts. Each script is software-checked for health advertising rules and clinical accuracy before the dentist watches it, and nothing is posted until the dentist approves it. The two can sit side by side: a library for the chair, DentVideo for the feed.",
+        ],
+      },
+      {
+        heading: "Toothflix (ADA): a one-time series from the American Dental Association",
+        paragraphs: [
+          `${c("toothflix-terms")}.`,
+          `${c("toothflix-series")}.`,
+          "It suits a US practice that wants a stable set of explanations with an ADA name behind them, paid once. It is a series to buy once rather than a weekly social feed.",
+        ],
+      },
+      {
+        heading: "Spear: a library that comes with a Spear membership",
+        paragraphs: [
+          `${c("spear-library")}.`,
+          `${c("spear-social")}.`,
+          "It suits a practice that already holds that membership for clinical education, since the library comes with it. A practice that does not would be buying a membership mainly for the videos.",
+        ],
+      },
+      {
+        heading: "ViewMedica and Optio: website players and chairside apps",
+        paragraphs: [
+          `${c("viewmedica-dental")}.`,
+          `${c("optio-library")}. ${c("optio-subtitles")}.`,
+          `${c("optio-price")}.`,
+          "Both suit a practice that wants explanations on its own website pages and on a tablet in the operatory. Check language coverage against your patients before you buy: subtitles are not the same as narration in the patient's language.",
+        ],
+      },
+      {
+        heading: "When is a video library the better choice?",
+        paragraphs: ["A library is the better choice when:"],
+        list: [
+          "you want to explain a planned procedure to the patient in the chair, step by step, with an animation;",
+          "you want a video on each treatment page of your website;",
+          "you want a link to send before or after an appointment;",
+          "you want content that does not change and does not need anyone to approve it each week.",
+        ],
+        after: [
+          "A library is a weaker fit when the goal is a steady social media presence: the same videos are offered to every practice that buys them, so ask the publisher what can carry your name, and many run longer than short-video feeds usually favor. Posting someone else's video may also need permission beyond the license; read the terms, and see [free dental patient education videos](guide:free-dental-patient-education-videos) for what reposting allows.",
+        ],
+      },
+      {
+        heading: "When DentVideo fits instead, and when it does not",
+        paragraphs: [
+          "DentVideo fits a clinic that wants to post short patient education videos every week without filming, designing or checking wording itself. The videos are new each week, about treatments the clinic offers, in one of ten languages, and they say the clinic's name. The checks are a careful filter, not legal advice; the dentist approves every video, and the clinic posts from its own accounts.",
+          "It does not replace a chairside animation of a procedure, it does not post or run ads, and it does not answer comments. For the full set of choices, including filming yourself and agencies, see [five ways to make patient-education videos](video:ways-to-make-dental-patient-education-videos). Ideas for what to post are in [dental social media post ideas](guide:dental-social-media-post-ideas) and the treatment guides such as [dental implant patient education videos](guide:dental-implant-patient-education-videos). You can [see a live preview with your own logo](start:) before choosing a plan.",
+        ],
+      },
+    ],
+    faq: [
+      { q: "Is there a head-to-head comparison of Toothflix, Spear and ViewMedica?", a: "This page sets them side by side from each company's own page, with the date each was read. Offers change, so check each page before buying." },
+      { q: "Do I need a video library if I use DentVideo?", a: "Not for social media. For explaining a planned procedure in the chair, a library's animations do a job DentVideo does not try to do; some practices use both." },
+      { q: "Can I post library videos on Instagram?", a: "Only as far as the license allows. Some publishers suggest sharing certain videos on social media; read the terms of the library you buy before reposting anything." },
+      { q: "Are library videos available in my patients' language?", a: "It depends on the library: several offer English with Spanish voiceovers or subtitles. DentVideo narrates and captions in ten languages." },
+      { q: "Is DentVideo a video library?", a: "No. It makes new videos for your clinic each week, in your colors and logo, and the dentist approves each one before it is posted." },
+    ],
+    guides: ["patient-education-videos", "free-dental-patient-education-videos", "dental-waiting-room-tv-videos", "best-way-to-get-patient-education-videos"],
+    published: "2026-12-05",
+    reviewed: "2026-12-05",
   },
 ];

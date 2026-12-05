@@ -28,6 +28,8 @@ const db = {
 };
 
 vi.mock("@/lib/dentvid/supabase", () => ({ dvAdmin: () => db }));
+const pausedNotice = vi.fn(async (): Promise<{ sent: boolean; reason?: string }> => ({ sent: true }));
+vi.mock("@/lib/dentvid/paused-notice", () => ({ sendPausedNotice: (...a: unknown[]) => pausedNotice(...(a as [])) }));
 vi.mock("@/lib/dentvid/internal-auth", () => ({ workerAuthorised: (h: string | null) => h === "Bearer worker" }));
 vi.mock("@/lib/dentvid/ready-notice", () => ({ sendReadyNotice: (...a: unknown[]) => readyNotice(...(a as [])) }));
 const changeNotice = vi.fn(async () => ({ sent: true }) as { sent: boolean; reason?: string });
@@ -170,5 +172,33 @@ describe("POST /api/internal/dentvideo/notify: running late", () => {
     limitedNow = true;
     expect((await call("Bearer worker", { clinicId: CLINIC, kind: "late", week: "2026-11-16" })).status).toBe(429);
     expect(sendEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/internal/dentvideo/notify: paused (billing reconcile, RELIABILITY R10)", () => {
+  it("routes the worker's pause to the clinic's paused email, with the reason", async () => {
+    pausedNotice.mockClear();
+    const res = await call("Bearer worker", { clinicId: CLINIC, kind: "paused", reason: "lapsed" });
+    expect(await res.json()).toEqual({ sent: true });
+    expect(pausedNotice).toHaveBeenCalledWith(db, CLINIC, "lapsed");
+    expect(readyNotice).not.toHaveBeenCalled();
+  });
+  it("a clinic no longer paused, or an email already sent, is a final answer (the worker does not retry)", async () => {
+    pausedNotice.mockResolvedValueOnce({ sent: false, reason: "not paused" });
+    expect(await (await call("Bearer worker", { clinicId: CLINIC, kind: "paused", reason: "on_hold" })).json()).toEqual({ sent: false, reason: "not paused" });
+    pausedNotice.mockResolvedValueOnce({ sent: false, reason: "app store" });
+    expect(await (await call("Bearer worker", { clinicId: CLINIC, kind: "paused", reason: "lapsed" })).json()).toEqual({ sent: false, reason: "app store" });
+    pausedNotice.mockResolvedValueOnce({ sent: false, reason: "deduped" });
+    expect(await (await call("Bearer worker", { clinicId: CLINIC, kind: "paused", reason: "on_hold" })).json()).toEqual({ sent: false, reason: "deduped" });
+    pausedNotice.mockResolvedValueOnce({ sent: false });
+    expect(await (await call("Bearer worker", { clinicId: CLINIC, kind: "paused", reason: "on_hold" })).json()).toEqual({ sent: false });
+  });
+  it("refuses an unknown reason, a missing token, and a clinic id that is not a uuid", async () => {
+    pausedNotice.mockClear();
+    expect((await call("Bearer worker", { clinicId: CLINIC, kind: "paused", reason: "cancelled" })).status).toBe(400);
+    expect((await call("Bearer worker", { clinicId: CLINIC, kind: "paused" })).status).toBe(400);
+    expect((await call("Bearer worker", { clinicId: "other-clinic", kind: "paused", reason: "lapsed" })).status).toBe(400);
+    expect((await call("Bearer nope", { clinicId: CLINIC, kind: "paused", reason: "lapsed" })).status).toBe(401);
+    expect(pausedNotice).not.toHaveBeenCalled();
   });
 });

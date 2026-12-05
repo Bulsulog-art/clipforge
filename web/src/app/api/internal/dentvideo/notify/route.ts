@@ -7,6 +7,7 @@ import { sendDelayNotice } from "@/lib/dentvid/delay-notice";
 import { parseWeekDowngrade } from "@/lib/dentvid/week-downgrade";
 import { sendChangeNotice } from "@/lib/dentvid/change-notice";
 import { sendReadyPush } from "@/lib/dentvid/apns";
+import { sendPausedNotice } from "@/lib/dentvid/paused-notice";
 import { LIMITS } from "@/lib/rate-limit";
 import { rateLimited } from "@/lib/rate-limit-server";
 
@@ -25,7 +26,12 @@ import { rateLimited } from "@/lib/rate-limit-server";
  *                      "running late" email (lib/dentvid/delay-notice.ts).
  *                      The worker asks once per clinic and week, and says
  *                      whether the week is really queued (`queued`; absent
- *                      reads as not, so the email never claims it wrongly).
+ *                      reads as not, so the email never claims it wrongly);
+ *   paused             billing reconcile paused the clinic (reason on_hold:
+ *                      Dodo says so; lapsed: no renewal past the grace): the
+ *                      clinic's "videos paused, here is how to fix billing"
+ *                      email (lib/dentvid/paused-notice.ts), only while the
+ *                      clinic is still paused.
  * Authenticated with the shared WORKER_INTERNAL_TOKEN (Bearer), which also
  * exempts it from the browser Origin check. Every kind shares the same rate
  * limits, so a worker bug (or a leaked token) cannot become an email storm.
@@ -58,10 +64,32 @@ const Body = z.union([
     week: Week.optional(),
     queued: z.boolean().optional(),
   }),
+  z.object({
+    clinicId: z.string().uuid(),
+    kind: z.literal("paused"),
+    reason: z.enum(["on_hold", "lapsed"]),
+  }),
 ]);
 
 /** Reasons the web app decided not to send: final, the worker does not retry them. */
-const FINAL = new Set(["no email", "test account", "nothing ready", "already delivered", "not active", "no request", "not finished"]);
+const FINAL = new Set([
+  "no email",
+  "test account",
+  "nothing ready",
+  "already delivered",
+  "not active",
+  // change: no such request for this clinic, or it is not finished yet.
+  "no request",
+  "not finished",
+  // paused: sendPaymentProblem's decisions, and a clinic that is no longer paused.
+  "not paused",
+  "app store",
+  "deduped",
+  "unverified",
+  "disabled",
+  "no email key",
+  "migration missing",
+]);
 
 export async function POST(req: Request) {
   if (!workerAuthorised(req.headers.get("authorization"))) return NextResponse.json({ error: "unauthorised" }, { status: 401 });
@@ -79,10 +107,8 @@ export async function POST(req: Request) {
   if (limited) return limited;
 
   const admin = dvAdmin();
-  if (body.kind === "change") {
-    const res = await sendChangeNotice(admin, clinicId, body.requestId);
-    return answer(res);
-  }
+  if (body.kind === "change") return answer(await sendChangeNotice(admin, clinicId, body.requestId));
+  if (body.kind === "paused") return answer(await sendPausedNotice(admin, clinicId, body.reason));
   if (!("ready" in body)) {
     const res = await sendDelayNotice(admin, clinicId, body.kind, { week: body.week ?? null, queued: body.queued === true });
     return answer(res);

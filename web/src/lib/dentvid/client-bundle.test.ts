@@ -269,6 +269,9 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // first-week card's states (~1.8 KB of source). Kept off it: the change and downgrade email copy, the
     // second-language banner text and the first-week card's extra lines (passed in one language by the server),
     // and the checkout-return rule (billing.ts takes a flag). 1157.70 with all.
-    expect(kb(g.client)).toBeLessThan(1160);
+    // 1148 (2026-12-05, R5 email bounces): the email banner's "This address is right" button
+    // (email-issue-banner.tsx, ~2.6 KB); its copy in eight languages stays on the server (app-notices.tsx).
+    // 1163: journey fixes merged with main's #332 (email banner); 1161.83 with both.
+    expect(kb(g.client)).toBeLessThan(1163);
   });
 });

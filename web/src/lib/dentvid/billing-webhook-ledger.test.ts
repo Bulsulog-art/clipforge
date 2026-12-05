@@ -4,6 +4,9 @@ import { clinicByOwnerEmail, handleDentvideoEvent, type DvWebhookDeps } from "./
 import type { DvSubRecord } from "./billing";
 import type { SubscriptionStore } from "./subscriptions";
 import type { OwnerAlert } from "./ops-alert";
+import { paymentProblemEmail } from "./lifecycle-email";
+import { BILLING_LANGUAGES, billingText } from "@/content/dentvideo-billing";
+import { DISPUTE_CLOSED_COPY } from "@/content/dentvideo-billing-dispute";
 
 /**
  * Ordering, duplicates, payment problems and refunds (audit C3, H6, H8, H9):
@@ -265,6 +268,67 @@ describe("refunds and disputes", () => {
     expect(r.body).toMatchObject({ paused: false });
     expect(f.clinic.plan).toBe("active");
     expect(d.raised[0].titleEn).toBe("Refund");
+  });
+});
+
+describe("the clinic hears about a chargeback pause (RELIABILITY R10)", () => {
+  const dispute = (type: string) => ({ type, data: { payment_id: "pay_1" } });
+  const withPayment = () => {
+    const subs = memorySubs();
+    subs.payments.set("pay_1", { clinic_id: CLINIC, dodo_subscription_id: "sub_1" });
+    return subs;
+  };
+
+  it("a chargeback that pauses the clinic emails it (write to us, no new plan), and the owner's alert says so", async () => {
+    const f = fakeDb(paying());
+    const d = deps({ subs: withPayment() });
+    const r = await handleDentvideoEvent(f.db, dispute("dispute.opened"), d);
+    expect(d.sendPaymentMail).toHaveBeenCalledWith(f.db, CLINIC, "disputed", "email");
+    expect(r.body).toMatchObject({ paused: true, clinicEmail: "sent" });
+    expect(d.raised[0].done.join(" ")).toMatch(/clinic was emailed/);
+  });
+
+  it("a dispute already lost or accepted when we first hear of it: the 'returned to your card' email, never 'under review'", async () => {
+    for (const type of ["dispute.lost", "dispute.accepted"]) {
+      const f = fakeDb(paying());
+      const d = deps({ subs: withPayment() });
+      await handleDentvideoEvent(f.db, dispute(type), d);
+      expect(f.clinic.plan, type).toBe("paused");
+      expect(d.sendPaymentMail, type).toHaveBeenCalledWith(f.db, CLINIC, "dispute_closed", "email");
+    }
+    expect(Object.keys(DISPUTE_CLOSED_COPY).sort()).toEqual([...BILLING_LANGUAGES].sort());
+    for (const language of BILLING_LANGUAGES) {
+      const closed = paymentProblemEmail({ language, clinicName: "Smile & Co", kind: "dispute_closed", fix: "email", appUrl: "https://dentvideo.com/app" });
+      const open = paymentProblemEmail({ language, clinicName: "Smile & Co", kind: "disputed", fix: "email", appUrl: "https://dentvideo.com/app" });
+      expect(closed.subject, language).not.toBe(open.subject);
+      expect(closed.text, language).not.toContain(billingText(language).copy.panel.disputedBody.slice(-40));
+      expect(closed.text, language).toContain("hello@dentvideo.com");
+      expect(closed.text, language).not.toMatch(/discount|coupon|free|refund|guarantee|indirim|ücretsiz/i);
+    }
+    const en = paymentProblemEmail({ language: "en", clinicName: "Smile & Co", kind: "dispute_closed", fix: "email", appUrl: "https://dentvideo.com/app" });
+    expect(en.subject).toBe("A payment was returned to your card");
+    expect(en.text).not.toMatch(/under review|while it is reviewed/);
+    expect(en.text).toMatch(/Please don't buy a new plan/);
+  });
+
+  it("a failed email never fails the webhook: the pause stands and the owner hears no email went", async () => {
+    const f = fakeDb(paying());
+    const d = deps({ subs: withPayment(), sendPaymentMail: vi.fn(async () => { throw new Error("resend down"); }) });
+    const r = await handleDentvideoEvent(f.db, dispute("dispute.lost"), d);
+    expect(r.status).toBe(200);
+    expect(f.clinic.plan).toBe("paused");
+    expect(r.body).toMatchObject({ clinicEmail: "failed" });
+    expect(d.raised[0].done.join(" ")).toMatch(/No email reached the clinic \(failed\)/);
+  });
+
+  it("no clinic email for a refund, a won dispute, or a clinic that was not active (nothing was paused)", async () => {
+    for (const [type, clinic] of [["refund.succeeded", paying()], ["dispute.won", paying()], ["dispute.opened", { ...paying(), plan: "cancelled" }]] as const) {
+      const f = fakeDb({ ...clinic });
+      const d = deps({ subs: withPayment() });
+      const r = await handleDentvideoEvent(f.db, dispute(type), d);
+      expect(d.sendPaymentMail, type).not.toHaveBeenCalled();
+      expect(r.body, type).not.toHaveProperty("clinicEmail");
+    }
   });
 });
 

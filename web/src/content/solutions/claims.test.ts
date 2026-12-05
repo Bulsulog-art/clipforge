@@ -3,7 +3,7 @@ import { LOCALES, findGuide } from "../dentvideo";
 import { BODY_BANNED, MONEY, unquoted } from "../compliance-words";
 import { parseInline, plainText, reviewedDate, tableTexts } from "../guides/text";
 import { SOLUTIONS, solutionPath, solutionTranslations, solutionsFor } from "./index";
-import { ANSWER_KINDS, type SolutionPage } from "./types";
+import { ANSWER_KINDS, EN_ONLY_ANSWER_KINDS, type SolutionPage } from "./types";
 import { CLAIMS, CLAIM_MAX_AGE_DAYS, CLAIM_SUBJECTS, claimText, claimsIn, namesSubject, withoutClaims } from "./claims";
 import { pageClaims } from "./page-claims";
 import { solutionAltPaths, solutionJsonLd } from "@/lib/dentvid/seo-guides";
@@ -129,13 +129,19 @@ describe("competitor claims: on the pages", () => {
 describe("answer pages: languages, links and discovery", () => {
   it("each answer kind exists in English, German and Turkish, one page per language", () => {
     for (const k of ANSWER_KINDS) {
-      for (const l of ["en", "de", "tr"] as const) expect(SOLUTIONS.filter((p) => p.kind === k && p.locale === l), `${k} ${l}`).toHaveLength(1);
+      const required = EN_ONLY_ANSWER_KINDS.includes(k) ? (["en"] as const) : (["en", "de", "tr"] as const);
+      for (const l of required) expect(SOLUTIONS.filter((p) => p.kind === k && p.locale === l), `${k} ${l}`).toHaveLength(1);
+      if (EN_ONLY_ANSWER_KINDS.includes(k)) expect(SOLUTIONS.filter((p) => p.kind === k).map((p) => p.locale), k).toEqual(["en"]);
       for (const l of LOCALES) expect(SOLUTIONS.filter((p) => p.kind === k && p.locale === l).length, `${k} ${l}`).toBeLessThanOrEqual(1);
     }
   });
 
   it("hreflang is reciprocal within each answer kind, with an English x-default", () => {
     for (const p of ANSWERS) {
+      if (EN_ONLY_ANSWER_KINDS.includes(p.kind)) {
+        expect(solutionAltPaths(p), `${p.slug}: a single-language page has no hreflang`).toBeUndefined();
+        continue;
+      }
       const alt = solutionAltPaths(p)!;
       expect(alt["x-default"], p.slug).toBe(solutionPath(SOLUTIONS.find((o) => o.kind === p.kind && o.locale === "en")!));
       for (const o of solutionTranslations(p)) expect(solutionAltPaths(o), `${p.slug} ↔ ${o.slug}`).toEqual(alt);

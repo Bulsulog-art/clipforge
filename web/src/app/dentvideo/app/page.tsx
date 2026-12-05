@@ -32,6 +32,9 @@ import {
 import { marksBrowserInternal } from "@/lib/dentvid/internal-traffic";
 import { InternalMark } from "@/components/dentvid/internal-mark";
 import { supabaseRequestStore } from "@/lib/dentvid/clinic-requests";
+import { loadEmailIssue, supabaseEmailIssueStore } from "@/lib/dentvid/email-issues";
+import { recordingFailureOrNull, type RecordingQueue } from "@/lib/dentvid/recording-status";
+import { canRecord } from "@/lib/dentvid/storage-quota";
 
 export const dynamic = "force-dynamic";
 
@@ -117,9 +120,12 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   // Paused by DentVideo (admin): nothing is being made, so never "your first week is being made".
   const firstWeek = !plan.adminPaused && showFirstWeek({ plan: plan.plan, billing, madeThisWeek, everMade: hasEarlier || generated.some((i) => i.status !== "failed"), paymentSeen: seen });
   // The first week's job, so a card that waits far longer than promised can offer "try again".
-  const [firstWeekJob, topicsLoaded] = await Promise.all([
+  // Things the clinic would otherwise never hear about: our email to it bounced (0037), its newest recording failed.
+  const [firstWeekJob, topicsLoaded, emailIssue, recordingFailure] = await Promise.all([
     firstWeek && plan.plan === "active" ? readWeekJob(clinic.id, week) : undefined,
     topicsRead,
+    loadEmailIssue(admin ? supabaseEmailIssueStore(admin) : null, clinic.id, user.email),
+    canRecord(plan.plan, plan.tier) ? recordingFailureOrNull(db, dentvidQueue as unknown as RecordingQueue, user.id, clinic.id) : null,
   ]);
   const topics = plan.canMake ? topicsLoaded : undefined;
   plan.endsAt = endsAt;
@@ -163,6 +169,8 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
         weeks={weeks}
         earlierWeeks={earlierWeeks}
         postedWeeks={postedWeeks}
+        emailIssue={emailIssue && user.email ? { issue: emailIssue, email: user.email } : null}
+        recordingFailure={recordingFailure}
       />
     </>
   );

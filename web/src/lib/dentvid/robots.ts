@@ -40,6 +40,8 @@ export function robotsTxt(): string {
     "# AI answer engines and assistants: welcome. Full text for them: https://dentvideo.com/llms.txt and https://dentvideo.com/llms-full.txt",
     ...group(AI_CRAWLERS),
     "Sitemap: https://dentvideo.com/sitemap.xml",
+    // The Atom feed of new and changed guides: Google and Bing accept a feed as a sitemap for fresh URLs.
+    "Sitemap: https://dentvideo.com/feed.xml",
     "",
   ].join("\n");
 }

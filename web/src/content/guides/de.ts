@@ -440,6 +440,7 @@ export const GUIDES_DE: Guide[] = [
       { q: "Darf ich Aufklärungsvideos per WhatsApp verschicken?", a: "Nur über einen datenschutzkonformen Kanal und mit Einwilligung des Patienten. Viele Praxen schicken stattdessen einen Link per E-Mail oder zeigen einen QR-Code am Empfang." },
       { q: "Mit welchen Videos sollte ich anfangen?", a: "Mit den Themen, die am häufigsten gefragt werden und die meiste Sorge machen: Verhalten nach dem Zahnziehen, Wurzelbehandlung, Ablauf einer Implantatbehandlung und der erste Termin. Diese vier decken einen großen Teil der täglichen Erklärungen ab." },
       { q: "Wer sollte die Videos prüfen?", a: "Jedes Video sollte vor der Veröffentlichung von einer Zahnärztin angesehen werden, besonders Nachsorgehinweise, die zum Protokoll Ihrer Praxis passen müssen." },
+      { q: "Kann ich die Videos auch im Wartezimmer zeigen?", a: "Ja, wenn sie ohne Ton verständlich sind und dieselben Regeln wie online einhalten. Was Wartezimmer-TV kostet, ob GEMA anfällt und was laufen darf, steht im Ratgeber [Wartezimmer-TV in der Zahnarztpraxis](guide:wartezimmer-tv-zahnarztpraxis)." },
     ],
     sources: [HWG, DSGVO, BZAEK],
   },
