@@ -1,4 +1,5 @@
 import { clipforgeModel, textClient } from "../lib/text-llm.js";
+import { cacheHint } from "../lib/claude-chat.js";
 import { modelParams } from "../lib/model-params.js";
 import { supabase } from "../supabase.js";
 import { logger } from "../logger.js";
@@ -30,6 +31,8 @@ export async function buildTrendSnapshot(niche: string) {
     model,
     response_format: { type: "json_object" },
     ...modelParams(model, 0.7),
+    // One call per niche a day: a cache write here would never be read.
+    ...cacheHint(model, { system: false }),
     messages: [
       {
         role: "system",

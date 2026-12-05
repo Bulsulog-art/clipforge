@@ -3,6 +3,7 @@ import { parseScenePlan, ScenePlanError, LIMITS, THEMES } from "./scene-plan.js"
 import { normalisePlanShape } from "./normalise-plan.js";
 import { modelParams } from "../lib/model-params.js";
 import { clipforgeModel, textClient } from "../lib/text-llm.js";
+import { cacheHint } from "../lib/claude-chat.js";
 import type { ScenePlan } from "./scene-plan.js";
 
 /**
@@ -99,6 +100,12 @@ export type PlanRequest = {
    * length cap in characters. Absent (DentVideo): the model decides, as before.
    */
   narration?: { on: boolean; maxChars: number };
+  /**
+   * The leading part of `prompt` that repeats across calls (DentVideo: a
+   * clinic's script-brief rules, the same for every video of its week). On
+   * Claude it is cached as its own block; the text sent does not change.
+   */
+  cachedPrefix?: string;
 };
 
 export type PlanResult = {
@@ -161,7 +168,9 @@ export async function planFromPrompt(
   ];
 
   const model = req.model ?? PLAN_MODEL;
-  const first = await complete(client, messages, model);
+  // userMessage() starts with "Make a video about: " + prompt, so the stable part is that plus the prefix.
+  const userPrefix = req.cachedPrefix && typeof req.prompt === "string" && req.prompt.startsWith(req.cachedPrefix) ? `Make a video about: ${req.cachedPrefix}` : undefined;
+  const first = await complete(client, messages, model, userPrefix);
   try {
     return { plan: parseScenePlan(first.parsed, assets), repaired: false };
   } catch (firstError) {
@@ -177,7 +186,7 @@ export async function planFromPrompt(
         `Return the corrected JSON. Change only what is needed to satisfy the rule.`,
     });
 
-    const second = await complete(client, messages, model);
+    const second = await complete(client, messages, model, userPrefix);
     // A second failure is surfaced as-is; the caller shows userMessage.
     return { plan: parseScenePlan(second.parsed, assets), repaired: true };
   }
@@ -187,6 +196,7 @@ async function complete(
   client: OpenAI,
   messages: OpenAI.Chat.ChatCompletionMessageParam[],
   model: string = PLAN_MODEL,
+  userPrefix?: string,
 ): Promise<{ raw: string; parsed: unknown }> {
   const response = await client.chat.completions.create({
     model,
@@ -197,6 +207,9 @@ async function complete(
     // max_completion_tokens, not max_tokens: the reasoning models reject the latter.
     // On Claude the adapter raises it to leave room for thinking (lib/claude-chat.ts).
     max_completion_tokens: 1600,
+    // The prefix (a clinic's rules) repeats for every video of its week, which can run past
+    // five minutes between two videos: one-hour entries, the system prompt's included.
+    ...(userPrefix ? cacheHint(model, { userPrefix, ttl: "1h" }) : {}),
     messages,
   });
 
