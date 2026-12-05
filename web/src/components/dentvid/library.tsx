@@ -936,7 +936,7 @@ export function ItemCard({
           ) : state === "declined" ? (
             <button type="button" disabled={busy} onClick={() => choose("pending")} className="-ms-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-dv-muted hover:text-dv-ink disabled:opacity-60">
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              {t.undo}
+              {t.undoDecline}
             </button>
           ) : (
             <div className="flex gap-2">
