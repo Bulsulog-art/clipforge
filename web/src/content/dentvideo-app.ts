@@ -1532,7 +1532,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
           instagram: ["Instagram'ı açın, + simgesine dokunup Reels'i seçin.", "Videoyu galerinizden seçin.", "Açıklamayı yapıştırıp paylaşın."],
           tiktok: ["TikTok'u açıp + simgesine dokunun.", "Videoyu galerinizden seçin.", "Açıklamayı yapıştırıp yayımlayın."],
           facebook: ["Kişisel profilinize değil, kliniğinizin sayfasına geçin.", "Bir Reel oluşturup videoyu seçin.", "Açıklamayı yapıştırıp paylaşın."],
-          whatsapp: ["WhatsApp'ı açıp Güncellemeler sekmesine gidin.", "Durum ekleyip videoyu galerinizden seçin.", "“Sorularınız için bize yazın.” gibi kısa bir not ekleyip gönderin."],
+          whatsapp: ["WhatsApp'ı açıp Güncellemeler sekmesine gidin.", "Durum ekleyip videoyu galerinizden seçin.", "Olduğu gibi gönderin. Yanına randevuya ya da kliniğe çağıran bir not eklemeyin."],
         },
         markPosted: "Paylaşıldı olarak işaretle",
         posted: "Paylaşıldı",

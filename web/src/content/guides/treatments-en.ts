@@ -475,7 +475,7 @@ export const TREATMENTS_EN: Guide[] = [
       {
         heading: "How DentVideo makes children's dentistry videos",
         paragraphs: [
-          "If you list children's dentistry as a service, [DentVideo](landing:) plans parent-focused topics like these into your weekly set. The videos use no avatar children or real patients (footage is limited to objects), and every script is checked for absolute promises, fear-based wording and clinical accuracy before you see it. You approve each one. [See a live preview with your clinic's logo](start:).",
+          "If you list children's dentistry as a service, [DentVideo](landing:) plans parent-focused topics like these into your weekly set. The videos use no avatar children or real patients (background photos show objects and empty rooms, never people), and every script is checked for absolute promises, fear-based wording and clinical accuracy before you see it. You approve each one. [See a live preview with your clinic's logo](start:).",
         ],
       },
     ],
@@ -591,7 +591,7 @@ export const TREATMENTS_EN: Guide[] = [
       {
         heading: "How DentVideo makes gum disease videos",
         paragraphs: [
-          "[DentVideo](landing:) plans gum health topics into your weekly set from the services you offer, writes and narrates them in your language and colors, and checks every script for fear-based wording, overstated health claims, “painless” promises and clinical accuracy before you see it. No graphic images are used: footage is limited to objects. [See a live preview with your logo](start:) before you pay.",
+          "[DentVideo](landing:) plans gum health topics into your weekly set from the services you offer, writes and narrates them in your language and colors, and checks every script for fear-based wording, overstated health claims, “painless” promises and clinical accuracy before you see it. No graphic images are used: background photos show objects and empty rooms. [See a live preview with your logo](start:) before you pay.",
         ],
       },
     ],

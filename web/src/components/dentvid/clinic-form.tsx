@@ -561,7 +561,7 @@ export function ClosingLineField({ draft, locale }: { draft: ClinicDraft; locale
  * Shown in settings and in the sign-up's preview step (`heading`). The
  * worker narrates with the same voice (voices.ts mirrors dental/elevenlabs.ts).
  */
-export function NarratorVoiceField({ draft, locale, heading }: { draft: ClinicDraft; locale: Locale; heading?: { title: string; lead: string } }) {
+export function NarratorVoiceField({ draft, locale, heading }: { draft: ClinicDraft; locale: Locale; heading?: { title: string; lead: string; /** Under the cards: what the preview plays (sign-up). */ note?: string } }) {
   const t = appText(locale).form;
   const v = voiceText(locale);
   const { p, update } = draft;
@@ -650,6 +650,11 @@ export function NarratorVoiceField({ draft, locale, heading }: { draft: ClinicDr
           );
         })}
       </div>
+      {heading?.note && (
+        <p className="mt-2 text-xs leading-relaxed text-dv-body" data-voice-preview-note>
+          {heading.note}
+        </p>
+      )}
       {sample ? (
         // Arabic and Japanese have no italics: a slanted face only distorts them.
         <p className={`mt-2 text-xs leading-relaxed text-dv-muted ${p.language === "ar" || p.language === "ja" ? "" : "italic"}`} data-voice-sample-text>

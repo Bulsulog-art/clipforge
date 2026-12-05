@@ -131,6 +131,8 @@ export function cancelledEmail(args: {
       { kind: "p", text: fillConfirm(c.body, vars) },
       { kind: "p", text: fillConfirm(c.library, vars) },
       { kind: "panel", text: fillConfirm(c.again, vars) },
+      // Optional, answered by a reply to this email (it is read at hello@): why the clinic stopped.
+      { kind: "p", text: c.why },
     ],
     button: { label: c.button, url: args.appUrl },
     // On a phone's first screen, under the date the videos stop; the library and "changed your mind" follow.

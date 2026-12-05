@@ -39,7 +39,7 @@ export const SOLUTIONS_DE: SolutionPage[] = [
         heading: "Warum kein allgemeiner KI-Videogenerator?",
         paragraphs: [
           "Allgemeine KI-Video-Tools liefern schnell etwas: einen Avatar, der einen Text spricht, Stock-Clips, eine Vorlage. Für eine Zahnarztpraxis beginnt die Arbeit dort erst. Jemand muss Themen passend zu Ihren Leistungen wählen, ein fachlich sauberes Skript schreiben und Aussagen vermeiden, die das Heilmittelwerbegesetz oder die Berufsordnung problematisch machen: Heilversprechen, „schmerzfrei“, Preise, Rabatte, Vorher-Nachher-Vergleiche, Patientenstimmen.",
-          "DentVideo ist um diesen zweiten Teil herum gebaut. Es gibt keine Avatare, keine falschen Ärzte und keine Stock-Patienten: Bildmaterial zeigt nur Gegenstände, jedes Video trägt Ihr Logo und Ihre Farben. Einen fairen Vergleich der Alternativen finden Sie unter [DentVideo, Agentur, Canva oder ChatGPT](video:dentvideo-agentur-canva-chatgpt).",
+          "DentVideo ist um diesen zweiten Teil herum gebaut. Es gibt keine Avatare, keine falschen Ärzte und keine Stock-Patienten: Hintergrundfotos zeigen Gegenstände und leere Räume, nie Menschen, jedes Video trägt Ihr Logo und Ihre Farben. Einen fairen Vergleich der Alternativen finden Sie unter [DentVideo, Agentur, Canva oder ChatGPT](video:dentvideo-agentur-canva-chatgpt).",
         ],
       },
       {
@@ -90,7 +90,7 @@ export const SOLUTIONS_DE: SolutionPage[] = [
     ],
     faq: [
       { q: "Ist DentVideo eine Mediathek mit fertigen Zahnarzt-Videos?", a: "Nein. DentVideo erstellt jede Woche neue Videos für Ihre Praxis, in Ihrer Sprache und Ihren Farben, zu Ihren Leistungen. Wer für das Beratungsgespräch feste Behandlungsanimationen braucht, bekommt sie bei Fachverlagen. Beides lässt sich gut kombinieren." },
-      { q: "Kommen KI-Avatare oder Schauspieler-Patienten vor?", a: "Nein. Die Stimme ist synthetisch, aber es gibt keine Avatare, falschen Ärzte oder Patienten. Bildmaterial zeigt nur Gegenstände. Jedes Video trägt Ihr Logo und Ihre Farben." },
+      { q: "Kommen KI-Avatare oder Schauspieler-Patienten vor?", a: "Nein. Die Stimme ist synthetisch, aber es gibt keine Avatare, falschen Ärzte oder Patienten. Hintergrundfotos zeigen Gegenstände und leere Räume, nie Menschen. Jedes Video trägt Ihr Logo und Ihre Farben." },
       { q: "Taugen die Videos für Wartezimmer-TV?", a: "Auf einem hochkant montierten Bildschirm ja. Die Videos sind im Hochformat für Smartphones gemacht. Für Wartezimmer-Musik und Bildrechte gelten eigene Regeln, die Sie unabhängig von DentVideo prüfen sollten." },
       { q: "Kann ich meine Videos vor der Zahlung sehen?", a: "Ja. Nachdem Sie Ihre Praxis beschrieben haben, sehen Sie eine Live-Vorschau mit Ihrem Logo, Ihren Farben und Ihrem Praxisnamen. Die erste volle Woche entsteht direkt nach der Tarifwahl." },
       { q: "Ist die Prüfung eine Rechtsberatung?", a: "Nein. Sie fängt häufig verbotene Aussagen ab und markiert Auffälliges. Regeln unterscheiden sich in Deutschland, Österreich und der Schweiz und ändern sich; Sie geben jedes Video frei." },

@@ -9,7 +9,9 @@ import { asLocale } from "@/lib/dentvid/locale";
 import { clientIp, LIMITS } from "@/lib/rate-limit";
 import { limitChecks } from "@/lib/rate-limit-server";
 import { postingText } from "@/content/dentvideo-posting";
+import { postingNotes } from "@/content/dentvideo-posting-notes";
 import { PostNow } from "@/components/dentvid/post-now";
+import { PostingNotesProvider } from "@/components/dentvid/posting-notes";
 import { RememberLocale } from "@/components/dentvid/chrome";
 import { ArabicFont } from "@/components/dentvid/font-ar";
 import { JapaneseFont } from "@/components/dentvid/font-ja";
@@ -50,7 +52,9 @@ export default async function PostPage({ searchParams }: { searchParams: Promise
       <RememberLocale locale={view.locale} />
       <JapaneseFont />
       <ArabicFont />
-      <PostNow view={view} token={sp.t ?? ""} appUrl={appUrl} ttlDays={APPROVE_TTL_DAYS} />
+      <PostingNotesProvider notes={postingNotes(view.locale)}>
+        <PostNow view={view} token={sp.t ?? ""} appUrl={appUrl} ttlDays={APPROVE_TTL_DAYS} />
+      </PostingNotesProvider>
     </>
   );
 }

@@ -50,9 +50,9 @@ export const COUNTRY_TEXT: Record<Locale, CountryText> = {
   },
   tr: {
     choose: "Kliniğinizin ülkesini seçin",
-    prompt: "Senaryolarınızın hangi reklam kurallarına göre denetleneceğini ve hangi para biriminde ödeyeceğinizi belirler. Listede yok mu? hello@dentvideo.com adresine yazın.",
-    rules: "Senaryolar şu ülkenin sağlık reklamı kurallarına göre denetlenir: {country}.",
-    generalRules: "Senaryolar genel sağlık reklamı kurallarına göre denetlenir (bu ülkeye özel kural seti yok: {country}).",
+    prompt: "Senaryolarınızın hangi tanıtım kurallarına göre denetleneceğini ve hangi para biriminde ödeyeceğinizi belirler. Listede yok mu? hello@dentvideo.com adresine yazın.",
+    rules: "Senaryolar şu ülkenin sağlık tanıtım kurallarına göre denetlenir: {country}.",
+    generalRules: "Senaryolar genel sağlık tanıtım kurallarına göre denetlenir (bu ülkeye özel kural seti yok: {country}).",
     currency: "Ödeme para birimi: {currency}.",
   },
   ja: {

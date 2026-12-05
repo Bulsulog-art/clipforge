@@ -93,7 +93,7 @@ export const pl: HelpContent = {
     },
     share: {
       q: "Jak opublikować film?",
-      a: "Jeśli udostępnianie nie działa na danym urządzeniu, wystarczy dotknąć „Pobierz” i opublikować film jak zwykle. DentVideo nigdy nie publikuje w Państwa imieniu i nigdy nie prosi o hasła do mediów społecznościowych; jeśli kontami zarządza agencja lub współpracownik, wystarczy przekazać im zatwierdzone filmy.",
+      a: "Jeśli udostępnianie nie działa na danym urządzeniu, wystarczy dotknąć „Pobierz” i opublikować film jak zwykle. DentVideo nigdy nie publikuje w Państwa imieniu i nigdy nie prosi o hasła do mediów społecznościowych; jeśli kontami zarządza agencja lub współpracownik, wystarczy przekazać im zatwierdzone filmy.\n\nMało czasu? Filmy z całego tygodnia można wgrać za jednym razem. Jeśli Instagram lub TikTok udostępnia Państwa kontu planowanie publikacji, wystarczy ustawić każdy film na proponowany przez nas dzień i godzinę, a opublikują się same w ciągu tygodnia.\n\nNarracja to głos syntetyczny. Jeśli platforma wymaga oznaczenia treści AI, należy je włączyć przed publikacją.",
       steps: [
         "Otworzyć zatwierdzony film i dotknąć „Opublikuj”.",
         "Na telefonie dotknąć „Zapisz wideo + skopiuj opis”: film zostanie zapisany, a opis z hashtagami skopiowany. Na komputerze film zostanie pobrany.",
@@ -103,12 +103,12 @@ export const pl: HelpContent = {
     },
     instagram: {
       q: "Jak opublikować rolkę na Instagramie?",
-      a: "Prosimy publikować z konta gabinetu. Opis zawiera już hashtagi; przed udostępnieniem można go skrócić lub zmienić.",
+      a: "Prosimy publikować z konta gabinetu. Opis zawiera już hashtagi; przed udostępnieniem można go skrócić lub zmienić.\n\nNarracja to głos syntetyczny. Jeśli platforma wymaga oznaczenia treści AI, należy je włączyć przed publikacją.",
       steps: ["W DentVideo dotknąć „Opublikuj” i zapisać film z opisem.", "Na Instagramie dotknąć + i wybrać Rolkę.", "Wybrać film z galerii, wkleić opis i udostępnić."],
     },
     "tiktok-shorts": {
       q: "Jak opublikować film na TikToku lub w YouTube Shorts?",
-      a: "W „Opublikuj” warto użyć krótszego tekstu „TikTok · Shorts”.\n\nTikTok: dotknąć +, wybrać film z galerii, wkleić tekst i opublikować.\n\nYouTube: w aplikacji YouTube dotknąć + i przesłać film z galerii. Krótkie pionowe filmy YouTube pokazuje jako Shorts. Tekst można wkleić jako tytuł lub opis.",
+      a: "W „Opublikuj” warto użyć krótszego tekstu „TikTok · Shorts”.\n\nTikTok: dotknąć +, wybrać film z galerii, wkleić tekst i opublikować.\n\nYouTube: w aplikacji YouTube dotknąć + i przesłać film z galerii. Krótkie pionowe filmy YouTube pokazuje jako Shorts. Tekst można wkleić jako tytuł lub opis.\n\nNarracja to głos syntetyczny. Jeśli platforma wymaga oznaczenia treści AI, należy je włączyć przed publikacją.",
     },
     facebook: {
       q: "Jak opublikować film na Facebooku?",

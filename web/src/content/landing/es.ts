@@ -47,9 +47,9 @@ export const es: LandingContent = {
     more: "+2 más cada lunes",
   },
   samples: {
-    heading: "Tres vídeos, tal como salieron",
-    text: "Hechos por DentVideo para una clínica de demostración: con voz, subtítulos y revisión por software, sin ninguna edición humana. Los tuyos se hacen en tu idioma, con tus colores y tu tono, sobre tus tratamientos.",
-    badge: "Clínica de demostración · sin editar",
+    heading: "Tres vídeos hechos por DentVideo",
+    text: "Hechos por DentVideo para una clínica de demostración: con voz, subtítulos y revisión por software. Elegimos estos tres como ejemplos y escogimos nosotros sus fotos de fondo. Los tuyos se hacen en tu idioma, con tus colores y tu tono, sobre tus tratamientos.",
+    badge: "Clínica de demostración",
   },
   value: {
     heading: "Qué cambia para tu clínica",
@@ -215,7 +215,7 @@ export const es: LandingContent = {
   },
   faqHeading: "Preguntas",
   faq: [
-    { q: "¿Parecerá contenido genérico de IA?", a: "La voz es sintética, en tu idioma, y lo decimos abiertamente. Pero no hay médicos inventados, caras de avatar ni pacientes: las imágenes de archivo muestran solo objetos, nunca personas, clínicas ni tratamientos, y cada vídeo lleva tu logo, tus colores y tu nombre. Los temas son solo tus tratamientos, elegidos a partir de lo que buscan los pacientes de tu país. Si quieres salir tú en pantalla, el plan Practice convierte tus propias grabaciones en clips subtitulados contigo." },
+    { q: "¿Parecerá contenido genérico de IA?", a: "La voz es sintética, en tu idioma, y lo decimos abiertamente. Pero no hay médicos inventados, caras de avatar ni pacientes: las fotos de fondo nunca muestran personas ni un tratamiento en curso, solo objetos y espacios como un cepillo, un estuche de alineadores, una bandeja de instrumental o un gabinete vacío. Puedes cambiar las fotos de cualquier vídeo, y cada vídeo lleva tu logo, tus colores y tu nombre. Los temas son solo tus tratamientos, elegidos a partir de lo que buscan los pacientes de tu país. Si quieres salir tú en pantalla, el plan Practice convierte tus propias grabaciones en clips subtitulados contigo." },
     { q: "¿Está permitido por las normas de publicidad sanitaria?", a: "La información sanitaria al paciente está, en general, permitida. La promoción que promete resultados, no. Nuestro software escribe y revisa pensando en esa línea: sin garantías, “sin dolor”, superlativos, precios, descuentos, antes y después ni testimonios. En España aplican el Real Decreto 1907/1996, la normativa de tu comunidad autónoma y el código deontológico del Consejo General de Dentistas. Es una revisión automática, no asesoramiento jurídico, y tú apruebas cada vídeo. Ante cualquier caso dudoso, consulta con tu colegio." },
     { q: "¿Me traerá pacientes nuevos?", a: "No prometemos cifras: nadie puede hacerlo con honestidad, y las normas de publicidad sanitaria tampoco ven bien las promesas. Lo que hace DentVideo es mantenerte visible cada semana con respuestas claras a lo que buscan los pacientes, para que conozcan tu clínica antes de pedir cita." },
     { q: "¿Y si un vídeo no me gusta?", a: "No lo apruebas y no se publica en ningún sitio. Puedes rechazarlo con una nota sobre lo que falla, y la nota llega a nuestro equipo junto con el vídeo. El resto de la semana lo apruebas uno a uno. También puedes pedir un cambio: descríbelo en una frase y ese vídeo se vuelve a hacer con las mismas comprobaciones (hasta 3 cambios por semana)." },

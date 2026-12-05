@@ -272,6 +272,10 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // 1148 (2026-12-05, R5 email bounces): the email banner's "This address is right" button
     // (email-issue-banner.tsx, ~2.6 KB); its copy in eight languages stays on the server (app-notices.tsx).
     // 1163: journey fixes merged with main's #332 (email banner); 1161.83 with both.
-    expect(kb(g.client)).toBeLessThan(1163);
+    // 1166 (2026-12-05, first-customer audit): code only, ~3 KB of source. The first-week card's "while you
+    // wait" list, the share screens' two notes and the Türkiye WhatsApp step (posting-notes.tsx), the preview's
+    // worded "sound on" button and larger name chip. Their copy in eight languages stays on the server
+    // (dentvideo-posting-notes.ts, dentvideo-voice-note.ts, dentvideo-first-week.ts). 1164.85 with all.
+    expect(kb(g.client)).toBeLessThan(1166);
   });
 });

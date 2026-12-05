@@ -327,15 +327,15 @@ const tr: RequestsText = {
     withdraw: "Kaldır",
     reasons: {
       not_offered: "Ayarlarınızdaki hizmetlerden biriyle ilgili değil. Hizmeti ekleyip yeniden önerin.",
-      ad_rules: "Sağlık reklamı kurallarının kısıtladığı bir şey istiyor; örneğin fiyat, kampanya, karşılaştırma ya da vaat edilen sonuç.",
+      ad_rules: "Sağlık tanıtım kurallarının kısıtladığı bir şey istiyor; örneğin fiyat, kampanya, karşılaştırma ya da vaat edilen sonuç.",
       clinical: "Bunu genel ve yerleşik bir bilgilendirmeye dönüştüremedik. Kişiye özel muayene gerektirebilir.",
       unclear: "Videonun neyi yanıtlaması gerektiğini anlayamadık. Bir hasta sorusu olarak yazmayı deneyin.",
-      checks: "Hazırladık, ancak metin klinik ve reklam kontrollerimizden geçmedi.",
+      checks: "Hazırladık, ancak metin klinik doğruluk ve tanıtım kuralları kontrollerimizden geçmedi.",
     },
     errors: {
       length: "Lütfen 3 ile 140 karakter arasında yazın.",
       plain: "Yalnızca düz metin, bağlantı olmadan.",
-      adRules: "Bu, sağlık reklamı kurallarının kısıtladığı bir konuya değiniyor (fiyat, kampanya, vaat edilen sonuç). Bunun yerine bir hasta sorusu deneyin.",
+      adRules: "Bu, sağlık tanıtım kurallarının kısıtladığı bir konuya değiniyor (fiyat, kampanya, vaat edilen sonuç). Bunun yerine bir hasta sorusu deneyin.",
       tooManyPending: "Bekleyen 5 öneriniz var. Önce onları kullanacağız.",
       unavailable: "Öneriler henüz kullanılamıyor. Bunun yerine bize yazabilirsiniz.",
     },

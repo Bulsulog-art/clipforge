@@ -6,12 +6,14 @@ import { dirOf, type Locale } from "@/content/dentvideo";
 import { appText, fmt } from "@/content/dentvideo-app";
 import { accountText } from "@/content/dentvideo-account";
 import { FIRST_WEEK_TEXT } from "@/content/dentvideo-first-week";
+import { postingNotes } from "@/content/dentvideo-posting-notes";
 import type { ClinicProfile } from "@/lib/dentvid/profile";
 import type { ClinicPlan } from "@/lib/dentvid/plan";
 import type { FirstWeekJob } from "@/lib/dentvid/first-week-state";
 import { DV_SUPPORT_EMAIL, mailtoHref, quote } from "@/lib/dentvid/app-ui";
 import { canRecord } from "@/lib/dentvid/storage-quota";
 import { Library, type LibraryItem } from "./library";
+import { PostingNotesProvider } from "./posting-notes";
 import { RememberLocale } from "./chrome";
 import { FirstWeek } from "./first-week";
 import { PlanPanel, PlanStatus, type PlanOption } from "./plan-panel";
@@ -180,24 +182,26 @@ export function AppHomeView({
             </div>
           )}
           <div className={locked ? "mt-8" : ""}>
-            <Library
-              locale={locale}
-              items={items}
-              locked={!plan.canMake}
-              canStartWeek={plan.canMake && !firstWeek && !madeThisWeek}
-              currentWeek={currentWeek}
-              weekDelay={weekDelay}
-              country={country}
-              clinicName={clinicName || t.yourClinic}
-              heroLevel={firstWeek ? 2 : 1}
-              topics={topics}
-              hasEarlier={hasEarlier}
-              weeks={weeks}
-              earlierWeeks={earlierWeeks}
-              postedWeeks={postedWeeks}
-              firstWeek={firstWeek}
-              planEndsAt={plan.endsAt ?? null}
-            />
+            <PostingNotesProvider notes={postingNotes(locale)}>
+              <Library
+                locale={locale}
+                items={items}
+                locked={!plan.canMake}
+                canStartWeek={plan.canMake && !firstWeek && !madeThisWeek}
+                currentWeek={currentWeek}
+                weekDelay={weekDelay}
+                country={country}
+                clinicName={clinicName || t.yourClinic}
+                heroLevel={firstWeek ? 2 : 1}
+                topics={topics}
+                hasEarlier={hasEarlier}
+                weeks={weeks}
+                earlierWeeks={earlierWeeks}
+                postedWeeks={postedWeeks}
+                firstWeek={firstWeek}
+                planEndsAt={plan.endsAt ?? null}
+              />
+            </PostingNotesProvider>
           </div>
         </>
       )}

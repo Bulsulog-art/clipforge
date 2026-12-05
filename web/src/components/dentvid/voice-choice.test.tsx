@@ -142,6 +142,15 @@ describe("voice cards: where they are", () => {
   const src = (f: string) => fs.readFileSync(path.join(__dirname, f), "utf8");
   it("in settings (all clinic details) and in the sign-up's preview step", () => {
     expect(src("clinic-form.tsx")).toMatch(/<NarratorVoiceField draft=\{draft\} locale=\{locale\} \/>/);
-    expect(src("onboarding.tsx")).toMatch(/<NarratorVoiceField draft=\{draft\} locale=\{locale\} heading=\{\{ title: voiceText\(locale\)\.heading, lead: voiceText\(locale\)\.lead \}\} \/>/);
+    expect(src("onboarding.tsx")).toMatch(/<NarratorVoiceField draft=\{draft\} locale=\{locale\} heading=\{\{ title: voiceText\(locale\)\.heading, lead: voiceText\(locale\)\.lead, note: voiceNote \}\} \/>/);
+  });
+
+  it("the sign-up says what the preview plays: one sample voice, the weekly videos use the one chosen (every language)", async () => {
+    const { VOICE_PREVIEW_NOTE } = await import("@/content/dentvideo-voice-note");
+    const { LOCALES } = await import("@/content/dentvideo-locales");
+    for (const l of LOCALES) expect(VOICE_PREVIEW_NOTE[l].length, l).toBeGreaterThan(40);
+    // Under the cards in the sign-up only; settings has no preview beside it.
+    expect(src("clinic-form.tsx")).toMatch(/\{heading\?\.note && \([\s\S]{0,120}data-voice-preview-note/);
+    expect(src("../../app/dentvideo/start/page.tsx")).toContain("voiceNote={voicePreviewNote(locale)}");
   });
 });

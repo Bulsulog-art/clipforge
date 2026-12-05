@@ -93,7 +93,7 @@ export const en: HelpContent = {
     },
     share: {
       q: "How do I post a video?",
-      a: "If sharing doesn't work on your device, tap “Download” and post the video as usual. DentVideo never posts for you and never asks for your social media passwords; if an agency or a colleague runs your accounts, send them the approved videos.",
+      a: "If sharing doesn't work on your device, tap “Download” and post the video as usual. DentVideo never posts for you and never asks for your social media passwords; if an agency or a colleague runs your accounts, send them the approved videos.\n\nShort on time? Upload the whole week's videos in one sitting. If Instagram or TikTok offers scheduling for your account, set each one to the day and time we suggest, and they go out by themselves through the week.\n\nThe narration is a synthetic voice. Where the platform requires an AI label, turn it on before you share.",
       steps: [
         "Open an approved video and tap “Post it”.",
         "On a phone, tap “Save video + copy caption”: the video is saved and the caption with hashtags is copied. On a computer, the video downloads instead.",
@@ -103,12 +103,12 @@ export const en: HelpContent = {
     },
     instagram: {
       q: "How do I post a Reel on Instagram?",
-      a: "Post from your clinic's account. The caption already contains hashtags; you can shorten or edit it before you share.",
+      a: "Post from your clinic's account. The caption already contains hashtags; you can shorten or edit it before you share.\n\nThe narration is a synthetic voice. Where the platform requires an AI label, turn it on before you share.",
       steps: ["In DentVideo, tap “Post it” and save the video with its caption.", "In Instagram, tap + and choose Reel.", "Pick the video from your gallery, paste the caption and share."],
     },
     "tiktok-shorts": {
       q: "How do I post on TikTok or YouTube Shorts?",
-      a: "In “Post it”, use the shorter “TikTok · Shorts” text.\n\nTikTok: tap +, pick the video from your gallery, paste the text and post.\n\nYouTube: in the YouTube app, tap + and upload the video from your gallery. YouTube shows short vertical videos as Shorts. Paste the text as the title or description.",
+      a: "In “Post it”, use the shorter “TikTok · Shorts” text.\n\nTikTok: tap +, pick the video from your gallery, paste the text and post.\n\nYouTube: in the YouTube app, tap + and upload the video from your gallery. YouTube shows short vertical videos as Shorts. Paste the text as the title or description.\n\nThe narration is a synthetic voice. Where the platform requires an AI label, turn it on before you share. On TikTok the setting is under “More options”, then “AI-generated content”.",
     },
     facebook: {
       q: "How do I post on Facebook?",

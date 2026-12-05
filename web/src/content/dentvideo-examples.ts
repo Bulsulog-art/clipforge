@@ -84,7 +84,7 @@ export const EXAMPLES_UI: Record<Locale, ExamplesUi> = {
     seoDescription: "Watch patient-education videos DentVideo made for demo dental clinics in eight languages: narrated, captioned and software-checked.",
     h1: "Patient-education video examples for dental clinics",
     intro:
-      "These are real videos DentVideo made for fictional demo clinics, three per language, unedited apart from compression for the web. Each one answers a question patients ask, with narration, captions and a short checklist. A clinic that subscribes gets five new videos like these every week, with its own name, logo, colors and language.",
+      "These are real videos DentVideo made for fictional demo clinics, three per language. We chose them as examples and picked their background photos; they are compressed for the web. Each one answers a question patients ask, with narration, captions and a short checklist. A clinic that subscribes gets five new videos like these every week, with its own name, logo, colors and language.",
     demoNote: "Made for a fictional demo clinic: the name, handle and colors on screen are the demo clinic's, not a real practice's.",
     viewOnly: "Shown here as an example of DentVideo's output. These videos are not offered for download or reuse.",
     disclaimer: "General information, not a substitute for a dental consultation.",
@@ -126,7 +126,7 @@ export const EXAMPLES_UI: Record<Locale, ExamplesUi> = {
     seoDescription: "Sehen Sie Patientenvideos, die DentVideo für Demo-Praxen in acht Sprachen erstellt hat: vertont, untertitelt, softwaregestützt geprüft.",
     h1: "Beispiele für Patientenvideos aus der Zahnarztpraxis",
     intro:
-      "Das sind echte Videos, die DentVideo für fiktive Demo-Praxen erstellt hat, drei pro Sprache, unbearbeitet bis auf die Komprimierung fürs Web. Jedes beantwortet eine Frage, die Patienten stellen, mit Sprecherstimme, Untertiteln und einer kurzen Checkliste. Eine Praxis mit Abo erhält jede Woche fünf neue Videos dieser Art, mit eigenem Namen, Logo, eigenen Farben und in ihrer Sprache.",
+      "Das sind echte Videos, die DentVideo für fiktive Demo-Praxen erstellt hat, drei pro Sprache. Wir haben sie als Beispiele ausgewählt und die Hintergrundfotos selbst ausgesucht; fürs Web sind sie komprimiert. Jedes beantwortet eine Frage, die Patienten stellen, mit Sprecherstimme, Untertiteln und einer kurzen Checkliste. Eine Praxis mit Abo erhält jede Woche fünf neue Videos dieser Art, mit eigenem Namen, Logo, eigenen Farben und in ihrer Sprache.",
     demoNote: "Für eine fiktive Demo-Praxis erstellt: Name, Kontoname und Farben im Video gehören zur Demo-Praxis, nicht zu einer echten Praxis.",
     viewOnly: "Hier als Beispiel für die Arbeit von DentVideo gezeigt. Diese Videos werden nicht zum Download oder zur Weiterverwendung angeboten.",
     disclaimer: "Allgemeine Information, kein Ersatz für eine zahnärztliche Beratung.",
@@ -168,7 +168,7 @@ export const EXAMPLES_UI: Record<Locale, ExamplesUi> = {
     seoDescription: "Mira vídeos para pacientes que DentVideo hizo para clínicas dentales de demostración en ocho idiomas: narrados, subtitulados y revisados por software.",
     h1: "Ejemplos de vídeos educativos para pacientes de clínicas dentales",
     intro:
-      "Son vídeos reales que DentVideo hizo para clínicas de demostración ficticias, tres por idioma, sin editar salvo la compresión para la web. Cada uno responde a una pregunta que hacen los pacientes, con narración, subtítulos y una breve lista de consejos. Una clínica suscrita recibe cada semana cinco vídeos nuevos como estos, con su nombre, logo, colores e idioma.",
+      "Son vídeos reales que DentVideo hizo para clínicas de demostración ficticias, tres por idioma. Los elegimos como ejemplos y escogimos sus fotos de fondo; están comprimidos para la web. Cada uno responde a una pregunta que hacen los pacientes, con narración, subtítulos y una breve lista de consejos. Una clínica suscrita recibe cada semana cinco vídeos nuevos como estos, con su nombre, logo, colores e idioma.",
     demoNote: "Hecho para una clínica de demostración ficticia: el nombre, la cuenta y los colores que aparecen son de esa clínica de demostración, no de una consulta real.",
     viewOnly: "Se muestra aquí como ejemplo de lo que hace DentVideo. Estos vídeos no se ofrecen para descargar ni reutilizar.",
     disclaimer: "Información general; no sustituye una consulta con tu dentista.",
@@ -210,7 +210,7 @@ export const EXAMPLES_UI: Record<Locale, ExamplesUi> = {
     seoDescription: "DentVideo'nun demo diş klinikleri için sekiz dilde hazırladığı hasta bilgilendirme videolarını izleyin: seslendirilmiş, altyazılı, yazılımla kontrollü.",
     h1: "Diş klinikleri için hasta bilgilendirme videosu örnekleri",
     intro:
-      "Bunlar DentVideo'nun kurgusal demo klinikler için hazırladığı gerçek videolar. Her dilde üç tane var ve web için sıkıştırma dışında hiçbir düzenleme yapılmadı. Her biri hastaların sorduğu bir soruyu seslendirme, altyazı ve kısa bir kontrol listesiyle yanıtlar. Abone olan bir klinik her hafta bunlar gibi beş yeni videoyu kendi adı, logosu, renkleri ve diliyle alır.",
+      "Bunlar DentVideo'nun kurgusal demo klinikler için hazırladığı gerçek videolar. Her dilde üç tane var. Bunları örnek olarak biz seçtik, arka plan fotoğraflarını da biz belirledik; web için sıkıştırıldılar. Her biri hastaların sorduğu bir soruyu seslendirme, altyazı ve kısa bir kontrol listesiyle yanıtlar. Abone olan bir klinik her hafta bunlar gibi beş yeni videoyu kendi adı, logosu, renkleri ve diliyle alır.",
     demoNote: "Kurgusal bir demo klinik için hazırlandı: ekrandaki ad, hesap adı ve renkler gerçek bir kliniğe değil, demo kliniğe aittir.",
     viewOnly: "Burada DentVideo'nun ne ürettiğine örnek olarak gösterilir. Bu videolar indirme veya yeniden kullanım için sunulmaz.",
     disclaimer: "Genel bilgilendirmedir, diş hekimi muayenesinin yerini tutmaz.",
@@ -252,7 +252,7 @@ export const EXAMPLES_UI: Record<Locale, ExamplesUi> = {
     seoDescription: "Regardez des vidéos patient que DentVideo a réalisées pour des cabinets dentaires de démonstration en huit langues : commentées, sous-titrées, vérifiées.",
     h1: "Exemples de vidéos d'information patient pour cabinets dentaires",
     intro:
-      "Ce sont de vraies vidéos réalisées par DentVideo pour des cabinets de démonstration fictifs, trois par langue, sans retouche hormis la compression pour le web. Chacune répond à une question que posent les patients, avec un commentaire, des sous-titres et une courte liste de conseils. Un cabinet abonné reçoit chaque semaine cinq nouvelles vidéos de ce type, à son nom, avec son logo, ses couleurs et sa langue.",
+      "Ce sont de vraies vidéos réalisées par DentVideo pour des cabinets de démonstration fictifs, trois par langue. Nous les avons choisies comme exemples et avons sélectionné leurs photos d'arrière-plan ; elles sont compressées pour le web. Chacune répond à une question que posent les patients, avec un commentaire, des sous-titres et une courte liste de conseils. Un cabinet abonné reçoit chaque semaine cinq nouvelles vidéos de ce type, à son nom, avec son logo, ses couleurs et sa langue.",
     demoNote: "Réalisée pour un cabinet de démonstration fictif : le nom, le compte et les couleurs à l'écran sont ceux de ce cabinet de démonstration, pas d'un vrai cabinet.",
     viewOnly: "Présentée ici comme exemple de ce que réalise DentVideo. Ces vidéos ne sont proposées ni au téléchargement ni à la réutilisation.",
     disclaimer: "Information générale, qui ne remplace pas une consultation chez votre dentiste.",
@@ -294,7 +294,7 @@ export const EXAMPLES_UI: Record<Locale, ExamplesUi> = {
     seoDescription: "DentVideoがデモ歯科医院のために8言語で制作した患者さん向け説明動画をご覧いただけます。ナレーション、字幕、ソフトウェアでの内容チェック済みです。",
     h1: "歯科医院向け・患者さん説明動画のサンプル",
     intro:
-      "DentVideoが架空のデモ医院のために制作した実際の動画です。各言語3本ずつ、Web用の圧縮以外は手を加えていません。どの動画も患者さんがよく尋ねる疑問に、ナレーション・字幕・短い要点で答えます。ご契約の医院には、医院名・ロゴ・カラー・言語に合わせた新しい動画を毎週5本お届けします。",
+      "DentVideoが架空のデモ医院のために制作した実際の動画です。各言語3本ずつあります。見本として当社が選び、背景写真も当社が選びました。Web用に圧縮しています。どの動画も患者さんがよく尋ねる疑問に、ナレーション・字幕・短い要点で答えます。ご契約の医院には、医院名・ロゴ・カラー・言語に合わせた新しい動画を毎週5本お届けします。",
     demoNote: "架空のデモ医院向けに制作した動画です。画面に出る医院名・アカウント名・カラーはデモ医院のもので、実在の医院ではありません。",
     viewOnly: "DentVideoの制作例としてここで公開しています。これらの動画のダウンロードや再利用はできません。",
     disclaimer: "一般的な情報であり、歯科医師の診察に代わるものではありません。",
@@ -336,7 +336,7 @@ export const EXAMPLES_UI: Record<Locale, ExamplesUi> = {
     seoDescription: "شاهدوا فيديوهات توعوية أعدّها DentVideo لعيادات أسنان تجريبية بثماني لغات: بتعليق صوتي ونص على الشاشة، وبعد المراجعة الآلية.",
     h1: "أمثلة على فيديوهات توعية المرضى لعيادات الأسنان",
     intro:
-      "هذه فيديوهات حقيقية أعدّها DentVideo لعيادات تجريبية غير حقيقية، ثلاثة لكل لغة، دون أي تعديل سوى ضغطها للويب. كل فيديو يجيب عن سؤال يطرحه المرضى، بتعليق صوتي ونص على الشاشة وقائمة قصيرة من النصائح. العيادة المشتركة تتلقى كل أسبوع خمسة فيديوهات جديدة مثلها، باسمها وشعارها وألوانها ولغتها.",
+      "هذه فيديوهات حقيقية أعدّها DentVideo لعيادات تجريبية غير حقيقية، ثلاثة لكل لغة. اخترناها كأمثلة واخترنا صور خلفياتها بأنفسنا، وهي مضغوطة للويب. كل فيديو يجيب عن سؤال يطرحه المرضى، بتعليق صوتي ونص على الشاشة وقائمة قصيرة من النصائح. العيادة المشتركة تتلقى كل أسبوع خمسة فيديوهات جديدة مثلها، باسمها وشعارها وألوانها ولغتها.",
     demoNote: "أُعدّ لعيادة تجريبية غير حقيقية: الاسم والحساب والألوان على الشاشة تخص العيادة التجريبية، لا عيادة حقيقية.",
     viewOnly: "معروض هنا كمثال على ما يعدّه DentVideo. هذه الفيديوهات غير متاحة للتنزيل أو لإعادة الاستخدام.",
     disclaimer: "معلومات عامة، ولا تغني عن استشارة طبيب الأسنان.",
@@ -378,7 +378,7 @@ export const EXAMPLES_UI: Record<Locale, ExamplesUi> = {
     seoDescription: "Zobacz filmy dla pacjentów, które DentVideo przygotowało dla gabinetów demonstracyjnych w ośmiu językach: z lektorem, napisami i po kontroli.",
     h1: "Przykłady filmów edukacyjnych dla pacjentów gabinetów stomatologicznych",
     intro:
-      "To prawdziwe filmy, które DentVideo przygotowało dla fikcyjnych gabinetów demonstracyjnych, po trzy w każdym języku, bez poprawek poza kompresją do internetu. Każdy odpowiada na pytanie, które zadają pacjenci, z lektorem, napisami i krótką listą wskazówek. Gabinet z subskrypcją co tydzień otrzymuje pięć nowych takich filmów, ze swoją nazwą, logo, kolorami i w swoim języku.",
+      "To prawdziwe filmy, które DentVideo przygotowało dla fikcyjnych gabinetów demonstracyjnych, po trzy w każdym języku. Wybraliśmy je jako przykłady i sami dobraliśmy zdjęcia w tle; do internetu zostały skompresowane. Każdy odpowiada na pytanie, które zadają pacjenci, z lektorem, napisami i krótką listą wskazówek. Gabinet z subskrypcją co tydzień otrzymuje pięć nowych takich filmów, ze swoją nazwą, logo, kolorami i w swoim języku.",
     demoNote: "Przygotowane dla fikcyjnego gabinetu demonstracyjnego: nazwa, konto i kolory na ekranie należą do gabinetu demonstracyjnego, nie do prawdziwej praktyki.",
     viewOnly: "Pokazane tutaj jako przykład pracy DentVideo. Te filmy nie są udostępniane do pobrania ani ponownego wykorzystania.",
     disclaimer: "Informacja ogólna, która nie zastępuje konsultacji stomatologicznej.",

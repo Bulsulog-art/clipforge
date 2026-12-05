@@ -93,7 +93,7 @@ export const es: HelpContent = {
     },
     share: {
       q: "¿Cómo publico un vídeo?",
-      a: "Si compartir no funciona en tu dispositivo, toca «Descargar» y publica el vídeo como siempre. DentVideo nunca publica por ti ni te pide las contraseñas de tus redes sociales; si una agencia o un compañero lleva tus cuentas, pásales los vídeos aprobados.",
+      a: "Si compartir no funciona en tu dispositivo, toca «Descargar» y publica el vídeo como siempre. DentVideo nunca publica por ti ni te pide las contraseñas de tus redes sociales; si una agencia o un compañero lleva tus cuentas, pásales los vídeos aprobados.\n\n¿Poco tiempo? Sube de una vez los vídeos de toda la semana. Si Instagram o TikTok ofrecen programación para tu cuenta, programa cada vídeo para el día y la hora que sugerimos y se publicarán solos durante la semana.\n\nLa narración es una voz sintética. Si la plataforma exige una etiqueta de IA, actívala antes de compartir.",
       steps: [
         "Abre un vídeo aprobado y toca «Publicar».",
         "En el móvil, toca «Guardar vídeo + copiar texto»: el vídeo se guarda y el texto con los hashtags se copia. En el ordenador, el vídeo se descarga.",
@@ -103,12 +103,12 @@ export const es: HelpContent = {
     },
     instagram: {
       q: "¿Cómo publico un reel en Instagram?",
-      a: "Publícalo desde la cuenta de tu clínica. El texto ya incluye hashtags; puedes acortarlo o cambiarlo antes de compartir.",
+      a: "Publícalo desde la cuenta de tu clínica. El texto ya incluye hashtags; puedes acortarlo o cambiarlo antes de compartir.\n\nLa narración es una voz sintética. Si la plataforma exige una etiqueta de IA, actívala antes de compartir.",
       steps: ["En DentVideo, toca «Publicar» y guarda el vídeo con su texto.", "En Instagram, toca + y elige Reel.", "Elige el vídeo de tu galería, pega el texto y comparte."],
     },
     "tiktok-shorts": {
       q: "¿Cómo publico en TikTok o en YouTube Shorts?",
-      a: "En «Publicar», usa el texto más corto, «TikTok · Shorts».\n\nTikTok: toca +, elige el vídeo de tu galería, pega el texto y publica.\n\nYouTube: en la app de YouTube, toca + y sube el vídeo desde tu galería. YouTube muestra los vídeos verticales cortos como Shorts. Pega el texto como título o descripción.",
+      a: "En «Publicar», usa el texto más corto, «TikTok · Shorts».\n\nTikTok: toca +, elige el vídeo de tu galería, pega el texto y publica.\n\nYouTube: en la app de YouTube, toca + y sube el vídeo desde tu galería. YouTube muestra los vídeos verticales cortos como Shorts. Pega el texto como título o descripción.\n\nLa narración es una voz sintética. Si la plataforma exige una etiqueta de IA, actívala antes de compartir.",
     },
     facebook: {
       q: "¿Cómo publico en Facebook?",

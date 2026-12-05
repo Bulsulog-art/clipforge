@@ -130,7 +130,7 @@ describe("the 'checked' line says only what was checked", () => {
     expect(checkedParts("en", { picture: true }, "FR")).toEqual(["clinical accuracy", "general advertising rules", "picture and sound"]);
     expect(checkedParts("en", { picture: true }, null)).toEqual(["clinical accuracy", "general advertising rules", "picture and sound"]);
     expect(checkedParts("de", { picture: false }, "uk")).toEqual(["fachliche Richtigkeit", "Werberegeln"]);
-    expect(checkedParts("tr", { picture: true }, "TR")).toEqual(["klinik doğruluk", "reklam kuralları", "görüntü ve ses"]);
+    expect(checkedParts("tr", { picture: true }, "TR")).toEqual(["klinik doğruluk", "tanıtım kuralları", "görüntü ve ses"]);
     const fr = card("fr", item(), "FR");
     expect(fr).toContain(CHECKED_TEXT.fr.adsGeneral);
     expect(fr).not.toContain("France");

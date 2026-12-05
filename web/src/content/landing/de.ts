@@ -47,9 +47,9 @@ export const de: LandingContent = {
     more: "+ jeden Montag zwei weitere",
   },
   samples: {
-    heading: "Drei Videos, genau so, wie sie entstanden sind",
-    text: "Von DentVideo für eine Demo-Praxis erstellt: vertont, untertitelt, softwaregestützt geprüft und von niemandem nachbearbeitet. Ihre Videos entstehen in Ihrer Sprache, Ihren Farben und Ihrem Ton, zu Ihren Leistungen.",
-    badge: "Demo-Praxis · unbearbeitet",
+    heading: "Drei Videos von DentVideo",
+    text: "Von DentVideo für eine Demo-Praxis erstellt: vertont, untertitelt und softwaregestützt geprüft. Diese drei haben wir als Beispiele ausgewählt, die Hintergrundfotos haben wir selbst ausgesucht. Ihre Videos entstehen in Ihrer Sprache, Ihren Farben und Ihrem Ton, zu Ihren Leistungen.",
+    badge: "Demo-Praxis",
   },
   value: {
     heading: "Was sich für Ihre Praxis ändert",
@@ -215,7 +215,7 @@ export const de: LandingContent = {
   },
   faqHeading: "Häufige Fragen",
   faq: [
-    { q: "Wirkt das nicht wie beliebiger KI-Content?", a: "Die Stimme ist eine synthetische Sprecherstimme in Ihrer Sprache, und das sagen wir offen. Es gibt aber keine erfundenen Ärzte, Avatar-Gesichter oder Patienten: Stockmaterial zeigt nur Gegenstände, nie Menschen, Praxen oder Behandlungen, und jedes Video trägt Ihr Logo, Ihre Farben und Ihren Namen. Die Themen betreffen nur Ihre Leistungen und stammen aus dem, was Patienten in Ihrem Land suchen. Am persönlichsten wird es im Tarif Practice: Aus Ihren eigenen Aufnahmen entstehen untertitelte Clips mit Ihnen." },
+    { q: "Wirkt das nicht wie beliebiger KI-Content?", a: "Die Stimme ist eine synthetische Sprecherstimme in Ihrer Sprache, und das sagen wir offen. Es gibt aber keine erfundenen Ärzte, Avatar-Gesichter oder Patienten: Die Hintergrundfotos zeigen nie Menschen oder eine laufende Behandlung, sondern Gegenstände und Räume, etwa eine Zahnbürste, eine Aligner-Box, ein Instrumententablett oder ein leeres Behandlungszimmer. Sie können die Fotos bei jedem Video austauschen, und jedes Video trägt Ihr Logo, Ihre Farben und Ihren Namen. Die Themen betreffen nur Ihre Leistungen und stammen aus dem, was Patienten in Ihrem Land suchen. Am persönlichsten wird es im Tarif Practice: Aus Ihren eigenen Aufnahmen entstehen untertitelte Clips mit Ihnen." },
     { q: "Ist das mit dem Werberecht vereinbar?", a: "Sachliche Patienteninformation ist grundsätzlich zulässig, anpreisende Werbung mit Erfolgsversprechen nicht. Genau auf diese Grenze hin schreibt und prüft unsere Software: keine Garantien, kein „schmerzfrei“, keine Superlative, Preise, Rabatte, Vorher-Nachher-Darstellungen oder Patientenstimmen. Maßgeblich sind in Deutschland das HWG und die Berufsordnung Ihrer Landeszahnärztekammer, in Österreich § 35 ZÄG. Das ist eine automatisierte Vorprüfung, keine Rechtsberatung, und Sie geben jedes Video frei. Klären Sie Ungewöhnliches bitte mit Ihrer Kammer." },
     { q: "Bringt mir das neue Patienten?", a: "Zahlen versprechen wir nicht. Das kann niemand seriös, und das Werberecht sieht Versprechen ohnehin kritisch. DentVideo sorgt dafür, dass Sie jede Woche mit klaren Antworten auf die Fragen präsent sind, die Patienten suchen, sodass man Ihre Praxis schon vor dem ersten Termin kennenlernen kann." },
     { q: "Was, wenn mir ein Video nicht gefällt?", a: "Dann geben Sie es nicht frei, und es wird nirgends veröffentlicht. Sie können es mit einer kurzen Notiz ablehnen, die Notiz geht mit dem Video an unser Team. Den Rest der Woche geben Sie einzeln frei. Sie können auch eine Änderung anfragen: Beschreiben Sie sie in einem Satz, dann wird dieses Video mit denselben Prüfungen neu erstellt (bis zu 3 Änderungen pro Woche)." },
