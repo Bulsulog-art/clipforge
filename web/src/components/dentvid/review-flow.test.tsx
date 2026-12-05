@@ -119,7 +119,8 @@ describe("the week's review", () => {
   it("a declined video can be taken back", () => {
     const d = item({ approval: "rejected" });
     const h = html(<ReviewPanel locale="en" item={d} queue={[d]} index={0} onIndex={() => {}} decide={noop} posted={false} onPosted={() => {}} />);
-    expect(h).toContain(APP_TEXT.en.library.undo);
+    expect(h).toContain(APP_TEXT.en.library.undoDecline);
+    expect(h).not.toContain(APP_TEXT.en.library.undo);
     expect(h).toContain(APP_TEXT.en.library.state.declined);
   });
 });
@@ -638,7 +639,7 @@ describe("while a change is asked for or being made, the old version is not deci
 
   it("a declined video being changed cannot be taken back meanwhile; a photo update (no change) still posts as before", () => {
     const d = panel(item({ photos, approval: "rejected", change: { status: "working", reason: null, at } }));
-    expect(controls(d)).not.toContain(t.undo);
+    expect(controls(d)).not.toContain(t.undoDecline);
     expect(d).toContain(rq.status.working);
     const restyled = controls(panel(item({ photos: { ...photos, status: "queued" }, approval: "approved" })));
     expect(restyled).toContain(ps.downloadAndCopy);

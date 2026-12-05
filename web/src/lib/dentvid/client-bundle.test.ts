@@ -204,7 +204,8 @@ describe("DentVideo public pages: browser bundle", () => {
     // 403: Practice's plan card now says seven videos and the second language, in every language (~0.5 KB of text).
     // 404: the footer's Instagram link and its links' prefetch={false} (chrome.tsx, ~0.4 KB of source).
     // 405: five new browser events in the shared allow-list (events.ts, ~0.3 KB here; 404.31 with them).
-    expect(kb(g.client)).toBeLessThan(405);
+    // 406: "Undo" says what it undoes (undo approval / undo decline) in every language, ~0.4 KB of text (405.42 with it).
+    expect(kb(g.client)).toBeLessThan(406);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {

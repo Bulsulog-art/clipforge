@@ -691,7 +691,7 @@ export function ReviewPanel({
         {state === "declined" && !changing && (
           <button type="button" disabled={busy} onClick={() => choose("pending")} className="dv-btn dv-btn-secondary mt-4 w-full px-5 py-3">
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            {t.undo}
+            {t.undoDecline}
           </button>
         )}
 
