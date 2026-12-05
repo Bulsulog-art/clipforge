@@ -487,6 +487,7 @@ async function moneyBack(db: SupabaseClient, evt: DvWebhookEvent, deps: DvWebhoo
   if (!clinic) return { status: 200, body: { ok: true, app: "dentvideo", ignored: "no clinic", event: evt.type } };
   let paused = false;
   let resumed = false;
+  let clinicEmail: string | undefined;
   const now = deps.now?.() ?? new Date();
   // The ledger row of the subscription the clinic's access comes from (undefined: no ledger).
   const subId = clinic.dodo_subscription_id ?? null;
@@ -501,6 +502,14 @@ async function moneyBack(db: SupabaseClient, evt: DvWebhookEvent, deps: DvWebhoo
     // offering a plan (the subscription is still live at Dodo — a new plan would be a second one), and a
     // won dispute knows the pause was only the chargeback's.
     if (current) await subs.put({ ...current, status: "disputed" });
+    // The clinic hears it too (RELIABILITY R10): its app shows "payment under review", and an email says
+    // the same with the one way out (write to us; a new plan would be a second subscription). Never fails the webhook.
+    // dispute.lost / dispute.accepted arriving first (dispute.opened missed): already decided, so not "under review".
+    const kind = evt.type === "dispute.opened" ? "disputed" : "dispute_closed";
+    clinicEmail = await (deps.sendPaymentMail ?? paymentMail)(db, clinic.id, kind, "email").catch((e) => {
+      console.error("[dodo:dentvideo] dispute email failed", clinic.id, (e as Error).message);
+      return "failed";
+    });
   } else if (evt.type === DISPUTE_WON && clinic.plan === "paused" && subId && current?.status === "disputed") {
     // Paused only by this chargeback (an on_hold / lapse since would have overwritten "disputed").
     const live = await (deps.dodoStatus ?? liveDodoStatus)(subId);
@@ -519,8 +528,15 @@ async function moneyBack(db: SupabaseClient, evt: DvWebhookEvent, deps: DvWebhoo
       }
     }
   }
-  await tell(db, deps, clinic.id, (c) => alerts.billingDispute({ clinic: { ...c, tier: c.tier ?? clinic.plan_tier ?? null }, event: evt.type, paymentId: d.payment_id ?? null, paused, resumed }));
-  return { status: 200, body: { ok: true, app: "dentvideo", event: evt.type, paused, ...(resumed ? { resumed } : {}) } };
+  await tell(db, deps, clinic.id, (c) => withClinicEmail(alerts.billingDispute({ clinic: { ...c, tier: c.tier ?? clinic.plan_tier ?? null }, event: evt.type, paymentId: d.payment_id ?? null, paused, resumed }), clinicEmail));
+  return { status: 200, body: { ok: true, app: "dentvideo", event: evt.type, paused, ...(resumed ? { resumed } : {}), ...(clinicEmail ? { clinicEmail } : {}) } };
+}
+
+/** The owner's dispute alert says whether the clinic was emailed (ops-alert.ts is shared with the worker byte for byte, so the line is added here). */
+function withClinicEmail(a: OwnerAlert, clinicEmail: string | undefined): OwnerAlert {
+  if (!clinicEmail) return a;
+  const line = clinicEmail === "sent" ? "The clinic was emailed that its access is paused while the payment is reviewed, and to write to us." : `No email reached the clinic (${clinicEmail}); its app still shows the notice.`;
+  return { ...a, done: [...a.done, line] };
 }
 
 /** A Dodo payment switched the clinic on: if its last plan came from the App Store, the web owns it again (0026; best effort). */
