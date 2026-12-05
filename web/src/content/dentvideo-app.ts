@@ -92,6 +92,7 @@ export type AppText = {
     shareHint: string;
     decline: string;
     undo: string;
+    undoDecline: string;
     /** The full-screen review: one big vertical player, swipe or arrows between the week's videos, decide in place. */
     review: {
       start: string;
@@ -428,7 +429,8 @@ export const APP_TEXT: Record<Locale, AppText> = {
       share: "Share",
       shareHint: "Caption copied. Choose Instagram or TikTok, then paste it.",
       decline: "Decline",
-      undo: "Undo",
+      undo: "Undo approval",
+      undoDecline: "Undo decline",
       review: {
         start: "Watch and approve",
         watch: "Watch this week's videos",
@@ -785,7 +787,8 @@ export const APP_TEXT: Record<Locale, AppText> = {
       share: "Teilen",
       shareHint: "Text kopiert. Instagram oder TikTok wählen und einfügen.",
       decline: "Ablehnen",
-      undo: "Rückgängig",
+      undo: "Freigabe aufheben",
+      undoDecline: "Ablehnung aufheben",
       review: {
         start: "Ansehen und freigeben",
         watch: "Videos dieser Woche ansehen",
@@ -1145,7 +1148,8 @@ export const APP_TEXT: Record<Locale, AppText> = {
       share: "Compartir",
       shareHint: "Texto copiado: elige Instagram o TikTok y pégalo.",
       decline: "Descartar",
-      undo: "Deshacer",
+      undo: "Deshacer aprobación",
+      undoDecline: "Deshacer descarte",
       review: {
         start: "Ver y aprobar",
         watch: "Ver los vídeos de esta semana",
@@ -1412,7 +1416,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
   tr: {
     chrome: {
       videos: "Videolar",
-      record: "Kayıt",
+      record: "Çekim",
       settings: "Ayarlar",
       signOut: "Çıkış yap",
       signingOut: "Çıkış yapılıyor…",
@@ -1505,7 +1509,8 @@ export const APP_TEXT: Record<Locale, AppText> = {
       share: "Paylaş",
       shareHint: "Açıklama kopyalandı. Instagram'ı veya TikTok'u seçip yapıştırın.",
       decline: "Reddet",
-      undo: "Geri al",
+      undo: "Onayı geri al",
+      undoDecline: "Reddi geri al",
       review: {
         start: "İzle ve onayla",
         watch: "Bu haftanın videolarını izleyin",
@@ -1554,7 +1559,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
         progress: "Bu hafta {total} videodan {n} tanesi paylaşıldı",
         allPosted: "Bu haftanın tüm videoları paylaşıldı.",
         streak: "Üst üste {n} hafta",
-        streakOne: "Bu hafta paylaşıldı",
+        streakOne: "Bu hafta paylaşım yaptınız",
         deviceNote: "İşaretleriniz bu cihazda saklanır.",
         postNext: "Sıradakini paylaşın",
       },
@@ -1633,7 +1638,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
         paid: "Ödeme onaylandı",
         writing: "Senaryolar yazılıyor ve her biri yazılımla iki kez kontrol ediliyor",
         rendering: "Seslendiriliyor ve renklerinizle altyazılanıyor",
-        email: "Hazır olduğunda size e-posta",
+        email: "Hazır olduğunda size e-posta göndeririz",
       },
       firstWeekStill: "Hâlâ hazırlanıyor. Bu sayfa kendiliğinden yenilenir.",
       firstWeekSlow: "İlk videolarınız her zamankinden uzun sürüyor. Düğme onları bir kez daha ister; hiçbir şey iki kez hazırlanmaz, iki kez ücret de alınmaz.",
@@ -1683,11 +1688,11 @@ export const APP_TEXT: Record<Locale, AppText> = {
       upload: "Yükle ve klipleri hazırla",
       uploading: "Yükleniyor…",
       queued: "Alındı, klipleriniz hazırlanıyor",
-      queuedNote: "Klipleriniz yaklaşık 10 dakika içinde kitaplığınızda görünecek.",
+      queuedNote: "Klipleriniz yaklaşık 10 dakika içinde kütüphanenizde görünecek.",
       tooBig: "Lütfen {mb} MB'tan küçük kayıtlar yükleyin (telefonla yaklaşık 10 dakikalık video).",
     },
     billing: {
-      keepVideos: "Videolarınız kitaplığınızda kalır ve onları paylaşmaya devam edebilirsiniz.",
+      keepVideos: "Videolarınız kütüphanenizde kalır ve onları paylaşmaya devam edebilirsiniz.",
       heading: "Planınız",
       state: { trial: "Henüz plan yok", active: "Aktif", paused: "Duraklatıldı", cancelled: "İptal edildi" },
       activeTier: "{tier} planı",
@@ -1737,7 +1742,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       setupFirst: "Önce kliniğinizi tanımlayın.",
       invalidUpload: "Bu dosya kullanılamadı. Lütfen tekrar deneyin.",
       couldNotStart: "Başlatılamadı, lütfen tekrar deneyin.",
-      weekMade: "Bu haftanın videoları zaten hazır; aşağıda kitaplığınızda. Gelecek haftanınkiler pazartesiden itibaren hazırlanabilir.",
+      weekMade: "Bu haftanın videoları zaten hazır; aşağıda kütüphanenizde. Gelecek haftanınkiler pazartesiden itibaren hazırlanabilir.",
       invalidProfile: "Lütfen klinik bilgilerini kontrol edip tekrar deneyin.",
       invalidLogo: "Bu logo kullanılamadı. Lütfen yeniden yükleyin.",
       logoTooLarge: "Bu logo {mb} MB'tan büyük. Lütfen daha küçük bir PNG, JPEG veya WebP dosyası yükleyin.",
@@ -1865,7 +1870,8 @@ export const APP_TEXT: Record<Locale, AppText> = {
       share: "Partager",
       shareHint: "Texte copié : choisissez Instagram ou TikTok, puis collez-le.",
       decline: "Refuser",
-      undo: "Annuler",
+      undo: "Annuler la validation",
+      undoDecline: "Annuler le refus",
       review: {
         start: "Regarder et valider",
         watch: "Voir les vidéos de la semaine",
@@ -2225,7 +2231,8 @@ export const APP_TEXT: Record<Locale, AppText> = {
       share: "共有",
       shareHint: "キャプションをコピーしました。InstagramかTikTokを選んで、貼り付けてください。",
       decline: "見送る",
-      undo: "元に戻す",
+      undo: "承認を取り消す",
+      undoDecline: "見送りを取り消す",
       review: {
         start: "見て承認する",
         watch: "今週の動画を見る",
@@ -2583,7 +2590,8 @@ export const APP_TEXT: Record<Locale, AppText> = {
       share: "مشاركة",
       shareHint: "نُسخ النص. اختاروا إنستغرام أو تيك توك ثم الصقوه.",
       decline: "رفض",
-      undo: "تراجع",
+      undo: "التراجع عن الاعتماد",
+      undoDecline: "التراجع عن الرفض",
       review: {
         start: "شاهدوا ووافقوا",
         watch: "شاهدوا فيديوهات هذا الأسبوع",
@@ -2942,7 +2950,8 @@ export const APP_TEXT: Record<Locale, AppText> = {
       share: "Udostępnij",
       shareHint: "Opis skopiowany. Wystarczy wybrać Instagram lub TikTok i go wkleić.",
       decline: "Odrzuć",
-      undo: "Cofnij",
+      undo: "Cofnij zatwierdzenie",
+      undoDecline: "Cofnij odrzucenie",
       review: {
         start: "Obejrzyj i zatwierdź",
         watch: "Obejrzyj filmy z tego tygodnia",

@@ -204,9 +204,10 @@ describe("DentVideo public pages: browser bundle", () => {
     // 403: Practice's plan card now says seven videos and the second language, in every language (~0.5 KB of text).
     // 404: the footer's Instagram link and its links' prefetch={false} (chrome.tsx, ~0.4 KB of source).
     // 405: five new browser events in the shared allow-list (events.ts, ~0.3 KB here; 404.31 with them).
+    // 406: "Undo" says what it undoes (undo approval / undo decline) in every language, ~0.4 KB of text (405.42 with it).
     // 418 (2026-12-05, journey fixes): the app text's first-week lines (confirming the payment, processing,
     // one more step, taking longer, the weekend Monday) and Practice's "up to two hours", every language,
-    // ~10 KB of text in dentvideo-app.ts; 416.48 with it.
+    // ~10 KB of text in dentvideo-app.ts; 416.9 with it and the undo labels.
     expect(kb(g.client)).toBeLessThan(418);
   });
 

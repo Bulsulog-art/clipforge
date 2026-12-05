@@ -349,7 +349,7 @@ const tr: RequestsText = {
     sending: "Gönderiliyor…",
     sent: "Teşekkürler. Hizmetlerinize uyar ve kontrollerden geçerse önümüzdeki haftalardan birinde hazırlanır.",
     listTitle: "Önerileriniz",
-    status: { pending: "Önümüzdeki haftalardan birini bekliyor", used: "Hazırlandı", refused: "Hazırlanmadı" },
+    status: { pending: "Önümüzdeki haftalar için sırada", used: "Hazırlandı", refused: "Hazırlanmadı" },
     usedIn: "{date} haftasında",
     withdraw: "Kaldır",
     reasons: {

@@ -159,9 +159,9 @@ export const tr: HelpContent = {
     },
     record: {
       q: "Kendimi nasıl kaydederim? (Practice planı)",
-      a: "Kaydınızı altyazılı ve logolu kısa kliplere böleriz, her klibi kontrol eder ve hazır olduğunda, genellikle 10 dakika içinde, size e-posta göndeririz. Sözleriniz asla değiştirilmez. İkinci bir bakış gerektiren her şey işaretlenir.\n\nDosyalar: MP4, MOV veya WebM, en fazla 500 MB. Kayıtlar Practice planına dahildir. Starter'da Kayıt sayfası nasıl geçiş yapacağınızı gösterir. Kayıtta bir hasta görünüyor ya da duyuluyorsa önce o hastanın belgelenmiş onayını almanız gerekir.",
+      a: "Kaydınızı altyazılı ve logolu kısa kliplere böleriz, her klibi kontrol eder ve hazır olduğunda, genellikle 10 dakika içinde, size e-posta göndeririz. Sözleriniz asla değiştirilmez. İkinci bir bakış gerektiren her şey işaretlenir.\n\nDosyalar: MP4, MOV veya WebM, en fazla 500 MB. Kayıtlar Practice planına dahildir. Starter'da Çekim sayfası nasıl geçiş yapacağınızı gösterir. Kayıtta bir hasta görünüyor ya da duyuluyorsa önce o hastanın belgelenmiş onayını almanız gerekir.",
       steps: [
-        "Kayıt'ı açın ve bu haftanın çekim kartlarından birini seçin.",
+        "Çekim sayfasını açın ve bu haftanın çekim kartlarından birini seçin.",
         "Telefonunuzu pencere yakınında göz hizasına yerleştirin ve kartı takip ederek bir ile on dakika arasında konuşun.",
         "Videoyu seçin, “Yükle ve klipleri hazırla”ya dokunun ve yükleme bitene kadar sayfayı açık tutun.",
       ],
