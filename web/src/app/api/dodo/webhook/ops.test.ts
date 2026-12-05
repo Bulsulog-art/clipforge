@@ -27,12 +27,15 @@ function limanClient() {
       update: (p: Row) => ((patch = p), q),
       eq: (c: string, v: unknown) => {
         filters.push([c, v]);
-        if (patch) {
-          if (failUpdate) return Promise.resolve({ error: { message: "connection refused" } });
-          for (const r of clinics) if (filters.every(([k, x]) => r[k] === x)) Object.assign(r, patch);
-          return Promise.resolve({ error: null });
-        }
         return q;
+      },
+      // An update runs when awaited, with every filter (compare-and-set on the plan), answering the rows it changed.
+      then: (resolve: (v: unknown) => void, reject?: (e: unknown) => void) => {
+        if (!patch) return Promise.resolve({ data: null, error: null }).then(resolve, reject);
+        if (failUpdate) return Promise.resolve({ error: { message: "connection refused" } }).then(resolve, reject);
+        const hit = clinics.filter((r) => filters.every(([k, x]) => r[k] === x));
+        for (const r of hit) Object.assign(r, patch);
+        return Promise.resolve({ data: hit.map((r) => ({ id: r.id })), error: null }).then(resolve, reject);
       },
       neq: () => Promise.resolve({ count: 0, error: null }),
       // Ledger lists (dentvid_subscriptions, dentvid_apple_subscriptions): migrated and empty for this clinic.

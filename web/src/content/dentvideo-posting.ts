@@ -214,7 +214,7 @@ const tr: PostingText = {
   saveAndCopy: "Videoyu kaydet + açıklamayı kopyala",
   approveSaveCopy: "Onayla, kaydet + açıklamayı kopyala",
   downloadAndCopy: "Videoyu indir + açıklamayı kopyala",
-  sharedHint: "Açıklama kopyalandı. Instagram'da +'ya dokunun, Reels'i seçin, videoyu seçip açıklamayı yapıştırın.",
+  sharedHint: "Açıklama kopyalandı. Instagram'da +'ya dokunun, Reels'i seçin, videoyu seçip açıklamayı yapıştırın. Paylaşırken yorumları kapatın ve beğeni sayısını gizleyin.",
   downloadedHint: "Video indirildi ve açıklama kopyalandı. Videoyu yükleyip açıklamayı yapıştırın.",
   instagram: "Instagram",
   short: "TikTok · Shorts",

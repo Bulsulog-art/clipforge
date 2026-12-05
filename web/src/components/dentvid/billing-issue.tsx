@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CreditCard, ExternalLink, Mail } from "lucide-react";
 import type { Locale } from "@/content/dentvideo";
 import { billingText } from "@/content/dentvideo-billing";
@@ -14,6 +15,7 @@ const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g
 export type BillingIssue =
   | { kind: "update_payment"; selfServe: boolean }
   | { kind: "pending" }
+  | { kind: "confirming" }
   | { kind: "disputed" }
   | { kind: "admin_paused" }
   | { kind: "cancelled_pending"; until: string }
@@ -34,6 +36,13 @@ export function BillingIssuePanel({ locale, issue, clinicName, keepVideos = fals
   const appStore = appStoreText(locale);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  // Confirming a payment: the page looks again by itself (the server asks Dodo, at most every 20 s).
+  useEffect(() => {
+    if (issue.kind !== "confirming") return;
+    const id = window.setInterval(() => router.refresh(), 20_000);
+    return () => window.clearInterval(id);
+  }, [issue.kind, router]);
 
   async function openPortal() {
     setBusy(true);
@@ -58,6 +67,8 @@ export function BillingIssuePanel({ locale, issue, clinicName, keepVideos = fals
       ? [c.title, c.body]
       : issue.kind === "pending"
         ? [c.pendingTitle, c.pendingBody]
+        : issue.kind === "confirming"
+          ? [c.pendingTitle, fill(c.confirmingBody, vars)]
         : issue.kind === "disputed"
           ? [c.disputedTitle, fill(c.disputedBody, vars)]
           : issue.kind === "admin_paused"
@@ -71,7 +82,7 @@ export function BillingIssuePanel({ locale, issue, clinicName, keepVideos = fals
                   date: new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "long", timeZone: "UTC" }).format(new Date(issue.until)),
                 }),
               ];
-  const contactOnly = issue.kind === "disputed" || issue.kind === "admin_paused";
+  const contactOnly = issue.kind === "disputed" || issue.kind === "admin_paused" || issue.kind === "confirming";
   const mail = mailtoHref(contactOnly ? c.contactSubject : c.emailSubject, clinicName ? `${clinicName}\n\n` : undefined);
 
   return (

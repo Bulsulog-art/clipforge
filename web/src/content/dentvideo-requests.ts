@@ -109,7 +109,7 @@ const en: RequestsText = {
   change: {
     button: "Ask for a change",
     title: "What should be different?",
-    lead: "Describe the change in a sentence or two. Only this video is made again, with the same checks, and you approve it again before posting.",
+    lead: "Describe the change in a sentence or two. Only this video is made again, with the same checks, and you approve it again before posting. A change usually takes up to an hour; the video shows its progress here.",
     label: "Your note",
     placeholder: "For example: Shorter, and say that sensitivity usually fades.",
     submit: "Send",
@@ -187,7 +187,7 @@ const de: RequestsText = {
   change: {
     button: "Änderung anfragen",
     title: "Was soll anders sein?",
-    lead: "Beschreiben Sie die Änderung in ein, zwei Sätzen. Nur dieses Video wird neu erstellt, mit denselben Prüfungen, und Sie geben es vor dem Posten erneut frei.",
+    lead: "Beschreiben Sie die Änderung in ein, zwei Sätzen. Nur dieses Video wird neu erstellt, mit denselben Prüfungen, und Sie geben es vor dem Posten erneut frei. Eine Änderung dauert in der Regel bis zu einer Stunde; am Video sehen Sie, wie weit sie ist.",
     label: "Ihre Notiz",
     placeholder: "Zum Beispiel: Kürzer, und sagen, dass die Empfindlichkeit meist nachlässt.",
     submit: "Senden",
@@ -265,7 +265,7 @@ const es: RequestsText = {
   change: {
     button: "Pedir un cambio",
     title: "¿Qué debería cambiar?",
-    lead: "Describe el cambio en una o dos frases. Solo se vuelve a crear este vídeo, con las mismas revisiones, y lo apruebas de nuevo antes de publicarlo.",
+    lead: "Describe el cambio en una o dos frases. Solo se vuelve a crear este vídeo, con las mismas revisiones, y lo apruebas de nuevo antes de publicarlo. Un cambio suele tardar hasta una hora; en el vídeo verás cómo va.",
     label: "Tu nota",
     placeholder: "Por ejemplo: Más corto, y que diga que la sensibilidad suele pasar.",
     submit: "Enviar",
@@ -343,7 +343,7 @@ const tr: RequestsText = {
   change: {
     button: "Değişiklik iste",
     title: "Neyin farklı olmasını istersiniz?",
-    lead: "Değişikliği bir iki cümleyle anlatın. Yalnızca bu video aynı kontrollerle yeniden hazırlanır ve paylaşmadan önce yeniden onaylarsınız.",
+    lead: "Değişikliği bir iki cümleyle anlatın. Yalnızca bu video aynı kontrollerle yeniden hazırlanır ve paylaşmadan önce yeniden onaylarsınız. Bir değişiklik genellikle en fazla bir saat sürer; durumunu videonun üzerinde görürsünüz.",
     label: "Notunuz",
     placeholder: "Örneğin: Daha kısa olsun ve hassasiyetin genellikle geçtiğini söylesin.",
     submit: "Gönder",
@@ -421,7 +421,7 @@ const fr: RequestsText = {
   change: {
     button: "Demander une modification",
     title: "Que faut-il changer ?",
-    lead: "Décrivez la modification en une ou deux phrases. Seule cette vidéo est refaite, avec les mêmes vérifications, et vous la validez à nouveau avant de la publier.",
+    lead: "Décrivez la modification en une ou deux phrases. Seule cette vidéo est refaite, avec les mêmes vérifications, et vous la validez à nouveau avant de la publier. Une modification prend en général jusqu'à une heure ; la vidéo indique où elle en est.",
     label: "Votre note",
     placeholder: "Par exemple : Plus courte, et dire que la sensibilité passe en général.",
     submit: "Envoyer",
@@ -499,7 +499,7 @@ const ja: RequestsText = {
   change: {
     button: "修正を依頼する",
     title: "どこを変えればよいですか？",
-    lead: "変更してほしい点を1〜2文でお書きください。この動画だけを同じチェックを通して作り直し、投稿前にもう一度ご承認いただきます。",
+    lead: "変更してほしい点を1〜2文でお書きください。この動画だけを同じチェックを通して作り直し、投稿前にもう一度ご承認いただきます。修正には通常最長1時間ほどかかります。進み具合は動画に表示されます。",
     label: "メモ",
     placeholder: "例：もっと短く、しみる感じはたいてい治まると伝えてください。",
     submit: "送る",
@@ -577,7 +577,7 @@ const ar: RequestsText = {
   change: {
     button: "طلب تعديل",
     title: "ما الذي ينبغي تغييره؟",
-    lead: "صفوا التعديل في جملة أو جملتين. يُعاد إعداد هذا الفيديو وحده، مع المراجعات نفسها، وتعتمدونه من جديد قبل النشر.",
+    lead: "صفوا التعديل في جملة أو جملتين. يُعاد إعداد هذا الفيديو وحده، مع المراجعات نفسها، وتعتمدونه من جديد قبل النشر. يستغرق التعديل عادةً حتى ساعة، وتظهر حالته على الفيديو.",
     label: "ملاحظتكم",
     placeholder: "مثلاً: أقصر، وأن يذكر أن الحساسية تزول عادةً.",
     submit: "إرسال",
@@ -655,7 +655,7 @@ const pl: RequestsText = {
   change: {
     button: "Poproś o zmianę",
     title: "Co powinno wyglądać inaczej?",
-    lead: "Prosimy opisać zmianę w jednym lub dwóch zdaniach. Ponownie powstaje tylko ten film, z tymi samymi kontrolami, i przed publikacją trzeba go znów zatwierdzić.",
+    lead: "Prosimy opisać zmianę w jednym lub dwóch zdaniach. Ponownie powstaje tylko ten film, z tymi samymi kontrolami, i przed publikacją trzeba go znów zatwierdzić. Zmiana trwa zwykle do godziny; jej postęp widać przy filmie.",
     label: "Notatka",
     placeholder: "Na przykład: Krótszy, z informacją, że nadwrażliwość zwykle mija.",
     submit: "Wyślij",

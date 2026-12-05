@@ -6,6 +6,8 @@ import { LOCALES, type Locale } from "@/content/dentvideo";
 import { operatorAddress } from "@/content/legal";
 import { CONTACT_EMAIL, COLORS, FONT, esc, helpCenterLink, renderEmail, type Brand, type Rendered } from "./email-layout";
 import { formatDvPrice, type DvCurrency } from "./pricing";
+import { deliveryWeek, weekOf } from "./week";
+import { weekLabelDate } from "./app-ui";
 
 /** An amount in a list currency (pricing.ts). */
 export type DvMoney = { currency: DvCurrency; amount: number };
@@ -72,10 +74,24 @@ export function postalAddress(lang: string): string {
  * for you), and what then (every Monday) — and
  * how to reach a person (reply, hello@dentvideo.com).
  */
-export function welcomeEmail(args: { language: string; clinicName: string; appUrl: string; brand?: Brand }): Rendered {
+export function welcomeEmail(args: { language: string; clinicName: string; appUrl: string; brand?: Brand; now?: Date; country?: string | null }): Rendered {
   const { lang, copy: c } = lifecycleText(args.language);
   const clinic = clinicLabel(args.clinicName);
-  const vars = { clinic, email: CONTACT_EMAIL, post: appLabels(lang).post };
+  // Paid between Saturday 18:00 and Monday (UTC): the first videos are the coming Monday's week
+  // (lib/dentvid/week.ts deliveryWeek), so the first step says which Monday and when the next ones come.
+  const now = args.now ?? new Date();
+  const week = deliveryWeek(now);
+  const weekend = week !== weekOf(now);
+  const dateLang = ((LOCALES as readonly string[]).includes(lang) ? lang : "en") as Locale;
+  const next = new Date(Date.parse(`${week}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const vars = {
+    clinic,
+    email: CONTACT_EMAIL,
+    post: appLabels(lang).post,
+    monday: weekLabelDate(week, dateLang, args.country),
+    next: weekLabelDate(next, dateLang, args.country),
+  };
+  const steps = weekend ? [c.welcome.weekendFirst, ...c.welcome.steps.slice(1)] : c.welcome.steps;
   return renderEmail({
     lang,
     subject: c.welcome.subject,
@@ -85,7 +101,7 @@ export function welcomeEmail(args: { language: string; clinicName: string; appUr
     blocks: [
       { kind: "p", text: fill(c.welcome.intro, vars) },
       { kind: "p", text: fill(c.welcome.next, vars) },
-      { kind: "steps", items: c.welcome.steps.map((s) => ({ title: fill(s.title, vars), body: fill(s.body, vars) })) },
+      { kind: "steps", items: steps.map((s) => ({ title: fill(s.title, vars), body: fill(s.body, vars) })) },
       { kind: "panel", text: fill(c.welcome.help, vars) },
     ],
     button: { label: c.welcome.button, url: args.appUrl },

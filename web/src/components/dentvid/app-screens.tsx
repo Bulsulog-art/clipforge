@@ -5,6 +5,7 @@ import { ArrowLeftRight, Mail } from "lucide-react";
 import { dirOf, type Locale } from "@/content/dentvideo";
 import { appText, fmt } from "@/content/dentvideo-app";
 import { accountText } from "@/content/dentvideo-account";
+import { FIRST_WEEK_TEXT } from "@/content/dentvideo-first-week";
 import type { ClinicProfile } from "@/lib/dentvid/profile";
 import type { ClinicPlan } from "@/lib/dentvid/plan";
 import type { FirstWeekJob } from "@/lib/dentvid/first-week-state";
@@ -51,6 +52,10 @@ export function AppHomeView({
   weekDelay = null,
   billingIssue = null,
   firstWeekJob,
+  returnStatus = null,
+  weekend = null,
+  secondLanguageMissing = null,
+  downgrade = null,
   topics,
   hasEarlier = false,
   weeks,
@@ -92,6 +97,20 @@ export function AppHomeView({
   billingIssue?: BillingIssue | null;
   /** The first week's job in the queue (state null = missing; undefined = unknown), for the card's "try again". */
   firstWeekJob?: FirstWeekJob;
+  /** Dodo's status on the clinic's unconfirmed return from checkout (checkout-return.ts). */
+  returnStatus?: string | null;
+  /** Paid over the weekend: which Monday the first week is for, and the next one (formatted). */
+  weekend?: { monday: string; next: string } | null;
+  /**
+   * A paying Practice clinic with no second language chosen yet: the banner's sentence and its link label,
+   * in the clinic's language (the server passes this one language, not the 8-language table).
+   */
+  secondLanguageMissing?: { text: string; action: string } | null;
+  /**
+   * The worker made this week smaller than the plan promised: the sentence to show
+   * (lib/dentvid/week-downgrade.ts downgradeText, rendered on the server).
+   */
+  downgrade?: string | null;
 }) {
   const text = appText(locale);
   const t = text.home;
@@ -125,9 +144,22 @@ export function AppHomeView({
           <RetentionNotice locale={locale} endedAt={plan.retention.endedAt} deleteOn={plan.retention.deleteOn} />
         </div>
       )}
+      {downgrade && (
+        <p role="status" data-testid="week-downgrade" className="mb-6 rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line">
+          {downgrade}
+        </p>
+      )}
+      {secondLanguageMissing && (
+        <p role="status" data-testid="second-language-missing" className="mb-6 rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line">
+          {secondLanguageMissing.text}{" "}
+          <Link href={dvHref("/dentvideo/app/settings#dv-second-language")} className="font-semibold text-dv-teal underline underline-offset-2">
+            {secondLanguageMissing.action}
+          </Link>
+        </p>
+      )}
       {firstWeek && (
         <div className={onlyFirstWeek ? "" : "mb-10"}>
-          <FirstWeek locale={locale} paid={plan.plan === "active"} pollMs={pollMs} delay={weekDelay} week={currentWeek} job={firstWeekJob} />
+          <FirstWeek locale={locale} paid={plan.plan === "active"} pollMs={pollMs} delay={weekDelay} week={currentWeek} job={firstWeekJob} tier={plan.tier} returnStatus={returnStatus} weekend={weekend} lines={FIRST_WEEK_TEXT[locale]} />
         </div>
       )}
       {!onlyFirstWeek && (

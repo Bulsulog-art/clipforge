@@ -42,7 +42,7 @@ export const es: HelpContent = {
   articles: {
     "first-videos": {
       q: "¿Cuándo llegan mis primeros vídeos?",
-      a: "Los vídeos de tu primera semana se crean justo después del pago y suelen estar listos en menos de una hora. La página Vídeos se actualiza sola y te enviamos un email en cuanto estén listos para que los revises.\n\nDespués llegan cinco vídeos nuevos cada lunes, y te avisamos por email cada vez.",
+      a: "Los vídeos de tu primera semana se crean justo después del pago y suelen estar listos en menos de una hora (con Practice, algo más). La página Vídeos se actualiza sola y te enviamos un email en cuanto estén listos para que los revises.\n\nDespués llegan cinco vídeos nuevos (siete con Practice) cada lunes, y te avisamos por email cada vez.",
     },
     "no-videos-this-week": {
       q: "Los vídeos de esta semana aún no están. ¿Qué hago?",
@@ -50,7 +50,7 @@ export const es: HelpContent = {
     },
     topics: {
       q: "¿Cómo se eligen los temas? ¿Puedo proponer uno?",
-      a: "Cada semana elegimos cinco temas a partir de los servicios de tus ajustes y de las preguntas que hacen los pacientes sobre ellos. Los vídeos tratan solo de servicios que ofreces, así que lo más importante es que esa lista esté completa y al día.\n\nPara proponer un tema, usa «Propón un tema para la próxima semana» en la página Vídeos o en Ajustes: una pregunta de un paciente o un tema, hasta 140 caracteres. Usamos primero las propuestas en espera, hasta tres por semana, cuando encajan con tus servicios y pasan las mismas revisiones clínicas y de publicidad que cada vídeo. En «Tus propuestas» ves qué pasó con cada una; si una no se pudo crear, aparece el motivo. En «Temas que no hemos creado» ves los demás temas que se quedaron fuera.",
+      a: "Cada semana elegimos cinco temas (siete con Practice) a partir de los servicios de tus ajustes y de las preguntas que hacen los pacientes sobre ellos. Los vídeos tratan solo de servicios que ofreces, así que lo más importante es que esa lista esté completa y al día.\n\nPara proponer un tema, usa «Propón un tema para la próxima semana» en la página Vídeos o en Ajustes: una pregunta de un paciente o un tema, hasta 140 caracteres. Usamos primero las propuestas en espera, hasta tres por semana, cuando encajan con tus servicios y pasan las mismas revisiones clínicas y de publicidad que cada vídeo. En «Tus propuestas» ves qué pasó con cada una; si una no se pudo crear, aparece el motivo. En «Temas que no hemos creado» ves los demás temas que se quedaron fuera.",
 
     },
     "sign-in": {

@@ -90,7 +90,7 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const code: ActionCode | null = isActionCode(flash) ? flash : null;
-  const good = code && /^(week_queued|week_promoted|video_requeued|recording_requeued|ready_sent|comp_recorded|paused|unpaused|job_retried)$/.test(code);
+  const good = code && /^(week_queued|week_promoted|video_requeued|recording_requeued|ready_sent|comp_recorded|paused|unpaused|job_retried|return_cleared)$/.test(code);
   return (
     <main lang="en" className="relative isolate min-h-screen overflow-x-hidden" data-admin={active}>
       {/* Only admins see this shell: their browser is internal traffic (lib/dentvid/internal-flag). */}

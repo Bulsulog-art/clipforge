@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Mail, RotateCcw } from "lucide-react";
 import type { Locale } from "@/content/dentvideo";
-import { appText } from "@/content/dentvideo-app";
+import { appText, fmt } from "@/content/dentvideo-app";
+import { billingText } from "@/content/dentvideo-billing";
+import type { FirstWeekText } from "@/content/dentvideo-first-week";
+import { DV_SUPPORT_EMAIL } from "@/lib/dentvid/app-ui";
 import { firstWeekStuck, type FirstWeekJob } from "@/lib/dentvid/first-week-state";
 import { HelpLink } from "./help-link";
 
@@ -22,8 +25,17 @@ export function FirstWeek({
   delay = null,
   week,
   job,
+  tier = null,
+  returnStatus = null,
+  weekend = null,
+  lines,
 }: {
   locale: Locale;
+  /**
+   * The card's delayed / processing / one-more-step / weekend lines in the clinic's language
+   * (FIRST_WEEK_TEXT[locale], passed by the server so the eight-language table stays off the client).
+   */
+  lines: FirstWeekText;
   paid: boolean;
   pollMs?: number;
   /** The first week's run is being retried / is delayed: one calm, honest line. */
@@ -32,8 +44,15 @@ export function FirstWeek({
   week?: string;
   /** The week's job as the server saw it (state null = not in the queue; undefined = the queue could not be asked). */
   job?: FirstWeekJob;
+  /** The plan's tier: Practice weeks take longer, so its "taking longer" note waits longer (two hours, UI only). */
+  tier?: string | null;
+  /** Dodo's status on the return from checkout (processing / requires_customer_action get their own line). */
+  returnStatus?: string | null;
+  /** Paid between Saturday 18:00 and Monday: the Monday these videos are for and the next one (already formatted). */
+  weekend?: { monday: string; next: string } | null;
 }) {
   const t = appText(locale).onboarding;
+  const w = lines;
   const h = appText(locale).home;
   const router = useRouter();
   const asked = useRef(false);
@@ -71,6 +90,14 @@ export function FirstWeek({
     setRetrying(false);
   }
 
+  // Not confirmed yet (no webhook, no live lookup): say so, and say not to pay again.
+  const confirmingLine =
+    returnStatus === "processing"
+      ? w.firstWeekProcessing
+      : returnStatus === "requires_customer_action"
+        ? fmt(w.firstWeekAction, { email: DV_SUPPORT_EMAIL })
+        : fmt(billingText(locale).copy.panel.confirmingBody, { email: DV_SUPPORT_EMAIL });
+
   // Much longer than the "usually within an hour" promised, or the job went missing: a calm
   // note and the same "try again" (lib/dentvid/onboarding firstWeekStuck).
   // Worked out after mount (it depends on the clock and this browser's memory).
@@ -78,15 +105,15 @@ export function FirstWeek({
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
     if (seenSince.current === null) seenSince.current = recall(week) ?? remember(week, Date.now());
-    const check = () => setStuck(firstWeekStuck({ paid, job, seenSince: seenSince.current ?? Date.now(), now: Date.now() }));
+    const check = () => setStuck(firstWeekStuck({ paid, job, tier, seenSince: seenSince.current ?? Date.now(), now: Date.now() }));
     check();
     const id = window.setInterval(check, 30_000);
     return () => window.clearInterval(id);
-  }, [paid, job, week]);
+  }, [paid, job, week, tier]);
   const showSlow = paid && stuck && delay !== "delayed";
 
   const steps: { key: keyof typeof t.firstWeekSteps; state: "done" | "now" | "next" }[] = [
-    { key: "paid", state: paid ? "done" : "now" },
+    { key: paid ? "paid" : "confirming", state: paid ? "done" : "now" },
     { key: "writing", state: paid ? "now" : "next" },
     { key: "rendering", state: paid ? "now" : "next" },
     { key: "email", state: "next" },
@@ -105,17 +132,18 @@ export function FirstWeek({
       </p>
       <h1 className="dv-display dv-h-page mt-5 text-dv-ink">{t.firstWeekTitle}</h1>
       <p className="mt-3 max-w-2xl text-[1.0625rem] leading-relaxed text-dv-body">{t.firstWeekLead}</p>
+      {weekend && <p data-testid="first-week-weekend" className="mt-2 max-w-2xl text-sm leading-relaxed text-dv-body">{fmt(w.firstWeekWeekend, weekend)}</p>}
       <HelpLink locale={locale} id="first-videos" className="mt-2" />
+      {!paid && (
+        <p role="status" data-testid="first-week-confirming" className="mt-4 max-w-2xl rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line">
+          {confirmingLine}
+        </p>
+      )}
+      {/* Every attempt failed and we are alerted: nothing for the clinic to press (a button here read as "it's up to you"). */}
       {paid && delay && (
-        <div role="status" className="mt-4 flex max-w-2xl flex-col gap-3 rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line sm:flex-row sm:items-center sm:justify-between">
-          <p>{delay === "delayed" ? h.delayDelayed : h.delayRetrying}</p>
-          {delay === "delayed" && (
-            <button type="button" onClick={retry} disabled={retrying} className="dv-btn dv-btn-secondary shrink-0 px-4 py-2 text-sm !text-dv-teal">
-              {retrying ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <RotateCcw className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />}
-              {h.retryNow}
-            </button>
-          )}
-        </div>
+        <p role="status" data-testid="first-week-delay" className="mt-4 max-w-2xl rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line">
+          {delay === "delayed" ? w.firstWeekDelayed : h.delayRetrying}
+        </p>
       )}
       {showSlow && (
         <div role="status" data-testid="first-week-slow" className="mt-4 flex max-w-2xl flex-col gap-3 rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line sm:flex-row sm:items-center sm:justify-between">

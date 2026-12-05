@@ -32,6 +32,8 @@ const pausedNotice = vi.fn(async (): Promise<{ sent: boolean; reason?: string }>
 vi.mock("@/lib/dentvid/paused-notice", () => ({ sendPausedNotice: (...a: unknown[]) => pausedNotice(...(a as [])) }));
 vi.mock("@/lib/dentvid/internal-auth", () => ({ workerAuthorised: (h: string | null) => h === "Bearer worker" }));
 vi.mock("@/lib/dentvid/ready-notice", () => ({ sendReadyNotice: (...a: unknown[]) => readyNotice(...(a as [])) }));
+const changeNotice = vi.fn(async () => ({ sent: true }) as { sent: boolean; reason?: string });
+vi.mock("@/lib/dentvid/change-notice", () => ({ sendChangeNotice: (...a: unknown[]) => changeNotice(...(a as [])) }));
 vi.mock("@/lib/dentvid/apns", () => ({ sendReadyPush: (...a: unknown[]) => push(...(a as [])) }));
 vi.mock("@/lib/rate-limit-server", () => ({ rateLimited: async () => (limitedNow ? new Response(JSON.stringify({ error: "too many notices" }), { status: 429 }) : null) }));
 vi.mock("@/lib/dentvid/email", async (orig) => ({ ...(await orig<typeof import("@/lib/dentvid/email")>()), sendEmail: (...a: unknown[]) => sendEmail(...(a as [])) }));
@@ -79,6 +81,50 @@ describe("POST /api/internal/dentvideo/notify: ready", () => {
   it("a ready notice still needs its counts", async () => {
     expect((await call("Bearer worker", { clinicId: CLINIC, kind: "week" })).status).toBe(400);
     expect(readyNotice).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/internal/dentvideo/notify: a downgraded week (B2)", () => {
+  const body = { clinicId: CLINIC, kind: "week", ready: 5, flagged: 0 };
+  const downgraded = { promised: 7, made: 5, secondLanguage: true, reason: "spend_guard" };
+  it("passes the worker's `downgraded` on to the ready email", async () => {
+    expect((await call("Bearer worker", { ...body, downgraded })).status).toBe(200);
+    expect(readyNotice).toHaveBeenCalledWith(expect.anything(), CLINIC, "week", { ready: 5, flagged: 0 }, { downgraded });
+  });
+  it("the live worker's exact shape (#331: secondLanguage is the owed language code or null) reaches the email", async () => {
+    readyNotice.mockClear();
+    expect((await call("Bearer worker", { ...body, downgraded: { promised: 7, made: 5, secondLanguage: "de", reason: "spend_guard" } })).status).toBe(200);
+    expect(readyNotice).toHaveBeenCalledWith(expect.anything(), CLINIC, "week", { ready: 5, flagged: 0 }, { downgraded: { promised: 7, made: 5, secondLanguage: true, reason: "spend_guard" } });
+    readyNotice.mockClear();
+    await call("Bearer worker", { ...body, downgraded: { promised: 7, made: 5, secondLanguage: null, reason: "spend_guard" } });
+    expect(readyNotice).toHaveBeenCalledWith(expect.anything(), CLINIC, "week", { ready: 5, flagged: 0 }, { downgraded: { promised: 7, made: 5, secondLanguage: false, reason: "spend_guard" } });
+  });
+  it("absent (an older worker): the call is exactly as before", async () => {
+    await call("Bearer worker", body);
+    expect(readyNotice).toHaveBeenCalledWith(expect.anything(), CLINIC, "week", { ready: 5, flagged: 0 });
+  });
+  it("malformed: dropped, never a 400, so the email still goes without a wrong count", async () => {
+    for (const bad of [{ promised: 7, made: 7, secondLanguage: false, reason: "x" }, { promised: "7", made: 5 }, { promised: 7, made: -1, secondLanguage: false, reason: "x" }, "garbage", null, { promised: 99, made: 5, secondLanguage: false, reason: "x" }]) {
+      readyNotice.mockClear();
+      expect((await call("Bearer worker", { ...body, downgraded: bad })).status, JSON.stringify(bad)).toBe(200);
+      expect(readyNotice).toHaveBeenCalledWith(expect.anything(), CLINIC, "week", { ready: 5, flagged: 0 });
+    }
+  });
+});
+
+describe("POST /api/internal/dentvideo/notify: a change request ended (C4)", () => {
+  const REQ = "11111111-2222-4333-8444-555555555555";
+  it("sends the change email for this clinic's request, and no push", async () => {
+    changeNotice.mockClear();
+    expect(await (await call("Bearer worker", { clinicId: CLINIC, kind: "change", requestId: REQ })).json()).toEqual({ sent: true });
+    expect(changeNotice).toHaveBeenCalledWith(expect.anything(), CLINIC, REQ);
+    expect(push).not.toHaveBeenCalled();
+  });
+  it("another clinic's request is a final 'no request'; a bad id or no token is refused", async () => {
+    changeNotice.mockResolvedValueOnce({ sent: false, reason: "no request" });
+    expect(await (await call("Bearer worker", { clinicId: CLINIC, kind: "change", requestId: REQ })).json()).toEqual({ sent: false, reason: "no request" });
+    expect((await call("Bearer worker", { clinicId: CLINIC, kind: "change", requestId: "nope" })).status).toBe(400);
+    expect((await call("Bearer nope", { clinicId: CLINIC, kind: "change", requestId: REQ })).status).toBe(401);
   });
 });
 

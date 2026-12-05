@@ -42,7 +42,7 @@ export const de: HelpContent = {
   articles: {
     "first-videos": {
       q: "Wann kommen meine ersten Videos?",
-      a: "Die Videos Ihrer ersten Woche entstehen direkt nach der Zahlung, meist innerhalb einer Stunde. Die Seite „Videos“ aktualisiert sich von selbst, und wir schicken Ihnen eine E-Mail, sobald die Videos zur Freigabe bereitstehen.\n\nDanach kommen jeden Montag fünf neue Videos, jedes Mal mit einer E-Mail.",
+      a: "Die Videos Ihrer ersten Woche entstehen direkt nach der Zahlung, meist innerhalb einer Stunde (bei Practice etwas länger). Die Seite „Videos“ aktualisiert sich von selbst, und wir schicken Ihnen eine E-Mail, sobald die Videos zur Freigabe bereitstehen.\n\nDanach kommen jeden Montag fünf neue Videos (bei Practice sieben), jedes Mal mit einer E-Mail.",
     },
     "no-videos-this-week": {
       q: "Die Videos dieser Woche sind noch nicht da. Was tun?",
@@ -50,7 +50,7 @@ export const de: HelpContent = {
     },
     topics: {
       q: "Wie werden die Themen gewählt, und kann ich eines vorschlagen?",
-      a: "Jede Woche wählen wir fünf Themen aus den Leistungen in Ihren Einstellungen und den Fragen, die Patienten dazu stellen. Videos entstehen nur zu Leistungen, die Sie anbieten. Am wichtigsten ist deshalb eine vollständige, richtige Liste Ihrer Leistungen.\n\nUm ein Thema vorzuschlagen, nutzen Sie „Thema für nächste Woche vorschlagen“ auf der Seite „Videos“ oder in den Einstellungen: eine Patientenfrage oder ein Thema, bis zu 140 Zeichen. Wartende Vorschläge nutzen wir zuerst, bis zu drei pro Woche, wenn sie zu Ihren Leistungen passen und dieselben fachlichen und werberechtlichen Prüfungen bestehen wie jedes Video. Unter „Ihre Vorschläge“ sehen Sie, was aus jedem geworden ist; bei einem nicht umgesetzten steht der Grund. Unter „Themen, die wir nicht umgesetzt haben“ sehen Sie die übrigen ausgelassenen Themen.",
+      a: "Jede Woche wählen wir fünf Themen (bei Practice sieben) aus den Leistungen in Ihren Einstellungen und den Fragen, die Patienten dazu stellen. Videos entstehen nur zu Leistungen, die Sie anbieten. Am wichtigsten ist deshalb eine vollständige, richtige Liste Ihrer Leistungen.\n\nUm ein Thema vorzuschlagen, nutzen Sie „Thema für nächste Woche vorschlagen“ auf der Seite „Videos“ oder in den Einstellungen: eine Patientenfrage oder ein Thema, bis zu 140 Zeichen. Wartende Vorschläge nutzen wir zuerst, bis zu drei pro Woche, wenn sie zu Ihren Leistungen passen und dieselben fachlichen und werberechtlichen Prüfungen bestehen wie jedes Video. Unter „Ihre Vorschläge“ sehen Sie, was aus jedem geworden ist; bei einem nicht umgesetzten steht der Grund. Unter „Themen, die wir nicht umgesetzt haben“ sehen Sie die übrigen ausgelassenen Themen.",
 
     },
     "sign-in": {
