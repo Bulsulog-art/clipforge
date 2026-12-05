@@ -90,14 +90,20 @@ describe("POST /api/dentvideo/billing/cancel-request (online billing off)", () =
 });
 
 describe("cancel wording while online billing is off, every language", () => {
-  it("names the address and the same-day answer, in the settings card, the 501 message and the delete block", async () => {
+  it("names the address and the one support line (journey C6), in the settings card, the 501 message and the delete block", async () => {
+    // One promise everywhere, "within one business day (CET)"; the old "we answer the same day" is gone.
+    const SUPPORT = /one business day|eines Werktags|un día laborable|bir iş günü|un jour ouvré|1営業日|يوم عمل واحد|jednego dnia roboczego/i;
     const SAME_DAY = /same day|selben Tag|mismo día|aynı gün|jour même|当日中|اليوم نفسه|tego samego dnia/i;
     for (const [l, a] of Object.entries(ACCOUNT_TEXT)) {
       expect(a.errors.billingUnavailable, l).toContain("hello@dentvideo.com");
-      expect(a.errors.billingUnavailable, l).toMatch(SAME_DAY);
+      expect(a.errors.billingUnavailable, l).toMatch(SUPPORT);
+      expect(a.errors.billingUnavailable, l).not.toMatch(SAME_DAY);
+      expect(a.errors.deleteNeedsCancel, l).toMatch(SUPPORT);
+      expect(a.cancelRequestFailed, l).toMatch(SUPPORT);
       expect(a.errors.deleteNeedsCancel, l).toContain("hello@dentvideo.com");
       const s = APP_TEXT[l as keyof typeof APP_TEXT].settings;
-      expect(s.manageLead, l).toMatch(SAME_DAY);
+      expect(s.manageLead, l).toMatch(SUPPORT);
+      expect(s.manageLead, l).not.toMatch(SAME_DAY);
       // The card's lead names the button by its own label.
       expect(s.manageLead, l).toContain(a.cancelRequestButton);
       expect(a.errors.deleteNeedsCancel, l).toContain(a.cancelRequestButton);

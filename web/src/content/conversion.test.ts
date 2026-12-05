@@ -142,8 +142,9 @@ describe("landing copy, every language", () => {
 
   it.each(LOCALES)("%s: the facts are the true ones — approval, no fake people, the first week usually within an hour (the plan step's promise)", (l) => {
     const c = LANDING[l];
-    // No figures in the facts (Japanese writes 1週間分 and 1時間以内); never the old "about 15 minutes".
-    for (const m of c.hero.facts.join(" ").match(/\d+/g) ?? []) expect(["1"]).toContain(m);
+    // No figures in the facts but the promise itself (Japanese writes 1週間分 and 1時間以内; Practice's
+    // "up to 2 hours"); never the old "about 15 minutes".
+    for (const m of c.hero.facts.join(" ").match(/\d+/g) ?? []) expect(["1", "2"]).toContain(m);
     expect(c.hero.facts.join(" ")).toMatch(WITHIN_HOUR[l]);
     expect(APP_TEXT[l].onboarding.planLead).toMatch(WITHIN_HOUR[l]);
     expect(APP_TEXT[l].onboarding.planLead).not.toMatch(/15/);

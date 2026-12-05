@@ -340,3 +340,28 @@ describe("the emails say what the product really does", () => {
     expect(LIFECYCLE_COPY.de.monthly.sharedNone).not.toMatch(/Aus der App/);
   });
 });
+
+describe("welcome: Practice timing, changes and a weekend payment (journey C1/C3/C4)", () => {
+  it("names Practice's two hours and the weekly changes in every language", () => {
+    for (const lang of LOCALES) {
+      const w = lifecycleText(lang).copy.welcome;
+      expect(w.steps[0].body, lang).toMatch(/Practice/);
+      expect(w.steps[1].body, lang).toMatch(/3/);
+      expect(w.weekendFirst.body, lang).toContain("{monday}");
+      expect(w.weekendFirst.body, lang).toContain("{next}");
+    }
+  });
+  it("a payment on Saturday evening says which Monday and when the next ones come", () => {
+    // Saturday 5 Dec 2026, 20:00 UTC: the coming Monday is 7 Dec, the next 14 Dec.
+    const sat = welcomeEmail({ language: "en", clinicName: "A", appUrl: "https://dentvideo.com/app", now: new Date("2026-12-05T20:00:00Z") });
+    expect(sat.text).toMatch(/week of Monday 7 December/);
+    expect(sat.text).toMatch(/Monday 14 December/);
+    expect(sat.text).not.toMatch(/\{monday\}|\{next\}/);
+    // A Wednesday payment keeps "Today: your first videos".
+    const wed = welcomeEmail({ language: "en", clinicName: "A", appUrl: "https://dentvideo.com/app", now: new Date("2026-12-02T10:00:00Z") });
+    expect(wed.text).toMatch(/Today: your first videos/);
+    expect(wed.text).not.toMatch(/over the weekend/);
+    const tr = welcomeEmail({ language: "tr", clinicName: "A", appUrl: "https://dentvideo.com/app", now: new Date("2026-12-06T09:00:00Z") });
+    expect(tr.text).toMatch(/7 Aralık pazartesi/);
+  });
+});

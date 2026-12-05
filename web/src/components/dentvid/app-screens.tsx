@@ -5,6 +5,8 @@ import { ArrowLeftRight, Mail } from "lucide-react";
 import { dirOf, type Locale } from "@/content/dentvideo";
 import { appText, fmt } from "@/content/dentvideo-app";
 import { accountText } from "@/content/dentvideo-account";
+import { PRACTICE_TEXT } from "@/content/dentvideo-practice";
+import { deliveryNoticesText } from "@/content/dentvideo-delivery-notices";
 import type { ClinicProfile } from "@/lib/dentvid/profile";
 import type { ClinicPlan } from "@/lib/dentvid/plan";
 import type { FirstWeekJob } from "@/lib/dentvid/first-week-state";
@@ -50,6 +52,10 @@ export function AppHomeView({
   weekDelay = null,
   billingIssue = null,
   firstWeekJob,
+  returnStatus = null,
+  weekend = null,
+  secondLanguageMissing = false,
+  downgrade = null,
   topics,
   hasEarlier = false,
   weeks,
@@ -85,6 +91,14 @@ export function AppHomeView({
   billingIssue?: BillingIssue | null;
   /** The first week's job in the queue (state null = missing; undefined = unknown), for the card's "try again". */
   firstWeekJob?: FirstWeekJob;
+  /** Dodo's status on the clinic's unconfirmed return from checkout (checkout-return.ts). */
+  returnStatus?: string | null;
+  /** Paid over the weekend: which Monday the first week is for, and the next one (formatted). */
+  weekend?: { monday: string; next: string } | null;
+  /** A paying Practice clinic with no second language chosen yet. */
+  secondLanguageMissing?: boolean;
+  /** The worker made this week smaller than the plan promised (lib/dentvid/week-downgrade.ts). */
+  downgrade?: { made: number; promised: number; secondLanguage: boolean } | null;
 }) {
   const text = appText(locale);
   const t = text.home;
@@ -108,9 +122,22 @@ export function AppHomeView({
           <RetentionNotice locale={locale} endedAt={plan.retention.endedAt} deleteOn={plan.retention.deleteOn} />
         </div>
       )}
+      {downgrade && (
+        <p role="status" data-testid="week-downgrade" className="mb-6 rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line">
+          {downgradeText(locale, downgrade)}
+        </p>
+      )}
+      {secondLanguageMissing && (
+        <p role="status" data-testid="second-language-missing" className="mb-6 rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line">
+          {PRACTICE_TEXT[locale].missing}{" "}
+          <Link href={dvHref("/dentvideo/app/settings#dv-second-language")} className="font-semibold text-dv-teal underline underline-offset-2">
+            {PRACTICE_TEXT[locale].missingAction}
+          </Link>
+        </p>
+      )}
       {firstWeek && (
         <div className={onlyFirstWeek ? "" : "mb-10"}>
-          <FirstWeek locale={locale} paid={plan.plan === "active"} pollMs={pollMs} delay={weekDelay} week={currentWeek} job={firstWeekJob} />
+          <FirstWeek locale={locale} paid={plan.plan === "active"} pollMs={pollMs} delay={weekDelay} week={currentWeek} job={firstWeekJob} tier={plan.tier} returnStatus={returnStatus} weekend={weekend} />
         </div>
       )}
       {!onlyFirstWeek && (
@@ -401,4 +428,10 @@ export function RecordView({
       )}
     </main>
   );
+}
+
+/** "This week: 5 of 7 videos." + the missing second language + "we don't replace them automatically, write to us". */
+export function downgradeText(locale: Locale, d: { made: number; promised: number; secondLanguage: boolean }): string {
+  const n = deliveryNoticesText(locale).copy.downgrade;
+  return [fmt(n.line, { made: d.made, promised: d.promised }), d.secondLanguage ? n.second : "", fmt(n.noReplaceApp, { email: DV_SUPPORT_EMAIL })].filter(Boolean).join(" ");
 }

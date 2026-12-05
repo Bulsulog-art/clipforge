@@ -21,6 +21,12 @@ export type PracticeText = {
   planCardNone: string;
   /** A second-language version's label in the library: "Spanish version". */
   version: string;
+  /** Library banner for a Practice clinic that has not chosen its second language yet (C8). */
+  missing: string;
+  /** The banner's link to Settings. */
+  missingAction: string;
+  /** The same reminder as one line in the "videos ready" email. */
+  missingEmail: string;
 };
 
 export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
@@ -36,6 +42,9 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     planCard: "Second language for your videos",
     planCardNone: "Choose later in Settings",
     version: "{language} version",
+    missing: "Practice includes every video in a second language too, but you haven't chosen one yet. Choose it in Settings and your next videos come in both languages.",
+    missingAction: "Choose a second language",
+    missingEmail: "Your plan includes every video in a second language too, but none is chosen yet. Choose one in Settings → Second language and your next videos come in both.",
   },
   de: {
     title: "Zweite Sprache (Practice)",
@@ -49,6 +58,9 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     planCard: "Zweite Sprache Ihrer Videos",
     planCardNone: "Später in den Einstellungen wählen",
     version: "Fassung auf {language}",
+    missing: "Practice enthält jedes Video auch in einer zweiten Sprache, aber Sie haben noch keine gewählt. Wählen Sie sie in den Einstellungen, dann kommen Ihre nächsten Videos in beiden Sprachen.",
+    missingAction: "Zweite Sprache wählen",
+    missingEmail: "Ihr Tarif enthält jedes Video auch in einer zweiten Sprache, aber es ist noch keine gewählt. Wählen Sie sie unter Einstellungen → Zweite Sprache, dann kommen Ihre nächsten Videos in beiden Sprachen.",
   },
   es: {
     title: "Segundo idioma (Practice)",
@@ -62,6 +74,9 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     planCard: "Segundo idioma de tus vídeos",
     planCardNone: "Elegir más tarde en Ajustes",
     version: "Versión en {language}",
+    missing: "Practice incluye cada vídeo también en un segundo idioma, pero aún no has elegido uno. Elígelo en Ajustes y tus próximos vídeos llegarán en los dos idiomas.",
+    missingAction: "Elegir el segundo idioma",
+    missingEmail: "Tu plan incluye cada vídeo también en un segundo idioma, pero aún no has elegido uno. Elígelo en Ajustes → Segundo idioma y tus próximos vídeos llegarán en los dos.",
   },
   tr: {
     title: "İkinci dil (Practice)",
@@ -75,6 +90,9 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     planCard: "Videolarınızın ikinci dili",
     planCardNone: "Daha sonra Ayarlar'dan seçin",
     version: "{language} sürüm",
+    missing: "Practice planınız her videoyu ikinci bir dilde de içerir, ama henüz bir dil seçmediniz. Ayarlar'dan seçtiğinizde sonraki videolarınız iki dilde gelir.",
+    missingAction: "İkinci dili seçin",
+    missingEmail: "Planınız her videoyu ikinci bir dilde de içerir, ama henüz bir dil seçilmedi. Ayarlar → İkinci dil bölümünden seçtiğinizde sonraki videolarınız iki dilde gelir.",
   },
   fr: {
     title: "Deuxième langue (Practice)",
@@ -88,6 +106,9 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     planCard: "Deuxième langue de vos vidéos",
     planCardNone: "Choisir plus tard dans les Réglages",
     version: "Version en {language}",
+    missing: "Practice inclut chaque vidéo aussi dans une deuxième langue, mais vous n'en avez pas encore choisi. Choisissez-la dans les Réglages et vos prochaines vidéos arriveront dans les deux langues.",
+    missingAction: "Choisir une deuxième langue",
+    missingEmail: "Votre formule inclut chaque vidéo aussi dans une deuxième langue, mais aucune n'est encore choisie. Choisissez-la dans Réglages → Deuxième langue et vos prochaines vidéos arriveront dans les deux.",
   },
   ja: {
     title: "2つ目の言語（Practice）",
@@ -101,6 +122,9 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     planCard: "動画の2つ目の言語",
     planCardNone: "あとで設定から選ぶ",
     version: "{language}版",
+    missing: "Practiceでは各動画を2つ目の言語でもお届けしますが、まだ言語が選ばれていません。設定で選ぶと、次回以降の動画が両方の言語で届きます。",
+    missingAction: "2つ目の言語を選ぶ",
+    missingEmail: "ご契約のプランでは各動画を2つ目の言語でもお届けしますが、まだ言語が選ばれていません。設定 → 2つ目の言語で選ぶと、次回以降の動画が両方の言語で届きます。",
   },
   ar: {
     title: "اللغة الثانية (Practice)",
@@ -114,6 +138,9 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     planCard: "اللغة الثانية لفيديوهاتكم",
     planCardNone: "اختاروا لاحقاً من الإعدادات",
     version: "النسخة {language}",
+    missing: "تتضمن باقة Practice كل فيديو بلغة ثانية أيضاً، لكنكم لم تختاروها بعد. اختاروها من الإعدادات لتصلكم الفيديوهات التالية باللغتين.",
+    missingAction: "اختيار اللغة الثانية",
+    missingEmail: "تتضمن باقتكم كل فيديو بلغة ثانية أيضاً، لكنكم لم تختاروها بعد. اختاروها من الإعدادات ← اللغة الثانية لتصلكم الفيديوهات التالية باللغتين.",
   },
   pl: {
     title: "Drugi język (Practice)",
@@ -127,6 +154,9 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     planCard: "Drugi język filmów",
     planCardNone: "Wybierz później w Ustawieniach",
     version: "Wersja: {language}",
+    missing: "Plan Practice obejmuje każdy film także w drugim języku, ale nie wybrano go jeszcze. Wystarczy wybrać go w Ustawieniach, a kolejne filmy przyjdą w obu językach.",
+    missingAction: "Wybierz drugi język",
+    missingEmail: "Państwa plan obejmuje każdy film także w drugim języku, ale nie wybrano go jeszcze. Wystarczy wybrać go w Ustawieniach → Drugi język, a kolejne filmy przyjdą w obu językach.",
   },
 };
 

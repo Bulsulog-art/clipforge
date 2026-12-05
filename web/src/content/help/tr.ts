@@ -42,7 +42,7 @@ export const tr: HelpContent = {
   articles: {
     "first-videos": {
       q: "İlk videolarım ne zaman gelir?",
-      a: "İlk haftanızın videoları ödemeden hemen sonra hazırlanır, genellikle bir saat içinde hazır olur. Videolar sayfası kendiliğinden yenilenir ve videolar incelemenize hazır olduğunda size e-posta göndeririz.\n\nSonrasında her pazartesi beş yeni video gelir ve her seferinde e-postayla haber veririz.",
+      a: "İlk haftanızın videoları ödemeden hemen sonra hazırlanır, genellikle bir saat içinde (Practice'te en fazla iki saatte) hazır olur. Videolar sayfası kendiliğinden yenilenir ve videolar incelemenize hazır olduğunda size e-posta göndeririz.\n\nSonrasında her pazartesi beş (Practice'te yedi) yeni video gelir ve her seferinde e-postayla haber veririz.",
     },
     "no-videos-this-week": {
       q: "Bu haftanın videoları henüz gelmedi. Ne yapmalıyım?",
@@ -50,7 +50,7 @@ export const tr: HelpContent = {
     },
     topics: {
       q: "Konular nasıl seçiliyor, ben konu önerebilir miyim?",
-      a: "Her hafta ayarlarınızdaki hizmetlerden ve hastaların bu hizmetlerle ilgili sorduğu sorulardan beş konu seçeriz. Videolar yalnızca sunduğunuz hizmetler hakkında hazırlanır. Bu yüzden en önemlisi hizmet listenizin eksiksiz ve doğru olmasıdır.\n\nKonu önermek için Videolar sayfasında veya Ayarlar'da “Gelecek hafta için konu önerin” bölümünü kullanın: bir hasta sorusu ya da konu, en fazla 140 karakter. Bekleyen önerileri, hizmetlerinize uyduklarında ve her video gibi aynı klinik ve reklam kontrollerinden geçtiklerinde, haftada en fazla üç tane olmak üzere önce kullanırız. “Önerileriniz” bölümünde her birine ne olduğunu görürsünüz. Hazırlanamayan bir önerinin yanında nedeni yazar. “Hazırlamadığımız konular” bölümünde dışarıda kalan diğer konuları görürsünüz.",
+      a: "Her hafta ayarlarınızdaki hizmetlerden ve hastaların bu hizmetlerle ilgili sorduğu sorulardan beş (Practice'te yedi) konu seçeriz. Videolar yalnızca sunduğunuz hizmetler hakkında hazırlanır. Bu yüzden en önemlisi hizmet listenizin eksiksiz ve doğru olmasıdır.\n\nKonu önermek için Videolar sayfasında veya Ayarlar'da “Gelecek hafta için konu önerin” bölümünü kullanın: bir hasta sorusu ya da konu, en fazla 140 karakter. Bekleyen önerileri, hizmetlerinize uyduklarında ve her video gibi aynı klinik ve reklam kontrollerinden geçtiklerinde, haftada en fazla üç tane olmak üzere önce kullanırız. “Önerileriniz” bölümünde her birine ne olduğunu görürsünüz. Hazırlanamayan bir önerinin yanında nedeni yazar. “Hazırlamadığımız konular” bölümünde dışarıda kalan diğer konuları görürsünüz.",
 
     },
     "sign-in": {

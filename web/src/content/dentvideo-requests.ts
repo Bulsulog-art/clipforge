@@ -57,6 +57,12 @@ export type RequestsText = {
     reasons: Record<ChangeReason, string>;
     errors: { length: string; plain: string; limit: string; busy: string; notThis: string; unavailable: string };
   };
+  /**
+   * The email when a change request ends (lib/dentvid/change-notice.ts; the worker asks through
+   * api/internal/dentvideo/notify, kind "change"). Done: `doneBody`. Refused or failed: the
+   * request's reason line (change.reasons) under `notTitle`.
+   */
+  changeEmail: { doneSubject: string; doneBody: string; notSubject: string; button: string; footer: string };
   subtitles: { download: string; hint: string };
   retention: {
     /** {ended}: when the plan ended; {date}: the day the videos are deleted. */
@@ -109,7 +115,7 @@ const en: RequestsText = {
   change: {
     button: "Ask for a change",
     title: "What should be different?",
-    lead: "Describe the change in a sentence or two. Only this video is made again, with the same checks, and you approve it again before posting.",
+    lead: "Describe the change in a sentence or two. Only this video is made again, with the same checks, and you approve it again before posting. A change usually takes up to an hour; the video shows its progress here.",
     label: "Your note",
     placeholder: "For example: Shorter, and say that sensitivity usually fades.",
     submit: "Send",
@@ -138,6 +144,13 @@ const en: RequestsText = {
       notThis: "Only the videos we made for you can be changed this way, not clips from your recordings.",
       unavailable: "Change requests aren't available yet. Please write to us instead.",
     },
+  },
+  changeEmail: {
+    doneSubject: "Your video change is ready",
+    doneBody: "We made the change you asked for. Please watch the video again in your library before you approve it.",
+    notSubject: "We couldn't make your video change",
+    button: "Open my library",
+    footer: "You get this email because you asked for a change to a video in DentVideo.",
   },
   subtitles: { download: "Download subtitles (.srt)", hint: "The narration as a subtitle file, for YouTube or Facebook." },
   retention: { notice: "Your plan ended on {ended}. Your videos stay here to watch and download until {date}. After that they are deleted." },
@@ -187,7 +200,7 @@ const de: RequestsText = {
   change: {
     button: "Änderung anfragen",
     title: "Was soll anders sein?",
-    lead: "Beschreiben Sie die Änderung in ein, zwei Sätzen. Nur dieses Video wird neu erstellt, mit denselben Prüfungen, und Sie geben es vor dem Posten erneut frei.",
+    lead: "Beschreiben Sie die Änderung in ein, zwei Sätzen. Nur dieses Video wird neu erstellt, mit denselben Prüfungen, und Sie geben es vor dem Posten erneut frei. Eine Änderung dauert in der Regel bis zu einer Stunde; am Video sehen Sie, wie weit sie ist.",
     label: "Ihre Notiz",
     placeholder: "Zum Beispiel: Kürzer, und sagen, dass die Empfindlichkeit meist nachlässt.",
     submit: "Senden",
@@ -216,6 +229,13 @@ const de: RequestsText = {
       notThis: "So lassen sich nur die Videos ändern, die wir für Sie erstellt haben, keine Clips aus Ihren Aufnahmen.",
       unavailable: "Änderungsanfragen sind noch nicht verfügbar. Schreiben Sie uns gern stattdessen.",
     },
+  },
+  changeEmail: {
+    doneSubject: "Ihre Videoänderung ist fertig",
+    doneBody: "Wir haben die gewünschte Änderung vorgenommen. Bitte sehen Sie sich das Video in Ihrer Bibliothek noch einmal an, bevor Sie es freigeben.",
+    notSubject: "Ihre Videoänderung war nicht möglich",
+    button: "Bibliothek öffnen",
+    footer: "Sie erhalten diese E-Mail, weil Sie in DentVideo eine Änderung an einem Video angefragt haben.",
   },
   subtitles: { download: "Untertitel herunterladen (.srt)", hint: "Der Sprechertext als Untertiteldatei, für YouTube oder Facebook." },
   retention: { notice: "Ihr Tarif ist am {ended} ausgelaufen. Ihre Videos bleiben bis zum {date} hier zum Ansehen und Herunterladen. Danach werden sie gelöscht." },
@@ -265,7 +285,7 @@ const es: RequestsText = {
   change: {
     button: "Pedir un cambio",
     title: "¿Qué debería cambiar?",
-    lead: "Describe el cambio en una o dos frases. Solo se vuelve a crear este vídeo, con las mismas revisiones, y lo apruebas de nuevo antes de publicarlo.",
+    lead: "Describe el cambio en una o dos frases. Solo se vuelve a crear este vídeo, con las mismas revisiones, y lo apruebas de nuevo antes de publicarlo. Un cambio suele tardar hasta una hora; en el vídeo verás cómo va.",
     label: "Tu nota",
     placeholder: "Por ejemplo: Más corto, y que diga que la sensibilidad suele pasar.",
     submit: "Enviar",
@@ -294,6 +314,13 @@ const es: RequestsText = {
       notThis: "Así solo se pueden cambiar los vídeos que creamos para ti, no los clips de tus grabaciones.",
       unavailable: "Los cambios aún no están disponibles. Escríbenos mientras tanto.",
     },
+  },
+  changeEmail: {
+    doneSubject: "Tu cambio de vídeo está listo",
+    doneBody: "Hicimos el cambio que pediste. Vuelve a ver el vídeo en tu biblioteca antes de aprobarlo.",
+    notSubject: "No pudimos hacer el cambio de tu vídeo",
+    button: "Abrir mi biblioteca",
+    footer: "Recibes este correo porque pediste un cambio en un vídeo de DentVideo.",
   },
   subtitles: { download: "Descargar subtítulos (.srt)", hint: "La narración como archivo de subtítulos, para YouTube o Facebook." },
   retention: { notice: "Tu plan terminó el {ended}. Tus vídeos siguen aquí para verlos y descargarlos hasta el {date}. Después se borran." },
@@ -343,7 +370,7 @@ const tr: RequestsText = {
   change: {
     button: "Değişiklik iste",
     title: "Neyin farklı olmasını istersiniz?",
-    lead: "Değişikliği bir iki cümleyle anlatın. Yalnızca bu video aynı kontrollerle yeniden hazırlanır ve paylaşmadan önce yeniden onaylarsınız.",
+    lead: "Değişikliği bir iki cümleyle anlatın. Yalnızca bu video aynı kontrollerle yeniden hazırlanır ve paylaşmadan önce yeniden onaylarsınız. Bir değişiklik genellikle en fazla bir saat sürer; durumunu videonun üzerinde görürsünüz.",
     label: "Notunuz",
     placeholder: "Örneğin: Daha kısa olsun ve hassasiyetin genellikle geçtiğini söylesin.",
     submit: "Gönder",
@@ -372,6 +399,13 @@ const tr: RequestsText = {
       notThis: "Bu şekilde yalnızca sizin için hazırladığımız videolar değiştirilebilir, kendi kayıtlarınızdan çıkan klipler değil.",
       unavailable: "Değişiklik istekleri henüz kullanılamıyor. Bunun yerine bize yazabilirsiniz.",
     },
+  },
+  changeEmail: {
+    doneSubject: "Video değişikliğiniz hazır",
+    doneBody: "İstediğiniz değişikliği yaptık. Onaylamadan önce lütfen videoyu kütüphanenizde yeniden izleyin.",
+    notSubject: "Video değişikliğinizi yapamadık",
+    button: "Kütüphanemi aç",
+    footer: "Bu e-postayı, DentVideo'da bir video için değişiklik istediğiniz için alıyorsunuz.",
   },
   subtitles: { download: "Altyazıyı indir (.srt)", hint: "Seslendirme metni altyazı dosyası olarak; YouTube veya Facebook için." },
   retention: { notice: "Planınız {ended} tarihinde sona erdi. Videolarınız {date} tarihine kadar burada; izleyebilir ve indirebilirsiniz. Sonrasında silinir." },
@@ -421,7 +455,7 @@ const fr: RequestsText = {
   change: {
     button: "Demander une modification",
     title: "Que faut-il changer ?",
-    lead: "Décrivez la modification en une ou deux phrases. Seule cette vidéo est refaite, avec les mêmes vérifications, et vous la validez à nouveau avant de la publier.",
+    lead: "Décrivez la modification en une ou deux phrases. Seule cette vidéo est refaite, avec les mêmes vérifications, et vous la validez à nouveau avant de la publier. Une modification prend en général jusqu'à une heure ; la vidéo indique où elle en est.",
     label: "Votre note",
     placeholder: "Par exemple : Plus courte, et dire que la sensibilité passe en général.",
     submit: "Envoyer",
@@ -450,6 +484,13 @@ const fr: RequestsText = {
       notThis: "Seules les vidéos que nous avons créées pour vous peuvent être modifiées ainsi, pas les extraits de vos enregistrements.",
       unavailable: "Les demandes de modification ne sont pas encore disponibles. Écrivez-nous en attendant.",
     },
+  },
+  changeEmail: {
+    doneSubject: "Votre modification de vidéo est prête",
+    doneBody: "Nous avons fait la modification demandée. Regardez à nouveau la vidéo dans votre bibliothèque avant de la valider.",
+    notSubject: "Nous n'avons pas pu modifier votre vidéo",
+    button: "Ouvrir ma bibliothèque",
+    footer: "Vous recevez cet e-mail parce que vous avez demandé une modification d'une vidéo dans DentVideo.",
   },
   subtitles: { download: "Télécharger les sous-titres (.srt)", hint: "La voix off en fichier de sous-titres, pour YouTube ou Facebook." },
   retention: { notice: "Votre formule a pris fin le {ended}. Vos vidéos restent ici, à regarder et à télécharger, jusqu'au {date}. Elles seront ensuite supprimées." },
@@ -499,7 +540,7 @@ const ja: RequestsText = {
   change: {
     button: "修正を依頼する",
     title: "どこを変えればよいですか？",
-    lead: "変更してほしい点を1〜2文でお書きください。この動画だけを同じチェックを通して作り直し、投稿前にもう一度ご承認いただきます。",
+    lead: "変更してほしい点を1〜2文でお書きください。この動画だけを同じチェックを通して作り直し、投稿前にもう一度ご承認いただきます。修正には通常最長1時間ほどかかります。進み具合は動画に表示されます。",
     label: "メモ",
     placeholder: "例：もっと短く、しみる感じはたいてい治まると伝えてください。",
     submit: "送る",
@@ -528,6 +569,13 @@ const ja: RequestsText = {
       notThis: "この方法で修正できるのは当社が制作した動画だけで、ご自身の撮影から作ったクリップは対象外です。",
       unavailable: "修正の依頼はまだご利用いただけません。お手数ですがメールでお知らせください。",
     },
+  },
+  changeEmail: {
+    doneSubject: "動画の修正が完了しました",
+    doneBody: "ご依頼の修正を行いました。承認する前に、ライブラリで動画をもう一度ご確認ください。",
+    notSubject: "動画の修正ができませんでした",
+    button: "ライブラリを開く",
+    footer: "DentVideoで動画の修正をご依頼いただいたため、このメールをお送りしています。",
   },
   subtitles: { download: "字幕をダウンロード（.srt）", hint: "ナレーションの字幕ファイルです。YouTubeやFacebookにお使いください。" },
   retention: { notice: "プランは{ended}に終了しました。動画は{date}までここで視聴・ダウンロードできます。その後、削除されます。" },
@@ -577,7 +625,7 @@ const ar: RequestsText = {
   change: {
     button: "طلب تعديل",
     title: "ما الذي ينبغي تغييره؟",
-    lead: "صفوا التعديل في جملة أو جملتين. يُعاد إعداد هذا الفيديو وحده، مع المراجعات نفسها، وتعتمدونه من جديد قبل النشر.",
+    lead: "صفوا التعديل في جملة أو جملتين. يُعاد إعداد هذا الفيديو وحده، مع المراجعات نفسها، وتعتمدونه من جديد قبل النشر. يستغرق التعديل عادةً حتى ساعة، وتظهر حالته على الفيديو.",
     label: "ملاحظتكم",
     placeholder: "مثلاً: أقصر، وأن يذكر أن الحساسية تزول عادةً.",
     submit: "إرسال",
@@ -606,6 +654,13 @@ const ar: RequestsText = {
       notThis: "لا يمكن بهذه الطريقة تعديل إلا الفيديوهات التي أعددناها لكم، وليس المقاطع المأخوذة من تسجيلاتكم.",
       unavailable: "طلبات التعديل غير متاحة بعد. يمكنكم مراسلتنا بدلاً من ذلك.",
     },
+  },
+  changeEmail: {
+    doneSubject: "تعديل الفيديو جاهز",
+    doneBody: "أجرينا التعديل الذي طلبتموه. يُرجى مشاهدة الفيديو مرة أخرى في مكتبتكم قبل اعتماده.",
+    notSubject: "تعذّر علينا تعديل الفيديو",
+    button: "فتح مكتبتي",
+    footer: "تصلكم هذه الرسالة لأنكم طلبتم تعديل فيديو في DentVideo.",
   },
   subtitles: { download: "تنزيل الترجمة النصية (SRT)", hint: "نص التعليق الصوتي كملف ترجمة نصية، ليوتيوب أو فيسبوك." },
   retention: { notice: "انتهت باقتكم في {ended}. تبقى فيديوهاتكم هنا للمشاهدة والتنزيل حتى {date}، ثم تُحذف." },
@@ -655,7 +710,7 @@ const pl: RequestsText = {
   change: {
     button: "Poproś o zmianę",
     title: "Co powinno wyglądać inaczej?",
-    lead: "Prosimy opisać zmianę w jednym lub dwóch zdaniach. Ponownie powstaje tylko ten film, z tymi samymi kontrolami, i przed publikacją trzeba go znów zatwierdzić.",
+    lead: "Prosimy opisać zmianę w jednym lub dwóch zdaniach. Ponownie powstaje tylko ten film, z tymi samymi kontrolami, i przed publikacją trzeba go znów zatwierdzić. Zmiana trwa zwykle do godziny; jej postęp widać przy filmie.",
     label: "Notatka",
     placeholder: "Na przykład: Krótszy, z informacją, że nadwrażliwość zwykle mija.",
     submit: "Wyślij",
@@ -684,6 +739,13 @@ const pl: RequestsText = {
       notThis: "W ten sposób można zmieniać tylko filmy przygotowane przez nas, nie klipy z Państwa nagrań.",
       unavailable: "Prośby o zmianę nie są jeszcze dostępne. Prosimy napisać do nas.",
     },
+  },
+  changeEmail: {
+    doneSubject: "Zmiana filmu jest gotowa",
+    doneBody: "Wprowadziliśmy zamówioną zmianę. Prosimy obejrzeć film ponownie w bibliotece przed akceptacją.",
+    notSubject: "Nie udało się zmienić filmu",
+    button: "Otwórz bibliotekę",
+    footer: "Otrzymują Państwo ten e-mail, ponieważ zamówili Państwo zmianę filmu w DentVideo.",
   },
   subtitles: { download: "Pobierz napisy (.srt)", hint: "Tekst lektora jako plik z napisami, do YouTube lub Facebooka." },
   retention: { notice: "Plan zakończył się {ended}. Filmy są tu do obejrzenia i pobrania do {date}. Potem zostaną usunięte." },

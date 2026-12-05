@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // The funnel event is fire-and-forget and needs a real database: not from a test.
 vi.mock("./events-server", () => ({ recordEvent: vi.fn(async () => true) }));
 
-import { isFirstWeek, missingFromWeek, nextWeekOf, sendReadyNotice, settingsNudge, shortReason, shortWeekCounts } from "./ready-notice";
+import { isFirstWeek, missingFromWeek, nextWeekOf, sendReadyNotice, settingsNudge, shortReason, shortWeekSize } from "./ready-notice";
 import { DELIVERY_NOTICES } from "@/content/dentvideo-delivery-notices";
 
 /**
@@ -242,7 +242,7 @@ describe("sendReadyNotice: a short week", () => {
     expect(mailed()[1].text).toContain(EN.short.unfinished[2]);
   });
 
-  it("counts against five only for a clinic known not to be on Practice (a Practice week is seven, or five when made at Starter size)", async () => {
+  it("counts against the plan's week: five on Starter, seven on Practice; says nothing is replaced automatically", async () => {
     const short = () => [...week("2026-11-09", 5), ...week("2026-11-16", 4), item("2026-11-16", "rejected")];
     // Starter, or a clinic from before tiers: the counted line.
     for (const plan_tier of ["starter", null]) {
@@ -250,12 +250,17 @@ describe("sendReadyNotice: a short week", () => {
       await sendReadyNotice(fakeDb({ items: short(), clinic: { plan_tier } }).db, CLINIC, "week", { ready: 4, flagged: 0 }, { send, recordFunnel: false });
       expect(mailed()[1].text, String(plan_tier)).toContain(EN.short.checks[1]);
     }
-    // Practice: never "one of this week's five" (it may be three of seven); the email still goes, with every video.
+    expect(mailed()[1].text).toContain(EN.short.noReplace.one);
+    // Practice: counted against seven (four usable of seven: three left out), never "of this week's five".
     send.mockClear();
     const r = await sendReadyNotice(fakeDb({ items: short(), clinic: { plan_tier: "practice" } }).db, CLINIC, "week", { ready: 4, flagged: 0 }, { send, recordFunnel: false });
     expect(r).toEqual({ sent: true });
     expect(mailed()[1].text).not.toMatch(/this week's five/);
+    expect(mailed()[1].text).toMatch(/Three of this week's seven videos could not be finished/);
+    expect(mailed()[1].text).toContain(EN.short.noReplace.many);
     expect(mailed()[1].text).toContain("Video ");
+    // Practice with no second language chosen: one line saying where to choose it.
+    expect(mailed()[1].text).toContain("Settings → Second language");
     // The tier could not be read: no count rather than a wrong one, and the email still goes.
     send.mockClear();
     expect(await sendReadyNotice(fakeDb({ items: short(), tierError: true }).db, CLINIC, "week", { ready: 4, flagged: 0 }, { send, recordFunnel: false })).toEqual({ sent: true });
@@ -268,12 +273,13 @@ describe("sendReadyNotice: a short week", () => {
     expect(mailed()[1].text).toContain("1 Spanish version, to approve in the app");
   });
 
-  it("shortWeekCounts: a known non-Practice tier and no versions, nothing else", () => {
-    expect(shortWeekCounts("starter", false)).toBe(true);
-    expect(shortWeekCounts(null, false)).toBe(true);
-    expect(shortWeekCounts("practice", false)).toBe(false);
-    expect(shortWeekCounts(undefined, false)).toBe(false);
-    expect(shortWeekCounts("starter", true)).toBe(false);
+  it("shortWeekSize: five for Starter, seven for Practice, nothing when unknown", () => {
+    expect(shortWeekSize("starter")).toBe(5);
+    expect(shortWeekSize(null)).toBe(5);
+    expect(shortWeekSize("practice")).toBe(7);
+    expect(shortWeekSize("practice", true)).toBe(7);
+    expect(shortWeekSize(undefined)).toBe(0);
+    expect(shortWeekSize("starter", true)).toBe(0);
   });
 
   it("a full week says nothing, even when this run made only the missing ones (its counts are one run's)", async () => {
@@ -341,6 +347,10 @@ describe("the pieces", () => {
     expect(missingFromWeek(week("2026-11-16", 5))).toBe(0);
     expect(missingFromWeek(week("2026-11-16", 6))).toBe(0);
     expect(missingFromWeek([])).toBe(0);
+    // Practice's seven.
+    expect(missingFromWeek(week("2026-11-16", 5), 7)).toBe(2);
+    expect(missingFromWeek(week("2026-11-16", 7), 7)).toBe(0);
+    expect(missingFromWeek(week("2026-11-16", 4), 0)).toBe(0);
   });
   it("settingsNudge names only what is not set", () => {
     expect(settingsNudge({})).toBe("both");
@@ -374,5 +384,37 @@ describe("the pieces", () => {
     // An empty error is no error.
     expect(shortReason([...week(w, 4), item(w, "rejected", { error: " " })], 1)).toBe("checks");
     expect(shortReason([...week(w, 4), item(w, "rejected", { error: null })], 1)).toBe("checks");
+  });
+});
+
+describe("sendReadyNotice: a week the worker made smaller than promised (B2)", () => {
+  const items = () => [...week("2026-11-09", 7), ...week("2026-11-16", 5)];
+  it("says 'This week: 5 of 7 videos', the missing versions, and that nothing is replaced automatically, instead of the short line", async () => {
+    await sendReadyNotice(fakeDb({ items: items(), clinic: { plan_tier: "practice" } }).db, CLINIC, "week", { ready: 5, flagged: 0 }, { send, recordFunnel: false, downgraded: { promised: 7, made: 5, secondLanguage: true, reason: "spend_guard" } });
+    const text = mailed()[1].text;
+    expect(text).toContain("This week: 5 of 7 videos.");
+    expect(text).toContain(EN.downgrade.second);
+    expect(text).toContain(EN.short.noReplace.many);
+    expect(text).not.toMatch(/of this week's seven videos/);
+  });
+  it("absent: the email is what it was (the plan-size short line)", async () => {
+    await sendReadyNotice(fakeDb({ items: items(), clinic: { plan_tier: "practice" } }).db, CLINIC, "week", { ready: 5, flagged: 0 }, { send, recordFunnel: false });
+    const text = mailed()[1].text;
+    expect(text).not.toContain("This week: 5 of 7");
+    expect(text).toMatch(/Two of this week's seven videos/);
+  });
+  it("in Turkish too", async () => {
+    await sendReadyNotice(fakeDb({ items: items(), clinic: { plan_tier: "practice" }, profile: { language: "tr" } }).db, CLINIC, "week", { ready: 5, flagged: 0 }, { send, recordFunnel: false, downgraded: { promised: 7, made: 5, secondLanguage: false, reason: "spend_guard" } });
+    expect(mailed()[1].text).toContain("Bu hafta: 7 videodan 5 tanesi hazır.");
+  });
+});
+
+describe("parseWeekDowngrade", () => {
+  it("accepts the worker's shape (object or Redis JSON) and nothing else", async () => {
+    const { parseWeekDowngrade } = await import("./week-downgrade");
+    const ok = { promised: 7, made: 5, secondLanguage: true, reason: "spend_guard" };
+    expect(parseWeekDowngrade(ok)).toEqual(ok);
+    expect(parseWeekDowngrade(JSON.stringify(ok))).toEqual(ok);
+    for (const bad of [null, "nope", "{", { ...ok, made: 7 }, { ...ok, made: 1.5 }, { ...ok, promised: 0 }, { ...ok, secondLanguage: "yes" }, { ...ok, reason: "x".repeat(81) }]) expect(parseWeekDowngrade(bad), JSON.stringify(bad)).toBeNull();
   });
 });

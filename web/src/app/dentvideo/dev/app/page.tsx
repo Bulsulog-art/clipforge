@@ -46,7 +46,7 @@ export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
  *   &country=MX puts the demo clinic in another country (e.g. a Spanish clinic in the Americas,
  *   whose voice cards play the Latin American samples)
  */
-export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string }> }) {
+export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string; downgrade?: string; second?: string }> }) {
   if (process.env.DENTVIDEO_DEV_PREVIEW !== "1") notFound();
   const sp = await searchParams;
   const locale = asLocale(sp.lang) ?? "en";
@@ -193,6 +193,8 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
       plans={plans}
       pollMs={3_600_000}
       weekDelay={sp.delay === "retrying" || sp.delay === "delayed" ? sp.delay : null}
+      downgrade={sp.downgrade ? { made: 5, promised: 7, secondLanguage: sp.downgrade === "second" } : null}
+      secondLanguageMissing={sp.second === "missing"}
     />
   );
 }

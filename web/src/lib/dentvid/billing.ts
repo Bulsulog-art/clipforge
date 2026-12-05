@@ -10,6 +10,7 @@
  * product ids as fallbacks.
  */
 
+import { returnHolds, type CheckoutReturn } from "./checkout-return-rule";
 import { DV_LIST_PRICES, dvCurrencyForCountry, normaliseCountry, type DvCurrency } from "./pricing";
 
 export const DV_TIERS = ["starter", "practice", "group"] as const;
@@ -472,6 +473,8 @@ export const DV_PENDING_WINDOW_MS = 30 * 60_000;
 export type DvCheckoutBlock =
   | { code: "active" }
   | { code: "pending" }
+  /** Back from Dodo's checkout, not switched on yet (checkout-return.ts): up to 48 h, "don't pay again". */
+  | { code: "confirming" }
   | { code: "payment_update" }
   | { code: "disputed" }
   | { code: "cancelled_pending"; until: string }
@@ -489,6 +492,9 @@ export type DvCheckoutBlock =
  *   payment_update       on hold / paused: update the card, don't buy again
  *   disputed             a chargeback paused the clinic: write to us, don't buy again
  *   cancelled_pending    cancelled, but the paid period has not run out
+ *   confirming           the clinic came back from Dodo's checkout (a durable
+ *                        marker, checkout-return.ts) and no activation, failure
+ *                        or end has been seen since: up to 48 hours
  *
  * `subs` is null when the ledger table is missing (0007 not applied): then
  * only the clinic row is known, and a paused clinic with a subscription id is
@@ -500,6 +506,9 @@ export function checkoutBlock(args: {
   clinic: { plan: string; dodo_subscription_id?: string | null };
   subs: DvSubRecord[] | null;
   dodoStatus?: string | null;
+  /** The clinic's latest return from checkout (checkout-return.ts), and Dodo's live status of the subscription it names. */
+  returned?: CheckoutReturn | null;
+  returnedLive?: string | null;
   now?: Date;
 }): DvCheckoutBlock | null {
   const now = (args.now ?? new Date()).getTime();
@@ -519,6 +528,8 @@ export function checkoutBlock(args: {
   if (live === "active") return { code: "pending" };
   if (live === "on_hold" || live === "paused") return { code: "payment_update" };
   const currentEnded = !!live && DV_SUB_ENDED.has(live);
+  // Back from checkout and nothing heard since: never a second checkout while the first may still activate.
+  if (returnHolds({ ret: args.returned, plan: clinic.plan, subs, live: args.returnedLive, now: new Date(now) })) return { code: "confirming" };
 
   if (subs) {
     for (const r of subs) {

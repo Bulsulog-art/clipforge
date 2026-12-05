@@ -1,3 +1,4 @@
+import { PRACTICE_TEXT } from "@/content/dentvideo-practice";
 import { isInternalEmail } from "./internal-traffic";
 /**
  * "Your videos are ready for your review" — the service email every paying
@@ -18,6 +19,7 @@ import { deliveryNoticesText, hasDeliveryNotices, type DeliveryNotices } from "@
 import { dateLocale } from "./app-ui";
 import type { Locale } from "@/content/dentvideo-locales";
 import { WEEK_VIDEOS } from "./week-job";
+import type { WeekDowngrade } from "./week-downgrade";
 import { PRACTICE_WEEK_VIDEOS } from "./entitlements";
 
 export type ReadyKind = "week" | "recording";
@@ -157,7 +159,7 @@ const COPY: Record<string, Copy> = {
     recordingBody: "Kaydınızı altyazılı kısa kliplere dönüştürdük.",
     readyLine: (n) => `${n} video onaya hazır`,
     flaggedLine: (n) => `${n} video kısa bir kontrol bekliyor (nedenini gösteriyoruz)`,
-    approval: "Siz onaylamadan hiçbir şey yayınlanmaz.",
+    approval: "Siz onaylamadan hiçbir şey yayımlanmaz.",
     button: "Videoları inceleyin",
     footer: "Bu e-postayı kliniğiniz DentVideo kullandığı için alıyorsunuz.",
     weekTitle: "Bu haftanın videoları hazır",
@@ -291,6 +293,12 @@ export function readyEmail(args: {
    * nothing. Never a promise of a remake or a credit.
    */
   missing?: number;
+  /** The week's size the count is against: 5 (Starter, the default) or 7 (Practice). */
+  weekSize?: number;
+  /** The worker made this week smaller than the plan promised (lib/dentvid/week-downgrade.ts); replaces the short line. */
+  downgraded?: WeekDowngrade | null;
+  /** A paying Practice clinic with no second language chosen: one line saying where to choose it. */
+  secondLanguageMissing?: boolean;
   /**
    * Why (ready-notice.ts shortReason): "checks" only when every one left out
    * was refused by our checks; anything else, and the default, is
@@ -301,12 +309,14 @@ export function readyEmail(args: {
   const total = args.counts.ready + args.counts.flagged;
   if (total === 0) return null;
   const week = args.kind === "week";
-  const missing = week && Number.isInteger(args.missing) && args.missing! > 0 && args.missing! < WEEK_VIDEOS ? args.missing! : 0;
+  const size = args.weekSize === PRACTICE_WEEK_VIDEOS ? PRACTICE_WEEK_VIDEOS : WEEK_VIDEOS;
+  const missing = week && Number.isInteger(args.missing) && args.missing! > 0 && args.missing! < size ? args.missing! : 0;
   const first = week && args.first === true;
   // The first-week and short-week words exist in the site's eight languages. An Italian or
   // Portuguese clinic (English app, English welcome) gets that email in English, whole, so
   // it never mixes two languages.
-  const notices = first || missing > 0;
+  const downgraded = week && args.downgraded && args.downgraded.made < args.downgraded.promised ? args.downgraded : null;
+  const notices = first || missing > 0 || !!downgraded;
   const lang = notices && !hasDeliveryNotices(args.language) ? "en" : Object.hasOwn(COPY, args.language) ? args.language : "en";
   const c = COPY[lang];
   const n = notices ? deliveryNoticesText(lang).copy : null;
@@ -323,7 +333,17 @@ export function readyEmail(args: {
   // Practice: the second-language versions, approved in the app. Right under the action, so the
   // action stays on a phone's first screen (email-fold.test.ts).
   const versionsLine = versions ? c.versionsLine(versions.count, languageName(lang, versions.language)) : null;
-  const short = missing && n ? n.short[args.missingReason === "checks" ? "checks" : "unfinished"][missing as 1 | 2 | 3 | 4] : null;
+  // The line counts against the plan's week (five; seven on Practice), then says plainly that nothing is
+  // replaced automatically and a reply reaches us. No remake or credit is promised.
+  const shortLine = missing && n ? n.short[args.missingReason === "checks" ? "checks" : "unfinished"][missing as 1 | 2 | 3 | 4 | 5 | 6] : null;
+  const shortSized = shortLine && n && size === PRACTICE_WEEK_VIDEOS && missing <= 4 ? shortLine.replace(n.short.size.five, n.short.size.seven) : shortLine;
+  const short = downgraded && n
+    ? [fmt(n.downgrade.line, { made: downgraded.made, promised: downgraded.promised }), downgraded.secondLanguage ? n.downgrade.second : "", n.short.noReplace.many].filter(Boolean).join(" ")
+    : shortSized && n
+      ? `${shortSized} ${missing === 1 ? n.short.noReplace.one : n.short.noReplace.many}`
+      : null;
+  // Practice without a second language: say where to choose it (in the app's language; it/pt read English).
+  const secondMissing = week && args.secondLanguageMissing ? PRACTICE_TEXT[(Object.hasOwn(PRACTICE_TEXT, lang) ? lang : "en") as Locale].missingEmail : null;
   return renderEmail({
     lang,
     subject,
@@ -338,6 +358,7 @@ export function readyEmail(args: {
       // After the action: the Practice versions, and a short week says so, once, plainly: how many were left out and why.
       ...(versionsLine ? [{ kind: "list" as const, items: [versionsLine] }] : []),
       ...(short ? [{ kind: "p" as const, text: short }] : []),
+      ...(secondMissing ? [{ kind: "p" as const, text: secondMissing }] : []),
       ...(first && n ? firstWeekSteps(n, lang, { approveAll, ready: args.counts.ready }) : []),
       ...(videos.length ? [{ kind: "videos" as const, heading: postingText(lang).email.heading, items: videos }] : []),
       ...(thumbs.length ? [{ kind: "thumbs" as const, items: thumbs }] : []),

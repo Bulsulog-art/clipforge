@@ -678,6 +678,8 @@ export function LanguageField({ draft, t }: { draft: ClinicDraft; t: AppText["fo
           <option key={l.code} value={l.code}>{l.label}</option>
         ))}
       </select>
+      {/* Italian and Portuguese: videos in that language, the app and emails in English (no app translation yet). */}
+      {(draft.p.language === "it" || draft.p.language === "pt") && <span data-testid="language-english-app" className="mt-1.5 block text-xs font-normal leading-relaxed text-dv-muted">{t.languageEnglishApp}</span>}
     </label>
   );
 }

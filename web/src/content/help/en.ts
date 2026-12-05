@@ -42,7 +42,7 @@ export const en: HelpContent = {
   articles: {
     "first-videos": {
       q: "When do my first videos arrive?",
-      a: "Your first week of videos is made right after payment and is usually ready within an hour. The Videos page updates by itself, and we email you as soon as the videos are ready for your review.\n\nAfter that, five new videos arrive every Monday, and we email you each time.",
+      a: "Your first week of videos is made right after payment and is usually ready within an hour (Practice: up to two hours). The Videos page updates by itself, and we email you as soon as the videos are ready for your review.\n\nAfter that, five new videos (seven on Practice) arrive every Monday, and we email you each time.",
     },
     "no-videos-this-week": {
       q: "This week's videos aren't there yet. What do I do?",
@@ -50,7 +50,7 @@ export const en: HelpContent = {
     },
     topics: {
       q: "How are the topics chosen, and can I suggest one?",
-      a: "Each week we choose five topics from the services in your settings and the questions patients ask about them. Videos are only ever about services you offer, so an accurate list of services matters most.\n\nTo suggest a topic, use “Suggest a topic for next week” on the Videos page or in Settings: one patient question or subject, up to 140 characters. We use waiting suggestions first, up to three a week, when they fit your services and pass the same clinical and advertising checks as every video. Under “Your suggestions” you see what became of each one, and a suggestion we could not make shows the reason. Under “Topics we did not make” you see the other topics that were left out.",
+      a: "Each week we choose five topics (seven on Practice) from the services in your settings and the questions patients ask about them. Videos are only ever about services you offer, so an accurate list of services matters most.\n\nTo suggest a topic, use “Suggest a topic for next week” on the Videos page or in Settings: one patient question or subject, up to 140 characters. We use waiting suggestions first, up to three a week, when they fit your services and pass the same clinical and advertising checks as every video. Under “Your suggestions” you see what became of each one, and a suggestion we could not make shows the reason. Under “Topics we did not make” you see the other topics that were left out.",
 
     },
     "sign-in": {

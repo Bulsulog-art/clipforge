@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { dvHref } from "@/lib/dentvid/host";
 import { deliveryWeek, dvSession } from "@/lib/dentvid/auth";
+import { weekOf } from "@/lib/dentvid/week";
+import { readWeekDowngrade } from "@/lib/dentvid/week-downgrade";
+import { weekLabelDate } from "@/lib/dentvid/app-ui";
+import { secondLanguageIncluded } from "@/lib/dentvid/entitlements";
 import { loadItems } from "@/lib/dentvid/items";
 import { clampWeeks } from "@/lib/dentvid/library-weeks";
 import { clinicLocale, dvLocale } from "@/lib/dentvid/locale-server";
@@ -14,7 +18,8 @@ import { readWeekDelay } from "@/lib/dentvid/ops-server";
 import { weekDelivered, weekJobId } from "@/lib/dentvid/week-job";
 import { dentvidQueue } from "@/lib/queue";
 import type { FirstWeekJob } from "@/lib/dentvid/first-week-state";
-import { adminOrNull, loadAppBillingPanel, loadPlanEnd, paymentSeen } from "@/lib/dentvid/billing-state";
+import { adminOrNull, loadAppBillingPanel, loadCheckoutReturn, loadPlanEnd, paymentSeen } from "@/lib/dentvid/billing-state";
+import { liveReturnLookup, parseCheckoutReturn, returnHolds, supabaseCheckoutReturnStore, type CheckoutReturn } from "@/lib/dentvid/checkout-return";
 import { marksBrowserInternal } from "@/lib/dentvid/internal-traffic";
 import { InternalMark } from "@/components/dentvid/internal-mark";
 import { supabaseRequestStore } from "@/lib/dentvid/clinic-requests";
@@ -25,14 +30,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: appText(await clinicLocale()).home.metaTitle, robots: { index: false } };
 }
 
-export default async function AppHome({ searchParams }: { searchParams: Promise<{ billing?: string; status?: string; weeks?: string | string[] }> }) {
+type AppSearch = { billing?: string; status?: string; weeks?: string | string[]; subscription_id?: string; payment_id?: string };
+
+export default async function AppHome({ searchParams }: { searchParams: Promise<AppSearch> }) {
   const { db, user } = await dvSession();
   if (!user) redirect(dvHref("/dentvideo/start?mode=signin"));
 
   const { data: clinic } = await db.from("dentvid_clinics").select("id, profile, logo_path").eq("owner_id", user.id).maybeSingle();
   // No clinic yet: the onboarding wizard describes it (and shows the preview).
   if (!clinic) redirect(dvHref("/dentvideo/start?step=clinic"));
-  const profile = (clinic.profile ?? {}) as { name?: string; language?: string; country?: string };
+  const profile = (clinic.profile ?? {}) as { name?: string; language?: string; country?: string; secondLanguage?: string | null };
   const locale = await dvLocale(profile.language);
 
   const sp = await searchParams;
@@ -47,7 +54,20 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const itemsRead = settle(loadItems(db, user.id, { weeks: clampWeeks(sp.weeks), clinicId: clinic.id, streak: true, clinicName: profile.name, language: profile.language }));
   // "Suggest a topic for next week" (0025): read with the rest, shown only while videos are being made; null = not available yet.
   const topicsRead = supabaseRequestStore(db, () => null).topics(user.id, 30).catch(() => null);
-  const [plan, admin] = await Promise.all([loadClinicPlan(db, clinic.id), adminOrNull()]);
+  let [plan, admin] = await Promise.all([loadClinicPlan(db, clinic.id), adminOrNull()]);
+  // Back from Dodo's checkout (audit B1): a durable marker blocks a second checkout until the plan is on,
+  // and with DODO_API_KEY the subscription is looked up at Dodo and switched on through the webhook's own path.
+  let returned: CheckoutReturn | null = null;
+  if (plan.plan !== "active") {
+    const store = supabaseCheckoutReturnStore(admin);
+    const fresh = billingReturn(sp.billing, sp.status) === "success" ? parseCheckoutReturn(sp as Record<string, string | string[] | undefined>) : null;
+    returned = (fresh ? await store.record(clinic.id, fresh) : null) ?? (await loadCheckoutReturn(clinic.id, admin));
+    if (admin && returned && returnHolds({ ret: returned, plan: plan.plan })) {
+      const found = await liveReturnLookup(admin, { id: clinic.id, owner_id: user.id, plan: plan.plan }, returned, store);
+      if (found === "activated") plan = await loadClinicPlan(db, clinic.id);
+    }
+  }
+  const confirmingReturn = !!returned && returnHolds({ ret: returned, plan: plan.plan });
   // A run that is being retried or is delayed: the library says so calmly (never an error). A cancelled plan
   // that is paid up to a date: the week card must not name a Monday after it (as settings, F9). Not paying:
   // the plan picker — unless buying would double-charge (on hold → update the card, payment being confirmed,
@@ -56,7 +76,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
     Promise.all([
       plan.canMake ? readWeekDelay(clinic.id, week) : null,
       plan.canMake && plan.plan === "active" ? loadPlanEnd({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId }, admin) : null,
-      plan.canMake ? null : loadAppBillingPanel({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId, adminPaused: plan.adminPaused }, admin),
+      plan.canMake ? null : loadAppBillingPanel({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId, adminPaused: plan.adminPaused }, admin, new Date(), returned),
     ]),
   );
   const { items, hasEarlier, weeks, earlierWeeks, postedWeeks } = unsettle(await itemsRead);
@@ -66,7 +86,8 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const declined = paymentDeclined(sp.billing, sp.status);
   // Not paid yet, and nothing to show: back to the preview / plans.
   // Videos older than the window still count: a clinic with any library is never sent back to the funnel.
-  if (appSendsToFunnel(plan.plan, billing, items.length + (hasEarlier ? 1 : 0))) {
+  // A clinic whose payment is being confirmed stays here (the plan step would offer a second checkout).
+  if (!confirmingReturn && appSendsToFunnel(plan.plan, billing, items.length + (hasEarlier ? 1 : 0))) {
     redirect(dvHref(billing === "cancelled" ? `/dentvideo/start?step=plan&billing=cancelled${declined ? "&payment=failed" : ""}` : "/dentvideo/start"));
   }
 
@@ -74,7 +95,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   // Only usable videos count: a week that ended with nothing but rejected topics can be made again (api/dentvideo/week).
   const madeThisWeek = weekDelivered(items, week);
   // ?billing=success shows "being made" only with evidence of a payment (or right after the return from checkout).
-  const seen = billing === "success" && plan.plan === "trial" && !madeThisWeek ? await paymentSeen(clinic.id, admin) : true;
+  const seen = billing === "success" && plan.plan === "trial" && !madeThisWeek ? await paymentSeen(clinic.id, admin, new Date(), returned) : true;
   // Paused by DentVideo (admin): nothing is being made, so never "your first week is being made".
   const firstWeek = !plan.adminPaused && showFirstWeek({ plan: plan.plan, billing, madeThisWeek, everMade: hasEarlier || generated.some((i) => i.status !== "failed"), paymentSeen: seen });
   // The first week's job, so a card that waits far longer than promised can offer "try again".
@@ -85,6 +106,14 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   ]);
   const topics = plan.canMake ? topicsLoaded : undefined;
   plan.endsAt = endsAt;
+  // Paid between Saturday 18:00 and Monday (UTC): this first week is the coming Monday's, and the next one is a week later.
+  const weekendStart = firstWeek && week !== weekOf(new Date());
+  const nextWeek = new Date(Date.parse(`${week}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const weekend = weekendStart ? { monday: weekLabelDate(week, locale, profile.country), next: weekLabelDate(nextWeek, locale, profile.country) } : null;
+  // Practice without a second language chosen: the library says so (each video would come in one language only).
+  const secondLanguageMissing = plan.plan === "active" && secondLanguageIncluded(plan.tier) && !profile.secondLanguage;
+  // The worker made this week smaller than the plan promised (B2; Redis note, 14 days).
+  const downgrade = plan.plan === "active" ? await readWeekDowngrade(clinic.id, week) : null;
   const b = appText(locale).billing;
   const notice = billing === "cancelled" ? (declined ? b.paymentFailed : b.cancelled) : null;
 
@@ -103,6 +132,10 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
         currentWeek={week}
         weekDelay={weekDelay}
         firstWeekJob={firstWeekJob}
+        returnStatus={confirmingReturn ? (returned?.status ?? null) : null}
+        weekend={weekend}
+        secondLanguageMissing={secondLanguageMissing}
+        downgrade={downgrade}
         notice={notice}
         plans={dvAvailablePlans()}
         billingIssue={panel && panel.kind !== "plans" ? panel : null}

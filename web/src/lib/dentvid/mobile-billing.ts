@@ -53,7 +53,8 @@ export async function mobileBilling(db: SupabaseClient, user: Pick<User, "id" | 
   let webBlock: MobileBillingInput["webBlock"] = null;
   if (plan.plan !== "active" && source !== "apple") {
     const b = await loadCheckoutBlock(row, admin, now);
-    webBlock = b && b.code !== "app_store" ? b.code : null;
+    // Back from a web checkout, not on yet: the iPhone app shows "payment being confirmed" (no second purchase).
+    webBlock = b && b.code !== "app_store" ? (b.code === "confirming" ? "pending" : b.code) : null;
   }
 
   const view = mobileBillingView({ plan: plan.plan, tier: plan.tier, source, renewsAt: plan.renewsAt, endsAt, adminPaused: !!plan.adminPaused, webBlock, appleStatus });

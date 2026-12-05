@@ -11,6 +11,7 @@ import { leadSentence, postTexts, slotLabel, weekSchedule } from "./posting";
 import { asLocale } from "./locale";
 import { postingText } from "@/content/dentvideo-posting";
 import { WEEK_VIDEOS } from "./week-job";
+import type { WeekDowngrade } from "./week-downgrade";
 import { PRACTICE_WEEK_VIDEOS } from "./entitlements";
 
 /**
@@ -102,21 +103,25 @@ export async function weekVersions(db: SupabaseClient, clinicId: string, week: s
 }
 
 /**
- * Can the short-week line count against five? Its words say "this week's five". A Practice week is
- * seven, or five when the worker had to make it at Starter's size (worker jobs.ts: the spend guard
- * refused the extras), and nothing stored tells those apart. So only a clinic known not to be on
- * Practice (`tier`: its plan_tier; null is a Starter clinic from before tiers, undefined means the
- * read failed), in a week without second-language versions, gets the counted line; any other gets
- * none rather than a wrong number.
+ * The week size the short-week line counts against, or 0 when it cannot count. Starter (and a
+ * clinic from before tiers, plan_tier null) is five; Practice is seven. The Practice count was
+ * left out before because a Practice week can also come out at five when the worker's spend guard
+ * refused the extras (worker jobs.ts), and nothing stored tells those apart: but to a Practice
+ * clinic a five-video week is two short either way, and the line says only how many are missing,
+ * never why we chose to make fewer. `undefined` (the read failed) still says nothing.
  */
-export function shortWeekCounts(tier: string | null | undefined, hasVersions: boolean): boolean {
-  return tier !== undefined && tier !== "practice" && !hasVersions;
+export function shortWeekSize(tier: string | null | undefined, hasVersions = false): number {
+  if (tier === undefined) return 0;
+  // Second-language versions but not on Practice now (a plan changed since): which size the week
+  // was made at is unknown, so no count rather than a wrong one.
+  if (hasVersions && tier !== "practice") return 0;
+  return tier === "practice" ? PRACTICE_WEEK_VIDEOS : WEEK_VIDEOS;
 }
 
-/** How many of the week's five are missing from its usable videos (0 when none, or when there is nothing to count). */
-export function missingFromWeek(items: ItemRow[]): number {
+/** How many of the week's `size` are missing from its usable videos (0 when none, or when there is nothing to count). */
+export function missingFromWeek(items: ItemRow[], size: number = WEEK_VIDEOS): number {
   const usable = items.filter((r) => r.status === "ready" || r.status === "flagged").length;
-  return usable > 0 && usable < WEEK_VIDEOS ? WEEK_VIDEOS - usable : 0;
+  return size > 0 && usable > 0 && usable < size ? size - usable : 0;
 }
 
 /**
@@ -207,7 +212,7 @@ export async function sendReadyNotice(
   clinicId: string,
   kind: "week" | "recording",
   counts: { ready: number; flagged: number },
-  opts: { recordFunnel?: boolean; send?: typeof sendEmail; now?: Date } = {},
+  opts: { recordFunnel?: boolean; send?: typeof sendEmail; now?: Date; downgraded?: WeekDowngrade | null } = {},
 ): Promise<ReadyNoticeResult> {
   const { data: clinic } = await db.from("dentvid_clinics").select("owner_id, profile, logo_path").eq("id", clinicId).maybeSingle();
   if (!clinic) return { sent: false, reason: "no clinic" };
@@ -226,6 +231,7 @@ export async function sendReadyNotice(
   let logoUrl: string | null = null;
   let first = false;
   let missing = 0;
+  let weekSize = 0;
   let missingReason: ShortReason = "unfinished";
   let nextDate: string | null = null;
   let versions: { count: number; language: string } | null = null;
@@ -247,7 +253,8 @@ export async function sendReadyNotice(
       for (const i of items.slice(0, PRACTICE_WEEK_VIDEOS)) if (i.thumb_path) paths.push(i.thumb_path);
       if (week) {
         versions = await weekVersions(db, clinicId, week).catch(() => null);
-        missing = shortWeekCounts(await planTier(db, clinicId), !!versions) ? missingFromWeek(items) : 0;
+        weekSize = shortWeekSize(await planTier(db, clinicId), !!versions);
+        missing = missingFromWeek(items, weekSize);
         missingReason = shortReason(
           rows.filter((r) => r.week_of === week),
           missing,
@@ -290,6 +297,11 @@ export async function sendReadyNotice(
     country: (profile as { country?: string }).country ?? null,
     nudge: first ? settingsNudge(profile) : null,
     missing,
+    weekSize,
+    // Practice (weekSize 7 comes only from plan_tier practice) with no second language chosen.
+    // The worker made the week smaller than promised (notify `downgraded`): said plainly instead of the short line.
+    downgraded: kind === "week" ? (opts.downgraded ?? null) : null,
+    secondLanguageMissing: kind === "week" && weekSize === PRACTICE_WEEK_VIDEOS && !(profile as { secondLanguage?: string | null }).secondLanguage,
     missingReason,
     versions,
   });

@@ -24,7 +24,10 @@ export type DodoSubscription = {
   cancel_at_next_billing_date?: boolean | null;
   /** The end of the period paid for (a cancelled subscription keeps access until then). */
   next_billing_date?: string | null;
-  customer?: { customer_id?: string | null } | null;
+  customer?: { customer_id?: string | null; email?: string | null } | null;
+  /** When the subscription was created (ISO). */
+  created_at?: string | null;
+  discount_id?: string | null;
   metadata?: Record<string, unknown> | null;
 };
 

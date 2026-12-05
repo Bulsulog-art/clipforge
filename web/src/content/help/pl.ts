@@ -42,7 +42,7 @@ export const pl: HelpContent = {
   articles: {
     "first-videos": {
       q: "Kiedy dostanę pierwsze filmy?",
-      a: "Filmy na pierwszy tydzień powstają zaraz po płatności i zwykle trwa to mniej niż godzinę. Strona Filmy odświeża się sama, a gdy filmy będą gotowe do przejrzenia, wyślemy e-mail.\n\nPotem w każdy poniedziałek przychodzi pięć nowych filmów, za każdym razem z e-mailem.",
+      a: "Filmy na pierwszy tydzień powstają zaraz po płatności i zwykle trwa to mniej niż godzinę (w planie Practice do dwóch godzin). Strona Filmy odświeża się sama, a gdy filmy będą gotowe do przejrzenia, wyślemy e-mail.\n\nPotem w każdy poniedziałek przychodzi pięć nowych filmów (w planie Practice siedem), za każdym razem z e-mailem.",
     },
     "no-videos-this-week": {
       q: "Filmów na ten tydzień jeszcze nie ma. Co zrobić?",
@@ -50,7 +50,7 @@ export const pl: HelpContent = {
     },
     topics: {
       q: "Jak wybierane są tematy i czy mogę jakiś zaproponować?",
-      a: "Co tydzień wybieramy pięć tematów na podstawie zabiegów wpisanych w ustawieniach i pytań, które pacjenci o nie zadają. Filmy dotyczą wyłącznie zabiegów wykonywanych w gabinecie, dlatego najważniejsza jest pełna i aktualna lista zabiegów.\n\nAby zaproponować temat, wystarczy skorzystać z pola „Zaproponuj temat na przyszły tydzień” na stronie Filmy lub w Ustawieniach: pytanie pacjenta albo temat, do 140 znaków. Oczekujące propozycje wykorzystujemy w pierwszej kolejności, do trzech tygodniowo, jeśli pasują do zabiegów gabinetu i przechodzą te same kontrole kliniczne i reklamowe co każdy film. W sekcji „Państwa propozycje” widać, co stało się z każdą z nich; przy nieprzygotowanej podajemy powód. W sekcji „Tematy, których nie przygotowaliśmy” widać pozostałe pominięte tematy.",
+      a: "Co tydzień wybieramy pięć tematów (w planie Practice siedem) na podstawie zabiegów wpisanych w ustawieniach i pytań, które pacjenci o nie zadają. Filmy dotyczą wyłącznie zabiegów wykonywanych w gabinecie, dlatego najważniejsza jest pełna i aktualna lista zabiegów.\n\nAby zaproponować temat, wystarczy skorzystać z pola „Zaproponuj temat na przyszły tydzień” na stronie Filmy lub w Ustawieniach: pytanie pacjenta albo temat, do 140 znaków. Oczekujące propozycje wykorzystujemy w pierwszej kolejności, do trzech tygodniowo, jeśli pasują do zabiegów gabinetu i przechodzą te same kontrole kliniczne i reklamowe co każdy film. W sekcji „Państwa propozycje” widać, co stało się z każdą z nich; przy nieprzygotowanej podajemy powód. W sekcji „Tematy, których nie przygotowaliśmy” widać pozostałe pominięte tematy.",
 
     },
     "sign-in": {

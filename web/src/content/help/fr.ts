@@ -42,7 +42,7 @@ export const fr: HelpContent = {
   articles: {
     "first-videos": {
       q: "Quand mes premières vidéos arrivent-elles ?",
-      a: "Les vidéos de votre première semaine sont créées juste après le paiement, en général en moins d'une heure. La page Vidéos se met à jour toute seule, et nous vous envoyons un e-mail dès qu'elles sont prêtes pour votre relecture.\n\nEnsuite, cinq nouvelles vidéos arrivent chaque lundi, avec un e-mail à chaque fois.",
+      a: "Les vidéos de votre première semaine sont créées juste après le paiement, en général en moins d'une heure (jusqu'à deux heures avec Practice). La page Vidéos se met à jour toute seule, et nous vous envoyons un e-mail dès qu'elles sont prêtes pour votre relecture.\n\nEnsuite, cinq nouvelles vidéos (sept avec Practice) arrivent chaque lundi, avec un e-mail à chaque fois.",
     },
     "no-videos-this-week": {
       q: "Les vidéos de la semaine ne sont pas encore là. Que faire ?",
@@ -50,7 +50,7 @@ export const fr: HelpContent = {
     },
     topics: {
       q: "Comment les sujets sont-ils choisis, et puis-je en proposer un ?",
-      a: "Chaque semaine, nous choisissons cinq sujets à partir des soins indiqués dans vos réglages et des questions que les patients se posent à leur sujet. Les vidéos ne portent que sur des soins que vous proposez : une liste complète et juste est donc ce qui compte le plus.\n\nPour proposer un sujet, utilisez « Proposer un sujet pour la semaine prochaine » sur la page Vidéos ou dans les Réglages : une question de patient ou un sujet, 140 caractères au plus. Nous utilisons d'abord les propositions en attente, jusqu'à trois par semaine, lorsqu'elles correspondent à vos soins et passent les mêmes vérifications cliniques et publicitaires que chaque vidéo. Sous « Vos propositions », vous voyez ce qu'il est advenu de chacune ; une proposition non réalisée indique la raison. Sous « Sujets que nous n'avons pas créés », vous voyez les autres sujets écartés.",
+      a: "Chaque semaine, nous choisissons cinq sujets (sept avec Practice) à partir des soins indiqués dans vos réglages et des questions que les patients se posent à leur sujet. Les vidéos ne portent que sur des soins que vous proposez : une liste complète et juste est donc ce qui compte le plus.\n\nPour proposer un sujet, utilisez « Proposer un sujet pour la semaine prochaine » sur la page Vidéos ou dans les Réglages : une question de patient ou un sujet, 140 caractères au plus. Nous utilisons d'abord les propositions en attente, jusqu'à trois par semaine, lorsqu'elles correspondent à vos soins et passent les mêmes vérifications cliniques et publicitaires que chaque vidéo. Sous « Vos propositions », vous voyez ce qu'il est advenu de chacune ; une proposition non réalisée indique la raison. Sous « Sujets que nous n'avons pas créés », vous voyez les autres sujets écartés.",
 
     },
     "sign-in": {

@@ -204,7 +204,10 @@ describe("DentVideo public pages: browser bundle", () => {
     // 403: Practice's plan card now says seven videos and the second language, in every language (~0.5 KB of text).
     // 404: the footer's Instagram link and its links' prefetch={false} (chrome.tsx, ~0.4 KB of source).
     // 405: five new browser events in the shared allow-list (events.ts, ~0.3 KB here; 404.31 with them).
-    expect(kb(g.client)).toBeLessThan(405);
+    // 418 (2026-12-05, journey fixes): the app text's first-week lines (confirming the payment, processing,
+    // one more step, taking longer, the weekend Monday) and Practice's "up to two hours", every language,
+    // ~10 KB of text in dentvideo-app.ts; 416.48 with it.
+    expect(kb(g.client)).toBeLessThan(418);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {
@@ -260,6 +263,10 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // Enter fix (the top button's own submit, the error scrolled into view); 1141.22 with all.
     // Logo review round 3/4: logo-prepare.ts reads the file's origin (EXIF camera, format) before the
     // pipeline runs, ~1.5 KB of commented source; the pipeline itself still loads lazily.
-    expect(kb(g.client)).toBeLessThan(1145);
+    // 1180 (2026-12-05, journey fixes): the first-week lines and Practice's two hours (~10 KB), the second
+    // language banner and the short-week/downgrade lines (practice, delivery notices, ~12 KB), the change
+    // dialog's time note and change emails (~4 KB), the 90-day and support lines (~4 KB), every language.
+    // 1175.58 with all.
+    expect(kb(g.client)).toBeLessThan(1180);
   });
 });

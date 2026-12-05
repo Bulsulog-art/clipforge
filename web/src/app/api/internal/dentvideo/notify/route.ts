@@ -4,6 +4,8 @@ import { dvAdmin } from "@/lib/dentvid/supabase";
 import { workerAuthorised } from "@/lib/dentvid/internal-auth";
 import { sendReadyNotice } from "@/lib/dentvid/ready-notice";
 import { sendDelayNotice } from "@/lib/dentvid/delay-notice";
+import { parseWeekDowngrade } from "@/lib/dentvid/week-downgrade";
+import { sendChangeNotice } from "@/lib/dentvid/change-notice";
 import { sendReadyPush } from "@/lib/dentvid/apns";
 import { LIMITS } from "@/lib/rate-limit";
 import { rateLimited } from "@/lib/rate-limit-server";
@@ -14,6 +16,11 @@ import { rateLimited } from "@/lib/rate-limit-server";
  *                      clinic owner a "ready for your review" note in the
  *                      clinic's language, and pushes the same notice to the
  *                      owner's iPhones (lib/dentvid/apns.ts);
+ *                      `downgraded` (optional): the worker made the week smaller
+ *                      than the plan promised; the email says "{made} of {promised}".
+ *   change             a change request ended (done / refused / failed): one
+ *                      email saying so (lib/dentvid/change-notice.ts). The web
+ *                      reads the request itself; it must be this clinic's.
  *   late | first-late  a watchdog found the clinic's week late: one calm
  *                      "running late" email (lib/dentvid/delay-notice.ts).
  *                      The worker asks once per clinic and week, and says
@@ -35,6 +42,15 @@ const Body = z.union([
     ready: z.number().int().min(0),
     flagged: z.number().int().min(0),
     week: Week.optional(),
+    // B2 (worker/src/dentvid/downgrade.ts): the week came out smaller than the plan promised. Optional
+    // (older workers do not send it) and read leniently: a malformed value is dropped, never a 400,
+    // so the ready email still goes (lib/dentvid/week-downgrade.ts parseWeekDowngrade).
+    downgraded: z.unknown().optional(),
+  }),
+  z.object({
+    clinicId: z.string().uuid(),
+    kind: z.literal("change"),
+    requestId: z.string().uuid(),
   }),
   z.object({
     clinicId: z.string().uuid(),
@@ -45,7 +61,7 @@ const Body = z.union([
 ]);
 
 /** Reasons the web app decided not to send: final, the worker does not retry them. */
-const FINAL = new Set(["no email", "test account", "nothing ready", "already delivered", "not active"]);
+const FINAL = new Set(["no email", "test account", "nothing ready", "already delivered", "not active", "no request", "not finished"]);
 
 export async function POST(req: Request) {
   if (!workerAuthorised(req.headers.get("authorization"))) return NextResponse.json({ error: "unauthorised" }, { status: 401 });
@@ -63,12 +79,18 @@ export async function POST(req: Request) {
   if (limited) return limited;
 
   const admin = dvAdmin();
+  if (body.kind === "change") {
+    const res = await sendChangeNotice(admin, clinicId, body.requestId);
+    return answer(res);
+  }
   if (!("ready" in body)) {
     const res = await sendDelayNotice(admin, clinicId, body.kind, { week: body.week ?? null, queued: body.queued === true });
     return answer(res);
   }
   const { kind, ready, flagged } = body;
-  const res = await sendReadyNotice(admin, clinicId, kind, { ready, flagged });
+  const downgraded = kind === "week" && body.downgraded !== undefined ? parseWeekDowngrade(body.downgraded) : null;
+  if (kind === "week" && body.downgraded !== undefined && !downgraded) console.warn("[dentvideo notify] ignored a malformed `downgraded`", { clinicId });
+  const res = downgraded ? await sendReadyNotice(admin, clinicId, kind, { ready, flagged }, { downgraded }) : await sendReadyNotice(admin, clinicId, kind, { ready, flagged });
   // The iPhone app's push: independent of the email (a bounced address still gets the push). Never throws.
   if (res.reason !== "no clinic") await sendReadyPush(admin, clinicId, kind, { ready, flagged });
   return answer(res);
