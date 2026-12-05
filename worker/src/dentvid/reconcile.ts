@@ -42,6 +42,13 @@ export const RENEWAL_GRACE_MS = 3 * 86_400_000;
 
 export type ActiveClinic = { id: string; plan_renews_at: string | null; dodo_subscription_id: string | null };
 export type DodoSub = { status: string; next_billing_date?: string | null };
+/**
+ * R6: Dodo was asked and did not give a usable answer (network, timeout, an error status, a body
+ * without a status). Distinct from null ("nothing to ask": no key, an id we would not put in a URL),
+ * which still falls back to the clock. A failed lookup never pauses a paying clinic.
+ */
+export type DodoLookupFailed = { failed: string };
+export const lookupFailed = (r: DodoSub | DodoLookupFailed | null): r is DodoLookupFailed => !!r && typeof (r as DodoLookupFailed).failed === "string";
 
 export interface ReconcileDb {
   activeClinics(): Promise<ActiveClinic[]>;
@@ -63,8 +70,8 @@ export type ReconcileDeps = {
     /** Active App Store clinics by id; null when 0026 is not applied (the App Store branch is skipped). */
     appleClinics?(): Promise<Map<string, AppleClinic> | null>;
   };
-  /** Dodo's view of a subscription; null when there is no API key or the call failed. */
-  dodo: ((subscriptionId: string) => Promise<DodoSub | null>) | null;
+  /** Dodo's view of a subscription; { failed } when the call failed (R6); null when there is nothing to ask. Null itself: no API key. */
+  dodo: ((subscriptionId: string) => Promise<DodoSub | DodoLookupFailed | null>) | null;
   /** RevenueCat's view of a login (flag + key); null when off. A call that fails returns null for that login. */
   revenuecat?: ((appUserId: string) => Promise<RcSub | null>) | null;
   alert: (a: OwnerAlert) => Promise<DeliverResult | unknown>;
@@ -73,14 +80,26 @@ export type ReconcileDeps = {
   apple?: AppleTakeoverDb;
 };
 
-export type ReconcileResult = { checked: number; paused: string[]; cancelled: string[]; corrected: string[]; appStore?: number };
+export type ReconcileResult = {
+  checked: number;
+  paused: string[];
+  cancelled: string[];
+  corrected: string[];
+  appStore?: number;
+  /** Dodo lookups asked and failed this run (R6). */
+  dodoAsked?: number;
+  dodoFailed?: number;
+  /** Clinics past their renewal + grace left active because their lookup failed (R6). */
+  heldBack?: string[];
+};
 
 const ENDED_CANCELLED = new Set(["cancelled", "expired"]);
 const ENDED_PAUSED = new Set(["failed", "on_hold", "paused"]);
 
 export async function reconcileBilling(deps: ReconcileDeps): Promise<ReconcileResult> {
   const now = deps.now ?? new Date();
-  const res: ReconcileResult = { checked: 0, paused: [], cancelled: [], corrected: [], appStore: 0 };
+  const res: ReconcileResult = { checked: 0, paused: [], cancelled: [], corrected: [], appStore: 0, dodoAsked: 0, dodoFailed: 0, heldBack: [] };
+  const failures: string[] = [];
   const apple = deps.db.appleClinics ? await deps.db.appleClinics().catch(() => null) : null;
   for (const c of await deps.db.activeClinics()) {
     res.checked++;
@@ -92,7 +111,16 @@ export async function reconcileBilling(deps: ReconcileDeps): Promise<ReconcileRe
       continue;
     }
     let live: DodoSub | null = null;
-    if (deps.dodo && c.dodo_subscription_id) live = await deps.dodo(c.dodo_subscription_id).catch(() => null);
+    let failed: string | null = null;
+    if (deps.dodo && c.dodo_subscription_id) {
+      const r = await deps.dodo(c.dodo_subscription_id).catch((e: Error) => ({ failed: e.message || "lookup threw" }) as DodoLookupFailed);
+      if (r) res.dodoAsked = (res.dodoAsked ?? 0) + 1;
+      if (lookupFailed(r)) {
+        failed = r.failed;
+        res.dodoFailed = (res.dodoFailed ?? 0) + 1;
+        if (failures.length < 3) failures.push(`${c.dodo_subscription_id}: ${r.failed}`.slice(0, 200));
+      } else live = r;
+    }
 
     if (live) {
       const next = live.next_billing_date ? Date.parse(live.next_billing_date) : Number.NaN;
@@ -119,6 +147,14 @@ export async function reconcileBilling(deps: ReconcileDeps): Promise<ReconcileRe
 
     // No word from Dodo: our own clock, with a grace period for late renewals.
     if (!Number.isFinite(renews) || now.getTime() <= renews + RENEWAL_GRACE_MS) continue;
+    if (failed) {
+      // R6: Dodo was asked and could not answer. Before, this fell through to the clock and paused a
+      // clinic that may well be paying (an outage, a wrong DODO_ENVIRONMENT). It stays active; the
+      // owner hears once for the run (below) and the next night asks again.
+      res.heldBack!.push(c.id);
+      logger.warn({ clinicId: c.id, renewsAt: c.plan_renews_at, err: failed }, "dentvid: reconcile — Dodo lookup failed, clinic left active");
+      continue;
+    }
     if (await deps.db.setPlan(c, "paused")) {
       res.paused.push(c.id);
       if (c.dodo_subscription_id) await deps.db.markLedger(c.dodo_subscription_id, "lapsed").catch(() => {});
@@ -126,8 +162,27 @@ export async function reconcileBilling(deps: ReconcileDeps): Promise<ReconcileRe
       logger.warn({ clinicId: c.id, renewsAt: c.plan_renews_at }, "dentvid: reconcile — no renewal past the grace, access paused");
     }
   }
-  logger.info({ checked: res.checked, appStore: res.appStore, paused: res.paused.length, cancelled: res.cancelled.length, corrected: res.corrected.length }, "dentvid: billing reconcile");
+  if (res.dodoFailed) {
+    // One alert per run (and per day: the alert keys dedupe), urgent when every lookup failed.
+    await deps.alert(alerts.dodoLookupFailed({ failed: res.dodoFailed, asked: res.dodoAsked ?? res.dodoFailed, heldBack: res.heldBack ?? [], sample: failures })).catch(() => {});
+  }
+  logger.info(
+    { checked: res.checked, appStore: res.appStore, paused: res.paused.length, cancelled: res.cancelled.length, corrected: res.corrected.length, dodoFailed: res.dodoFailed, heldBack: res.heldBack?.length },
+    "dentvid: billing reconcile",
+  );
   return res;
+}
+
+/**
+ * H6: a worker with DODO_API_KEY whose DODO_ENVIRONMENT is not "live" asks test.dodopayments.com
+ * about live subscriptions, so every lookup fails. Checked at start-up: an error in the log and one
+ * owner alert (the alert keys dedupe per day). True when the setting is wrong.
+ */
+export async function checkDodoEnvironment(env: Record<string, string | undefined>, alert: (a: OwnerAlert) => Promise<unknown>): Promise<boolean> {
+  if (!env.DODO_API_KEY?.trim() || env.DODO_ENVIRONMENT === "live") return false;
+  logger.error({ environment: env.DODO_ENVIRONMENT ?? null }, "dentvid: DODO_API_KEY is set but DODO_ENVIRONMENT is not \"live\": reconcile lookups go to the test API");
+  await Promise.resolve(alert(alerts.dodoNotLive({ environment: env.DODO_ENVIRONMENT?.trim() || null }))).catch(() => {});
+  return true;
 }
 
 /** One App Store clinic (see the header): RevenueCat when on, else the clock. */
@@ -227,11 +282,11 @@ export function dodoLookup(env: Record<string, string | undefined> = process.env
     if (!SUB_ID.test(id)) return null;
     try {
       const res = await fetchImpl(`${base}/subscriptions/${id}`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(20_000) });
-      if (!res.ok) return null;
+      if (!res.ok) return { failed: `HTTP ${res.status}` };
       const body = (await res.json()) as { status?: string; next_billing_date?: string | null };
-      return body.status ? { status: body.status, next_billing_date: body.next_billing_date ?? null } : null;
-    } catch {
-      return null;
+      return body.status ? { status: body.status, next_billing_date: body.next_billing_date ?? null } : { failed: "an answer without a status" };
+    } catch (e) {
+      return { failed: (e as Error).message || "network error" };
     }
   };
 }

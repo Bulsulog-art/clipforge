@@ -61,8 +61,73 @@ export function opsStore(): OpsStore | null {
 
 const log = (level: "info" | "warn" | "error", msg: string, extra?: Record<string, unknown>) => logger[level](extra ?? {}, `dentvid: ${msg}`);
 
-export function ownerAlert(a: OwnerAlert): Promise<DeliverResult> {
-  return deliverAlert({ store: deps.store, send: deps.send, env: deps.env, now: deps.now, log }, a);
+export async function ownerAlert(a: OwnerAlert): Promise<DeliverResult> {
+  const res = await deliverAlert({ store: deps.store, send: deps.send, env: deps.env, now: deps.now, log }, a);
+  if ((res === "muted" || res === "failed") && missable(a)) await noteMissed(a);
+  return res;
+}
+
+/* ------------------------------------------------------------ missed alerts (R7) */
+
+/**
+ * Alerts raised once for an incident that no later run raises again: when the hourly cap mutes
+ * them or their email fails, deliverAlert gives the key back, but nothing comes back for it. They
+ * are kept here and sent as one summary on the next hourly run (flushMissedAlerts, index.ts with
+ * the delivery watchdog), so a noisy hour or a Resend outage never loses a short week.
+ */
+export const MISSED_ALERTS_KEY = "dv:ops:alerts:missed";
+const ONE_TIME = /^(thin_week|week_failed|second_language_short|weekly_coverage|coverage_behind|dodo_lookup_failed|dodo_not_live|delay_notice_failed|parked_dropped|ready_email_failed):/;
+const missable = (a: OwnerAlert) => a.key !== "muted" && !a.key.startsWith("missed_alerts:") && (a.severity === "urgent" || ONE_TIME.test(`${a.key}:`)) && (deps.send as { configured?: boolean }).configured !== false;
+
+type MissedEntry = { at: string; key: string; title: string; clinic: string | null; what: string };
+
+async function noteMissed(a: OwnerAlert): Promise<void> {
+  const s = deps.store;
+  if (!s) return;
+  const entry: MissedEntry = { at: deps.now().toISOString(), key: a.key, title: a.titleEn, clinic: a.clinic?.name ?? a.clinic?.id ?? null, what: a.what[0] ?? "" };
+  await s.push(MISSED_ALERTS_KEY, JSON.stringify(entry), 3 * 86_400, 100).catch((e: Error) => logger.warn({ key: a.key, err: e.message }, "dentvid: a missed alert could not be kept for the summary"));
+}
+
+/**
+ * Send the alerts kept by noteMissed as one summary. An incident delivered meanwhile (its
+ * per-day key is set again) is left out. Kept when the summary itself does not go out.
+ * Resolves to how many alerts the summary named (0: nothing to send). Never throws.
+ */
+export async function flushMissedAlerts(): Promise<number> {
+  const s = deps.store;
+  if (!s) return 0;
+  try {
+    const raw = await s.list(MISSED_ALERTS_KEY);
+    if (!raw.length) return 0;
+    const seen = new Set<string>();
+    const items: MissedEntry[] = [];
+    for (const r of raw) {
+      try {
+        const e = JSON.parse(r) as MissedEntry;
+        if (seen.has(e.key)) continue;
+        seen.add(e.key);
+        // Delivered since (a later raise of the same incident went out): not missed any more.
+        if (await s.get(`dv:alert:${e.key}:${e.at.slice(0, 10)}`)) continue;
+        items.push(e);
+      } catch {
+        // ignore a corrupt entry
+      }
+    }
+    if (!items.length) {
+      await s.del(MISSED_ALERTS_KEY);
+      return 0;
+    }
+    const now = deps.now();
+    const res = await deliverAlert({ store: s, send: deps.send, env: deps.env, now: deps.now, log }, alerts.missedAlerts({ hour: now.toISOString().slice(0, 16), items }));
+    if (res === "sent" || res === "disabled") {
+      await s.del(MISSED_ALERTS_KEY);
+      return res === "sent" ? items.length : 0;
+    }
+    return 0;
+  } catch (e) {
+    logger.warn({ err: (e as Error).message }, "dentvid: missed alerts summary not sent");
+    return 0;
+  }
 }
 
 /**

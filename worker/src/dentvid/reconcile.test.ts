@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { dodoLookup, purgeAdData, reconcileBilling, revenuecatLookup, RENEWAL_GRACE_MS, type ActiveClinic, type AppleClinic, type ReconcileDb } from "./reconcile.js";
+import { checkDodoEnvironment, dodoLookup, purgeAdData, reconcileBilling, revenuecatLookup, RENEWAL_GRACE_MS, type ActiveClinic, type AppleClinic, type ReconcileDb } from "./reconcile.js";
 import type { OwnerAlert } from "./ops-alert.js";
 
 const NOW = new Date("2026-11-20T03:17:00Z");
@@ -63,10 +63,63 @@ describe("nightly billing reconciliation", () => {
     expect(alert).toHaveBeenCalledTimes(2);
   });
 
-  it("Dodo unreachable falls back to the clock", async () => {
+  it("a subscription Dodo has nothing to say about (null) still falls back to the clock", async () => {
     const f = fakeDb([{ id: "late", plan_renews_at: due(RENEWAL_GRACE_MS + 1000), dodo_subscription_id: "sub_late" }]);
     const r = await reconcileBilling({ db: f.db, dodo: async () => null, alert: async () => "sent", now: NOW });
     expect(r.paused).toEqual(["late"]);
+  });
+
+  it("R6: Dodo unreachable (a failed lookup) never pauses a paying clinic; the owner gets one alert for the run", async () => {
+    // Before R6 a failed lookup returned null, the same as "nothing to ask", and the clock paused
+    // a clinic that had paid: a Dodo outage at 03:17 cut off every clinic past its date + grace.
+    const f = fakeDb([
+      { id: "late", plan_renews_at: due(RENEWAL_GRACE_MS + 1000), dodo_subscription_id: "sub_late" },
+      { id: "late2", plan_renews_at: due(RENEWAL_GRACE_MS + 5000), dodo_subscription_id: "sub_late2" },
+    ]);
+    const raised: OwnerAlert[] = [];
+    const r = await reconcileBilling({ db: f.db, dodo: async () => ({ failed: "HTTP 502" }), alert: async (a) => (raised.push(a), "sent"), now: NOW });
+    expect(r.paused).toEqual([]);
+    expect(f.plans.get("late")).toBe("active");
+    expect(r.heldBack?.sort()).toEqual(["late", "late2"]);
+    expect(r.dodoFailed).toBe(2);
+    expect(raised).toHaveLength(1);
+    expect(raised[0]).toMatchObject({ key: "dodo_lookup_failed:all", severity: "urgent" });
+  });
+
+  it("R6: a thrown lookup counts as failed too; a partial failure is one warning, and the answered clinics are still handled", async () => {
+    const f = fakeDb([
+      { id: "ok", plan_renews_at: due(RENEWAL_GRACE_MS + 1000), dodo_subscription_id: "sub_ok" },
+      { id: "boom", plan_renews_at: new Date(NOW.getTime() + 86_400_000).toISOString(), dodo_subscription_id: "sub_boom" },
+    ]);
+    const raised: OwnerAlert[] = [];
+    const dodo = async (id: string) => {
+      if (id === "sub_boom") throw new Error("socket hang up");
+      return { status: "cancelled" };
+    };
+    const r = await reconcileBilling({ db: f.db, dodo, alert: async (a) => (raised.push(a), "sent"), now: NOW });
+    expect(r.cancelled).toEqual(["ok"]);
+    expect(r.dodoFailed).toBe(1);
+    const lookup = raised.filter((a) => a.key.startsWith("dodo_lookup_failed"));
+    expect(lookup).toHaveLength(1);
+    expect(lookup[0].key).toBe("dodo_lookup_failed");
+  });
+
+  it("R6: dodoLookup reports a failure distinctly (HTTP error, no status, network), and null only for an id it will not ask about", async () => {
+    const look = (res: () => Promise<Response>) => dodoLookup({ DODO_API_KEY: "k", DODO_ENVIRONMENT: "live" }, (async () => res()) as unknown as typeof fetch)!;
+    expect(await look(async () => new Response("no", { status: 503 }))("sub_1")).toEqual({ failed: "HTTP 503" });
+    expect(await look(async () => new Response(JSON.stringify({})))("sub_1")).toEqual({ failed: "an answer without a status" });
+    expect(await look(async () => { throw new Error("ECONNRESET"); })("sub_1")).toEqual({ failed: "ECONNRESET" });
+    expect(await look(async () => new Response("{}"))("../x")).toBeNull();
+  });
+
+  it("H6: a Dodo key with DODO_ENVIRONMENT not 'live' is logged and alerted once at start-up; live or no key is quiet", async () => {
+    const raised: OwnerAlert[] = [];
+    const alert = async (a: OwnerAlert) => raised.push(a);
+    expect(await checkDodoEnvironment({ DODO_API_KEY: "k" }, alert)).toBe(true);
+    expect(await checkDodoEnvironment({ DODO_API_KEY: "k", DODO_ENVIRONMENT: "test_mode" }, alert)).toBe(true);
+    expect(await checkDodoEnvironment({ DODO_API_KEY: "k", DODO_ENVIRONMENT: "live" }, alert)).toBe(false);
+    expect(await checkDodoEnvironment({ DODO_ENVIRONMENT: "test_mode" }, alert)).toBe(false);
+    expect(raised.map((a) => a.key)).toEqual([expect.stringMatching(/^dodo_not_live/), expect.stringMatching(/^dodo_not_live/)]);
   });
 
   it("a webhook that renewed the clinic mid-run wins (conditional update)", async () => {

@@ -299,6 +299,19 @@ describe("a second-language version that fails costs only itself", () => {
     expect(alert[0].text).toMatch(/6 of 7/);
   });
 
+  it("H2: a stored video with no caption to translate is named for the owner, not silently skipped", async () => {
+    // Before H2 such a source was skipped with no word: the clinic got six versions and nobody knew why.
+    produceWeek.mockImplementation(async (_d: unknown, _p: unknown, o: { count: number }) =>
+      titles(o.count).map((t) => (t === "topic-2" ? { ...ready(t), copy: { hashtags: [] } } : ready(t))),
+    );
+    const r = await run();
+    expect(generated()).toHaveLength(7);
+    expect(r).toMatchObject({ ready: 7, translated: 6 });
+    const alert = mails.filter((m) => /second-language/i.test(m.subject));
+    expect(alert).toHaveLength(1);
+    expect(alert[0].text).toMatch(/topic-2: the stored video has no caption/);
+  });
+
   it("a translation call that throws (API down) leaves the first-language week whole", async () => {
     produceTranslation.mockRejectedValue(new Error("529 overloaded"));
     const r = await run();
@@ -343,6 +356,42 @@ describe("a second-language version that fails costs only itself", () => {
     expect((produceWeek.mock.calls[0][2] as { count: number }).count).toBe(5);
     expect(produceTranslation).not.toHaveBeenCalled();
     expect(r).toMatchObject({ ready: 5 });
+  });
+});
+
+describe("R3: Practice extras refused by the spend guard are not lost", () => {
+  it("the alert keeps the promised size (5 of 7), names the 2 missing videos and the versions, the week is marked downgraded, the extras are parked", async () => {
+    // Before R3 the alert compared against five, so a Practice week of five said nothing at all,
+    // and the clinic, who pays for seven and a second language, was simply given less.
+    const { MemoryParkStore } = await import("./park.js");
+    const { DOWNGRADED_WEEK_KEY } = await import("./downgrade.js");
+    const { extrasJobId } = await import("./jobs.js");
+    const park = new MemoryParkStore();
+    configureSpend({ guard: new SpendGuard(store, () => ({ ...guardConfig(SPEND_BASE), clinicDailyUsd: 0.6 })), alert: vi.fn(async () => true), park });
+    const r = await run();
+    expect(r).toMatchObject({ ready: 5 });
+    // The thin-week alert, against the plan's seven, naming what is missing.
+    const thin = mails.filter((m) => /5 of 7/.test(m.text));
+    expect(thin).toHaveLength(1);
+    expect(thin[0].text.match(/Practice extra video \d/g)).toHaveLength(2);
+    expect(thin[0].text).toMatch(/second-language/i);
+    expect(thin[0].text).toMatch(/\bes\b/);
+    // The field the web reads.
+    const mark = JSON.parse((await ops.get(DOWNGRADED_WEEK_KEY(CLINIC, week)))!);
+    expect(mark).toMatchObject({ promised: 7, made: 5, secondLanguage: "es" });
+    // The ready email carries it too.
+    expect(sendReadyAtCivilHour).toHaveBeenCalledWith(expect.objectContaining({ counts: expect.objectContaining({ ready: 5, downgraded: expect.objectContaining({ promised: 7, made: 5 }) }) }));
+    // The extras wait in the park under their own job id, resumed when the guard allows (park.ts).
+    const parked = await park.all();
+    expect(parked.map((p) => p.jobId)).toEqual([extrasJobId(CLINIC, week)]);
+    expect(parked[0]).toMatchObject({ also: "practice", data: { clinicId: CLINIC, week } });
+  });
+
+  it("a full Practice week clears an earlier downgrade mark", async () => {
+    const { DOWNGRADED_WEEK_KEY } = await import("./downgrade.js");
+    await ops.set(DOWNGRADED_WEEK_KEY(CLINIC, week), JSON.stringify({ promised: 7, made: 5, secondLanguage: "es", reason: "x" }), 60);
+    await run();
+    expect(await ops.get(DOWNGRADED_WEEK_KEY(CLINIC, week))).toBeNull();
   });
 });
 

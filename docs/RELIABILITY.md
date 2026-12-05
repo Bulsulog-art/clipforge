@@ -173,6 +173,19 @@ Nightly reconcile: App Store clinics never asked at Dodo; RevenueCat REST when D
 | 24 | Plan change Starter ↔ Practice | tier from the signed product on `plan_changed`; no extra week | unchanged — OK | `billing-webhook-plan-change.test.ts` |
 | 25 | Recording upload failure | owner alerted on final failure; the clinic sees nothing new | unchanged — see §5.3 | `job-failures.test.ts` |
 | 26 | Dispute won while Redis is down | week enqueue could hang; failure only logged | bounded, owner alerted, watched (#7) | covered by F2/F3 code path |
+| 27 | **The review turns down every topic of a week (top-up too)** (B1) | the rejected rows were stored; `weekMade` counted any row, so the watchdog saw a delivered week and the clinic had nothing | nothing stored, `TransientWeekError` (BullMQ retries; last attempt → "delayed" + owner alert); `weekMade` and `deliveredSince` count only `ready`/`flagged`, so the delivery watchdog re-queues it once, emails the clinic and alerts the owner | `jobs-week.test.ts` B1; `delivery-reliability-dec05.test.ts` B1 |
+| 28 | **Provider refusal remembered for 6 h** (R2) | a refusal from a real call held every week until its TTL, even after a top-up; the weeks burnt their 4 attempts in ~14 min | a remembered refusal older than 15 min is checked again with the free probe; ok → the key is cleared; a week refused before spending (pre-flight, or its first real call) is parked as `provider_down` in `dv:parked` and resumed by the 15-minute loop once the pre-flight passes | `delivery-reliability-dec05.test.ts` R2; `jobs-week.test.ts` R2 |
+| 29 | **Practice extras refused by the spend guard** (R3) | week made at Starter size; the thin-week check compared against 5, so nobody heard; the extras were never made | thin-week alert against the promised 7 naming the 2 missing videos and the second-language versions; Redis `dv:weekdowngrade:<clinic>:<week>` + `downgraded` on the ready notice; the extras are parked under `week:<clinic>:<week>:extras` and made when the guard has room; rows are marked owed their version so the resume path makes it | `jobs-practice.test.ts` R3 |
+| 30 | **Spend-guard alert send fails** (R3) | the day's claim was used up: no email for that reason until tomorrow | the claim is released when the send fails | `delivery-reliability-dec05.test.ts` R3 |
+| 31 | **"Running late" email fails** (R4) | sent once; a failure was dropped (the claim stayed, never retried) | a retryable failure goes to the `dentvid-mail` queue as `delay-notice` (`late-notice:<clinic>:<week>`, 6 attempts, backoff); final failure → `delayNoticeFailed` owner alert; could not even be queued → the same alert at once | `watchdog.test.ts` R4; `delivery-reliability-dec05.test.ts` R4 |
+| 32 | **Dodo lookup fails during reconcile** (R6) | a failed lookup returned null = "nothing to ask" → the clock paused paying clinics during a Dodo outage | `{ failed }` is distinct: the clinic is held back (not paused), one `dodoLookupFailed` alert per run (urgent when all failed) | `reconcile.test.ts` R6 |
+| 33 | **`DODO_ENVIRONMENT` not `live` with a live key** (H6) | every lookup asked the test API and failed silently | start-up error log + one `dodoNotLive` alert | `reconcile.test.ts` H6 |
+| 34 | **Nobody sees Monday's coverage** (R8) | per-clinic late alerts only | one note after Monday 16:00 UTC (and every clinic's deadline + grace): "N/N clinics delivered; short: …; behind: …"; urgent `coverageBehind` when anyone is behind | `delivery-reliability-dec05.test.ts` R8 |
+| 35 | **A job scheduler lost after start-up** (R9) | schedulers were created only at start-up: a lost one stayed lost until the next deploy, silently | re-created every hour from the heartbeat (`schedulers.ts`, idempotent upsert); `/api/health?worker=1` is 503 when `dv:ops:delivery` is older than 3 h on a worker up more than 3 h | `delivery-reliability-dec05.test.ts` R9; web `api/health/route.test.ts` R9 |
+| 36 | **A one-time urgent alert muted or failed** (R7, partial) | the key was released but a thin week / week failed / second language short is raised once, so it never came back | kept in `dv:ops:alerts:missed`, sent as one summary on the next hourly delivery run; left out if it went out meanwhile | `delivery-reliability-dec05.test.ts` R7 |
+| 37 | **Watchdog query errors** (H1) | read as "nothing found": the re-queue marker was consumed and the week never re-queued; `firstPayments` limited before filtering, so renewals could hide a new payer | query errors throw (the cron fails and alerts); the marker is not consumed on an error; first/activated filtered in SQL before `.limit` | `watchdog.test.ts` H1 |
+| 38 | **A Practice source without id, plan or caption** (H2) | skipped silently: one version fewer, nobody told | named in the second-language alert ("the stored video has no caption …") | `jobs-practice.test.ts` H2 |
+| 39 | **A later run's ready email** (H3) | every run used `ready:<clinic>:<week>`: a late or extras run's email was swallowed by the earlier job of the same id | the run is in the id (`:late`, `:extras`); the week's own job keeps the plain id, so a retry still does not email twice | `jobs-week.test.ts` H3 |
 
 ## 4. Fixes in this round
 
@@ -204,6 +217,39 @@ Nightly reconcile: App Store clinics never asked at Dodo; RevenueCat REST when D
 
 `ops-alert.ts` stays byte-identical in web and worker (new: `weekLate`, `parkedDropped`,
 `readyEmailFailed`, `firstWeekLate.returning`, cron text for `watchdog-delivery`).
+
+### Round 2026-12-05 (delivery gaps: no paying clinic silently gets nothing, a short week or a late week)
+
+- **B1** `jobs.ts` `makeWeek`: zero usable after the top-up and nothing already in the week →
+  `TransientWeekError`, nothing stored. `watchdog.ts` `supabaseWatchDb.weekMade`/`deliveredSince`
+  count only `ready`/`flagged`.
+- **R2** `provider-health.ts`: refusals stored as `{at, reason}`; older than `PROVIDER_RECHECK_MS`
+  (15 min) → probed again, cleared on ok, kept on a refusal or no answer. `jobs.ts`: pre-flight
+  refusal or a refused first call → `parkWeek(…, "provider_down")`; `park.ts` `resumeParked` waits
+  for the pre-flight before re-queuing those.
+- **R3** `jobs.ts`: Practice refusal → extras parked under `extrasJobId` (`also: "practice"`),
+  thin-week alert against the promised size with the downgrade, `DOWNGRADED_WEEK_KEY`
+  (`downgrade.ts`, JSON `{promised, made, secondLanguage, reason}`, 14 days; cleared by a full week),
+  ready notice field `downgraded`. `spend-guard.ts` `alertRefusal` forgets its claim on a failed send.
+- **R4** `watchdog.ts` `noticeClinicOnce`: retryable failure → `notify.ts` `queueDelayNoticeRetry`
+  (`delay-notice` on `dentvid-mail`); `job-failures.ts` → `delayNoticeFailed` on the final failure.
+  `watchdog.test.ts` "first-late email … not retried every 15 minutes" now asserts the hand-off
+  instead of "no retry": the watchdog still sends once, the queue owns the retry.
+- **R6/H6** `reconcile.ts`: `dodoLookup` returns `{failed}`; held back, not paused; one alert per run.
+  `checkDodoEnvironment` at start-up.
+- **R7** `ops.ts` `ownerAlert` keeps muted/failed one-time alerts; `flushMissedAlerts` sends them
+  hourly with the delivery watchdog.
+- **R8** `delivery.ts` `weeklyCoverage` (`dv:ops:coverage:<week>`), alerts `weeklyCoverage`,
+  `coverageBehind`.
+- **R9** `schedulers.ts` + `heartbeat.ts` `everyHour`; web `worker-health.ts` `deliveryCheck`.
+- **H1** `watchdog.ts` `checkFirstWeeks` / `supabaseWatchDb`; **H2** `jobs.ts` `makeTranslations`;
+  **H3** `jobs.ts` `runTag`, `notify.ts` `readyMailJobId(…, run)`.
+
+`ops-alert.ts` (byte-identical in web and worker) adds `delayNoticeFailed`, `dodoLookupFailed`,
+`dodoNotLive`, `weeklyCoverage`, `coverageBehind`, `missedAlerts` and `thinWeek.downgrade`.
+
+Not in this round: backups (R1), the Resend bounce webhook, and the web side reading
+`dv:weekdowngrade:*` / the `downgraded` field (the ready email and the library do not show it yet).
 
 ## 5. Owner decisions and open items
 

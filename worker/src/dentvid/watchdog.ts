@@ -3,7 +3,7 @@ import { logger } from "../logger.js";
 import { batchWeekJobOpts, DENTVID_PRIORITY, FIRST_WEEK_JOB_OPTS, type WeekJobData } from "./job-options.js";
 import { activeClinicRows, deliveryWeek, dispatchKey, getsWeeks, shouldRun, weekJobId, type ClinicRow } from "./schedule.js";
 import { alerts, thresholds, type ClinicRef, type DeliverResult, type OpsStore, type OwnerAlert } from "./ops-alert.js";
-import { notifyDelayChecked, type DelayKind, type NotifyOutcome } from "./notify.js";
+import { notifyDelayChecked, queueDelayNoticeRetry, type DelayKind, type DelayNoticeJob, type NotifyOutcome } from "./notify.js";
 
 /**
  * Watchdogs: the worker checking its own promises, healing what it can and
@@ -45,9 +45,13 @@ export interface WatchDb {
    * activated = true (back from paused / cancelled — owed its week just the same).
    */
   firstPayments(since: Date): Promise<{ clinicId: string; paidAt: string; returning?: boolean }[]>;
-  /** A usable generated video (ready / flagged) created since a time. */
+  /** A usable generated video (ready / flagged) created since a time. Throws when it cannot be read. */
   deliveredSince(clinicId: string, since: Date): Promise<boolean>;
-  /** Of these clinics, the ones with generated items for the week. */
+  /**
+   * Of these clinics, the ones with a usable generated video (ready / flagged) for the week. A week
+   * whose videos the review all turned down is not delivered. Throws when it cannot be read: an
+   * unreadable week is never "not made" (that would re-queue and spend the once-a-week marker).
+   */
   weekMade(clinicIds: string[], week: string): Promise<Set<string>>;
   isActive(clinicId: string): Promise<boolean>;
   clinic(clinicId: string): Promise<ClinicRef>;
@@ -99,6 +103,13 @@ export async function weekOnItsWay(queue: WatchQueue, jobIds: string[]): Promise
   return false;
 }
 
+/**
+ * Hands a "running late" email that failed for a passing reason to the dentvid-mail queue, which
+ * retries it with backoff and tells the owner after the last attempt (notify.ts
+ * queueDelayNoticeRetry, index.ts "delay-notice"). False: it could not be queued.
+ */
+export type DelayNoticeRetry = (job: DelayNoticeJob) => Promise<boolean>;
+
 export type WatchDeps = {
   db: WatchDb;
   queue: WatchQueue;
@@ -106,6 +117,8 @@ export type WatchDeps = {
   alert: (a: OwnerAlert) => Promise<DeliverResult>;
   /** The clinic's "running late" email; defaults to the web app's notice (notifyDelayChecked). */
   notifyClinic?: ClinicNotifier;
+  /** Where a failed "running late" email goes to be retried; defaults to the dentvid-mail queue (notify.ts). */
+  retryNotice?: DelayNoticeRetry;
   now?: Date;
   env?: Record<string, string | undefined>;
 };
@@ -127,6 +140,12 @@ export const FIRST_LATE_NOTICE_TTL_S = 30 * 86_400;
  * (and the caller's own). No store, no email: without the marker it could
  * not be sent only once. `queued` is asked only when the email will go
  * (it reads the queue). Never throws.
+ *
+ * A send that failed for a passing reason (the web app or Resend down: `retry`) is not tried
+ * again by the next watchdog run (the marker is set) but handed to the dentvid-mail queue, which
+ * retries it with backoff like the ready email and tells the owner after its last attempt. Before,
+ * it was only logged: the dentist heard nothing and nobody knew. If even that hand-over fails, the
+ * owner is told now (`onLost`).
  */
 export async function noticeClinicOnce(
   store: OpsStore | null,
@@ -135,14 +154,25 @@ export async function noticeClinicOnce(
   week: string,
   kind: DelayKind,
   queued: () => Promise<boolean>,
+  opts: { retry?: DelayNoticeRetry; onLost?: (reason: string) => Promise<unknown> } = {},
 ): Promise<boolean> {
   if (!store) return false;
   if (!(await store.setNx(lateNoticeKey(clinicId, week), LATE_NOTICE_TTL_S).catch(() => false))) return false;
   const onItsWay = await queued().catch(() => false);
-  const out = await (notify ?? defaultClinicNotifier())(clinicId, week, kind, { queued: onItsWay }).catch((e: Error) => ({ sent: false, retry: false, reason: e.message }) as NotifyOutcome);
+  const out = await (notify ?? defaultClinicNotifier())(clinicId, week, kind, { queued: onItsWay }).catch((e: Error) => ({ sent: false, retry: true, reason: e.message }) as NotifyOutcome);
   const log = out.sent ? logger.info.bind(logger) : logger.warn.bind(logger);
   log({ clinicId, week, kind, queued: onItsWay, reason: out.reason }, out.sent ? "dentvid: clinic told its week is late" : "dentvid: could not tell the clinic its week is late");
+  if (!out.sent && out.retry) {
+    const handed = await (opts.retry ?? queueDelayNoticeRetry)({ clinicId, week, kind, queued: onItsWay }).catch(() => false);
+    if (handed) logger.warn({ clinicId, week, kind, reason: out.reason }, "dentvid: late notice handed to the mail queue to retry");
+    else if (opts.onLost) await Promise.resolve(out.reason).then(opts.onLost).catch(() => {});
+  }
   return out.sent;
+}
+
+/** The owner alert for a "running late" email that could not even be queued for a retry. */
+export function lostNoticeAlert(alert: (a: OwnerAlert) => Promise<unknown>, clinic: () => Promise<ClinicRef>, week: string, kind: DelayKind) {
+  return async (reason: string) => alert(alerts.delayNoticeFailed({ clinic: await clinic().catch(() => ({ id: "unknown" })), week, kind, attempts: 1, error: `${reason}; it could not be queued for a retry` }));
 }
 
 /* ------------------------------------------------------------ Monday */
@@ -215,7 +245,10 @@ export async function checkFirstWeeks(deps: WatchDeps): Promise<FirstWeekCheck> 
       else returning.delete(clinicId);
     }
   };
-  for (const p of await deps.db.firstPayments(since).catch(() => [])) add(p.clinicId, p.paidAt, p.returning);
+  // Unreadable (Liman down): the web app's Redis markers below still count, and the run fails at
+  // the end so the cron's retries and its failure alert (job-failures.ts) see it. Never "no payments".
+  let readError: Error | null = null;
+  for (const p of await deps.db.firstPayments(since).catch((e: Error) => ((readError = e), []))) add(p.clinicId, p.paidAt, p.returning);
   if (deps.store) {
     for (const raw of await deps.store.list(PAID_LIST_KEY).catch(() => [] as string[])) {
       try {
@@ -231,7 +264,13 @@ export async function checkFirstWeeks(deps: WatchDeps): Promise<FirstWeekCheck> 
     const minutes = Math.floor((now.getTime() - Date.parse(paidAt)) / MIN);
     if (minutes < t.firstWeekRequeueMin) continue;
     res.checked++;
-    if (await deps.db.deliveredSince(clinicId, new Date(paidAt))) continue;
+    try {
+      if (await deps.db.deliveredSince(clinicId, new Date(paidAt))) continue;
+    } catch (e) {
+      // Unreadable: not "nothing delivered". Left for the next run; the re-queue marker stays unused.
+      readError = e as Error;
+      continue;
+    }
     if (!(await deps.db.isActive(clinicId))) continue;
 
     // Same week the web app queued at payment (web/src/lib/dentvid/week-job.ts).
@@ -239,7 +278,17 @@ export async function checkFirstWeeks(deps: WatchDeps): Promise<FirstWeekCheck> 
     const data: WeekJobData = { clinicId, count: 5, week };
     // A clinic that already has this week's videos (made before it cancelled and came back,
     // or by the Monday run) is delivered: re-queuing would make the same week twice.
-    if ((await deps.db.weekMade([clinicId], week).catch(() => new Set<string>())).has(clinicId)) continue;
+    let made: Set<string>;
+    try {
+      made = await deps.db.weekMade([clinicId], week);
+    } catch (e) {
+      // Unreadable: skip this run rather than re-queue a week that may be in the library, and keep
+      // the once-per-payment marker for a run that can read it (H1).
+      readError = e as Error;
+      logger.error({ clinicId, week, err: (e as Error).message }, "dentvid: first-week watchdog could not read the week");
+      continue;
+    }
+    if (made.has(clinicId)) continue;
     const id = weekJobId(clinicId, week);
     const job = await deps.queue.getJob(id).catch(() => null);
     const state = job ? await job.getState().catch(() => "unknown") : "missing";
@@ -283,11 +332,15 @@ export async function checkFirstWeeks(deps: WatchDeps): Promise<FirstWeekCheck> 
       // re-queue's fresh run) is waiting or running. A failed run used up its one re-queue.
       const back = returning.has(clinicId);
       const ours = back || (deps.store ? await deps.store.setNx(firstLateNoticeKey(clinicId), FIRST_LATE_NOTICE_TTL_S).catch(() => false) : false);
-      if (ours && (await noticeClinicOnce(deps.store, deps.notifyClinic, clinicId, week, back ? "late" : "first-late", async () => requeued || (await weekOnItsWay(deps.queue, [id, `${id}:requeue`]))))) {
+      const kind = back ? "late" : "first-late";
+      const notice = { retry: deps.retryNotice, onLost: lostNoticeAlert(deps.alert, () => deps.db.clinic(clinicId), week, kind) };
+      if (ours && (await noticeClinicOnce(deps.store, deps.notifyClinic, clinicId, week, kind, async () => requeued || (await weekOnItsWay(deps.queue, [id, `${id}:requeue`])), notice))) {
         res.notified.push(clinicId);
       }
     }
   }
+  // A read that failed: the run did what it could; failing now lets the cron's retries and alert see it.
+  if (readError) throw new Error(`first-week watchdog: Liman could not be read: ${(readError as Error).message}`);
   return res;
 }
 
@@ -301,13 +354,17 @@ export function supabaseWatchDb(db: SupabaseClient): WatchDb {
       return (await activeClinicRows<ClinicRow>(db)).filter(getsWeeks).map((r) => r.id);
     },
     async firstPayments(since) {
+      // The first/activated filter runs in SQL before the limit (H1): renewals are payment_succeeded
+      // too, and 500 of them in the window would have hidden a new payer behind the cap.
       const { data, error } = await db
         .from("dentvid_events")
         .select("clinic_id, props, created_at")
         .eq("name", "payment_succeeded")
         .gte("created_at", since.toISOString())
+        .or("props->>first.eq.true,props->>activated.eq.true")
+        .order("created_at", { ascending: false })
         .limit(500);
-      if (error) return [];
+      if (error) throw new Error(`activations: ${error.message}`);
       return (data ?? [])
         .filter((r) => {
           const p = r.props as { first?: unknown; activated?: unknown } | null;
@@ -320,18 +377,22 @@ export function supabaseWatchDb(db: SupabaseClient): WatchDb {
         }));
     },
     async deliveredSince(clinicId, since) {
-      const { count } = await db
+      const { count, error } = await db
         .from("dentvid_items")
         .select("id", { count: "exact", head: true })
         .eq("clinic_id", clinicId)
         .eq("kind", "generated")
         .in("status", ["ready", "flagged"])
         .gte("created_at", since.toISOString());
+      if (error) throw new Error(`delivered since: ${error.message}`);
       return (count ?? 0) > 0;
     },
     async weekMade(clinicIds, week) {
-      // Any generated item of that week except a failed placeholder counts: the week ran and was stored.
-      const { data } = await db.from("dentvid_items").select("clinic_id").in("clinic_id", clinicIds).eq("kind", "generated").eq("week_of", week).neq("status", "failed");
+      // Only a usable video counts (B1), as in lastDelivered and jobs.ts usableInWeek: a week whose
+      // videos the review all turned down is stored as "rejected" rows and the clinic has nothing.
+      // Before, any row but a failed placeholder counted, so such a week was "delivered" and never re-made.
+      const { data, error } = await db.from("dentvid_items").select("clinic_id").in("clinic_id", clinicIds).eq("kind", "generated").eq("week_of", week).in("status", ["ready", "flagged"]);
+      if (error) throw new Error(`week made: ${error.message}`);
       return new Set((data ?? []).map((r) => r.clinic_id as string));
     },
     async isActive(clinicId) {

@@ -1,25 +1,36 @@
 import type IORedis from "ioredis";
 import { logger } from "../logger.js";
 import { batchWeekJobOpts, FIRST_WEEK_JOB_OPTS, RECORDING_JOB_OPTS } from "./job-options.js";
-import type { RefusalReason, SpendGuard } from "./spend-guard.js";
+import type { RefusalReason, SpendGuard, SpendOp } from "./spend-guard.js";
+import type { Preflight } from "./provider-health.js";
 
 /**
- * Parked dentvid jobs: a week or a recording the spend guard refused. They
- * are kept in one Redis hash (field = BullMQ job id) and retried by
- * resumeParked every 30 minutes once the guard has room again — so a paying
- * clinic's Monday week is delayed, never silently dropped. After 7 days a
- * parked job is dropped (its week is over) and logged.
+ * Parked dentvid jobs: a week or a recording the spend guard refused, a week
+ * whose provider pre-flight failed (R2: "provider_down"), and a Practice
+ * week's extras the guard refused (R3: op "practice"). They are kept in one
+ * Redis hash (field = BullMQ job id) and retried by resumeParked every 15
+ * minutes once the guard has room again (and, for provider_down, once the
+ * pre-flight passes) — so a paying clinic's Monday week is delayed, never
+ * silently dropped. After 7 days a parked job is dropped and the owner told.
  */
 
 export const PARKED_KEY = "dv:parked";
 export const PARK_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 
+/** Why a job is parked: a spend-guard refusal, or the providers refusing before the week spent (R2). */
+export type ParkReason = RefusalReason | "provider_down";
+
 export type ParkedJob = {
   jobId: string;
   name: "week" | "recording";
   data: { clinicId: string } & Record<string, unknown>;
-  reason: RefusalReason;
+  reason: ParkReason;
   parkedAt: string;
+  /**
+   * The budget the resumed run needs on top of its own (`name`): "practice" for a Practice week's
+   * extras (jobs.ts R3), checked as well before it is resumed. Unset: only `name`'s.
+   */
+  also?: Extract<SpendOp, "practice">;
 };
 
 export interface ParkStore {
@@ -77,7 +88,10 @@ export async function resumeParked(
   now = new Date(),
   /** A parked job given up on: the owner must hear (index.ts alerts and marks the week delayed). Never throws into the loop. */
   onDrop: (p: ParkedJob) => Promise<void> = async () => {},
+  /** The providers' pre-flight (provider-health.ts), for weeks parked as "provider_down"; asked once per call. */
+  preflight?: () => Promise<Preflight>,
 ): Promise<{ resumed: number; dropped: number; waiting: number }> {
+  let pre: Preflight | null = null;
   let resumed = 0;
   let dropped = 0;
   let waiting = 0;
@@ -94,9 +108,18 @@ export async function resumeParked(
     // runs count against the Monday it delivers, spend-guard.ts countersFor).
     const week = p.name === "week" && typeof p.data.week === "string" ? p.data.week : undefined;
     const d = await guard.reserve(p.name, p.data.clinicId, { dryRun: true, now, ...(week ? { week } : {}) });
-    if (!d.ok) {
+    const extra = d.ok && p.also ? await guard.reserve(p.also, p.data.clinicId, { dryRun: true, now }) : d;
+    if (!d.ok || !extra.ok) {
       waiting++;
       continue;
+    }
+    if (p.reason === "provider_down") {
+      // Back on the queue only once the providers would take the week (the free check, R2).
+      pre ??= preflight ? await preflight().catch(() => ({ ok: true }) as Preflight) : { ok: true };
+      if (!pre.ok) {
+        waiting++;
+        continue;
+      }
     }
     const job = await queue.getJob(p.jobId);
     if (job) {

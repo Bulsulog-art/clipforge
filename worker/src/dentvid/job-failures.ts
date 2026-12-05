@@ -52,6 +52,12 @@ export function failureAlert(queue: "dentvid" | "dentvid-mail", job: FailedJob |
       const clinicId = d.clinicId ?? "unknown";
       return { kind: "ready_email", clinicId, build: (clinic) => alerts.readyEmailFailed({ clinic, week: d.week ?? "unknown", attempts: job.attemptsMade, error }) };
     }
+    if (job.name === "delay-notice") {
+      // A "running late" email that every retry failed to send (watchdog.ts, R4): the dentist heard nothing.
+      const d = (job.data ?? {}) as { clinicId?: string; week?: string; kind?: string };
+      const clinicId = d.clinicId ?? "unknown";
+      return { kind: "ready_email", clinicId, build: (clinic) => alerts.delayNoticeFailed({ clinic, week: d.week ?? "unknown", kind: d.kind ?? "late", attempts: job.attemptsMade, error }) };
+    }
     return MAIL_CRONS.has(job.name) ? { kind: "cron", alert: alerts.cronFailed({ job: job.name, error, attempts: job.attemptsMade }) } : null;
   }
   if (job.name === "dispatch") return { kind: "cron", alert: alerts.cronFailed({ job: "dispatch", error, attempts: job.attemptsMade }) };
