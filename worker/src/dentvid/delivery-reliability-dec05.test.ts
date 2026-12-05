@@ -432,7 +432,7 @@ describe("review #10: a retried late email checks the week is still missing", ()
 describe("review #11: firstPayments reads every payment in the window and filters in JS", () => {
   type Row = { clinic_id: string; name: string; props: Record<string, unknown>; created_at: string };
   /** dentvid_events with the calls the query builder receives recorded; .or() is not offered. */
-  function eventsDb(rows: Row[]) {
+  function eventsDb(rows: Row[], maxRows = Infinity) {
     const calls: string[] = [];
     const from = () => {
       let lo = 0;
@@ -442,10 +442,10 @@ describe("review #11: firstPayments reads every payment in the window and filter
       q.select = () => q;
       q.eq = (c: keyof Row, v: unknown) => (filters.push((r) => r[c] === v), q);
       q.gte = (c: keyof Row, v: string) => (filters.push((r) => String(r[c]) >= v), q);
-      q.order = () => q;
+      q.order = (c: string) => (calls.push(`order ${c}`), q);
       q.limit = (n: number) => ((hi = n - 1), q);
       q.range = (a: number, b: number) => (calls.push(`range ${a}-${b}`), (lo = a), (hi = b), q);
-      q.then = (res: (v: unknown) => void) => res({ data: rows.filter((r) => filters.every((f) => f(r))).slice(lo, hi + 1), error: null });
+      q.then = (res: (v: unknown) => void) => res({ data: rows.filter((r) => filters.every((f) => f(r))).slice(lo, Math.min(hi + 1, lo + maxRows)), error: null });
       return q;
     };
     return { db: { from } as never, calls };
@@ -463,7 +463,19 @@ describe("review #11: firstPayments reads every payment in the window and filter
     expect(got.map((p) => p.clinicId).sort()).toEqual(["back", "new"]);
     expect(got.find((p) => p.clinicId === "back")?.returning).toBe(true);
     expect(got.find((p) => p.clinicId === "new")?.returning).toBe(false);
-    expect(calls).toEqual([`range 0-${FIRST_PAYMENTS_PAGE - 1}`, `range ${FIRST_PAYMENTS_PAGE}-${2 * FIRST_PAYMENTS_PAGE - 1}`]);
+    // Until an empty page (re-review nit): 1000, then the 202 left, then nothing.
+    expect(calls.filter((c) => c.startsWith("range"))).toEqual([`range 0-${FIRST_PAYMENTS_PAGE - 1}`, `range ${FIRST_PAYMENTS_PAGE}-${2 * FIRST_PAYMENTS_PAGE - 1}`, `range 1202-${1202 + FIRST_PAYMENTS_PAGE - 1}`]);
+  });
+
+  it("re-review nit: a server that caps pages below 1000 rows still yields every payment, ordered with an id tiebreak", async () => {
+    // Before: a short page ended the read, so with max-rows 100 only the newest 100 payments were seen.
+    const rows: Row[] = Array.from({ length: 250 }, (_, i) => ({ clinic_id: `r${i}`, name: "payment_succeeded", props: { first: false }, created_at: "2026-12-04T10:00:00.000Z" }));
+    rows.push({ clinic_id: "new", name: "payment_succeeded", props: { first: true }, created_at: "2026-12-01T09:00:00.000Z" });
+    const { db, calls } = eventsDb(rows, 100);
+    const got = await supabaseWatchDb(db).firstPayments(new Date("2026-11-28T00:00:00Z"));
+    expect(got.map((p) => p.clinicId)).toEqual(["new"]);
+    expect(calls.filter((c) => c.startsWith("range"))).toHaveLength(4);
+    expect(calls).toContain("order id");
   });
 
   it("a read error is thrown; the cron-failed alert it leads to is sent once a day", async () => {
@@ -481,5 +493,76 @@ describe("review #11: firstPayments reads every payment in the window and filter
     const first = await deliverAlert(at("2026-12-05T10:00:00Z"), alert);
     const again = await deliverAlert(at("2026-12-05T10:15:00Z"), alert);
     expect([first, again]).toEqual(["sent", "deduped"]);
+  });
+});
+
+/* ------------------------------------------------------------ re-review */
+
+describe("re-review: a scheduler whose next job is gone is repaired", () => {
+  it("record present but its next run removed: upserted; record and next run present: left alone", async () => {
+    // Before: getJobScheduler found the record, so the hourly pass skipped it and it never fired again.
+    const jobs = new Set<string>(["repeat:dentvid-monday:1000"]);
+    const upserts: string[] = [];
+    const q: SchedulerQueue = {
+      getJobScheduler: async (id) => ({ next: id === "dentvid-monday" ? 1000 : 2000 }),
+      getJob: async (id) => (jobs.has(id) ? { id } : undefined),
+      upsertJobScheduler: async (id) => void upserts.push(id),
+    };
+    const plan = schedulerPlan(new Set(["dentvid-mail"]), { DENTVID_SUPABASE_URL: "x" });
+    const r = await ensureSchedulers({ dentvid: q, "dentvid-mail": q, crons: q }, plan, { onlyMissing: true });
+    expect(upserts).not.toContain("dentvid-monday");
+    expect([...upserts].sort()).toEqual(plan.map((p) => p.id).filter((id) => id !== "dentvid-monday").sort());
+    expect([...r.created].sort()).toEqual([...upserts].sort());
+    // A next-job lookup that fails is not an upsert.
+    const flaky: SchedulerQueue = { ...q, getJob: async () => { throw new Error("redis down"); }, upsertJobScheduler: async (id) => void upserts.push(`flaky:${id}`) };
+    const f = await ensureSchedulers({ dentvid: flaky, "dentvid-mail": flaky, crons: flaky }, plan, { onlyMissing: true });
+    expect(f.failed).toHaveLength(plan.length);
+    expect(upserts.some((u) => u.startsWith("flaky:"))).toBe(false);
+  });
+});
+
+describe("re-review: a week parked on a refusing provider for a day is surfaced, and still resumes", () => {
+  const guard = () => new SpendGuard(new MemoryGuardStore(), () => guardConfig({}));
+  const T0 = new Date("2026-12-05T06:00:00Z");
+  const queue = (): ResumeQueue & { added: string[] } => {
+    const added: string[] = [];
+    return { added, getJob: async () => null, add: async (_n, _d, o) => void added.push(o.jobId as string) };
+  };
+
+  it("past 24 h: marked overdue once (the week delayed, the owner told), kept parked; resumed once the providers answer", async () => {
+    const store = new MemoryParkStore();
+    await store.put({ jobId: "week:c1:2026-12-07", name: "week", data: { clinicId: "c1", week: "2026-12-07" }, reason: "provider_down", parkedAt: T0.toISOString() });
+    const overdue: string[] = [];
+    const onOverdue = async (p: { jobId: string }) => void overdue.push(p.jobId);
+    const down = async () => ({ ok: false as const, provider: "Anthropic" as const, reason: "credit" });
+    const q = queue();
+    // 23 h: nothing yet.
+    await resumeParked(store, q, guard(), new Date(T0.getTime() + 23 * 3600_000), async () => {}, down, onOverdue);
+    expect(overdue).toEqual([]);
+    // 25 h, twice: told once.
+    const r = await resumeParked(store, q, guard(), new Date(T0.getTime() + 25 * 3600_000), async () => {}, down, onOverdue);
+    await resumeParked(store, q, guard(), new Date(T0.getTime() + 26 * 3600_000), async () => {}, down, onOverdue);
+    expect(r).toMatchObject({ overdue: 1, waiting: 1 });
+    expect(overdue).toEqual(["week:c1:2026-12-07"]);
+    expect((await store.all())[0].overdueAt).toBeDefined();
+    expect(q.added).toEqual([]);
+    // The providers answer again: it runs by itself.
+    await resumeParked(store, q, guard(), new Date(T0.getTime() + 30 * 3600_000), async () => {}, async () => ({ ok: true }), onOverdue);
+    expect(q.added).toEqual(["week:c1:2026-12-07"]);
+    expect(await store.all()).toEqual([]);
+  });
+
+  it("only provider_down parks: a spend-guard park is not 'overdue' (it has its own 7-day drop)", async () => {
+    const store = new MemoryParkStore();
+    await store.put({ jobId: "week:c2:2026-12-07", name: "week", data: { clinicId: "c2", week: "2026-12-07" }, reason: "clinic_daily_usd" as never, parkedAt: T0.toISOString() });
+    const overdue: string[] = [];
+    await resumeParked(store, queue(), guard(), new Date(T0.getTime() + 48 * 3600_000), async () => {}, undefined, async (p) => void overdue.push(p.jobId));
+    expect(overdue).toEqual([]);
+  });
+
+  it("the owner alert names the clinic, the job and how long", () => {
+    const a = alerts.parkedOverdue({ clinic: { id: "c1", name: "Sample Dental" }, jobId: "week:c1:2026-12-07", week: "2026-12-07", parkedAt: T0.toISOString(), hours: 25 });
+    expect(a).toMatchObject({ key: "parked_overdue:week:c1:2026-12-07", severity: "urgent" });
+    expect(renderAlert(a).text).toMatch(/25 h/);
   });
 });

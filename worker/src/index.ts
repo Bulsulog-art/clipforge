@@ -369,6 +369,12 @@ async function startParkedResumeCron() {
         },
         // Weeks parked because a provider refused (R2) go back once the free check passes again.
         () => preflight(opsStore()),
+        async (p) => {
+          // Still waiting on the provider after a day: the library says delayed and the owner hears, once.
+          const week = typeof p.data.week === "string" ? p.data.week : null;
+          if (week) await setWeekDelay(p.data.clinicId, week, "delayed");
+          await ownerAlert(alerts.parkedOverdue({ clinic: await clinicRef(dentvidDb(), p.data.clinicId), jobId: p.jobId, week, parkedAt: p.parkedAt, hours: Math.floor((Date.now() - Date.parse(p.parkedAt)) / 3_600_000) }));
+        },
       );
     } catch (e) {
       logger.error({ err: (e as Error).message }, "dentvid: resume parked failed");

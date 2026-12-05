@@ -328,6 +328,7 @@ describe("reconcile tells a paused clinic (web notify kind \"paused\", PR #332)"
   it("notifyPausedChecked: posts {clinicId, kind: 'paused', reason} with the worker bearer; a 4xx is final (not retried) and counts as lost", async () => {
     vi.stubEnv("WORKER_INTERNAL_TOKEN", "test-token");
     vi.stubEnv("DENTVIDEO_APP_URL", "https://app.test");
+    vi.stubEnv("DENTVID_WEB_NOTICES", "1");
     try {
       const calls: { url: string; init: RequestInit }[] = [];
       const ok = (async (url: string, init: RequestInit) => (calls.push({ url, init }), new Response(JSON.stringify({ sent: true })))) as unknown as typeof fetch;

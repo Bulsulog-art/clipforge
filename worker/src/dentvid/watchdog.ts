@@ -365,8 +365,11 @@ export async function checkFirstWeeks(deps: WatchDeps): Promise<FirstWeekCheck> 
 
 /** firstPayments reads the window in pages of this size (review #11); PostgREST caps a page at 1000. */
 export const FIRST_PAYMENTS_PAGE = 1000;
-/** 20 000 payments in the look-back window is far beyond any real volume; past it the run fails loudly. */
-export const FIRST_PAYMENTS_MAX_PAGES = 20;
+/**
+ * Pages read at most (each up to FIRST_PAYMENTS_PAGE rows, fewer if the server caps it lower): far
+ * beyond any real volume in the look-back window; past it the run fails loudly.
+ */
+export const FIRST_PAYMENTS_MAX_PAGES = 200;
 
 export function supabaseWatchDb(db: SupabaseClient): WatchDb {
   return {
@@ -381,19 +384,24 @@ export function supabaseWatchDb(db: SupabaseClient): WatchDb {
       // Liman, and a wrong one fails every run or silently matches nothing. Instead every payment in
       // the window is read, page by page, so no number of renewals can push a new payer off a cap.
       const rows: { clinic_id: unknown; props: unknown; created_at: unknown }[] = [];
+      let from = 0;
       for (let page = 0; ; page++) {
-        if (page >= FIRST_PAYMENTS_MAX_PAGES) throw new Error(`activations: more than ${FIRST_PAYMENTS_MAX_PAGES * FIRST_PAYMENTS_PAGE} payments since ${since.toISOString()}; not all could be read`);
-        const from = page * FIRST_PAYMENTS_PAGE;
+        if (page >= FIRST_PAYMENTS_MAX_PAGES) throw new Error(`activations: more than ${FIRST_PAYMENTS_MAX_PAGES} pages of payments since ${since.toISOString()}; not all could be read`);
         const { data, error } = await db
           .from("dentvid_events")
           .select("clinic_id, props, created_at")
           .eq("name", "payment_succeeded")
           .gte("created_at", since.toISOString())
           .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
           .range(from, from + FIRST_PAYMENTS_PAGE - 1);
         if (error) throw new Error(`activations: ${error.message}`);
-        rows.push(...(data ?? []));
-        if ((data ?? []).length < FIRST_PAYMENTS_PAGE) break;
+        // Until an empty page, not a short one: Liman's PostgREST max-rows may be below the page size,
+        // and then every page is "short" though more rows follow (re-review nit). The id tiebreak keeps
+        // rows with the same created_at in one order across pages.
+        if (!data?.length) break;
+        rows.push(...data);
+        from += data.length;
       }
       return rows
         .filter((r) => {

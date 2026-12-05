@@ -1293,6 +1293,21 @@ export const alerts = {
     };
   },
 
+  /** A week parked because a provider refuses (R2) is still waiting a day later (park.ts PROVIDER_DOWN_OVERDUE_MS). */
+  parkedOverdue(a: { clinic: ClinicRef; jobId: string; week: string | null; parkedAt: string; hours: number }): OwnerAlert {
+    return {
+      key: `parked_overdue:${a.jobId}`,
+      severity: "urgent",
+      titleTr: "Sağlayıcı reddettiği için bekleyen hafta 24 saati geçti",
+      titleEn: "A week waiting on a refusing provider is over a day late",
+      clinic: a.clinic,
+      what: [`The week ${a.week ?? ""} was parked on ${a.parkedAt.slice(0, 16).replace("T", " ")} UTC because Anthropic or ElevenLabs refused (out of credit, bad key, outage) and it is still waiting after ${a.hours} h. Nothing was spent on it.`],
+      facts: [["Job", a.jobId]],
+      done: ["The clinic's library says the week is delayed.", "It stays parked and runs by itself once the providers' free check passes again (within 7 days)."],
+      todo: ["Check the Anthropic and ElevenLabs accounts (credit, key, status page) and top up or fix the key.", "Consider a short note to the clinic."],
+    };
+  },
+
   readyEmailFailed(a: { clinic: ClinicRef; week: string; attempts: number; error: string }): OwnerAlert {
     return {
       key: `ready_email_failed:${a.clinic.id}:${a.week}`,

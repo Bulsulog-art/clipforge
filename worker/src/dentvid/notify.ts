@@ -60,6 +60,23 @@ export async function notifyDelayChecked(
   return postNotice({ clinicId, kind, week, queued: opts.queued === true }, "delay notice", fetchImpl);
 }
 
+/**
+ * The clinic notices the web app learnt after this worker was written (`paused`, web #332; `change`,
+ * web #334) are sent only with DENTVID_WEB_NOTICES=1 (default off), so the worker can deploy before
+ * the web app knows them (deploy order, review #12). Off: logged once per kind, nothing is sent and
+ * nobody is alerted (the outcome is final and not "lost", see noticeLost).
+ */
+export const WEB_NOTICES_OFF: NotifyOutcome = { sent: false, retry: false, reason: "web notices off" };
+const offLogged = new Set<string>();
+export function webNoticesOn(kind: "paused" | "change", env: Record<string, string | undefined> = process.env): boolean {
+  if (env.DENTVID_WEB_NOTICES === "1") return true;
+  if (!offLogged.has(kind)) {
+    offLogged.add(kind);
+    logger.info({ kind }, "dentvid: clinic notice not sent: DENTVID_WEB_NOTICES is not 1 (turn it on once the web app with this kind is live)");
+  }
+  return false;
+}
+
 /** Why reconcile paused a clinic: Dodo said on_hold / failed / paused, or no renewal past the grace. */
 export type PauseReason = "on_hold" | "lapsed";
 
@@ -69,6 +86,7 @@ export type PauseReason = "on_hold" | "lapsed";
  * the clinic is no longer active the next night. Never throws.
  */
 export async function notifyPausedChecked(clinicId: string, reason: PauseReason, fetchImpl: typeof fetch = fetch): Promise<NotifyOutcome> {
+  if (!webNoticesOn("paused")) return WEB_NOTICES_OFF;
   return postNotice({ clinicId, kind: "paused", reason }, "paused notice", fetchImpl);
 }
 
@@ -107,6 +125,7 @@ export async function queueDelayNoticeRetry(job: DelayNoticeJob, queue: MailQueu
  * reasons (no clinic, no request, not finished, no email, test account) are final.
  */
 export async function notifyChangeChecked(clinicId: string, requestId: string, fetchImpl: typeof fetch = fetch): Promise<NotifyOutcome> {
+  if (!webNoticesOn("change")) return WEB_NOTICES_OFF;
   const r = await postNotice({ clinicId, kind: "change", requestId }, "change notice", fetchImpl);
   return !r.sent && r.reason === "send failed" ? { ...r, retry: true } : r;
 }

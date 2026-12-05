@@ -679,12 +679,14 @@ describe("a voice that could not be made never reaches the dentist as a silent v
     produceWeek.mockReset();
   });
 
-  it("review #1: a provider_down park is capped per job; past the cap the week fails the normal way", async () => {
+  it("review #1: a provider_down park after a real-call refusal is capped per job; past the cap the week fails the normal way", async () => {
     const { MemoryParkStore } = await import("./park.js");
     const { SpendRefusedError, PROVIDER_DOWN_PARKS } = await import("./jobs.js");
     const park = new MemoryParkStore();
     configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true), park });
-    _setPreflight(async () => ({ ok: false, provider: "ElevenLabs", reason: "quota" }));
+    // The free check passes, the first real call is refused (nothing paid): parked, at most 3 times.
+    _setPreflight(async () => ({ ok: true }));
+    produceWeek.mockRejectedValue(new Error('narration failed on ElevenLabs after 1 try: elevenlabs tts failed (401): {"detail":{"status":"quota_exceeded"}}'));
     const jobId = `week:${CLINIC}:${week}`;
     for (let i = 0; i < PROVIDER_DOWN_PARKS; i++) {
       await park.remove(jobId);
@@ -695,6 +697,25 @@ describe("a voice that could not be made never reaches the dentist as a silent v
     expect(err).not.toBeInstanceOf(SpendRefusedError);
     expect(await park.all()).toEqual([]);
     expect(await ops.get(weekStateKey(CLINIC, week))).toBe("delayed");
+    produceWeek.mockReset();
+  });
+
+  it("re-review: a pre-flight park spends nothing and does not use up the cap (a long outage stays parked)", async () => {
+    // Before: the free pre-flight parks counted too, so any outage longer than ~45-90 minutes sent
+    // every parked week down the attempts -> "delayed" path with a weekFailed alert per clinic.
+    const { MemoryParkStore } = await import("./park.js");
+    const { SpendRefusedError, PROVIDER_DOWN_PARKS, PROVIDER_DOWN_PARKS_KEY } = await import("./jobs.js");
+    const park = new MemoryParkStore();
+    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true), park });
+    _setPreflight(async () => ({ ok: false, provider: "ElevenLabs", reason: "quota" }));
+    const jobId = `week:${CLINIC}:${week}`;
+    for (let i = 0; i < PROVIDER_DOWN_PARKS + 3; i++) {
+      await park.remove(jobId);
+      await expect(runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId, attemptsMade: 0, attempts: 4 })).rejects.toBeInstanceOf(SpendRefusedError);
+    }
+    expect((await park.all()).map((p) => p.reason)).toEqual(["provider_down"]);
+    expect(await ops.get(PROVIDER_DOWN_PARKS_KEY(jobId))).toBeNull();
+    expect(produceWeek).not.toHaveBeenCalled();
   });
 
   it("without the breaker's model client the same outage would pay for every topic twice (the test sees the difference)", async () => {

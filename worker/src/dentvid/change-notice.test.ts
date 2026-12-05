@@ -26,10 +26,12 @@ beforeEach(() => {
   queued = [];
   process.env.WORKER_INTERNAL_TOKEN = "test-token";
   process.env.DENTVIDEO_APP_URL = "https://app.test";
+  process.env.DENTVID_WEB_NOTICES = "1";
 });
 afterEach(() => {
   delete process.env.WORKER_INTERNAL_TOKEN;
   delete process.env.DENTVIDEO_APP_URL;
+  delete process.env.DENTVID_WEB_NOTICES;
 });
 
 describe("notifyChangeChecked: the POST and how each answer is read", () => {
@@ -121,5 +123,32 @@ describe("the queued retry (dentvid-mail 'change-notice')", () => {
     const a = (f as { build: (c: { id: string }) => OwnerAlert }).build({ id: "c1" });
     expect(a.key).toBe("change_notice_failed:req-1");
     expect(a.what[0]).toMatch(/6 attempt/);
+  });
+});
+
+describe("review #12: the paused and change notices wait for DENTVID_WEB_NOTICES=1 (deploy order)", () => {
+  it("off (unset or anything but 1): nothing is sent, nothing queued, no owner alert, for both kinds", async () => {
+    for (const v of [undefined, "0", "true"]) {
+      if (v === undefined) delete process.env.DENTVID_WEB_NOTICES;
+      else process.env.DENTVID_WEB_NOTICES = v;
+      const f = reply(200, { sent: true });
+      expect(await notifyChangeChecked("c1", "req-1", f as never)).toEqual({ sent: false, retry: false, reason: "web notices off" });
+      const { notifyPausedChecked, noticeLost } = await import("./notify.js");
+      const paused = await notifyPausedChecked("c1", "lapsed", f as never);
+      expect(paused).toEqual({ sent: false, retry: false, reason: "web notices off" });
+      expect(noticeLost(paused)).toBe(false);
+      expect(f).not.toHaveBeenCalled();
+      const r = await sendChangeNotice(job, deps());
+      expect(r.sent).toBe(false);
+    }
+    expect(queued).toEqual([]);
+    expect(alertsSent).toEqual([]);
+  });
+
+  it("on: sent", async () => {
+    process.env.DENTVID_WEB_NOTICES = "1";
+    const f = reply(200, { sent: true });
+    expect((await notifyChangeChecked("c1", "req-1", f as never)).sent).toBe(true);
+    expect(f).toHaveBeenCalledTimes(1);
   });
 });

@@ -16,6 +16,13 @@ import type { Preflight } from "./provider-health.js";
 
 export const PARKED_KEY = "dv:parked";
 export const PARK_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+/**
+ * A week parked as provider_down this long is still waiting on the provider (a long outage, a
+ * top-up nobody made): the week is marked delayed and the owner told, once (`overdueAt`). It stays
+ * parked, so it still runs by itself when the provider is back (re-review: pre-flight parks no
+ * longer count against jobs.ts PROVIDER_DOWN_PARKS, so this is what surfaces a long outage).
+ */
+export const PROVIDER_DOWN_OVERDUE_MS = 24 * 3600 * 1000;
 
 /** Why a job is parked: a spend-guard refusal, or the providers refusing before the week spent (R2). */
 export type ParkReason = RefusalReason | "provider_down";
@@ -31,6 +38,8 @@ export type ParkedJob = {
    * extras (jobs.ts R3), checked as well before it is resumed. Unset: only `name`'s.
    */
   also?: Extract<SpendOp, "practice">;
+  /** When the owner was told a provider_down week is overdue (PROVIDER_DOWN_OVERDUE_MS); set once. */
+  overdueAt?: string;
 };
 
 export interface ParkStore {
@@ -90,11 +99,14 @@ export async function resumeParked(
   onDrop: (p: ParkedJob) => Promise<void> = async () => {},
   /** The providers' pre-flight (provider-health.ts), for weeks parked as "provider_down"; asked once per call. */
   preflight?: () => Promise<Preflight>,
-): Promise<{ resumed: number; dropped: number; waiting: number }> {
+  /** A provider_down week parked past PROVIDER_DOWN_OVERDUE_MS: mark it delayed and tell the owner (once). Never throws into the loop. */
+  onOverdue: (p: ParkedJob) => Promise<void> = async () => {},
+): Promise<{ resumed: number; dropped: number; waiting: number; overdue?: number }> {
   let pre: Preflight | null = null;
   let resumed = 0;
   let dropped = 0;
   let waiting = 0;
+  let overdue = 0;
   for (const p of await store.all()) {
     if (now.getTime() - Date.parse(p.parkedAt) > PARK_MAX_AGE_MS) {
       logger.error({ jobId: p.jobId, reason: p.reason }, "dentvid: parked job dropped after 7 days");
@@ -103,6 +115,16 @@ export async function resumeParked(
       // Before: only a log line — a paying clinic's week vanished without anyone being told.
       await onDrop(p).catch((e) => logger.error({ jobId: p.jobId, err: (e as Error).message }, "dentvid: parked drop alert failed"));
       continue;
+    }
+    if (p.reason === "provider_down" && !p.overdueAt && now.getTime() - Date.parse(p.parkedAt) > PROVIDER_DOWN_OVERDUE_MS) {
+      // Marked first, so a failing alert is not repeated every 15 minutes (the alert has its own retry path).
+      try {
+        await store.put({ ...p, overdueAt: now.toISOString() });
+        overdue++;
+        await onOverdue(p).catch((e) => logger.error({ jobId: p.jobId, err: (e as Error).message }, "dentvid: overdue parked week alert failed"));
+      } catch (e) {
+        logger.error({ jobId: p.jobId, err: (e as Error).message }, "dentvid: could not mark a parked week overdue");
+      }
     }
     // Only a check: the job reserves for real when it runs, against the same counters (a week's
     // runs count against the Monday it delivers, spend-guard.ts countersFor).
@@ -135,6 +157,6 @@ export async function resumeParked(
     await store.remove(p.jobId);
     resumed++;
   }
-  if (resumed || dropped) logger.info({ resumed, dropped, waiting }, "dentvid: parked jobs");
-  return { resumed, dropped, waiting };
+  if (resumed || dropped || overdue) logger.info({ resumed, dropped, waiting, overdue }, "dentvid: parked jobs");
+  return { resumed, dropped, waiting, ...(overdue ? { overdue } : {}) };
 }

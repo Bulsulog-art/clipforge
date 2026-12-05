@@ -141,12 +141,15 @@ async function reserveOrPark(op: Extract<SpendOp, "week" | "recording">, data: {
  * `also: "practice"`, under its own job id). A job parked again keeps its first parkedAt, so the
  * 7-day drop (and its owner alert) still comes. False when there is no park store or it fails.
  */
-async function parkWeek(jobId: string | undefined, data: WeekJob & { week: string }, reason: ParkReason, also?: "practice"): Promise<boolean> {
+async function parkWeek(jobId: string | undefined, data: WeekJob & { week: string }, reason: ParkReason, also?: "practice", opts: { realCall?: boolean } = {}): Promise<boolean> {
   if (!jobId || !spend.park) return false;
-  if (reason === "provider_down") {
-    // At most PROVIDER_DOWN_PARKS times per job: a provider whose free check passes while its real
-    // calls are refused would otherwise be resumed every 15 minutes for 7 days. Past the cap the
-    // week takes the normal path (retries, then "delayed" and the owner alerted).
+  if (reason === "provider_down" && opts.realCall) {
+    // At most PROVIDER_DOWN_PARKS times per job after a REAL call was refused: a provider whose free
+    // check passes while its real calls are refused would otherwise be resumed every 15 minutes for
+    // 7 days. Past the cap the week takes the normal path (retries, then "delayed" and the owner
+    // alerted). A pre-flight park spends nothing and does not count (re-review): a long outage keeps
+    // the week parked, and resumeParked marks it delayed and tells the owner after
+    // PROVIDER_DOWN_OVERDUE_MS (park.ts).
     const n = await opsStore()?.incr(PROVIDER_DOWN_PARKS_KEY(jobId), 8 * 86_400).catch(() => null);
     if (n == null || n > PROVIDER_DOWN_PARKS) {
       logger.warn({ jobId, parks: n }, "dentvid: provider_down park cap reached (or no store); the week takes the normal failure path");
@@ -155,7 +158,7 @@ async function parkWeek(jobId: string | undefined, data: WeekJob & { week: strin
   }
   try {
     const before = (await spend.park.all().catch(() => [])).find((p) => p.jobId === jobId);
-    await spend.park.put({ jobId, name: "week", data: { ...data }, reason, parkedAt: before?.parkedAt ?? new Date().toISOString(), ...(also ? { also } : {}) });
+    await spend.park.put({ jobId, name: "week", data: { ...data }, reason, parkedAt: before?.parkedAt ?? new Date().toISOString(), ...(before?.overdueAt ? { overdueAt: before.overdueAt } : {}), ...(also ? { also } : {}) });
     return true;
   } catch (e) {
     logger.error({ jobId, reason, err: (e as Error).message }, "dentvid: could not park the week");
@@ -164,7 +167,14 @@ async function parkWeek(jobId: string | undefined, data: WeekJob & { week: strin
 }
 
 /** A week run's paid calls (runDentvidWeek): model calls that answered, narrations made. */
-type RunSpend = { paid: number; /** The week's budget was reserved by this run (an extras run reserves only Practice). */ weekReserved?: boolean };
+type RunSpend = {
+  paid: number;
+  /** The week's budget was reserved by this run (an extras run reserves only Practice). */
+  weekReserved?: boolean;
+  /** This run is a Practice week's parked extras (R3) and holds a Practice reservation. */
+  extrasRun?: boolean;
+  practiceReserved?: boolean;
+};
 
 /** The run's model client, counting every call that answers (a refused call is not paid for). */
 function countPaid<T extends object>(client: T, run: RunSpend): T {
@@ -649,12 +659,14 @@ export async function runDentvidWeek(job: WeekJob, ctx: WeekCtx = {}): Promise<W
       // nothing was spent, so the clinic's week budget is given back and its
       // retry after the outage is not refused by the spend guard.
       if (run.weekReserved) await spend.guard.release("week", job.clinicId, { week }).catch(() => false);
+      // An extras run reserved only Practice: that goes back too, and it is parked as extras again.
+      if (run.practiceReserved) await spend.guard.release("practice", job.clinicId).catch(() => false);
       // R2: parked like a pre-flight refusal, resumed once the free check passes, instead of
       // failing for good while the account is topped up (out of credit does not show on the free
       // check). Only when nothing was paid: a refusal after paid calls (the voice out of quota
       // mid-run while its free check still passes) keeps its spend on the guard and fails as
       // before, or every resume would pay again unseen (review #1). Capped (parkWeek).
-      if (await parkWeek(ctx.jobId, { ...job, week }, "provider_down")) {
+      if (await parkWeek(ctx.jobId, { ...job, week }, "provider_down", run.extrasRun ? "practice" : undefined, { realCall: true })) {
         await setWeekDelay(job.clinicId, week, "retrying");
         throw new SpendRefusedError("provider_down", cleanError(e), true);
       }
@@ -968,6 +980,22 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
       logger.warn({ clinicId: job.clinicId, week, reason: d.reason, parked }, "dentvid: Practice extras refused again by the spend guard; still parked");
       return { ready: 0, flagged: 0, rejected: 0, already };
     }
+    run.extrasRun = true;
+    run.practiceReserved = true;
+    // Only the extras, on the Practice budget (re-review): at most the promised size minus a Starter
+    // week (2 videos, and their second-language versions). Videos missing from the Starter part are
+    // the week's own business, on the week budget (its top-up, the thin-week alert, the delivery
+    // watchdog's re-run); made here they would be paid from the Practice reservation unseen.
+    const extrasOwed = Math.max(0, promised - Math.max(already, WEEK_VIDEOS));
+    if (want > extrasOwed) {
+      logger.warn({ clinicId: job.clinicId, week, already, want, extrasOwed }, "dentvid: extras run made only the Practice extras; the Starter part of the week is short and stays with the week's own path");
+      want = extrasOwed;
+    }
+    if (want === 0) {
+      await spend.guard.release("practice", job.clinicId).catch(() => false);
+      run.practiceReserved = false;
+      return { ready: 0, flagged: 0, rejected: 0, already };
+    }
   } else {
     // Budget first: nothing below may call a paid API before this passes. Counted against the
     // Monday this week delivers, not the week the job runs in (the batch runs the Saturday before).
@@ -981,6 +1009,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
   // themselves once the guard has room (resumeParked; the run makes only what the week misses).
   if (extras && !extrasRun) {
     const d = await spend.guard.reserve("practice", job.clinicId);
+    if (d.ok) run.practiceReserved = true;
     if (!d.ok) {
       extras = false;
       weekSize = WEEK_VIDEOS;
@@ -1008,6 +1037,8 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
       if (isLogoStop(e)) {
         if (run.weekReserved) await spend.guard.release("week", job.clinicId, { week }).catch(() => false);
         if (extras) await spend.guard.release("practice", job.clinicId).catch(() => false);
+        run.weekReserved = false;
+        run.practiceReserved = false;
       }
       throw e;
     });

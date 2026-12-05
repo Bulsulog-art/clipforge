@@ -27,7 +27,12 @@ export type SchedulerEntry = { queue: SchedulerQueueName; id: string; schedule: 
 export type SchedulerQueue = {
   upsertJobScheduler(id: string, repeat: Schedule, template: { name: string; data: unknown; opts?: Record<string, unknown> }): Promise<unknown>;
   getJobScheduler(id: string): Promise<unknown>;
+  /** BullMQ Queue.getJob: is the scheduler's next run still there (a scheduler record without its job never fires)? */
+  getJob?(id: string): Promise<unknown>;
 };
+
+/** The id BullMQ (5.x JobScheduler.getSchedulerNextJobId) gives a scheduler's next run. */
+export const schedulerNextJobId = (schedulerId: string, next: number) => `repeat:${schedulerId}:${next}`;
 
 /** The schedulers this process owns, by its roles (roles.ts) and env, exactly as index.ts created them before. */
 export function schedulerPlan(roles: ReadonlySet<string>, env: Record<string, string | undefined> = process.env): SchedulerEntry[] {
@@ -63,9 +68,18 @@ export async function ensureSchedulers(
   const res = { ok: [] as string[], failed: [] as string[], created: [] as string[] };
   for (const s of plan) {
     try {
-      if (opts.onlyMissing && (await queues[s.queue].getJobScheduler(s.id))) {
-        res.ok.push(s.id);
-        continue;
+      if (opts.onlyMissing) {
+        const q = queues[s.queue];
+        const found = (await q.getJobScheduler(s.id)) as { next?: number } | null | undefined;
+        // Present, and its next run is still queued (or the lookup cannot tell): left alone. A record
+        // whose next job was removed (by hand in a dashboard, an eviction) would never fire again:
+        // it is upserted like a missing one (re-review nit).
+        const nextGone = !!found && typeof found.next === "number" && !!q.getJob && !(await q.getJob(schedulerNextJobId(s.id, found.next)));
+        if (found && !nextGone) {
+          res.ok.push(s.id);
+          continue;
+        }
+        if (nextGone) logger.error({ id: s.id, next: found!.next }, "dentvid: a job scheduler had lost its next job; repairing it");
       }
       await queues[s.queue].upsertJobScheduler(s.id, s.schedule, { name: s.name, data: {}, ...(s.opts ? { opts: s.opts } : {}) });
       res.ok.push(s.id);

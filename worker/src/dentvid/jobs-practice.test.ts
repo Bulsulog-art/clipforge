@@ -404,6 +404,33 @@ describe("R3: Practice extras refused by the spend guard are not lost", () => {
     expect((await park.all()).map((p) => p.jobId)).toEqual([extrasJobId(CLINIC, week)]);
   });
 
+  it("re-review: the extras run makes only the 2 extras (and their versions) on the Practice budget, even when the Starter part is short", async () => {
+    // Before: with 3 usable videos the extras run made 4 (videosToMake(5, 3, 7)) plus versions against
+    // a Practice-only reservation, so the guard under-counted about two week-videos.
+    const { extrasJobId } = await import("./jobs.js");
+    usableAlready = 3;
+    const r = await runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId: extrasJobId(CLINIC, week), attemptsMade: 0, attempts: 4 });
+    expect((produceWeek.mock.calls[0][2] as { count: number }).count).toBe(2);
+    expect(generated()).toHaveLength(2);
+    expect(translations()).toHaveLength(2);
+    expect(r).toMatchObject({ ready: 2 });
+    // No week budget taken by the extras run.
+    expect(store.values.get(`dv:spend:ops:week:${CLINIC}:${week}`) ?? 0).toBe(0);
+  });
+
+  it("re-review nit: an extras run whose first real call is refused gives its Practice reservation back and stays parked as extras", async () => {
+    const { MemoryParkStore } = await import("./park.js");
+    const { extrasJobId, SpendRefusedError } = await import("./jobs.js");
+    const park = new MemoryParkStore();
+    configureSpend({ guard: new SpendGuard(store, () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true), park });
+    usableAlready = 5;
+    produceWeek.mockRejectedValueOnce(new Error('narration failed on ElevenLabs after 1 try: elevenlabs tts failed (401): {"detail":{"status":"quota_exceeded"}}'));
+    const err = await runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId: extrasJobId(CLINIC, week), attemptsMade: 0, attempts: 4 }).catch((e) => e);
+    expect(err).toBeInstanceOf(SpendRefusedError);
+    expect([...store.values.entries()].filter(([k, v]) => k.includes(CLINIC) && v !== 0)).toEqual([]);
+    expect((await park.all()).map((p) => [p.jobId, p.also])).toEqual([[extrasJobId(CLINIC, week), "practice"]]);
+  });
+
   it("a full Practice week clears an earlier downgrade mark", async () => {
     const { DOWNGRADED_WEEK_KEY } = await import("./downgrade.js");
     await ops.set(DOWNGRADED_WEEK_KEY(CLINIC, week), JSON.stringify({ promised: 7, made: 5, secondLanguage: "es", reason: "x" }), 60);
