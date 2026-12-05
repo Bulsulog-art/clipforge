@@ -136,6 +136,34 @@ describe("GET /api/health?worker=1", () => {
     expect(limanQueries).toEqual([{ table: "dentvid_clinics", opts: { count: "exact", head: true } }]);
   });
 
+  it("R9: the hourly delivery watchdog silent for more than 3 h on a worker up for more than 3 h: 503; fresh, or a worker just started: 200", async () => {
+    // Before: a lost scheduler (Redis restored, a FLUSH) stopped the hourly watchdog with nothing
+    // red anywhere; the worker beat and the queue looked idle.
+    const longUp = (host: string, roles: string[], renderConcurrency: number) =>
+      JSON.stringify({ host, pid: 7, version: "abc", startedAt: "2026-11-28T00:00:00Z", at: new Date(Date.now() - 20_000).toISOString(), uptimeSec: 5 * 3600, roles, renderConcurrency });
+    const report = (agoMs: number) => JSON.stringify({ at: new Date(Date.now() - agoMs).toISOString(), payingClinics: 3 });
+    redis.hashes.set("dv:worker:heartbeats", {
+      [`${HOST_MAIN}:7`]: longUp(HOST_MAIN, ["crons", "dentvid-mail", "generate", "publish"], 0),
+      [`${HOST_RENDER}:7`]: longUp(HOST_RENDER, ["dentvid"], 1),
+    });
+    redis.strings.set("dv:ops:delivery", report(4 * 3_600_000));
+    let res = await get();
+    expect(res.status).toBe(503);
+    const { json } = await body(res);
+    expect(json.checks.delivery).toEqual({ ok: false, detail: "the delivery watchdog last reported 4.0 h ago" });
+    // Never reported at all, on a worker long up: 503 too.
+    redis.strings.delete("dv:ops:delivery");
+    res = await get();
+    expect(res.status).toBe(503);
+    // Reported 40 minutes ago: fine.
+    redis.strings.set("dv:ops:delivery", report(40 * 60_000));
+    expect((await get()).status).toBe(200);
+    // A worker that started a minute ago has not had its first hourly run: not judged.
+    healthy();
+    redis.strings.delete("dv:ops:delivery");
+    expect((await get()).status).toBe(200);
+  });
+
   it("a stale dentvid heartbeat (the render server went quiet 4 minutes ago): 503, naming the role and not the host", async () => {
     redis.hashes.get("dv:worker:heartbeats")![`${HOST_RENDER}:7`] = beat(HOST_RENDER, ["dentvid"], 4 * 60_000);
     const res = await get();

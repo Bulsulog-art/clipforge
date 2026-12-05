@@ -31,6 +31,8 @@ export interface OpsStore {
   /** Append to a capped list (newest last), setting its TTL. */
   push(key: string, value: string, ttlSec: number, max: number): Promise<void>;
   list(key: string): Promise<string[]>;
+  /** Read a list and remove it in one step (MULTI LRANGE + DEL): nothing pushed meanwhile is lost. Optional. */
+  take?(key: string): Promise<string[]>;
   get(key: string): Promise<string | null>;
   set(key: string, value: string, ttlSec: number): Promise<void>;
   del(key: string): Promise<void>;
@@ -63,6 +65,12 @@ export class MemoryOpsStore implements OpsStore {
   async list(key: string): Promise<string[]> {
     this.check();
     return [...(this.lists.get(key) ?? [])];
+  }
+  async take(key: string): Promise<string[]> {
+    this.check();
+    const l = [...(this.lists.get(key) ?? [])];
+    this.lists.delete(key);
+    return l;
   }
   async get(key: string): Promise<string | null> {
     this.check();
@@ -145,7 +153,7 @@ export type OwnerAlert = {
    * that come in bursts from ordinary use ("declines": a dentist declining a
    * week of videos). They never use up the budget urgent alerts need.
    */
-  budget?: "declines";
+  budget?: "declines" | "summary";
 };
 
 const SEVERITY: Record<Severity, { tr: string; en: string; color: string; bg: string }> = {
@@ -629,19 +637,51 @@ export const alerts = {
     };
   },
 
-  thinWeek(a: { clinic: ClinicRef; week: string; usable: number; wanted: number; reasons: string[] }): OwnerAlert {
+  /**
+   * A week short of what the plan promises. `wanted` is the promised size (Practice 7), also when the
+   * spend guard refused the Practice extras and the week was made at Starter's size (`downgrade`).
+   */
+  thinWeek(a: {
+    clinic: ClinicRef;
+    week: string;
+    usable: number;
+    wanted: number;
+    reasons: string[];
+    /** Practice extras refused: the week was made at Starter's size, without its second-language versions. */
+    downgrade?: { reason: string; parked: boolean; language: string | null };
+  }): OwnerAlert {
     const missing = Math.max(0, a.wanted - a.usable);
+    const d = a.downgrade;
     return {
       key: `thin_week:${a.clinic.id}:${a.week}`,
-      // The plan promises five videos every Monday: any week short of that is a broken promise, not a warning.
+      // The plan promises its week every Monday: any week short of that is a broken promise, not a warning.
       severity: "urgent",
-      titleTr: "Eksik hafta teslim edildi",
-      titleEn: "A short week was delivered",
+      titleTr: d ? "Practice haftası Starter boyutunda teslim edildi" : "Eksik hafta teslim edildi",
+      titleEn: d ? "A Practice week was delivered at Starter size" : "A short week was delivered",
       clinic: a.clinic,
-      what: [`Only ${a.usable} of ${a.wanted} promised videos are in the library for the week of ${a.week} (${missing} missing), even after re-attempts and extra topics.`],
-      facts: [["Week", a.week], ["Delivered", `${a.usable} of ${a.wanted}`], ...a.reasons.slice(0, 8).map((r, i) => [`Missing ${i + 1}`, r] as [string, string])],
-      done: ["Each failed video was re-attempted once, and extra topics were tried to fill the week.", "The usable videos are in the clinic's library; the clinic got the usual email.", "Nothing more is made on its own: no automatic top-up after this."],
-      todo: ["Look at the reasons. If it is the profile (an unusual service, language), check it in /dentvideo/admin.", "Requeue the week in /dentvideo/admin (it makes only the missing videos), or write to the clinic."],
+      what: [
+        d
+          ? `Only ${a.usable} of ${a.wanted} promised videos are in the library for the week of ${a.week}: ${missing} video${missing === 1 ? "" : "s"} missing because the spend guard refused the Practice extras (${d.reason}).`
+          : `Only ${a.usable} of ${a.wanted} promised videos are in the library for the week of ${a.week} (${missing} missing), even after re-attempts and extra topics.`,
+        ...(d?.language ? [`The ${d.language} second-language versions of the week are missing too.`] : []),
+      ],
+      facts: [
+        ["Week", a.week],
+        ["Delivered", `${a.usable} of ${a.wanted}`],
+        ...(d ? ([["Second language", d.language ? `${d.language}: not made` : "none"]] as [string, string][]) : []),
+        ...a.reasons.slice(0, 8).map((r, i) => [`Missing ${i + 1}`, r] as [string, string]),
+      ],
+      done: d
+        ? [
+            "The week was made at Starter's size so the clinic is not left with nothing; the ready email says the extras follow.",
+            d.parked
+              ? "The missing videos and the second-language versions are parked: they are made by themselves once the spend guard has room (checked every 15 minutes, dropped with an alert after 7 days)."
+              : "The extras could not be parked (Redis): they will not follow by themselves.",
+          ]
+        : ["Each failed video was re-attempted once, and extra topics were tried to fill the week.", "The usable videos are in the clinic's library; the clinic got the usual email.", "Nothing more is made on its own: no automatic top-up after this."],
+      todo: d
+        ? ["Check the spend caps in /dentvideo/admin/system (DENTVID_CLINIC_DAILY_USD_CAP and the global caps).", d.parked ? "Nothing else unless the extras are still missing tomorrow." : "Requeue the week in /dentvideo/admin once there is room (it makes only the missing videos)."]
+        : ["Look at the reasons. If it is the profile (an unusual service, language), check it in /dentvideo/admin.", "Requeue the week in /dentvideo/admin (it makes only the missing videos), or write to the clinic."],
     };
   },
 
@@ -1253,6 +1293,21 @@ export const alerts = {
     };
   },
 
+  /** A week parked because a provider refuses (R2) is still waiting a day later (park.ts PROVIDER_DOWN_OVERDUE_MS). */
+  parkedOverdue(a: { clinic: ClinicRef; jobId: string; week: string | null; parkedAt: string; hours: number }): OwnerAlert {
+    return {
+      key: `parked_overdue:${a.jobId}`,
+      severity: "urgent",
+      titleTr: "Sağlayıcı reddettiği için bekleyen hafta 24 saati geçti",
+      titleEn: "A week waiting on a refusing provider is over a day late",
+      clinic: a.clinic,
+      what: [`The week ${a.week ?? ""} was parked on ${a.parkedAt.slice(0, 16).replace("T", " ")} UTC because Anthropic or ElevenLabs refused (out of credit, bad key, outage) and it is still waiting after ${a.hours} h. Nothing was spent on it.`],
+      facts: [["Job", a.jobId]],
+      done: ["The clinic's library says the week is delayed.", "It stays parked and runs by itself once the providers' free check passes again (within 7 days)."],
+      todo: ["Check the Anthropic and ElevenLabs accounts (credit, key, status page) and top up or fix the key.", "Consider a short note to the clinic."],
+    };
+  },
+
   readyEmailFailed(a: { clinic: ClinicRef; week: string; attempts: number; error: string }): OwnerAlert {
     return {
       key: `ready_email_failed:${a.clinic.id}:${a.week}`,
@@ -1267,6 +1322,173 @@ export const alerts = {
         "Check Resend (domain, API key, quota) and that the worker can reach the web app (WORKER_INTERNAL_TOKEN).",
         `If the clinic has not opened its library, a short personal note${a.clinic.email ? ` to ${a.clinic.email}` : ""} that its week is ready.`,
       ],
+    };
+  },
+
+  /** The clinic's "running late" email could not be sent after its retries on the mail queue (watchdog.ts). */
+  delayNoticeFailed(a: { clinic: ClinicRef; week: string; kind: string; attempts: number; error: string }): OwnerAlert {
+    return {
+      key: `delay_notice_failed:${a.clinic.id}:${a.week}`,
+      severity: "urgent",
+      titleTr: "“Biraz gecikiyor” e-postası gönderilemedi",
+      titleEn: "A clinic's “running late” email was not sent",
+      clinic: a.clinic,
+      what: [`The week of ${a.week} is late and the email telling the dentist (${a.kind}) could not be sent after ${a.attempts} attempt(s). The clinic has heard nothing.`],
+      facts: [["Error", a.error]],
+      done: ["Retried on the mail queue for about two and a half hours.", "The week itself is still being made or re-queued by the watchdogs."],
+      todo: ["Check Resend and that the worker reaches the web app (WORKER_INTERNAL_TOKEN).", `Write the clinic a short personal note${a.clinic.email ? ` (${a.clinic.email})` : ""} that its week is on its way.`],
+    };
+  },
+
+  /**
+   * The dentist was not told how their change request ended (change-notice.ts): the web app refused
+   * the notice (a 4xx: an older web app without kind "change", or no WORKER_INTERNAL_TOKEN), or every
+   * retry on the mail queue failed. The change itself is done (or refused) either way.
+   */
+  changeNoticeFailed(a: { clinic: ClinicRef; requestId: string; outcome: string; error: string; attempts?: number }): OwnerAlert {
+    return {
+      key: `change_notice_failed:${a.requestId}`,
+      severity: "warning",
+      titleTr: "Değişiklik talebinin sonucu kliniğe bildirilemedi",
+      titleEn: "A clinic was not told how its change request ended",
+      clinic: a.clinic,
+      what: [
+        `The change request ${a.requestId} ended as “${a.outcome}”, but the email telling the dentist could not be sent${a.attempts ? ` after ${a.attempts} attempt(s)` : ""}.`,
+        "The change itself is not affected: the video was replaced (done) or the old one kept (refused / failed).",
+      ],
+      facts: [["Error", a.error]],
+      done: a.attempts ? ["Retried on the mail queue for about two and a half hours."] : ["Not retried: the web app refused the request, so a retry would be refused too."],
+      todo: [
+        "If the error is an HTTP 4xx: deploy the web app with the change notice (kind “change”) first, then the worker.",
+        "Otherwise check Resend and that the worker reaches the web app (WORKER_INTERNAL_TOKEN).",
+        `The dentist sees the result in the panel; write a short note${a.clinic.email ? ` (${a.clinic.email})` : ""} if they are waiting on it.`,
+      ],
+    };
+  },
+
+  /** The nightly reconcile could not ask Dodo about some subscriptions (reconcile.ts): those clinics were left as they are. */
+  dodoLookupFailed(a: { failed: number; asked: number; heldBack: string[]; sample: string[] }): OwnerAlert {
+    const all = a.asked > 0 && a.failed === a.asked;
+    return {
+      key: all ? "dodo_lookup_failed:all" : "dodo_lookup_failed",
+      severity: all || a.heldBack.length ? "urgent" : "warning",
+      titleTr: all ? "Dodo'ya hiç ulaşılamadı (gece mutabakatı)" : "Bazı Dodo sorguları başarısız oldu",
+      titleEn: all ? "Every Dodo lookup failed in the nightly reconcile" : "Some Dodo lookups failed in the nightly reconcile",
+      what: [
+        `${a.failed} of ${a.asked} subscription lookups at Dodo failed (network, an error status or an unreadable answer).`,
+        ...(all ? ["When every lookup fails the cause is on our side or Dodo's (API key, DODO_ENVIRONMENT, an outage), not the clinics'."] : []),
+      ],
+      facts: [
+        ["Failed", `${a.failed} of ${a.asked}`],
+        ...(a.heldBack.length ? ([["Not paused", a.heldBack.slice(0, 10).join(", ")]] as [string, string][]) : []),
+        ...a.sample.slice(0, 3).map((s, i) => [`Error ${i + 1}`, s] as [string, string]),
+      ],
+      done: [
+        "No clinic was paused on our own clock because of a failed lookup: a paying clinic is never cut off for an error.",
+        ...(a.heldBack.length ? [`${a.heldBack.length} clinic(s) past their renewal date + 3 days were left active until Dodo answers.`] : []),
+        "The next nightly run asks again.",
+      ],
+      todo: ["Check DODO_API_KEY and DODO_ENVIRONMENT on the worker, and Dodo's status page.", ...(a.heldBack.length ? ["Look the held-back clinics up in the Dodo dashboard."] : [])],
+    };
+  },
+
+  /** H6: the worker has a Dodo key but is not pointed at the live API (reconcile.ts dodoLookup). */
+  dodoNotLive(a: { environment: string | null }): OwnerAlert {
+    return {
+      key: "dodo_not_live",
+      severity: "urgent",
+      titleTr: "Worker Dodo test ortamına bakıyor",
+      titleEn: "The worker's Dodo lookups go to the test environment",
+      what: [`DODO_API_KEY is set on the worker but DODO_ENVIRONMENT is ${a.environment ? `“${a.environment}”` : "not set"}, so the nightly reconcile asks test.dodopayments.com about live subscriptions.`],
+      done: ["Every lookup will fail; since this round a failed lookup never pauses a clinic, so nobody is cut off."],
+      todo: ["Set DODO_ENVIRONMENT=live on the worker in Coolify (or remove DODO_API_KEY there) and redeploy it."],
+    };
+  },
+
+  /**
+   * A clinic past its renewal that reconcile has held active for several nights because its billing
+   * lookup keeps failing (reconcile.ts, review #5): it may have stopped paying, or the lookup is
+   * broken for good (a deleted subscription, a wrong key). Never paused automatically.
+   */
+  billingLookupHeld(a: { clinic: ClinicRef; nights: number; source: "Dodo" | "RevenueCat"; error: string }): OwnerAlert {
+    return {
+      key: `billing_lookup_held:${a.clinic.id}`,
+      severity: "urgent",
+      titleTr: "Fatura sorgusu günlerdir başarısız: klinik aktif tutuluyor",
+      titleEn: `Billing lookup failing for ${a.nights} nights: clinic kept active`,
+      clinic: a.clinic,
+      what: [`The clinic is past its renewal date plus the grace period, and for ${a.nights} nights in a row ${a.source} could not be asked whether it is still paying (last error: ${a.error}).`],
+      done: ["The clinic stays active and keeps getting its weeks (each costs Claude and ElevenLabs credit). Nothing is paused automatically, because the clinic may well be paying."],
+      todo: [`Check the clinic's subscription in ${a.source === "Dodo" ? "the Dodo dashboard" : "RevenueCat"}. If it ended, set the plan to paused in /dentvideo/admin; if the lookup itself is wrong (deleted subscription, wrong key or environment), fix that.`],
+    };
+  },
+
+  /**
+   * Reconcile paused clinics but their "videos paused, fix billing" email did not go out
+   * (reconcile.ts): the web app or the email provider failed, or the web app is older than the
+   * "paused" notice. One alert per run; the pause itself stands.
+   */
+  pauseNoticeFailed(a: { clinics: { id: string; reason: string; error: string }[] }): OwnerAlert {
+    const n = a.clinics.length;
+    return {
+      key: "pause_notice_failed",
+      severity: "warning",
+      titleTr: "Duraklatılan kliniğe e-posta gitmedi",
+      titleEn: `${n} paused clinic${n === 1 ? "" : "s"} not emailed`,
+      what: [
+        `Billing reconcile paused ${n} clinic${n === 1 ? "" : "s"}, but the "your videos are paused" email could not be sent.`,
+        ...a.clinics.slice(0, 10).map((c) => `${c.id} (${c.reason}): ${c.error}`),
+      ],
+      done: ["The pause stands. The email is not retried automatically: the clinic is no longer active, so the next reconcile does not see it."],
+      todo: ["Tell these clinics yourself that their videos are paused and how to fix billing, and check that the web app is up and current (the \"paused\" notice needs the web deploy from PR #332)."],
+    };
+  },
+
+  /**
+   * The weekly coverage note (delivery.ts), after the last time zone's Monday deadline: how many
+   * paying clinics have their week, which got a short one, and which have none.
+   */
+  weeklyCoverage(a: { week: string; owed: number; delivered: number; short: string[]; behind: string[] }): OwnerAlert {
+    return {
+      key: `weekly_coverage:${a.week}`,
+      severity: a.behind.length ? "urgent" : a.short.length ? "warning" : "good",
+      titleTr: `Haftalık teslim: ${a.delivered}/${a.owed} klinik`,
+      titleEn: `Weekly delivery: ${a.delivered}/${a.owed} clinics delivered`,
+      what: [
+        `${a.delivered}/${a.owed} clinics delivered for the week of ${a.week}.`,
+        `Short: ${a.short.length ? a.short.join(", ") : "none"}.`,
+        `Behind: ${a.behind.length ? a.behind.join(", ") : "none"}.`,
+      ],
+      done: ["Sent once a week after the last time zone's Monday deadline. Late weeks were re-queued by the hourly delivery watchdog."],
+      todo: a.behind.length || a.short.length ? ["Open /dentvideo/admin/system → Delivery check for the clinics named above."] : [],
+    };
+  },
+
+  /** Clinics with no week at all after the last Monday deadline (delivery.ts): the urgent half of the coverage note. */
+  coverageBehind(a: { week: string; behind: string[] }): OwnerAlert {
+    return {
+      key: `coverage_behind:${a.week}`,
+      severity: "urgent",
+      titleTr: `${a.behind.length} ödeyen klinik haftasını almadı`,
+      titleEn: `${a.behind.length} paying clinic(s) have no week after every Monday deadline`,
+      what: [`After the last time zone's Monday deadline, these paying clinics have nothing for the week of ${a.week}: ${a.behind.join(", ")}.`],
+      done: ["The hourly delivery watchdog re-queued each late week once and emailed the clinic."],
+      todo: ["Open /dentvideo/admin/system → Delivery check now: is the worker up, is a job failing or parked?", "Write the clinics a short personal note if it will not be there today."],
+    };
+  },
+
+  /** R7: urgent one-time alerts muted by the hourly cap or not delivered, gathered into the next summary (worker ops.ts). */
+  missedAlerts(a: { hour: string; items: { at: string; title: string; clinic: string | null; what: string }[] }): OwnerAlert {
+    return {
+      key: `missed_alerts:${a.hour}`,
+      severity: "urgent",
+      titleTr: `${a.items.length} uyarı gönderilemedi (özet)`,
+      titleEn: `${a.items.length} alert(s) that did not reach you`,
+      what: ["These alerts were muted by the hourly cap or their email failed, and will not be raised again by themselves:"],
+      facts: a.items.slice(0, 15).map((i) => [`${i.at.slice(11, 16)} UTC`, `${i.title}${i.clinic ? ` — ${i.clinic}` : ""}: ${i.what}`] as [string, string]),
+      done: ["Gathered from the last hour(s) into this one summary."],
+      todo: ["Read each one in /dentvideo/admin/system and the worker logs."],
+      budget: "summary",
     };
   },
 
