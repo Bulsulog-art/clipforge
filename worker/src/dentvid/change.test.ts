@@ -20,6 +20,8 @@ const renderPlan = vi.fn();
 vi.mock("../remotion/render-plan.js", () => ({ renderPlan }));
 vi.mock("../dental/questions.js", () => ({ patientSearches: vi.fn(async () => []) }));
 vi.mock("./notify.js", () => ({ notifyReady: vi.fn(async () => true), sendReadyAtCivilHour: vi.fn() }));
+const sendChangeNotice = vi.fn(async () => ({ sent: true, retry: false, reason: "sent" }));
+vi.mock("./change-notice.js", () => ({ sendChangeNotice }));
 vi.mock("fluent-ffmpeg", () => {
   const chain: Record<string, unknown> = {};
   for (const m of ["seekInput", "frames", "size"]) chain[m] = () => chain;
@@ -246,5 +248,53 @@ describe("a change request re-makes only that one video", () => {
     const err = await updateItem(missing as never, "item-a", { title: "x", subtitles: { v: 1 } });
     expect(err).toBeNull();
     expect(item("item-a").title).toBe("x");
+  });
+});
+
+describe("the dentist is told how the change ended (web kind \"change\", PR #334)", () => {
+  const told = () => sendChangeNotice.mock.calls.map((c) => (c as unknown[])[0]);
+  beforeEach(() => {
+    // Earlier tests may leave queued one-off renders behind (the racing test queues more than run).
+    produceVideo.mockReset();
+    sendChangeNotice.mockReset();
+    sendChangeNotice.mockImplementation(async () => ({ sent: true, retry: false, reason: "sent" }));
+  });
+
+  it("done: one notice, after the request is marked done", async () => {
+    // Before: the dentist found out only by opening the panel.
+    request("n1", A, "item-a");
+    makes("ready");
+    sendChangeNotice.mockImplementationOnce(async () => {
+      expect(req("n1").status).toBe("done");
+      return { sent: true, retry: false, reason: "sent" };
+    });
+    expect(await runDentvidChange({ requestId: "n1" })).toEqual({ status: "done" });
+    expect(told()).toEqual([{ clinicId: A.clinic, requestId: "n1", outcome: "done" }]);
+  });
+
+  it("refused (reviewers turned it down, or not possible): one notice naming the outcome", async () => {
+    request("n2", A, "item-a");
+    makes("rejected");
+    expect(await runDentvidChange({ requestId: "n2" })).toEqual({ status: "refused", reason: "checks" });
+    request("n3", A, "item-b");
+    expect(await runDentvidChange({ requestId: "n3" })).toEqual({ status: "refused", reason: "not_possible" });
+    expect(told()).toEqual([
+      { clinicId: A.clinic, requestId: "n2", outcome: "refused (checks)" },
+      { clinicId: A.clinic, requestId: "n3", outcome: "refused (not_possible)" },
+    ]);
+  });
+
+  it("a notice that throws never fails or undoes the change; a skipped (already finished) run sends nothing", async () => {
+    request("n4", A, "item-a");
+    makes("ready");
+    sendChangeNotice.mockImplementationOnce(async () => {
+      throw new Error("web app down");
+    });
+    // sendChangeNotice itself never throws; even if it did, the result below is what the job reports.
+    await runDentvidChange({ requestId: "n4" }).catch(() => null);
+    expect(req("n4")).toMatchObject({ status: "done" });
+    sendChangeNotice.mockClear();
+    expect(await runDentvidChange({ requestId: "n4" })).toEqual({ status: "skipped", reason: "already done" });
+    expect(sendChangeNotice).not.toHaveBeenCalled();
   });
 });

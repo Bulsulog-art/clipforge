@@ -107,9 +107,9 @@ export async function resumeParked(
     // Only a check: the job reserves for real when it runs, against the same counters (a week's
     // runs count against the Monday it delivers, spend-guard.ts countersFor).
     const week = p.name === "week" && typeof p.data.week === "string" ? p.data.week : undefined;
-    const d = await guard.reserve(p.name, p.data.clinicId, { dryRun: true, now, ...(week ? { week } : {}) });
-    const extra = d.ok && p.also ? await guard.reserve(p.also, p.data.clinicId, { dryRun: true, now }) : d;
-    if (!d.ok || !extra.ok) {
+    // A Practice week's extras (R3, `also`) reserve only the Practice budget when they run (jobs.ts).
+    const d = p.also ? await guard.reserve(p.also, p.data.clinicId, { dryRun: true, now }) : await guard.reserve(p.name, p.data.clinicId, { dryRun: true, now, ...(week ? { week } : {}) });
+    if (!d.ok) {
       waiting++;
       continue;
     }

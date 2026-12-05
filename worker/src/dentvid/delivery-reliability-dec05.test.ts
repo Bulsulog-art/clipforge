@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { checkWeekDelivery, COVERAGE_KEY, supabaseDeliveryDb, weeklyCoverage, type DeliveryDb, type DeliveryQueue, type PayingClinic } from "./delivery.js";
-import { lateNoticeKey, type ClinicNotifier } from "./watchdog.js";
+import { FIRST_PAYMENTS_PAGE, lateNoticeKey, runDelayNotice, supabaseWatchDb, type ClinicNotifier } from "./watchdog.js";
 import { MemoryOpsStore, renderAlert, type OwnerAlert } from "./ops-alert.js";
 import { PROVIDER_DOWN_KEY, PROVIDER_RECHECK_MS, preflight } from "./provider-health.js";
 import { MemoryParkStore, resumeParked, type ResumeQueue } from "./park.js";
@@ -221,6 +221,21 @@ describe("R7: an urgent one-time alert muted or failed is in the next hourly sum
     expect(sent).toEqual([]);
   });
 
+  it("review #9: an alert noted while the summary is being sent is kept for the next one, not deleted unsent", async () => {
+    configureOps({ store, send: async () => false, env: {}, now: () => new Date("2026-12-07T10:05:00Z") });
+    await ownerAlert(thin());
+    const late = JSON.stringify({ at: "2026-12-07T11:00:01.000Z", key: "week_failed:c2:2026-12-07", title: "Week failed", clinic: "Clinic Two", what: "x" });
+    configureOps({
+      store,
+      // Another process notes a missed alert while this summary is in flight.
+      send: async (m) => (await store.push(MISSED_ALERTS_KEY, late, 3 * 86_400, 100), sent.push(m), true),
+      env: {},
+      now: () => new Date("2026-12-07T11:00:00Z"),
+    });
+    expect(await flushMissedAlerts()).toBe(1);
+    expect(await store.list(MISSED_ALERTS_KEY)).toEqual([late]);
+  });
+
   it("a summary that fails itself keeps the list for the next hour; a warning that recurs is not kept", async () => {
     configureOps({ store, send: async () => false, env: {}, now: () => new Date("2026-12-07T10:05:00Z") });
     await ownerAlert(thin());
@@ -275,6 +290,43 @@ describe("R8: the Monday coverage note", () => {
   });
 });
 
+describe("R8 error paths (review #6, #7)", () => {
+  const WEEK = "2026-12-07";
+  const now = new Date(`${WEEK}T16:30:00Z`);
+  const clinics: PayingClinic[] = [{ id: "ist", tz: "Europe/Istanbul", tier: "starter" }];
+
+  it("#6: lastDelivered failing does not make everyone 'behind': no coverage note, the week's key stays free", async () => {
+    const store = new MemoryOpsStore();
+    const raised: OwnerAlert[] = [];
+    const db: DeliveryDb = {
+      payingClinics: async () => clinics,
+      activations: async () => [],
+      weekMade: async () => new Set(["ist"]),
+      lastDelivered: async () => {
+        throw new Error("liman down");
+      },
+      weekUsable: async () => new Map([["ist", 5]]),
+      clinic: async (id) => ({ id, name: id }),
+    };
+    const r = await checkWeekDelivery({ db, queue: { getJob: async () => null, add: async () => ({}) }, store, alert: async (a) => (raised.push(a), "sent"), now });
+    expect(r.coverage).toBeUndefined();
+    expect(raised.filter((a) => /coverage/.test(a.key))).toEqual([]);
+    expect(await store.get(COVERAGE_KEY(WEEK))).toBeNull();
+  });
+
+  it("#7: weekUsable throwing leaves the key free, so the next hour sends the note", async () => {
+    const store = new MemoryOpsStore();
+    const raised: OwnerAlert[] = [];
+    const alert = async (a: OwnerAlert) => (raised.push(a), "sent" as const);
+    const broken = { weekUsable: async () => { throw new Error("liman down"); } } as unknown as DeliveryDb;
+    await expect(weeklyCoverage({ db: broken, store, alert }, clinics, { behind: [] } as never, new Map(), now)).rejects.toThrow("liman down");
+    expect(await store.get(COVERAGE_KEY(WEEK))).toBeNull();
+    const ok = { weekUsable: async () => new Map([["ist", 5]]) } as unknown as DeliveryDb;
+    expect(await weeklyCoverage({ db: ok, store, alert }, clinics, { behind: [] } as never, new Map(), new Date(`${WEEK}T17:30:00Z`))).toMatchObject({ owed: 1, delivered: 1 });
+    expect(raised.map((a) => a.key)).toEqual([`weekly_coverage:${WEEK}`]);
+  });
+});
+
 /* ------------------------------------------------------------ R9 */
 
 describe("R9: lost schedulers come back within the hour", () => {
@@ -299,13 +351,37 @@ describe("R9: lost schedulers come back within the hour", () => {
 
   it("ensureSchedulers never throws: a failed upsert is named and the rest are created", async () => {
     const made: string[] = [];
-    const ok: SchedulerQueue = { upsertJobScheduler: async (id) => void made.push(id) };
-    const bad: SchedulerQueue = { upsertJobScheduler: async () => { throw new Error("redis down"); } };
+    const ok: SchedulerQueue = { upsertJobScheduler: async (id) => void made.push(id), getJobScheduler: async () => undefined };
+    const bad: SchedulerQueue = { upsertJobScheduler: async () => { throw new Error("redis down"); }, getJobScheduler: async () => undefined };
     const plan = schedulerPlan(new Set(["dentvid-mail", "crons"]), { DENTVID_SUPABASE_URL: "x" });
     const r = await ensureSchedulers({ dentvid: bad, "dentvid-mail": ok, crons: ok }, plan);
     expect(r.failed).toEqual(["dentvid-monday"]);
     expect(r.ok).toHaveLength(plan.length - 1);
     expect(made).toContain("dentvid-watchdog-delivery");
+  });
+
+  it("review #2: the hourly pass leaves an existing scheduler alone (an upsert would drop its due job) and re-creates only a missing one", async () => {
+    // BullMQ's upsert removes the scheduler's job while it is still waiting or delayed and adds the
+    // next slot from now: this fake keeps that behaviour, so an hourly upsert would lose the due run.
+    const schedulers = new Map<string, { due: boolean }>([["dentvid-monday", { due: true }]]);
+    const upserts: string[] = [];
+    const q: SchedulerQueue = {
+      getJobScheduler: async (id) => schedulers.get(id),
+      upsertJobScheduler: async (id) => {
+        upserts.push(id);
+        schedulers.set(id, { due: false });
+      },
+    };
+    const plan = schedulerPlan(new Set(["dentvid-mail"]), { DENTVID_SUPABASE_URL: "x" });
+    const r = await ensureSchedulers({ dentvid: q, "dentvid-mail": q, crons: q }, plan, { onlyMissing: true });
+    expect(schedulers.get("dentvid-monday")).toEqual({ due: true });
+    expect(upserts).not.toContain("dentvid-monday");
+    expect(r.created.sort()).toEqual(plan.map((p) => p.id).filter((id) => id !== "dentvid-monday").sort());
+    // A lookup that fails is not an upsert either.
+    const flaky: SchedulerQueue = { getJobScheduler: async () => { throw new Error("redis down"); }, upsertJobScheduler: async (id) => void upserts.push(`flaky:${id}`) };
+    const f = await ensureSchedulers({ dentvid: flaky, "dentvid-mail": flaky, crons: flaky }, plan, { onlyMissing: true });
+    expect(f.failed).toHaveLength(plan.length);
+    expect(upserts.some((u) => u.startsWith("flaky:"))).toBe(false);
   });
 
   it("everyHour runs its task once an hour from the minute heartbeat, not on every beat, and survives a throw", async () => {
@@ -319,5 +395,91 @@ describe("R9: lost schedulers come back within the hour", () => {
     expect(await tick(3_660_000)).toBe(false);
     expect(await tick(7_200_000)).toBe(true);
     expect(runs).toBe(2);
+  });
+});
+
+/* ------------------------------------------------------------ review #10 */
+
+describe("review #10: a retried late email checks the week is still missing", () => {
+  const job = { clinicId: "ist", week: "2026-11-16", kind: "late" as const, queued: true };
+
+  it("the week was delivered while the email waited: nothing is sent, the job ends quietly", async () => {
+    // Before: the dec05 handler sent "running late" up to ~2.5 h after the first try, even after "your videos are ready".
+    const notify = vi.fn<ClinicNotifier>(async () => ({ sent: true, retry: false, reason: "sent" }));
+    const r = await runDelayNotice(job, { weekMade: async () => new Set(["ist"]), notify });
+    expect(notify).not.toHaveBeenCalled();
+    expect(r).toEqual({ sent: false, retry: false, reason: "week delivered meanwhile" });
+  });
+
+  it("still missing: sent; a retryable failure throws so BullMQ retries; a final one does not", async () => {
+    const weekMade = async () => new Set<string>();
+    const ok = vi.fn<ClinicNotifier>(async () => ({ sent: true, retry: false, reason: "sent" }));
+    expect((await runDelayNotice(job, { weekMade, notify: ok })).sent).toBe(true);
+    expect(ok).toHaveBeenCalledWith("ist", "2026-11-16", "late", { queued: true });
+    await expect(runDelayNotice(job, { weekMade, notify: async () => ({ sent: false, retry: true, reason: "HTTP 503" }) })).rejects.toThrow(/HTTP 503/);
+    expect(await runDelayNotice(job, { weekMade, notify: async () => ({ sent: false, retry: false, reason: "no email" }) })).toMatchObject({ sent: false, reason: "no email" });
+  });
+
+  it("the week cannot be read: throws (retried), never sends blind", async () => {
+    const notify = vi.fn<ClinicNotifier>(async () => ({ sent: true, retry: false, reason: "sent" }));
+    await expect(runDelayNotice(job, { weekMade: async () => { throw new Error("week made: db down"); }, notify })).rejects.toThrow(/db down/);
+    expect(notify).not.toHaveBeenCalled();
+  });
+});
+
+/* ------------------------------------------------------------ review #11 */
+
+describe("review #11: firstPayments reads every payment in the window and filters in JS", () => {
+  type Row = { clinic_id: string; name: string; props: Record<string, unknown>; created_at: string };
+  /** dentvid_events with the calls the query builder receives recorded; .or() is not offered. */
+  function eventsDb(rows: Row[]) {
+    const calls: string[] = [];
+    const from = () => {
+      let lo = 0;
+      let hi = Infinity;
+      const filters: ((r: Row) => boolean)[] = [];
+      const q: Record<string, unknown> = {};
+      q.select = () => q;
+      q.eq = (c: keyof Row, v: unknown) => (filters.push((r) => r[c] === v), q);
+      q.gte = (c: keyof Row, v: string) => (filters.push((r) => String(r[c]) >= v), q);
+      q.order = () => q;
+      q.limit = (n: number) => ((hi = n - 1), q);
+      q.range = (a: number, b: number) => (calls.push(`range ${a}-${b}`), (lo = a), (hi = b), q);
+      q.then = (res: (v: unknown) => void) => res({ data: rows.filter((r) => filters.every((f) => f(r))).slice(lo, hi + 1), error: null });
+      return q;
+    };
+    return { db: { from } as never, calls };
+  }
+
+  it("a new payer behind more than a page of renewals is still found; no .or() filter is sent", async () => {
+    // Before: .or(props->>first…) (never run against Liman; the fake offers no .or, so the old code throws here)
+    // and a 500-row limit.
+    const since = "2026-11-28T00:00:00.000Z";
+    const renewals: Row[] = Array.from({ length: FIRST_PAYMENTS_PAGE + 200 }, (_, i) => ({ clinic_id: `r${i}`, name: "payment_succeeded", props: { first: false }, created_at: "2026-12-04T10:00:00.000Z" }));
+    const fresh: Row = { clinic_id: "new", name: "payment_succeeded", props: { first: true }, created_at: "2026-12-01T09:00:00.000Z" };
+    const back: Row = { clinic_id: "back", name: "payment_succeeded", props: { activated: true }, created_at: "2026-12-02T09:00:00.000Z" };
+    const { db, calls } = eventsDb([...renewals, fresh, back, { ...fresh, clinic_id: "old", created_at: "2026-11-01T00:00:00.000Z" }]);
+    const got = await supabaseWatchDb(db).firstPayments(new Date(since));
+    expect(got.map((p) => p.clinicId).sort()).toEqual(["back", "new"]);
+    expect(got.find((p) => p.clinicId === "back")?.returning).toBe(true);
+    expect(got.find((p) => p.clinicId === "new")?.returning).toBe(false);
+    expect(calls).toEqual([`range 0-${FIRST_PAYMENTS_PAGE - 1}`, `range ${FIRST_PAYMENTS_PAGE}-${2 * FIRST_PAYMENTS_PAGE - 1}`]);
+  });
+
+  it("a read error is thrown; the cron-failed alert it leads to is sent once a day", async () => {
+    const db = { from: () => { const q: Record<string, unknown> = {}; for (const k of ["select", "eq", "gte", "order", "range"]) q[k] = () => q; q.then = (res: (v: unknown) => void) => res({ data: null, error: { message: "boom" } }); return q; } } as never;
+    await expect(supabaseWatchDb(db).firstPayments(new Date())).rejects.toThrow(/activations: boom/);
+    const a = failureAlert("dentvid-mail", { name: "watchdog-first-week", attemptsMade: 3, opts: { attempts: 3 }, data: {} } as never, new Error("activations: boom"));
+    expect(a).toMatchObject({ kind: "cron", alert: { key: "cron_failed:watchdog-first-week" } });
+    // ops-alert dedupes per key and UTC day: the 15-minute cron failing all day sends one alert.
+    const { deliverAlert } = await import("./ops-alert.js");
+    const store = new MemoryOpsStore();
+    const sent: string[] = [];
+    const send = async (m: { subject: string }) => (sent.push(m.subject), true);
+    const alert = (a as { alert: OwnerAlert }).alert;
+    const at = (iso: string) => ({ store, send, env: {}, now: () => new Date(iso) });
+    const first = await deliverAlert(at("2026-12-05T10:00:00Z"), alert);
+    const again = await deliverAlert(at("2026-12-05T10:15:00Z"), alert);
+    expect([first, again]).toEqual(["sent", "deduped"]);
   });
 });

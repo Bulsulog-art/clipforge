@@ -152,7 +152,16 @@ export async function checkWeekDelivery(deps: DeliveryDeps): Promise<DeliveryRep
 
   // The report the daily sweep reads.
   const ids = clinics.map((c) => c.id);
-  const last = ids.length ? await deps.db.lastDelivered(ids, addDays(weekOf(now), -56)).catch(() => new Map<string, string>()) : new Map<string, string>();
+  // A failed read must not make every clinic "behind": the report keeps going, but the coverage
+  // note below is skipped this hour (review #6) and the next hour reads again.
+  let lastFailed = false;
+  const last = ids.length
+    ? await deps.db.lastDelivered(ids, addDays(weekOf(now), -56)).catch((e: Error) => {
+        lastFailed = true;
+        logger.error({ err: e.message }, "dentvid: last delivered weeks could not be read; no coverage note this hour");
+        return new Map<string, string>();
+      })
+    : new Map<string, string>();
   const thisMonday = weekOf(now);
   for (const c of clinics) {
     const w = last.get(c.id) ?? null;
@@ -174,7 +183,7 @@ export async function checkWeekDelivery(deps: DeliveryDeps): Promise<DeliveryRep
     }
   }
 
-  report.coverage = (await weeklyCoverage(deps, clinics, report, activatedAt, now).catch((e: Error) => {
+  report.coverage = (lastFailed ? null : await weeklyCoverage(deps, clinics, report, activatedAt, now).catch((e: Error) => {
     logger.error({ err: e.message }, "dentvid: weekly coverage note failed");
     return null;
   })) ?? undefined;
@@ -266,7 +275,9 @@ export async function weeklyCoverage(
   const earliest = Date.parse(`${week}T00:00:00Z`) + COVERAGE_EARLIEST_UTC_HOUR * 3_600_000;
   const lastDeadline = Math.max(0, ...clinics.map((c) => mondayMorning(week, c.tz).getTime() + LATE_GRACE_MS));
   if (now.getTime() < Math.max(earliest, lastDeadline) || now.getTime() > Date.parse(`${week}T00:00:00Z`) + LATE_WINDOW_MS) return null;
-  if (!(await deps.store.setNx(COVERAGE_KEY(week), 8 * 86_400).catch(() => false))) return null;
+  if (await deps.store.get(COVERAGE_KEY(week)).catch(() => null)) return null;
+  // Built before the week's key is claimed: a read that throws here leaves the key free, so the
+  // next hour tries again (review #7; before, the claimed key kept the note away for 8 days).
   // Owed this Monday's week: paying before its deadline (a later payer is the first-week watchdog's).
   const owed = clinics.filter((c) => !((activatedAt.get(c.id) ?? 0) > mondayMorning(week, c.tz).getTime() - LATE_GRACE_MS));
   const behindSet = new Set(report.behind);
@@ -274,12 +285,15 @@ export async function weeklyCoverage(
   const short = owed.filter((c) => !behindSet.has(c.id) && counts.has(c.id) && counts.get(c.id)! < weekVideosFor(c.tier)).map((c) => `${c.id} (${counts.get(c.id)}/${weekVideosFor(c.tier)})`);
   const behind = owed.filter((c) => behindSet.has(c.id)).map((c) => c.id);
   const cov: Coverage = { week, owed: owed.length, delivered: owed.length - behind.length, short, behind };
-  const sent = await deps.alert(alerts.weeklyCoverage(cov)).catch(() => "failed" as const);
-  if (behind.length) await deps.alert(alerts.coverageBehind({ week, behind })).catch(() => "failed");
-  if (sent !== "sent" && sent !== "deduped" && sent !== "disabled") {
-    await deps.store.del(COVERAGE_KEY(week)).catch(() => {});
-    return null;
+  if (!(await deps.store.setNx(COVERAGE_KEY(week), 8 * 86_400).catch(() => false))) return null;
+  let sent: DeliverResult | "failed" = "failed";
+  try {
+    sent = await deps.alert(alerts.weeklyCoverage(cov)).catch(() => "failed" as const);
+    if (behind.length) await deps.alert(alerts.coverageBehind({ week, behind })).catch(() => "failed");
+  } finally {
+    if (sent !== "sent" && sent !== "deduped" && sent !== "disabled") await deps.store.del(COVERAGE_KEY(week)).catch(() => {});
   }
+  if (sent !== "sent" && sent !== "deduped" && sent !== "disabled") return null;
   logger.info(cov, "dentvid: weekly coverage note");
   return cov;
 }

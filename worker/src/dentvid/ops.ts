@@ -33,6 +33,13 @@ export class RedisOpsStore implements OpsStore {
     this.ready();
     return this.r.lrange(key, 0, -1);
   }
+  async take(key: string) {
+    this.ready();
+    const res = await this.r.multi().lrange(key, 0, -1).del(key).exec();
+    const err = res?.[0]?.[0];
+    if (err) throw err;
+    return (res?.[0]?.[1] as string[] | undefined) ?? [];
+  }
   async get(key: string) {
     this.ready();
     return this.r.get(key);
@@ -76,7 +83,7 @@ export async function ownerAlert(a: OwnerAlert): Promise<DeliverResult> {
  * the delivery watchdog), so a noisy hour or a Resend outage never loses a short week.
  */
 export const MISSED_ALERTS_KEY = "dv:ops:alerts:missed";
-const ONE_TIME = /^(thin_week|week_failed|second_language_short|weekly_coverage|coverage_behind|dodo_lookup_failed|dodo_not_live|delay_notice_failed|parked_dropped|ready_email_failed|pause_notice_failed):/;
+const ONE_TIME = /^(thin_week|week_failed|second_language_short|weekly_coverage|coverage_behind|dodo_lookup_failed|dodo_not_live|delay_notice_failed|parked_dropped|ready_email_failed|pause_notice_failed|billing_lookup_held|change_notice_failed):/;
 const missable = (a: OwnerAlert) => a.key !== "muted" && !a.key.startsWith("missed_alerts:") && (a.severity === "urgent" || ONE_TIME.test(`${a.key}:`)) && (deps.send as { configured?: boolean }).configured !== false;
 
 type MissedEntry = { at: string; key: string; title: string; clinic: string | null; what: string };
@@ -96,8 +103,14 @@ async function noteMissed(a: OwnerAlert): Promise<void> {
 export async function flushMissedAlerts(): Promise<number> {
   const s = deps.store;
   if (!s) return 0;
+  // Taken in one step (review #9): an alert noted while the summary is being sent lands in a fresh
+  // list for the next hour instead of being deleted unsent. A summary that does not go out puts
+  // what it took back.
+  let raw: string[] = [];
+  let taken = false;
   try {
-    const raw = await s.list(MISSED_ALERTS_KEY);
+    raw = s.take ? await s.take(MISSED_ALERTS_KEY) : await s.list(MISSED_ALERTS_KEY);
+    taken = !!s.take;
     if (!raw.length) return 0;
     const seen = new Set<string>();
     const items: MissedEntry[] = [];
@@ -114,20 +127,26 @@ export async function flushMissedAlerts(): Promise<number> {
       }
     }
     if (!items.length) {
-      await s.del(MISSED_ALERTS_KEY);
+      if (!taken) await s.del(MISSED_ALERTS_KEY);
       return 0;
     }
     const now = deps.now();
     const res = await deliverAlert({ store: s, send: deps.send, env: deps.env, now: deps.now, log }, alerts.missedAlerts({ hour: now.toISOString().slice(0, 16), items }));
     if (res === "sent" || res === "disabled") {
-      await s.del(MISSED_ALERTS_KEY);
+      if (!taken) await s.del(MISSED_ALERTS_KEY);
       return res === "sent" ? items.length : 0;
     }
+    if (taken) await putBack(s, items);
     return 0;
   } catch (e) {
     logger.warn({ err: (e as Error).message }, "dentvid: missed alerts summary not sent");
+    if (taken && raw.length) await putBack(s, raw.map((r) => { try { return JSON.parse(r) as MissedEntry; } catch { return null; } }).filter((x): x is MissedEntry => !!x));
     return 0;
   }
+}
+
+async function putBack(s: OpsStore, items: MissedEntry[]): Promise<void> {
+  for (const e of items) await s.push(MISSED_ALERTS_KEY, JSON.stringify(e), 3 * 86_400, 100).catch(() => {});
 }
 
 /**

@@ -657,6 +657,46 @@ describe("a voice that could not be made never reaches the dentist as a silent v
     produceWeek.mockReset();
   });
 
+  it("review #1: the voice refused mid-run after paid model calls: the spend stays on the guard, the week is not parked, nothing resumes it", async () => {
+    // ElevenLabs out of characters while its free check still passes: before the fix the run paid
+    // Claude for scripts, then released the week's budget and parked as provider_down, and the
+    // 15-minute loop resumed it and paid again, unseen by the guard, for up to 7 days.
+    const { MemoryParkStore } = await import("./park.js");
+    const { SpendRefusedError } = await import("./jobs.js");
+    const park = new MemoryParkStore();
+    const guardStore = new MemoryGuardStore();
+    configureSpend({ guard: new SpendGuard(guardStore, () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true), park });
+    ttsFails = new Set([0]);
+    ttsError = 'narration failed on ElevenLabs after 1 try: elevenlabs tts failed (401): {"detail":{"status":"quota_exceeded"}}';
+    produceWeek.mockImplementation(renderedWeek(["a", "b", "c", "d", "e", "s1", "s2"]));
+    const err = await runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId: `week:${CLINIC}:${week}`, attemptsMade: 0, attempts: 4 }).catch((e) => e);
+    expect(fakes.paidCalls).toBeGreaterThan(0);
+    expect(err).not.toBeInstanceOf(SpendRefusedError);
+    expect(await park.all()).toEqual([]);
+    // The week's reservation is kept: the guard counts what was paid.
+    const usd = [...guardStore.values.entries()].find(([k]) => k.startsWith(`dv:spend:usd:clinic:${CLINIC}:`))?.[1];
+    expect(usd).toBe(Math.round(guardConfig(SPEND_BASE).costUsd.week * 100));
+    produceWeek.mockReset();
+  });
+
+  it("review #1: a provider_down park is capped per job; past the cap the week fails the normal way", async () => {
+    const { MemoryParkStore } = await import("./park.js");
+    const { SpendRefusedError, PROVIDER_DOWN_PARKS } = await import("./jobs.js");
+    const park = new MemoryParkStore();
+    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true), park });
+    _setPreflight(async () => ({ ok: false, provider: "ElevenLabs", reason: "quota" }));
+    const jobId = `week:${CLINIC}:${week}`;
+    for (let i = 0; i < PROVIDER_DOWN_PARKS; i++) {
+      await park.remove(jobId);
+      await expect(runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId, attemptsMade: 0, attempts: 4 })).rejects.toBeInstanceOf(SpendRefusedError);
+    }
+    await park.remove(jobId);
+    const err = await runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId, attemptsMade: 3, attempts: 4 }).catch((e) => e);
+    expect(err).not.toBeInstanceOf(SpendRefusedError);
+    expect(await park.all()).toEqual([]);
+    expect(await ops.get(weekStateKey(CLINIC, week))).toBe("delayed");
+  });
+
   it("without the breaker's model client the same outage would pay for every topic twice (the test sees the difference)", async () => {
     ttsFails = new Set([0]);
     // The same fake week, calling a client of its own instead of the run's: what week.ts did before.

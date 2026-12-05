@@ -170,6 +170,23 @@ export async function noticeClinicOnce(
   return out.sent;
 }
 
+/**
+ * The dentvid-mail "delay-notice" job (R4): the retried "running late" email. Its backoff runs for
+ * up to ~2.5 h, so it first checks that the week is still missing (review #10): a week delivered
+ * meanwhile finishes quietly instead of telling the dentist "late" after "your videos are ready".
+ * A read that fails throws (the job retries). A retryable send failure throws too.
+ */
+export async function runDelayNotice(job: DelayNoticeJob, deps: { weekMade: WatchDb["weekMade"]; notify?: ClinicNotifier }): Promise<NotifyOutcome> {
+  const made = await deps.weekMade([job.clinicId], job.week);
+  if (made.has(job.clinicId)) {
+    logger.info({ clinicId: job.clinicId, week: job.week, kind: job.kind }, "dentvid: late notice dropped: the week was delivered meanwhile");
+    return { sent: false, retry: false, reason: "week delivered meanwhile" };
+  }
+  const r = await (deps.notify ?? defaultClinicNotifier())(job.clinicId, job.week, job.kind, { queued: job.queued === true });
+  if (!r.sent && r.retry) throw new Error(`late notice not sent: ${r.reason}`);
+  return r;
+}
+
 /** The owner alert for a "running late" email that could not even be queued for a retry. */
 export function lostNoticeAlert(alert: (a: OwnerAlert) => Promise<unknown>, clinic: () => Promise<ClinicRef>, week: string, kind: DelayKind) {
   return async (reason: string) => alert(alerts.delayNoticeFailed({ clinic: await clinic().catch(() => ({ id: "unknown" })), week, kind, attempts: 1, error: `${reason}; it could not be queued for a retry` }));
@@ -346,6 +363,11 @@ export async function checkFirstWeeks(deps: WatchDeps): Promise<FirstWeekCheck> 
 
 /* ------------------------------------------------------------ Liman */
 
+/** firstPayments reads the window in pages of this size (review #11); PostgREST caps a page at 1000. */
+export const FIRST_PAYMENTS_PAGE = 1000;
+/** 20 000 payments in the look-back window is far beyond any real volume; past it the run fails loudly. */
+export const FIRST_PAYMENTS_MAX_PAGES = 20;
+
 export function supabaseWatchDb(db: SupabaseClient): WatchDb {
   return {
     async activeClinicIds() {
@@ -354,18 +376,26 @@ export function supabaseWatchDb(db: SupabaseClient): WatchDb {
       return (await activeClinicRows<ClinicRow>(db)).filter(getsWeeks).map((r) => r.id);
     },
     async firstPayments(since) {
-      // The first/activated filter runs in SQL before the limit (H1): renewals are payment_succeeded
-      // too, and 500 of them in the window would have hidden a new payer behind the cap.
-      const { data, error } = await db
-        .from("dentvid_events")
-        .select("clinic_id, props, created_at")
-        .eq("name", "payment_succeeded")
-        .gte("created_at", since.toISOString())
-        .or("props->>first.eq.true,props->>activated.eq.true")
-        .order("created_at", { ascending: false })
-        .limit(500);
-      if (error) throw new Error(`activations: ${error.message}`);
-      return (data ?? [])
+      // Renewals are payment_succeeded too, so the first/activated filter matters (H1). It runs here
+      // in JS, not as a PostgREST .or() on props->> (review #11): that filter was never run against
+      // Liman, and a wrong one fails every run or silently matches nothing. Instead every payment in
+      // the window is read, page by page, so no number of renewals can push a new payer off a cap.
+      const rows: { clinic_id: unknown; props: unknown; created_at: unknown }[] = [];
+      for (let page = 0; ; page++) {
+        if (page >= FIRST_PAYMENTS_MAX_PAGES) throw new Error(`activations: more than ${FIRST_PAYMENTS_MAX_PAGES * FIRST_PAYMENTS_PAGE} payments since ${since.toISOString()}; not all could be read`);
+        const from = page * FIRST_PAYMENTS_PAGE;
+        const { data, error } = await db
+          .from("dentvid_events")
+          .select("clinic_id, props, created_at")
+          .eq("name", "payment_succeeded")
+          .gte("created_at", since.toISOString())
+          .order("created_at", { ascending: false })
+          .range(from, from + FIRST_PAYMENTS_PAGE - 1);
+        if (error) throw new Error(`activations: ${error.message}`);
+        rows.push(...(data ?? []));
+        if ((data ?? []).length < FIRST_PAYMENTS_PAGE) break;
+      }
+      return rows
         .filter((r) => {
           const p = r.props as { first?: unknown; activated?: unknown } | null;
           return r.clinic_id && (p?.first === true || p?.activated === true);

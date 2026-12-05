@@ -14,14 +14,20 @@ import { CRON_JOB_OPTS } from "./job-failures.js";
  * a scheduler lost afterwards (Redis restored from an old snapshot, a FLUSH, a key removed by hand)
  * stayed lost until the next deploy, and with it the Saturday dispatch or the hourly delivery
  * watchdog that would have noticed. Now they are created at start-up and again every hour from the
- * heartbeat. BullMQ's upsertJobScheduler is idempotent: the same id and pattern keep the one
- * scheduler and its next run, so repeating it never doubles a job.
+ * heartbeat. The hourly pass only re-creates a scheduler that getJobScheduler reports missing:
+ * BullMQ's upsert removes the scheduler's current job when it is still waiting or delayed and
+ * adds the next slot from now, so an unconditional hourly upsert could drop a due run (the
+ * Saturday dispatch waiting behind renders, a watchdog behind another mail job). At start-up the
+ * upsert is unconditional, as before.
  */
 
 export type SchedulerQueueName = "dentvid" | "dentvid-mail" | "crons";
 export type Schedule = { pattern: string; tz: string };
 export type SchedulerEntry = { queue: SchedulerQueueName; id: string; schedule: Schedule; name: string; opts?: Record<string, unknown> };
-export type SchedulerQueue = { upsertJobScheduler(id: string, repeat: Schedule, template: { name: string; data: unknown; opts?: Record<string, unknown> }): Promise<unknown> };
+export type SchedulerQueue = {
+  upsertJobScheduler(id: string, repeat: Schedule, template: { name: string; data: unknown; opts?: Record<string, unknown> }): Promise<unknown>;
+  getJobScheduler(id: string): Promise<unknown>;
+};
 
 /** The schedulers this process owns, by its roles (roles.ts) and env, exactly as index.ts created them before. */
 export function schedulerPlan(roles: ReadonlySet<string>, env: Record<string, string | undefined> = process.env): SchedulerEntry[] {
@@ -45,15 +51,26 @@ export function schedulerPlan(roles: ReadonlySet<string>, env: Record<string, st
 }
 
 /**
- * Create (or keep) every scheduler of the plan. Never throws: one that fails is logged and named
- * in the result, and the next hourly call tries it again.
+ * Create every scheduler of the plan (`onlyMissing`: only those BullMQ does not have, the hourly
+ * pass). Never throws: one that fails is logged and named in the result, and the next hourly call
+ * tries it again. A scheduler whose lookup fails is left alone (an upsert could drop its due job).
  */
-export async function ensureSchedulers(queues: Record<SchedulerQueueName, SchedulerQueue>, plan: SchedulerEntry[]): Promise<{ ok: string[]; failed: string[] }> {
-  const res = { ok: [] as string[], failed: [] as string[] };
+export async function ensureSchedulers(
+  queues: Record<SchedulerQueueName, SchedulerQueue>,
+  plan: SchedulerEntry[],
+  opts: { onlyMissing?: boolean } = {},
+): Promise<{ ok: string[]; failed: string[]; created: string[] }> {
+  const res = { ok: [] as string[], failed: [] as string[], created: [] as string[] };
   for (const s of plan) {
     try {
+      if (opts.onlyMissing && (await queues[s.queue].getJobScheduler(s.id))) {
+        res.ok.push(s.id);
+        continue;
+      }
       await queues[s.queue].upsertJobScheduler(s.id, s.schedule, { name: s.name, data: {}, ...(s.opts ? { opts: s.opts } : {}) });
       res.ok.push(s.id);
+      res.created.push(s.id);
+      if (opts.onlyMissing) logger.error({ id: s.id }, "dentvid: a job scheduler was missing and has been re-created");
     } catch (e) {
       res.failed.push(s.id);
       logger.error({ err: (e as Error).message, id: s.id }, "dentvid: scheduler setup failed");

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { takeOverWithWaitingApple, type AppleTakeoverDb } from "./apple-takeover.js";
 import { logger } from "../logger.js";
 import { activeClinicRows } from "./schedule.js";
-import { alerts, type ClinicRef, type DeliverResult, type OwnerAlert } from "./ops-alert.js";
+import { alerts, type ClinicRef, type DeliverResult, type OpsStore, type OwnerAlert } from "./ops-alert.js";
 import { noticeLost, type NotifyOutcome, type PauseReason } from "./notify.js";
 
 /**
@@ -73,8 +73,10 @@ export type ReconcileDeps = {
   };
   /** Dodo's view of a subscription; { failed } when the call failed (R6); null when there is nothing to ask. Null itself: no API key. */
   dodo: ((subscriptionId: string) => Promise<DodoSub | DodoLookupFailed | null>) | null;
-  /** RevenueCat's view of a login (flag + key); null when off. A call that fails returns null for that login. */
-  revenuecat?: ((appUserId: string) => Promise<RcSub | null>) | null;
+  /** RevenueCat's view of a login (flag + key); null when off. { failed } when the call failed (R6, review #13); null: nothing known. */
+  revenuecat?: ((appUserId: string) => Promise<RcSub | DodoLookupFailed | null>) | null;
+  /** Ops store, for the per-clinic count of nights a failed lookup held a clinic (review #5). */
+  store?: OpsStore | null;
   alert: (a: OwnerAlert) => Promise<DeliverResult | unknown>;
   now?: Date;
   /** A web plan ended here: an App Store subscription waiting for it takes over (apple-takeover.ts). */
@@ -114,7 +116,7 @@ export async function reconcileBilling(deps: ReconcileDeps): Promise<ReconcileRe
     const ac = apple?.get(c.id);
     if (ac) {
       res.appStore = (res.appStore ?? 0) + 1;
-      await reconcileAppStore(c, ac, renews, now, deps, res, lostNotices);
+      await reconcileAppStore(c, ac, renews, now, deps, res);
       continue;
     }
     let live: DodoSub | null = null;
@@ -129,6 +131,7 @@ export async function reconcileBilling(deps: ReconcileDeps): Promise<ReconcileRe
       } else live = r;
     }
 
+    if (live || (deps.dodo && c.dodo_subscription_id && !failed)) await clearHeld(deps, c.id);
     if (live) {
       const next = live.next_billing_date ? Date.parse(live.next_billing_date) : Number.NaN;
       if (live.status === "active") {
@@ -161,6 +164,7 @@ export async function reconcileBilling(deps: ReconcileDeps): Promise<ReconcileRe
       // owner hears once for the run (below) and the next night asks again.
       res.heldBack!.push(c.id);
       logger.warn({ clinicId: c.id, renewsAt: c.plan_renews_at, err: failed }, "dentvid: reconcile — Dodo lookup failed, clinic left active");
+      await noteHeld(deps, c.id, "Dodo", failed);
       continue;
     }
     if (await deps.db.setPlan(c, "paused")) {
@@ -216,9 +220,32 @@ async function notifyPausedOnce(deps: ReconcileDeps, clinicId: string, reason: P
   lost.push({ id: clinicId, reason, error: out.reason.slice(0, 200) });
 }
 
+/** Nights in a row a failed lookup may hold a clinic past its renewal before the owner gets an urgent alert (review #5). */
+export const HOLD_ESCALATE_NIGHTS = 3;
+export const HELD_KEY = (clinicId: string) => `dv:ops:reconcile-held:${clinicId}`;
+
+/**
+ * A clinic held because its billing lookup failed: one more night. From the HOLD_ESCALATE_NIGHTS-th
+ * night in a row the owner gets an urgent alert naming it (deduped per day). Never a pause: the
+ * clinic may well be paying. The key lives 36 h, so a night without a hold resets the count.
+ */
+async function noteHeld(deps: ReconcileDeps, clinicId: string, source: "Dodo" | "RevenueCat", error: string): Promise<void> {
+  if (!deps.store) return;
+  const nights = await deps.store.incr(HELD_KEY(clinicId), 36 * 3600).catch(() => 0);
+  if (nights < HOLD_ESCALATE_NIGHTS) return;
+  await Promise.resolve(deps.alert(alerts.billingLookupHeld({ clinic: await deps.db.clinic(clinicId), nights, source, error }))).catch(() => {});
+}
+
+async function clearHeld(deps: ReconcileDeps, clinicId: string): Promise<void> {
+  if (deps.store) await deps.store.del(HELD_KEY(clinicId)).catch(() => {});
+}
+
 /** One App Store clinic (see the header): RevenueCat when on, else the clock. */
-async function reconcileAppStore(c: ActiveClinic, ac: AppleClinic, renews: number, now: Date, deps: ReconcileDeps, res: ReconcileResult, lost: { id: string; reason: string; error: string }[]): Promise<void> {
-  const live = deps.revenuecat ? await deps.revenuecat(ac.owner_id).catch(() => null) : null;
+async function reconcileAppStore(c: ActiveClinic, ac: AppleClinic, renews: number, now: Date, deps: ReconcileDeps, res: ReconcileResult): Promise<void> {
+  const answer = deps.revenuecat ? await deps.revenuecat(ac.owner_id).catch((e: Error) => ({ failed: e.message || "lookup threw" }) as DodoLookupFailed) : null;
+  const rcFailed = answer && "failed" in answer ? answer.failed : null;
+  const live = answer && !("failed" in answer) ? answer : null;
+  if (deps.revenuecat && !rcFailed) await clearHeld(deps, c.id);
   if (live) {
     const exp = live.expiresAt ? Date.parse(live.expiresAt) : Number.NaN;
     if (live.active) {
@@ -245,9 +272,18 @@ async function reconcileAppStore(c: ActiveClinic, ac: AppleClinic, renews: numbe
     return;
   }
   if (now.getTime() <= renews + RENEWAL_GRACE_MS) return;
+  if (rcFailed) {
+    // R6 for the App Store (review #13): RevenueCat was asked and could not answer. Held, never
+    // paused on our clock alone; counted, and escalated after HOLD_ESCALATE_NIGHTS nights.
+    res.heldBack!.push(c.id);
+    logger.warn({ clinicId: c.id, renewsAt: c.plan_renews_at, err: rcFailed }, "dentvid: reconcile — RevenueCat lookup failed, clinic left active");
+    await noteHeld(deps, c.id, "RevenueCat", rcFailed);
+    return;
+  }
   if (await deps.db.setPlan(c, "paused")) {
     res.paused.push(c.id);
-    await notifyPausedOnce(deps, c.id, "lapsed", res, lost);
+    // No "videos paused" email here: it tells the clinic to fix billing with us, and an App Store
+    // clinic's billing is with Apple (review #13). The owner's accessLapsed alert below stands.
     await deps.alert(alerts.accessLapsed({ clinic: await deps.db.clinic(c.id), renewsAt: c.plan_renews_at!, dodoStatus: "App Store: no renewal webhook" })).catch(() => {});
     logger.warn({ clinicId: c.id, renewsAt: c.plan_renews_at }, "dentvid: reconcile — App Store plan, no renewal past the grace, access paused");
   }
@@ -347,7 +383,7 @@ export function revenuecatLookup(env: Record<string, string | undefined> = proce
         headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
         signal: AbortSignal.timeout(20_000),
       });
-      if (!res.ok) return null;
+      if (!res.ok) return { failed: `HTTP ${res.status}` };
       const body = (await res.json()) as { subscriber?: { subscriptions?: Record<string, { expires_date?: string | null; grace_period_expires_date?: string | null; refunded_at?: string | null; store?: string }> } };
       const subs = body.subscriber?.subscriptions;
       if (!subs) return null;
@@ -361,8 +397,8 @@ export function revenuecatLookup(env: Record<string, string | undefined> = proce
       }
       if (!Number.isFinite(best)) return { active: false, expiresAt: null };
       return { active: best > now().getTime(), expiresAt: new Date(best).toISOString() };
-    } catch {
-      return null;
+    } catch (e) {
+      return { failed: (e as Error).message || "network error" };
     }
   };
 }

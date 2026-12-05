@@ -229,7 +229,25 @@ describe("App Store clinics (billing_source = apple, web migration 0026)", () =>
     // Not a Liman id: never sent anywhere.
     expect(await rc("../../v1/projects")).toBeNull();
     const failing = revenuecatLookup({ DENTVID_REVENUECAT_API_KEY: "sk_x", DENTVID_REVENUECAT_RECONCILE: "on" }, (async () => new Response("no", { status: 500 })) as unknown as typeof fetch)!;
-    expect(await failing(U)).toBeNull();
+    expect(await failing(U)).toEqual({ failed: "HTTP 500" });
+  });
+
+  it("review #13: a failed RevenueCat lookup holds the clinic (never paused on the clock), and a clock pause sends no Dodo-style notice", async () => {
+    const f = withApple(
+      [
+        { id: "rcdown", plan_renews_at: due(RENEWAL_GRACE_MS + 3600_000), dodo_subscription_id: null },
+        { id: "silent", plan_renews_at: due(RENEWAL_GRACE_MS + 3600_000), dodo_subscription_id: null },
+      ],
+      { rcdown: { owner_id: "u-down", status: "active" }, silent: { owner_id: "u-silent", status: "active" } },
+    );
+    const rc = async (id: string) => (id === "u-down" ? { failed: "HTTP 503" } : null);
+    const notifyPaused = vi.fn(async () => ({ sent: true, retry: false, reason: "sent" }));
+    const r = await reconcileBilling({ db: f.db, dodo: null, revenuecat: rc, alert: async () => {}, notifyPaused, now: NOW });
+    expect(f.plans.get("rcdown")).toBe("active");
+    expect(r.heldBack).toEqual(["rcdown"]);
+    expect(r.paused).toEqual(["silent"]);
+    // The App Store clinic's billing is with Apple: no "fix billing with us" email.
+    expect(notifyPaused).not.toHaveBeenCalled();
   });
 
   it("a refunded subscription is not paid", async () => {
@@ -326,5 +344,27 @@ describe("reconcile tells a paused clinic (web notify kind \"paused\", PR #332)"
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+});
+
+describe("review #5: a lookup that keeps failing is escalated, never auto-paused", () => {
+  it("held three nights in a row: an urgent alert naming the clinic; still active; an answer resets the count", async () => {
+    const { MemoryOpsStore } = await import("./ops-alert.js");
+    const { HELD_KEY, HOLD_ESCALATE_NIGHTS } = await import("./reconcile.js");
+    const store = new MemoryOpsStore();
+    const f = fakeDb([{ id: "late", plan_renews_at: due(RENEWAL_GRACE_MS + 1000), dodo_subscription_id: "sub_late" }]);
+    const raised: OwnerAlert[] = [];
+    const night = (dodo: (id: string) => Promise<{ failed: string } | { status: string; next_billing_date?: string }>) =>
+      reconcileBilling({ db: f.db, dodo, alert: async (a) => (raised.push(a), "sent"), store, now: NOW });
+    for (let n = 1; n < HOLD_ESCALATE_NIGHTS; n++) await night(async () => ({ failed: "HTTP 404" }));
+    expect(raised.filter((a) => a.key.startsWith("billing_lookup_held"))).toEqual([]);
+    await night(async () => ({ failed: "HTTP 404" }));
+    const held = raised.filter((a) => a.key === "billing_lookup_held:late");
+    expect(held).toHaveLength(1);
+    expect(held[0].severity).toBe("urgent");
+    expect(f.plans.get("late")).toBe("active");
+    // Dodo answers again: the count starts over.
+    await night(async () => ({ status: "active", next_billing_date: "2026-12-20T00:00:00Z" }));
+    expect(await store.get(HELD_KEY("late"))).toBeNull();
   });
 });

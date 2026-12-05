@@ -100,6 +100,33 @@ export async function queueDelayNoticeRetry(job: DelayNoticeJob, queue: MailQueu
   }
 }
 
+/**
+ * The clinic's "your change request is done / could not be made" email (web kind "change", PR #334).
+ * The web app reads the request's outcome itself; the worker only names it. A 200 {sent:false,
+ * reason:"send failed"} is the email provider failing and is retried like a 5xx; the web's other
+ * reasons (no clinic, no request, not finished, no email, test account) are final.
+ */
+export async function notifyChangeChecked(clinicId: string, requestId: string, fetchImpl: typeof fetch = fetch): Promise<NotifyOutcome> {
+  const r = await postNotice({ clinicId, kind: "change", requestId }, "change notice", fetchImpl);
+  return !r.sent && r.reason === "send failed" ? { ...r, retry: true } : r;
+}
+
+/** The dentvid-mail "change-notice" job: one per request, so a retry can never send twice. */
+export type ChangeNoticeJob = { clinicId: string; requestId: string; outcome: string };
+export const changeNoticeJobId = (requestId: string) => `change-notice:${requestId}`;
+
+/** Hand a change notice that failed for a passing reason to the mail queue. False without a queue or when the add fails. */
+export async function queueChangeNoticeRetry(job: ChangeNoticeJob, queue: MailQueue | null = mailQueue): Promise<boolean> {
+  if (!queue) return false;
+  try {
+    await queue.add("change-notice", job, { jobId: changeNoticeJobId(job.requestId), delay: READY_RETRY_DELAY_MS, ...READY_MAIL_JOB_OPTS });
+    return true;
+  } catch (e) {
+    logger.error({ clinicId: job.clinicId, requestId: job.requestId, err: (e as Error).message }, "dentvid: change notice could not be queued for a retry");
+    return false;
+  }
+}
+
 /** POST one notice to the web app's internal notify route; never throws. */
 async function postNotice(body: { clinicId: string; kind: string } & Record<string, unknown>, label: string, fetchImpl: typeof fetch): Promise<NotifyOutcome> {
   const { clinicId, kind } = body;

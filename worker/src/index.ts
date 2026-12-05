@@ -12,12 +12,13 @@ import { RedisParkStore, resumeParked } from "./dentvid/park.js";
 import { dispatchWeeks } from "./dentvid/schedule.js";
 import { isBatchPriority } from "./dentvid/job-options.js";
 import { batchNice, withNicedChildren } from "./dentvid/nice.js";
-import { configureReadyMail, notifyDelayChecked, notifyPausedChecked, notifyReadyChecked, type DelayNoticeJob, type ReadyMailJob } from "./dentvid/notify.js";
+import { configureReadyMail, notifyDelayChecked, notifyPausedChecked, notifyReadyChecked, type ChangeNoticeJob, type DelayNoticeJob, type ReadyMailJob } from "./dentvid/notify.js";
 import { runLifecycle } from "./dentvid/lifecycle.js";
 import { clinicRef, configureOps, flushMissedAlerts, opsStore, ownerAlert, ownerAlertOnce, RedisOpsStore, setWeekDelay } from "./dentvid/ops.js";
 import { alerts, resendSender } from "./dentvid/ops-alert.js";
 import { dailyProviderCheck, dailyTtsQuotaCheck, preflight } from "./dentvid/provider-health.js";
-import { checkFirstWeeks, checkMondayDispatch, supabaseWatchDb } from "./dentvid/watchdog.js";
+import { checkFirstWeeks, checkMondayDispatch, runDelayNotice, supabaseWatchDb } from "./dentvid/watchdog.js";
+import { runChangeNotice } from "./dentvid/change-notice.js";
 import { runDigest } from "./dentvid/digest.js";
 import { checkWeekDelivery, supabaseDeliveryDb } from "./dentvid/delivery.js";
 import { ensureSchedulers, schedulerPlan } from "./dentvid/schedulers.js";
@@ -187,7 +188,7 @@ const dentvidQueue = new Queue("dentvid", { connection });
 // spend copied into a long-lived per-day record.
 // Every hour from the heartbeat the repeatable jobs are created again (dentvid/schedulers.ts, R9):
 // a scheduler lost to a Redis restore or a removed key comes back within the hour, not at the next deploy.
-const stopHeartbeat = startHeartbeat(connection, { roles: ROLES, renderConcurrency: DENTVID_CONCURRENCY, hourly: () => ensureAllSchedulers() });
+const stopHeartbeat = startHeartbeat(connection, { roles: ROLES, renderConcurrency: DENTVID_CONCURRENCY, hourly: () => ensureAllSchedulers(true) });
 dentvidWorker.on("failed", (job, err) => {
   logger.error({ jobId: job?.id, err: err.message }, "dentvid job failed");
   // The Saturday dispatch and a dentist's recording: the owner hears about a final failure.
@@ -253,10 +254,12 @@ const dentvidMailWorker = new Worker(
     if (job.name === "delay-notice") {
       // A "running late" email that failed for a passing reason (watchdog.ts noticeClinicOnce, R4): retried
       // like the ready email; after the last attempt the owner is told (job-failures.ts).
-      const d = job.data as DelayNoticeJob;
-      const r = await notifyDelayChecked(d.clinicId, d.week, d.kind, { queued: d.queued === true });
-      if (!r.sent && r.retry) throw new Error(`late notice not sent: ${r.reason}`);
-      return r;
+      return runDelayNotice(job.data as DelayNoticeJob, { weekMade: supabaseWatchDb(dentvidDb()).weekMade, notify: notifyDelayChecked });
+    }
+    if (job.name === "change-notice") {
+      // A "your change is done / could not be made" email that failed for a passing reason
+      // (change-notice.ts): retried like the ready email; after the last attempt the owner is told.
+      return runChangeNotice(job.data as ChangeNoticeJob, { alert: ownerAlert, clinic: (id) => clinicRef(dentvidDb(), id) });
     }
     if (job.name === "digest") {
       // Once a day with the digest: can the AI providers work? Free endpoints only (dentvid/provider-health.ts).
@@ -271,19 +274,22 @@ const dentvidMailWorker = new Worker(
       return assertRunOk("digest", await runDigest());
     }
     if (job.name === "billing-reconcile") {
-      const result = await reconcileBilling({ db: supabaseReconcileDb(dentvidDb()), dodo: dodoLookup(), revenuecat: revenuecatLookup(), alert: ownerAlert, apple: supabaseAppleTakeoverDb(dentvidDb()), notifyPaused: (id, reason) => notifyPausedChecked(id, reason) });
+      const result = await reconcileBilling({ db: supabaseReconcileDb(dentvidDb()), dodo: dodoLookup(), revenuecat: revenuecatLookup(), alert: ownerAlert, apple: supabaseAppleTakeoverDb(dentvidDb()), store: opsStore(), notifyPaused: (id, reason) => notifyPausedChecked(id, reason) });
       // Nightly retention: Google Ads click ids older than 90 days (migration 0019; a no-op error before it is applied).
       await purgeAdData(dentvidDb());
       return result;
     }
     if (job.name === "watchdog-delivery") {
+      // First and on its own (review #8): urgent one-time alerts muted or not delivered since the last
+      // run, as one summary (ops.ts, R7). A Liman outage that fails the delivery check below is
+      // exactly when alerts get lost, so the summary must not depend on it.
+      const missed = await flushMissedAlerts();
       const r = await checkWeekDelivery({ db: supabaseDeliveryDb(dentvidDb()), queue: dentvidQueue, store: opsStore(), alert: ownerAlert });
       // Same hour: cancelled plans whose paid period is over become cancelled (dentvid/plan-end.ts).
       const ended = await endPaidUpPlans(supabasePlanEndDb(dentvidDb()), new Date(), { db: supabaseAppleTakeoverDb(dentvidDb()), alert: ownerAlert });
-      // Same hour: urgent one-time alerts muted or not delivered since the last run, as one summary (ops.ts, R7).
-      const missed = await flushMissedAlerts();
       return { due: r.due, delivered: r.delivered, late: r.late.length, behind: r.behind.length, coverage: !!r.coverage, plansEnded: ended.ended.length, movedToApple: ended.movedToApple?.length ?? 0, missedAlerts: missed };
     }
+
     if (job.name === "retention") {
       // 90 days after a plan ends the library goes (dentvid/retention.ts); reminders 14 and 1 day before.
       const r = await runRetention({ db: supabaseRetentionDb(dentvidDb()), notify: webNoticeSender() });
@@ -336,8 +342,8 @@ if (process.env.DENTVIDEO_MONITOR === "off") cronsQueue.removeJobScheduler("dent
 // Every repeatable job this process owns (dentvid/schedulers.ts): the weekly dispatch, the watchdogs,
 // the digest, reconcile, retention, lifecycle and the synthetic monitor. At start-up and every hour (R9).
 const SCHEDULERS = schedulerPlan(ROLES);
-function ensureAllSchedulers() {
-  return ensureSchedulers({ dentvid: dentvidQueue, "dentvid-mail": dentvidMailQueue, crons: cronsQueue }, SCHEDULERS);
+function ensureAllSchedulers(onlyMissing = false) {
+  return ensureSchedulers({ dentvid: dentvidQueue, "dentvid-mail": dentvidMailQueue, crons: cronsQueue }, SCHEDULERS, { onlyMissing });
 }
 void ensureAllSchedulers();
 

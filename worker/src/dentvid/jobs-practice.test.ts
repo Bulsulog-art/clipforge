@@ -387,6 +387,23 @@ describe("R3: Practice extras refused by the spend guard are not lost", () => {
     expect(parked[0]).toMatchObject({ also: "practice", data: { clinicId: CLINIC, week } });
   });
 
+  it("review #3: the parked extras run, refused again, reserves no week and leaks nothing; it stays parked", async () => {
+    const { MemoryParkStore } = await import("./park.js");
+    const { extrasJobId } = await import("./jobs.js");
+    const park = new MemoryParkStore();
+    // Room for a week's 0.50 but not for the Practice 0.50 on top of it.
+    configureSpend({ guard: new SpendGuard(store, () => ({ ...guardConfig(SPEND_BASE), clinicDailyUsd: 0.6 })), alert: vi.fn(async () => true), park });
+    usableAlready = 5;
+    store.values.set(`dv:spend:usd:clinic:${CLINIC}:${new Date().toISOString().slice(0, 10)}`, 50); // the week's own run spent today
+    const r = await runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId: extrasJobId(CLINIC, week), attemptsMade: 0, attempts: 4 });
+    expect(r).toMatchObject({ ready: 0 });
+    expect(produceWeek).not.toHaveBeenCalled();
+    // Before: a week was reserved and never given back on every 15-minute resume.
+    expect(store.values.get(`dv:spend:ops:week:${CLINIC}:${week}`) ?? 0).toBe(0);
+    expect(store.values.get(`dv:spend:usd:clinic:${CLINIC}:${new Date().toISOString().slice(0, 10)}`)).toBe(50);
+    expect((await park.all()).map((p) => p.jobId)).toEqual([extrasJobId(CLINIC, week)]);
+  });
+
   it("a full Practice week clears an earlier downgrade mark", async () => {
     const { DOWNGRADED_WEEK_KEY } = await import("./downgrade.js");
     await ops.set(DOWNGRADED_WEEK_KEY(CLINIC, week), JSON.stringify({ promised: 7, made: 5, secondLanguage: "es", reason: "x" }), 60);

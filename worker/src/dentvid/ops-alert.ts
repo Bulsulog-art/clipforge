@@ -31,6 +31,8 @@ export interface OpsStore {
   /** Append to a capped list (newest last), setting its TTL. */
   push(key: string, value: string, ttlSec: number, max: number): Promise<void>;
   list(key: string): Promise<string[]>;
+  /** Read a list and remove it in one step (MULTI LRANGE + DEL): nothing pushed meanwhile is lost. Optional. */
+  take?(key: string): Promise<string[]>;
   get(key: string): Promise<string | null>;
   set(key: string, value: string, ttlSec: number): Promise<void>;
   del(key: string): Promise<void>;
@@ -63,6 +65,12 @@ export class MemoryOpsStore implements OpsStore {
   async list(key: string): Promise<string[]> {
     this.check();
     return [...(this.lists.get(key) ?? [])];
+  }
+  async take(key: string): Promise<string[]> {
+    this.check();
+    const l = [...(this.lists.get(key) ?? [])];
+    this.lists.delete(key);
+    return l;
   }
   async get(key: string): Promise<string | null> {
     this.check();
@@ -1317,6 +1325,32 @@ export const alerts = {
     };
   },
 
+  /**
+   * The dentist was not told how their change request ended (change-notice.ts): the web app refused
+   * the notice (a 4xx: an older web app without kind "change", or no WORKER_INTERNAL_TOKEN), or every
+   * retry on the mail queue failed. The change itself is done (or refused) either way.
+   */
+  changeNoticeFailed(a: { clinic: ClinicRef; requestId: string; outcome: string; error: string; attempts?: number }): OwnerAlert {
+    return {
+      key: `change_notice_failed:${a.requestId}`,
+      severity: "warning",
+      titleTr: "Değişiklik talebinin sonucu kliniğe bildirilemedi",
+      titleEn: "A clinic was not told how its change request ended",
+      clinic: a.clinic,
+      what: [
+        `The change request ${a.requestId} ended as “${a.outcome}”, but the email telling the dentist could not be sent${a.attempts ? ` after ${a.attempts} attempt(s)` : ""}.`,
+        "The change itself is not affected: the video was replaced (done) or the old one kept (refused / failed).",
+      ],
+      facts: [["Error", a.error]],
+      done: a.attempts ? ["Retried on the mail queue for about two and a half hours."] : ["Not retried: the web app refused the request, so a retry would be refused too."],
+      todo: [
+        "If the error is an HTTP 4xx: deploy the web app with the change notice (kind “change”) first, then the worker.",
+        "Otherwise check Resend and that the worker reaches the web app (WORKER_INTERNAL_TOKEN).",
+        `The dentist sees the result in the panel; write a short note${a.clinic.email ? ` (${a.clinic.email})` : ""} if they are waiting on it.`,
+      ],
+    };
+  },
+
   /** The nightly reconcile could not ask Dodo about some subscriptions (reconcile.ts): those clinics were left as they are. */
   dodoLookupFailed(a: { failed: number; asked: number; heldBack: string[]; sample: string[] }): OwnerAlert {
     const all = a.asked > 0 && a.failed === a.asked;
@@ -1353,6 +1387,24 @@ export const alerts = {
       what: [`DODO_API_KEY is set on the worker but DODO_ENVIRONMENT is ${a.environment ? `“${a.environment}”` : "not set"}, so the nightly reconcile asks test.dodopayments.com about live subscriptions.`],
       done: ["Every lookup will fail; since this round a failed lookup never pauses a clinic, so nobody is cut off."],
       todo: ["Set DODO_ENVIRONMENT=live on the worker in Coolify (or remove DODO_API_KEY there) and redeploy it."],
+    };
+  },
+
+  /**
+   * A clinic past its renewal that reconcile has held active for several nights because its billing
+   * lookup keeps failing (reconcile.ts, review #5): it may have stopped paying, or the lookup is
+   * broken for good (a deleted subscription, a wrong key). Never paused automatically.
+   */
+  billingLookupHeld(a: { clinic: ClinicRef; nights: number; source: "Dodo" | "RevenueCat"; error: string }): OwnerAlert {
+    return {
+      key: `billing_lookup_held:${a.clinic.id}`,
+      severity: "urgent",
+      titleTr: "Fatura sorgusu günlerdir başarısız: klinik aktif tutuluyor",
+      titleEn: `Billing lookup failing for ${a.nights} nights: clinic kept active`,
+      clinic: a.clinic,
+      what: [`The clinic is past its renewal date plus the grace period, and for ${a.nights} nights in a row ${a.source} could not be asked whether it is still paying (last error: ${a.error}).`],
+      done: ["The clinic stays active and keeps getting its weeks (each costs Claude and ElevenLabs credit). Nothing is paused automatically, because the clinic may well be paying."],
+      todo: [`Check the clinic's subscription in ${a.source === "Dodo" ? "the Dodo dashboard" : "RevenueCat"}. If it ended, set the plan to paused in /dentvideo/admin; if the lookup itself is wrong (deleted subscription, wrong key or environment), fix that.`],
     };
   },
 
