@@ -166,7 +166,7 @@ export const BILLING_CONFIRM_COPY: Record<Locale, BillingConfirmCopy> = {
       body: "Kliniğinizin planı {tier} olarak değişti. Videolarınız ve ayarlarınız olduğu gibi kalır.",
       starter: "Starter ile her pazartesi logonuz ve renklerinizle hazırlanmış beş seslendirilmiş, altyazılı video alırsınız.",
       practice: "Practice, Starter'daki her şeyi içerir; her pazartesi beş yerine yedi video gelir ve her biri seçtiğiniz ikinci dilde de hazırlanır (Ayarlar → İkinci dil). Ayrıca kendi kayıtlarınızı yükleyebilirsiniz, biz de onları renklerinizle altyazılı kliplere dönüştürürüz.",
-      money: "Bu ödeme döneminin kalanı için fark, ödeme sağlayıcımız Dodo Payments tarafından orantılı olarak tahsil edilir veya iade edilir.",
+      money: "Bu ödeme döneminin kalanı için fark, ödeme sağlayıcımız Dodo Payments tarafından orantılı olarak tahsil edilir ya da alacak olarak yansıtılır.",
       moneyManual: "Yeni planınızın faturalandırmasını ödeme sağlayıcımız Dodo Payments yönetir.",
       notYou: "Bu değişikliği siz yapmadıysanız, lütfen hemen bu e-postayı yanıtlayın.",
       button: "Planımı gör",
