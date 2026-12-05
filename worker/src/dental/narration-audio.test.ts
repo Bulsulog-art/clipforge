@@ -42,7 +42,7 @@ beforeEach(() => {
 describe("speechPlan", () => {
   it("replaces only the narration text", () => {
     const p = speechPlan(plan("Plakları günde 20-22 saat takın!"), "tr");
-    expect(p.voiceover?.text).toBe("Plakları günde 20 ile 22 saat takın.");
+    expect(p.voiceover?.text).toBe("Plakları günde yirmi ile yirmi iki saat takın.");
     expect(p.scenes).toEqual(plan().scenes);
   });
   it("no narration → unchanged", () => {
@@ -54,7 +54,7 @@ describe("speechPlan", () => {
 describe("prepareNarration", () => {
   it("speaks the normalised text, masters it, and keeps the narrator's words in the plan", async () => {
     const r = await prepareNarration(plan("Hastaların %80'i memnun!"), "/w", "tr", { eleven: { voiceId: "ZgndNiUCwSn9oAFrs6rJ", model: "eleven_multilingual_v2" } });
-    expect(tts.mock.calls[0][0].voiceover?.text).toBe("Hastaların yüzde 80'i memnun.");
+    expect(tts.mock.calls[0][0].voiceover?.text).toBe("Hastaların yüzde sekseni memnun.");
     expect(r.plan.voiceover?.text).toBe("Hastaların %80'i memnun!");
     expect(r.voiceoverPath).toBe("/w/voiceover.master.wav");
     expect(r.mastered).toBe(true);
