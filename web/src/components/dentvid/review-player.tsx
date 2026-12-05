@@ -1018,7 +1018,7 @@ export function PostPanel({
       )}
       <OpenInBrowser locale={locale} inApp={share.inApp} />
       {slot && <SlotLine label={fmt(ps.suggested, { slot })} />}
-      <PostingNotes className="mt-3" />
+      <PostingNotes className="mt-3" slot={!!slot} />
       {change}
 
       <details ref={more} className="group/more mt-3 rounded-xl ring-1 ring-inset ring-dv-line">

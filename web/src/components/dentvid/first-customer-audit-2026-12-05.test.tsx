@@ -28,6 +28,10 @@ import { trSteering, closingLineReasons } from "@/lib/dentvid/closing-line";
 import { cancelledEmail } from "@/lib/dentvid/billing-confirm-email";
 import { FirstWeek } from "./first-week";
 import { PostingNotes, PostingNotesProvider, whatsappSteps } from "./posting-notes";
+import { ReviewPanel } from "./review-player";
+import { PostNow } from "./post-now";
+import type { LibraryItem } from "./library";
+import { HELP } from "@/content/help";
 
 (globalThis as { React?: typeof React }).React = React;
 
@@ -57,42 +61,85 @@ describe("finding 6: the WhatsApp Status steps never suggest what Türkiye's rul
       // Without the notes (a screen that was not given them) the suggestion is dropped, not shown.
       expect(whatsappSteps(steps, "TR", null), l).toEqual([steps[0], steps[1]]);
     }
+    // The WhatsApp tab opens on a tap (no markup to render on the server): the panel's wiring is read from the source.
     expect(src("review-player.tsx")).toContain('tab === "whatsapp" ? whatsappSteps(p.tips.whatsapp, country, notes) : p.tips[tab]');
     expect(src("review-player.tsx")).toMatch(/changing=\{changing\}\s+country=\{country\}/);
   });
 });
 
 describe("findings 2 and 9: the week in one sitting and the AI label, where a video is shared", () => {
-  it("every language has both lines, and neither names a menu item we could not check", () => {
+  /** Menu items we could not read on Instagram's or TikTok's own help pages: never named. */
+  const UNVERIFIED = ["Advanced settings", "Schedule this post", "More options", "“AI-generated content”", "Gelişmiş ayarlar", "Bu gönderiyi planla", "Diğer seçenekler"];
+  const approved: LibraryItem = { id: "a1", kind: "generated", status: "ready", approval: "approved", title: "Bleeding gums", week_of: "2026-11-30", caption: "Two minutes, twice a day.", hashtags: ["dentist"], reasons: [], videoUrl: "/v.mp4", thumbUrl: "/v.jpg", checked: { picture: true } };
+  const noop = async () => true;
+  const sheet = (l: (typeof LOCALES)[number], slot?: string, notes = true) => {
+    const panel = <ReviewPanel locale={l} item={approved} queue={[approved]} index={0} onIndex={() => {}} decide={noop} posted={false} onPosted={() => {}} country="DE" slot={slot} />;
+    return decode(renderToStaticMarkup(notes ? <PostingNotesProvider notes={POSTING_NOTES[l]}>{panel}</PostingNotesProvider> : panel));
+  };
+  const postPage = (l: (typeof LOCALES)[number], slot?: string) =>
+    decode(
+      renderToStaticMarkup(
+        <PostingNotesProvider notes={POSTING_NOTES[l]}>
+          <PostNow token="t" appUrl="/app" ttlDays={14} view={{ state: "ready", locale: l, item: { id: "00000000-0000-4000-8000-000000000001", title: "T", videoUrl: "/v.mp4", approval: "approved", posted: false, texts: null, ...(slot ? { slot } : {}) } }} />
+        </PostingNotesProvider>,
+      ),
+    );
+
+  it("every language has both lines; the condition comes before the advice, and no menu item we could not check is named", () => {
     for (const l of LOCALES) {
       const n = POSTING_NOTES[l];
       expect(n.batch.length, l).toBeGreaterThan(60);
       expect(n.aiLabel.length, l).toBeGreaterThan(30);
       expect(n.batch, l).toMatch(/Instagram|إنستغرام/);
-      for (const unverified of ["Advanced settings", "Schedule this post", "Gelişmiş ayarlar", "Bu gönderiyi planla"]) expect(n.batch, l).not.toContain(unverified);
+      const a = HELP[l].articles;
+      for (const text of [n.batch, n.aiLabel, a.share.a, a.instagram.a, a["tiktok-shorts"].a]) for (const unverified of UNVERIFIED) expect(text, `${l} ${unverified}`).not.toContain(unverified);
     }
+    expect(POSTING_NOTES.en.batch).toBe("Short on time? If Instagram or TikTok offers scheduling for your account, you can upload the whole week's videos in one sitting: set each one to the day and time we suggest, and they go out by themselves through the week.");
+    expect(POSTING_NOTES.tr.batch).toBe("Vaktiniz az mı? Instagram ya da TikTok hesabınızda planlama seçeneği varsa haftanın videolarını tek oturuşta yükleyebilirsiniz: her videoyu önerdiğimiz gün ve saate ayarlayın; hafta boyunca kendiliğinden yayımlanır.");
+    // Scheduling is offered only "if" the platform has it: the sentence never opens on the instruction to upload.
+    expect(POSTING_NOTES.en.batch.indexOf("If Instagram")).toBeLessThan(POSTING_NOTES.en.batch.indexOf("upload"));
+    expect(POSTING_NOTES.tr.batch.indexOf("varsa")).toBeLessThan(POSTING_NOTES.tr.batch.indexOf("yükleyebilirsiniz"));
     expect(postingNotes("it")).toBe(POSTING_NOTES.en);
   });
 
-  it("shows under the share button with the page's notes, and nothing without them", () => {
-    const html = decode(
-      renderToStaticMarkup(
-        <PostingNotesProvider notes={POSTING_NOTES.tr}>
-          <PostingNotes />
-        </PostingNotesProvider>,
-      ),
-    );
-    expect(html).toContain("Haftanın videolarını tek oturuşta yükleyin.");
-    expect(html).toContain("Platform yapay zekâ etiketi istiyorsa paylaşmadan önce etiketi açın.");
-    expect(renderToStaticMarkup(<PostingNotes />)).toBe("");
+  it("the AI label line says what is synthetic: the voice, and some of the background images", () => {
+    expect(POSTING_NOTES.en.aiLabel).toBe("The narration is a synthetic voice, and some background images are AI-generated. Where the platform requires an AI label, turn it on before you share.");
+    expect(POSTING_NOTES.tr.aiLabel).toBe("Seslendirme sentetik bir sestir, arka plan görsellerinin bir kısmı da yapay zekâ ile üretilmiştir. Platform yapay zekâ etiketi istiyorsa paylaşmadan önce etiketi açın.");
+    for (const l of LOCALES) expect(POSTING_NOTES[l].aiLabel, l).toMatch(/AI|KI|IA|yapay zekâ|الذكاء الاصطناعي/);
   });
 
-  it("the app's share sheet, the email's /post page and the help center all carry them", async () => {
-    expect(src("review-player.tsx")).toMatch(/<SlotLine[^\n]*\n\s*<PostingNotes className="mt-3" \/>/);
-    expect(src("post-now.tsx")).toContain('<PostingNotes className="mt-3" />');
+  it("without the page's notes nothing shows; “the day and time we suggest” shows only next to a suggested time", () => {
+    const notes = (slot: boolean) => decode(renderToStaticMarkup(<PostingNotesProvider notes={POSTING_NOTES.tr}><PostingNotes slot={slot} /></PostingNotesProvider>));
+    expect(notes(true)).toContain(POSTING_NOTES.tr.batch);
+    expect(notes(true)).toContain(POSTING_NOTES.tr.aiLabel);
+    expect(notes(false)).not.toContain(POSTING_NOTES.tr.batch);
+    expect(notes(false)).toContain(POSTING_NOTES.tr.aiLabel);
+    expect(renderToStaticMarkup(<PostingNotes slot />)).toBe("");
+  });
+
+  it("the app's share sheet shows them under the suggested time, in every language", () => {
+    for (const l of LOCALES) {
+      const withSlot = sheet(l, "Tue 12:30");
+      expect(withSlot, l).toContain(POSTING_NOTES[l].batch);
+      expect(withSlot, l).toContain(POSTING_NOTES[l].aiLabel);
+      expect(withSlot.indexOf("Tue 12:30"), l).toBeLessThan(withSlot.indexOf(POSTING_NOTES[l].batch));
+      const noSlot = sheet(l);
+      expect(noSlot, l).not.toContain(POSTING_NOTES[l].batch);
+      expect(noSlot, l).toContain(POSTING_NOTES[l].aiLabel);
+    }
+    expect(sheet("en", "Tue 12:30", false)).not.toContain("data-posting-notes");
+  });
+
+  it("the email's /post page shows them too, and the page hands its own language's notes over", () => {
+    expect(postPage("tr", "Sal 12:30")).toContain(POSTING_NOTES.tr.batch);
+    expect(postPage("tr")).not.toContain(POSTING_NOTES.tr.batch);
+    expect(postPage("tr")).toContain(POSTING_NOTES.tr.aiLabel);
+    // Server pages (async, with a database): which notes they pass is read from the source.
     expect(src("app-screens.tsx")).toContain("<PostingNotesProvider notes={postingNotes(locale)}>");
     expect(src("../../app/dentvideo/post/page.tsx")).toContain("<PostingNotesProvider notes={postingNotes(view.locale)}>");
-    const { HELP } = await import("@/content/help");
+  });
+
+  it("the help center carries both lines", () => {
     for (const l of LOCALES) {
       const a = HELP[l].articles;
       expect(a.share.a, l).toContain(POSTING_NOTES[l].batch);
@@ -121,6 +168,10 @@ describe("findings 7 and 8: what the samples and the background photos are", () 
     expect(all("en")).not.toContain("never people, clinics or treatments");
     expect(all("tr")).not.toContain("klinik ya da tedavi sahnesi kullanılmaz");
     expect(all("en")).toContain("an empty treatment room");
+    // Where the images come from: some are stock photos, some are generated (worker backgrounds library); neither shows people.
+    expect(all("en")).toContain("Some are stock photos and some are AI-generated images.");
+    expect(all("tr")).toContain("Bir kısmı stok fotoğraf, bir kısmı yapay zekâ ile üretilmiş görseldir.");
+    for (const l of LOCALES) expect(all(l), l).toMatch(/AI-generated|KI-generierte|generadas con IA|générées par IA|AI生成|مولَّدة بالذكاء الاصطناعي|wygenerowane przez AI|yapay zekâ ile üretilmiş/);
     expect(all("tr")).toContain("boş bir muayene odası");
     for (const [l, old] of [["de", "nie Menschen, Praxen"], ["es", "nunca personas, clínicas"], ["fr", "jamais de personnes, de cabinets"], ["ja", "人物、医院、治療の場面は使いません"], ["ar", "ولا عيادات ولا علاجات"], ["pl", "nigdy ludzi, gabinety"]] as const) {
       expect(all(l), l).not.toContain(old);
@@ -157,6 +208,19 @@ describe("finding 11: the first-week card gives the waiting hour something to do
       for (const item of w.items) expect(h, l).toContain(item);
       expect(h, l).toContain('href="/dentvideo/app/settings"');
     }
+  });
+
+  it("the handle and the closing line are promised from next week (the running week read the profile when it started)", () => {
+    expect(FIRST_WEEK_TEXT.en.whileYouWait.items[0]).toBe("Add your Instagram or TikTok handle: it appears from next week's videos on.");
+    expect(FIRST_WEEK_TEXT.tr.whileYouWait.items[0]).toBe("Instagram ya da TikTok kullanıcı adınızı ekleyin; gelecek haftanın videolarından itibaren yer alır.");
+    for (const l of LOCALES) {
+      const [handle, closing] = FIRST_WEEK_TEXT[l].whileYouWait.items;
+      for (const text of [handle, closing]) expect(text, l).toMatch(/next week|nächsten Woche|próxima semana|gelecek haftanın|semaine prochaine|来週|الأسبوع القادم|przyszłego tygodnia/);
+    }
+    // The week job loads the clinic once, before it writes anything, and makes every video from that copy.
+    const jobs = fs.readFileSync(path.join(__dirname, "../../../../worker/src/dentvid/jobs.ts"), "utf8");
+    const make = jobs.slice(jobs.indexOf("async function makeWeek("), jobs.indexOf("async function", jobs.indexOf("async function makeWeek(") + 10));
+    expect(make.match(/await loadClinic\(/g)).toHaveLength(1);
   });
 
   it("not while the payment is still being confirmed (Settings is not open yet)", () => {

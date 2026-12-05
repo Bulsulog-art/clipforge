@@ -1532,6 +1532,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
           instagram: ["Instagram'ı açın, + simgesine dokunup Reels'i seçin.", "Videoyu galerinizden seçin.", "Açıklamayı yapıştırıp paylaşın."],
           tiktok: ["TikTok'u açıp + simgesine dokunun.", "Videoyu galerinizden seçin.", "Açıklamayı yapıştırıp yayımlayın."],
           facebook: ["Kişisel profilinize değil, kliniğinizin sayfasına geçin.", "Bir Reel oluşturup videoyu seçin.", "Açıklamayı yapıştırıp paylaşın."],
+          // The Turkish default is inform-only, whatever the clinic's country: almost every Turkish-language clinic is in Türkiye, where a post may not invite viewers to book or to contact the clinic (RG 33075), and the line is harmless elsewhere. Other languages get it only for a clinic in Türkiye (posting-notes.tsx whatsappSteps).
           whatsapp: ["WhatsApp'ı açıp Güncellemeler sekmesine gidin.", "Durum ekleyip videoyu galerinizden seçin.", "Olduğu gibi gönderin. Yanına randevuya ya da kliniğe çağıran bir not eklemeyin."],
         },
         markPosted: "Paylaşıldı olarak işaretle",

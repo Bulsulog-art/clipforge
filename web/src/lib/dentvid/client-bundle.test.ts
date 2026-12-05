@@ -243,6 +243,13 @@ describe("DentVideo signed-in app: browser bundle", () => {
     expect(files.filter((f) => f.startsWith("content/guides/") && f !== "content/guides/ui.ts" && f !== "content/guides/operator.ts")).toEqual([]);
   });
 
+  it("the share notes and the preview's voice note stay on the server (the page passes its own language's lines)", () => {
+    for (const f of ["content/dentvideo-posting-notes.ts", "content/dentvideo-voice-note.ts"]) expect(files, f).not.toContain(f);
+    // The funnel's pages too: the voice note reaches the wizard as a prop.
+    const start = clientGraph([...LAYOUTS, path.join(APP, "dentvideo/start/page.tsx")].filter((f) => fs.existsSync(f)));
+    expect([...start.client].map(rel)).not.toContain("content/dentvideo-voice-note.ts");
+  });
+
   it("client source stays within budget", () => {
     // The app's own screens and their interface text in every language: ~985 KB of source (2,250 KB before).
     // 1110 (2026-12-02): background library round 3, 17 photo entries (library.ts) and the photo-set and

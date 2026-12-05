@@ -12,13 +12,16 @@ export function PostingNotesProvider({ notes, children }: { notes: PostingNotesT
 
 export const usePostingNotes = () => useContext(Notes);
 
-/** Under the share button: the week in one sitting, and the AI label where a platform requires one. */
-export function PostingNotes({ className = "" }: { className?: string }) {
+/**
+ * Under the share button: the week in one sitting, and the AI label where a platform requires one.
+ * The first speaks of "the day and time we suggest", so it shows only next to a suggested time (`slot`).
+ */
+export function PostingNotes({ className = "", slot = false }: { className?: string; slot?: boolean }) {
   const n = usePostingNotes();
   if (!n) return null;
   return (
     <ul className={`space-y-1.5 text-xs leading-relaxed text-dv-body ${className}`} data-posting-notes>
-      <li>{n.batch}</li>
+      {slot && <li data-posting-batch>{n.batch}</li>}
       <li>{n.aiLabel}</li>
     </ul>
   );

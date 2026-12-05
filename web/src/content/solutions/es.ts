@@ -31,7 +31,7 @@ export const SOLUTIONS_ES: SolutionPage[] = [
         heading: "¿Por qué no un generador de vídeo con IA cualquiera?",
         paragraphs: [
           "Las herramientas generales de vídeo con IA producen algo rápido: un avatar que lee un texto, clips de archivo, una plantilla. Para una clínica dental, ahí empieza el trabajo. Alguien tiene que elegir temas que encajen con tus tratamientos, escribir un guion clínicamente correcto y evitar lo que la publicidad sanitaria restringe: garantías de resultado, “sin dolor”, precios, descuentos, antes y después, testimonios.",
-          "DentVideo está pensado para esa segunda parte. No hay avatares, falsos doctores ni pacientes de archivo: las fotos de fondo muestran objetos y espacios vacíos, nunca personas, y cada vídeo lleva tu logo y tus colores. Si quieres comparar opciones, lee [DentVideo frente a una agencia, Canva y ChatGPT](video:dentvideo-agencia-canva-chatgpt).",
+          "DentVideo está pensado para esa segunda parte. No hay avatares, falsos doctores ni pacientes de archivo: las imágenes de fondo (fotos de archivo e imágenes generadas con IA) muestran objetos y espacios vacíos, nunca personas, y cada vídeo lleva tu logo y tus colores. Si quieres comparar opciones, lee [DentVideo frente a una agencia, Canva y ChatGPT](video:dentvideo-agencia-canva-chatgpt).",
         ],
       },
       {
@@ -82,7 +82,7 @@ export const SOLUTIONS_ES: SolutionPage[] = [
     ],
     faq: [
       { q: "¿DentVideo es un banco de vídeos dentales ya hechos?", a: "No. Crea vídeos nuevos para tu clínica cada semana, en tu idioma y tus colores, sobre tus tratamientos. Si necesitas animaciones fijas de tratamientos para explicar en el sillón, las venden editoriales especializadas. Las dos cosas se pueden combinar." },
-      { q: "¿Aparecen avatares de IA o pacientes falsos?", a: "No. La voz es sintética, pero no hay avatares, falsos doctores ni pacientes. Las fotos de fondo muestran objetos y espacios vacíos, nunca personas, y cada vídeo lleva tu logo y tus colores." },
+      { q: "¿Aparecen avatares de IA o pacientes falsos?", a: "No. La voz es sintética, pero no hay avatares, falsos doctores ni pacientes. Las imágenes de fondo (fotos de archivo e imágenes generadas con IA) muestran objetos y espacios vacíos, nunca personas, y cada vídeo lleva tu logo y tus colores." },
       { q: "¿En qué idiomas se hacen los vídeos?", a: "Español, inglés, alemán, francés, italiano, portugués, turco, japonés, árabe y polaco, con trato de tú o de usted según prefiera la clínica. Sirve para España y para Latinoamérica." },
       { q: "¿Puedo ver mis vídeos antes de pagar?", a: "Sí. Después de describir tu clínica ves una vista previa en directo con tu logo, tus colores y tu nombre. La primera semana completa se hace justo después de elegir un plan." },
       { q: "¿La revisión es asesoramiento legal?", a: "No. Detecta afirmaciones que suelen estar restringidas y marca lo dudoso, pero la normativa cambia según el país y la comunidad autónoma. Tú apruebas cada vídeo." },

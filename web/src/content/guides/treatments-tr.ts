@@ -474,7 +474,7 @@ export const TREATMENTS_TR: Guide[] = [
       {
         heading: "DentVideo çocuk diş sağlığı videolarını nasıl hazırlar?",
         paragraphs: [
-          "Çocuk diş hekimliğini hizmetleriniz arasında belirtirseniz, [DentVideo](landing:) ebeveynlere yönelik bu tür konuları haftalık videolarınıza ekler. Videolarda avatar çocuklar ya da gerçek hastalar yoktur (görüntülerde yalnızca nesneler ve boş mekânlar yer alır) ve her senaryo size ulaşmadan önce kesin vaatler, korkutucu ifadeler ve klinik doğruluk açısından denetlenir. Her videoyu siz onaylarsınız. [Kliniğinizin logosuyla canlı önizlemeyi görün](start:).",
+          "Çocuk diş hekimliğini hizmetleriniz arasında belirtirseniz, [DentVideo](landing:) ebeveynlere yönelik bu tür konuları haftalık videolarınıza ekler. Videolarda avatar çocuklar ya da gerçek hastalar yoktur (stok fotoğraf ve yapay zekâ ile üretilmiş arka plan görsellerinde yalnızca nesneler ve boş mekânlar yer alır) ve her senaryo size ulaşmadan önce kesin vaatler, korkutucu ifadeler ve klinik doğruluk açısından denetlenir. Her videoyu siz onaylarsınız. [Kliniğinizin logosuyla canlı önizlemeyi görün](start:).",
         ],
       },
     ],
@@ -589,7 +589,7 @@ export const TREATMENTS_TR: Guide[] = [
       {
         heading: "DentVideo diş eti videolarını nasıl hazırlar?",
         paragraphs: [
-          "Yukarıdaki “Diş taşı diş etlerinizi sessizce nasıl tehdit eder?” örneği, bir demo klinik için hazırlanmış gerçek bir DentVideo videosudur. [DentVideo](landing:) diş eti sağlığı konularını sunduğunuz hizmetlerden planlar, kendi dilinizde ve renklerinizde seslendirir, altyazılar ve her senaryoyu size ulaşmadan önce korkutucu ifadeler, abartılı sağlık iddiaları, “ağrısız” vaatleri ve klinik doğruluk açısından denetler. Rahatsız edici görüntü kullanılmaz. Görüntülerde yalnızca nesneler ve boş mekânlar yer alır. [Canlı önizlemenizi görün](start:).",
+          "Yukarıdaki “Diş taşı diş etlerinizi sessizce nasıl tehdit eder?” örneği, bir demo klinik için hazırlanmış gerçek bir DentVideo videosudur. [DentVideo](landing:) diş eti sağlığı konularını sunduğunuz hizmetlerden planlar, kendi dilinizde ve renklerinizde seslendirir, altyazılar ve her senaryoyu size ulaşmadan önce korkutucu ifadeler, abartılı sağlık iddiaları, “ağrısız” vaatleri ve klinik doğruluk açısından denetler. Rahatsız edici görüntü kullanılmaz. Stok fotoğraf ve yapay zekâ ile üretilmiş arka plan görsellerinde yalnızca nesneler ve boş mekânlar yer alır. [Canlı önizlemenizi görün](start:).",
         ],
       },
     ],

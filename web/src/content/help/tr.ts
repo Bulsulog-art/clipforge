@@ -93,7 +93,7 @@ export const tr: HelpContent = {
     },
     share: {
       q: "Bir videoyu nasıl paylaşırım?",
-      a: "Cihazınızda paylaşım çalışmazsa “İndir”e dokunun ve videoyu her zamanki gibi paylaşın. DentVideo sizin adınıza asla paylaşım yapmaz ve sosyal medya şifrelerinizi asla istemez. Paylaşımı klinikte başka biri yapıyorsa onaylı videoyu ona iletin.\n\nVaktiniz az mı? Haftanın videolarını tek oturuşta yükleyin. Instagram ya da TikTok hesabınızda planlama seçeneği varsa her videoyu önerdiğimiz gün ve saate ayarlayın; hafta boyunca kendiliğinden yayımlanır.\n\nSeslendirme sentetik bir sestir. Platform yapay zekâ etiketi istiyorsa paylaşmadan önce etiketi açın.",
+      a: "Cihazınızda paylaşım çalışmazsa “İndir”e dokunun ve videoyu her zamanki gibi paylaşın. DentVideo sizin adınıza asla paylaşım yapmaz ve sosyal medya şifrelerinizi asla istemez. Paylaşımı klinikte başka biri yapıyorsa onaylı videoyu ona iletin.\n\nVaktiniz az mı? Instagram ya da TikTok hesabınızda planlama seçeneği varsa haftanın videolarını tek oturuşta yükleyebilirsiniz: her videoyu önerdiğimiz gün ve saate ayarlayın; hafta boyunca kendiliğinden yayımlanır.\n\nSeslendirme sentetik bir sestir, arka plan görsellerinin bir kısmı da yapay zekâ ile üretilmiştir. Platform yapay zekâ etiketi istiyorsa paylaşmadan önce etiketi açın.",
       steps: [
         "Onaylı bir videoyu açın ve “Paylaşın”a dokunun.",
         "Telefonda “Videoyu kaydet + açıklamayı kopyala”ya dokunun: video kaydedilir, açıklama metni etiketleriyle birlikte kopyalanır. Bilgisayarda ise video indirilir.",
@@ -103,12 +103,12 @@ export const tr: HelpContent = {
     },
     instagram: {
       q: "Instagram'da Reels nasıl paylaşırım?",
-      a: "Kliniğinizin hesabından paylaşın. Açıklama metni etiketleri zaten içerir. Paylaşmadan önce kısaltabilir ya da değiştirebilirsiniz.\n\nSeslendirme sentetik bir sestir. Platform yapay zekâ etiketi istiyorsa paylaşmadan önce etiketi açın.",
+      a: "Kliniğinizin hesabından paylaşın. Açıklama metni etiketleri zaten içerir. Paylaşmadan önce kısaltabilir ya da değiştirebilirsiniz.\n\nSeslendirme sentetik bir sestir, arka plan görsellerinin bir kısmı da yapay zekâ ile üretilmiştir. Platform yapay zekâ etiketi istiyorsa paylaşmadan önce etiketi açın.",
       steps: ["DentVideo'da “Paylaşın”a dokunun, videoyu metniyle birlikte kaydedin.", "Instagram'da +'ya dokunun ve Reels'i seçin.", "Videoyu galerinizden seçin, metni yapıştırın ve paylaşın."],
     },
     "tiktok-shorts": {
       q: "TikTok'ta ya da YouTube Shorts'ta nasıl paylaşırım?",
-      a: "“Paylaşın” ekranındaki daha kısa “TikTok · Shorts” metnini kullanın.\n\nTikTok: +'ya dokunun, videoyu galerinizden seçin, metni yapıştırın ve paylaşın.\n\nYouTube: YouTube uygulamasında +'ya dokunun ve videoyu galerinizden yükleyin. YouTube kısa dikey videoları Shorts olarak gösterir. Metni başlık ya da açıklama olarak yapıştırın.\n\nSeslendirme sentetik bir sestir. Platform yapay zekâ etiketi istiyorsa paylaşmadan önce etiketi açın.",
+      a: "“Paylaşın” ekranındaki daha kısa “TikTok · Shorts” metnini kullanın.\n\nTikTok: +'ya dokunun, videoyu galerinizden seçin, metni yapıştırın ve paylaşın.\n\nYouTube: YouTube uygulamasında +'ya dokunun ve videoyu galerinizden yükleyin. YouTube kısa dikey videoları Shorts olarak gösterir. Metni başlık ya da açıklama olarak yapıştırın.\n\nSeslendirme sentetik bir sestir, arka plan görsellerinin bir kısmı da yapay zekâ ile üretilmiştir. Platform yapay zekâ etiketi istiyorsa paylaşmadan önce etiketi açın.",
     },
     facebook: {
       q: "Facebook'ta nasıl paylaşırım?",

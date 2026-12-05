@@ -2622,7 +2622,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ülke, videolarınızın hangi reklam kurallarına uyacağını belirler. Değiştirmek için bize yazın."
+            "value": "Ülke, videolarınızın hangi tanıtım kurallarına uyacağını belirler. Değiştirmek için bize yazın."
           }
         },
         "fr": {
@@ -9565,7 +9565,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reklam kurallarına uymak için ekrandaki açılış cümlesini çıkardık. Paylaşmadan önce göz atın."
+            "value": "Tanıtım kurallarına uymak için ekrandaki açılış cümlesini çıkardık. Paylaşmadan önce göz atın."
           }
         },
         "fr": {
@@ -14494,7 +14494,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sağlık reklamı kurallarının kısıtladığı bir şey istiyor; örneğin fiyat, kampanya, karşılaştırma ya da vaat edilen sonuç."
+            "value": "Sağlık tanıtım kurallarının kısıtladığı bir şey istiyor; örneğin fiyat, kampanya, karşılaştırma ya da vaat edilen sonuç."
           }
         },
         "fr": {
@@ -14547,7 +14547,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hazırladık, ancak metin klinik ve reklam kontrollerimizden geçmedi."
+            "value": "Hazırladık, ancak metin klinik ve tanıtım kontrollerimizden geçmedi."
           }
         },
         "fr": {
@@ -16031,7 +16031,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klinik doğruluk ve ülkenizin reklam kuralları açısından yazılımla kontrol edildi."
+            "value": "Klinik doğruluk ve ülkenizin tanıtım kuralları açısından yazılımla kontrol edildi."
           }
         },
         "fr": {
@@ -16985,7 +16985,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Her açıklamanın altına eklenir. Kaydederken ülkenizin reklam kurallarına göre kontrol edilir."
+            "value": "Her açıklamanın altına eklenir. Kaydederken ülkenizin tanıtım kurallarına göre kontrol edilir."
           }
         },
         "fr": {
