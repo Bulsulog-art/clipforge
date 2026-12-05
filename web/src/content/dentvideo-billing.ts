@@ -49,6 +49,11 @@ export type BillingCopy = {
     hello: string;
     failedBody: string;
     holdBody: string;
+    /**
+     * Our nightly check paused a plan whose renewal payment never arrived (worker reconcile.ts):
+     * said plainly, without claiming the card was declined (we may not know why).
+     */
+    lapsedBody: string;
     fixPortal: string;
     fixEmail: string;
     fixCheckout: string;
@@ -94,6 +99,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "Hello {clinic},",
       failedBody: "We tried to charge your card for DentVideo and the payment didn't go through. Your plan is still running for now, and the payment will be tried again.",
       holdBody: "Your payment for DentVideo didn't go through, so your subscription is on hold and new weekly videos are paused. Your videos stay in your library.",
+      lapsedBody: "We haven't received the renewal payment for your DentVideo plan, so new weekly videos are paused. Your videos stay in your library.",
       fixPortal: "To fix it, open DentVideo, go to Settings → Plan and billing and update your card. It takes a minute and nothing else changes.",
       fixEmail: "To fix it, just reply to this email (or write to {email}) and we'll send you a secure link to update your card. Please don't buy a new plan, as that would charge you twice.",
       fixCheckout: "Your previous subscription has ended. Whenever you're ready, you can choose a plan again in DentVideo.",
@@ -137,6 +143,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "Guten Tag {clinic},",
       failedBody: "Wir wollten Ihre Karte für DentVideo belasten, aber die Zahlung ging nicht durch. Ihr Tarif läuft vorerst weiter, und die Zahlung wird erneut versucht.",
       holdBody: "Ihre Zahlung für DentVideo ging nicht durch, daher ist Ihr Abonnement pausiert und neue Wochenvideos werden nicht erstellt. Ihre Videos bleiben in Ihrer Bibliothek.",
+      lapsedBody: "Die Verlängerungszahlung für Ihren DentVideo-Tarif ist bei uns nicht eingegangen, daher sind neue Wochenvideos pausiert. Ihre Videos bleiben in Ihrer Bibliothek.",
       fixPortal: "So beheben Sie es: Öffnen Sie DentVideo, gehen Sie zu Einstellungen → Tarif und Abrechnung und aktualisieren Sie Ihre Karte. Das dauert eine Minute, sonst ändert sich nichts.",
       fixEmail: "So beheben Sie es: Antworten Sie einfach auf diese E-Mail (oder schreiben Sie an {email}), und wir senden Ihnen einen sicheren Link, um Ihre Karte zu aktualisieren. Bitte kaufen Sie keinen neuen Tarif, sonst zahlen Sie doppelt.",
       fixCheckout: "Ihr bisheriges Abonnement ist beendet. Wann immer Sie möchten, können Sie in DentVideo wieder einen Tarif wählen.",
@@ -180,6 +187,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "Hola, {clinic}:",
       failedBody: "Intentamos cobrar DentVideo en tu tarjeta y el pago no se completó. Por ahora tu plan sigue activo y el cobro se intentará de nuevo.",
       holdBody: "Tu pago de DentVideo no se completó, así que tu suscripción está en pausa y los nuevos vídeos semanales también. Tus vídeos siguen en tu biblioteca.",
+      lapsedBody: "No hemos recibido el pago de renovación de tu plan de DentVideo, así que los nuevos vídeos semanales están en pausa. Tus vídeos siguen en tu biblioteca.",
       fixPortal: "Para solucionarlo, abre DentVideo, ve a Ajustes → Plan y facturación y actualiza tu tarjeta. Es un minuto y no cambia nada más.",
       fixEmail: "Para solucionarlo, responde a este email (o escribe a {email}) y te enviaremos un enlace seguro para actualizar tu tarjeta. Por favor, no compres un plan nuevo: te cobraríamos dos veces.",
       fixCheckout: "Tu suscripción anterior ha terminado. Cuando quieras, puedes volver a elegir un plan en DentVideo.",
@@ -223,6 +231,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "Merhaba {clinic},",
       failedBody: "DentVideo için kartınızdan ödeme almaya çalıştık ama ödeme gerçekleşmedi. Planınız şimdilik devam ediyor ve ödeme yeniden denenecek.",
       holdBody: "DentVideo ödemeniz gerçekleşmediği için aboneliğiniz beklemede ve yeni haftalık videolar durduruldu. Videolarınız kütüphanenizde kalır.",
+      lapsedBody: "DentVideo planınızın yenileme ödemesi bize ulaşmadı, bu yüzden yeni haftalık videolar durduruldu. Videolarınız kütüphanenizde kalır.",
       fixPortal: "Düzeltmek için DentVideo'yu açın, Ayarlar → Plan ve faturalandırma bölümünden kartınızı güncelleyin. Bir dakika sürer, başka hiçbir şey değişmez.",
       fixEmail: "Düzeltmek için bu e-postayı yanıtlamanız (ya da {email} adresine yazmanız) yeterli; kartınızı güncellemeniz için size güvenli bir bağlantı gönderelim. Lütfen yeni bir plan satın almayın, aksi halde iki kez ödeme yapmış olursunuz.",
       fixCheckout: "Önceki aboneliğiniz sona erdi. Hazır olduğunuzda DentVideo'da yeniden bir plan seçebilirsiniz.",
@@ -266,6 +275,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "Bonjour {clinic},",
       failedBody: "Nous avons tenté de débiter votre carte pour DentVideo et le paiement n’a pas abouti. Votre formule continue pour l’instant et le paiement sera retenté.",
       holdBody: "Votre paiement DentVideo n’a pas abouti : votre abonnement est suspendu et les nouvelles vidéos hebdomadaires sont en pause. Vos vidéos restent dans votre bibliothèque.",
+      lapsedBody: "Nous n’avons pas reçu le paiement de renouvellement de votre formule DentVideo : les nouvelles vidéos hebdomadaires sont donc en pause. Vos vidéos restent dans votre bibliothèque.",
       fixPortal: "Pour régler cela, ouvrez DentVideo, allez dans Réglages → Formule et facturation et mettez à jour votre carte. Cela prend une minute et rien d’autre ne change.",
       fixEmail: "Pour régler cela, répondez simplement à cet e-mail (ou écrivez à {email}) et nous vous enverrons un lien sécurisé pour mettre à jour votre carte. Merci de ne pas acheter de nouvelle formule : vous paieriez deux fois.",
       fixCheckout: "Votre abonnement précédent est terminé. Quand vous le souhaitez, vous pouvez choisir à nouveau une formule dans DentVideo.",
@@ -309,6 +319,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "{clinic}様、",
       failedBody: "DentVideoのご利用料金をカードに請求しましたが、お支払いが完了しませんでした。プランは現在も継続中で、お支払いは再度試行されます。",
       holdBody: "DentVideoのお支払いが完了しなかったため、サブスクリプションが保留となり、新しい週次動画を一時停止しています。これまでの動画はライブラリに残ります。",
+      lapsedBody: "DentVideoプランの更新のお支払いが確認できないため、新しい週次動画を一時停止しています。これまでの動画はライブラリに残ります。",
       fixPortal: "DentVideoを開き、設定→「プランとお支払い」からカード情報を更新してください。1分ほどで完了し、ほかには何も変わりません。",
       fixEmail: "このメールにご返信いただくか、{email} までご連絡ください。カード情報を更新するための安全なリンクをお送りします。二重請求になるため、新しいプランは購入しないでください。",
       fixCheckout: "以前のサブスクリプションは終了しています。準備ができましたら、DentVideoでいつでもプランを選び直せます。",
@@ -352,6 +363,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "مرحباً {clinic}،",
       failedBody: "حاولنا تحصيل رسوم DentVideo من بطاقتكم ولم تتم الدفعة. باقتكم ما زالت سارية حالياً، وستُعاد محاولة الدفع.",
       holdBody: "لم تتم دفعتكم في DentVideo، لذلك أصبح اشتراككم متوقفاً مؤقتاً ولن تُعدّ فيديوهات أسبوعية جديدة. تبقى فيديوهاتكم في مكتبتكم.",
+      lapsedBody: "لم تصلنا دفعة تجديد باقتكم في DentVideo، لذلك أوقفنا الفيديوهات الأسبوعية الجديدة مؤقتاً. تبقى فيديوهاتكم في مكتبتكم.",
       fixPortal: "للحل، افتحوا DentVideo وانتقلوا إلى الإعدادات ← الباقة والفوترة وحدّثوا بطاقتكم. يستغرق الأمر دقيقة ولن يتغير شيء آخر.",
       fixEmail: "للحل، يكفي الرد على هذه الرسالة (أو مراسلتنا على {email}) وسنرسل إليكم رابطاً آمناً لتحديث بطاقتكم. يُرجى عدم شراء باقة جديدة حتى لا تدفعوا مرتين.",
       fixCheckout: "انتهى اشتراككم السابق. ومتى شئتم، يمكنكم اختيار باقة من جديد في DentVideo.",
@@ -395,6 +407,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "Dzień dobry, {clinic},",
       failedBody: "Próbowaliśmy obciążyć kartę za DentVideo, ale płatność nie przeszła. Plan na razie działa dalej, a płatność zostanie ponowiona.",
       holdBody: "Płatność za DentVideo nie przeszła, więc subskrypcja jest wstrzymana, a nowe cotygodniowe filmy nie powstają. Dotychczasowe filmy zostają w bibliotece.",
+      lapsedBody: "Nie otrzymaliśmy płatności za odnowienie planu DentVideo, dlatego nowe cotygodniowe filmy są wstrzymane. Dotychczasowe filmy zostają w bibliotece.",
       fixPortal: "Jak to naprawić: wystarczy otworzyć DentVideo, przejść do Ustawienia → Plan i płatności i zaktualizować kartę. To zajmie minutę i nic więcej się nie zmieni.",
       fixEmail: "Jak to naprawić: wystarczy odpowiedzieć na tę wiadomość (lub napisać na {email}), a wyślemy bezpieczny link do aktualizacji karty. Prosimy nie kupować nowego planu, inaczej zapłacą Państwo dwa razy.",
       fixCheckout: "Poprzednia subskrypcja się zakończyła. W dowolnej chwili mogą Państwo ponownie wybrać plan w DentVideo.",

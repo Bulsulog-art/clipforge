@@ -13,6 +13,7 @@ import { adminOrNull, loadAppBillingPanel, loadPlanEnd } from "@/lib/dentvid/bil
 import { logoSignedUrl, loadLogoQuality, logoChoiceReady } from "@/lib/dentvid/logo-url";
 import { dodoApiKey } from "@/lib/dentvid/dodo-account";
 import { supabaseRequestStore } from "@/lib/dentvid/clinic-requests";
+import { loadEmailIssue, supabaseEmailIssueStore } from "@/lib/dentvid/email-issues";
 
 export const dynamic = "force-dynamic";
 
@@ -36,10 +37,11 @@ export default async function Settings() {
   const admin = await adminOrNull();
   // Asked for together (they depend only on the plan): cancelled but still paid for shows "ends on {date}"
   // instead of "renews on" (docs/RELIABILITY.md F9); the topic suggestions; the billing panel when not paying.
-  const [endsAt, topics, panel] = await Promise.all([
+  const [endsAt, topics, panel, emailIssue] = await Promise.all([
     plan?.plan === "active" ? loadPlanEnd({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId }, admin) : undefined,
     plan?.canMake ? supabaseRequestStore(db, () => null).topics(user.id, 30).catch(() => null) : undefined,
     plan && !plan.canMake ? loadAppBillingPanel({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId, adminPaused: plan.adminPaused }, admin) : null,
+    loadEmailIssue(admin ? supabaseEmailIssueStore(admin) : null, clinic.id, user.email),
   ]);
   if (plan && endsAt !== undefined) plan.endsAt = endsAt;
   return (
@@ -58,6 +60,7 @@ export default async function Settings() {
       accountEmail={user.email ?? null}
       clinicId={clinic.id as string}
       topics={topics}
+      emailIssue={emailIssue && user.email ? { issue: emailIssue, email: user.email } : null}
     />
   );
 }

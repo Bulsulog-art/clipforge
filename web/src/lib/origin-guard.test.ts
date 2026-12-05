@@ -46,6 +46,10 @@ describe("Dodo webhook", () => {
     expect(isBadOrigin({ ...base, pathname: "/api/dodo/webhook" })).toBe(false);
     // DentVideo's RevenueCat webhook (App Store purchases) authenticates its own Authorization header.
     expect(isBadOrigin({ ...base, pathname: "/api/dentvideo/revenuecat/webhook" })).toBe(false);
+    // Resend's delivery events (bounces) verify their own Svix signature.
+    expect(isBadOrigin({ ...base, pathname: "/api/dentvideo/resend/webhook" })).toBe(false);
+    // The banner's "This address is right" is a cookie route: it keeps the Origin check.
+    expect(isBadOrigin({ ...base, pathname: "/api/dentvideo/email-status" })).toBe(true);
   });
 });
 

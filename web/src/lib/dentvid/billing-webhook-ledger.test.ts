@@ -268,6 +268,44 @@ describe("refunds and disputes", () => {
   });
 });
 
+describe("the clinic hears about a chargeback pause (RELIABILITY R10)", () => {
+  const dispute = (type: string) => ({ type, data: { payment_id: "pay_1" } });
+  const withPayment = () => {
+    const subs = memorySubs();
+    subs.payments.set("pay_1", { clinic_id: CLINIC, dodo_subscription_id: "sub_1" });
+    return subs;
+  };
+
+  it("a chargeback that pauses the clinic emails it (write to us, no new plan), and the owner's alert says so", async () => {
+    const f = fakeDb(paying());
+    const d = deps({ subs: withPayment() });
+    const r = await handleDentvideoEvent(f.db, dispute("dispute.opened"), d);
+    expect(d.sendPaymentMail).toHaveBeenCalledWith(f.db, CLINIC, "disputed", "email");
+    expect(r.body).toMatchObject({ paused: true, clinicEmail: "sent" });
+    expect(d.raised[0].done.join(" ")).toMatch(/clinic was emailed/);
+  });
+
+  it("a failed email never fails the webhook: the pause stands and the owner hears no email went", async () => {
+    const f = fakeDb(paying());
+    const d = deps({ subs: withPayment(), sendPaymentMail: vi.fn(async () => { throw new Error("resend down"); }) });
+    const r = await handleDentvideoEvent(f.db, dispute("dispute.lost"), d);
+    expect(r.status).toBe(200);
+    expect(f.clinic.plan).toBe("paused");
+    expect(r.body).toMatchObject({ clinicEmail: "failed" });
+    expect(d.raised[0].done.join(" ")).toMatch(/No email reached the clinic \(failed\)/);
+  });
+
+  it("no clinic email for a refund, a won dispute, or a clinic that was not active (nothing was paused)", async () => {
+    for (const [type, clinic] of [["refund.succeeded", paying()], ["dispute.won", paying()], ["dispute.opened", { ...paying(), plan: "cancelled" }]] as const) {
+      const f = fakeDb({ ...clinic });
+      const d = deps({ subs: withPayment() });
+      const r = await handleDentvideoEvent(f.db, dispute(type), d);
+      expect(d.sendPaymentMail, type).not.toHaveBeenCalled();
+      expect(r.body, type).not.toHaveProperty("clinicEmail");
+    }
+  });
+});
+
 describe("historic founding seats (the offer is closed)", () => {
   it("a Practice activation raises no founding-seat alert any more", async () => {
     const f = fakeDb(unpaid());

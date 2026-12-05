@@ -255,11 +255,19 @@ export function monthlyEmail(args: NudgeArgs & { year: number; month: number; st
   });
 }
 
-export type PaymentProblemKind = "failed" | "on_hold";
+/**
+ * failed    a renewal was declined; the plan still runs while Dodo retries
+ * on_hold   Dodo put the subscription on hold: new weeks are paused
+ * lapsed    our nightly check paused a plan whose renewal never arrived (worker reconcile.ts,
+ *           via POST /api/internal/dentvideo/notify kind "paused")
+ * disputed  a chargeback paused the clinic (billing-webhook.ts): write to us, do not buy again
+ */
+export type PaymentProblemKind = "failed" | "on_hold" | "lapsed" | "disputed";
 /**
  * How the clinic fixes it: the billing portal in Settings (DODO_API_KEY set),
  * a reply to us (no API key: we send a secure link), or — only once the old
  * subscription has ended, so a new one cannot double-charge — a fresh plan.
+ * A disputed payment is always "write to us" (the panel's own words).
  */
 export type PaymentFix = "portal" | "email" | "checkout";
 
@@ -269,25 +277,25 @@ export function paymentProblemEmail(args: { language: string; clinicName: string
   const e = c.email;
   const clinic = clinicLabel(args.clinicName);
   const vars = { clinic, email: CONTACT_EMAIL };
-  const what = args.kind === "failed" ? e.failedBody : e.holdBody;
-  const how = fill(args.fix === "portal" ? e.fixPortal : args.fix === "checkout" ? e.fixCheckout : e.fixEmail, vars);
-  const url = args.fix === "portal" ? `${args.appUrl}/settings#billing-title` : args.appUrl;
-  const subject = args.kind === "failed" ? e.failedSubject : e.holdSubject;
+  const disputed = args.kind === "disputed";
+  // A chargeback: the app's own "payment under review" words, which already say "don't buy a new plan, write to us".
+  const what = disputed ? fill(c.panel.disputedBody, vars) : args.kind === "failed" ? e.failedBody : args.kind === "lapsed" ? e.lapsedBody : e.holdBody;
+  const how = disputed ? null : fill(args.fix === "portal" ? e.fixPortal : args.fix === "checkout" ? e.fixCheckout : e.fixEmail, vars);
+  const url = !disputed && args.fix === "portal" ? `${args.appUrl}/settings#billing-title` : args.appUrl;
+  const subject = disputed ? c.panel.disputedTitle : args.kind === "failed" ? e.failedSubject : e.holdSubject;
   return renderEmail({
     lang,
     subject,
-    preheader: e.preheader,
+    // The app's own refusal line ("under review, write to us"): adds the way out to the subject.
+    preheader: disputed ? fill(c.refuse.disputed, vars) : e.preheader,
     // Said once, big, at the top: what happened.
     title: subject,
     hello: tidy(fill(e.hello, vars)),
-    blocks: [
-      { kind: "p", text: what },
-      { kind: "panel", text: how },
-    ],
+    blocks: how ? [{ kind: "p", text: what }, { kind: "panel", text: how }] : [{ kind: "p", text: what }],
     button: { label: e.button, url },
     // What happened, then the one action; the panel below says what to do once there.
     buttonAfter: 0,
-    helpLink: helpCenterLink(lang, "payment-failed"),
+    helpLink: disputed ? undefined : helpCenterLink(lang, "payment-failed"),
     // One signature in every DentVideo email (the billing copy has its own spelling of it in a few languages).
     signoff: lifecycleText(lang).copy.signoff,
     footer: e.footer,

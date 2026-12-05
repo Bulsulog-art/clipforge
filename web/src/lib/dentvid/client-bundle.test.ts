@@ -260,6 +260,8 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // Enter fix (the top button's own submit, the error scrolled into view); 1141.22 with all.
     // Logo review round 3/4: logo-prepare.ts reads the file's origin (EXIF camera, format) before the
     // pipeline runs, ~1.5 KB of commented source; the pipeline itself still loads lazily.
-    expect(kb(g.client)).toBeLessThan(1145);
+    // 1148 (2026-12-05, R5 email bounces): the email banner's "This address is right" button
+    // (email-issue-banner.tsx, ~2.6 KB); its copy in eight languages stays on the server (app-notices.tsx).
+    expect(kb(g.client)).toBeLessThan(1148);
   });
 });

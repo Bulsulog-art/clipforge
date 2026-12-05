@@ -255,6 +255,10 @@ export const LIMITS = {
   dodoWebhookIp: { limit: 600, windowSec: MIN },
   // RevenueCat (App Store purchases in the iPhone app): the same shape of traffic.
   revenuecatWebhookIp: { limit: 600, windowSec: MIN },
+  // Resend delivery events (bounces, spam reports, delays) for DentVideo's emails: Svix-signed.
+  resendWebhookIp: { limit: 600, windowSec: MIN },
+  // "This address is right" on the email banner: a person clicks it once.
+  emailStatusUser: { limit: 10, windowSec: HOUR },
   // The iPhone app's sign-up: the web's sign-up limits apply too (same keys); this is the app's own ceiling.
   mobileSignupGlobal: { limit: 300, windowSec: HOUR },
   // ClipForge "Try again" (POST /api/jobs/[id]/retry): a retry of a refunded job runs without a charge
