@@ -34,6 +34,8 @@ export const CLAIM_SUBJECTS: Record<string, ClaimSubject> = {
   webfx: { name: "WebFX", domains: ["webfx.com"] },
   optio: { name: "Optio Dentistry", aliases: ["Optio"], domains: ["optiopublishing.com"] },
   toothflix: { name: "Toothflix", domains: ["ada.org"] },
+  spear: { name: "Spear", aliases: ["Spear Education"], domains: ["speareducation.com"] },
+  viewmedica: { name: "ViewMedica", domains: ["viewmedica.com"] },
 };
 
 export type CompetitorClaim = {
@@ -134,11 +136,59 @@ export const CLAIMS: CompetitorClaim[] = [
     id: "toothflix-series",
     subject: "toothflix",
     url: "https://www.ada.org/publications/ada-store-products/toothflix",
+    // Re-read 2026-12-05: unchanged ($849 / $1,274 on the same page is the English-and-Spanish series).
+    // The date stays at the first reading so the pages quoting it keep their own review dates.
     checked: CHECKED,
     text: {
       en: "The American Dental Association sells Toothflix, 2- to 4-minute patient-education videos in English (some with Spanish voice-over), as a one-time purchase that lets a practice play them chairside, embed them on its website or email them; the complete English series is listed at $699 for ADA members and $1,049 retail",
       de: "Die American Dental Association verkauft Toothflix, 2 bis 4 Minuten lange Aufklärungsvideos auf Englisch (teils mit spanischer Tonspur), als Einmalkauf, mit dem eine Praxis sie am Behandlungsstuhl zeigen, auf der Website einbinden oder per E-Mail senden darf; die vollständige englische Serie kostet laut Liste $699 für ADA-Mitglieder und $1,049 regulär",
       tr: "Amerikan Diş Hekimleri Birliği (ADA), 2–4 dakikalık İngilizce (bir kısmı İspanyolca seslendirmeli) hasta bilgilendirme videoları olan Toothflix'i tek seferlik satın alma ile satar; klinik bunları koltuk başında gösterebilir, web sitesine ekleyebilir ya da e-postayla gönderebilir; İngilizce tam seri ADA üyelerine $699, diğer alıcılara $1,049 olarak listelenir",
+    },
+  },
+  // Read on each company's own page on 2026-12-05 for the library comparison (answers-en.ts, kind "vs-library").
+  {
+    id: "toothflix-terms",
+    subject: "toothflix",
+    url: "https://www.ada.org/publications/ada-store-products/toothflix",
+    checked: "2026-12-05",
+    text: {
+      en: "The ADA says a Toothflix purchase is one-time with no subscription fees, is valid for one dental office, covers 34 topics in the complete series, and delivers the videos as links to embed on a website, play chairside or email to patients, in English and with Spanish voiceovers",
+    },
+  },
+  {
+    id: "spear-library",
+    subject: "spear",
+    url: "https://www.speareducation.com/patient-education",
+    checked: "2026-12-05",
+    text: {
+      en: "Spear Education says most Spear memberships include its patient education platform, with access to more than 250 animated videos for chairside use, the lobby, text and email follow-up and website embeds, with Spanish subtitles",
+    },
+  },
+  {
+    id: "spear-social",
+    subject: "spear",
+    url: "https://www.speareducation.com/patient-education",
+    checked: "2026-12-05",
+    text: {
+      en: "Spear's page suggests sharing its lobby videos on a practice's social media channels and adding videos to web pages about specific procedures",
+    },
+  },
+  {
+    id: "viewmedica-dental",
+    subject: "viewmedica",
+    url: "https://viewmedica.com/ondemand-patient-education-videos/see-videos/dental/",
+    checked: "2026-12-05",
+    text: {
+      en: "ViewMedica's dental videos cover conditions, care and management of the teeth, gums and mouth, for a practice website, computer and tablet apps in the office and printable brochures, and the company describes its library as thousands of videos",
+    },
+  },
+  {
+    id: "optio-subtitles",
+    subject: "optio",
+    url: "https://www.optiopublishing.com/dental-videos",
+    checked: "2026-12-05",
+    text: {
+      en: "Optio's page lists embed codes for a practice website, apps for tablets and computers, chairside consultation slides, English, French and Spanish subtitles and a license to use the videos anywhere in the office",
     },
   },
 ];

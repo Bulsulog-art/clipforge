@@ -126,7 +126,7 @@ const WAITING_ROOM: Guide = {
   slug: "dental-waiting-room-tv-videos",
   category: "video",
   published: DATE,
-  updated: "2026-11-23",
+  updated: "2026-12-05",
   reviewed: DATE,
   title: "Dental waiting room TV: what to show patients, and what to keep off the screen",
   seoTitle: "Dental waiting room TV: what to show patients",
@@ -207,6 +207,7 @@ const WAITING_ROOM: Guide = {
     { q: "Can we show before-and-after photos in the waiting room?", a: "Only with written consent that specifically covers display in the practice, and only where your advertising rules allow them. Many practices leave them off the screen entirely." },
     { q: "Do we need a music license in the UK?", a: "Usually yes if you play recorded music, radio or a music channel at your business, according to GOV.UK; the license is TheMusicLicence from PPL PRS. Royalty-free music does not need one." },
     { q: "Can we use our social media videos on the waiting room TV?", a: "Yes, if they are captioned and educational. Vertical videos play with side bars on a landscape screen, or fill a screen mounted in portrait." },
+    { q: "Where can a practice license finished waiting room videos?", a: "Several patient education libraries are licensed for lobby or chairside use. [dental patient education video libraries compared](video:dental-patient-education-video-libraries-compared) sets four of them side by side from their own pages, with dates." },
   ],
   sources: [GOVUK_MUSIC, HHS_PRIVACY, GDC_SM, CAP_CODE],
 };
