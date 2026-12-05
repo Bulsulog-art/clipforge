@@ -106,7 +106,7 @@ export const DEMO_COPY: Record<Locale, DemoCopy> = {
       from: "Başlangıç fiyatı aylık {price}.",
       cancel: "Sözleşme yok, istediğiniz zaman iptal edebilirsiniz.",
       approve: "Her video, paylaşılmadan önce sizin onayınızdan geçer.",
-      rules: "Her metin, ülkenizin sağlık reklamı kurallarına göre yazılımla kontrol edilir.",
+      rules: "Her metin, ülkenizin sağlık tanıtım kurallarına göre yazılımla kontrol edilir.",
     },
     cta: "Bu ayarlarla başla",
     ctaNote: "Klinik adınız, renginiz ve logonuz hazır doldurulmuş olur.",

@@ -47,9 +47,9 @@ export const fr: LandingContent = {
     more: "+2 autres chaque lundi",
   },
   samples: {
-    heading: "Trois vidéos, telles qu'elles sont sorties",
-    text: "Réalisées par DentVideo pour un cabinet de démonstration : avec voix off et sous-titres, vérifiées par logiciel, sans aucune retouche humaine. Les vôtres sont faites dans votre langue, vos couleurs et votre ton, sur vos soins.",
-    badge: "Cabinet de démonstration · sans retouche",
+    heading: "Trois vidéos réalisées par DentVideo",
+    text: "Réalisées par DentVideo pour un cabinet de démonstration : avec voix off et sous-titres, vérifiées par logiciel. Nous avons choisi ces trois vidéos comme exemples et sélectionné nous-mêmes leurs photos d'arrière-plan. Les vôtres sont faites dans votre langue, vos couleurs et votre ton, sur vos soins.",
+    badge: "Cabinet de démonstration",
   },
   value: {
     heading: "Ce qui change pour votre cabinet",
@@ -215,7 +215,7 @@ export const fr: LandingContent = {
   },
   faqHeading: "Questions",
   faq: [
-    { q: "Est-ce que cela ressemblera à du contenu IA générique ?", a: "La voix est synthétique, dans votre langue, et nous le disons ouvertement. Mais il n'y a ni faux praticien, ni visage d'avatar, ni patient : les images d'illustration ne montrent que des objets, jamais de personnes, de cabinets ni de soins, et chaque vidéo porte votre logo, vos couleurs et votre nom. Les sujets portent uniquement sur vos soins, choisis d'après ce que recherchent les patients de votre pays. Si vous voulez apparaître vous-même, la formule Practice transforme vos propres enregistrements en clips sous-titrés où l'on vous voit." },
+    { q: "Est-ce que cela ressemblera à du contenu IA générique ?", a: "La voix est synthétique, dans votre langue, et nous le disons ouvertement. Mais il n'y a ni faux praticien, ni visage d'avatar, ni patient : les photos d'arrière-plan ne montrent jamais de personnes ni de soin en cours, seulement des objets et des lieux, comme une brosse à dents, un boîtier d'aligneurs, un plateau d'instruments ou une salle de soins vide. Certaines sont des photos de banque d'images, d'autres des images générées par IA. Vous pouvez changer les photos de chaque vidéo, et chaque vidéo porte votre logo, vos couleurs et votre nom. Les sujets portent uniquement sur vos soins, choisis d'après ce que recherchent les patients de votre pays. Si vous voulez apparaître vous-même, la formule Practice transforme vos propres enregistrements en clips sous-titrés où l'on vous voit." },
     { q: "Est-ce compatible avec la déontologie ?", a: "L'information du patient est en principe permise. La publicité qui promet un résultat ne l'est pas. C'est la ligne que suit notre logiciel en écrivant et en vérifiant : pas de garantie, de « sans douleur », de superlatif, de prix, de réduction, d'avant-après ni de témoignage. En France, le code de déontologie des chirurgiens-dentistes (article R.4127-215-1 du code de la santé publique) et les recommandations de l'Ordre encadrent cette communication. C'est une vérification automatique, pas un conseil juridique, et vous validez chaque vidéo. En cas de doute, interrogez votre conseil départemental." },
     { q: "Est-ce que cela m'apportera de nouveaux patients ?", a: "Nous ne promettons pas de chiffres : personne ne le peut honnêtement, et les règles de communication en santé n'aiment pas les promesses. DentVideo vous rend visible chaque semaine avec des réponses claires aux questions que les patients recherchent, pour qu'ils découvrent votre cabinet avant de prendre rendez-vous." },
     { q: "Et si une vidéo ne me plaît pas ?", a: "Ne la validez pas : elle n'est publiée nulle part. Vous pouvez la refuser avec une note sur ce qui ne va pas, et la note arrive à notre équipe avec la vidéo. Le reste de la semaine se valide vidéo par vidéo. Vous pouvez aussi demander une modification : décrivez-la en une phrase, et la vidéo est refaite avec les mêmes vérifications (jusqu'à 3 modifications par semaine)." },

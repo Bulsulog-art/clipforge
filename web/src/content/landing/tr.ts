@@ -48,7 +48,7 @@ export const tr: LandingContent = {
   },
   samples: {
     heading: "Üç örnek video",
-    text: "DentVideo'nun bir demo klinik için hazırladığı videolar. Seslendirildi, altyazı eklendi, yazılımla kontrol edildi.",
+    text: "DentVideo'nun bir demo klinik için hazırladığı videolar. Seslendirildi, altyazı eklendi, yazılımla kontrol edildi. Bu üçünü örnek olarak biz seçtik, arka plan fotoğraflarını da biz belirledik.",
     badge: "Demo klinik",
   },
   value: {
@@ -221,7 +221,7 @@ export const tr: LandingContent = {
   },
   faqHeading: "Sık sorulan sorular",
   faq: [
-    { q: "Sıradan yapay zekâ içeriği gibi görünmez mi?", a: "Seslendirme sentetik bir sestir ve bunu açıkça söylüyoruz. Ama videolarda sahte hekim, avatar yüz ya da hasta yoktur. Stok görüntüler yalnızca nesneleri gösterir: insan, klinik ya da tedavi sahnesi kullanılmaz. Her videoda logonuz, renkleriniz ve klinik adınız yer alır. Konular yalnızca sunduğunuz tedavilerden ve Türkiye'deki hastaların aradıklarından seçilir. Ekranda kendiniz görünmek isterseniz Practice planı, telefonla çektiğiniz kayıtları altyazılı kliplere dönüştürür. 1 Ağustos 2026'dan beri reklamlarda yapay zekâ ile üretilmiş insan benzeri karakterlerin belirtilmesi zorunludur. DentVideo'da avatar zaten yoktur." },
+    { q: "Sıradan yapay zekâ içeriği gibi görünmez mi?", a: "Seslendirme sentetik bir sestir ve bunu açıkça söylüyoruz. Ama videolarda sahte hekim, avatar yüz ya da hasta yoktur. Arka plan fotoğraflarında insan ya da tedavi anı yoktur: fırça, şeffaf plak kutusu, alet tepsisi ya da boş bir muayene odası gibi nesne ve mekânlar görünür. Bir kısmı stok fotoğraf, bir kısmı yapay zekâ ile üretilmiş görseldir. Fotoğrafları her videoda kendiniz değiştirebilirsiniz. Her videoda logonuz, renkleriniz ve klinik adınız yer alır. Konular yalnızca sunduğunuz tedavilerden ve Türkiye'deki hastaların aradıklarından seçilir. Ekranda kendiniz görünmek isterseniz Practice planı, telefonla çektiğiniz kayıtları altyazılı kliplere dönüştürür. 1 Ağustos 2026'dan beri reklamlarda yapay zekâ ile üretilmiş insan benzeri karakterlerin belirtilmesi zorunludur. DentVideo'da avatar zaten yoktur." },
     { q: "Bu, sağlıkta tanıtım kurallarına uygun mu?", a: "Yönetmelik sağlığı koruyucu ve geliştirici bilgilendirmeye izin verir (md. 4/ğ), sonuç vaat eden ve talep yaratan tanıtıma izin vermez. Yazılımımız bu ayrıma göre yazar ve kontrol eder: garanti, “acısız”, üstünlük iddiası, fiyat, kampanya, öncesi-sonrası, hasta yorumu ya da “randevu alın” yoktur, md. 7/1-k'deki uyarı metni eklenir. Bu otomatik bir kontroldür, hukuki danışmanlık değildir. Her videoyu siz onaylarsınız. Olağan dışı bir durumda odanıza danışın." },
     { q: "Bu bana yeni hasta getirir mi?", a: "Rakam sözü vermiyoruz. Bunu dürüstçe kimse veremez, yönetmelik de vaatleri yasaklar. DentVideo, hastaların aradığı sorulara net yanıtlarla sizi her hafta görünür kılar. Böylece hastalar kliniğinizi randevudan önce tanıyabilir." },
     { q: "Bir videoyu beğenmezsem ne olur?", a: "Onaylamazsınız ve video hiçbir yerde yayımlanmaz. Neyin yanlış olduğunu yazarak reddedebilirsiniz, notunuz videoyla birlikte ekibimize ulaşır. Haftanın diğer videolarını tek tek onaylayabilirsiniz. Değişiklik de isteyebilirsiniz: ne istediğinizi bir cümleyle yazın, o video aynı kontrollerden geçerek yeniden hazırlanır (haftada en fazla 3 değişiklik)." },

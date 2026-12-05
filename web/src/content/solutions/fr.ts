@@ -80,7 +80,7 @@ export const SOLUTIONS_FR: SolutionPage[] = [
     ],
     faq: [
       { q: "DentVideo tourne-t-il un film de présentation dans mon cabinet ?", a: "Non. DentVideo ne filme pas sur place : il réalise de courtes vidéos d'information sur vos soins. Pour une visite filmée du cabinet, faites appel à un vidéaste ; DentVideo s'occupe des vidéos de chaque semaine." },
-      { q: "Les vidéos utilisent-elles des avatars ou de faux patients ?", a: "Non. La voix est synthétique, mais il n'y a ni avatar, ni faux praticien, ni patient. Les images ne montrent que des objets et chaque vidéo porte votre logo et vos couleurs." },
+      { q: "Les vidéos utilisent-elles des avatars ou de faux patients ?", a: "Non. La voix est synthétique, mais il n'y a ni avatar, ni faux praticien, ni patient. Les images d'arrière-plan (photos de banque d'images et images générées par IA) montrent des objets et des pièces vides, jamais de personnes, et chaque vidéo porte votre logo et vos couleurs." },
       { q: "Puis-je diffuser les vidéos en salle d'attente ?", a: "Oui, sur un écran installé à la verticale : les vidéos sont au format téléphone. Pour la musique d'ambiance et les droits de diffusion en salle d'attente, des règles propres s'appliquent, à vérifier indépendamment de DentVideo." },
       { q: "Puis-je voir mes vidéos avant de payer ?", a: "Oui. Après avoir décrit votre cabinet, vous voyez un aperçu en direct avec votre logo, vos couleurs et votre nom. La première semaine complète est réalisée juste après le choix d'une formule." },
       { q: "Le contrôle vaut-il conseil juridique ?", a: "Non. Il repère les affirmations souvent restreintes et signale ce qui mérite un second regard, mais les règles évoluent. Vous validez chaque vidéo." },

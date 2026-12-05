@@ -42,7 +42,7 @@ export const SOLUTIONS_EN: SolutionPage[] = [
         heading: "Why not a general AI video generator?",
         paragraphs: [
           "General AI video tools are good at producing something quickly: an avatar reading a script, stock clips, a template. For a dental clinic that is where the work starts, not where it ends. Someone still has to choose topics that match your treatments, write a script that is clinically sound, and keep out the words health-advertising rules restrict: “painless”, guarantees, prices, discounts, before-and-after promises, testimonials.",
-          "DentVideo was built around that second part. There are no avatar faces, fake doctors or stock patients: footage is limited to objects, and every video carries your own logo and colors. The scripts are written for your country's patients and software-checked twice before they reach you. If you want to compare the options side by side, read [DentVideo vs an agency, Canva and ChatGPT](video:dentvideo-vs-agency-canva-chatgpt).",
+          "DentVideo was built around that second part. There are no avatar faces, fake doctors or stock patients: background images (stock photos and AI-generated images) show objects and empty rooms, never people, and every video carries your own logo and colors. The scripts are written for your country's patients and software-checked twice before they reach you. If you want to compare the options side by side, read [DentVideo vs an agency, Canva and ChatGPT](video:dentvideo-vs-agency-canva-chatgpt).",
         ],
       },
       {
@@ -98,7 +98,7 @@ export const SOLUTIONS_EN: SolutionPage[] = [
       },
       {
         q: "Do the videos use AI avatars or fake patients?",
-        a: "No. The narration is a synthetic voice in your language, but there are no avatar faces, fake doctors or patients. Footage is limited to objects, and every video carries your logo and colors. For your own face, record a few minutes and DentVideo cuts it into clips.",
+        a: "No. The narration is a synthetic voice in your language, but there are no avatar faces, fake doctors or patients. Background images (stock photos and AI-generated images) show objects and empty rooms, never people, and every video carries your logo and colors. For your own face, record a few minutes and DentVideo cuts it into clips.",
       },
       {
         q: "Which languages can the videos be in?",

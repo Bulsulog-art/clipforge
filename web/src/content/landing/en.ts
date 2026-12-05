@@ -50,9 +50,9 @@ export const en: LandingContent = {
     more: "+2 more each Monday",
   },
   samples: {
-    heading: "Three videos, exactly as they came out",
-    text: "Made by DentVideo for a demo clinic: narrated, captioned and software-checked, with no human editing. Yours are made in your language, colors and tone, about your treatments.",
-    badge: "Demo clinic · unedited",
+    heading: "Three videos made by DentVideo",
+    text: "Made by DentVideo for a demo clinic: narrated, captioned and software-checked. We chose these three as examples and picked their background photos ourselves. Yours are made in your language, colors and tone, about your treatments.",
+    badge: "Demo clinic",
   },
   value: {
     heading: "What changes for your clinic",
@@ -218,7 +218,7 @@ export const en: LandingContent = {
   },
   faqHeading: "Questions",
   faq: [
-    { q: "Will it look like generic AI content?", a: "The narration is a synthetic voice in your language, and we say so openly. But there are no fake doctors, avatar faces or patients: stock footage shows only objects, never people, clinics or treatments, and every video carries your logo, colors and name. Topics are only your treatments, chosen from what patients in your country search. If you want to be on screen yourself, the Practice plan turns your own recordings into captioned clips of you." },
+    { q: "Will it look like generic AI content?", a: "The narration is a synthetic voice in your language, and we say so openly. But there are no fake doctors, avatar faces or patients: background photos never show people or a treatment in progress, only objects and rooms such as a toothbrush, an aligner case, an instrument tray or an empty treatment room. Some are stock photos and some are AI-generated images. You can change the photos on any video, and every video carries your logo, colors and name. Topics are only your treatments, chosen from what patients in your country search. If you want to be on screen yourself, the Practice plan turns your own recordings into captioned clips of you." },
     { q: "Is this allowed under the advertising rules where I practice?", a: "Patient education is generally allowed. Promotion that promises results generally is not. Our software writes and checks for that line: no guarantees, “painless”, superlatives, prices, discounts, before-and-after or testimonials. In the UK the CAP Code and GDC guidance apply; in the US, your state dental board's rules, the ADA Code and the FTC's rules. It is an automated check, not legal advice, and you approve every video. Check anything unusual with your professional body." },
     { q: "Will this bring me new patients?", a: "We won't promise numbers. No one honestly can, and advertising rules frown on such promises. What DentVideo does is keep you visible every week with clear answers to the questions patients search, so they can get to know your clinic before they book." },
     { q: "What if I don't like a video?", a: "Don't approve it, and it goes nowhere. Decline it with a note on what is wrong, and your note goes to our team with the video. You can approve the rest of the week one by one. You can also ask for a change: describe it in a sentence, and that video is made again with the same checks (up to 3 changes a week)." },

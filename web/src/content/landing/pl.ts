@@ -47,9 +47,9 @@ export const pl: LandingContent = {
     more: "+2 kolejne w każdy poniedziałek",
   },
   samples: {
-    heading: "Trzy filmy, dokładnie takie, jakie powstały",
-    text: "Przygotowane przez DentVideo dla gabinetu demonstracyjnego: z lektorem, napisami i po kontroli oprogramowania, bez żadnych ręcznych poprawek. Filmy dla Państwa gabinetu powstają w wybranym języku, kolorach i tonie, o zabiegach, które Państwo wykonują.",
-    badge: "Gabinet demonstracyjny · bez poprawek",
+    heading: "Trzy filmy przygotowane przez DentVideo",
+    text: "Przygotowane przez DentVideo dla gabinetu demonstracyjnego: z lektorem, napisami i po kontroli oprogramowania. Te trzy wybraliśmy jako przykłady i sami dobraliśmy do nich zdjęcia w tle. Filmy dla Państwa gabinetu powstają w wybranym języku, kolorach i tonie, o zabiegach, które Państwo wykonują.",
+    badge: "Gabinet demonstracyjny",
   },
   value: {
     heading: "Co się zmienia dla Państwa gabinetu",
@@ -215,7 +215,7 @@ export const pl: LandingContent = {
   },
   faqHeading: "Pytania",
   faq: [
-    { q: "Czy to nie będzie wyglądać jak typowe treści AI?", a: "Lektor to syntetyczny głos w Państwa języku i mówimy o tym otwarcie. Nie ma jednak fikcyjnych lekarzy, twarzy awatarów ani pacjentów: materiały ilustracyjne pokazują wyłącznie przedmioty, nigdy ludzi, gabinety ani zabiegi, a każdy film nosi Państwa logo, kolory i nazwę. Tematy dotyczą tylko Państwa zabiegów i wynikają z tego, czego szukają pacjenci w Państwa kraju. Najbardziej osobiste są klipy z planu Practice, powstające z Państwa własnych nagrań." },
+    { q: "Czy to nie będzie wyglądać jak typowe treści AI?", a: "Lektor to syntetyczny głos w Państwa języku i mówimy o tym otwarcie. Nie ma jednak fikcyjnych lekarzy, twarzy awatarów ani pacjentów: zdjęcia w tle nigdy nie pokazują ludzi ani zabiegu w toku, tylko przedmioty i pomieszczenia, takie jak szczoteczka, pudełko na nakładki, taca z narzędziami czy pusty gabinet. Część to zdjęcia stockowe, część to obrazy wygenerowane przez AI. Zdjęcia można zmienić w każdym filmie, a każdy film nosi Państwa logo, kolory i nazwę. Tematy dotyczą tylko Państwa zabiegów i wynikają z tego, czego szukają pacjenci w Państwa kraju. Najbardziej osobiste są klipy z planu Practice, powstające z Państwa własnych nagrań." },
     { q: "Czy to jest zgodne z zasadami reklamy obowiązującymi lekarzy dentystów w Polsce?", a: "Od 1 stycznia 2025 r. Kodeks Etyki Lekarskiej, który obowiązuje także lekarzy dentystów, nie zawiera już ogólnego zakazu reklamy, ale informacja o usługach nadal musi być rzetelna i nie może wprowadzać w błąd. Do tego dochodzą przepisy o zwalczaniu nieuczciwej konkurencji i ochronie konsumentów, a Prawo farmaceutyczne zabrania lekarzom udziału w reklamie leków. Nasze oprogramowanie pilnuje bezpiecznej strony: bez gwarancji, „bezbolesnych” zabiegów, superlatywów, cen, rabatów, zdjęć przed i po, opinii pacjentów i polecania marek produktów. To automatyczna kontrola, nie porada prawna. Nie jesteśmy kancelarią prawną, a każdy film zatwierdzają Państwo sami. W nietypowej sytuacji warto zapytać okręgową izbę lekarską." },
     { q: "Czy to przyniesie nowych pacjentów?", a: "Nie obiecujemy liczb: nikt nie może tego uczciwie zrobić, a zasady reklamy usług medycznych i tak nie sprzyjają obietnicom. DentVideo sprawia, że gabinet jest widoczny co tydzień, z jasnymi odpowiedziami na pytania, których szukają pacjenci, więc mogą poznać Państwa gabinet, zanim się umówią." },
     { q: "Co, jeśli film mi się nie spodoba?", a: "Wystarczy go nie zatwierdzać: nigdzie nie trafi. Można go odrzucić z notatką, co jest nie tak. Notatka trafia do naszego zespołu razem z filmem. Resztę tygodnia zatwierdzają Państwo pojedynczo. Można też poprosić o zmianę: wystarczy opisać ją w jednym zdaniu, a film powstanie ponownie z tymi samymi kontrolami (do 3 zmian w tygodniu)." },

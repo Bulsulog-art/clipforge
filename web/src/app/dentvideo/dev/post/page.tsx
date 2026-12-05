@@ -7,6 +7,8 @@ import { weekOf } from "@/lib/dentvid/week";
 import { slotLabel, slotsFor } from "@/lib/dentvid/posting";
 import { APPROVE_TTL_DAYS, type PostView } from "@/lib/dentvid/post-link";
 import { PostNow } from "@/components/dentvid/post-now";
+import { postingNotes } from "@/content/dentvideo-posting-notes";
+import { PostingNotesProvider } from "@/components/dentvid/posting-notes";
 import { samplePost } from "@/lib/dentvid/posting-samples";
 
 export const dynamic = "force-dynamic";
@@ -53,7 +55,9 @@ export default async function PostPreview({ searchParams }: { searchParams: Prom
   return (
     <>
       <RememberLocale locale={view.locale} />
-      <PostNow view={view} token="dev" appUrl="/dentvideo/dev/app" ttlDays={APPROVE_TTL_DAYS} endpoint="/dentvideo/dev/post/stub" />
+      <PostingNotesProvider notes={postingNotes(view.locale)}>
+        <PostNow view={view} token="dev" appUrl="/dentvideo/dev/app" ttlDays={APPROVE_TTL_DAYS} endpoint="/dentvideo/dev/post/stub" />
+      </PostingNotesProvider>
     </>
   );
 }

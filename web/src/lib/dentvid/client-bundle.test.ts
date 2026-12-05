@@ -243,6 +243,13 @@ describe("DentVideo signed-in app: browser bundle", () => {
     expect(files.filter((f) => f.startsWith("content/guides/") && f !== "content/guides/ui.ts" && f !== "content/guides/operator.ts")).toEqual([]);
   });
 
+  it("the share notes and the preview's voice note stay on the server (the page passes its own language's lines)", () => {
+    for (const f of ["content/dentvideo-posting-notes.ts", "content/dentvideo-voice-note.ts"]) expect(files, f).not.toContain(f);
+    // The funnel's pages too: the voice note reaches the wizard as a prop.
+    const start = clientGraph([...LAYOUTS, path.join(APP, "dentvideo/start/page.tsx")].filter((f) => fs.existsSync(f)));
+    expect([...start.client].map(rel)).not.toContain("content/dentvideo-voice-note.ts");
+  });
+
   it("client source stays within budget", () => {
     // The app's own screens and their interface text in every language: ~985 KB of source (2,250 KB before).
     // 1110 (2026-12-02): background library round 3, 17 photo entries (library.ts) and the photo-set and
@@ -272,6 +279,10 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // 1148 (2026-12-05, R5 email bounces): the email banner's "This address is right" button
     // (email-issue-banner.tsx, ~2.6 KB); its copy in eight languages stays on the server (app-notices.tsx).
     // 1163: journey fixes merged with main's #332 (email banner); 1161.83 with both.
-    expect(kb(g.client)).toBeLessThan(1163);
+    // 1166 (2026-12-05, first-customer audit): code only, ~3 KB of source. The first-week card's "while you
+    // wait" list, the share screens' two notes and the Türkiye WhatsApp step (posting-notes.tsx), the preview's
+    // worded "sound on" button and larger name chip. Their copy in eight languages stays on the server
+    // (dentvideo-posting-notes.ts, dentvideo-voice-note.ts, dentvideo-first-week.ts). 1164.85 with all.
+    expect(kb(g.client)).toBeLessThan(1166);
   });
 });

@@ -62,7 +62,7 @@ export const REASON_TEXT: Record<Locale, Record<ClinicReason, string>> = {
     audio: "Ses bazı yerlerde düşük olabilir. Paylaşmadan önce dinleyin.",
     technical: "Görüntü ve ses kontrolümüz küçük bir ayrıntı fark etti. Paylaşmadan önce göz atın.",
     wording: "Yazılımla yaptığımız kontrol bir ifadeyi işaretledi. Paylaşmadan önce bir kez okuyun.",
-    opening: "Reklam kurallarına uymak için ekrandaki açılış cümlesini çıkardık. Paylaşmadan önce göz atın.",
+    opening: "Tanıtım kurallarına uymak için ekrandaki açılış cümlesini çıkardık. Paylaşmadan önce göz atın.",
     skipped: "Bu konuyu atladık; senaryo kalite çıtamızı karşılamadı.",
     unchecked: "Bu videoda görüntü ve ses kontrolümüzü yapamadık. Paylaşmadan önce lütfen bir kez izleyin.",
     unavailable: "Bu videoyu bu kez hazırlayamadık. Sizin bir şey yapmanız gerekmiyor.",

@@ -11,6 +11,7 @@ import { dirOf, type Locale } from "@/content/dentvideo";
 import { asStep } from "@/lib/dentvid/onboarding";
 import { legalPagesOn } from "@/lib/dentvid/legal";
 import { dvAvailablePlans } from "@/lib/dentvid/billing";
+import { voicePreviewNote } from "@/content/dentvideo-voice-note";
 import { SERVICE_HINTS, splitServices } from "@/lib/dentvid/service-hints";
 
 const DEMO_CLINIC: Record<Locale, { name: string; city: string; country: string }> = {
@@ -86,6 +87,7 @@ export default async function FunnelPreview({ searchParams }: { searchParams: Pr
       <RememberLocale locale={locale} />
       <Onboarding
         locale={locale}
+        voiceNote={voicePreviewNote(locale)}
         step={step}
         initial={demo}
         plans={dvAvailablePlans()}

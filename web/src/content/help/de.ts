@@ -93,7 +93,7 @@ export const de: HelpContent = {
     },
     share: {
       q: "Wie poste ich ein Video?",
-      a: "Klappt das Teilen auf Ihrem Gerät nicht, tippen Sie auf „Herunterladen“ und posten das Video wie gewohnt. DentVideo postet nie für Sie und fragt nie nach Passwörtern Ihrer Social-Media-Konten; betreut eine Agentur oder eine Kollegin Ihre Konten, geben Sie ihr die freigegebenen Videos.",
+      a: "Klappt das Teilen auf Ihrem Gerät nicht, tippen Sie auf „Herunterladen“ und posten das Video wie gewohnt. DentVideo postet nie für Sie und fragt nie nach Passwörtern Ihrer Social-Media-Konten; betreut eine Agentur oder eine Kollegin Ihre Konten, geben Sie ihr die freigegebenen Videos.\n\nWenig Zeit? Bietet Instagram oder TikTok für Ihr Konto eine Planungsfunktion an, können Sie die Videos der Woche in einem Zug hochladen: Legen Sie für jedes Video den vorgeschlagenen Tag und die Uhrzeit fest, dann erscheinen sie im Lauf der Woche von selbst.\n\nDie Sprecherstimme ist synthetisch, und ein Teil der Hintergrundbilder ist KI-generiert. Verlangt die Plattform eine KI-Kennzeichnung, schalten Sie sie vor dem Teilen ein.",
       steps: [
         "Öffnen Sie ein freigegebenes Video und tippen Sie auf „Posten“.",
         "Auf dem Handy tippen Sie auf „Video sichern + Text kopieren“: Das Video wird gespeichert, der Beitragstext mit Hashtags kopiert. Am Computer wird das Video stattdessen heruntergeladen.",
@@ -103,12 +103,12 @@ export const de: HelpContent = {
     },
     instagram: {
       q: "Wie poste ich ein Reel auf Instagram?",
-      a: "Posten Sie über das Konto Ihrer Praxis. Der Beitragstext enthält schon Hashtags; Sie können ihn vor dem Teilen kürzen oder ändern.",
+      a: "Posten Sie über das Konto Ihrer Praxis. Der Beitragstext enthält schon Hashtags; Sie können ihn vor dem Teilen kürzen oder ändern.\n\nDie Sprecherstimme ist synthetisch, und ein Teil der Hintergrundbilder ist KI-generiert. Verlangt die Plattform eine KI-Kennzeichnung, schalten Sie sie vor dem Teilen ein.",
       steps: ["Tippen Sie in DentVideo auf „Posten“ und sichern Sie das Video mit seinem Text.", "Tippen Sie in Instagram auf + und wählen Sie Reel.", "Wählen Sie das Video aus Ihrer Galerie, fügen Sie den Text ein und teilen Sie es."],
     },
     "tiktok-shorts": {
       q: "Wie poste ich auf TikTok oder bei YouTube Shorts?",
-      a: "Nehmen Sie unter „Posten“ den kürzeren Text „TikTok · Shorts“.\n\nTikTok: Tippen Sie auf +, wählen Sie das Video aus Ihrer Galerie, fügen Sie den Text ein und posten Sie.\n\nYouTube: Tippen Sie in der YouTube-App auf + und laden Sie das Video aus Ihrer Galerie hoch. Kurze Hochformat-Videos zeigt YouTube als Shorts. Fügen Sie den Text als Titel oder Beschreibung ein.",
+      a: "Nehmen Sie unter „Posten“ den kürzeren Text „TikTok · Shorts“.\n\nTikTok: Tippen Sie auf +, wählen Sie das Video aus Ihrer Galerie, fügen Sie den Text ein und posten Sie.\n\nYouTube: Tippen Sie in der YouTube-App auf + und laden Sie das Video aus Ihrer Galerie hoch. Kurze Hochformat-Videos zeigt YouTube als Shorts. Fügen Sie den Text als Titel oder Beschreibung ein.\n\nDie Sprecherstimme ist synthetisch, und ein Teil der Hintergrundbilder ist KI-generiert. Verlangt die Plattform eine KI-Kennzeichnung, schalten Sie sie vor dem Teilen ein.",
     },
     facebook: {
       q: "Wie poste ich auf Facebook?",

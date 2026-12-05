@@ -74,6 +74,8 @@ type Props = {
    * colour) and its logo, so nothing is retyped.
    */
   demo?: { token: string; profile: Partial<ClinicProfile>; logoUrl?: string | null };
+  /** Under the voice cards, in this language (content/dentvideo-voice-note.ts, passed by the server page). */
+  voiceNote?: string;
 };
 
 /**
@@ -83,7 +85,7 @@ type Props = {
  * is kept in the URL (?step=) and the furthest one in a cookie, so a
  * returning visitor lands where they left off (lib/dentvid/onboarding.ts).
  */
-export function Onboarding({ locale, step: initialStep, initial, logoUrl, canKeepOriginal, logoQuality, plans, checkoutCancelled, paymentFailed, account, autoSendCode = true, demo }: Props) {
+export function Onboarding({ locale, step: initialStep, initial, logoUrl, canKeepOriginal, logoQuality, plans, checkoutCancelled, paymentFailed, account, autoSendCode = true, demo, voiceNote }: Props) {
   const t = appText(locale).onboarding;
   // A demo fills only a clinic that has no name yet; what the clinic saved always wins.
   const fromDemo = demo && !initial?.name ? demo : undefined;
@@ -156,7 +158,7 @@ export function Onboarding({ locale, step: initialStep, initial, logoUrl, canKee
         <Stepper locale={locale} current={step} />
         {account && <FunnelAccount locale={locale} email={account.email} />}
         {step === "clinic" && <ClinicStep locale={locale} draft={draft} onDone={() => go("preview")} />}
-        {step === "preview" && <PreviewStep locale={locale} draft={draft} onBack={() => go("clinic")} onDone={() => go("plan")} />}
+        {step === "preview" && <PreviewStep locale={locale} draft={draft} voiceNote={voiceNote} onBack={() => go("clinic")} onDone={() => go("plan")} />}
         {step === "plan" && (
           <PlanStep
             locale={locale}
@@ -279,7 +281,7 @@ function ClinicStep({ locale, draft, onDone }: { locale: Locale; draft: ClinicDr
   );
 }
 
-function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft: ClinicDraft; onBack: () => void; onDone: () => void }) {
+function PreviewStep({ locale, draft, voiceNote, onBack, onDone }: { locale: Locale; draft: ClinicDraft; voiceNote?: string; onBack: () => void; onDone: () => void }) {
   const text = appText(locale);
   const t = text.onboarding;
   const f = text.form;
@@ -347,7 +349,7 @@ function PreviewStep({ locale, draft, onBack, onDone }: { locale: Locale; draft:
             </div>
             {/* The narrator: hear both voices in the videos' language, pick one. */}
             <div className="border-t border-dv-line pt-5" data-onboarding-voice>
-              <NarratorVoiceField draft={draft} locale={locale} heading={{ title: voiceText(locale).heading, lead: voiceText(locale).lead }} />
+              <NarratorVoiceField draft={draft} locale={locale} heading={{ title: voiceText(locale).heading, lead: voiceText(locale).lead, note: voiceNote }} />
             </div>
           </div>
           {from === "bottom" && saveError}

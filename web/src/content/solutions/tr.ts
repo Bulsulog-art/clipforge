@@ -31,7 +31,7 @@ export const SOLUTIONS_TR: SolutionPage[] = [
         heading: "Neden herhangi bir yapay zekâ video aracı değil?",
         paragraphs: [
           "Genel yapay zekâ video araçları hızlıca bir şey üretir: metin okuyan bir avatar, hazır görüntüler, bir şablon. Bir diş kliniği için iş asıl burada başlar. Birinin tedavilerinize uygun konuları seçmesi, klinik açıdan doğru bir metin yazması ve yönetmeliğin sorunlu saydığı ifadeleri (sonuç vaadi, “ağrısız”, fiyat, indirim, öncesi-sonrası, hasta yorumu) dışarıda tutması gerekir.",
-          "DentVideo bu ikinci kısım için yapıldı. Avatar, sahte hekim ya da hazır hasta görüntüsü yoktur: görüntüler yalnızca nesneleri gösterir, her videoda sizin logonuz ve renkleriniz bulunur. Seçenekleri yan yana görmek isterseniz [DentVideo, ajans, Canva ve ChatGPT karşılaştırmasını](video:dentvideo-ajans-canva-chatgpt) okuyun.",
+          "DentVideo bu ikinci kısım için yapıldı. Avatar, sahte hekim ya da hazır hasta görüntüsü yoktur: arka plan görsellerinde (stok fotoğraflar ve yapay zekâ ile üretilmiş görseller) insan yoktur, yalnızca nesneler ve boş mekânlar görünür; her videoda sizin logonuz ve renkleriniz bulunur. Seçenekleri yan yana görmek isterseniz [DentVideo, ajans, Canva ve ChatGPT karşılaştırmasını](video:dentvideo-ajans-canva-chatgpt) okuyun.",
         ],
       },
       {
@@ -82,7 +82,7 @@ export const SOLUTIONS_TR: SolutionPage[] = [
     ],
     faq: [
       { q: "Klinik tanıtım videosu (klinik turu) çekiyor musunuz?", a: "Hayır. DentVideo kliniğinizde çekim yapmaz. Tedavileriniz hakkında kısa bilgilendirme videoları hazırlar. Klinik turu gibi bir çekim isterseniz bir prodüksiyon ekibiyle çalışabilir, haftalık videolar için DentVideo'yu kullanabilirsiniz." },
-      { q: "Videolarda yapay zekâ avatarı veya sahte hasta var mı?", a: "Hayır. Seslendirme sentetik bir sestir ama avatar, sahte hekim ya da hasta yoktur. Görüntüler yalnızca nesneleri gösterir. Her videoda logonuz ve renkleriniz bulunur." },
+      { q: "Videolarda yapay zekâ avatarı veya sahte hasta var mı?", a: "Hayır. Seslendirme sentetik bir sestir ama avatar, sahte hekim ya da hasta yoktur. Arka plan görsellerinde (stok fotoğraflar ve yapay zekâ ile üretilmiş görseller) insan yoktur, yalnızca nesneler ve boş mekânlar görünür. Her videoda logonuz ve renkleriniz bulunur." },
       { q: "Videolar hangi dillerde hazırlanabiliyor?", a: "Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Portekizce, Japonca, Arapça ve Lehçe. Kliniğinizin tercihine göre siz veya sen diye hitapla." },
       { q: "Ödemeden önce videolarımı görebilir miyim?", a: "Evet. Kliniğinizi tanımladıktan sonra logonuz, renkleriniz ve klinik adınızla canlı bir önizleme görürsünüz. İlk tam haftanız plan seçtikten hemen sonra hazırlanır." },
       { q: "Denetim hukuki danışmanlık mı?", a: "Hayır. Sık kısıtlanan ifadeleri yakalar ve dikkat gerektireni işaretler. Ancak kurallar değişir. Her videoyu siz onaylarsınız ve yayımladığınız içerikten siz sorumlusunuz." },

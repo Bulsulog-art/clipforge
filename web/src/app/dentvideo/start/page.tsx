@@ -25,6 +25,7 @@ import { DEMO_COOKIE, demoTokenFrom } from "@/lib/dentvid/demo-cookie";
 import { loadActiveDemo } from "@/lib/dentvid/demos-server";
 import { demoLogoSrc } from "@/lib/dentvid/demos";
 import { adminOrNull, loadCheckoutReturn } from "@/lib/dentvid/billing-state";
+import { voicePreviewNote } from "@/content/dentvideo-voice-note";
 import { returnHolds } from "@/lib/dentvid/checkout-return-rule";
 
 export const dynamic = "force-dynamic";
@@ -111,6 +112,7 @@ export default async function StartPage({ searchParams }: Props) {
       {marksBrowserInternal(user) && <InternalMark />}
       <Onboarding
         locale={locale}
+        voiceNote={voicePreviewNote(locale)}
         step={step}
         initial={profile}
         logoUrl={logoUrl}

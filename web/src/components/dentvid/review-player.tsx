@@ -11,6 +11,7 @@ import { reasonText } from "@/content/dentvideo-reasons";
 import { requestsText } from "@/content/dentvideo-requests";
 import { capHashtags, postTexts, type PostTexts } from "@/lib/dentvid/posting";
 import { CaptionTabs, OpenInBrowser, useSaveAndCopy } from "./share-kit";
+import { PostingNotes, usePostingNotes, whatsappSteps } from "./posting-notes";
 import { HelpLink } from "./help-link";
 import {
   cardState,
@@ -721,6 +722,7 @@ export function ReviewPanel({
             onNext={queue.length > 1 && index < queue.length - 1 ? () => onIndex(index + 1) : undefined}
             change={changeSlot || undefined}
             changing={changing}
+            country={country}
           />
         )}
         {state === "approved" && !changing && <CheckedLine locale={locale} checked={item.checked} country={country} className="mt-4" />}
@@ -879,9 +881,12 @@ export function PostPanel({
   onNext,
   change,
   changing = false,
+  country = null,
 }: {
   locale: Locale;
   item: LibraryItem;
+  /** The clinic's country: in Türkiye the WhatsApp steps do not suggest a "message us" line. */
+  country?: string | null;
   posted: boolean;
   onPosted: (on: boolean) => void;
   onUndo?: () => void;
@@ -899,6 +904,7 @@ export function PostPanel({
   const t = text.library;
   const p = t.post;
   const ps = postingText(locale);
+  const notes = usePostingNotes();
   const rv = reviewText(locale);
   const own = useSaveAndCopy({
     videoUrl: item.videoUrl,
@@ -1012,6 +1018,7 @@ export function PostPanel({
       )}
       <OpenInBrowser locale={locale} inApp={share.inApp} />
       {slot && <SlotLine label={fmt(ps.suggested, { slot })} />}
+      <PostingNotes className="mt-3" slot={!!slot} />
       {change}
 
       <details ref={more} className="group/more mt-3 rounded-xl ring-1 ring-inset ring-dv-line">
@@ -1052,7 +1059,7 @@ export function PostPanel({
               ))}
             </div>
             <ol id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${tab}`} className="mt-3 space-y-2">
-              {p.tips[tab].map((s, n) => (
+              {(tab === "whatsapp" ? whatsappSteps(p.tips.whatsapp, country, notes) : p.tips[tab]).map((s, n) => (
                 <li key={n} className="flex gap-3 text-sm leading-relaxed text-dv-body">
                   <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-dv-teal-50 text-xs font-semibold text-dv-teal">
                     {n + 1}

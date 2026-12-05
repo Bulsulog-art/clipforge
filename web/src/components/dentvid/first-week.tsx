@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Mail, RotateCcw } from "lucide-react";
 import type { Locale } from "@/content/dentvideo";
@@ -9,6 +10,7 @@ import { billingText } from "@/content/dentvideo-billing";
 import type { FirstWeekText } from "@/content/dentvideo-first-week";
 import { DV_SUPPORT_EMAIL } from "@/lib/dentvid/app-ui";
 import { firstWeekStuck, type FirstWeekJob } from "@/lib/dentvid/first-week-state";
+import { dvHref } from "@/lib/dentvid/host";
 import { HelpLink } from "./help-link";
 
 /**
@@ -182,6 +184,20 @@ export function FirstWeek({
           </li>
         ))}
       </ol>
+      {/* The plan is active and the videos take up to an hour: three small things worth doing meanwhile. */}
+      {paid && (
+        <div data-testid="first-week-meanwhile" className="mt-6 max-w-2xl rounded-2xl bg-white/70 p-4 ring-1 ring-inset ring-dv-line">
+          <h2 className="text-sm font-semibold text-dv-ink">{w.whileYouWait.title}</h2>
+          <ul className="mt-2 list-disc space-y-1.5 ps-5 text-sm leading-relaxed text-dv-body marker:text-dv-teal">
+            {w.whileYouWait.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <Link href={dvHref("/dentvideo/app/settings")} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-dv-teal underline-offset-4 hover:underline">
+            {w.whileYouWait.settings}
+          </Link>
+        </div>
+      )}
     </section>
   );
 }
