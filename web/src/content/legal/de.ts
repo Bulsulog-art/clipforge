@@ -31,8 +31,8 @@ export const DE: LegalText = {
       location: "Deutschland (EU)",
     },
     anthropic: {
-      purpose: "Schreibt und prüft die Skripte und den Text zu jedem Beitrag und führt die automatischen Skriptprüfungen durch. Anthropic verwendet Daten, die über seine API gesendet werden, nicht zum Training seiner Modelle.",
-      data: "In Skripten verwendete Praxisangaben, Skript- und Beitragstext, Transkripte hochgeladener Aufnahmen.",
+      purpose: "Schreibt und prüft die Skripte und den Text zu jedem Beitrag und führt die automatischen Skriptprüfungen durch. Beantwortet Fragen, die in den Assistenten in der App eingegeben werden. Anthropic verwendet Daten, die über seine API gesendet werden, nicht zum Training seiner Modelle.",
+      data: "In Skripten verwendete Praxisangaben, Skript- und Beitragstext, Transkripte hochgeladener Aufnahmen sowie Ihre Eingaben im Assistenten in der App mit den Einstellungen und Videodetails, die er für die Antwort abruft.",
       location: "USA",
     },
     elevenlabs: {

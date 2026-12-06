@@ -31,8 +31,8 @@ export const TR: LegalText = {
       location: "Almanya (AB)",
     },
     anthropic: {
-      purpose: "Metinleri ve her paylaşımın açıklama yazısını yazar ve inceler, otomatik metin kontrollerini yapar. Anthropic, API'si üzerinden gönderilen verileri modellerini eğitmek için kullanmaz.",
-      data: "Metinlerde kullanılan klinik profili bilgileri, metinler ve paylaşım yazıları, yüklenen kayıtların yazıya dökülmüş metni.",
+      purpose: "Metinleri ve her paylaşımın açıklama yazısını yazar ve inceler, otomatik metin kontrollerini yapar. Uygulama içi asistana yazılan soruları yanıtlar. Anthropic, API'si üzerinden gönderilen verileri modellerini eğitmek için kullanmaz.",
+      data: "Metinlerde kullanılan klinik profili bilgileri, metinler ve paylaşım yazıları, yüklenen kayıtların yazıya dökülmüş metni, ayrıca uygulama içi asistana yazdıklarınız ve asistanın yanıt vermek için baktığı ayarlar ile video bilgileri.",
       location: "ABD",
     },
     elevenlabs: {

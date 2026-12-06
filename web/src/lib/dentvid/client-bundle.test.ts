@@ -283,6 +283,10 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // wait" list, the share screens' two notes and the Türkiye WhatsApp step (posting-notes.tsx), the preview's
     // worded "sound on" button and larger name chip. Their copy in eight languages stays on the server
     // (dentvideo-posting-notes.ts, dentvideo-voice-note.ts, dentvideo-first-week.ts). 1164.85 with all.
-    expect(kb(g.client)).toBeLessThan(1166);
+    // 1169 (2026-12-06, in-app assistant): the "Ask" button only (assistant-button.tsx, ~2 KB). The sheet
+    // (assistant.tsx, ~11 KB) is a lazy chunk fetched on the first tap, and its text in eight languages
+    // stays on the server (dentvideo-assistant.ts). With DENTVID_ASSISTANT off the button is not rendered.
+    // 1167.41 with it.
+    expect(kb(g.client)).toBeLessThan(1169);
   });
 });
