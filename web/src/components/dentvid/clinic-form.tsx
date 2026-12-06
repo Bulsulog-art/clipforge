@@ -852,7 +852,7 @@ export function ClinicForm({ locale, initial, logoUrl, logoQuality, canKeepOrigi
       </section>
       {/* With unsaved changes the save button stays in reach at the bottom of the screen (phones and desktops);
           otherwise it sits quietly under the form. */}
-      <div className={draft.dirty || busy || error ? "sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-[var(--dv-shadow-3)] backdrop-blur sm:bottom-5 sm:p-4" : ""}>
+      <div data-dv-savebar={draft.dirty || busy || error ? "" : undefined} className={draft.dirty || busy || error ? "sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-[var(--dv-shadow-3)] backdrop-blur sm:bottom-5 sm:p-4" : ""}>
         {error && <p className="mb-3 rounded-xl bg-[#fbeaea] px-4 py-3 text-sm text-[#8a1f1f]" role="alert">{error}</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="submit" disabled={busy} className="dv-btn dv-btn-primary w-full px-8 py-3 sm:w-auto">

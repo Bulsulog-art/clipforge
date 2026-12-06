@@ -17,7 +17,10 @@ export const ASSISTANT_MODEL = "claude-haiku-5-5";
 /** USD per million units (the model's uncached input price, prompts up to 100K tokens). */
 export const USD_PER_MILLION_UNITS = 0.1;
 
-/** Thinking counts toward this, so it leaves room for a short answer after it. */
+/**
+ * Output tokens per provider request. Thinking is switched off for the assistant (assistant.ts), so
+ * all of this is answer text and tool calls: the bound is exact, and nothing is spent on thinking.
+ */
 export const ASSISTANT_MAX_TOKENS = 1500;
 /** Requests to the provider per message: the first answer plus at most three rounds of tool results. */
 export const ASSISTANT_MAX_ROUNDS = 4;
@@ -30,6 +33,24 @@ export const ASSISTANT_MAX_TURNS = 12;
 export const ASSISTANT_MAX_CHARS = 1500;
 /** One provider request may take this long (ms); the SDK does not retry (retries would spend twice). */
 export const ASSISTANT_TIMEOUT_MS = 25_000;
+/** What one tool result may add to the conversation (characters). */
+export const ASSISTANT_MAX_TOOL_RESULT_CHARS = 8000;
+
+/**
+ * Units set aside for a message before the provider is asked, and what a message is charged when
+ * the provider failed without saying what it used (a request that timed out may still be billed).
+ * A typical message costs about 10,000 units; three times that is set aside.
+ */
+export const ASSISTANT_RESERVE_UNITS = 30_000;
+
+/**
+ * The most one message can cost. An estimate: it is not enforced as one number, the limits above
+ * enforce its parts. Four requests; the prompt written to the cache once (about 25,000 units in
+ * the longest language) and read three times; twelve bounded turns of history; eight bounded tool
+ * results, resent each round; 1,500 output tokens a request (30,000 units in all).
+ * About 200,000 units, $0.02. The usual message is about a twentieth of that.
+ */
+export const ASSISTANT_MESSAGE_MAX_UNITS = 200_000;
 
 export type AssistantCaps = {
   /** Messages per clinic per UTC day / calendar month. */
@@ -38,17 +59,39 @@ export type AssistantCaps = {
   /** Units per clinic per UTC day / calendar month. */
   dayUnits: number;
   monthUnits: number;
-  /** Units for all clinics together per UTC day. */
+  /** Units for all paying clinics together per UTC day. */
   globalDayUnits: number;
+  /** An account without an active plan (plan.canMake false) has its own, lower day caps ... */
+  freeDayMessages: number;
+  freeDayUnits: number;
+  /** ... and its units are counted in a separate pool for all such accounts, so they cannot use up the paying clinics' day. */
+  freeGlobalDayUnits: number;
+  /** Set aside per message before the provider is asked. */
+  reserveUnits: number;
 };
 
-/** Defaults: at most $0.05 a clinic a day, $0.50 a clinic a month, $2 a day for everyone together. */
+/**
+ * Defaults: $0.05 a clinic a day, $0.50 a clinic a month, $2 a day for all paying clinics together;
+ * $0.01 a day for an account without an active plan, $0.50 a day for all of those together.
+ * So the most a day can cost is $2.50 plus the overshoot below.
+ *
+ * How hard the caps are. A message is refused unless its reserve (30,000 units) still fits under
+ * every cap that applies; the reserve is taken with one atomic increment per counter; a clinic has
+ * one message in flight at a time. So parallel requests cannot pass a cap together. What remains:
+ * the ONE message that takes a counter to its cap may cost more than its reserve, by at most
+ * ASSISTANT_MESSAGE_MAX_UNITS - reserve (about $0.017). Per clinic that can happen once a day; for
+ * a shared pool, once per clinic that is mid-message when the pool fills.
+ */
 export const ASSISTANT_CAPS: AssistantCaps = {
   dayMessages: 40,
   monthMessages: 400,
   dayUnits: 500_000,
   monthUnits: 5_000_000,
   globalDayUnits: 20_000_000,
+  freeDayMessages: 10,
+  freeDayUnits: 100_000,
+  freeGlobalDayUnits: 5_000_000,
+  reserveUnits: ASSISTANT_RESERVE_UNITS,
 };
 
 type Env = Record<string, string | undefined>;
@@ -66,6 +109,10 @@ export function assistantCaps(env: Env = process.env): AssistantCaps {
     dayUnits: positive(env.DENTVID_ASSISTANT_DAY_UNITS, ASSISTANT_CAPS.dayUnits),
     monthUnits: positive(env.DENTVID_ASSISTANT_MONTH_UNITS, ASSISTANT_CAPS.monthUnits),
     globalDayUnits: positive(env.DENTVID_ASSISTANT_GLOBAL_DAY_UNITS, ASSISTANT_CAPS.globalDayUnits),
+    freeDayMessages: positive(env.DENTVID_ASSISTANT_FREE_DAY_MESSAGES, ASSISTANT_CAPS.freeDayMessages),
+    freeDayUnits: positive(env.DENTVID_ASSISTANT_FREE_DAY_UNITS, ASSISTANT_CAPS.freeDayUnits),
+    freeGlobalDayUnits: positive(env.DENTVID_ASSISTANT_FREE_GLOBAL_DAY_UNITS, ASSISTANT_CAPS.freeGlobalDayUnits),
+    reserveUnits: ASSISTANT_RESERVE_UNITS,
   };
 }
 

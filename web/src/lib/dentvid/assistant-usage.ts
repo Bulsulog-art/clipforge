@@ -10,7 +10,7 @@ import { ASSISTANT_MODEL, unitsOf, usdOf, type AssistantUsage } from "./assistan
  * the insert is skipped quietly for ten minutes at a time. Never throws.
  */
 
-export type AssistantOutcome = "answered" | "refused" | "provider_error" | "truncated";
+export type AssistantOutcome = "answered" | "refused" | "provider_error" | "internal_error" | "truncated";
 
 export type AssistantUsageRow = {
   clinic_id: string;

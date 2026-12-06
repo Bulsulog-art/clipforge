@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 
 /**
  * The assistant's two endpoints: the gates in front of the provider (switch, session, own clinic,
- * rate limit, body, spend caps) and the confirm tap. The provider is never reached here: the
- * engine is mocked, and each refusal is checked to happen before it would be called.
+ * rate limit, body, one message at a time, spend caps) and the confirm tap. The provider is never
+ * reached here: the engine is mocked, and each refusal is checked to happen before it would be called.
  */
 
 const who = vi.fn();
@@ -24,14 +24,16 @@ vi.mock("@/lib/dentvid/assistant-budget", async (orig) => ({ ...(await orig<type
 import { POST as chat } from "./route";
 import { POST as act } from "./action/route";
 import { MemoryBudgetStore, budgetKeys } from "@/lib/dentvid/assistant-budget";
-import { ASSISTANT_CAPS } from "@/lib/dentvid/assistant-config";
+import { ASSISTANT_CAPS, ASSISTANT_RESERVE_UNITS } from "@/lib/dentvid/assistant-config";
 import { assistantText } from "@/content/dentvideo-assistant";
 
 const t = assistantText("en");
-const ctx = { user: { id: "u1" }, clinic: { id: "c1", profile: {}, logoPath: null }, locale: "en", plan: {}, db: {} };
+const ctxOf = (clinic = "c1", canMake = true) => ({ user: { id: `u-${clinic}` }, clinic: { id: clinic, profile: {}, logoPath: null }, locale: "en", plan: { canMake }, db: {} });
+const ctx = ctxOf();
 const post = (body: unknown) => new Request("https://dentvideo.com/api/dentvideo/assistant", { method: "POST", headers: { "content-type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) });
 const hello = { messages: [{ role: "user", text: "How do I approve a video?" }] };
 const answered = { outcome: "answered", text: "On the Videos page.", buttons: [], usage: { input: 1000, output: 100, cacheRead: 10_000, cacheWrite: 0 }, rounds: 1, tools: [] };
+const keys = (clinic = "c1") => budgetKeys(clinic, new Date());
 
 beforeEach(() => {
   vi.stubEnv("DENTVID_ASSISTANT", "1");
@@ -46,17 +48,23 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("POST /api/dentvideo/assistant", () => {
-  it("answers, charges the clinic's budget and logs the usage (numbers only)", async () => {
+  it("answers, charges the clinic's budget what it cost and logs the usage (numbers only)", async () => {
     const res = await chat(post(hello));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ reply: "On the Videos page.", buttons: [] });
     expect(runAssistant).toHaveBeenCalledTimes(1);
     expect(runAssistant.mock.calls[0][0]).toBe(ctx);
-    expect(await store!.get(budgetKeys("c1", new Date()).dayUnits)).toBe(2500);
-    expect(await store!.get(budgetKeys("c1", new Date()).dayMessages)).toBe(1);
+    // The reserve was corrected to the real cost, in the clinic's counters and the paying pool.
+    expect(await store!.get(keys().dayUnits)).toBe(2500);
+    expect(await store!.get(keys().monthUnits)).toBe(2500);
+    expect(await store!.get(keys().globalDayUnits)).toBe(2500);
+    expect(await store!.get(keys().freeGlobalDayUnits)).toBe(0);
+    expect(await store!.get(keys().dayMessages)).toBe(1);
     const row = logged.mock.calls[0][0] as Record<string, unknown>;
-    expect(row).toMatchObject({ clinic_id: "c1", owner_id: "u1", outcome: "answered", units: 2500, model: "claude-haiku-5-5" });
+    expect(row).toMatchObject({ clinic_id: "c1", owner_id: "u-c1", outcome: "answered", units: 2500, model: "claude-haiku-5-5" });
     expect(JSON.stringify(row)).not.toContain("approve a video");
+    // The clinic is free for its next message.
+    expect((await chat(post(hello))).status).toBe(200);
   });
 
   it("flag off (the default) or no key: 503 before the session is even read", async () => {
@@ -80,13 +88,14 @@ describe("POST /api/dentvideo/assistant", () => {
     expect(runAssistant).not.toHaveBeenCalled();
   });
 
-  it("rate limited: the limiter's answer, the model is not asked, no message is counted", async () => {
+  it("rate limited: the limiter's answer, the model is not asked, nothing is counted", async () => {
     rateLimited.mockResolvedValueOnce(NextResponse.json({ error: t.errors.tooMany }, { status: 429 }));
     const res = await chat(post(hello));
     expect(res.status).toBe(429);
-    expect(rateLimited.mock.calls[0][0]).toEqual([{ key: "rl:asst:user:u1", rule: { limit: 8, windowSec: 60 } }]);
+    expect(rateLimited.mock.calls[0][0]).toEqual([{ key: "rl:asst:user:u-c1", rule: { limit: 8, windowSec: 60 } }]);
     expect(runAssistant).not.toHaveBeenCalled();
-    expect(await store!.get(budgetKeys("c1", new Date()).dayMessages)).toBe(0);
+    expect(await store!.get(keys().dayMessages)).toBe(0);
+    expect(await store!.get(keys().dayUnits)).toBe(0);
   });
 
   it("the body is strict: no clinic id, no system turn, no empty or oversized text, last turn the user's", async () => {
@@ -107,22 +116,97 @@ describe("POST /api/dentvideo/assistant", () => {
     expect(runAssistant).not.toHaveBeenCalled();
   });
 
+  it("one message at a time: of five requests sent together by one clinic, one reaches the model", async () => {
+    let release = () => {};
+    runAssistant.mockImplementation(() => new Promise((resolve) => (release = () => resolve(answered))));
+    const all = Promise.all(Array.from({ length: 5 }, () => chat(post(hello))));
+    await vi.waitFor(() => expect(runAssistant).toHaveBeenCalledTimes(1));
+    // While it is being answered, exactly one reserve is held.
+    expect(await store!.get(keys().dayUnits)).toBe(ASSISTANT_RESERVE_UNITS);
+    release();
+    const results = await all;
+    expect(results.map((r) => r.status).sort()).toEqual([200, 429, 429, 429, 429]);
+    const busy = results.find((r) => r.status === 429)!;
+    expect(await busy.json()).toEqual({ error: t.errors.busy, code: "busy" });
+    expect(runAssistant).toHaveBeenCalledTimes(1);
+    expect(await store!.get(keys().dayMessages)).toBe(1);
+    expect(await store!.get(keys().dayUnits)).toBe(2500);
+  });
+
+  it("the turn is released when the engine throws, and the reserve stays as the charge", async () => {
+    runAssistant.mockRejectedValueOnce(new Error("boom"));
+    await expect(chat(post(hello))).rejects.toThrow("boom");
+    expect(await store!.get(keys().dayUnits)).toBe(ASSISTANT_RESERVE_UNITS);
+    expect((await chat(post(hello))).status).toBe(200);
+  });
+
+  it("parallel clinics cannot pass the shared pool together", async () => {
+    // Room for two reserves in the paying pool.
+    await store!.add(keys().globalDayUnits, ASSISTANT_CAPS.globalDayUnits - 2 * ASSISTANT_RESERVE_UNITS, 60);
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    runAssistant.mockImplementation(async () => (await gate, answered));
+    let n = 0;
+    who.mockImplementation(async () => ({ state: "ok", ctx: ctxOf(`p${n++}`) }));
+    const all = Promise.all(Array.from({ length: 6 }, () => chat(post(hello))));
+    await vi.waitFor(() => expect(runAssistant).toHaveBeenCalledTimes(2));
+    release();
+    const results = await all;
+    expect(results.map((r) => r.status).sort()).toEqual([200, 200, 429, 429, 429, 429]);
+    expect(runAssistant).toHaveBeenCalledTimes(2);
+    expect(await store!.get(keys().globalDayUnits)).toBeLessThanOrEqual(ASSISTANT_CAPS.globalDayUnits);
+  });
+
   it("daily message cap reached: 429 with today's notice, the model is not asked", async () => {
-    await store!.add(budgetKeys("c1", new Date()).dayMessages, ASSISTANT_CAPS.dayMessages, 60);
+    await store!.add(keys().dayMessages, ASSISTANT_CAPS.dayMessages, 60);
     const res = await chat(post(hello));
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: t.errors.day, code: "cap_day" });
     expect(runAssistant).not.toHaveBeenCalled();
+    expect(await store!.get(keys().dayUnits)).toBe(0);
   });
 
-  it("monthly unit cap and the global daily cap: 429, the model is not asked", async () => {
-    await store!.add(budgetKeys("c1", new Date()).monthUnits, ASSISTANT_CAPS.monthUnits, 60);
+  it("unit caps: the day, the month and the shared pool each refuse before the model is asked", async () => {
+    await store!.add(keys().dayUnits, ASSISTANT_CAPS.dayUnits - ASSISTANT_RESERVE_UNITS + 1, 60);
+    expect(await (await chat(post(hello))).json()).toEqual({ error: t.errors.day, code: "cap_day" });
+    store = new MemoryBudgetStore();
+    await store.add(keys().monthUnits, ASSISTANT_CAPS.monthUnits, 60);
     expect(await (await chat(post(hello))).json()).toEqual({ error: t.errors.month, code: "cap_month" });
     store = new MemoryBudgetStore();
-    await store.add(budgetKeys("someone-else", new Date()).globalDayUnits, ASSISTANT_CAPS.globalDayUnits, 60);
+    await store.add(keys("someone-else").globalDayUnits, ASSISTANT_CAPS.globalDayUnits, 60);
     const res = await chat(post(hello));
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: t.errors.resting, code: "cap_global" });
+    expect(runAssistant).not.toHaveBeenCalled();
+  });
+
+  it("an account without an active plan: ten messages a day, its own pool, and it cannot touch the paying clinics' pool", async () => {
+    who.mockResolvedValue({ state: "ok", ctx: ctxOf("free", false) });
+    for (let i = 0; i < ASSISTANT_CAPS.freeDayMessages; i++) expect((await chat(post(hello))).status, `message ${i + 1}`).toBe(200);
+    const res = await chat(post(hello));
+    expect(res.status).toBe(429);
+    expect((await res.json()).code).toBe("cap_day");
+    expect(runAssistant).toHaveBeenCalledTimes(10);
+    expect(await store!.get(keys("free").freeGlobalDayUnits)).toBe(25_000);
+    expect(await store!.get(keys("free").globalDayUnits)).toBe(0);
+  });
+
+  it("the free pool is full: free accounts rest, a paying clinic is still answered; and the other way round", async () => {
+    await store!.add(keys().freeGlobalDayUnits, ASSISTANT_CAPS.freeGlobalDayUnits, 60);
+    who.mockResolvedValueOnce({ state: "ok", ctx: ctxOf("free", false) });
+    expect((await (await chat(post(hello))).json()).code).toBe("cap_global");
+    expect((await chat(post(hello))).status).toBe(200);
+    store = new MemoryBudgetStore();
+    await store.add(keys().globalDayUnits, ASSISTANT_CAPS.globalDayUnits, 60);
+    expect((await chat(post(hello))).status).toBe(429);
+    who.mockResolvedValueOnce({ state: "ok", ctx: ctxOf("free", false) });
+    expect((await chat(post(hello))).status).toBe(200);
+  });
+
+  it("a free account's unit day is the lower one (100,000)", async () => {
+    await store!.add(keys("free").dayUnits, ASSISTANT_CAPS.freeDayUnits - ASSISTANT_RESERVE_UNITS + 1, 60);
+    who.mockResolvedValueOnce({ state: "ok", ctx: ctxOf("free", false) });
+    expect((await (await chat(post(hello))).json()).code).toBe("cap_day");
     expect(runAssistant).not.toHaveBeenCalled();
   });
 
@@ -134,13 +218,28 @@ describe("POST /api/dentvideo/assistant", () => {
     expect(runAssistant).not.toHaveBeenCalled();
   });
 
-  it("provider down: 502 with the calm notice; what was spent is still charged and logged", async () => {
-    runAssistant.mockResolvedValueOnce({ ...answered, outcome: "provider_error", text: t.errors.failed, usage: { input: 400, output: 0, cacheRead: 0, cacheWrite: 0 } });
+  it("provider down or timed out: 502 with the calm notice, charged the flat reserve (it may have been billed)", async () => {
+    runAssistant.mockResolvedValueOnce({ ...answered, outcome: "provider_error", text: t.errors.failed, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } });
     const res = await chat(post(hello));
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: t.errors.failed, code: "provider_error" });
-    expect(await store!.get(budgetKeys("c1", new Date()).dayUnits)).toBe(400);
-    expect((logged.mock.calls[0][0] as { outcome: string }).outcome).toBe("provider_error");
+    expect(await store!.get(keys().dayUnits)).toBe(ASSISTANT_RESERVE_UNITS);
+    expect(logged.mock.calls[0][0]).toMatchObject({ outcome: "provider_error", units: ASSISTANT_RESERVE_UNITS });
+  });
+
+  it("a provider failure after a costly round is charged what was reported, when that is more", async () => {
+    runAssistant.mockResolvedValueOnce({ ...answered, outcome: "provider_error", text: t.errors.failed, usage: { input: 40_000, output: 0, cacheRead: 0, cacheWrite: 0 } });
+    await chat(post(hello));
+    expect(await store!.get(keys().dayUnits)).toBe(40_000);
+  });
+
+  it("our own failure: 500, charged only what the provider reported, logged as internal_error", async () => {
+    runAssistant.mockResolvedValueOnce({ ...answered, outcome: "internal_error", text: t.errors.failed, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } });
+    const res = await chat(post(hello));
+    expect(res.status).toBe(500);
+    expect((await res.json()).code).toBe("internal_error");
+    expect(await store!.get(keys().dayUnits)).toBe(0);
+    expect((logged.mock.calls[0][0] as { outcome: string }).outcome).toBe("internal_error");
   });
 });
 

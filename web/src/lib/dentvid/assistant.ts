@@ -6,6 +6,7 @@ import {
   ASSISTANT_MAX_ROUNDS,
   ASSISTANT_MAX_TOKENS,
   ASSISTANT_MAX_TOOL_CALLS,
+  ASSISTANT_MAX_TOOL_RESULT_CHARS,
   ASSISTANT_MAX_TURNS,
   ASSISTANT_MODEL,
   ASSISTANT_TIMEOUT_MS,
@@ -100,7 +101,9 @@ export async function runAssistant(ctx: AssistantCtx, turns: AssistantTurn[], de
   try {
     for (;;) {
       rounds += 1;
-      const res = await client.messages.create({ model: ASSISTANT_MODEL, max_tokens: ASSISTANT_MAX_TOKENS, system, tools: toolList, messages, output_config: { effort: "low" } });
+      // Thinking off, effort low: the cheaper setting, and max_tokens is then all answer (a thinking
+      // model can spend the whole cap before it writes a word). The model accepts this combination.
+      const res = await client.messages.create({ model: ASSISTANT_MODEL, max_tokens: ASSISTANT_MAX_TOKENS, system, tools: toolList, messages, thinking: { type: "disabled" }, output_config: { effort: "low" } });
       usage.input += res.usage?.input_tokens ?? 0;
       usage.output += res.usage?.output_tokens ?? 0;
       usage.cacheRead += res.usage?.cache_read_input_tokens ?? 0;
@@ -118,25 +121,34 @@ export async function runAssistant(ctx: AssistantCtx, turns: AssistantTurn[], de
         if (block.type !== "tool_use") continue;
         calls += 1;
         tools.push(block.name);
-        const result = (content: string, isError = false): void => void results.push({ type: "tool_result", tool_use_id: block.id, content, ...(isError ? { is_error: true } : {}) });
+        const result = (content: string, isError = false): void =>
+          void results.push({ type: "tool_result", tool_use_id: block.id, content: content.slice(0, ASSISTANT_MAX_TOOL_RESULT_CHARS), ...(isError ? { is_error: true } : {}) });
         const tool = assistantTool(block.name);
         if (!tool) result("There is no such tool.", true);
         else if (calls > ASSISTANT_MAX_TOOL_CALLS) result("Too many tool calls for one message. Answer with what you have.", true);
-        else if (tool.kind === "read") {
-          const r = await runReadTool(ctx, tool, block.input);
-          if (!r.ok) result(r.error, true);
-          else {
-            if (r.button && buttons.length < ASSISTANT_MAX_BUTTONS) buttons.push(r.button);
-            result(typeof r.data === "string" ? r.data : JSON.stringify(r.data));
-          }
-        } else if (buttons.length >= ASSISTANT_MAX_BUTTONS) result("A reply carries at most four buttons. Tell the user to ask for the rest next.", true);
         else {
-          // Proposed, never executed: the step runs only when the user taps Confirm.
-          const r = await proposeAction(ctx, tool, block.input);
-          if (!r.ok) result(r.error, true);
-          else {
-            buttons.push(r.button);
-            result("NOT DONE YET. A Confirm button for this step is now shown under your reply. Tell the user what it will do and that it happens when they confirm.");
+          try {
+            if (tool.kind === "read") {
+              const r = await runReadTool(ctx, tool, block.input);
+              if (!r.ok) result(r.error, true);
+              else {
+                if (r.button && buttons.length < ASSISTANT_MAX_BUTTONS) buttons.push(r.button);
+                result(typeof r.data === "string" ? r.data : JSON.stringify(r.data));
+              }
+            } else if (buttons.length >= ASSISTANT_MAX_BUTTONS) result("A reply carries at most four buttons. Tell the user to ask for the rest next.", true);
+            else {
+              // Proposed, never executed: the step runs only when the user taps Confirm.
+              const r = await proposeAction(ctx, tool, block.input);
+              if (!r.ok) result(r.error, true);
+              else {
+                buttons.push(r.button);
+                result("NOT DONE YET. A Confirm button for this step is now shown under your reply. Tell the user what it will do and that it happens when they confirm.");
+              }
+            }
+          } catch (e) {
+            // Ours (a database or code error in a tool), not the provider's: logged as such, and the model carries on.
+            console.error("[dentvideo assistant] tool error", JSON.stringify({ tool: block.name, error: (e as Error)?.message ?? String(e) }));
+            result("This could not be looked up right now.", true);
           }
         }
       }
@@ -147,8 +159,13 @@ export async function runAssistant(ctx: AssistantCtx, turns: AssistantTurn[], de
       messages.push({ role: "assistant", content: res.content as unknown as Anthropic.ContentBlockParam[] }, { role: "user", content: results });
     }
   } catch (e) {
-    const status = e instanceof Anthropic.APIError ? e.status : undefined;
-    console.error("[dentvideo assistant] provider error", JSON.stringify({ status: status ?? null, name: (e as Error)?.name ?? "Error" }));
-    return done("provider_error", t.errors.failed);
+    // The provider's failure (HTTP error, timeout, dropped connection) and ours are told apart: they are
+    // different alarms, and only a provider failure may have been billed without a usage report.
+    if (e instanceof Anthropic.APIError) {
+      console.error("[dentvideo assistant] provider error", JSON.stringify({ status: e.status ?? null, name: e.name }));
+      return done("provider_error", t.errors.failed);
+    }
+    console.error("[dentvideo assistant] internal error", JSON.stringify({ name: (e as Error)?.name ?? "Error", error: (e as Error)?.message ?? String(e) }));
+    return done("internal_error", t.errors.failed);
   }
 }

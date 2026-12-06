@@ -25,7 +25,7 @@ create table if not exists public.dentvid_assistant_usage (
   clinic_id          uuid not null references public.dentvid_clinics(id) on delete cascade,
   owner_id           uuid not null,
   model              text not null check (char_length(model) between 1 and 80),
-  outcome            text not null check (outcome in ('answered', 'refused', 'provider_error', 'truncated')),
+  outcome            text not null check (outcome in ('answered', 'refused', 'provider_error', 'internal_error', 'truncated')),
   rounds             smallint not null check (rounds between 0 and 16),
   input_tokens       integer not null check (input_tokens >= 0),
   output_tokens      integer not null check (output_tokens >= 0),

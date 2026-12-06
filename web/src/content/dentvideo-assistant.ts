@@ -35,7 +35,7 @@ export type AssistantText = {
   dismissed: string;
   /** Above the buttons of an action: nothing happens until the dentist taps. */
   confirmHint: string;
-  errors: { off: string; day: string; month: string; resting: string; failed: string; tooMany: string; signIn: string; actionFailed: string };
+  errors: { off: string; day: string; month: string; resting: string; failed: string; tooMany: string; busy: string; signIn: string; actionFailed: string };
   /** What a confirm button will do: {title} the video, {fields} the settings, {language}, {text}, {note}. */
   actions: Record<AssistantActionKind, string>;
   links: Record<AssistantLinkTarget, string>;
@@ -67,6 +67,7 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       resting: "The assistant is taking a break for today. Everything else in the app works as usual.",
       failed: "The assistant could not answer. Please try again in a moment.",
       tooMany: "That was a lot of messages. Please wait a moment and try again.",
+      busy: "One message at a time, please: the last one is still being answered.",
       signIn: "Please sign in again.",
       actionFailed: "That did not work. Nothing was changed.",
     },
@@ -121,6 +122,7 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       resting: "Der Assistent macht für heute Pause. Alles andere in der App funktioniert wie gewohnt.",
       failed: "Der Assistent konnte nicht antworten. Bitte versuchen Sie es gleich noch einmal.",
       tooMany: "Das waren viele Nachrichten. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
+      busy: "Bitte eine Nachricht nach der anderen: Die letzte wird noch beantwortet.",
       signIn: "Bitte melden Sie sich erneut an.",
       actionFailed: "Das hat nicht geklappt. Es wurde nichts geändert.",
     },
@@ -175,6 +177,7 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       resting: "El asistente descansa por hoy. Todo lo demás funciona como siempre.",
       failed: "El asistente no ha podido responder. Inténtalo de nuevo en un momento.",
       tooMany: "Han sido muchos mensajes. Espera un momento e inténtalo de nuevo.",
+      busy: "Un mensaje cada vez, por favor: el anterior aún se está respondiendo.",
       signIn: "Vuelve a iniciar sesión.",
       actionFailed: "No ha funcionado. No se ha cambiado nada.",
     },
@@ -229,6 +232,7 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       resting: "Asistan bugünlük mola verdi. Uygulamadaki diğer her şey her zamanki gibi çalışıyor.",
       failed: "Asistan yanıt veremedi. Lütfen biraz sonra yeniden deneyin.",
       tooMany: "Çok sayıda mesaj gönderildi. Lütfen biraz bekleyip yeniden deneyin.",
+      busy: "Lütfen mesajları tek tek gönderin: son mesajınız hâlâ yanıtlanıyor.",
       signIn: "Lütfen yeniden giriş yapın.",
       actionFailed: "İşlem yapılamadı. Hiçbir şey değişmedi.",
     },
@@ -283,6 +287,7 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       resting: "L'assistant fait une pause pour aujourd'hui. Tout le reste de l'application fonctionne comme d'habitude.",
       failed: "L'assistant n'a pas pu répondre. Veuillez réessayer dans un instant.",
       tooMany: "Cela fait beaucoup de messages. Veuillez patienter un instant puis réessayer.",
+      busy: "Un message à la fois, s'il vous plaît : le précédent est encore en cours de réponse.",
       signIn: "Veuillez vous reconnecter.",
       actionFailed: "Cela n'a pas fonctionné. Rien n'a été modifié.",
     },
@@ -337,6 +342,7 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       resting: "アシスタントは本日お休みしています。アプリのほかの機能は通常どおり使えます。",
       failed: "アシスタントが回答できませんでした。少し待ってからもう一度お試しください。",
       tooMany: "メッセージが続いています。少し待ってからもう一度お試しください。",
+      busy: "メッセージは一件ずつお送りください。前のメッセージにまだ回答中です。",
       signIn: "もう一度ログインしてください。",
       actionFailed: "うまくいきませんでした。何も変更されていません。",
     },
@@ -391,6 +397,7 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       resting: "المساعد في استراحة لبقية اليوم. كل ما عداه في التطبيق يعمل كالمعتاد.",
       failed: "تعذّر على المساعد الإجابة. يُرجى المحاولة بعد قليل.",
       tooMany: "أُرسلت رسائل كثيرة. يُرجى الانتظار قليلاً ثم المحاولة مجدداً.",
+      busy: "يُرجى إرسال رسالة واحدة في كل مرة: ما زالت الرسالة السابقة قيد الإجابة.",
       signIn: "يُرجى تسجيل الدخول مجدداً.",
       actionFailed: "لم ينجح ذلك. لم يتغير شيء.",
     },
@@ -445,6 +452,7 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       resting: "Asystent ma dziś przerwę. Pozostałe funkcje aplikacji działają jak zwykle.",
       failed: "Asystent nie mógł odpowiedzieć. Prosimy spróbować ponownie za chwilę.",
       tooMany: "To było dużo wiadomości. Prosimy chwilę poczekać i spróbować ponownie.",
+      busy: "Prosimy o jedną wiadomość naraz: na poprzednią wciąż powstaje odpowiedź.",
       signIn: "Prosimy zalogować się ponownie.",
       actionFailed: "To się nie udało. Nic nie zostało zmienione.",
     },

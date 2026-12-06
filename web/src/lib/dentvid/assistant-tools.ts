@@ -328,12 +328,13 @@ const showLink = read({
 /* -------------------------------------------------------------- action tools */
 
 const DECISIONS = ["approve", "decline", "undo"] as const;
+export const FLAGGED_APPROVE = "This video needs a look: it is approved on the Videos page after watching it. Offer show_link with target videos and this video_id.";
 const DECLINE_REASONS = ["wrong", "notUs", "look", "other"] as const;
 
 const setVideoDecision = action({
   name: "set_video_decision",
   description:
-    "Propose the clinic's decision on one finished video: approve it, decline it (with the reason the user gave), or undo an earlier decision. Only when the user asked for it in their own message. It is offered as a button; nothing is decided until the user confirms.",
+    "Propose the clinic's decision on one finished video: approve it, decline it (with the reason the user gave), or undo an earlier decision. A video that needs a look cannot be approved here: the user approves it on the Videos page after watching it. Only when the user asked for it in their own message. It is offered as a button; nothing is decided until the user confirms.",
   schema: z.object({ video_id: videoId, decision: z.enum(DECISIONS), reason: z.enum(DECLINE_REASONS).optional(), note: z.string().trim().max(400).optional() }).strict(),
   inputSchema: {
     type: "object",
@@ -351,6 +352,8 @@ const setVideoDecision = action({
     if (!r) return { ok: false, error: NOT_YOURS };
     if (r.status !== "ready" && r.status !== "flagged") return { ok: false, error: `This video cannot be decided on: it is ${videoState(r)}.` };
     if (input.decision === "approve" && r.approval === "approved") return { ok: false, error: "This video is already approved." };
+    // A video the checks flagged is approved by the dentist on the Videos page, after watching it: never from a chat button.
+    if (input.decision === "approve" && r.status === "flagged") return { ok: false, error: FLAGGED_APPROVE };
     if (input.decision === "decline" && r.approval === "rejected") return { ok: false, error: "This video is already declined." };
     if (input.decision === "undo" && r.approval === "pending") return { ok: false, error: "There is no decision on this video to undo." };
     return { ok: true, label: label(ctx, input.decision, { title: titleOf(r) }) };
@@ -480,6 +483,12 @@ const updateSettings = action({
   async prepare(ctx, input) {
     const parsed = clinicProfileSchema.safeParse(mergedProfile(ctx.clinic.profile, input));
     if (!parsed.success) return { ok: false, error: `That value is not accepted for: ${parsed.error.issues[0]?.path.join(".") || "settings"}.` };
+    // The same market check the settings handler runs (handlers/clinic-save): no Confirm button for a line it would refuse.
+    if (parsed.data.closingLine) {
+      const { closingLineMessage } = await import("./closing-line-message");
+      const refused = closingLineMessage(parsed.data.closingLine, parsed.data.country, ctx.locale);
+      if (refused) return { ok: false, error: `The closing line is not allowed by the clinic's advertising rules: ${refused}` };
+    }
     return { ok: true, label: settingsLabel(ctx, input) };
   },
   async execute(ctx, input) {

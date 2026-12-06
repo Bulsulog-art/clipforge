@@ -18,9 +18,9 @@ const saveClinic = vi.fn(async (..._a: unknown[]): Promise<NextResponse> => Next
 vi.mock("./handlers/clinic-save", () => ({ saveClinic: (...a: unknown[]) => saveClinic(...a) }));
 
 import { runAssistant, toMessages } from "./assistant";
-import { ASSISTANT_TOOLS, confirmAction, mergedProfile, type AssistantCtx } from "./assistant-tools";
-import { ASSISTANT_CAPS, ASSISTANT_MAX_ROUNDS, ASSISTANT_MODEL, assistantCaps, assistantEnabled, unitsOf, usdOf } from "./assistant-config";
-import { MemoryBudgetStore, budgetKeys, chargeUnits, reserveMessage, type BudgetStore } from "./assistant-budget";
+import { ASSISTANT_TOOLS, FLAGGED_APPROVE, confirmAction, mergedProfile, type AssistantCtx } from "./assistant-tools";
+import { ASSISTANT_CAPS, ASSISTANT_MAX_ROUNDS, ASSISTANT_MAX_TOOL_RESULT_CHARS, ASSISTANT_MESSAGE_MAX_UNITS, ASSISTANT_MODEL, ASSISTANT_RESERVE_UNITS, assistantCaps, assistantEnabled, unitsOf, usdOf } from "./assistant-config";
+import { MemoryBudgetStore, beginTurn, budgetKeys, endTurn, reserveMessage, settleUnits, type BudgetStore } from "./assistant-budget";
 import { assistantSystemPrompt } from "./assistant-prompt";
 import { ASSISTANT_TEXT, assistantText } from "@/content/dentvideo-assistant";
 import { LOCALES } from "@/content/dentvideo-locales";
@@ -130,6 +130,8 @@ describe("what is sent to the provider", () => {
     expect(b.model).toBe("claude-haiku-5-5");
     expect(b.max_tokens).toBe(1500);
     expect(b.output_config).toEqual({ effort: "low" });
+    // Thinking is off: every output token is answer, so max_tokens bounds the reply and the bill.
+    expect((b as unknown as { thinking: unknown }).thinking).toEqual({ type: "disabled" });
     expect(b).not.toHaveProperty("temperature");
     expect(b).not.toHaveProperty("top_p");
     expect(b.system[0].cache_control).toEqual({ type: "ephemeral" });
@@ -371,6 +373,71 @@ describe("the confirm tap (no model involved)", () => {
   });
 });
 
+describe("a video that needs a look is approved on the Videos page, never from the chat", () => {
+  const flagged = () => rows().map((r) => (r.id === MINE ? { ...r, status: "flagged" } : r));
+
+  it("the model's approve proposal is refused with the way to do it: no Confirm button", async () => {
+    const p = provider([message([use("set_video_decision", { video_id: MINE, decision: "approve" })]), message([{ type: "text", text: "Please watch it first." }])]);
+    const { ctx } = ctxFor(flagged());
+    const reply = await runAssistant(ctx, ask("Approve my first video"), deps(p));
+    expect(reply.buttons).toEqual([]);
+    const [r] = toolResults(p.bodies[1]);
+    expect(r.is_error).toBe(true);
+    expect(r.content).toBe(FLAGGED_APPROVE);
+    expect(r.content).toBe("This video needs a look: it is approved on the Videos page after watching it. Offer show_link with target videos and this video_id.");
+  });
+
+  it("a forged confirm tap is refused too; declining a flagged video is still offered", async () => {
+    const { ctx } = ctxFor(flagged());
+    expect(await confirmAction(ctx, "set_video_decision", { video_id: MINE, decision: "approve" })).toEqual({ ok: false, error: assistantText("en").errors.actionFailed });
+    expect(patchItem).not.toHaveBeenCalled();
+    expect((await confirmAction(ctx, "set_video_decision", { video_id: MINE, decision: "decline", reason: "wrong" })).ok).toBe(true);
+    expect(patchItem).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("no Confirm button for a setting the app would refuse", () => {
+  it("a closing line the clinic's market rules refuse is turned down when it is proposed", async () => {
+    const p = provider([message([use("update_settings", { closing_line: "Guaranteed whiter teeth, 50% off this week" }, "a"), use("update_settings", { closing_line: "We look forward to seeing you." }, "b")]), message([{ type: "text", text: "ok" }])]);
+    const { ctx } = ctxFor();
+    const reply = await runAssistant(ctx, ask("Set my closing line"), deps(p));
+    const results = toolResults(p.bodies[1]);
+    expect(results[0].is_error).toBe(true);
+    expect(results[0].content).toMatch(/advertising rules/);
+    expect(results[1].is_error).toBeUndefined();
+    expect(reply.buttons).toHaveLength(1);
+    expect(JSON.stringify(reply.buttons)).not.toContain("Guaranteed");
+    expect(saveClinic).not.toHaveBeenCalled();
+  });
+});
+
+describe("our own failures are not the provider's", () => {
+  it("a tool that throws (the database) is logged as a tool error; the model is told and carries on", async () => {
+    const { ctx } = ctxFor();
+    ctx.db = { from: () => { throw new Error("connection reset by peer"); } } as unknown as AssistantCtx["db"];
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const p = provider([message([use("list_videos", {})]), message([{ type: "text", text: "I could not read your videos just now." }])]);
+    const reply = await runAssistant(ctx, ask("Which videos do I have?"), deps(p));
+    expect(reply).toMatchObject({ outcome: "answered", text: "I could not read your videos just now." });
+    expect(toolResults(p.bodies[1])[0]).toMatchObject({ is_error: true, content: "This could not be looked up right now." });
+    expect(log.mock.calls.map((c) => c[0])).toContain("[dentvideo assistant] tool error");
+    expect(log.mock.calls.map((c) => c[0])).not.toContain("[dentvideo assistant] provider error");
+  });
+
+  it("a provider failure is logged as a provider error", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await runAssistant(ctxFor().ctx, ask("x"), deps(provider([{ status: 500 }])));
+    expect(log.mock.calls.map((c) => c[0])).toEqual(["[dentvideo assistant] provider error"]);
+  });
+
+  it("a tool result is bounded before it goes back to the model", async () => {
+    const big = Array.from({ length: 80 }, (_, i) => ({ id: MINE, owner_id: ME, kind: "generated", status: "ready", approval: "pending", title: `${"A long title ".repeat(12)}${i}`, week_of: week, findings: null }));
+    const p = provider([message([use("list_videos", { weeks: 8 })]), message([{ type: "text", text: "Many." }])]);
+    await runAssistant(ctxFor(big).ctx, ask("x"), deps(p));
+    expect(toolResults(p.bodies[1])[0].content.length).toBe(ASSISTANT_MAX_TOOL_RESULT_CHARS);
+  });
+});
+
 describe("the tool list", () => {
   it("every tool has a strict schema, and no tool cancels, deletes, bills or posts", () => {
     const names = ASSISTANT_TOOLS.map((t) => t.name);
@@ -462,39 +529,111 @@ describe("the switch and the caps", () => {
     expect(assistantCaps({ DENTVID_ASSISTANT_DAY_MESSAGES: "-3", DENTVID_ASSISTANT_MONTH_UNITS: "lots" })).toEqual(ASSISTANT_CAPS);
   });
 
+  it("the money the caps stand for, and the honest bound of one message", () => {
+    expect(usdOf(ASSISTANT_CAPS.freeDayUnits)).toBeCloseTo(0.01);
+    // Accounts without a plan share a pool a quarter the size of the paying clinics'.
+    expect(ASSISTANT_CAPS.freeGlobalDayUnits).toBe(ASSISTANT_CAPS.globalDayUnits / 4);
+    expect(ASSISTANT_CAPS.freeDayMessages).toBe(10);
+    expect(ASSISTANT_CAPS.reserveUnits).toBe(ASSISTANT_RESERVE_UNITS);
+    // The reserve fits under the smallest unit cap, or nobody on it could ever send a message.
+    expect(ASSISTANT_RESERVE_UNITS).toBeLessThan(ASSISTANT_CAPS.freeDayUnits);
+    // Output alone, at its limit, is 4 requests x 1,500 tokens x 5 = 30,000 units: inside the stated bound.
+    expect(4 * 1500 * 5).toBeLessThan(ASSISTANT_MESSAGE_MAX_UNITS);
+    expect(usdOf(ASSISTANT_MESSAGE_MAX_UNITS)).toBeCloseTo(0.02);
+  });
+
   const now = new Date("2026-12-06T10:00:00Z");
-  const caps = { dayMessages: 2, monthMessages: 3, dayUnits: 1000, monthUnits: 2000, globalDayUnits: 5000 };
+  const caps = { dayMessages: 2, monthMessages: 3, dayUnits: 1000, monthUnits: 2000, globalDayUnits: 5000, freeDayMessages: 1, freeDayUnits: 400, freeGlobalDayUnits: 600, reserveUnits: 300 };
+  const k = (clinic: string, at = now) => budgetKeys(clinic, at);
 
   it("messages per day: the third one is refused; another clinic is not affected", async () => {
     const s = new MemoryBudgetStore();
-    expect(await reserveMessage(s, "c1", now, caps)).toEqual({ ok: true });
-    expect(await reserveMessage(s, "c1", now, caps)).toEqual({ ok: true });
+    for (const _ of [1, 2]) {
+      expect(await reserveMessage(s, "c1", now, caps)).toEqual({ ok: true, reserved: 300 });
+      await settleUnits(s, "c1", 300, 10, now, caps);
+    }
     expect(await reserveMessage(s, "c1", now, caps)).toEqual({ ok: false, reason: "day" });
-    expect(await reserveMessage(s, "c2", now, caps)).toEqual({ ok: true });
+    // The refused message holds no units.
+    expect(await s.get(k("c1").dayUnits)).toBe(20);
+    expect(await reserveMessage(s, "c2", now, caps)).toMatchObject({ ok: true });
     // The next day the daily count starts again, the monthly one does not.
     const tomorrow = new Date("2026-12-07T10:00:00Z");
     expect(await reserveMessage(s, "c1", tomorrow, caps)).toEqual({ ok: false, reason: "month" });
   });
 
-  it("units per day, per month and for everyone together", async () => {
+  it("units: a message is refused unless its reserve still fits under the day, the month and the shared pool", async () => {
     const s = new MemoryBudgetStore();
-    await chargeUnits(s, "c1", 1000, now);
+    await s.add(k("c1").dayUnits, 701, 60);
     expect(await reserveMessage(s, "c1", now, caps)).toEqual({ ok: false, reason: "day" });
-    expect(await reserveMessage(s, "c2", now, caps)).toEqual({ ok: true });
-    await chargeUnits(s, "c1", 1000, new Date("2026-12-07T10:00:00Z"));
-    expect(await reserveMessage(s, "c1", new Date("2026-12-08T10:00:00Z"), caps)).toEqual({ ok: false, reason: "month" });
-    await chargeUnits(s, "c3", 5000, now);
-    expect(await reserveMessage(s, "c2", now, caps)).toEqual({ ok: false, reason: "global" });
-    expect(await s.get(budgetKeys("c1", now).dayUnits)).toBe(1000);
+    expect(await s.get(k("c1").dayUnits)).toBe(701);
+    expect(await s.get(k("c1").globalDayUnits)).toBe(0);
+    expect(await reserveMessage(s, "c2", now, caps)).toMatchObject({ ok: true });
+    await s.add(k("c3").monthUnits, 1701, 60);
+    expect(await reserveMessage(s, "c3", now, caps)).toEqual({ ok: false, reason: "month" });
+    await s.add(k("c4").globalDayUnits, 4500, 60);
+    expect(await reserveMessage(s, "c4", now, caps)).toEqual({ ok: false, reason: "global" });
+  });
+
+  it("the reserve is corrected to the real cost, up or down, in every counter", async () => {
+    const s = new MemoryBudgetStore();
+    const r = await reserveMessage(s, "c1", now, caps);
+    expect(r).toEqual({ ok: true, reserved: 300 });
+    expect([await s.get(k("c1").dayUnits), await s.get(k("c1").monthUnits), await s.get(k("c1").globalDayUnits)]).toEqual([300, 300, 300]);
+    expect(await settleUnits(s, "c1", 300, 120, now, caps)).toBe(true);
+    expect([await s.get(k("c1").dayUnits), await s.get(k("c1").monthUnits), await s.get(k("c1").globalDayUnits)]).toEqual([120, 120, 120]);
+    await reserveMessage(s, "c1", now, caps);
+    await settleUnits(s, "c1", 300, 450, now, caps);
+    expect(await s.get(k("c1").dayUnits)).toBe(570);
+  });
+
+  it("parallel requests cannot pass a cap together: of ten clinics arriving at once, the pool admits what fits", async () => {
+    const s = new MemoryBudgetStore();
+    const pool = { ...caps, globalDayUnits: 1000 };
+    const results = await Promise.all(Array.from({ length: 10 }, (_, i) => reserveMessage(s, `clinic-${i}`, now, pool)));
+    // 300 a message under a pool of 1,000: three fit, and the losers hold nothing.
+    expect(results.filter((r) => r.ok)).toHaveLength(3);
+    expect(results.filter((r) => !r.ok).every((r) => !r.ok && r.reason === "global")).toBe(true);
+    expect(await s.get(k("x").globalDayUnits)).toBe(900);
+  });
+
+  it("one message per clinic at a time: a second request is busy until the first ends; other clinics are not", async () => {
+    const s = new MemoryBudgetStore();
+    const turns = await Promise.all([beginTurn(s, "c1"), beginTurn(s, "c1"), beginTurn(s, "c1"), beginTurn(s, "c2")]);
+    expect(turns).toEqual(["ok", "busy", "busy", "ok"]);
+    await endTurn(s, "c1");
+    expect(await beginTurn(s, "c1")).toBe("ok");
+    expect(await beginTurn(null, "c1")).toBe("unavailable");
+  });
+
+  it("an account without an active plan: lower caps, and its own pool, which the paying clinics' pool never sees", async () => {
+    const s = new MemoryBudgetStore();
+    expect(await reserveMessage(s, "free-1", now, caps, true)).toEqual({ ok: true, reserved: 300 });
+    expect(await s.get(k("free-1").freeGlobalDayUnits)).toBe(300);
+    expect(await s.get(k("free-1").globalDayUnits)).toBe(0);
+    await settleUnits(s, "free-1", 300, 50, now, caps, true);
+    expect(await s.get(k("free-1").freeGlobalDayUnits)).toBe(50);
+    // One message a day for a free account here.
+    expect(await reserveMessage(s, "free-1", now, caps, true)).toEqual({ ok: false, reason: "day" });
+    // Its day cap in units is the lower one (400): 101 used + 300 does not fit.
+    await s.add(k("free-2").dayUnits, 101, 60);
+    expect(await reserveMessage(s, "free-2", now, caps, true)).toEqual({ ok: false, reason: "day" });
+    // The free pool (600) fills: free accounts rest, paying clinics carry on.
+    await s.add(k("x").freeGlobalDayUnits, 300, 60);
+    expect(await reserveMessage(s, "free-3", now, caps, true)).toEqual({ ok: false, reason: "global" });
+    expect(await reserveMessage(s, "paying-1", now, caps, false)).toMatchObject({ ok: true });
+    expect(await s.get(k("x").globalDayUnits)).toBe(300);
   });
 
   it("fail-closed: no counter, or a counter that throws, means no", async () => {
     expect(await reserveMessage(null, "c1", now, caps)).toEqual({ ok: false, reason: "unavailable" });
-    const broken: BudgetStore = { add: async () => Promise.reject(new Error("redis down")), get: async () => Promise.reject(new Error("redis down")) };
+    const down = () => Promise.reject(new Error("redis down"));
+    const broken: BudgetStore = { add: down, get: down, lock: down, unlock: down };
     expect(await reserveMessage(broken, "c1", now, caps)).toEqual({ ok: false, reason: "unavailable" });
-    const nan: BudgetStore = { add: async () => NaN, get: async () => NaN };
+    expect(await beginTurn(broken, "c1")).toBe("unavailable");
+    await expect(endTurn(broken, "c1")).resolves.toBeUndefined();
+    const nan: BudgetStore = { add: async () => NaN, get: async () => NaN, lock: async () => true, unlock: async () => {} };
     expect(await reserveMessage(nan, "c1", now, caps)).toEqual({ ok: false, reason: "unavailable" });
-    expect(await chargeUnits(broken, "c1", 10, now)).toBe(false);
-    expect(await chargeUnits(null, "c1", 10, now)).toBe(false);
+    expect(await settleUnits(broken, "c1", 300, 10, now, caps)).toBe(false);
+    expect(await settleUnits(null, "c1", 300, 10, now, caps)).toBe(false);
   });
 });

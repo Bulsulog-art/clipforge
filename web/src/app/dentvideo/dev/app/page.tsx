@@ -56,7 +56,7 @@ export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
  *   &recording=failed|too_long|too_large|unreadable shows a recording that could not be processed (library, record)
  *   &country=MX puts the demo clinic in another country (e.g. a Spanish clinic in the Americas,
  *   whose voice cards play the Latin American samples)
- *   &assistant=closed|open|start adds the in-app assistant (library): the "Ask" button, the sheet with
+ *   &assistant=closed|open|start adds the in-app assistant (library, settings): the "Ask" button, the sheet with
  *   a canned conversation (no requests are made), or the sheet before the first message
  */
 export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string; downgrade?: string; second?: string; email?: string; recording?: string; assistant?: string }> }) {
@@ -112,9 +112,13 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
     );
   }
 
+  // &assistant=…: the "Ask" button (and its sheet) on the library and the settings screen.
+  const assistant = sp.assistant === "closed" || sp.assistant === "open" || sp.assistant === "start" ? <AssistantButton text={assistantText(locale)} lang={locale} dir={dirOf(locale)} preview={demoAssistant(locale, sp.assistant)} /> : null;
+
   if (screen === "settings") {
     const planState = state === "paused" || state === "trial" ? state : "active";
     return (
+      <>
       <SettingsView
         locale={locale}
         profile={{ ...demoProfile(locale), ...(/^[A-Z]{2}$/.test(sp.country ?? "") ? { country: sp.country! } : {}) }}
@@ -130,6 +134,8 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
         topics={planState === "active" ? demoTopics(locale) : undefined}
         emailIssue={emailIssue}
       />
+      {assistant}
+      </>
     );
   }
 
@@ -197,7 +203,6 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
   const shown = plan ?? demoPlan(planState);
   // A plan that ended 30 days ago: the library's 90 days, and the date it goes.
   if (shown.plan === "cancelled") shown.retention = retentionDates("cancelled", new Date(Date.now() - 30 * 86_400_000).toISOString(), null);
-  const assistant = sp.assistant === "closed" || sp.assistant === "open" || sp.assistant === "start" ? <AssistantButton text={assistantText(locale)} lang={locale} dir={dirOf(locale)} preview={demoAssistant(locale, sp.assistant)} /> : null;
   return (
     <>
       <AppHomeView

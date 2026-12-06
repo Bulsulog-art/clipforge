@@ -129,7 +129,7 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
               <ul className="mt-3 flex flex-col gap-2">
                 {t.starters.map((s) => (
                   <li key={s}>
-                    <button type="button" onClick={() => void send(s)} disabled={busy} className="dv-btn dv-btn-secondary w-full justify-start px-4 py-2.5 text-start text-sm">
+                    <button type="button" onClick={() => void send(s)} disabled={busy} className="dv-btn dv-btn-secondary w-full !justify-start px-4 py-2.5 !text-start text-sm">
                       {s}
                     </button>
                   </li>

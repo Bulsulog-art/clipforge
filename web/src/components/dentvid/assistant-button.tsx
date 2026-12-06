@@ -32,7 +32,9 @@ export function AssistantButton({ text, lang, dir, preview }: { text: AssistantT
         }}
         aria-haspopup="dialog"
         data-testid="assistant-open"
-        className="dv-btn dv-btn-secondary fixed bottom-4 end-4 z-[5] px-4 py-2 text-sm !text-dv-teal shadow-[0_6px_18px_rgba(20,33,31,0.16)] print:hidden"
+        data-dv-assistant=""
+        // Hidden while the settings form's save bar is up (clinic-form.tsx marks it): two things at the foot of a phone is one too many.
+        className="dv-btn dv-btn-secondary fixed bottom-4 end-4 z-[5] px-4 py-2 text-sm !text-dv-teal shadow-[0_6px_18px_rgba(20,33,31,0.16)] print:hidden [body:has([data-dv-savebar])_&]:hidden"
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
         <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">

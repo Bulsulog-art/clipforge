@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { assistantText } from "@/content/dentvideo-assistant";
 import { dirOf } from "@/content/dentvideo-locales";
 import { assistantEnabled } from "@/lib/dentvid/assistant-config";
@@ -20,7 +21,9 @@ export async function AssistantEntry() {
     const { dvLocale } = await import("@/lib/dentvid/locale-server");
     const locale = await dvLocale((clinic.profile as { language?: string } | null)?.language);
     return <AssistantButton text={assistantText(locale)} lang={locale} dir={dirOf(locale)} />;
-  } catch {
+  } catch (e) {
+    // Next's own signals (dynamic rendering, redirect, not found) must pass through; anything else: no button.
+    unstable_rethrow(e);
     return null;
   }
 }
