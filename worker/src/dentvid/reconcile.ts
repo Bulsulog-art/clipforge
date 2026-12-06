@@ -4,7 +4,7 @@ import { logger } from "../logger.js";
 import { activeClinicRows } from "./schedule.js";
 import { alerts, type ClinicRef, type DeliverResult, type OpsStore, type OwnerAlert } from "./ops-alert.js";
 import { noticeLost, type NotifyOutcome, type PauseReason } from "./notify.js";
-import { dodoRefusal } from "./config-guard.js";
+import { dodoRefusal, shown } from "./config-guard.js";
 
 /**
  * Nightly billing reconciliation (BullMQ job "billing-reconcile" on the
@@ -351,7 +351,7 @@ export function dodoLookup(env: Record<string, string | undefined> = process.env
   // the clinic stays active (R6) and the owner hears through dodoLookupFailed, as for an outage.
   const refused = dodoRefusal(env);
   if (refused) {
-    logger.error({ environment: env.DODO_ENVIRONMENT ?? null }, "dentvid: reconcile will not call Dodo: DODO_ENVIRONMENT is not \"live\" in production");
+    logger.error({ environment: shown(env, "DODO_ENVIRONMENT") }, "dentvid: reconcile will not call Dodo: DODO_ENVIRONMENT is not \"live\" in production");
     return async (id) => (SUB_ID.test(id) ? { failed: refused } : null);
   }
   const base = env.DODO_ENVIRONMENT === "live" ? "https://live.dodopayments.com" : "https://test.dodopayments.com";

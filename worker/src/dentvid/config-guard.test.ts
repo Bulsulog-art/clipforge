@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { alertsEnabled } from "./ops-alert.js";
 import { NON_SECRET, RULES, SAME_ON_BOTH, configProblems, crossAppProblems, dodoRefusal, isProduction, problemLines, shown, type App, type Env } from "./config-guard.js";
 
 /**
@@ -193,10 +194,41 @@ describe("what a problem may show", () => {
     expect(shown({}, "DODO_ENVIRONMENT")).toBe("not set");
     expect(shown({ DODO_ENVIRONMENT: "" }, "DODO_ENVIRONMENT")).toBe("not set");
     expect(shown({ DODO_API_KEY: SECRET }, "DODO_API_KEY")).toBe("set");
-    // Someone pasted a key into the wrong field: still cut and stripped.
-    const pasted = shown({ DODO_ENVIRONMENT: `<script>${"x".repeat(80)}` }, "DODO_ENVIRONMENT");
-    expect(pasted).not.toContain("<");
-    expect(pasted.length).toBeLessThanOrEqual(26);
+    expect(shown({ DODO_ENVIRONMENT: "<live>" }, "DODO_ENVIRONMENT")).toBe("“?live?”");
+    // Every value a mode switch really takes is short enough to be shown.
+    for (const v of ["production", "development", "anthropic", "openai", "live", "test", "on", "off", "1"]) expect(shown({ APNS_ENV: v }, "APNS_ENV")).toBe(`“${v}”`);
+  });
+
+  it("a key pasted into a mode switch is not shown at all, not even its first characters (the health check is public)", () => {
+    // Built at run time and not shaped like any provider's key (push protection reads this file).
+    const key = ["pasted", "by", "mistake", "not", "a", "real", "key"].join("-");
+    const said = shown({ DODO_ENVIRONMENT: key }, "DODO_ENVIRONMENT");
+    expect(said).toBe(`set to ${key.length} characters, not shown`);
+    for (const env of [{ NODE_ENV: "production", DODO_API_KEY: "k", REDIS_URL: "r", DODO_ENVIRONMENT: key }]) {
+      const text = JSON.stringify([configProblems("worker", env), configProblems("web", env), dodoRefusal(env)]);
+      expect(text).toContain("DODO_ENVIRONMENT");
+      expect(text).not.toContain("pasted");
+      expect(text).not.toContain(key.slice(0, 6));
+    }
+    expect(shown({ DODO_ENVIRONMENT: `<script>${"x".repeat(80)}` }, "DODO_ENVIRONMENT")).not.toMatch(/[<x]{2}/);
+  });
+
+  it("owner alerts are off for the guard whenever ops-alert.ts reads them as off: no address is asked for", () => {
+    for (const off of ["off", "0", "false", "no", "OFF", " No "]) {
+      expect(alertsEnabled({ DENTVID_OWNER_ALERTS: off })).toBe(false);
+      expect(configProblems("worker", apply(WORKER, { DENTVID_OWNER_ALERTS: off, OWNER_ALERT_EMAIL: undefined, RESEND_API_KEY: undefined }))).toEqual([]);
+      expect(configProblems("web", apply(WEB, { DENTVID_OWNER_ALERTS: off, OWNER_ALERT_EMAIL: undefined }))).toEqual([]);
+    }
+    // Anything else is on (as in ops-alert.ts), and the address is still required.
+    for (const on of ["on", "1", "", "offf"]) {
+      expect(alertsEnabled({ DENTVID_OWNER_ALERTS: on })).toBe(true);
+      expect(configProblems("worker", apply(WORKER, { DENTVID_OWNER_ALERTS: on, OWNER_ALERT_EMAIL: undefined })).map((p) => p.rule)).toEqual(["owner-alerts"]);
+    }
+  });
+
+  it("an empty DENTVID_WEB_NOTICES is unset (off), not a wrong value; a value that only looks on is still a problem", () => {
+    expect(configProblems("worker", apply(WORKER, { DENTVID_WEB_NOTICES: "" }))).toEqual([]);
+    expect(configProblems("worker", apply(WORKER, { DENTVID_WEB_NOTICES: " 1" })).map((p) => p.rule)).toEqual(["web-notices"]);
   });
 
   it("no key, token, secret, URL or address is on the non-secret list", () => {

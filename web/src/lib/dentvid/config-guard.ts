@@ -18,7 +18,8 @@
  *
  * Rules about what a problem may say: variable NAMES, and the value only of a
  * variable listed in NON_SECRET (a mode switch such as DODO_ENVIRONMENT),
- * shortened and stripped. Never the value of a key, token, URL or address. The
+ * stripped, and only while it is as short as a mode is (a key pasted into the
+ * wrong field is not shown). Never the value of a key, token, URL or address. The
  * pre-deploy script hands every other value over as a digest, so a rule here
  * can test a secret only for "set" and "the same as".
  *
@@ -56,13 +57,24 @@ export const NON_SECRET: readonly string[] = [
 const has = (env: Env, name: string): boolean => !!env[name]?.trim();
 const mode = (env: Env, name: string): string => (env[name] ?? "").trim().toLowerCase();
 
-/** A NON_SECRET value for a message: at most 24 plain characters; anything else is only "set". */
+/** The longest value shown: every real mode ("production", "development", "anthropic") fits. */
+export const MODE_MAX = 12;
+
+/**
+ * A NON_SECRET value for a message, in plain characters; anything else is only "set". A value
+ * longer than a mode can be is most likely a key pasted into the wrong field, and the health
+ * check is public: only its length is said, not one character of it.
+ */
 export function shown(env: Env, name: string): string {
   const v = env[name];
   if (v === undefined || v === "") return "not set";
   if (!NON_SECRET.includes(name)) return "set";
-  return `“${v.replace(/[^\w .-]/g, "?").slice(0, 24)}”`;
+  if (v.length > MODE_MAX) return `set to ${v.length} characters, not shown`;
+  return `“${v.replace(/[^\w .-]/g, "?")}”`;
 }
+
+/** Owner alerts switched off, exactly as ops-alert.ts alertsEnabled reads it ("off", "0", "false", "no"). */
+const alertsOff = (env: Env): boolean => ["off", "0", "false", "no"].includes(mode(env, "DENTVID_OWNER_ALERTS"));
 
 /** The rules apply to a production process only (both Docker images set NODE_ENV=production). */
 export const isProduction = (env: Env): boolean => env.NODE_ENV === "production";
@@ -128,7 +140,7 @@ export const RULES: readonly Rule[] = [
     id: "owner-alerts",
     apps: BOTH,
     check: (env, app) =>
-      needs(env, dentvideoOn(app, env) && mode(env, "DENTVID_OWNER_ALERTS") !== "off", ["RESEND_API_KEY", "OWNER_ALERT_EMAIL"], "without both, owner alerts are only written to the log"),
+      needs(env, dentvideoOn(app, env) && !alertsOff(env), ["RESEND_API_KEY", "OWNER_ALERT_EMAIL"], "without both, owner alerts are only written to the log"),
   },
   {
     id: "worker-internal-token",
@@ -221,11 +233,11 @@ export const RULES: readonly Rule[] = [
     },
   },
   {
-    // notify.ts compares with exactly "1": "true" or "on" would silently send nothing.
+    // notify.ts compares with exactly "1": "true" or "on" would silently send nothing. Empty is unset.
     id: "web-notices",
     apps: ["worker"],
     check: (env) =>
-      env.DENTVID_WEB_NOTICES === undefined || ["1", "0", "off"].includes(env.DENTVID_WEB_NOTICES)
+      !has(env, "DENTVID_WEB_NOTICES") || ["1", "0", "off"].includes(env.DENTVID_WEB_NOTICES!)
         ? null
         : { vars: ["DENTVID_WEB_NOTICES"], message: `DENTVID_WEB_NOTICES must be “1” (on) or “0” (it is ${shown(env, "DENTVID_WEB_NOTICES")}): any other value sends no clinic notices` },
   },
