@@ -65,9 +65,16 @@ const WATER_ONLY = re(
   "only (plain |tap )?water|(plain |tap )?water only|nothing but (plain )?water|just (plain )?water|nur (mit )?wasser|ausschließlich wasser|yalnızca su|sadece su|yalnız su|solo agua|sólo agua|únicamente agua|(que|uniquement|seulement) de l['’]eau|tylko wod\\p{L}*|wyłącznie wod\\p{L}*|solo acqua|soltanto acqua|apenas água|só água",
   "الماء فقط|فقط الماء|ماء فقط|水だけ|水のみ|お水だけ",
 );
-/** The main reason for water-only: sugar or acid held against the teeth (decay, erosion). */
+/**
+ * The main reason for water-only: sugar or acid held against the teeth (decay, erosion).
+ * German inflects and compounds (KM-145, paid eval E1): "Zuckriges und
+ * Säuerliches erhöht das Kariesrisiko" names all three and matched none of
+ * "zucker…", "säure…", "sauer…" or the bare word "karies", so the script was
+ * rejected with the reason on screen. Hence "zuckr…", "gezuckert…", "säuer…",
+ * "saur…" (saure Getränke) and "karies" inside a compound. Turkish "asidik".
+ */
 const DECAY_REASON = re(
-  "sugar\\p{L}*|sweet\\p{L}*|acid\\p{L}*|decay|cavit\\p{L}*|caries|erosion|zucker\\p{L}*|süß\\p{L}*|säure\\p{L}*|sauer\\p{L}*|karies|şeker\\p{L}*|asit\\p{L}*|çürü\\p{L}*|aşın\\p{L}*|azúcar\\p{L}*|azucarad\\p{L}*|ácid\\p{L}*|sucr\\p{L}*|acide\\p{L}*|carie\\p{L}*|érosion|cukier\\p{L}*|słodk\\p{L}*|kwas\\p{L}*|próchnic\\p{L}*|erozj\\p{L}*|zuccher\\p{L}*|açúcar\\p{L}*|açucar\\p{L}*|cárie\\p{L}*",
+  "sugar\\p{L}*|sweet\\p{L}*|acid\\p{L}*|decay|cavit\\p{L}*|caries|erosion\\p{L}*|(?:ge)?zucker\\p{L}*|zuckr\\p{L}*|süß\\p{L}*|säure\\p{L}*|säuer\\p{L}*|sauer\\p{L}*|saur\\p{L}*|\\p{L}*karies\\p{L}*|şeker\\p{L}*|asit\\p{L}*|asid\\p{L}*|çürü\\p{L}*|aşın\\p{L}*|azúcar\\p{L}*|azucarad\\p{L}*|ácid\\p{L}*|sucr\\p{L}*|acide\\p{L}*|carie\\p{L}*|érosion|cukier\\p{L}*|słodk\\p{L}*|kwas\\p{L}*|próchnic\\p{L}*|erozj\\p{L}*|zuccher\\p{L}*|açúcar\\p{L}*|açucar\\p{L}*|cárie\\p{L}*",
   "سكر|حمض|تسوس|تآكل|虫歯|糖|酸",
 );
 /** A root canal named, in the pipeline's languages. */
@@ -210,6 +217,23 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     all: [re("stay(?:ing)? calm|keep(?:ing)? calm|mantener la calma|mantenga la calma")],
     why: "\"staying calm\" is the writer's tone instruction turned into advice; next to a warning sign it reads as a platitude",
     fix: "drop the sentence; the line before it (\"have it checked soon\") is the advice",
+  },
+  {
+    id: "KM-151",
+    code: "tr_sakin_bir_sekilde",
+    languages: ["tr"],
+    where: ["narration", "caption", "screen"],
+    // "…rutin kontrolü beklemeden kendi hekiminize sakin bir şekilde gösterin."
+    // and "Sakin bir şekilde, en kısa sürede bunu yapmanız yerinde olur."
+    // (two TR captions, paid eval E1, 2026-12-06): KM-79's "calmly" in
+    // Turkish, the brief's "say calmly" translated into the text. Nobody tells
+    // a patient to show a tooth to the dentist "in a calm manner". Calm that
+    // is the advice itself stays: telling a child about the visit, breathing,
+    // sitting.
+    all: [re("sakin bir (?:şekilde|biçimde)|sakince")],
+    none: [re("anlat\\p{L}*|konuş\\p{L}*|açıkla\\p{L}*|söyle\\p{L}*|nefes\\p{L}*|otur\\p{L}*|çocu\\p{L}*")],
+    why: "\"sakin bir şekilde\" is the writer's tone instruction translated into the text (\"calmly\"); in an instruction to see the dentist it reads translated",
+    fix: "drop \"sakin bir şekilde\"; the plain sentence is already calm (\"…rutin kontrolü beklemeden hekiminize gösterin.\")",
   },
   {
     id: "KM-101",

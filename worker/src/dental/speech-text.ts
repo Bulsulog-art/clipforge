@@ -120,11 +120,57 @@ function numbers(t: string, lang: Lang | undefined): string {
   // "2x täglich", "3 x al día" — not "2x2".
   const times = TIMES[lang];
   if (times) t = t.replace(new RegExp(`${B}(\\d+)\\s?[x×](?![\\p{L}\\p{N}]|\\s?\\d)`, "gu"), (_m, d: string) => `${d} ${isOne(d) ? times[0] : times[1]}`);
+  // English may hyphenate a unit before its noun ("a 5-mm gap"). A Turkish
+  // suffix after the symbol ("3,5 mm'lik") joins the spelled-out word with no
+  // apostrophe ("milimetrelik", KM-147): the apostrophe belongs to the
+  // abbreviation, and the suffix was already written for the spoken word.
+  const gap = lang === "en" ? "(\\s|-)?" : "(\\s)?";
+  const apostrophe = lang === "tr" ? "(?:['’](?=\\p{L}))?" : "";
   for (const [sym, [one, many]] of Object.entries(UNITS[lang] ?? {})) {
     const s = sym.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    t = t.replace(new RegExp(`${n}\\s?${s}${sym.endsWith(".") ? "" : E}`, "gu"), (_m, d: string) => `${d} ${isOne(d) ? one : many}`);
+    t = t.replace(new RegExp(`${n}${gap}${s}${sym.endsWith(".") ? "" : E}${apostrophe}`, "gu"), (m, d: string, sep: string | undefined, off: number, all: string) => {
+      const single = isOne(d) || (lang === "en" && (sep === "-" || enAttributive(all.slice(0, off), all.slice(off + m.length))));
+      return `${d} ${single ? one : many}`;
+    });
   }
   return t;
+}
+
+/**
+ * English: a unit before the noun it measures is singular ("a 3.5 millimeter
+ * pocket", not "a 3.5 millimeters pocket", KM-148). Read from the words
+ * around it: a determiner before the number and a word after the unit that
+ * is not a preposition, verb or conjunction ("the 30 minutes after eating"
+ * stays plural). Written without a hyphen: a voice can read one after a
+ * number as "minus" or as a range.
+ */
+const EN_DETERMINER = /(?<![\p{L}\p{N}])(?:a|an|the|this|that|each|every|any|another|your|our|their|its|my|his|her)\s$/iu;
+const EN_NOT_A_NOUN =
+  /^\s(?:of|in|on|at|to|from|for|by|with|within|between|into|per|a|an|the|and|or|but|is|are|was|were|will|would|can|may|should|than|then|before|after|until|when|while|if|so|as|away|apart|each|every|we|you|it|they|this|that|these|those|later|ago|more|less)(?!\p{L})/iu;
+function enAttributive(before: string, after: string): boolean {
+  return EN_DETERMINER.test(before) && /^\s\p{L}/u.test(after) && !EN_NOT_A_NOUN.test(after);
+}
+
+/**
+ * German "PZR" in the case its sentence needs (KM-146). One fixed expansion
+ * gave "Nach der professionelle Zahnreinigung" (V1, 2026-12-06): the
+ * adjective takes its ending from the word before it. After a dative or
+ * genitive determiner ("der", "einer", "Ihrer", "zur") it is
+ * "professionellen", after a dative preposition with no article ("nach PZR")
+ * "professioneller", otherwise "professionelle". In a compound ("PZR-Termin")
+ * the case-neutral "Zahnreinigungs-" is used.
+ */
+const DE_DATIVE_DETERMINERS = new Set(["der", "einer", "dieser", "jeder", "jener", "ihrer", "unserer", "meiner", "deiner", "seiner", "eurer", "keiner", "zur"]);
+const DE_DATIVE_PREPOSITIONS = new Set(["nach", "bei", "mit", "von", "zu", "seit", "aus", "vor", "wegen", "statt", "trotz", "während", "dank"]);
+function dePzr(t: string): string {
+  return t.replace(/(?<![\p{L}\p{N}])(?:(\p{L}+)(\s+))?PZR(?![\p{L}\p{N}])(-(?=\p{L}))?/gu, (_m, word: string | undefined, space: string | undefined, hyphen: string | undefined, off: number, all: string) => {
+    const before = `${word ?? ""}${space ?? ""}`;
+    if (hyphen) return `${before}Zahnreinigungs-`;
+    const prev = (word ?? "").toLowerCase();
+    const adjective = DE_DATIVE_DETERMINERS.has(prev) ? "professionellen" : DE_DATIVE_PREPOSITIONS.has(prev) ? "professioneller" : "professionelle";
+    const opensSentence = !word && /(?:^|[.!?…:]\s*|\n\s*)$/u.test(all.slice(0, off));
+    return `${before}${opensSentence ? cap(adjective) : adjective} Zahnreinigung`;
+  });
 }
 
 function symbols(t: string, lang: Lang | undefined): string {
@@ -186,6 +232,8 @@ function prosody(t: string): string {
 export function speechText(text: string, language: string | undefined): string {
   const lang = langOf(language);
   let t = stripListNumbers(stripUnspoken(text));
+  // Before the table below, whose one fixed form cannot follow the sentence's case.
+  if (lang === "de") t = dePzr(t);
   for (const [re, to] of abbr(ABBREVIATIONS[lang ?? "en"] && lang ? ABBREVIATIONS[lang]! : {})) t = t.replace(re, to as string);
   // Brand names spelled the way the language's speakers say them (lexicon.ts).
   for (const [re, to] of abbr(respellings(lang), "giu")) t = t.replace(re, to as string);
