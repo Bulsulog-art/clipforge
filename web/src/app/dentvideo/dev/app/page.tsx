@@ -22,6 +22,12 @@ import { retentionDates } from "@/lib/dentvid/plan";
 import { suggestBackgrounds } from "@/lib/dentvid/backgrounds/suggest";
 import { demoWeek } from "./demo-samples";
 import { topicChoiceView } from "@/lib/dentvid/topic-prefs";
+import { AssistantButton } from "@/components/dentvid/assistant-button";
+import type { AssistantPreview } from "@/components/dentvid/assistant";
+import { assistantText } from "@/content/dentvideo-assistant";
+import { dirOf } from "@/content/dentvideo-locales";
+import { fmt } from "@/content/dentvideo-app";
+import { dvHref } from "@/lib/dentvid/host";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
@@ -52,8 +58,10 @@ export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
  *   &topics=own|off shows "I choose" with a topic left out / the card before migration 0039 (library, settings)
  *   &country=MX puts the demo clinic in another country (e.g. a Spanish clinic in the Americas,
  *   whose voice cards play the Latin American samples)
+ *   &assistant=closed|open|start adds the in-app assistant (library, settings): the "Ask" button, the sheet with
+ *   a canned conversation (no requests are made), or the sheet before the first message
  */
-export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string; downgrade?: string; second?: string; email?: string; recording?: string; topics?: string }> }) {
+export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string; downgrade?: string; second?: string; email?: string; recording?: string; topics?: string; assistant?: string }> }) {
   if (process.env.DENTVIDEO_DEV_PREVIEW !== "1") notFound();
   const sp = await searchParams;
   const locale = asLocale(sp.lang) ?? "en";
@@ -106,9 +114,13 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
     );
   }
 
+  // &assistant=…: the "Ask" button (and its sheet) on the library and the settings screen.
+  const assistant = sp.assistant === "closed" || sp.assistant === "open" || sp.assistant === "start" ? <AssistantButton text={assistantText(locale)} lang={locale} dir={dirOf(locale)} preview={demoAssistant(locale, sp.assistant)} /> : null;
+
   if (screen === "settings") {
     const planState = state === "paused" || state === "trial" ? state : "active";
     return (
+      <>
       <SettingsView
         locale={locale}
         profile={{ ...demoProfile(locale), ...(/^[A-Z]{2}$/.test(sp.country ?? "") ? { country: sp.country! } : {}) }}
@@ -125,6 +137,8 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
         topicChoice={planState === "active" ? demoTopicChoice(locale, sp.topics) : null}
         emailIssue={emailIssue}
       />
+      {assistant}
+      </>
     );
   }
 
@@ -193,7 +207,8 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
   // A plan that ended 30 days ago: the library's 90 days, and the date it goes.
   if (shown.plan === "cancelled") shown.retention = retentionDates("cancelled", new Date(Date.now() - 30 * 86_400_000).toISOString(), null);
   return (
-    <AppHomeView
+    <>
+      <AppHomeView
       locale={locale}
       clinicName={demoProfile(locale).name}
       // The real page passes profile.country: without it every plan card here showed USD.
@@ -215,7 +230,33 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
       emailIssue={emailIssue}
       recordingFailure={recordingFailure}
     />
+      {assistant}
+    </>
   );
+}
+
+/** A canned conversation for the assistant's sheet (dev preview: nothing is sent anywhere). */
+function demoAssistant(locale: Locale, mode: string): AssistantPreview {
+  if (mode !== "open") return { open: mode === "start", entries: [] };
+  const t = assistantText(locale);
+  const title = COPY[locale].titles[0];
+  const tr = locale === "tr";
+  return {
+    open: true,
+    entries: [
+      { role: "user", text: tr ? "Bu haftanın ilk videosunu onayla ve logomu nasıl yükleyeceğimi söyle." : "Approve this week's first video and tell me how to upload my logo." },
+      {
+        role: "assistant",
+        text: tr
+          ? `"${title}" videosunu onaylamak için aşağıdaki düğmeyi hazırladım. Siz onaylayana kadar hiçbir şey değişmez.\n\nLogoyu Ayarlar sayfasında yüklersiniz: dosyanızı seçin, önizlemeyi kontrol edin ve kaydedin.`
+          : `I have prepared a button below to approve "${title}". Nothing changes until you confirm.\n\nYou upload the logo on the Settings page: choose your file, check the preview and save.`,
+        buttons: [
+          { kind: "action", tool: "set_video_decision", input: {}, label: fmt(t.actions.approve, { title }) },
+          { kind: "link", href: dvHref("/dentvideo/app/settings#clinic-brand"), label: t.links.logo },
+        ],
+      },
+    ],
+  };
 }
 
 /** Three suggestions: one waiting, one made last week, one refused (not one of the clinic's services). */

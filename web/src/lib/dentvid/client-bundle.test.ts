@@ -287,12 +287,16 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // wait" list, the share screens' two notes and the Türkiye WhatsApp step (posting-notes.tsx), the preview's
     // worded "sound on" button and larger name chip. Their copy in eight languages stays on the server
     // (dentvideo-posting-notes.ts, dentvideo-voice-note.ts, dentvideo-first-week.ts). 1164.85 with all.
-    // 1173 (2026-12-06, customer control): ~7.4 KB. The topics card's wiring for ideas and the choice
+    // 1169 (2026-12-06, in-app assistant): the "Ask" button only (assistant-button.tsx, ~2 KB). The sheet
+    // (assistant.tsx, ~11 KB) is a lazy chunk fetched on the first tap, and its text in eight languages
+    // stays on the server (dentvideo-assistant.ts). With DENTVID_ASSISTANT off the button is not rendered.
+    // 1167.41 with it.
+    // 1176 (2026-12-06, customer control, merged with the assistant above): ~7.2 KB more. The topics card's wiring for ideas and the choice
     // (clinic-requests.tsx, ~3 KB), "Show all photos" / "Show fewer" with the sticky Apply bar in the photo
     // picker (~3 KB) and that button's three lines in the app text (~1.3 KB). The three choices themselves
     // (topic-choice.tsx, ~9 KB) are a chunk of their own, loaded where the card is shown (next/dynamic, as the
     // wizard), and their copy in eight languages with the 24 ideas (~40 KB) stays on the server
-    // (dentvideo-topic-choice.ts; dentvideo-topic-choice.test.ts checks both). 1172.30 with all.
-    expect(kb(g.client)).toBeLessThan(1173);
+    // (dentvideo-topic-choice.ts; dentvideo-topic-choice.test.ts checks both). 1174.59 with both.
+    expect(kb(g.client)).toBeLessThan(1176);
   });
 });

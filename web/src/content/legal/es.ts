@@ -31,8 +31,8 @@ export const ES: LegalText = {
       location: "Alemania (UE)",
     },
     anthropic: {
-      purpose: "Escribe y revisa los guiones y el texto de cada publicación, y hace los controles automáticos de los guiones. Anthropic no usa los datos enviados a través de su API para entrenar sus modelos.",
-      data: "Datos del perfil de la clínica usados en los guiones, texto de los guiones y de las publicaciones, transcripciones de las grabaciones subidas.",
+      purpose: "Escribe y revisa los guiones y el texto de cada publicación, y hace los controles automáticos de los guiones. Responde a las preguntas escritas en el asistente de la aplicación. Anthropic no usa los datos enviados a través de su API para entrenar sus modelos.",
+      data: "Datos del perfil de la clínica usados en los guiones, texto de los guiones y de las publicaciones, transcripciones de las grabaciones subidas, y lo que escribes en el asistente de la aplicación junto con los ajustes y los datos de los vídeos que consulta para responder.",
       location: "Estados Unidos",
     },
     elevenlabs: {
