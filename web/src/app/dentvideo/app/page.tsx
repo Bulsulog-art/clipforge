@@ -32,6 +32,7 @@ import {
 import { marksBrowserInternal } from "@/lib/dentvid/internal-traffic";
 import { InternalMark } from "@/components/dentvid/internal-mark";
 import { supabaseRequestStore } from "@/lib/dentvid/clinic-requests";
+import { loadTopicPrefs, topicChoiceView } from "@/lib/dentvid/topic-prefs";
 import { loadEmailIssue, supabaseEmailIssueStore } from "@/lib/dentvid/email-issues";
 import { recordingFailureOrNull, type RecordingQueue } from "@/lib/dentvid/recording-status";
 import { canRecord } from "@/lib/dentvid/storage-quota";
@@ -51,7 +52,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const { data: clinic } = await db.from("dentvid_clinics").select("id, profile, logo_path").eq("owner_id", user.id).maybeSingle();
   // No clinic yet: the onboarding wizard describes it (and shows the preview).
   if (!clinic) redirect(dvHref("/dentvideo/start?step=clinic"));
-  const profile = (clinic.profile ?? {}) as { name?: string; language?: string; country?: string; secondLanguage?: string | null };
+  const profile = (clinic.profile ?? {}) as { name?: string; language?: string; country?: string; secondLanguage?: string | null; services?: string[] };
   const locale = await dvLocale(profile.language);
 
   const sp = await searchParams;
@@ -66,6 +67,8 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const itemsRead = settle(loadItems(db, user.id, { weeks: clampWeeks(sp.weeks), clinicId: clinic.id, streak: true, clinicName: profile.name, language: profile.language }));
   // "Suggest a topic for next week" (0025): read with the rest, shown only while videos are being made; null = not available yet.
   const topicsRead = supabaseRequestStore(db, () => null).topics(user.id, 30).catch(() => null);
+  // "Who chooses the topics?" (0039) beside them; null = not applied yet (the card then offers the ideas only).
+  const topicPrefsRead = loadTopicPrefs(db, user.id);
   let [plan, admin] = await Promise.all([loadClinicPlan(db, clinic.id), adminOrNull()]);
   // Back from Dodo's checkout (audit B1): a durable marker blocks a second checkout until the plan is on,
   // and with DODO_API_KEY the subscription is looked up at Dodo and switched on through the webhook's own path.
@@ -121,13 +124,15 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const firstWeek = !plan.adminPaused && showFirstWeek({ plan: plan.plan, billing, madeThisWeek, everMade: hasEarlier || generated.some((i) => i.status !== "failed"), paymentSeen: seen });
   // The first week's job, so a card that waits far longer than promised can offer "try again".
   // Things the clinic would otherwise never hear about: our email to it bounced (0037), its newest recording failed.
-  const [firstWeekJob, topicsLoaded, emailIssue, recordingFailure] = await Promise.all([
+  const [firstWeekJob, topicsLoaded, topicPrefs, emailIssue, recordingFailure] = await Promise.all([
     firstWeek && plan.plan === "active" ? readWeekJob(clinic.id, week) : undefined,
     topicsRead,
+    topicPrefsRead,
     loadEmailIssue(admin ? supabaseEmailIssueStore(admin) : null, clinic.id, user.email),
     canRecord(plan.plan, plan.tier) ? recordingFailureOrNull(db, dentvidQueue as unknown as RecordingQueue, user.id, clinic.id) : null,
   ]);
   const topics = plan.canMake ? topicsLoaded : undefined;
+  const topicChoice = topics ? topicChoiceView(locale, profile.services, topicPrefs) : null;
   plan.endsAt = endsAt;
   // Paid between Saturday 18:00 and Monday (UTC): this first week is the coming Monday's, and the next one is a week later.
   const weekendStart = firstWeek && week !== weekOf(new Date());
@@ -165,6 +170,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
         plans={dvAvailablePlans()}
         billingIssue={panel && panel.kind !== "plans" ? panel : null}
         topics={topics}
+        topicChoice={topicChoice}
         hasEarlier={hasEarlier}
         weeks={weeks}
         earlierWeeks={earlierWeeks}

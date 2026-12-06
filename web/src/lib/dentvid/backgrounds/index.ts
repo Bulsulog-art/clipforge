@@ -21,10 +21,23 @@ export {
   type SuggestInput,
 } from "./suggest";
 export { BACKGROUND_LIBRARY, type LibraryImage } from "./library";
-import { backgroundId, backgroundSrc } from "./suggest";
+import { backgroundId, backgroundSrc, excludedPhotos, RETIRED_BACKGROUNDS, type SuggestInput as Input } from "./suggest";
+import { BACKGROUND_LIBRARY as LIBRARY } from "./library";
 
 /** Most photos a video carries (matches MAX_BACKGROUNDS in the worker's scene-plan.ts). */
 export const MAX_PHOTOS = 4;
+
+/**
+ * "Show all photos": every library photo a clinic may browse for one video, beyond the
+ * suggestions it already sees (`shown`). Never a retired photo (KM-85), and never one the
+ * known-mistake rules keep away from this video's topic (excludedPhotos: a stock room under
+ * words that speak for the clinic's own premises, instruments behind a whitening, anxiety or
+ * children's video, KM-67/96/99). Library order, so photos of one kind sit together.
+ */
+export function browsePhotoIds(input: Input, shown: readonly string[] = []): string[] {
+  const skip = new Set<string>([...shown, ...excludedPhotos(input)]);
+  return LIBRARY.filter((img) => !RETIRED_BACKGROUNDS.has(img.id) && !skip.has(img.id)).map((img) => img.id);
+}
 
 /** Library ids, validated: known ids only, no duplicates, at most MAX_PHOTOS. Unknown ids are dropped. */
 export function cleanPhotoIds(ids: unknown): string[] {

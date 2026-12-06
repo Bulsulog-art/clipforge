@@ -11,3 +11,5 @@ Before a sample or preview goes on the site it passes the `video-quality-reviewe
 sentence earns its place" and "the voice sounds like a person" (a native-speaking dentist's
 sentence-by-sentence read, KM-125 to KM-135). Samples made before 2026-12-01 carry the old OpenAI
 voice and are re-rendered, never re-published as they are.
+
+Product direction (owner, 2026-12-06): quality first, customer control with an AI default, in-app assistant coming. Read `docs/KOMUTA.md` §1a before you start.

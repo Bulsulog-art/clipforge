@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Captions, Lightbulb, Loader2, PencilLine, X } from "lucide-react";
 import type { Locale } from "@/content/dentvideo";
-import { CHANGE_NOTE_MAX, CHANGES_PER_WEEK, TOPIC_MAX, fillRequests, requestsText, type ChangeReason, type ChangeStatus, type TopicRefusal } from "@/content/dentvideo-requests";
+import type { TopicChoiceView, TopicIdeaView } from "@/lib/dentvid/topic-prefs";
+import { CHANGE_NOTE_MAX, CHANGES_PER_WEEK, PENDING_TOPICS_MAX, TOPIC_MAX, fillRequests, requestsText, type ChangeReason, type ChangeStatus, type TopicRefusal } from "@/content/dentvideo-requests";
 import { dateLocale, weekLabelDate } from "@/lib/dentvid/app-ui";
 import { downloadBase } from "@/lib/dentvid/download-name";
 import { fieldDir } from "@/lib/dentvid/field-dir";
@@ -32,39 +34,76 @@ export function enterSends(e: { key: string; shiftKey: boolean; isComposing: boo
   return e.key === "Enter" && !e.shiftKey && !e.isComposing;
 }
 
-const ERROR = "rounded-xl bg-[#fbeaea] px-3 py-2 text-sm text-[#8a1f1f]";
-const OK = "rounded-xl bg-dv-teal-50 px-3 py-2 text-sm text-dv-teal";
+export const ERROR = "rounded-xl bg-[#fbeaea] px-3 py-2 text-sm text-[#8a1f1f]";
+export const OK = "rounded-xl bg-dv-teal-50 px-3 py-2 text-sm text-dv-teal";
 
-export function TopicRequests({ locale, initial, compact = false }: { locale: Locale; initial: TopicView[] | null; compact?: boolean }) {
+// The topic choice (who chooses, ideas, topics to leave out) is a chunk of its own, like the wizard
+// (onboarding-lazy.tsx): rendered on the server as before, its code loaded only where the card is shown.
+const TopicModeChoice = dynamic(() => import("./topic-choice").then((m) => m.TopicModeChoice));
+const TopicIdeas = dynamic(() => import("./topic-choice").then((m) => m.TopicIdeas));
+const TopicAvoid = dynamic(() => import("./topic-choice").then((m) => m.TopicAvoid));
+
+export function TopicRequests({
+  locale,
+  initial,
+  compact = false,
+  choice,
+}: {
+  locale: Locale;
+  initial: TopicView[] | null;
+  compact?: boolean;
+  /** "Who chooses the topics?", the topic ideas and the topics to leave out, in this language (lib/dentvid/topic-prefs.ts). */
+  choice?: TopicChoiceView | null;
+}) {
   const t = requestsText(locale).topics;
   const router = useRouter();
   const id = useId();
   const [topics, setTopics] = useState<TopicView[]>(initial ?? []);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  // The idea being added, and the ideas added since the page loaded (a pending topic also marks its idea by its sentence).
+  const [addingIdea, setAddingIdea] = useState<string | null>(null);
+  const [ideaTopics, setIdeaTopics] = useState<Record<string, string>>({});
   const [note, setNote] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   useEffect(() => setTopics(initial ?? []), [initial]);
   // Before migration 0025 the server has nowhere to keep suggestions: say how to reach us instead.
   if (initial === null) return null;
 
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
+  /** One suggestion, typed ({ text }) or picked from the ideas ({ idea }): the same request either way. */
+  async function post(body: { text: string } | { idea: string }): Promise<TopicView | null> {
     setNote(null);
     try {
-      const res = await fetch("/api/dentvideo/topic-requests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
-      const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string; topic?: TopicView };
-      if (res.ok && body.topic) {
-        setTopics((list) => [body.topic!, ...list]);
-        setText("");
-        setNote({ kind: "ok", text: body.message ?? t.sent });
+      const res = await fetch("/api/dentvideo/topic-requests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string; topic?: TopicView };
+      if (res.ok && data.topic) {
+        setTopics((list) => [data.topic!, ...list]);
+        setNote({ kind: "ok", text: data.message ?? t.sent });
         router.refresh();
-      } else setNote({ kind: "error", text: body.error ?? t.errors.unavailable });
+        return data.topic;
+      }
+      setNote({ kind: "error", text: data.error ?? t.errors.unavailable });
     } catch {
       setNote({ kind: "error", text: t.errors.unavailable });
     }
+    return null;
+  }
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    if (await post({ text })) setText("");
     setBusy(false);
   }
+
+  async function addIdea(idea: TopicIdeaView) {
+    setAddingIdea(idea.id);
+    const topic = await post({ idea: idea.id });
+    if (topic) setIdeaTopics((m) => ({ ...m, [idea.id]: topic.id }));
+    setAddingIdea(null);
+  }
+
+  const pending = topics.filter((x) => x.status === "pending");
+  const ideaAdded = (idea: TopicIdeaView) => pending.some((x) => x.id === ideaTopics[idea.id] || x.text === idea.text);
 
   async function withdraw(topicId: string) {
     const res = await fetch(`/api/dentvideo/topic-requests/${topicId}`, { method: "DELETE" }).catch(() => null);
@@ -79,6 +118,7 @@ export function TopicRequests({ locale, initial, compact = false }: { locale: Lo
         {t.title}
       </h2>
       <p className="mt-1 max-w-2xl text-sm leading-relaxed text-dv-body">{t.lead}</p>
+      {choice?.prefs && <TopicModeChoice id={id} text={choice.text} initial={choice.prefs.mode} />}
       <form onSubmit={send} className="mt-4">
         <label htmlFor={`${id}-text`} className="block text-sm font-medium text-dv-ink">
           {t.label}
@@ -118,6 +158,7 @@ export function TopicRequests({ locale, initial, compact = false }: { locale: Lo
           {note.text}
         </p>
       )}
+      {choice && <TopicIdeas id={id} text={choice.text} ideas={choice.ideas} added={ideaAdded} busyId={addingIdea} full={pending.length >= PENDING_TOPICS_MAX} onAdd={(idea) => void addIdea(idea)} />}
       {topics.length > 0 && (
         <div className="mt-5">
           <h3 className="text-sm font-semibold text-dv-ink">{t.listTitle}</h3>
@@ -142,6 +183,7 @@ export function TopicRequests({ locale, initial, compact = false }: { locale: Lo
           </ul>
         </div>
       )}
+      {choice?.prefs && <TopicAvoid id={id} text={choice.text} initial={choice.prefs.avoid} limits={choice.limits} />}
       <HelpLink locale={locale} id="topics" className="mt-2" />
     </section>
   );

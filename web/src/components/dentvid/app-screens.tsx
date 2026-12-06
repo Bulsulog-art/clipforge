@@ -27,6 +27,7 @@ import { HelpContact } from "./help-contact";
 import { HelpLink } from "./help-link";
 import { HELP } from "@/content/help";
 import { RetentionNotice, TopicRequests, type TopicView } from "./clinic-requests";
+import type { TopicChoiceView } from "@/lib/dentvid/topic-prefs";
 import { EmailIssueNotice, RecordingFailedNotice, type EmailIssueView, type RecordingFailureView } from "./app-notices";
 
 /**
@@ -59,6 +60,7 @@ export function AppHomeView({
   secondLanguageMissing = null,
   downgrade = null,
   topics,
+  topicChoice = null,
   hasEarlier = false,
   weeks,
   earlierWeeks = null,
@@ -72,6 +74,8 @@ export function AppHomeView({
   recordingFailure?: RecordingFailureView | null;
   /** "Suggest a topic for next week" (0025): the clinic's suggestions; null = not available; undefined = not shown. */
   topics?: TopicView[] | null;
+  /** The clinic's topic choices beside them: mode, ideas, topics to leave out (lib/dentvid/topic-prefs.ts). */
+  topicChoice?: TopicChoiceView | null;
   /** The clinic has weeks older than the ones shown: the library offers "Show earlier weeks" (lib/dentvid/items.ts). */
   hasEarlier?: boolean;
   /** How many weeks the library shows (?weeks=, default 12). */
@@ -194,6 +198,7 @@ export function AppHomeView({
                 clinicName={clinicName || t.yourClinic}
                 heroLevel={firstWeek ? 2 : 1}
                 topics={topics}
+                topicChoice={topicChoice}
                 hasEarlier={hasEarlier}
                 weeks={weeks}
                 earlierWeeks={earlierWeeks}
@@ -224,12 +229,15 @@ export function SettingsView({
   billingIssue = null,
   clinicId = null,
   topics,
+  topicChoice = null,
   emailIssue = null,
 }: {
   /** Our email to the account address bounced / was marked as spam / is delayed (lib/dentvid/email-issues.ts). */
   emailIssue?: { issue: EmailIssueView; email: string } | null;
   /** "Suggest a topic for next week" (0025): shown while videos are being made. */
   topics?: TopicView[] | null;
+  /** The clinic's topic choices beside them: mode, ideas, topics to leave out (lib/dentvid/topic-prefs.ts). */
+  topicChoice?: TopicChoiceView | null;
   locale: Locale;
   profile?: Partial<ClinicProfile>;
   /** The clinic's id, prefilled in the Help & contact email so support finds the account. */
@@ -276,7 +284,7 @@ export function SettingsView({
       )}
       {topics && (
         <div className="mt-14 border-t border-dv-line pt-10">
-          <TopicRequests locale={locale} initial={topics} compact />
+          <TopicRequests locale={locale} initial={topics} compact choice={topicChoice} />
         </div>
       )}
       {plan && (

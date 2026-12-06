@@ -32,3 +32,5 @@ Spend money (ads, paid APIs beyond the running product, new subscriptions) witho
 OK for that spend. Send outreach. Submit to the App Store. Change prices. Invent numbers, customers or
 reviews. Print or commit secrets. Unfreeze a frozen product. Start a new idea-level feature without a
 one-sentence ask to the owner.
+
+Product direction (owner, 2026-12-06): quality first, customer control with an AI default, in-app assistant coming. Read `docs/KOMUTA.md` §1a before you start.

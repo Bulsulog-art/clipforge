@@ -208,7 +208,11 @@ describe("DentVideo public pages: browser bundle", () => {
     // 411 (2026-12-05, journey fixes): the app text's Practice notes ("longer on Practice"), the it/pt note under
     // the language field and the one support line, every language (~4.5 KB). The first-week card's own lines live
     // in content/dentvideo-first-week.ts, passed in by the server, so they stay off this page. 409.93 with it.
-    expect(kb(g.client)).toBeLessThan(411);
+    // 412 (2026-12-06, customer control): the photo picker's "Show all photos", "Show fewer" and the failure line
+    // in the app text, every language (~1.3 KB). The topic choice's own copy (who chooses, the 24 ideas, topics
+    // to leave out) is in content/dentvideo-topic-choice.ts and reaches the app as props, so none of it is here.
+    // 411.79 with it.
+    expect(kb(g.client)).toBeLessThan(412);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {
@@ -287,6 +291,12 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // (assistant.tsx, ~11 KB) is a lazy chunk fetched on the first tap, and its text in eight languages
     // stays on the server (dentvideo-assistant.ts). With DENTVID_ASSISTANT off the button is not rendered.
     // 1167.41 with it.
-    expect(kb(g.client)).toBeLessThan(1169);
+    // 1176 (2026-12-06, customer control, merged with the assistant above): ~7.2 KB more. The topics card's wiring for ideas and the choice
+    // (clinic-requests.tsx, ~3 KB), "Show all photos" / "Show fewer" with the sticky Apply bar in the photo
+    // picker (~3 KB) and that button's three lines in the app text (~1.3 KB). The three choices themselves
+    // (topic-choice.tsx, ~9 KB) are a chunk of their own, loaded where the card is shown (next/dynamic, as the
+    // wizard), and their copy in eight languages with the 24 ideas (~40 KB) stays on the server
+    // (dentvideo-topic-choice.ts; dentvideo-topic-choice.test.ts checks both). 1174.59 with both.
+    expect(kb(g.client)).toBeLessThan(1176);
   });
 });

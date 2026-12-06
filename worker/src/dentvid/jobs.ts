@@ -41,6 +41,7 @@ import type { ParkReason, ParkStore } from "./park.js";
 import { probeDuration } from "../lib/media-input.js";
 import { subtitleCues, type Subtitles } from "../dental/subtitles.js";
 import { loadPendingRequests, requestOutcomes, saveOutcomes } from "./topic-requests.js";
+import { loadTopicPrefs, requestLimit } from "./topic-prefs.js";
 import { downloadLogo, LogoMissingError, LogoMissingForNowError, logoMissingAlert, logoTooLargeAlert, logoUnusableAlert, LogoUnavailableError, logoUnavailableAlert, type LogoJob } from "./logo-fetch.js";
 import { topicSchema, type RequestRefusal, type Topic } from "../dental/strategist.js";
 import { secondLanguageIncluded, weeklyNarrations, STARTER_WEEK_VIDEOS, weekSecondLanguage, weekVideosFor } from "./entitlements.js";
@@ -1073,7 +1074,10 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
     // Subtitle cues of each rendered file, from its own narration (dental/subtitles.ts).
     const subtitlesByFile = new Map<string, Subtitles>();
     // The clinic's suggested topics, planned first (topic-requests.ts); [] without 0025.
-    const requests = await loadPendingRequests(db, job.clinicId);
+    // "Who chooses the topics?" (topic-prefs.ts): three of them when DentVideo chooses, up to five when
+    // the clinic does, never more than this run makes. The default without 0039. No extra paid call either way.
+    const topicPrefs = await loadTopicPrefs(db, job.clinicId);
+    const requests = await loadPendingRequests(db, job.clinicId, requestLimit(topicPrefs.mode, want));
     let refused: RequestRefusal[] = [];
     // Every narration of this run: none made and some failed means the voice is down for now.
     const narration: NarrationTally = { ok: 0, failed: 0, failedTopics: new Set() };
@@ -1127,6 +1131,8 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
           count,
           avoidTitles,
           history,
+          // What the clinic asked to leave out applies to every round of the week (the top-up too).
+          ...(topicPrefs.avoid.length ? { avoidTopics: topicPrefs.avoid } : {}),
           ...(withRequests && requests.length ? { requests: requests.map((r) => r.text), onRefused: (r: RequestRefusal[]) => (refused = r) } : {}),
         },
       );
