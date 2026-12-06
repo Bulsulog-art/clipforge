@@ -4,6 +4,7 @@ import { logger } from "../logger.js";
 import { activeClinicRows } from "./schedule.js";
 import { alerts, type ClinicRef, type DeliverResult, type OpsStore, type OwnerAlert } from "./ops-alert.js";
 import { noticeLost, type NotifyOutcome, type PauseReason } from "./notify.js";
+import { dodoRefusal } from "./config-guard.js";
 
 /**
  * Nightly billing reconciliation (BullMQ job "billing-reconcile" on the
@@ -345,6 +346,14 @@ const SUB_ID = /^[A-Za-z0-9_-]{1,80}$/;
 export function dodoLookup(env: Record<string, string | undefined> = process.env, fetchImpl: typeof fetch = fetch): ReconcileDeps["dodo"] {
   const key = env.DODO_API_KEY?.trim();
   if (!key) return null;
+  // Fail safe (config-guard.ts): in production a DODO_ENVIRONMENT that is not "live" used to send
+  // every lookup to the test API. Now Dodo is not called at all; each lookup counts as failed, so
+  // the clinic stays active (R6) and the owner hears through dodoLookupFailed, as for an outage.
+  const refused = dodoRefusal(env);
+  if (refused) {
+    logger.error({ environment: env.DODO_ENVIRONMENT ?? null }, "dentvid: reconcile will not call Dodo: DODO_ENVIRONMENT is not \"live\" in production");
+    return async (id) => (SUB_ID.test(id) ? { failed: refused } : null);
+  }
   const base = env.DODO_ENVIRONMENT === "live" ? "https://live.dodopayments.com" : "https://test.dodopayments.com";
   return async (id) => {
     if (!SUB_ID.test(id)) return null;

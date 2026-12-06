@@ -214,6 +214,10 @@ export function buildDvCheckout(input: DvCheckoutInput, env: Env = process.env):
  * selector) and no discount field (showDiscounts=false).
  */
 export function buildDvStaticLink(plan: Extract<DvCheckoutPlan, { ok: true }>, env: Env = process.env): string {
+  // Fail safe: never hand a clinic a TEST checkout link from production. The same condition as
+  // config-guard.ts dodoRefusal, written out here because this file is also in the browser bundle
+  // and the guard's rules are not for it; the checkout route asks dodoRefusal first.
+  if (env.NODE_ENV === "production" && env.DODO_ENVIRONMENT !== "live") throw new Error("DODO_ENVIRONMENT is not “live” in production: no checkout link");
   const host = (env.DODO_ENVIRONMENT ?? "").trim() === "live" ? "https://checkout.dodopayments.com" : "https://test.checkout.dodopayments.com";
   const b = plan.body as { customer?: { email?: string }; metadata: Record<string, string>; return_url: string };
   const q = new URLSearchParams({ quantity: "1" });

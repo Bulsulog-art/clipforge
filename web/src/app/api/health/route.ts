@@ -4,12 +4,14 @@ import IORedis from "ioredis";
 import { LIMITS, clientIp } from "@/lib/rate-limit";
 import { limiterRedis, rateLimited } from "@/lib/rate-limit-server";
 import { dvAdmin } from "@/lib/dentvid/supabase";
+import { configProblems, problemLines } from "@/lib/dentvid/config-guard";
 import { cachedWorkerHealth, judgeWorkerHealth, readWorkerState, rememberWorkerHealth, type Check, type WorkerHealth, type WorkerState } from "@/lib/dentvid/worker-health";
 
 /**
  * GET /api/health           — shallow check (200 OK, used by Coolify)
  * GET /api/health?deep=1    — exercises each backing service in turn
- * GET /api/health?worker=1  — is the DentVideo worker doing its job? 503 when
+ * GET /api/health?worker=1  — is the DentVideo worker doing its job, and are
+ *                             web and worker configured right? 503 when
  *                             not (lib/dentvid/worker-health.ts): for an
  *                             outside uptime monitor, since every other alarm
  *                             runs inside the worker itself
@@ -53,10 +55,12 @@ export async function GET(req: Request) {
 }
 
 /**
- * The worker check: heartbeats, the Saturday dispatch, the render queue and
+ * The worker check: heartbeats, the Saturday dispatch, the render queue, the
+ * configuration rules of web and worker (lib/dentvid/config-guard.ts) and
  * Liman. A fresh result (15 s) is answered from memory without any read;
  * otherwise it reads Redis and Liman, rate-limited like the deep check.
- * 200 or 503; the body names only the checks, never a host, key or clinic.
+ * 200 or 503; the body names only the checks (and, for config, environment
+ * variable names), never a host, key, value or clinic.
  */
 async function workerCheck(req: Request) {
   const now = new Date();
@@ -65,7 +69,8 @@ async function workerCheck(req: Request) {
   const limited = await rateLimited([{ key: `rl:health:worker:ip:${clientIp(req.headers)}`, rule: LIMITS.healthDeepIp }], () => "too many requests");
   if (limited) return limited;
   const [state, database] = await Promise.all([readWorker(now), checkLiman()]);
-  const health = judgeWorkerHealth(state, database, now);
+  // The web app's own configuration rules (pure, no I/O); the worker's arrive in its heartbeats.
+  const health = judgeWorkerHealth(state, database, now, problemLines(configProblems("web", process.env)));
   rememberWorkerHealth(now, health);
   return workerReply(health, now);
 }

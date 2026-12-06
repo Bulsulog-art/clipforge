@@ -25,9 +25,24 @@ describe("heartbeat payload", () => {
       uptimeSec: 3600,
       roles: ["crons", "dentvid", "dentvid-mail"],
       renderConcurrency: 2,
+      config: [],
     });
     expect(heartbeatField(hb)).toBe("box:42");
     expect(heartbeatPayload({ roles: [], renderConcurrency: 1, startedAt: NOW, now: NOW, env: {} }).version).toBe("unknown");
+  });
+
+  it("carries what is wrong with a production worker's configuration: names, never values", () => {
+    const base = { roles: ["dentvid-mail"], renderConcurrency: 1, startedAt: NOW, now: NOW, host: "box", pid: 1 };
+    const good = { NODE_ENV: "production", REDIS_URL: "redis://r", DODO_API_KEY: "sk_live_secret", DODO_ENVIRONMENT: "live" };
+    expect(heartbeatPayload({ ...base, env: good }).config).toEqual([]);
+    const { DODO_ENVIRONMENT: _gone, ...broken } = good;
+    const hb = heartbeatPayload({ ...base, env: broken });
+    expect(hb.config).toHaveLength(1);
+    expect(hb.config[0]).toContain("DODO_ENVIRONMENT");
+    expect(JSON.stringify(hb)).not.toContain("sk_live_secret");
+    expect(JSON.stringify(hb)).not.toContain("redis://r");
+    // Outside production (tests, a laptop) nothing is judged.
+    expect(heartbeatPayload({ ...base, env: { DODO_API_KEY: "k" } }).config).toEqual([]);
   });
 
   it("prunes processes silent for a week and unreadable entries", () => {
