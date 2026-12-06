@@ -537,7 +537,8 @@ The compose file loads both services from `web/.env`, so in Coolify add them to 
   never more than the week holds). The subjects to leave out reach the strategist as quoted data
   and only ever remove topics; a suggested topic with a banned word is still refused.
 - **Spend.** No new paid call: the week is still one strategist call and the same number of
-  videos; "Show all photos" is a read; applying a photo is the existing capped re-render; a change
+  videos. In "I choose" mode that one call is asked to plan up to 2 more of the clinic's own topics
+  (5 instead of 3), so its prompt is a few lines longer; nothing else changes. "Show all photos" is a read; applying a photo is the existing capped re-render; a change
   is the existing capped change request.
 - **Input.** Phrases to leave out: at most 5, 2–60 characters, plain text, no links or markup
   (API and a database check). Rate limits: `topicPrefsUser`, `photosListUser`.

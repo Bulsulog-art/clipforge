@@ -1,23 +1,15 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Check, Loader2, Plus, X } from "lucide-react";
 import type { TopicChoiceText, TopicMode } from "@/content/dentvideo-topic-choice";
 import type { TopicChoiceView, TopicIdeaView, TopicPrefs } from "@/lib/dentvid/topic-prefs";
 import { fieldDir } from "@/lib/dentvid/field-dir";
+import { ERROR, OK } from "./clinic-requests";
 
-/**
- * The clinic's choices inside the topics card (owner direction 2026-12-06):
- *   TopicModeChoice  "Who chooses the topics?" DentVideo (default) or the clinic
- *   TopicIdeas       topic ideas to tap instead of typing one
- *   TopicAvoid       topics to leave out
- * All text arrives as props in the one language shown (the copy stays on the
- * server: content/dentvideo-topic-choice.ts). The rules are on the server too:
- * lib/dentvid/topic-prefs.ts and lib/dentvid/clinic-requests.ts.
- */
-
-const ERROR = "rounded-xl bg-[#fbeaea] px-3 py-2 text-sm text-[#8a1f1f]";
-const OK = "rounded-xl bg-dv-teal-50 px-3 py-2 text-sm text-dv-teal";
+// The topics card's three choices; what each is and its rules: lib/dentvid/topic-prefs.ts. Text arrives as props,
+// and so does the id each one builds its own ids from: the card loads this file as a separate chunk, and a
+// useId() in here would differ between the server's HTML and the browser.
 
 type Said = { kind: "ok" | "error"; text: string } | null;
 
@@ -31,9 +23,9 @@ async function putPrefs(body: Partial<TopicPrefs>): Promise<{ ok: boolean; prefs
   }
 }
 
-export function TopicModeChoice({ text, initial }: { text: TopicChoiceText; initial: TopicMode }) {
+export function TopicModeChoice({ id, text, initial }: { id: string; text: TopicChoiceText; initial: TopicMode }) {
   const t = text.mode;
-  const name = useId();
+  const name = `${id}-mode`;
   const [mode, setMode] = useState<TopicMode>(initial);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
@@ -84,6 +76,7 @@ export function TopicModeChoice({ text, initial }: { text: TopicChoiceText; init
 const IDEAS_FIRST = 6;
 
 export function TopicIdeas({
+  id,
   text,
   ideas,
   added,
@@ -91,6 +84,7 @@ export function TopicIdeas({
   full,
   onAdd,
 }: {
+  id: string;
   text: TopicChoiceText;
   ideas: TopicIdeaView[];
   /** Ideas already in the clinic's waiting list (by id, or by their sentence). */
@@ -101,7 +95,6 @@ export function TopicIdeas({
   onAdd: (idea: TopicIdeaView) => void;
 }) {
   const t = text.ideas;
-  const id = useId();
   const [all, setAll] = useState(false);
   if (!ideas.length) return null;
   const shown = all ? ideas : ideas.slice(0, IDEAS_FIRST);
@@ -109,9 +102,9 @@ export function TopicIdeas({
   const beyond = shown.some((i) => !i.fits);
   return (
     <div className="mt-5">
-      <h3 id={`${id}-title`} className="text-sm font-semibold text-dv-ink">{t.title}</h3>
+      <h3 id={`${id}-ideas`} className="text-sm font-semibold text-dv-ink">{t.title}</h3>
       <p className="mt-1 text-xs leading-relaxed text-dv-body">{t.hint}</p>
-      <ul aria-labelledby={`${id}-title`} className="mt-2 divide-y divide-dv-line rounded-2xl bg-white/70 ring-1 ring-inset ring-dv-line">
+      <ul aria-labelledby={`${id}-ideas`} className="mt-2 divide-y divide-dv-line rounded-2xl bg-white/70 ring-1 ring-inset ring-dv-line">
         {shown.map((idea) => {
           const on = added(idea);
           const busy = busyId === idea.id;
@@ -120,12 +113,12 @@ export function TopicIdeas({
               <button
                 type="button"
                 data-topic-idea={idea.id}
-                disabled={on || busy || full || busyId !== null}
+                disabled={on || busy || full || busyId !== null || !idea.fits}
                 onClick={() => onAdd(idea)}
                 className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-start text-sm text-dv-ink enabled:hover:bg-dv-sand/60 disabled:cursor-default"
               >
-                <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${on ? "text-dv-muted" : ""}`}>{idea.text}</span>
-                <span className={`inline-flex shrink-0 items-center gap-1 text-xs font-medium ${on ? "text-dv-teal" : full ? "text-dv-muted" : "text-dv-teal"}`}>
+                <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${on || !idea.fits ? "text-dv-muted" : ""}`}>{idea.text}</span>
+                <span className={`inline-flex shrink-0 items-center gap-1 text-xs font-medium ${!on && (full || !idea.fits) ? "text-dv-muted" : "text-dv-teal"}`}>
                   {busy ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : on ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
                   {on ? t.added : t.add}
                 </span>
@@ -144,9 +137,8 @@ export function TopicIdeas({
   );
 }
 
-export function TopicAvoid({ text, initial, limits }: { text: TopicChoiceText; initial: string[]; limits: TopicChoiceView["limits"] }) {
+export function TopicAvoid({ id, text, initial, limits }: { id: string; text: TopicChoiceText; initial: string[]; limits: TopicChoiceView["limits"] }) {
   const t = text.avoid;
-  const id = useId();
   const [list, setList] = useState<string[]>(initial);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);

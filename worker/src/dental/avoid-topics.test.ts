@@ -55,10 +55,15 @@ describe("cleanAvoid", () => {
 });
 
 describe("namesPhrase", () => {
-  it("matches whole words from their start, without case or accents, endings included", () => {
+  it("matches without case or accents, endings included; a phrase of five letters or more also inside a compound", () => {
     expect(namesPhrase("How long do implants last?", "Implant")).toBe(true);
     expect(namesPhrase("İmplantlar ne kadar dayanır?", "implant")).toBe(true);
-    expect(namesPhrase("Wie lange halten Zahnimplantate?", "implantate")).toBe(false); // mid-word: a different word
+    expect(namesPhrase("Wie lange hält ein Zahnimplantat?", "Implantat")).toBe(true);
+    expect(namesPhrase("Wie lange halten Zahnimplantate?", "implantate")).toBe(true);
+    expect(namesPhrase("Zahnwhitening zu Hause", "Whitening")).toBe(true);
+    // A short phrase must start a word: it is not found inside another one.
+    expect(namesPhrase("Bleeding gums when brushing", "gum")).toBe(true);
+    expect(namesPhrase("Zahnkronen im Überblick", "Kron")).toBe(false);
     expect(namesPhrase("Blanqueamiento dental en casa", "blanqueamiento")).toBe(true);
     expect(namesPhrase("An argument about brushing", "gum")).toBe(false);
     expect(namesPhrase("Braces  for\nadults", "braces for adults")).toBe(true);
@@ -67,6 +72,17 @@ describe("namesPhrase", () => {
   it("matches anywhere in unspaced scripts", () => {
     expect(namesPhrase("大人の矯正はいつ始められますか？", "矯正")).toBe(true);
     expect(namesPhrase("ホワイトニングのあとの食事", "矯正")).toBe(false);
+  });
+
+  it("Arabic: the word with its article or a one-letter prefix, vowel marks ignored", () => {
+    expect(namesPhrase("كم تستغرق الزراعة؟", "زراعة")).toBe(true);
+    expect(namesPhrase("متى نحتاج إلى التاج؟", "تاج")).toBe(true);
+    expect(namesPhrase("الحشوة والتاج", "تاج")).toBe(true);
+    expect(namesPhrase("علاج العصب بالليزر", "ليزر")).toBe(true);
+    expect(namesPhrase("تَاج الأسنان", "تاج")).toBe(true);
+    // Not inside another word: "تاج" is not "محتاج" or "نتائج".
+    expect(namesPhrase("هل أنت محتاج إلى تنظيف؟", "تاج")).toBe(false);
+    expect(namesPhrase("نتائج التبييض", "تاج")).toBe(false);
   });
 
   it("never matches an empty phrase", () => {

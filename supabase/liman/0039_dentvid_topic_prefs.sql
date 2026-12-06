@@ -77,12 +77,20 @@ comment on table public.dentvid_topic_prefs is
 --  where table_name = 'dentvid_topic_prefs' and grantee in ('anon', 'authenticated') group by grantee;
 --   → authenticated SELECT only; no anon row
 -- select count(*) from public.dentvid_topic_prefs;  -- 0 right after applying: every clinic is on the default
--- The guards, inside a transaction that is rolled back (use a real clinic id and its owner):
+-- The guards, inside a transaction that is rolled back (use a real clinic id and its owner). A failed
+-- statement aborts a transaction, so each insert has its own savepoint and every one of them runs:
 --   begin;
+--   savepoint s;
 --   insert into public.dentvid_topic_prefs (clinic_id, owner_id, mode) values ('<clinic>', '<owner>', 'everything');      -- fails: mode check
+--   rollback to savepoint s;
 --   insert into public.dentvid_topic_prefs (clinic_id, owner_id, avoid) values ('<clinic>', '<owner>', '["x"]');            -- fails: avoid items
+--   rollback to savepoint s;
 --   insert into public.dentvid_topic_prefs (clinic_id, owner_id, avoid) values ('<clinic>', '<owner>', '["a1","a2","a3","a4","a5","a6"]');  -- fails: more than 5
+--   rollback to savepoint s;
+--   insert into public.dentvid_topic_prefs (clinic_id, owner_id, avoid) values ('<clinic>', '<owner>', '"Implants"');      -- fails: not an array
+--   rollback to savepoint s;
 --   insert into public.dentvid_topic_prefs (clinic_id, owner_id, mode, avoid) values ('<clinic>', '<owner>', 'own', '["Implants"]');  -- ok
+--   rollback to savepoint s;
 --   rollback;
 -- Existing tables and rows are untouched: nothing else is altered here.
 -- Then, as a real clinic: open Settings, choose "I choose the topics", add a topic to leave out, reload: both are kept.

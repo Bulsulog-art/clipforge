@@ -43,7 +43,9 @@ export async function loadTopicPrefs(db: SupabaseClient, clinicId: string): Prom
   try {
     const { data, error } = await db.from("dentvid_topic_prefs").select("mode, avoid").eq("clinic_id", clinicId).maybeSingle();
     if (error) {
-      logger.warn({ clinicId, err: error.message }, "dentvid: topic choice not read (0039 not applied?); planning as usual");
+      // Before 0039 this is every week of every clinic: expected, so not a warning.
+      const missing = error.code === "42P01" || error.code === "PGRST205" || /does not exist|could not find the table/i.test(error.message ?? "");
+      logger[missing ? "info" : "warn"]({ clinicId, err: error.message }, missing ? "dentvid: topic choice table not there yet (0039); planning as usual" : "dentvid: topic choice not read; planning as usual");
       return DEFAULT_TOPIC_PREFS;
     }
     return data ? parseTopicPrefs(data) : DEFAULT_TOPIC_PREFS;

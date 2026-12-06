@@ -146,6 +146,8 @@ export type AppText = {
       /** Opens every library photo this video may use (GET items/[id]/backgrounds). */
       showAll: string;
       showAllFailed: string;
+      /** Folds the library away again; picked photos stay in the strip. */
+      showFewer: string;
     };
   };
   form: {
@@ -488,6 +490,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
         failed: "Updating the photos didn't work. Try again.",
         photoAlt: "Background photo {n}",
         showAll: "Show all photos",
+        showFewer: "Show fewer",
         showAllFailed: "The photos couldn't be loaded. Try again.",
       },
     },
@@ -844,6 +847,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
         failed: "Die Fotos konnten nicht übernommen werden. Bitte erneut versuchen.",
         photoAlt: "Hintergrundfoto {n}",
         showAll: "Alle Fotos anzeigen",
+        showFewer: "Weniger anzeigen",
         showAllFailed: "Die Fotos konnten nicht geladen werden. Bitte erneut versuchen.",
       },
     },
@@ -1203,6 +1207,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
         failed: "No se pudieron aplicar las fotos. Inténtalo de nuevo.",
         photoAlt: "Foto de fondo {n}",
         showAll: "Ver todas las fotos",
+        showFewer: "Ver menos",
         showAllFailed: "No se pudieron cargar las fotos. Inténtalo de nuevo.",
       },
     },
@@ -1563,6 +1568,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
         failed: "Fotoğraflar uygulanamadı. Lütfen tekrar deneyin.",
         photoAlt: "Arka plan fotoğrafı {n}",
         showAll: "Tüm fotoğrafları göster",
+        showFewer: "Daha az göster",
         showAllFailed: "Fotoğraflar yüklenemedi. Lütfen tekrar deneyin.",
       },
     },
@@ -1922,6 +1928,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
         failed: "Les photos n'ont pas pu être appliquées. Réessayez.",
         photoAlt: "Photo d'arrière-plan {n}",
         showAll: "Afficher toutes les photos",
+        showFewer: "Afficher moins",
         showAllFailed: "Les photos n'ont pas pu être chargées. Réessayez.",
       },
     },
@@ -2281,6 +2288,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
         failed: "写真を更新できませんでした。もう一度お試しください。",
         photoAlt: "背景の写真 {n}",
         showAll: "すべての写真を表示",
+        showFewer: "表示を減らす",
         showAllFailed: "写真を読み込めませんでした。もう一度お試しください。",
       },
     },
@@ -2638,6 +2646,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
         failed: "تعذّر تحديث الصور. حاولوا مرة أخرى.",
         photoAlt: "صورة الخلفية {n}",
         showAll: "عرض كل الصور",
+        showFewer: "عرض أقل",
         showAllFailed: "تعذّر تحميل الصور. حاولوا مرة أخرى.",
       },
     },
@@ -2996,6 +3005,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
         failed: "Nie udało się zaktualizować zdjęć. Prosimy spróbować ponownie.",
         photoAlt: "Zdjęcie w tle {n}",
         showAll: "Pokaż wszystkie zdjęcia",
+        showFewer: "Pokaż mniej",
         showAllFailed: "Nie udało się wczytać zdjęć. Prosimy spróbować ponownie.",
       },
     },

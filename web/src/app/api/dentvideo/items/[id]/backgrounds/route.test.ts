@@ -157,6 +157,20 @@ describe("POST /api/dentvideo/items/[id]/backgrounds", () => {
     expect(added).toHaveLength(0);
   });
 
+  it("refuses a photo the known-mistake rules keep away from this video's topic, unless it is already in use", async () => {
+    const topic = { title: "Whitening and coffee", service: "Teeth whitening" };
+    const banned = [...excludedPhotos({ plan: plan as never, topic: "Whitening and coffee", service: "Teeth whitening" })].filter((id) => cleanPhotoIds([id]).length === 1);
+    expect(banned.length).toBeGreaterThan(0);
+    session.item = { ...session.item!, topic };
+    expect((await call({ backgrounds: [banned[0]] })).status).toBe(400);
+    expect((await call({ backgrounds: ["whitening-03", banned[0]] })).status).toBe(400);
+    expect(updates).toHaveLength(0);
+    expect(added).toHaveLength(0);
+    // A video made before the rule keeps the photo it already has.
+    session.item = { ...session.item!, topic, plan: { ...plan, backgrounds: [`/dentvideo/backgrounds/${banned[0]}.jpg`] } };
+    expect((await call({ backgrounds: [banned[0], "whitening-03"] })).status).toBe(200);
+  });
+
   it("only for the owner's own generated videos", async () => {
     session.item = null;
     expect((await call({ backgrounds: ["implants-05"] })).status).toBe(404);

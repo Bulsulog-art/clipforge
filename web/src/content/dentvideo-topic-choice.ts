@@ -1,4 +1,5 @@
 import type { Locale } from "./dentvideo";
+import { asLocale } from "@/lib/dentvid/locale";
 
 /**
  * "Who chooses the topics?" in the app (library and settings), owner direction
@@ -95,11 +96,11 @@ const en: TopicChoiceText = {
     legend: "Who chooses the topics?",
     auto: {
       label: "DentVideo chooses",
-      hint: "We plan each week from your services, what patients are searching for and the season. Up to 3 of your own topics are made first.",
+      hint: "We plan each week from your services, what patients are searching for and the season. Up to 3 of your own topics are planned first, if they pass the checks.",
     },
     own: {
       label: "I choose",
-      hint: "Your topics fill the week, in the order you add them (up to 5). DentVideo plans whatever you leave open.",
+      hint: "Your topics are planned first, in the order you add them (up to 5), if they pass the checks. DentVideo plans the rest.",
     },
     saved: "Saved. It applies from the next week we make.",
     failed: "That didn't save. Please try again.",
@@ -110,7 +111,7 @@ const en: TopicChoiceText = {
     add: "Add",
     added: "Added",
     more: "Show more ideas",
-    moreHint: "Ideas about a service that isn't in your settings are made once you add the service.",
+    moreHint: "These are about a service that isn't in your settings. Add the service first, then pick the idea.",
   },
   avoid: {
     title: "Topics to leave out",
@@ -133,11 +134,11 @@ const de: TopicChoiceText = {
     legend: "Wer wählt die Themen aus?",
     auto: {
       label: "DentVideo wählt aus",
-      hint: "Wir planen jede Woche aus Ihren Leistungen, den aktuellen Suchanfragen von Patienten und der Jahreszeit. Bis zu 3 Ihrer eigenen Themen werden zuerst umgesetzt.",
+      hint: "Wir planen jede Woche aus Ihren Leistungen, den aktuellen Suchanfragen von Patienten und der Jahreszeit. Bis zu 3 Ihrer eigenen Themen werden zuerst eingeplant, sofern sie die Prüfungen bestehen.",
     },
     own: {
       label: "Ich wähle selbst",
-      hint: "Ihre Themen füllen die Woche in der Reihenfolge, in der Sie sie hinzufügen (bis zu 5). Was Sie offen lassen, plant DentVideo.",
+      hint: "Ihre Themen werden zuerst eingeplant, in der Reihenfolge, in der Sie sie hinzufügen (bis zu 5), sofern sie die Prüfungen bestehen. Den Rest plant DentVideo.",
     },
     saved: "Gespeichert. Gilt ab der nächsten Woche, die wir erstellen.",
     failed: "Das Speichern hat nicht geklappt. Bitte versuchen Sie es erneut.",
@@ -148,7 +149,7 @@ const de: TopicChoiceText = {
     add: "Hinzufügen",
     added: "Hinzugefügt",
     more: "Weitere Ideen anzeigen",
-    moreHint: "Ideen zu einer Leistung, die nicht in Ihren Einstellungen steht, werden umgesetzt, sobald Sie die Leistung ergänzen.",
+    moreHint: "Diese betreffen eine Leistung, die nicht in Ihren Einstellungen steht. Ergänzen Sie zuerst die Leistung, dann wählen Sie die Idee.",
   },
   avoid: {
     title: "Themen, die wir auslassen",
@@ -171,11 +172,11 @@ const es: TopicChoiceText = {
     legend: "¿Quién elige los temas?",
     auto: {
       label: "DentVideo elige",
-      hint: "Planificamos cada semana a partir de tus servicios, de lo que buscan los pacientes y de la época del año. Primero se hacen hasta 3 de tus propios temas.",
+      hint: "Planificamos cada semana a partir de tus servicios, de lo que buscan los pacientes y de la época del año. Primero se planifican hasta 3 de tus propios temas, si pasan las revisiones.",
     },
     own: {
       label: "Elijo yo",
-      hint: "Tus temas llenan la semana en el orden en que los añades (hasta 5). Lo que dejes libre lo planifica DentVideo.",
+      hint: "Tus temas se planifican primero, en el orden en que los añades (hasta 5), si pasan las revisiones. El resto lo planifica DentVideo.",
     },
     saved: "Guardado. Se aplica desde la próxima semana que preparemos.",
     failed: "No se pudo guardar. Inténtalo de nuevo.",
@@ -186,7 +187,7 @@ const es: TopicChoiceText = {
     add: "Añadir",
     added: "Añadido",
     more: "Ver más ideas",
-    moreHint: "Las ideas sobre un servicio que no está en tus ajustes se hacen cuando añadas el servicio.",
+    moreHint: "Tratan de un servicio que no está en tus ajustes. Añade primero el servicio y después elige la idea.",
   },
   avoid: {
     title: "Temas que dejamos fuera",
@@ -209,22 +210,22 @@ const tr: TopicChoiceText = {
     legend: "Konuları kim seçsin?",
     auto: {
       label: "DentVideo seçsin",
-      hint: "Her haftayı hizmetlerinize, hastaların o dönem aradıklarına ve mevsime göre planlarız. Kendi konularınızdan en fazla 3'ü önce hazırlanır.",
+      hint: "Her haftayı hizmetlerinize, hastaların o dönem aradıklarına ve mevsime göre planlarız. Kendi konularınızdan en fazla 3'ü, kontrollerden geçerse önce planlanır.",
     },
     own: {
       label: "Ben seçeceğim",
-      hint: "Konularınız, eklediğiniz sırayla haftayı doldurur (en fazla 5). Boş bıraktığınız yerleri DentVideo planlar.",
+      hint: "Konularınız, kontrollerden geçerse eklediğiniz sırayla önce planlanır (en fazla 5). Kalanını DentVideo planlar.",
     },
     saved: "Kaydedildi. Hazırlayacağımız bir sonraki haftadan itibaren geçerli.",
     failed: "Kaydedilemedi. Lütfen tekrar deneyin.",
   },
   ideas: {
     title: "Konu fikirlerinden seçin",
-    hint: "Listenize eklemek için bir fikre dokunun. Her video gibi aynı klinik doğruluk ve tanıtım kuralları kontrollerinden geçer.",
+    hint: "Listenize eklemek için bir fikre dokunun. Her video gibi klinik doğruluk ve tanıtım kuralları kontrollerinden geçer.",
     add: "Ekle",
     added: "Eklendi",
     more: "Daha fazla fikir göster",
-    moreHint: "Ayarlarınızda olmayan bir hizmetle ilgili fikirler, hizmeti eklediğinizde hazırlanır.",
+    moreHint: "Bunlar ayarlarınızda olmayan bir hizmetle ilgili. Önce hizmeti ekleyin, sonra fikri seçin.",
   },
   avoid: {
     title: "Yer vermeyeceğimiz konular",
@@ -247,11 +248,11 @@ const fr: TopicChoiceText = {
     legend: "Qui choisit les sujets ?",
     auto: {
       label: "DentVideo choisit",
-      hint: "Nous planifions chaque semaine à partir de vos soins, de ce que recherchent les patients et de la saison. Jusqu'à 3 de vos propres sujets sont réalisés en premier.",
+      hint: "Nous planifions chaque semaine à partir de vos soins, de ce que recherchent les patients et de la saison. Jusqu'à 3 de vos propres sujets sont planifiés en premier, s'ils passent les vérifications.",
     },
     own: {
       label: "Je choisis",
-      hint: "Vos sujets remplissent la semaine, dans l'ordre où vous les ajoutez (jusqu'à 5). DentVideo planifie ce que vous laissez libre.",
+      hint: "Vos sujets sont planifiés en premier, dans l'ordre où vous les ajoutez (jusqu'à 5), s'ils passent les vérifications. DentVideo planifie le reste.",
     },
     saved: "Enregistré. Cela s'applique dès la prochaine semaine que nous préparons.",
     failed: "L'enregistrement n'a pas fonctionné. Veuillez réessayer.",
@@ -262,7 +263,7 @@ const fr: TopicChoiceText = {
     add: "Ajouter",
     added: "Ajouté",
     more: "Afficher plus d'idées",
-    moreHint: "Les idées sur un soin absent de vos réglages sont réalisées une fois le soin ajouté.",
+    moreHint: "Elles concernent un soin absent de vos réglages. Ajoutez d'abord le soin, puis choisissez l'idée.",
   },
   avoid: {
     title: "Sujets à laisser de côté",
@@ -285,11 +286,11 @@ const ja: TopicChoiceText = {
     legend: "テーマは誰が選びますか？",
     auto: {
       label: "DentVideoにおまかせ",
-      hint: "診療内容、患者さんがいま検索していること、季節をもとに毎週の内容を計画します。ご自身のテーマは週に3件まで優先して制作します。",
+      hint: "診療内容、患者さんがいま検索していること、季節をもとに毎週の内容を計画します。ご自身のテーマは、チェックを通れば週に3件まで優先して計画します。",
     },
     own: {
       label: "自分で選ぶ",
-      hint: "追加した順に、ご自身のテーマでその週を埋めます（5件まで）。空いた分はDentVideoが計画します。",
+      hint: "ご自身のテーマは、チェックを通れば追加した順に優先して計画します（5件まで）。残りはDentVideoが計画します。",
     },
     saved: "保存しました。次に制作する週から反映されます。",
     failed: "保存できませんでした。もう一度お試しください。",
@@ -300,7 +301,7 @@ const ja: TopicChoiceText = {
     add: "追加",
     added: "追加済み",
     more: "ほかの案を表示",
-    moreHint: "設定にない診療内容に関する案は、その診療内容を追加すると制作されます。",
+    moreHint: "これらは設定にない診療内容に関するものです。先に診療内容を追加してから、案を選んでください。",
   },
   avoid: {
     title: "扱わないテーマ",
@@ -323,11 +324,11 @@ const ar: TopicChoiceText = {
     legend: "من يختار المواضيع؟",
     auto: {
       label: "يختار DentVideo",
-      hint: "نخطّط كل أسبوع بناءً على خدماتكم وما يبحث عنه المرضى والموسم. ونُعدّ أولاً ما يصل إلى 3 من مواضيعكم الخاصة.",
+      hint: "نخطّط كل أسبوع بناءً على خدماتكم وما يبحث عنه المرضى والموسم. ونخطّط أولاً ما يصل إلى 3 من مواضيعكم الخاصة، إذا اجتازت المراجعات.",
     },
     own: {
       label: "نختار بأنفسنا",
-      hint: "مواضيعكم تملأ الأسبوع بالترتيب الذي تضيفونها به (حتى 5). وما تتركونه فارغاً يخطّطه DentVideo.",
+      hint: "تُخطَّط مواضيعكم أولاً بالترتيب الذي تضيفونها به (حتى 5)، إذا اجتازت المراجعات. والباقي يخطّطه DentVideo.",
     },
     saved: "تم الحفظ. يُطبَّق ابتداءً من الأسبوع القادم الذي نُعدّه.",
     failed: "تعذّر الحفظ. يُرجى المحاولة مرة أخرى.",
@@ -338,7 +339,7 @@ const ar: TopicChoiceText = {
     add: "إضافة",
     added: "تمت الإضافة",
     more: "عرض أفكار أخرى",
-    moreHint: "الأفكار المتعلقة بخدمة غير موجودة في إعداداتكم تُعدّ بعد إضافة الخدمة.",
+    moreHint: "هذه تتعلق بخدمة غير موجودة في إعداداتكم. أضيفوا الخدمة أولاً ثم اختاروا الفكرة.",
   },
   avoid: {
     title: "مواضيع نستبعدها",
@@ -361,11 +362,11 @@ const pl: TopicChoiceText = {
     legend: "Kto wybiera tematy?",
     auto: {
       label: "Wybiera DentVideo",
-      hint: "Każdy tydzień planujemy na podstawie zabiegów gabinetu, tego, czego szukają pacjenci, i pory roku. Najpierw powstają maksymalnie 3 własne tematy gabinetu.",
+      hint: "Każdy tydzień planujemy na podstawie zabiegów gabinetu, tego, czego szukają pacjenci, i pory roku. Najpierw planujemy maksymalnie 3 własne tematy gabinetu, o ile przejdą kontrole.",
     },
     own: {
       label: "Wybieramy sami",
-      hint: "Tematy gabinetu wypełniają tydzień w kolejności dodania (maksymalnie 5). Resztę zaplanuje DentVideo.",
+      hint: "Tematy gabinetu planujemy w pierwszej kolejności, w kolejności dodania (maksymalnie 5), o ile przejdą kontrole. Resztę zaplanuje DentVideo.",
     },
     saved: "Zapisano. Obowiązuje od następnego tygodnia, który przygotujemy.",
     failed: "Nie udało się zapisać. Prosimy spróbować ponownie.",
@@ -376,7 +377,7 @@ const pl: TopicChoiceText = {
     add: "Dodaj",
     added: "Dodano",
     more: "Pokaż więcej propozycji",
-    moreHint: "Propozycje dotyczące zabiegu, którego nie ma w ustawieniach, powstaną po jego dodaniu.",
+    moreHint: "Dotyczą zabiegu, którego nie ma w ustawieniach. Prosimy najpierw dodać zabieg, a potem wybrać propozycję.",
   },
   avoid: {
     title: "Tematy, które pomijamy",
@@ -470,7 +471,7 @@ export const IDEA_TEXT: Record<Locale, Record<IdeaId, string>> = {
     "aligners-retainer": "¿Por qué hace falta un retenedor después del tratamiento?",
     "rootcanal-what-happens": "¿Qué se hace realmente en una endodoncia?",
     "rootcanal-crown": "¿Por qué un diente suele necesitar una corona después de una endodoncia?",
-    "rootcanal-after": "¿Qué debo cuidar después de una endodoncia?",
+    "rootcanal-after": "¿Qué cuidados debo tener después de una endodoncia?",
     "kids-first-visit": "¿Cuándo debe ir un niño al dentista por primera vez?",
     "kids-toothpaste": "¿Cuánta pasta de dientes necesita un niño?",
     "kids-baby-teeth": "¿Por qué importan los dientes de leche si se van a caer?",
@@ -520,9 +521,9 @@ export const IDEA_TEXT: Record<Locale, Record<IdeaId, string>> = {
     "aligners-hours": "Combien d'heures par jour faut-il porter les aligneurs ?",
     "aligners-eating": "Peut-on manger et boire avec ses aligneurs ?",
     "aligners-retainer": "Pourquoi faut-il une contention après le traitement ?",
-    "rootcanal-what-happens": "Que se passe-t-il vraiment pendant un traitement de canal ?",
-    "rootcanal-crown": "Pourquoi une dent a-t-elle souvent besoin d'une couronne après un traitement de canal ?",
-    "rootcanal-after": "À quoi faut-il faire attention après un traitement de canal ?",
+    "rootcanal-what-happens": "Que se passe-t-il vraiment pendant une dévitalisation ?",
+    "rootcanal-crown": "Pourquoi une dent a-t-elle souvent besoin d'une couronne après une dévitalisation ?",
+    "rootcanal-after": "À quoi faut-il faire attention après un traitement de racine ?",
     "kids-first-visit": "Quand emmener un enfant chez le dentiste pour la première fois ?",
     "kids-toothpaste": "Quelle quantité de dentifrice faut-il pour un enfant ?",
     "kids-baby-teeth": "Pourquoi les dents de lait comptent-elles, puisqu'elles tombent ?",
@@ -613,8 +614,13 @@ export const IDEA_TEXT: Record<Locale, Record<IdeaId, string>> = {
   },
 };
 
+/** The language the choice is shown and an idea is stored in ("TR", "tr-TR", null): one of the eight, English otherwise. */
+export function choiceLocale(locale: string | null | undefined): Locale {
+  return asLocale(locale) ?? "en";
+}
+
 export function topicChoiceText(locale: string | null | undefined): TopicChoiceText {
-  return TOPIC_CHOICE_TEXT[(locale ?? "en") as Locale] ?? en;
+  return TOPIC_CHOICE_TEXT[choiceLocale(locale)];
 }
 
 const isIdeaId = (id: unknown): id is IdeaId => typeof id === "string" && TOPIC_IDEAS.some((i) => i.id === id);
@@ -622,5 +628,12 @@ const isIdeaId = (id: unknown): id is IdeaId => typeof id === "string" && TOPIC_
 /** One idea's sentence in a language (English when the language has no interface), or null for an unknown id. */
 export function ideaText(id: unknown, locale: string | null | undefined): string | null {
   if (!isIdeaId(id)) return null;
-  return (IDEA_TEXT[(locale ?? "en") as Locale] ?? IDEA_TEXT.en)[id];
+  return IDEA_TEXT[choiceLocale(locale)][id];
+}
+
+/** Is this text the sentence of that idea, in any language? (A clinic that changed language still has its idea "added".) */
+export function isIdeaSentence(id: unknown, text: string): boolean {
+  if (!isIdeaId(id)) return false;
+  const t = text.trim();
+  return (Object.keys(IDEA_TEXT) as Locale[]).some((l) => IDEA_TEXT[l][id] === t);
 }

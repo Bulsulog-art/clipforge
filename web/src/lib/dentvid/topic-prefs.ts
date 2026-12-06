@@ -5,13 +5,13 @@ import {
   AVOID_MAX_LEN,
   AVOID_MIN_LEN,
   IDEA_TEXT,
+  choiceLocale,
   TOPIC_IDEAS,
   TOPIC_MODES,
   topicChoiceText,
   type TopicChoiceText,
   type TopicMode,
 } from "@/content/dentvideo-topic-choice";
-import type { Locale } from "@/content/dentvideo";
 import { strongTopics } from "./backgrounds/suggest";
 import { isMissing, plainText, type DvActor, type OwnClinic } from "./clinic-requests";
 
@@ -30,6 +30,14 @@ import { isMissing, plainText, type DvActor, type OwnClinic } from "./clinic-req
  * to leave out only ever removes topics. The worker reads the row when the
  * week is planned (worker/src/dentvid/topic-prefs.ts).
  *
+ * On the card (components/dentvid/topic-choice.tsx, owner direction 2026-12-06):
+ *   TopicModeChoice  "Who chooses the topics?" DentVideo (default) or the clinic
+ *   TopicIdeas       topic ideas to tap instead of typing one; an idea about a
+ *                    service the clinic does not list cannot be picked
+ *   TopicAvoid       topics to leave out
+ * All text arrives there as props in the one language shown; the copy stays
+ * on the server (content/dentvideo-topic-choice.ts).
+ *
  * Owner-scoped like every request: the clinic is looked up by owner_id = the
  * session's user, the row is keyed by that clinic, reads go through the
  * user's client (RLS) and writes through the service role (0039 has no write
@@ -44,7 +52,8 @@ export interface PrefsStore {
   clinic(ownerId: string): Promise<OwnClinic | null>;
   /** The owner's row; null when there is none yet; "missing" when 0039 is not applied. */
   prefs(ownerId: string): Promise<TopicPrefs | null | "missing">;
-  savePrefs(row: { clinic_id: string; owner_id: string } & TopicPrefs): Promise<"ok" | "missing">;
+  /** Writes only the parts given: a part left out keeps what is stored (or the column default on a first row). */
+  savePrefs(row: { clinic_id: string; owner_id: string } & Partial<TopicPrefs>): Promise<"ok" | "missing">;
 }
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status });
@@ -52,7 +61,7 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status }
 const isMode = (v: unknown): v is TopicMode => typeof v === "string" && (TOPIC_MODES as readonly string[]).includes(v);
 
 /** Compared without case or accents, so "Implants" and "implants" are one phrase. */
-const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export type AvoidCheck = { ok: true; avoid: string[] } | { ok: false; error: "length" | "plain" | "tooMany" };
 
@@ -98,8 +107,14 @@ export async function saveTopicPrefs(actor: DvActor, store: PrefsStore, body: un
     mode: (asked.mode as TopicMode | undefined) ?? stored?.mode ?? "auto",
     avoid: avoid?.ok ? avoid.avoid : (stored?.avoid ?? []),
   };
-  // The clinic and the owner come from the session, never from the body.
-  const saved = await store.savePrefs({ clinic_id: clinic.id, owner_id: actor.user.id, ...prefs });
+  // The clinic and the owner come from the session, never from the body. Only what was sent is written, so
+  // two requests at once (the mode from one tab, the list from another) cannot write each other's old value back.
+  const saved = await store.savePrefs({
+    clinic_id: clinic.id,
+    owner_id: actor.user.id,
+    ...(asked.mode !== undefined ? { mode: prefs.mode } : {}),
+    ...(avoid?.ok ? { avoid: prefs.avoid } : {}),
+  });
   if (saved === "missing") return json({ error: t.unavailable, code: "unavailable" }, 503);
   return json({ ok: true, prefs, message: t.mode.saved });
 }
@@ -165,7 +180,7 @@ export type TopicChoiceView = {
  * (the photo library's service matcher, every language).
  */
 export function ideasFor(locale: string | null | undefined, services: readonly string[] | undefined): TopicIdeaView[] {
-  const text = IDEA_TEXT[(locale ?? "en") as Locale] ?? IDEA_TEXT.en;
+  const text = IDEA_TEXT[choiceLocale(locale)];
   const offered = new Set<string>();
   for (const s of services ?? []) for (const c of strongTopics({ service: s })) offered.add(c);
   const all = TOPIC_IDEAS.map((i) => ({ id: i.id, text: text[i.id], fits: i.group !== "general" && offered.has(i.group), general: i.group === "general" }));

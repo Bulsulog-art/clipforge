@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Captions, Lightbulb, Loader2, PencilLine, X } from "lucide-react";
 import type { Locale } from "@/content/dentvideo";
 import type { TopicChoiceView, TopicIdeaView } from "@/lib/dentvid/topic-prefs";
-import { TopicAvoid, TopicIdeas, TopicModeChoice } from "./topic-choice";
 import { CHANGE_NOTE_MAX, CHANGES_PER_WEEK, PENDING_TOPICS_MAX, TOPIC_MAX, fillRequests, requestsText, type ChangeReason, type ChangeStatus, type TopicRefusal } from "@/content/dentvideo-requests";
 import { dateLocale, weekLabelDate } from "@/lib/dentvid/app-ui";
 import { downloadBase } from "@/lib/dentvid/download-name";
@@ -34,8 +34,14 @@ export function enterSends(e: { key: string; shiftKey: boolean; isComposing: boo
   return e.key === "Enter" && !e.shiftKey && !e.isComposing;
 }
 
-const ERROR = "rounded-xl bg-[#fbeaea] px-3 py-2 text-sm text-[#8a1f1f]";
-const OK = "rounded-xl bg-dv-teal-50 px-3 py-2 text-sm text-dv-teal";
+export const ERROR = "rounded-xl bg-[#fbeaea] px-3 py-2 text-sm text-[#8a1f1f]";
+export const OK = "rounded-xl bg-dv-teal-50 px-3 py-2 text-sm text-dv-teal";
+
+// The topic choice (who chooses, ideas, topics to leave out) is a chunk of its own, like the wizard
+// (onboarding-lazy.tsx): rendered on the server as before, its code loaded only where the card is shown.
+const TopicModeChoice = dynamic(() => import("./topic-choice").then((m) => m.TopicModeChoice));
+const TopicIdeas = dynamic(() => import("./topic-choice").then((m) => m.TopicIdeas));
+const TopicAvoid = dynamic(() => import("./topic-choice").then((m) => m.TopicAvoid));
 
 export function TopicRequests({
   locale,
@@ -112,7 +118,7 @@ export function TopicRequests({
         {t.title}
       </h2>
       <p className="mt-1 max-w-2xl text-sm leading-relaxed text-dv-body">{t.lead}</p>
-      {choice?.prefs && <TopicModeChoice text={choice.text} initial={choice.prefs.mode} />}
+      {choice?.prefs && <TopicModeChoice id={id} text={choice.text} initial={choice.prefs.mode} />}
       <form onSubmit={send} className="mt-4">
         <label htmlFor={`${id}-text`} className="block text-sm font-medium text-dv-ink">
           {t.label}
@@ -152,7 +158,7 @@ export function TopicRequests({
           {note.text}
         </p>
       )}
-      {choice && <TopicIdeas text={choice.text} ideas={choice.ideas} added={ideaAdded} busyId={addingIdea} full={pending.length >= PENDING_TOPICS_MAX} onAdd={(idea) => void addIdea(idea)} />}
+      {choice && <TopicIdeas id={id} text={choice.text} ideas={choice.ideas} added={ideaAdded} busyId={addingIdea} full={pending.length >= PENDING_TOPICS_MAX} onAdd={(idea) => void addIdea(idea)} />}
       {topics.length > 0 && (
         <div className="mt-5">
           <h3 className="text-sm font-semibold text-dv-ink">{t.listTitle}</h3>
@@ -177,7 +183,7 @@ export function TopicRequests({
           </ul>
         </div>
       )}
-      {choice?.prefs && <TopicAvoid text={choice.text} initial={choice.prefs.avoid} limits={choice.limits} />}
+      {choice?.prefs && <TopicAvoid id={id} text={choice.text} initial={choice.prefs.avoid} limits={choice.limits} />}
       <HelpLink locale={locale} id="topics" className="mt-2" />
     </section>
   );

@@ -16,6 +16,7 @@ let clinics: (OwnClinic & { owner: string })[];
 let rows: ({ clinic_id: string; owner_id: string } & TopicPrefs)[];
 let missing: boolean;
 let saveMissing: boolean;
+let sent: object[];
 
 const store: PrefsStore = {
   async clinic(ownerId) {
@@ -28,7 +29,10 @@ const store: PrefsStore = {
   },
   async savePrefs(row) {
     if (missing || saveMissing) return "missing";
-    rows = [...rows.filter((r) => r.clinic_id !== row.clinic_id), row];
+    // Like the upsert: only the columns sent are written; a first row gets the column defaults.
+    sent.push(row);
+    const old = rows.find((r) => r.clinic_id === row.clinic_id) ?? { mode: "auto" as const, avoid: [] };
+    rows = [...rows.filter((r) => r.clinic_id !== row.clinic_id), { ...old, ...row }];
     return "ok";
   },
 };
@@ -44,6 +48,7 @@ beforeEach(() => {
   rows = [];
   missing = false;
   saveMissing = false;
+  sent = [];
 });
 
 describe("checkAvoid", () => {
@@ -101,6 +106,17 @@ describe("getTopicPrefs / saveTopicPrefs", () => {
     expect(rows[0]).toMatchObject({ mode: "auto", avoid: ["Veneers"] });
   });
 
+  it("writes only the part that was sent, so two requests at once cannot write each other's old value back", async () => {
+    await saveTopicPrefs(actor(A), store, { mode: "own" });
+    await saveTopicPrefs(actor(A), store, { avoid: ["Implants"] });
+    await saveTopicPrefs(actor(A), store, { mode: "auto", avoid: [] });
+    expect(sent).toEqual([
+      { clinic_id: A.clinic, owner_id: A.user, mode: "own" },
+      { clinic_id: A.clinic, owner_id: A.user, avoid: ["Implants"] },
+      { clinic_id: A.clinic, owner_id: A.user, mode: "auto", avoid: [] },
+    ]);
+  });
+
   it("refuses a bad request in the clinic's language (or the page's), and stores nothing", async () => {
     expect(await body(await saveTopicPrefs(actor(B), store, { avoid: ["x"] }))).toMatchObject({ status: 400, code: "length", error: TOPIC_CHOICE_TEXT.de.avoid.errors.length });
     expect(await body(await saveTopicPrefs(actor(B), store, { avoid: ["x"] }, { locale: "tr" }))).toMatchObject({ error: TOPIC_CHOICE_TEXT.tr.avoid.errors.length });
@@ -154,6 +170,8 @@ describe("ideasFor / topicChoiceView", () => {
     expect(tr.find((i) => i.id === "whitening-sensitivity")!.text).toBe(IDEA_TEXT.tr["whitening-sensitivity"]);
     expect(ideasFor("xx", []).find((i) => i.id === "whitening-sensitivity")!.text).toBe(IDEA_TEXT.en["whitening-sensitivity"]);
     expect(ideasFor(null, undefined)).toHaveLength(TOPIC_IDEAS.length);
+    // A stored language code in another shape resolves the same way as on the server that stores the idea.
+    for (const code of ["TR", "tr-TR", " tr "]) expect(ideasFor(code, [])[0].text).toBe(tr[0].text);
   });
 
   it("puts the clinic's own treatments first, then the everyday questions, then the rest", () => {

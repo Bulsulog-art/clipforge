@@ -65,11 +65,11 @@ export function requestsBrief(requests: string[] | undefined): string {
   ].join("\n");
 }
 
-/** A phrase as the avoid filter compares it: no case, no accents, the Turkish dotted İ as i. */
+/** A phrase as the avoid filter compares it: no case, no accents, no Arabic vowel marks, the Turkish dotted İ as i. */
 const foldPhrase = (s: string) =>
   s
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f\u064b-\u0652\u0640]/g, "")
     .toLowerCase()
     .replace(/ı/g, "i")
     .replace(/\s+/g, " ")
@@ -90,21 +90,31 @@ export function cleanAvoid(avoid: unknown): string[] {
   return out;
 }
 
+/** A phrase this long is a subject of its own inside a longer word ("Implantat" in "Zahnimplantat"). */
+const SUBSTRING_FROM = 5;
+/** What Arabic writes onto the front of a word: "and", "the", "with", "for" and their pairs (و، ال، ب، ل، لل، وال، بال). */
+const ARABIC_PREFIX = /(?:^|[^\p{L}\p{N}])[\u0648\u0641]?(?:\u0627\u0644|\u0644\u0644|\u0628\u0627\u0644|\u0628|\u0644)?$/u;
+
 /**
- * Does this text name the phrase? Whole words in spaced scripts, matched from
- * the start of a word so endings still count ("implant" names "implantlar",
- * "Implantate"; "gum" does not name "argument"); anywhere in unspaced scripts.
+ * Does this text name the phrase? A phrase of five letters or more counts
+ * anywhere, so compounds are caught ("Implantat" names "Zahnimplantat",
+ * "whitening" names "Zahnwhitening"). A shorter one must start a word, so
+ * endings still count ("gum" names "gums") but it is not found inside another
+ * word ("gum" does not name "argument"); in Arabic the word may carry its
+ * article or a one-letter prefix ("تاج" names "التاج", "والتاج"). Anywhere in
+ * unspaced scripts.
  */
 export function namesPhrase(text: string, phrase: string): boolean {
   const hay = foldPhrase(text);
   const needle = foldPhrase(phrase);
   if (!needle) return false;
-  if (CJK.test(needle)) return hay.includes(needle);
+  if (CJK.test(needle) || [...needle].length >= SUBSTRING_FROM) return hay.includes(needle);
   let from = 0;
   for (;;) {
     const i = hay.indexOf(needle, from);
     if (i < 0) return false;
     if (i === 0 || !/[\p{L}\p{N}]/u.test(hay[i - 1])) return true;
+    if (/[\u0600-\u06ff]/.test(needle) && ARABIC_PREFIX.test(hay.slice(Math.max(0, i - 4), i))) return true;
     from = i + 1;
   }
 }

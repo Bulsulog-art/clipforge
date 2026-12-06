@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { CHANGE_NOTE_MAX, CHANGES_PER_WEEK, PENDING_TOPICS_MAX, TOPIC_MAX, requestsText, type ChangeReason, type ChangeStatus, type TopicRefusal } from "@/content/dentvideo-requests";
-import { ideaText } from "@/content/dentvideo-topic-choice";
+import { ideaText, isIdeaSentence, topicChoiceText } from "@/content/dentvideo-topic-choice";
 import { scanHardRules, scanMarketRules } from "./hard-rules";
 import { canMakeVideos } from "./billing";
 import { weekOf } from "./week";
@@ -124,6 +124,13 @@ export async function createTopic(actor: DvActor, store: RequestStore, body: unk
   // An idea is named by its id only: an unknown id is refused, never stored as text.
   const fromIdea = asked.idea === undefined ? undefined : ideaText(asked.idea, opts.locale ?? clinic.language);
   if (fromIdea === null) return json({ error: e.unavailable, code: "unknown_idea" }, 400);
+  if (fromIdea !== undefined) {
+    // The same idea twice would be the same video twice: one waiting copy is enough (in whatever language it was added).
+    const mine = await store.topics(actor.user.id, 30);
+    if (mine?.some((x) => x.status === "pending" && isIdeaSentence(asked.idea, x.text))) {
+      return json({ error: topicChoiceText(opts.locale ?? clinic.language).ideas.added, code: "duplicate_idea" }, 409);
+    }
+  }
   const check = checkTopic(fromIdea ?? asked.text, clinic.country);
   if (!check.ok) return json({ error: check.error === "adRules" ? e.adRules : check.error === "plain" ? e.plain : e.length, code: check.error }, 400);
   const pending = await store.pendingTopics(clinic.id);

@@ -7,7 +7,8 @@ import { rateLimited } from "@/lib/rate-limit-server";
 import { dentvidQueue } from "@/lib/queue";
 import { noteEnqueueFailure } from "@/lib/dentvid/ops-server";
 import { RESTYLE_JOB_OPTS } from "@/lib/dentvid/job-options";
-import { browsePhotoIds, cleanPhotoIds, MAX_PHOTOS, withBackgrounds, type SuggestInput } from "@/lib/dentvid/backgrounds";
+import { browsePhotoIds, chosenPhotoIds, cleanPhotoIds, MAX_PHOTOS, withBackgrounds, type SuggestInput } from "@/lib/dentvid/backgrounds";
+import { excludedPhotos } from "@/lib/dentvid/backgrounds/suggest";
 import { photosFor } from "@/lib/dentvid/items";
 import { restyleStatus } from "@/lib/dentvid/restyle";
 
@@ -36,12 +37,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     .maybeSingle();
   const shown = item ? photosFor(item as Parameters<typeof photosFor>[0]) : undefined;
   if (!item || !shown) return NextResponse.json({ error: err.invalidPhotos }, { status: 404 });
+  return NextResponse.json({ photos: browsePhotoIds(photoInput(item), shown.suggested) });
+}
+
+/** A video as the photo rules read it: its plan, its topic's words and its service (as lib/dentvid/items photosFor). */
+function photoInput(item: { plan: unknown; topic?: unknown }): SuggestInput {
   const topic = (item.topic ?? {}) as { title?: string; question?: string; hook?: string; service?: string };
-  const photos = browsePhotoIds(
-    { plan: item.plan as SuggestInput["plan"], topic: [topic.title, topic.question, topic.hook].filter(Boolean).join(" . "), service: topic.service },
-    shown.suggested,
-  );
-  return NextResponse.json({ photos });
+  return { plan: item.plan as SuggestInput["plan"], topic: [topic.title, topic.question, topic.hook].filter(Boolean).join(" . "), service: topic.service };
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -72,6 +74,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     .eq("owner_id", user.id)
     .maybeSingle();
   if (!item || item.kind !== "generated" || !item.plan) return NextResponse.json({ error: err.invalidPhotos }, { status: 404 });
+  // The same rule as the browse list above: a photo the known-mistake rules keep away from this video's topic
+  // (KM-67/96/99) cannot be put behind it by hand either. A photo already in use stays allowed.
+  const banned = excludedPhotos(photoInput(item as { plan: unknown; topic?: unknown }));
+  const inUse = chosenPhotoIds(item.plan as { backgrounds?: unknown });
+  if (ids.some((p) => banned.has(p) && !inUse.includes(p))) return NextResponse.json({ error: err.invalidPhotos }, { status: 400 });
   // A re-render still queued after RESTYLE_STALE_MS is treated as failed: the clinic may try again.
   if (restyleStatus(item.restyle_status, item.restyle_requested_at) === "queued") return NextResponse.json({ error: err.photosBusy }, { status: 409 });
 

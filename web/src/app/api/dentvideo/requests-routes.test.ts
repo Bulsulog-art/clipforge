@@ -54,7 +54,7 @@ function query(table: string, owner: string | null) {
       if (owner !== null) return { data: null, error: { code: "42501", message: "row-level security" } };
       const old = rows.find((r) => r[conflict] === payload[conflict]);
       if (old) Object.assign(old, payload);
-      else rows.push({ ...payload });
+      else rows.push({ mode: "auto", avoid: [], ...payload }); // the column defaults of 0039
       return { data: null, error: null };
     }
     if (op === "update") {
@@ -170,6 +170,24 @@ describe("POST /api/dentvideo/topic-requests { idea }: a topic picked from the l
       expect(r.status).toBe(400);
     }
     expect(db.dentvid_topic_requests).toHaveLength(0);
+  });
+
+  it("the same idea twice is refused while the first one waits, whatever language it was added in", async () => {
+    expect((await topics.POST(post({ idea: "cleaning-how-often" }))).status).toBe(200);
+    expect(await json(await topics.POST(post({ idea: "cleaning-how-often" })))).toMatchObject({ status: 409, body: { code: "duplicate_idea" } });
+    // The clinic changed its language in between: still the same idea.
+    (db.dentvid_clinics[0].profile as { language: string }).language = "DE";
+    expect((await json(await topics.POST(post({ idea: "cleaning-how-often" })))).body.code).toBe("duplicate_idea");
+    expect(db.dentvid_topic_requests).toHaveLength(1);
+    // Another idea is stored in the language as now resolved ("DE" is German), and clinic B is not affected by A's list.
+    await topics.POST(post({ idea: "cleaning-enamel" }));
+    expect(db.dentvid_topic_requests[1].text).toBe(IDEA_TEXT.de["cleaning-enamel"]);
+    me = B;
+    expect((await topics.POST(post({ idea: "cleaning-how-often" }))).status).toBe(200);
+    // Once used or refused, the idea may be asked for again.
+    me = A;
+    db.dentvid_topic_requests[0].status = "used";
+    expect((await topics.POST(post({ idea: "cleaning-how-often" }))).status).toBe(200);
   });
 
   it("counts against the same limit as a typed topic", async () => {
