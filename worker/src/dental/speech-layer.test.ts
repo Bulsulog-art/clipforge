@@ -273,6 +273,24 @@ describe("speech layer: the review's probes (each one a regression test)", () =>
     expect(sentencesForPacing("Sıcak içecekler, örn. çay, vb. içecekler sızlatabilir.")).toHaveLength(1);
   });
 
+  it("pacing splits after a closing quote (KM-143): quoted child speech is not glued to the next sentence", () => {
+    const de = "Sagen Sie: „Der Zahnarzt zählt jetzt die Zähne.“ Danach darf Ihr Kind den Spiegel halten.";
+    expect(sentencesForPacing(de)).toEqual(["Sagen Sie: „Der Zahnarzt zählt jetzt die Zähne.“", "Danach darf Ihr Kind den Spiegel halten."]);
+    expect(sentencesForPacing('Say: "The dentist counts your teeth." Then hand over the mirror.')).toHaveLength(2);
+    expect(sentencesForPacing("Say: “Open wide!” Then hand over the mirror.")).toHaveLength(2);
+    expect(sentencesForPacing("Sagen Sie: »Wir zählen die Zähne.« Danach ist es vorbei.")).toHaveLength(2);
+    expect(sentencesForPacing("Dites : « On compte les dents ? » Ensuite, c'est fini.")).toHaveLength(2);
+    // The glued pair read as one 15-word sentence: over the German ceiling's mean, and it hid a short run.
+    expect(pacingStats(de, "de").lengths).toEqual([8, 7]);
+  });
+
+  it("pacing: a quote that does not end a sentence, or an abbreviation before one, does not split", () => {
+    expect(sentencesForPacing("Das Wort „Karies“ klingt schlimmer, als es ist.")).toHaveLength(1);
+    expect(sentencesForPacing('The word "decay" sounds worse than it is.')).toHaveLength(1);
+    expect(sentencesForPacing("Das dauert ca. 30 Minuten, z. B. bei Kindern.")).toHaveLength(1);
+    expect(sentencesForPacing("Erst putzen. Dann spülen.")).toHaveLength(2);
+  });
+
   it("Japanese and Arabic pacing is unmeasured: logged only, never a narrator pass", () => {
     expect(pacingEnforced("ja")).toBe(false);
     expect(pacingEnforced("ar")).toBe(false);

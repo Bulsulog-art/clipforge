@@ -55,8 +55,13 @@ const JA_CHARS: [number, number] = [110, 220];
 const ABBREVIATION_END =
   /(?:^|[\s(])(?:z\.(?:\s?B\.)?|d\.(?:\s?h\.)?|u\.(?:\s?a\.)?|ca\.|bzw\.|usw\.|evtl\.|ggf\.|inkl\.|sog\.|dr\.|dra\.|prof\.|dt\.|doç\.|uzm\.|e\.g\.|i\.e\.|etc\.|vs\.|approx\.|vb\.|örn\.|yak\.|bkz\.|p\.(?:\s?(?:ej|ex)\.)?|aprox\.|env\.|ecc\.|ad\ses\.|dott\.|np\.|ok\.|itd\.|itp\.|m\.in\.|nr\.)$/iu;
 
+/**
+ * A sentence may end inside a quotation: `.“ `, `." `, `.” `, `.» `, `.« `
+ * (KM-143). Without the optional closing quote, quoted speech was glued to
+ * the sentence after it and measured as one long sentence.
+ */
 export function sentencesForPacing(text: string): string[] {
-  const pieces = text.split(/(?<=[.!?؟…])\s+|(?<=[。？！])\s*|\n+/u);
+  const pieces = text.split(/(?<=[.!?؟…]["“”»«]?)\s+|(?<=[。？！])\s*|\n+/u);
   const out: string[] = [];
   let carry = "";
   for (const p of pieces) {

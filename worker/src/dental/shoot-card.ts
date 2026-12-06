@@ -73,7 +73,10 @@ export function shootCardBrief(profile: Pick<ClinicProfile, "language" | "tone" 
     `Language: ${profile.language}. Tone: ${profile.tone}. ${addressRule(profile as ClinicProfile)}\n` +
     `Video: ${topic.title}. Hook: ${topic.hook}\n` +
     `The approved script (screen text and narration):\n${script}` +
-    (fixes.length ? `\nYour previous card was sent back: ${fixes.join(" | ")}` : "")
+    (fixes.length
+      ? `\nYour previous card was sent back: ${fixes.join(" | ")}` +
+        `\nFix it using only what the approved script says, in the script's own words where you can. Where a fix would need a fact, number, symptom or advice the script does not have, leave that line out instead of adding it.`
+      : "")
   );
 }
 
@@ -167,6 +170,72 @@ export function shootCardProblems(card: ShootCard, script: string, profile: Pick
   return [...new Set(out)];
 }
 
+/**
+ * What a text states that the approved script does not: amounts, numbers and
+ * the named terms of the net (KM-141). The reviewer's requested fix is read
+ * with it: a fix that needs one of these cannot be made from the script, and
+ * the net would reject the card that made it.
+ */
+export function factsOutsideScript(text: string, script: string, language: string | undefined): string[] {
+  const said = numberMentions(script, language);
+  const values = new Set(said.map((m) => m.n));
+  const pairs = new Set(said.filter((m) => m.unit).map((m) => `${m.n}|${m.unit}`));
+  const out: string[] = [];
+  for (const m of numberMentions(text, language)) {
+    if (values.has(m.n) && (!m.unit || pairs.has(`${m.n}|${m.unit}`))) continue;
+    out.push(m.unit ? (m.unit === "age" ? `age ${m.n}` : `${m.n} ${m.n === 1 ? UNIT_WORD[m.unit].replace(/s$/, "") : UNIT_WORD[m.unit]}`) : String(m.n));
+  }
+  for (const t of ADDED_TERMS) {
+    const w = t.re.test(text) ? wordAround(text, t.re) : undefined;
+    if (w && !t.re.test(script)) out.push(w);
+  }
+  return [...new Set(out)];
+}
+
+/**
+ * Content words (five letters or more) as six-letter stems: tolerant of
+ * inflection, and long enough to tell "Schmerzen" from "Schmelz". Japanese,
+ * which has no spaces, as character pairs.
+ */
+function contentStems(text: string, language: string | undefined): string[] {
+  const lang = (language ?? "").toLowerCase().slice(0, 2);
+  if (lang === "ja") {
+    const chars = [...text.replace(/[^\p{L}\p{N}]/gu, "")];
+    return chars.slice(1).map((c, i) => chars[i] + c);
+  }
+  let lower: string;
+  try {
+    lower = text.toLocaleLowerCase(lang || undefined);
+  } catch {
+    lower = text.toLowerCase();
+  }
+  return (lower.match(/\p{L}{5,}/gu) ?? []).map((w) => w.slice(0, 6));
+}
+
+/** A changed line drifts when at least this many of its content words are new and fewer than half are the script's. */
+const DRIFT_NEW_WORDS = 4;
+const DRIFT_COVERAGE = 0.5;
+
+/**
+ * Drift after a revise (KM-142): the spoken lines the revise changed
+ * (opening, points, closing) that are mostly not the script's words. Seen in
+ * E1: a reviewer's fix put pain, urgency and a call to the clinic into a
+ * closing the video never says, and the second review passed it. The net
+ * cannot see such a line (no number, no listed term), so the changed lines
+ * are measured against the script's vocabulary. Lines the first card already
+ * had are not measured: the first card is the script's own derivation.
+ */
+export function shootCardDrift(card: ShootCard, previous: ShootCard, script: string, language: string | undefined): string[] {
+  const before = new Set(shootCardText(previous).split("\n").map((l) => l.trim()));
+  const known = new Set(contentStems(script, language));
+  return [card.opening, ...card.points, card.closing].filter((line) => {
+    if (before.has(line.trim())) return false;
+    const stems = contentStems(line, language);
+    const fresh = stems.filter((w) => !known.has(w)).length;
+    return fresh >= DRIFT_NEW_WORDS && (stems.length - fresh) / stems.length < DRIFT_COVERAGE;
+  });
+}
+
 /** The card's clinical review: the script's own accuracy reviewer, on what the dentist will say. */
 export type CardReview = (card: ShootCard) => Promise<AccuracyResult>;
 
@@ -178,6 +247,12 @@ const reviewFixes = (r: AccuracyResult) => r.issues.map((i) => `"${i.quote}": ${
  * findings go into the second. A card that still fails, a reviewer that
  * blocks it, or an error anywhere leaves the card out; the video is always
  * delivered.
+ *
+ * Two things end it early, both free (E1, 2026-12-06):
+ * - the reviewer's fix needs a fact the script does not have (KM-141): the
+ *   net would reject the card that made the fix, so no retry is paid for;
+ * - the card revised after a review drifts from the script (KM-142): it is
+ *   left out before the second review is paid for.
  */
 export async function shootCardFromScript(
   client: OpenAI,
@@ -188,6 +263,8 @@ export async function shootCardFromScript(
   review: CardReview = (card) => reviewAccuracy(client, profile, topic, { script: shootCardText(card) }),
 ): Promise<ShootCard | undefined> {
   let fixes: string[] = [];
+  /** The card a reviewer sent back: the next one is measured against it. */
+  let reviewed: ShootCard | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     const card = await deriveShootCard(client, profile, topic, script, fixes).catch((e: Error) => {
       log?.("shoot card failed", { topic: topic.title, attempt, error: e.message });
@@ -197,6 +274,13 @@ export async function shootCardFromScript(
     fixes = shootCardProblems(card, script, profile);
     log?.("shoot card check", { topic: topic.title, attempt, problems: fixes });
     if (fixes.length) continue;
+    if (reviewed) {
+      const lines = shootCardDrift(card, reviewed, script, profile.language);
+      if (lines.length) {
+        log?.("shoot card drift", { topic: topic.title, attempt, lines });
+        return undefined;
+      }
+    }
     const accuracy = await review(card).catch((e: Error) => {
       log?.("shoot card accuracy failed", { topic: topic.title, attempt, error: e.message });
       return undefined;
@@ -205,7 +289,15 @@ export async function shootCardFromScript(
     log?.("shoot card accuracy", { topic: topic.title, attempt, verdict: accuracy.verdict, ...(accuracy.verdict === "pass" ? {} : { fixes: reviewFixes(accuracy) }) });
     if (accuracy.verdict === "pass") return card;
     if (accuracy.verdict === "block") return undefined;
+    if (attempt === 0) {
+      const needs = [...new Set(accuracy.issues.flatMap((i) => factsOutsideScript(i.fix, script, profile.language)))];
+      if (needs.length) {
+        log?.("shoot card retry skipped", { topic: topic.title, attempt, needs });
+        return undefined;
+      }
+    }
     fixes = reviewFixes(accuracy);
+    reviewed = card;
   }
   return undefined;
 }

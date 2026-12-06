@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shootCardBrief, shootCardFromScript, shootCardProblems, shootCardSystem, type ShootCard } from "./shoot-card.js";
+import { factsOutsideScript, shootCardBrief, shootCardDrift, shootCardFromScript, shootCardProblems, shootCardSystem, type ShootCard } from "./shoot-card.js";
 import type { AccuracyResult } from "./accuracy.js";
 
 /**
@@ -181,6 +181,138 @@ describe("shoot card: the accuracy review after the net", () => {
     const out = await shootCardFromScript(client([good]).c, profile, topic, SCRIPT_SENS, (m) => logs.push(m), async () => { throw new Error("down"); });
     expect(out).toBeUndefined();
     expect(logs).toContain("shoot card accuracy failed");
+  });
+
+  /** A "revise" whose requested fix is this text. */
+  const revise = (fix: string, quote = "x"): AccuracyResult => ({ verdict: "revise", issues: [{ quote, problem: "wrong", fix }] }) as never;
+  type Log = { msg: string; extra?: Record<string, unknown> };
+  const logger = () => {
+    const logs: Log[] = [];
+    return { logs, log: (msg: string, extra?: Record<string, unknown>) => void logs.push({ msg, extra }) };
+  };
+
+  describe("KM-141: a fix that needs facts the script lacks is not retried", () => {
+    const SCRIPT_ALIGN = "Aligners smell off by the evening? Once a day, brush them gently without toothpaste, rinse them, and brush your teeth before they go back in. Use cool water.";
+    const align = card(["Once a day, brush your aligners gently, without toothpaste.", "Rinse them in cool water."], "Use cool water.", "Aligners smell off by the evening?");
+    const SCRIPT_IMPLANT = "İmplanttan sonra şişlik ilk günlerde biraz artar. Ağzınızı yoğun çalkalamayın ve tükürmeyin. Şişlik bir haftayı geçerse kendi diş hekiminize danışın.";
+    const implant = card(["Şişlik ilk günlerde biraz artar.", "Ağzınızı yoğun çalkalamayın ve tükürmeyin."], "Şişlik bir haftayı geçerse kendi diş hekiminize danışın.", "İmplanttan sonra şişlik?");
+    const trProfile = { language: "tr", country: "TR", tone: "warm", address: "formal" } as never;
+
+    it("en-aligner-care (E1): 'twice a day' is not in the script, so no second card is paid for", async () => {
+      const { c, briefs } = client([align, align]);
+      const { logs, log } = logger();
+      let reviews = 0;
+      const out = await shootCardFromScript(c, profile, topic, SCRIPT_ALIGN, log, async () => (reviews++, revise("Twice a day, when you brush your teeth, brush your aligners gently with a soft toothbrush and cool or lukewarm water.")));
+      expect(out).toBeUndefined();
+      expect(briefs).toHaveLength(1);
+      expect(reviews).toBe(1);
+      const skipped = logs.find((l) => l.msg === "shoot card retry skipped");
+      expect(skipped?.extra?.needs).toEqual(["2 times"]);
+    });
+
+    it("tr-implant-aftercare (E1): '2-3. gün' and '24 saat' are not in the script", async () => {
+      for (const fix of ["Şişlik genellikle 2-3. güne kadar artar, sonra azalır.", "İlk 24 saat ağzınızı güçlü çalkalamayın, tükürmeyin ve pipetle içecek içmeyin."]) {
+        const { c, briefs } = client([implant, implant]);
+        const { logs, log } = logger();
+        expect(await shootCardFromScript(c, trProfile, topic, SCRIPT_IMPLANT, log, async () => revise(fix)), fix).toBeUndefined();
+        expect(briefs, fix).toHaveLength(1);
+        expect(logs.map((l) => l.msg), fix).toContain("shoot card retry skipped");
+      }
+    });
+
+    it("a medicine or a product the script does not name is not retried either", async () => {
+      const { c, briefs } = client([good, good]);
+      expect(await shootCardFromScript(c, profile, topic, SCRIPT_SENS, undefined, async () => revise("Tell them to take ibuprofen and use a fluoride mouthwash."))).toBeUndefined();
+      expect(briefs).toHaveLength(1);
+    });
+
+    it("one fix of several needs a new fact: the whole retry is skipped", async () => {
+      const { c, briefs } = client([good, good]);
+      const v: AccuracyResult = { verdict: "revise", issues: [{ quote: "a", problem: "p", fix: "Keep the hedge." }, { quote: "b", problem: "p", fix: "Say it passes within 3 days." }] } as never;
+      expect(await shootCardFromScript(c, profile, topic, SCRIPT_SENS, undefined, async () => v)).toBeUndefined();
+      expect(briefs).toHaveLength(1);
+    });
+
+    it("a fix the script can answer is retried, with the script-only instruction, and can pass", async () => {
+      const { c, briefs } = client([good, good]);
+      const { logs, log } = logger();
+      const v = [revise("Say 'more than 2 weeks', as the script does, and keep 'see your dentist'."), verdict("pass")];
+      const out = await shootCardFromScript(c, profile, topic, SCRIPT_SENS, log, async () => v.shift()!);
+      expect(out).toBeDefined();
+      expect(briefs).toHaveLength(2);
+      expect(briefs[1]).toMatch(/only what the approved script says/);
+      expect(logs.map((l) => l.msg)).not.toContain("shoot card retry skipped");
+    });
+
+    it("factsOutsideScript: amounts, numbers and named terms; nothing for a fix inside the script", () => {
+      expect(factsOutsideScript("Twice a day, brush them.", SCRIPT_ALIGN, "en")).toEqual(["2 times"]);
+      expect(factsOutsideScript("İlk 24 saat çalkalamayın.", SCRIPT_IMPLANT, "tr")).toEqual(["24 hours"]);
+      expect(factsOutsideScript("Take ibuprofen.", SCRIPT_SENS, "en")).toEqual(["ibuprofen"]);
+      expect(factsOutsideScript("Once a day is right; say 'gently'.", SCRIPT_ALIGN, "en")).toEqual([]);
+      expect(factsOutsideScript("See your dentist after 2 weeks.", SCRIPT_SENS, "en")).toEqual([]);
+    });
+  });
+
+  describe("KM-142: a revised card that drifts from the script is left out", () => {
+    const de = { language: "de", country: "DE", tone: "warm", address: "formal" } as never;
+    const SCRIPT_DE =
+      "Macht Bleaching den Zahnschmelz dünner? Üblicherweise nicht: Bleichgel färbt den Schmelz auf, es trägt ihn nicht ab. Das Gel dringt in den Schmelz ein und hellt Farbstoffe auf. " +
+      "Wirklich verlieren Sie Schmelz eher durch Säure und Abrieb, etwa durch Softdrinks. Danach sind kurz empfindliche Zähne normal. Zwei Tage lang meiden Sie bitte Kaffee, Tee und Rotwein. " +
+      "Bleibt die Empfindlichkeit länger, sprechen Sie uns bei der nächsten Kontrolle darauf an.";
+    const points = ["Das Gel dringt in den Schmelz ein und hellt dort Farbstoffe auf.", "Danach sind kurz empfindliche Zähne normal."];
+    const opening = "Macht Bleaching den Zahnschmelz dünner?";
+    const first = card(points, "Bleibt die Empfindlichkeit länger, sprechen Sie uns darauf an.", opening);
+    /** The closing E1 delivered: pain, urgency and a call to the clinic the video never says. */
+    const drifted = card(points, "Bleibt die Empfindlichkeit länger bestehen oder haben Sie nachklingende Schmerzen, melden Sie sich bitte zeitnah bei uns.", opening);
+    const faithful = card(points, "Bleibt die Empfindlichkeit länger, sprechen Sie uns bei der nächsten Kontrolle darauf an.", opening);
+    const fix = "Den Schluss klarer fassen: wann man sich melden soll.";
+
+    it("de-bleaching-schmelz (E1): the drifted closing is rejected before the second review is paid for", async () => {
+      const { c, briefs } = client([first, drifted]);
+      const { logs, log } = logger();
+      let reviews = 0;
+      const out = await shootCardFromScript(c, de, topic, SCRIPT_DE, log, async () => (reviews++, reviews === 1 ? revise(fix) : verdict("pass")));
+      expect(out).toBeUndefined();
+      expect(briefs).toHaveLength(2);
+      expect(reviews).toBe(1);
+      const drift = logs.find((l) => l.msg === "shoot card drift");
+      expect(JSON.stringify(drift?.extra?.lines)).toMatch(/nachklingende Schmerzen/);
+    });
+
+    it("a revised closing that stays inside the script is reviewed and delivered", async () => {
+      const { c } = client([first, faithful]);
+      const { logs, log } = logger();
+      let reviews = 0;
+      const out = await shootCardFromScript(c, de, topic, SCRIPT_DE, log, async () => (reviews++, reviews === 1 ? revise(fix) : verdict("pass")));
+      expect(out?.closing).toBe(faithful.closing);
+      expect(reviews).toBe(2);
+      expect(logs.map((l) => l.msg)).not.toContain("shoot card drift");
+    });
+
+    it("shootCardDrift: only lines the revise changed are measured; a drifted point counts like a closing", () => {
+      expect(shootCardDrift(drifted, first, SCRIPT_DE, "de")).toEqual([drifted.closing]);
+      expect(shootCardDrift(faithful, first, SCRIPT_DE, "de")).toEqual([]);
+      // The same line, unchanged from the first card, is not this check's business.
+      expect(shootCardDrift(drifted, drifted, SCRIPT_DE, "de")).toEqual([]);
+      const point = "Bei pochenden Beschwerden nachts sollten Sie sofort unsere Notfallsprechstunde aufsuchen.";
+      expect(shootCardDrift(card([points[0], point], first.closing, opening), first, SCRIPT_DE, "de")).toEqual([point]);
+    });
+
+    it("shootCardDrift: a paraphrase that keeps the script's words passes; English and Turkish", () => {
+      const en = enCard(["If the twinge lasts more than 2 weeks, see your dentist.", "Use a soft brush."]);
+      expect(shootCardDrift(enCard(["Should it last more than 2 weeks, your dentist should see it.", "Use a soft brush."]), en, SCRIPT_SENS, "en")).toEqual([]);
+      const bad = "Persistent throbbing pain means infection, so call our emergency line immediately tonight.";
+      expect(shootCardDrift(enCard([bad, "Use a soft brush."]), en, SCRIPT_SENS, "en")).toEqual([bad]);
+      const tr0 = trCard(["Hassas dişler soğukta sızlayabilir.", "Yumuşak bir fırça yardımcı olur."]);
+      expect(shootCardDrift(trCard(["Hassas dişleriniz soğukta sızlayabilir.", "Nazik hareketler ve yumuşak bir fırça yardımcı olur."]), tr0, SCRIPT_TR, "tr")).toEqual([]);
+      const trBad = "Geceleri zonklayan şiddetli ağrılarda derhal acil servisimize başvurmanız gerekmektedir.";
+      expect(shootCardDrift(trCard([trBad, "Yumuşak bir fırça yardımcı olur."]), tr0, SCRIPT_TR, "tr")).toEqual([trBad]);
+    });
+
+    it("a first card is not measured: the check only follows a reviewer's revise", async () => {
+      const { c } = client([drifted]);
+      expect(await shootCardFromScript(c, de, topic, SCRIPT_DE, undefined, async () => verdict("pass"))).toBeDefined();
+    });
   });
 
   it("the prompt no longer tells the model the card is not checked", () => {
