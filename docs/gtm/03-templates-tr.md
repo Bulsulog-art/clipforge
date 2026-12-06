@@ -7,7 +7,7 @@ sayısı uydurmayın. "Yasaya %100 uygun", "daha çok hasta" gibi vaatler yok. `
 Hitap: diş hekimleri arasında "Hocam" yaygın ve sıcak; ilk temasta tanımadığınız biriyse "[Ad] Hocam" veya
 "Dt. [Soyad]" kullanın. Klinik hesabına yazarken "Merhaba [Klinik adı] ekibi".
 
-Linklerde UTM: `https://dentvideo.com/tr?utm_source=[instagram|linkedin|partner]&utm_medium=[dm|post|email]&utm_campaign=tr-founding`
+Linklerde UTM: `https://dentvideo.com/tr?utm_source=[instagram|linkedin|partner]&utm_medium=[dm|post|email]&utm_campaign=tr-elden`
 
 ---
 
@@ -36,8 +36,8 @@ Linklerde UTM: `https://dentvideo.com/tr?utm_source=[instagram|linkedin|partner]
 
 **"Evet" derse:**
 
-> Harika. Buradan kliniğinizi tanımlayınca (ad, şehir, logo) videonun önizlemesi telefon çerçevesinde açılıyor:
-> https://dentvideo.com/tr?utm_source=linkedin&utm_medium=dm&utm_campaign=tr-founding
+> Buradan kliniğinizi tanımlayınca (ad, şehir, logo) videonun önizlemesi telefon çerçevesinde açılıyor:
+> https://dentvideo.com/tr?utm_source=linkedin&utm_medium=dm&utm_campaign=tr-elden
 >
 > Bilgi olarak: paketler aylık 1.490 TL'den başlıyor (kendi çektiğiniz kayıtların da işlendiği Practice paketi aylık 2.490 TL), vergiler hariç.
 > Aylık, taahhüt yok, istediğiniz zaman iptal. Ücretsiz deneme yok; onun yerine ödemeden önce kendi videonuzu
@@ -60,17 +60,16 @@ Linklerde UTM: `https://dentvideo.com/tr?utm_source=[instagram|linkedin|partner]
 
 **"Evet" derse:**
 
-> Teşekkürler! Şu sayfada kliniğinizi kısaca tanımlayınca kendi logonuz ve renklerinizle önizleme açılıyor (2 dk):
-> https://dentvideo.com/tr?utm_source=instagram&utm_medium=dm&utm_campaign=tr-founding
-> Her pazartesi 5 video geliyor; hekim onaylıyor, telefondan tek dokunuşla paylaşıyorsunuz. Paketler aylık 1.490 TL'den
+> Teşekkürler. Şu sayfada kliniğinizi kısaca tanımlayınca kendi logonuz ve renklerinizle önizleme açılıyor (2 dk):
+> https://dentvideo.com/tr?utm_source=instagram&utm_medium=dm&utm_campaign=tr-elden#try
+> Her pazartesi 5 video geliyor (Practice'te 7); hekim onaylıyor, telefondan birkaç dokunuşla paylaşıyorsunuz. Paketler aylık 1.490 TL'den
 > başlıyor. Takıldığınız yer olursa buradan yazın.
 
 **"Fiyat ne?" derse:** Starter aylık 1.490 TL, Practice aylık 2.490 TL (vergiler hariç); Practice'te hekimin kendi çektiği kayıtlardan
 altyazılı klipler de var. Aylık, taahhüt yok.
 
 **"Deneme var mı?" derse:** "Ücretsiz deneme yok, bilinçli bir tercih: onun yerine ödemeden önce kendi logonuz ve
-renklerinizle önizlemeyi görüyorsunuz. Ödemeden sonra ilk haftanın videoları yaklaşık 15 dakikada hazır oluyor ve
-aylık olduğu için istediğiniz an iptal edebilirsiniz."
+renklerinizle önizlemeyi görüyorsunuz. Aylık olduğu için istediğiniz an iptal edebilirsiniz."
 
 **"Yasal mı?" derse:** "Hasta bilgilendirme içeriği yönetmeliğin izin verdiği alan; fiyat, kampanya, önce-sonra ve
 'garantili/ağrısız' gibi ifadeler metinden çıkarılıyor. Ama biz hukuk bürosu değiliz; son karar ve sorumluluk
@@ -152,5 +151,5 @@ Gerçek klinik veya hasta göstermeyin; yalnızca demo klinik.
 | 8–20 sn | Klinik tanımlama ekranı, logo yükleme | "Kliniğinizi bir kez tanımlıyorsunuz: ad, şehir, logo. Renkler logodan geliyor. Önizlemeyi ödeme yapmadan önce görüyorsunuz." |
 | 20–35 sn | Haftalık 5 video kartı | "Her pazartesi beş video geliyor. Konular, hastaların Türkiye'de gerçekten arattığı sorulardan seçiliyor: implant süreci, diş eti kanaması, çocuklarda ilk muayene gibi." |
 | 35–45 sn | Kontrol rozetleri | "Her metin iki kez kontrol ediliyor: tanıtım yönetmeliğine takılabilecek ifadeler (fiyat, kampanya, 'ağrısız', önce-sonra) ve klinik doğruluk. Hukuki görüş değil, dikkatli bir filtre." |
-| 45–53 sn | "Tümünü onayla" + paylaş | "Siz onaylıyorsunuz, telefondan tek dokunuşla paylaşıyorsunuz. Biz sizin yerinize paylaşım yapmıyoruz." |
-| 53–60 sn | Fiyat ekranı | "İlk 100 klinik için Practice paketi 12 ay boyunca aylık 49 dolar. Aylık, taahhüt yok. dentvideo.com/tr" |
+| 45–53 sn | "Tümünü onayla" + paylaş | "Siz onaylıyorsunuz, telefondan birkaç dokunuşla paylaşıyorsunuz. Biz sizin yerinize paylaşım yapmıyoruz." |
+| 53–60 sn | Fiyat ekranı | "Starter aylık 1.490 TL, Practice aylık 2.490 TL, vergiler hariç. Aylık, taahhüt yok. dentvideo.com/tr" |
