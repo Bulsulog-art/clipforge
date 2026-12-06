@@ -521,6 +521,27 @@ The compose file loads both services from `web/.env`, so in Coolify add them to 
 11. **Sentry / uptime** — an uptime monitor on `/api/health` (shallow) and an alert on the worker's "dentvid: spend guard refused" log line if you use a log tool.
 
 
+### Topic choice, topic ideas, "Show all photos" (2026-12-06, migration 0039)
+
+- **Tenant isolation.** `dentvid_topic_prefs` (one row per clinic): RLS on, the owner may read its
+  own row, no write policy; the API writes with the service role and takes `clinic_id` and
+  `owner_id` from the session, never from the body. `GET/PUT /api/dentvideo/topic-prefs` and
+  `GET /api/dentvideo/items/[id]/backgrounds` look everything up by `owner_id = session user`:
+  clinic B neither reads nor changes clinic A's choice, and another clinic's video is 404
+  (`web/src/app/api/dentvideo/requests-routes.test.ts`, `items/[id]/backgrounds/route.test.ts`,
+  `web/src/lib/dentvid/topic-prefs.test.ts`). The worker reads the row by `clinic_id` of the job
+  (`worker/src/dentvid/topic-prefs.test.ts`, `jobs-requests.test.ts`).
+- **No check is loosened.** A topic idea is an id resolved on the server to a fixed sentence (an
+  unknown id is refused, never used as text) and then stored through the same path as a typed
+  topic. "I choose" only raises how many of the clinic's topics are planned first (5 instead of 3,
+  never more than the week holds). The subjects to leave out reach the strategist as quoted data
+  and only ever remove topics; a suggested topic with a banned word is still refused.
+- **Spend.** No new paid call: the week is still one strategist call and the same number of
+  videos; "Show all photos" is a read; applying a photo is the existing capped re-render; a change
+  is the existing capped change request.
+- **Input.** Phrases to leave out: at most 5, 2–60 characters, plain text, no links or markup
+  (API and a database check). Rate limits: `topicPrefsUser`, `photosListUser`.
+
 ### Clinic requests, subtitles, library retention (2026-11-16, migration 0025)
 
 - **Tenant isolation.** `dentvid_topic_requests` / `dentvid_change_requests`: RLS on, owner may only

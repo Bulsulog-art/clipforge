@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Languages, CalendarClock, Check, CheckCheck, ChevronDown, ChevronRight, Circle, CircleCheck, Flame, Loader2, Play, RotateCcw, Send } from "lucide-react";
 import { BackgroundPicker } from "./background-picker";
+import type { TopicChoiceView } from "@/lib/dentvid/topic-prefs";
 import { canAskChange, changesOverCode, DeclineForm, postText, ReviewPlayer, useChangeHandover, usePosted, type Decide } from "./review-player";
 import type { Locale } from "@/content/dentvideo";
 import { appText, countText, fmt, type AppText } from "@/content/dentvideo-app";
@@ -127,6 +128,7 @@ export function Library({
   clinicName,
   heroLevel = 1,
   topics,
+  topicChoice = null,
   hasEarlier = false,
   weeks = LIBRARY_WEEKS,
   earlierWeeks = null,
@@ -136,6 +138,8 @@ export function Library({
 }: {
   /** The clinic's topic suggestions (null: not available on this database; undefined: not shown). */
   topics?: TopicView[] | null;
+  /** "Who chooses the topics?", the topic ideas and the topics to leave out (lib/dentvid/topic-prefs.ts). */
+  topicChoice?: TopicChoiceView | null;
   /** The clinic has weeks older than the ones loaded: a quiet "Show earlier weeks" link follows the last week. */
   hasEarlier?: boolean;
   /** How many weeks are loaded (?weeks=); the link asks for 12 more. */
@@ -411,7 +415,7 @@ export function Library({
 
       {!locked && topics !== undefined && topics !== null && (
         <div className="mt-10">
-          <TopicRequests locale={locale} initial={topics} />
+          <TopicRequests locale={locale} initial={topics} choice={topicChoice} />
         </div>
       )}
 

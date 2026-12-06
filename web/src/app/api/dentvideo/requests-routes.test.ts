@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { APP_TEXT } from "@/content/dentvideo-app";
 import { REQUESTS_TEXT } from "@/content/dentvideo-requests";
+import { IDEA_TEXT, TOPIC_CHOICE_TEXT } from "@/content/dentvideo-topic-choice";
 
 /**
  * The web routes for topic suggestions, change requests and subtitle files,
@@ -29,7 +30,8 @@ let queueDown: boolean;
 
 function query(table: string, owner: string | null) {
   const filters: ((r: Row) => boolean)[] = [];
-  let op: "select" | "insert" | "update" | "delete" = "select";
+  let op: "select" | "insert" | "update" | "delete" | "upsert" = "select";
+  let conflict = "id";
   let payload: Row = {};
   let head = false;
   let returning = false;
@@ -46,6 +48,14 @@ function query(table: string, owner: string | null) {
       const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), status: table === "dentvid_change_requests" ? "queued" : "pending", reason: null, week_of: null, ...payload };
       rows.push(row);
       return { data: single ? { ...row } : [{ ...row }], error: null };
+    }
+    if (op === "upsert") {
+      // 0039 has no write policy either: only the service role writes the topic choice.
+      if (owner !== null) return { data: null, error: { code: "42501", message: "row-level security" } };
+      const old = rows.find((r) => r[conflict] === payload[conflict]);
+      if (old) Object.assign(old, payload);
+      else rows.push({ ...payload });
+      return { data: null, error: null };
     }
     if (op === "update") {
       if (owner !== null && table !== "dentvid_items") return { data: null, error: { code: "42501", message: "row-level security" } };
@@ -77,6 +87,7 @@ function query(table: string, owner: string | null) {
     select: (_c?: string, o?: { head?: boolean }) => ((head = !!o?.head), op !== "select" && (returning = true), q),
     insert: (row: Row) => ((op = "insert"), (payload = row), q),
     update: (p: Row) => ((op = "update"), (payload = p), q),
+    upsert: (row: Row, o?: { onConflict?: string }) => ((op = "upsert"), (payload = row), (conflict = o?.onConflict ?? "id"), q),
     delete: () => ((op = "delete"), q),
     eq: (k: string, v: unknown) => (filters.push((r) => r[k] === v), q),
     neq: (k: string, v: unknown) => (filters.push((r) => r[k] !== v), q),
@@ -111,10 +122,12 @@ vi.mock("@/lib/dentvid/ops-server", () => ({ noteEnqueueFailure: async () => {} 
 
 const topics = await import("./topic-requests/route");
 const topic = await import("./topic-requests/[id]/route");
+const prefs = await import("./topic-prefs/route");
 const change = await import("./items/[id]/change/route");
 const subs = await import("./items/[id]/subtitles/route");
 
 const post = (body: unknown) => new Request("https://dentvideo.com/x", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+const put = (body: unknown) => new Request("https://dentvideo.com/x", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const json = async (r: Response) => ({ status: r.status, body: (await r.json()) as Record<string, unknown> });
 const snapshot = () => JSON.stringify(db);
@@ -137,7 +150,113 @@ beforeEach(() => {
     ],
     dentvid_topic_requests: [],
     dentvid_change_requests: [],
+    dentvid_topic_prefs: [],
   };
+});
+
+describe("POST /api/dentvideo/topic-requests { idea }: a topic picked from the list", () => {
+  it("stores the idea's sentence in the clinic's language, for the session's own clinic", async () => {
+    const r = await json(await topics.POST(post({ idea: "whitening-sensitivity", clinic_id: CLINIC_B })));
+    expect(r.status).toBe(200);
+    expect(db.dentvid_topic_requests[0]).toMatchObject({ owner_id: A, clinic_id: CLINIC_A, status: "pending", text: IDEA_TEXT.en["whitening-sensitivity"] });
+    me = B;
+    await topics.POST(post({ idea: "whitening-sensitivity" }));
+    expect(db.dentvid_topic_requests[1]).toMatchObject({ owner_id: B, clinic_id: CLINIC_B, text: IDEA_TEXT.tr["whitening-sensitivity"] });
+  });
+
+  it("an id that is not on the list is refused and nothing is stored; it is never used as text", async () => {
+    for (const idea of ["nope", "Guaranteed painless implants", 7, "", "__proto__"]) {
+      const r = await json(await topics.POST(post({ idea })));
+      expect(r.status).toBe(400);
+    }
+    expect(db.dentvid_topic_requests).toHaveLength(0);
+  });
+
+  it("counts against the same limit as a typed topic", async () => {
+    for (let i = 0; i < 5; i++) expect((await topics.POST(post({ text: `Patient question ${i}?` }))).status).toBe(200);
+    expect((await json(await topics.POST(post({ idea: "cleaning-how-often" })))).body.code).toBe("too_many_pending");
+    expect(db.dentvid_topic_requests).toHaveLength(5);
+  });
+
+  it("signed out or rate-limited: nothing written", async () => {
+    limited = ["rl:topicreq"];
+    expect((await topics.POST(post({ idea: "cleaning-how-often" }))).status).toBe(429);
+    limited = [];
+    me = null;
+    expect((await topics.POST(post({ idea: "cleaning-how-often" }))).status).toBe(401);
+    expect(db.dentvid_topic_requests).toHaveLength(0);
+  });
+});
+
+describe("GET/PUT /api/dentvideo/topic-prefs", () => {
+  it("signed out: 401, nothing written", async () => {
+    me = null;
+    const before = snapshot();
+    expect((await prefs.GET()).status).toBe(401);
+    expect((await prefs.PUT(put({ mode: "own" }))).status).toBe(401);
+    expect(snapshot()).toBe(before);
+  });
+
+  it("rate-limited: 429 before anything is written", async () => {
+    limited = ["rl:topicprefs"];
+    expect((await prefs.PUT(put({ mode: "own" }))).status).toBe(429);
+    expect(db.dentvid_topic_prefs).toHaveLength(0);
+  });
+
+  it("the default until the clinic chooses; a change is stored for the session's own clinic, never the body's", async () => {
+    expect((await json(await prefs.GET())).body).toEqual({ prefs: { mode: "auto", avoid: [] }, available: true });
+    const r = await json(await prefs.PUT(put({ mode: "own", clinic_id: CLINIC_B, owner_id: B })));
+    expect(r).toMatchObject({ status: 200, body: { ok: true, prefs: { mode: "own", avoid: [] } } });
+    expect(db.dentvid_topic_prefs).toHaveLength(1);
+    expect(db.dentvid_topic_prefs[0]).toMatchObject({ clinic_id: CLINIC_A, owner_id: A, mode: "own", avoid: [] });
+    expect((await json(await prefs.GET())).body.prefs).toEqual({ mode: "own", avoid: [] });
+  });
+
+  it("what is left out of the request is kept: the list survives a mode change and the mode a list change", async () => {
+    await prefs.PUT(put({ mode: "own", avoid: ["Implants", "implants", " Veneers "] }));
+    expect(db.dentvid_topic_prefs[0]).toMatchObject({ mode: "own", avoid: ["Implants", "Veneers"] });
+    await prefs.PUT(put({ mode: "auto" }));
+    expect(db.dentvid_topic_prefs[0]).toMatchObject({ mode: "auto", avoid: ["Implants", "Veneers"] });
+    await prefs.PUT(put({ avoid: [] }));
+    expect(db.dentvid_topic_prefs).toHaveLength(1);
+    expect(db.dentvid_topic_prefs[0]).toMatchObject({ mode: "auto", avoid: [] });
+  });
+
+  it("clinic B neither reads nor changes clinic A's choice", async () => {
+    await prefs.PUT(put({ mode: "own", avoid: ["Implants"] }));
+    me = B;
+    expect((await json(await prefs.GET())).body.prefs).toEqual({ mode: "auto", avoid: [] });
+    await prefs.PUT(put({ avoid: ["Beyazlatma"] }));
+    expect(db.dentvid_topic_prefs).toHaveLength(2);
+    expect(db.dentvid_topic_prefs.find((r) => r.clinic_id === CLINIC_A)).toMatchObject({ owner_id: A, mode: "own", avoid: ["Implants"] });
+    expect(db.dentvid_topic_prefs.find((r) => r.clinic_id === CLINIC_B)).toMatchObject({ owner_id: B, mode: "auto", avoid: ["Beyazlatma"] });
+  });
+
+  it("refuses an unknown mode, an empty request, links, bad lengths and a sixth phrase, in the clinic's language", async () => {
+    me = B;
+    const t = TOPIC_CHOICE_TEXT.tr;
+    expect(await json(await prefs.PUT(put({ mode: "everything" })))).toMatchObject({ status: 400, body: { code: "mode" } });
+    expect(await json(await prefs.PUT(put({})))).toMatchObject({ status: 400, body: { code: "empty" } });
+    expect(await json(await prefs.PUT(put(null)))).toMatchObject({ status: 400, body: { code: "empty" } });
+    expect(await json(await prefs.PUT(put({ avoid: ["see www.x.com"] })))).toMatchObject({ status: 400, body: { code: "plain", error: t.avoid.errors.plain } });
+    expect(await json(await prefs.PUT(put({ avoid: ["x"] })))).toMatchObject({ status: 400, body: { code: "length", error: t.avoid.errors.length } });
+    expect(await json(await prefs.PUT(put({ avoid: ["a".repeat(61)] })))).toMatchObject({ status: 400, body: { code: "length" } });
+    expect(await json(await prefs.PUT(put({ avoid: "implant" })))).toMatchObject({ status: 400, body: { code: "length" } });
+    expect(await json(await prefs.PUT(put({ avoid: ["a1", "a2", "a3", "a4", "a5", "a6"] })))).toMatchObject({ status: 400, body: { code: "tooMany", error: t.avoid.errors.tooMany } });
+    expect(db.dentvid_topic_prefs).toHaveLength(0);
+  });
+
+  it("a user without a clinic: 404, nothing written", async () => {
+    me = "3e1d6f9b-4a5c-4d8e-8f1a-2b3c4d5e6f7a";
+    expect((await prefs.PUT(put({ mode: "own" }))).status).toBe(404);
+    expect(db.dentvid_topic_prefs).toHaveLength(0);
+  });
+
+  it("before migration 0039: the default marked unavailable, and a change answers 503", async () => {
+    missing.add("dentvid_topic_prefs");
+    expect((await json(await prefs.GET())).body).toEqual({ prefs: { mode: "auto", avoid: [] }, available: false });
+    expect(await json(await prefs.PUT(put({ mode: "own" })))).toMatchObject({ status: 503, body: { code: "unavailable", error: TOPIC_CHOICE_TEXT.en.unavailable } });
+  });
 });
 
 describe("POST/GET /api/dentvideo/topic-requests and DELETE …/[id]", () => {

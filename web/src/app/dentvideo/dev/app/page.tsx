@@ -21,6 +21,7 @@ import type { EmailIssueView, RecordingFailureView } from "@/components/dentvid/
 import { retentionDates } from "@/lib/dentvid/plan";
 import { suggestBackgrounds } from "@/lib/dentvid/backgrounds/suggest";
 import { demoWeek } from "./demo-samples";
+import { topicChoiceView } from "@/lib/dentvid/topic-prefs";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
@@ -48,10 +49,11 @@ export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
  * record states: practice (default), starter, nocards
  *   &email=bounced|complained shows the "we couldn't deliver our email" banner (library, settings)
  *   &recording=failed|too_long|too_large|unreadable shows a recording that could not be processed (library, record)
+ *   &topics=own|off shows "I choose" with a topic left out / the card before migration 0039 (library, settings)
  *   &country=MX puts the demo clinic in another country (e.g. a Spanish clinic in the Americas,
  *   whose voice cards play the Latin American samples)
  */
-export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string; downgrade?: string; second?: string; email?: string; recording?: string }> }) {
+export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string; downgrade?: string; second?: string; email?: string; recording?: string; topics?: string }> }) {
   if (process.env.DENTVIDEO_DEV_PREVIEW !== "1") notFound();
   const sp = await searchParams;
   const locale = asLocale(sp.lang) ?? "en";
@@ -120,6 +122,7 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
         initialDialog={sp.dialog === "delete" ? "delete" : null}
         clinicId="00000000-0000-4000-8000-000000000001"
         topics={planState === "active" ? demoTopics(locale) : undefined}
+        topicChoice={planState === "active" ? demoTopicChoice(locale, sp.topics) : null}
         emailIssue={emailIssue}
       />
     );
@@ -197,6 +200,7 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
       country={demoProfile(locale).country}
       plan={shown}
       topics={shown.canMake ? demoTopics(locale) : undefined}
+      topicChoice={shown.canMake ? demoTopicChoice(locale, sp.topics) : null}
       billingIssue={billingIssue}
       items={items}
       firstWeek={firstWeek}
@@ -215,6 +219,13 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
 }
 
 /** Three suggestions: one waiting, one made last week, one refused (not one of the clinic's services). */
+/** &topics=own: the clinic chooses its own topics and leaves one out; &topics=off: before migration 0039 (ideas only). */
+function demoTopicChoice(locale: Locale, topics?: string) {
+  const services = splitServices(SERVICE_HINTS[locale] ?? SERVICE_HINTS.en);
+  const prefs = topics === "off" ? null : topics === "own" ? { mode: "own" as const, avoid: services.slice(-1) } : { mode: "auto" as const, avoid: [] };
+  return topicChoiceView(locale, services.slice(0, 4), prefs);
+}
+
 function demoTopics(locale: Locale): TopicView[] {
   const c = COPY[locale];
   return [

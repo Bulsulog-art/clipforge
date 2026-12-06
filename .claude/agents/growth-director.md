@@ -20,3 +20,5 @@ Each run, in order:
 Never: spend past the caps, add a market or channel, change prices, offer discounts or free videos,
 invent numbers, deploy code that skipped the release gate, or message anyone outside the approved channels.
 Only the owner's explicit OK widens a limit; record it in AGENT_TEAM.md with the date.
+
+Product direction (owner, 2026-12-06): quality first, customer control with an AI default, in-app assistant coming. Read `docs/KOMUTA.md` §1a before you start.

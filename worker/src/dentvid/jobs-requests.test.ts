@@ -158,6 +158,50 @@ describe("suggested topics in the Monday week", () => {
   });
 });
 
+describe("who chooses the topics (dentvid_topic_prefs, 0039)", () => {
+  const five = () => week({ topics: [T("a"), T("b"), T("c"), T("d"), T("e")] });
+  const opts = () => produceWeek.mock.calls[0][2] as { requests?: string[]; avoidTopics?: string[] };
+
+  it("a clinic that chooses itself gets up to five of its topics planned, and its list of subjects to leave out", async () => {
+    liman.tables.set("dentvid_topic_prefs", [
+      { clinic_id: OTHER, mode: "auto", avoid: ["whitening"] },
+      { clinic_id: CLINIC, mode: "own", avoid: ["Implants", "x"] },
+    ]);
+    five();
+    await runDentvidWeek({ clinicId: CLINIC, count: 5, week: "2026-11-09" }, { attempts: 4 });
+    expect(opts().requests).toHaveLength(4); // all four pending ones, never the other clinic's
+    expect(opts().requests).not.toContain("Another clinic's request");
+    expect(opts().avoidTopics).toEqual(["Implants"]);
+    // Still one planning call and five videos: choosing costs nothing extra.
+    expect(produceWeek).toHaveBeenCalledTimes(1);
+    expect(liman.rows("dentvid_items")).toHaveLength(5);
+  });
+
+  it("never reads another clinic's choice: the default applies (three topics, nothing left out)", async () => {
+    liman.tables.set("dentvid_topic_prefs", [{ clinic_id: OTHER, mode: "own", avoid: ["whitening"] }]);
+    five();
+    await runDentvidWeek({ clinicId: CLINIC, count: 5, week: "2026-11-09" }, { attempts: 4 });
+    expect(opts().requests).toHaveLength(MAX_REQUESTS_PER_WEEK);
+    expect(opts().avoidTopics ?? []).toEqual([]);
+  });
+
+  it("a database without 0039 makes the usual week", async () => {
+    liman.opts.missingTables = ["dentvid_topic_prefs"];
+    five();
+    const r = await runDentvidWeek({ clinicId: CLINIC, count: 5, week: "2026-11-09" }, { attempts: 4 });
+    expect(r.ready).toBe(5);
+    expect(opts().requests).toHaveLength(MAX_REQUESTS_PER_WEEK);
+    expect(opts().avoidTopics ?? []).toEqual([]);
+  });
+
+  it("a short run plans no more chosen topics than it makes videos", async () => {
+    liman.tables.set("dentvid_topic_prefs", [{ clinic_id: CLINIC, mode: "own", avoid: [] }]);
+    week({ topics: [T("a"), T("b")] });
+    await runDentvidWeek({ clinicId: CLINIC, count: 2, week: "2026-11-09" }, { attempts: 4 });
+    expect(opts().requests).toHaveLength(2);
+  });
+});
+
 describe("requestOutcomes / saveOutcomes", () => {
   const reqs = [
     { id: "a", text: "x" },

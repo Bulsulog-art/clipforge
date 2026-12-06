@@ -113,9 +113,10 @@ describe("no zoom when a field is tapped (iPhone Safari zooms into anything unde
         }
       }
     }
-    // The scan sees the wizard's and Settings' fields, and the three compact notes (topic, change, decline).
+    // The scan sees the wizard's and Settings' fields, and the four compact ones (topic, change, decline, and
+    // the "topics to leave out" field of the topics card, 2026-12-06).
     expect(fields).toBeGreaterThan(15);
-    expect(compact.sort()).toEqual(["clinic-requests.tsx", "clinic-requests.tsx", "review-player.tsx"]);
+    expect(compact.sort()).toEqual(["clinic-requests.tsx", "clinic-requests.tsx", "review-player.tsx", "topic-choice.tsx"]);
   });
 });
 

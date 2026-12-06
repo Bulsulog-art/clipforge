@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { APP_TEXT } from "@/content/dentvideo-app";
+import { BACKGROUND_LIBRARY, cleanPhotoIds } from "@/lib/dentvid/backgrounds";
+import { excludedPhotos } from "@/lib/dentvid/backgrounds/suggest";
 
 const OWNER = "1c9b4d7f-2e3a-4b6c-8d9e-0f1a2b3c4d5e";
 const ITEM = "5d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6";
@@ -29,6 +31,10 @@ vi.mock("@/lib/dentvid/auth", () => ({
   }),
 }));
 vi.mock("@/lib/dentvid/locale-server", () => ({ dvErrors: async () => APP_TEXT.en.errors }));
+let limited = false;
+vi.mock("@/lib/rate-limit-server", () => ({
+  rateLimited: async (checks: { key: string }[]) => (limited && checks.some((c) => c.key.startsWith("rl:photos:")) ? Response.json({ error: "Too many" }, { status: 429 }) : null),
+}));
 vi.mock("@/lib/queue", () => ({
   dentvidQueue: {
     add: async (...args: unknown[]) => {
@@ -55,6 +61,67 @@ beforeEach(() => {
   updates.length = 0;
   added.length = 0;
   queueFails = false;
+  limited = false;
+});
+
+async function browse() {
+  const { GET } = await import("./route");
+  const res = await GET(new Request(`https://dentvideo.com/api/dentvideo/items/${ITEM}/backgrounds`), { params: Promise.resolve({ id: ITEM }) });
+  return { status: res.status, body: (await res.json()) as { photos?: string[]; error?: string } };
+}
+
+describe("GET /api/dentvideo/items/[id]/backgrounds (show all photos)", () => {
+  const whitening = { id: ITEM, kind: "generated", plan, topic: { title: "Whitening and coffee", service: "Teeth whitening" }, suggested_backgrounds: ["whitening-03", "whitening-07"], restyle_status: null };
+
+  it("needs a signed-in owner", async () => {
+    session.user = null;
+    expect((await browse()).status).toBe(401);
+  });
+
+  it("is rate-limited before anything is read", async () => {
+    limited = true;
+    expect((await browse()).status).toBe(429);
+    expect(filters).toHaveLength(0);
+  });
+
+  it("reads the owner's own video only: another clinic's video, a recording or a video without a plan is not found", async () => {
+    session.item = null; // what the owner filter leaves of another clinic's row
+    expect((await browse()).status).toBe(404);
+    expect(filters).toContainEqual(["owner_id", OWNER]);
+    expect(filters).toContainEqual(["id", ITEM]);
+    session.item = { id: ITEM, kind: "recording", plan: null };
+    expect((await browse()).status).toBe(404);
+    session.item = { id: ITEM, kind: "generated", plan: null };
+    expect((await browse()).status).toBe(404);
+  });
+
+  it("lists library photos beyond the ones on the card, each once, all of them photos the POST accepts", async () => {
+    session.item = whitening;
+    const { status, body } = await browse();
+    expect(status).toBe(200);
+    const photos = body.photos!;
+    expect(photos.length).toBeGreaterThan(10);
+    expect(new Set(photos).size).toBe(photos.length);
+    for (const shown of ["whitening-03", "whitening-07"]) expect(photos).not.toContain(shown);
+    expect(cleanPhotoIds(photos.slice(0, 4))).toEqual(photos.slice(0, 4));
+    for (const id of photos) expect(BACKGROUND_LIBRARY.some((img) => img.id === id), id).toBe(true);
+  });
+
+  it("never offers a retired photo (KM-85) or one the known-mistake rules keep away from this topic", async () => {
+    session.item = whitening;
+    const photos = (await browse()).body.photos!;
+    for (const id of ["clinic-07", "hygiene-04", "implants-03"]) expect(photos).not.toContain(id);
+    const excluded = excludedPhotos({ plan: plan as never, topic: "Whitening and coffee", service: "Teeth whitening" });
+    expect(excluded.size).toBeGreaterThan(0);
+    for (const id of excluded) expect(photos, id).not.toContain(id);
+  });
+
+  it("changes nothing and queues nothing", async () => {
+    session.item = whitening;
+    await browse();
+    expect(updates).toHaveLength(0);
+    expect(added).toHaveLength(0);
+  });
 });
 
 describe("POST /api/dentvideo/items/[id]/backgrounds", () => {

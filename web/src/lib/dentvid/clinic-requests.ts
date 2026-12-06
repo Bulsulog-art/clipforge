@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { CHANGE_NOTE_MAX, CHANGES_PER_WEEK, PENDING_TOPICS_MAX, TOPIC_MAX, requestsText, type ChangeReason, type ChangeStatus, type TopicRefusal } from "@/content/dentvideo-requests";
+import { ideaText } from "@/content/dentvideo-topic-choice";
 import { scanHardRules, scanMarketRules } from "./hard-rules";
 import { canMakeVideos } from "./billing";
 import { weekOf } from "./week";
@@ -59,11 +60,12 @@ const LINKISH = /(:\/\/|\bwww\.|[a-z0-9-]+\.(?:com|net|org|io|app|info|biz|de|at
 
 export type TextCheck = { ok: true; text: string } | { ok: false; error: "length" | "plain" | "adRules" };
 
-function plainText(raw: unknown, max: number): TextCheck {
+/** Plain text of `min`–`max` characters: no control characters, no links or markup; whitespace folded. */
+export function plainText(raw: unknown, max: number, min = 3): TextCheck {
   if (typeof raw !== "string") return { ok: false, error: "length" };
   if (CONTROL.test(raw.replace(/[\r\n\t]/g, " "))) return { ok: false, error: "plain" };
   const text = raw.replace(/\s+/g, " ").trim();
-  if ([...text].length < 3 || [...text].length > max) return { ok: false, error: "length" };
+  if ([...text].length < min || [...text].length > max) return { ok: false, error: "length" };
   if (LINKISH.test(text)) return { ok: false, error: "plain" };
   return { ok: true, text };
 }
@@ -109,12 +111,20 @@ export async function listTopics(actor: DvActor, store: RequestStore): Promise<N
   return json({ topics, available: true });
 }
 
-/** POST { text }: one suggestion. */
+/**
+ * POST { text }: one suggestion in the clinic's words. POST { idea }: one of the topic ideas
+ * (content/dentvideo-topic-choice.ts), stored as its sentence in the clinic's language. Either way it is
+ * the same row and the same path: the hard ad rules here, then the strategist's filters and every review.
+ */
 export async function createTopic(actor: DvActor, store: RequestStore, body: unknown, opts: { locale?: string } = {}): Promise<NextResponse> {
   const { clinic, t } = await messages(store, actor.user.id, opts.locale);
   const e = t.topics.errors;
   if (!clinic) return json({ error: e.unavailable }, 404);
-  const check = checkTopic((body as { text?: unknown } | null)?.text, clinic.country);
+  const asked = (body ?? {}) as { text?: unknown; idea?: unknown };
+  // An idea is named by its id only: an unknown id is refused, never stored as text.
+  const fromIdea = asked.idea === undefined ? undefined : ideaText(asked.idea, opts.locale ?? clinic.language);
+  if (fromIdea === null) return json({ error: e.unavailable, code: "unknown_idea" }, 400);
+  const check = checkTopic(fromIdea ?? asked.text, clinic.country);
   if (!check.ok) return json({ error: check.error === "adRules" ? e.adRules : check.error === "plain" ? e.plain : e.length, code: check.error }, 400);
   const pending = await store.pendingTopics(clinic.id);
   if (pending === null) return json({ error: e.unavailable, code: "unavailable" }, 503);
@@ -163,7 +173,7 @@ export async function createChange(actor: DvActor, store: RequestStore, queue: Q
 
 /* -------------------------------------------------------------- Liman (Supabase) */
 
-const isMissing = (e: { code?: string; message?: string } | null | undefined) =>
+export const isMissing = (e: { code?: string; message?: string } | null | undefined) =>
   !!e && (e.code === "42P01" || e.code === "42703" || e.code === "PGRST204" || e.code === "PGRST205" || /does not exist|Could not find the .* (table|column)/i.test(e.message ?? ""));
 
 const TOPIC_COLS = "id, text, status, reason, week_of, created_at";

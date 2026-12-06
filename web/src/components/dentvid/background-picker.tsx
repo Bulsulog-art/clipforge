@@ -28,12 +28,30 @@ export function BackgroundPicker({
   const [picked, setPicked] = useState<string[]>(photos.chosen);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The library photos beyond the suggestions, once "Show all photos" loaded them.
+  const [more, setMore] = useState<string[] | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const updating = photos.status === "queued";
   const changed = picked.length !== photos.chosen.length || picked.some((id, i) => id !== photos.chosen[i]);
 
   function toggle(id: string) {
     setError(null);
     setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= MAX_PHOTOS ? cur : [...cur, id]));
+  }
+
+  /** "Show all photos": the rest of the library this video may use, asked for only when wanted. */
+  async function showAll() {
+    setLoadingMore(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/dentvideo/items/${itemId}/backgrounds`);
+      const body = (await res.json().catch(() => ({}))) as { photos?: unknown };
+      if (res.ok && Array.isArray(body.photos)) setMore(body.photos.filter((id): id is string => typeof id === "string" && !photos.suggested.includes(id)));
+      else setError(t.showAllFailed);
+    } catch {
+      setError(t.showAllFailed);
+    }
+    setLoadingMore(false);
   }
 
   async function apply() {
@@ -68,8 +86,9 @@ export function BackgroundPicker({
         {open && (
           <div className="pb-3">
             <p className="text-xs text-dv-muted">{t.hint}</p>
-            <ul className="-mx-1 mt-2 flex snap-x gap-2 overflow-x-auto px-1 pb-2" aria-label={t.title}>
-              {photos.suggested.map((id, i) => {
+            {/* The suggestions scroll sideways; with "Show all photos" the whole library wraps into a grid. */}
+            <ul className={`-mx-1 mt-2 flex gap-2 px-1 pb-2 ${more ? "flex-wrap" : "snap-x overflow-x-auto"}`} aria-label={t.title} data-photos={more ? "all" : "suggested"}>
+              {[...photos.suggested, ...(more ?? [])].map((id, i) => {
                 const order = picked.indexOf(id);
                 const on = order >= 0;
                 return (
@@ -92,6 +111,11 @@ export function BackgroundPicker({
                 );
               })}
             </ul>
+            {!more && (
+              <button type="button" onClick={() => void showAll()} disabled={loadingMore} className="-ms-2 mb-1 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-dv-teal underline-offset-4 hover:underline disabled:opacity-60" data-photos-all>
+                {t.showAll}
+              </button>
+            )}
             <div className="flex items-center gap-3">
               <button
                 type="button"

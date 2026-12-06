@@ -208,7 +208,10 @@ describe("DentVideo public pages: browser bundle", () => {
     // 411 (2026-12-05, journey fixes): the app text's Practice notes ("longer on Practice"), the it/pt note under
     // the language field and the one support line, every language (~4.5 KB). The first-week card's own lines live
     // in content/dentvideo-first-week.ts, passed in by the server, so they stay off this page. 409.93 with it.
-    expect(kb(g.client)).toBeLessThan(411);
+    // 412 (2026-12-06, customer control): the photo picker's "Show all photos" and its failure line in the app
+    // text, every language (~0.9 KB). The topic choice's own copy (who chooses, the 24 ideas, topics to leave
+    // out) is in content/dentvideo-topic-choice.ts and reaches the app as props, so none of it is here. 411.41.
+    expect(kb(g.client)).toBeLessThan(412);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {
@@ -283,6 +286,12 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // wait" list, the share screens' two notes and the Türkiye WhatsApp step (posting-notes.tsx), the preview's
     // worded "sound on" button and larger name chip. Their copy in eight languages stays on the server
     // (dentvideo-posting-notes.ts, dentvideo-voice-note.ts, dentvideo-first-week.ts). 1164.85 with all.
-    expect(kb(g.client)).toBeLessThan(1166);
+    // 1181 (2026-12-06, customer control): code only, ~14 KB of source. The topics card's three choices
+    // (topic-choice.tsx, 9.3 KB: who chooses, ideas to tap, topics to leave out), their wiring in the card
+    // (clinic-requests.tsx, ~3 KB) and "Show all photos" in the photo picker (~1.3 KB), plus that button's two
+    // lines in the app text (~0.9 KB). The choice's copy in eight languages and the 24 ideas (~40 KB) stay on
+    // the server (dentvideo-topic-choice.ts; dentvideo-topic-choice.test.ts checks the type-only imports).
+    // 1179.68 with all.
+    expect(kb(g.client)).toBeLessThan(1181);
   });
 });

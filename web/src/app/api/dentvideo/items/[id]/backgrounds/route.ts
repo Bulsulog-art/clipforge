@@ -7,7 +7,8 @@ import { rateLimited } from "@/lib/rate-limit-server";
 import { dentvidQueue } from "@/lib/queue";
 import { noteEnqueueFailure } from "@/lib/dentvid/ops-server";
 import { RESTYLE_JOB_OPTS } from "@/lib/dentvid/job-options";
-import { cleanPhotoIds, MAX_PHOTOS, withBackgrounds } from "@/lib/dentvid/backgrounds";
+import { browsePhotoIds, cleanPhotoIds, MAX_PHOTOS, withBackgrounds, type SuggestInput } from "@/lib/dentvid/backgrounds";
+import { photosFor } from "@/lib/dentvid/items";
 import { restyleStatus } from "@/lib/dentvid/restyle";
 
 // The clinic picks 1–4 library photos for one of its generated videos. They
@@ -15,6 +16,33 @@ import { restyleStatus } from "@/lib/dentvid/restyle";
 // (dentvid job "restyle"); the card shows "updating…" until it is done.
 // Owner-only: every read and write is scoped to the signed-in owner's row.
 const Body = z.object({ backgrounds: z.array(z.string().max(40)).min(1).max(MAX_PHOTOS) });
+
+// "Show all photos" for one of the clinic's generated videos: the library photos beyond the
+// suggestions on its card, without the ones the known-mistake rules keep away from its topic
+// (lib/dentvid/backgrounds browsePhotoIds). Read-only and owner-scoped: another clinic's video
+// is not found. Nothing is made or spent here; applying a pick is the POST below.
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { db, user } = await dvSession();
+  const err = await dvErrors();
+  if (!user) return NextResponse.json({ error: err.signIn }, { status: 401 });
+  const limited = await rateLimited([{ key: `rl:photos:user:${user.id}`, rule: LIMITS.photosListUser }], () => err.tooMany);
+  if (limited) return limited;
+  const { data: item } = await db
+    .from("dentvid_items")
+    .select("id, kind, plan, topic, suggested_backgrounds, restyle_status, restyle_requested_at")
+    .eq("id", id)
+    .eq("owner_id", user.id)
+    .maybeSingle();
+  const shown = item ? photosFor(item as Parameters<typeof photosFor>[0]) : undefined;
+  if (!item || !shown) return NextResponse.json({ error: err.invalidPhotos }, { status: 404 });
+  const topic = (item.topic ?? {}) as { title?: string; question?: string; hook?: string; service?: string };
+  const photos = browsePhotoIds(
+    { plan: item.plan as SuggestInput["plan"], topic: [topic.title, topic.question, topic.hook].filter(Boolean).join(" . "), service: topic.service },
+    shown.suggested,
+  );
+  return NextResponse.json({ photos });
+}
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

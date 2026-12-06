@@ -188,8 +188,14 @@ export const LIMITS = {
   // Approve / reject an item (cheap DB write).
   itemsUser: { limit: 120, windowSec: 10 * MIN },
   // "Suggest a topic" (a DB row; the clinic can have 5 waiting at most) and its list.
-  topicRequestUser: { limit: 6, windowSec: HOUR },
-  topicRequestUserDay: { limit: 12, windowSec: DAY },
+  // Picking five topic ideas, taking one back and picking another is one sitting (2026-12-06): the
+  // hourly limit covers that; the 5-waiting cap is what bounds the rows.
+  topicRequestUser: { limit: 20, windowSec: HOUR },
+  topicRequestUserDay: { limit: 40, windowSec: DAY },
+  // "Show all photos" under one video: a single owner-scoped read.
+  photosListUser: { limit: 60, windowSec: 10 * MIN },
+  // "Who chooses the topics?" and the topics to leave out: one small row per clinic.
+  topicPrefsUser: { limit: 30, windowSec: HOUR },
   // "Ask for a change" queues a paid re-make of one video: 3 a week per clinic is the
   // real cap (route + worker spend guard); these only stop a script hammering the route.
   changeRequestUser: { limit: 6, windowSec: 10 * MIN },

@@ -87,3 +87,5 @@ video you discarded "because it is close enough".
 
 A table: video, hook, length, imagery, verdict (publish / fixed / discarded) and why, new register
 rows, spend.
+
+Product direction (owner, 2026-12-06): quality first, customer control with an AI default, in-app assistant coming. Read `docs/KOMUTA.md` §1a before you start.
