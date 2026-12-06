@@ -23,7 +23,7 @@ import { withPostKit } from "./post-kit.js";
 import { notifyReady, sendReadyAtCivilHour } from "./notify.js";
 import { sendChangeNotice, type ChangeNoticeDeps } from "./change-notice.js";
 import { DOWNGRADED_WEEK_KEY, type WeekDowngrade } from "./downgrade.js";
-import { shouldRun, validWeek, weekOf } from "./schedule.js";
+import { shouldRun, validWeek, voiceSeedKey, weekOf } from "./schedule.js";
 import { clinicTimeZone } from "./timezone.js";
 import { classifyFailure, isLastAttempt, providerRefused, TransientWeekError } from "./retry.js";
 import { clinicRef, noteRenderFailure, opsStore, ownerAlert, ownerAlertOnce, setWeekDelay } from "./ops.js";
@@ -259,6 +259,7 @@ export async function countWeeklyNarrations(): Promise<number> {
 export type WeekJob = { clinicId: string; count?: number; week?: string; batch?: boolean; extra?: boolean };
 
 /** The week a job is for: its own `week` when valid, else the current one. */
+
 export function jobWeek(job: Pick<WeekJob, "week">, now = new Date()): string {
   return validWeek(job.week) ?? weekOf(now);
 }
@@ -768,12 +769,12 @@ type NarrationTally = VoiceTally & { failed: number };
  * The narration for one week video; throws NarrationFailedError instead of returning a silent one.
  * A failed call to the voice provider is tried NARRATION_TRIES times in place (ttsCallFailed).
  */
-async function narrateWeekVideo(plan: ScenePlan, dir: string, profile: ClinicProfile, topic: Topic, clinicId: string, tally: NarrationTally): Promise<Narration> {
+async function narrateWeekVideo(plan: ScenePlan, dir: string, profile: ClinicProfile, topic: Topic, clinicId: string, tally: NarrationTally, week: string): Promise<Narration> {
   let last: Error | undefined;
   for (let n = 1; n <= NARRATION_TRIES; n++) {
     try {
       const voice = await prepareNarration(plan, dir, profile.language, {
-        ...clinicVoice(profile, process.env, voiceFallbackLog(clinicId)),
+        ...clinicVoice(profile, process.env, voiceFallbackLog(clinicId), voiceSeedKey(clinicId, week)),
         // This loop is the retry (NARRATION_TRIES); one ElevenLabs call per pass.
         tries: 1,
         onMasterError: (e) => logger.warn({ err: e.message, topic: topic.title }, "dentvid: narration mastering failed, used the plain voice"),
@@ -1109,7 +1110,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
             if (voiceIsDown()) throw new VoiceDownError();
             const dir = await fs.mkdtemp(path.join(workDir, "v-"));
             // No voice, no render: a silent video is never made (NarrationFailedError).
-            const voice = await narrateWeekVideo(plan, dir, profile, topic, job.clinicId, narration);
+            const voice = await narrateWeekVideo(plan, dir, profile, topic, job.clinicId, narration, week);
             run.paid++;
             const res = await renderPlan({
               plan: voice.plan,
@@ -1487,7 +1488,7 @@ async function makeTranslations(a: {
           render: async (p, t) => {
             if (down()) throw new VoiceDownError();
             const dir = await fs.mkdtemp(path.join(a.renderWith.workDir, "t-"));
-            const voice = await narrateWeekVideo(p, dir, voiced, t, clinicId, tally);
+            const voice = await narrateWeekVideo(p, dir, voiced, t, clinicId, tally, week);
             const res = await renderPlan({
               plan: voice.plan,
               voiceoverSrc: voice.voiceoverPath,
@@ -1637,7 +1638,7 @@ export async function runDentvidRestyle(job: RestyleJob): Promise<{ ok: boolean 
   const db = dentvidDb();
   const { data: item, error } = await db
     .from("dentvid_items")
-    .select("id, clinic_id, owner_id, kind, status, findings, plan, video_path, thumb_path")
+    .select("id, clinic_id, owner_id, kind, status, findings, plan, video_path, thumb_path, week_of")
     .eq("id", job.itemId)
     .single();
   if (error || !item) throw new Error(`item ${job.itemId} not found: ${error?.message ?? ""}`);
@@ -1682,7 +1683,8 @@ export async function runDentvidRestyle(job: RestyleJob): Promise<{ ok: boolean 
     // Re-voiced with the clinic's current narrator choice (settings), as a new week would be.
     const voiced: ScenePlan = plan.voiceover ? { ...plan, voiceover: { ...plan.voiceover, voice: openaiVoiceFor(profile.language, narratorOf(profile)) } } : plan;
     const voice = await prepareNarration(voiced, workDir, profile.language, {
-      ...clinicVoice(profile, process.env, voiceFallbackLog(clinicId)),
+      // The video's own week: re-voiced with the seed of its siblings.
+      ...clinicVoice(profile, process.env, voiceFallbackLog(clinicId), voiceSeedKey(clinicId, item.week_of as string | null | undefined)),
       onRetry: (e) => logger.warn({ err: e.message, itemId: item.id, clinicId }, "dentvid: restyle elevenlabs tts failed, trying once more"),
       onMasterError: (e) => logger.warn({ err: e.message, itemId: item.id }, "dentvid: restyle narration mastering failed, used the plain voice"),
     }).catch((e) => {
@@ -1813,10 +1815,10 @@ async function makeChange(job: ChangeJob, ran: { clinicId?: string }): Promise<C
 
   const { data: itemRow } = await db
     .from("dentvid_items")
-    .select("id, clinic_id, owner_id, kind, status, topic, plan, video_path, thumb_path")
+    .select("id, clinic_id, owner_id, kind, status, topic, plan, video_path, thumb_path, week_of")
     .eq("id", req.item_id)
     .maybeSingle();
-  const item = itemRow as { id: string; clinic_id: string; owner_id: string; kind: string; status: string; topic: unknown; plan: unknown; video_path: string | null; thumb_path: string | null } | null;
+  const item = itemRow as { id: string; clinic_id: string; owner_id: string; kind: string; status: string; topic: unknown; plan: unknown; video_path: string | null; thumb_path: string | null; week_of?: string | null } | null;
   // The request names its clinic, owner and video: all three must agree before anything runs.
   const topic = topicSchema.safeParse(item?.topic);
   if (!item || item.clinic_id !== req.clinic_id || item.owner_id !== req.owner_id || item.kind !== "generated" || !item.plan || !topic.success) {
@@ -1851,7 +1853,7 @@ async function makeChange(job: ChangeJob, ran: { clinicId?: string }): Promise<C
         render: async (plan, t) => {
           const dir = await fs.mkdtemp(path.join(workDir, "v-"));
           const voice = await prepareNarration(plan, dir, profile.language, {
-            ...clinicVoice(profile, process.env, voiceFallbackLog(req.clinic_id)),
+            ...clinicVoice(profile, process.env, voiceFallbackLog(req.clinic_id), voiceSeedKey(req.clinic_id, item.week_of)),
             onRetry: (e) => logger.warn({ err: e.message, requestId: req.id }, "dentvid: change elevenlabs tts failed, trying once more"),
             onMasterError: (e) => logger.warn({ err: e.message, requestId: req.id }, "dentvid: change narration mastering failed, used the plain voice"),
           });

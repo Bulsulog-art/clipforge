@@ -172,7 +172,7 @@ function fakeClient(script: {
           } else if (system.startsWith("You are a careful general dentist")) {
             const v = accuracy.shift() ?? "pass";
             body = { verdict: v, issues: v === "pass" ? [] : [{ quote: "protects teeth", problem: "not true", fix: "can lighten teeth" }] };
-          } else if (system.startsWith("You write a filming card"))
+          } else if (system.startsWith("You turn an approved video script into a filming card"))
             body = { opening: "Let's talk whitening.", points: ["Supervised whitening is considered safe.", "Sensitivity can happen."], closing: "Ask us.", avoid: ["prices"], setup: ["Film vertically"], minutes: 3 };
           else if (system.startsWith("You write the Instagram")) body = copies.shift();
           else if (system.startsWith("You plan short")) body = { topics: script.topics ?? [TOPIC] };
@@ -381,8 +381,10 @@ describe("the orchestrator", () => {
     const copyPrompt = calls.find((c) => c.system.startsWith("You write the Instagram"))!.user;
     expect(copyPrompt).toContain("Supervised whitening is usually considered safe for enamel.");
     const reviews = calls.filter((c) => c.system.startsWith("You are a careful general dentist"));
-    // script → caption (against the script) → shoot card
+    // script → caption (against the script) → the shoot card derived from the approved script (KM-140)
     expect(reviews).toHaveLength(3);
+    const card = calls.find((c) => c.system.startsWith("You turn an approved video script into a filming card"))!.user;
+    expect(card).toContain("Supervised whitening is usually considered safe for enamel.");
     const captionReview = reviews.find((c) => c.user.includes("CAPTION:"))!.user;
     expect(captionReview).toContain("VIDEO SCRIPT:");
   });

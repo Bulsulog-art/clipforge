@@ -61,6 +61,16 @@ export function validWeek(w: unknown): string | undefined {
   return typeof w === "string" && /^\d{4}-\d{2}-\d{2}$/.test(w) && !Number.isNaN(Date.parse(`${w}T00:00:00Z`)) ? w : undefined;
 }
 
+/**
+ * The ElevenLabs seed key of a week's narration (elevenlabs.ts elevenSeed):
+ * the clinic and the video's own week, so a week video, its translations,
+ * and a later restyle or change of it share one seed. No week, no seed.
+ */
+export function voiceSeedKey(clinicId: string, week: string | null | undefined): string | undefined {
+  const w = validWeek(week ?? undefined);
+  return w ? `${clinicId}|${w}` : undefined;
+}
+
 export type ClinicRow = {
   id: string;
   plan: string;

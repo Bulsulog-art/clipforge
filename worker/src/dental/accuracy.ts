@@ -95,6 +95,9 @@ export async function reviewAccuracy(
     temperature: 0.1,
     model: REVIEW_MODEL,
     effort: REVIEW_EFFORT,
+    // The same system prompt for every clinic, about six calls a video: kept for an hour, so a
+    // slow render between two videos (or two clinics' weeks) does not write it again.
+    cache: { ttl: "1h" },
   });
 }
 

@@ -4,17 +4,17 @@ import { speechText } from "./speech-text.js";
 describe("speechText — Turkish", () => {
   const tr = (t: string) => speechText(t, "tr");
   it("says percent first, as Turkish does", () => {
-    expect(tr("Hastaların %80'i memnun.")).toBe("Hastaların yüzde 80'i memnun.");
-    expect(tr("Başarı oranı 95% civarında.")).toBe("Başarı oranı yüzde 95 civarında.");
+    expect(tr("Hastaların %80'i memnun.")).toBe("Hastaların yüzde sekseni memnun.");
+    expect(tr("Başarı oranı 95% civarında.")).toBe("Başarı oranı yüzde doksan beş civarında.");
   });
   it("reads ranges as 'ile'", () => {
-    expect(tr("Plakları günde 20-22 saat takın.")).toBe("Plakları günde 20 ile 22 saat takın.");
-    expect(tr("İyileşme 3–6 ay sürer.")).toBe("İyileşme 3 ile 6 ay sürer.");
+    expect(tr("Plakları günde 20-22 saat takın.")).toBe("Plakları günde yirmi ile yirmi iki saat takın.");
+    expect(tr("İyileşme 3–6 ay sürer.")).toBe("İyileşme üç ile altı ay sürer.");
   });
   it("expands abbreviations and units", () => {
     expect(tr("Dr. Ayşe, örn. florür vb. ürünleri önerir.")).toBe("Doktor Ayşe, örneğin florür ve benzeri ürünleri önerir.");
-    expect(tr("İmplant yaklaşık 10 mm uzunluktadır.")).toBe("İmplant yaklaşık 10 milimetre uzunluktadır.");
-    expect(tr("Günde 2x fırçalayın, 2 dk boyunca.")).toBe("Günde 2 kez fırçalayın, 2 dakika boyunca.");
+    expect(tr("İmplant yaklaşık 10 mm uzunluktadır.")).toBe("İmplant yaklaşık on milimetre uzunluktadır.");
+    expect(tr("Günde 2x fırçalayın, 2 dk boyunca.")).toBe("Günde iki kez fırçalayın, iki dakika boyunca.");
     expect(tr("DSÖ bunu önerir.")).toBe("Dünya Sağlık Örgütü bunu önerir.");
   });
   it("keeps dental terms untouched", () => {

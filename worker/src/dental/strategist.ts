@@ -204,6 +204,8 @@ export async function planWeek(
   const memory = memoryBrief(history, services, opts.today);
   const season = seasonalBrief(profile.country, profile.language, opts.today);
   const { topics, refused } = await agentJson(client, {
+    // Sent once per clinic-week: a cache write here would never be read.
+    cache: { system: false },
     system: `You plan short educational videos (Reels/TikTok/Shorts) for a dental clinic.
 Each video answers ONE real question patients ask, about a service the clinic offers, and leaves the viewer with ONE takeaway they could repeat to a friend.
 Rules:
@@ -384,6 +386,8 @@ export async function sharpenHooks(client: OpenAI, profile: ClinicProfile, topic
   if (!topics.length) return topics;
   try {
     const { hooks } = await agentJson(client, {
+      // Once per clinic-week, like the strategist: no cache write.
+      cache: { system: false },
       model: REVIEW_MODEL,
       effort: REVIEW_EFFORT,
       temperature: 0.9,

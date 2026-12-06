@@ -3,7 +3,7 @@
  *
  * Why: a week video's narration (text to speech) is made after every paid
  * model call for that video: the plan, the narration rewrite, the accuracy
- * review, the caption and its review, the shoot card and its review. When the
+ * review, the caption and its review, the shoot card. When the
  * narration fails, the video is not rendered (jobs.ts NarrationFailedError),
  * week.ts tries the topic once more and then moves on to its spare topics.
  * With both voice providers down, that paid for every planned topic twice
