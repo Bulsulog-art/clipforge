@@ -35,6 +35,8 @@ export type BillingConfirmCopy = {
     body: string;
     library: string;
     again: string;
+    /** One optional question, answered by replying: plain text, no form (first-customer audit, 2026-12-05). */
+    why: string;
     button: string;
     footer: string;
   };
@@ -69,6 +71,7 @@ export const BILLING_CONFIRM_COPY: Record<Locale, BillingConfirmCopy> = {
         "After that, your videos stay in your library for 90 days, until {library}, so you can still watch and download them. We email you before anything is deleted, and your settings and logo are kept.",
       again:
         "If you change your mind before {end}, reply to this email so that you are not charged twice. After that, you can choose a plan again in DentVideo whenever you like, and if you do so before {library}, your library stays as it is.",
+      why: "One request: what made you decide to stop? Reply in a sentence and we will read it.",
       button: "Open DentVideo",
       footer: "You get this email because your clinic's DentVideo plan was canceled. It confirms a change to your plan, so it is sent even if you unsubscribed from reminders.",
     },
@@ -98,6 +101,7 @@ export const BILLING_CONFIRM_COPY: Record<Locale, BillingConfirmCopy> = {
         "Danach bleiben Ihre Videos noch 90 Tage in Ihrer Bibliothek, bis zum {library}, damit Sie sie weiter ansehen und herunterladen können. Bevor etwas gelöscht wird, schreiben wir Ihnen. Ihre Einstellungen und Ihr Logo bleiben erhalten.",
       again:
         "Wenn Sie es sich vor dem {end} anders überlegen, antworten Sie auf diese E-Mail, damit Sie nicht doppelt bezahlen. Danach können Sie in DentVideo jederzeit wieder einen Tarif wählen. Tun Sie das vor dem {library}, bleibt Ihre Bibliothek, wie sie ist.",
+      why: "Eine Bitte: Was hat Sie zur Kündigung bewogen? Antworten Sie mit einem Satz, wir lesen ihn.",
       button: "DentVideo öffnen",
       footer: "Sie erhalten diese E-Mail, weil der DentVideo-Tarif Ihrer Praxis gekündigt wurde. Sie bestätigt eine Änderung an Ihrem Tarif und kommt deshalb auch, wenn Sie Erinnerungen abbestellt haben.",
     },
@@ -127,6 +131,7 @@ export const BILLING_CONFIRM_COPY: Record<Locale, BillingConfirmCopy> = {
         "Después, tus vídeos se quedan 90 días más en tu biblioteca, hasta el {library}, para que puedas seguir viéndolos y descargándolos. Te escribiremos antes de borrar nada, y tus ajustes y tu logo se conservan.",
       again:
         "Si cambias de opinión antes del {end}, responde a este correo para no pagar dos veces. Después podrás volver a elegir un plan en DentVideo cuando quieras, y si lo haces antes del {library}, tu biblioteca se queda como está.",
+      why: "Una sola petición: ¿qué te hizo dejarlo? Responde con una frase y la leeremos.",
       button: "Abrir DentVideo",
       footer: "Recibes este correo porque se canceló el plan de DentVideo de tu clínica. Confirma un cambio en tu plan, así que se envía aunque te hayas dado de baja de los recordatorios.",
     },
@@ -156,6 +161,7 @@ export const BILLING_CONFIRM_COPY: Record<Locale, BillingConfirmCopy> = {
         "Bu tarihten sonra videolarınız 90 gün daha, {library} tarihine kadar kütüphanenizde kalır. Bu sürede onları izleyip indirebilirsiniz. Herhangi bir şey silinmeden önce size e-posta göndeririz. Ayarlarınız ve logonuz korunur.",
       again:
         "{end} tarihinden önce fikrinizi değiştirirseniz, iki kez ödeme yapmamak için bu e-postayı yanıtlayın. Bu tarihten sonra DentVideo'da istediğiniz zaman yeniden bir plan seçebilirsiniz. {library} tarihinden önce seçerseniz kütüphaneniz olduğu gibi kalır.",
+      why: "Tek bir ricamız var: sizi en çok ne vazgeçirdi? Bu e-postayı tek cümleyle yanıtlarsanız okuruz.",
       button: "DentVideo'yu aç",
       footer: "Bu e-postayı kliniğinizin DentVideo planı iptal edildiği için alıyorsunuz. Planınızdaki bir değişikliği onayladığı için, hatırlatma e-postalarından çıkmış olsanız da gönderilir.",
     },
@@ -166,7 +172,7 @@ export const BILLING_CONFIRM_COPY: Record<Locale, BillingConfirmCopy> = {
       body: "Kliniğinizin planı {tier} olarak değişti. Videolarınız ve ayarlarınız olduğu gibi kalır.",
       starter: "Starter ile her pazartesi logonuz ve renklerinizle hazırlanmış beş seslendirilmiş, altyazılı video alırsınız.",
       practice: "Practice, Starter'daki her şeyi içerir; her pazartesi beş yerine yedi video gelir ve her biri seçtiğiniz ikinci dilde de hazırlanır (Ayarlar → İkinci dil). Ayrıca kendi kayıtlarınızı yükleyebilirsiniz, biz de onları renklerinizle altyazılı kliplere dönüştürürüz.",
-      money: "Bu ödeme döneminin kalanı için fark, ödeme sağlayıcımız Dodo Payments tarafından orantılı olarak tahsil edilir veya iade edilir.",
+      money: "Bu ödeme döneminin kalanı için fark, ödeme sağlayıcımız Dodo Payments tarafından orantılı olarak tahsil edilir ya da alacak olarak yansıtılır.",
       moneyManual: "Yeni planınızın faturalandırmasını ödeme sağlayıcımız Dodo Payments yönetir.",
       notYou: "Bu değişikliği siz yapmadıysanız, lütfen hemen bu e-postayı yanıtlayın.",
       button: "Planımı gör",
@@ -185,6 +191,7 @@ export const BILLING_CONFIRM_COPY: Record<Locale, BillingConfirmCopy> = {
         "Ensuite, vos vidéos restent 90 jours dans votre bibliothèque, jusqu'au {library}, pour que vous puissiez encore les regarder et les télécharger. Nous vous écrivons avant toute suppression, et vos réglages et votre logo sont conservés.",
       again:
         "Si vous changez d'avis avant le {end}, répondez à cet e-mail afin de ne pas payer deux fois. Ensuite, vous pourrez reprendre une formule dans DentVideo quand vous le souhaitez, et si vous le faites avant le {library}, votre bibliothèque reste telle quelle.",
+      why: "Une seule demande : qu'est-ce qui vous a décidé à arrêter ? Répondez en une phrase, nous la lirons.",
       button: "Ouvrir DentVideo",
       footer: "Vous recevez cet e-mail parce que la formule DentVideo de votre cabinet a été résiliée. Il confirme un changement de votre formule : il est donc envoyé même si vous vous êtes désabonné des rappels.",
     },
@@ -213,6 +220,7 @@ export const BILLING_CONFIRM_COPY: Record<Locale, BillingConfirmCopy> = {
       library: "終了後も90日間、{library}までは動画がライブラリに残り、視聴とダウンロードができます。削除する前にはメールでお知らせします。設定とロゴはそのまま残ります。",
       again:
         "{end}より前に再開をご希望の場合は、二重請求を避けるため、このメールにご返信ください。終了後は、いつでもDentVideoで再度プランを選択できます。{library}より前にお選びいただければ、ライブラリはそのまま残ります。",
+      why: "ひとつだけお願いがあります。解約を決められた一番の理由は何でしたか。このメールに一言ご返信いただければ、拝読します。",
       button: "DentVideoを開く",
       footer: "医院のDentVideoプランが解約されたため、このメールをお送りしています。プランの変更を確認するお知らせのため、リマインダーの配信を停止されている場合もお送りします。",
     },
@@ -241,6 +249,7 @@ export const BILLING_CONFIRM_COPY: Record<Locale, BillingConfirmCopy> = {
       library: "بعد ذلك تبقى فيديوهاتكم في مكتبتكم 90 يوماً، حتى {library}، لتتمكنوا من مشاهدتها وتنزيلها. وسنراسلكم قبل حذف أي شيء، وتبقى إعداداتكم وشعاركم محفوظة.",
       again:
         "إن غيّرتم رأيكم قبل {end}، فردّوا على هذه الرسالة حتى لا تدفعوا مرتين. وبعد ذلك يمكنكم اختيار باقة من جديد في DentVideo متى شئتم، وإن فعلتم ذلك قبل {library} تبقى مكتبتكم كما هي.",
+      why: "لدينا رجاء واحد: ما الذي دفعكم إلى الإيقاف؟ ردّوا بجملة واحدة وسنقرؤها.",
       button: "افتحوا DentVideo",
       footer: "تصلكم هذه الرسالة لأن باقة DentVideo الخاصة بعيادتكم أُلغيت. وهي تؤكد تغييراً في باقتكم، لذا تُرسل حتى لو ألغيتم الاشتراك في رسائل التذكير.",
     },
@@ -270,6 +279,7 @@ export const BILLING_CONFIRM_COPY: Record<Locale, BillingConfirmCopy> = {
         "Potem filmy zostają w bibliotece jeszcze przez 90 dni, do {library}, aby można je było nadal oglądać i pobierać. Zanim cokolwiek usuniemy, wyślemy Państwu wiadomość. Ustawienia i logo zostają.",
       again:
         "Jeśli zmienią Państwo zdanie przed {end}, prosimy odpowiedzieć na tę wiadomość, aby nie zapłacić dwa razy. Później można w dowolnej chwili ponownie wybrać plan w DentVideo, a jeśli nastąpi to przed {library}, biblioteka zostanie bez zmian.",
+      why: "Jedna prośba: co zdecydowało o rezygnacji? Wystarczy odpowiedzieć jednym zdaniem, przeczytamy je.",
       button: "Otwórz DentVideo",
       footer: "Otrzymują Państwo tę wiadomość, ponieważ plan DentVideo gabinetu został anulowany. Potwierdza ona zmianę planu, dlatego wysyłamy ją także po rezygnacji z przypomnień.",
     },

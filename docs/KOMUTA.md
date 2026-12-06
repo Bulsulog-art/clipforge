@@ -17,6 +17,33 @@ Six products at once meant none of them got finished. Until one of them earns st
 | 3 | AI Receptionist (airecepsionist.bulsulabs.com) | B2B, €500/month | Bug fixes only; sales by personal contact. |
 | frozen | ClipForge, Digitally Invite, AuraGlow, Clearial, Telve, Studio | | Bug and security fixes only, no new features, until rank 1 or 2 earns. |
 
+## 1a. Product direction (owner, 2026-12-06)
+
+The owner's words, in short: the product sells if it works very well; video and content quality come
+first; a clinic that pays must be able to do what it wants, with choices instead of videos it had no
+say in.
+
+- **Quality first.** Work that raises the quality of the videos and the app ranks above new channels
+  and new features. The gates in `docs/KNOWN_MISTAKES.md` and `docs/QUALITY.md` are not loosened to
+  ship faster.
+- **Customer control with an AI default.** Every choice has two paths: "DentVideo chooses" (the
+  default, nothing to set up) and "I choose". State on 2026-12-06 (branch `claude/customer-control-dec06`,
+  not live until its PR is merged and deployed, and Liman 0039 is applied):
+  - Topics: who chooses (auto, or the clinic's own topics first, up to 5 a week), a list of topic
+    ideas to pick from, free text, and up to 5 subjects to leave out.
+  - Photos: the suggested photos, plus "Show all photos" for the rest of the library.
+  - One video: "Ask for a change" re-makes it with the clinic's note (3 a week).
+  - Not built: the clinic's own uploaded photos behind a video (needs an image review step; see the
+    PR's proposals).
+- **A choice never loosens a check.** A topic the clinic picks or types, a photo it swaps and a
+  change it asks for go through the same hard rules, reviewers and known-mistake checks as a video
+  DentVideo planned by itself. No customer choice may produce a guarantee, an outcome claim or a
+  banned word; a request that cannot pass is refused with a reason, and the old video stays.
+- **In-app assistant.** An assistant inside the clinic app is being built separately
+  (`components/dentvid/assistant*`, `api/dentvideo/assistant*`). It uses the same server functions
+  as the screens (topic requests, topic choice, change requests), so it can do nothing the clinic
+  could not do by hand and is bound by the same caps and checks.
+
 ## 2. State (measured)
 
 | Area | State | Measured |

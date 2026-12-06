@@ -6,6 +6,7 @@ import { dentvidQueue } from "@/lib/queue";
 import { CHANGE_JOB_OPTS } from "@/lib/dentvid/job-options";
 import { noteEnqueueFailure } from "@/lib/dentvid/ops-server";
 import { adminClient, createChange, createTopic, listTopics, supabaseRequestStore, withdrawTopic, type DvActor, type RequestStore } from "@/lib/dentvid/clinic-requests";
+import { getTopicPrefs, saveTopicPrefs, supabasePrefsStore } from "@/lib/dentvid/topic-prefs";
 import { subtitleResponse } from "@/lib/dentvid/subtitles";
 
 /**
@@ -21,6 +22,19 @@ async function storeFor(actor: DvActor): Promise<RequestStore> {
 
 export async function topicsGet(actor: DvActor): Promise<NextResponse> {
   return listTopics(actor, await storeFor(actor));
+}
+
+/** "Who chooses the topics?" and the topics to leave out (lib/dentvid/topic-prefs.ts). */
+export async function topicPrefsGet(actor: DvActor): Promise<NextResponse> {
+  return getTopicPrefs(actor, supabasePrefsStore(actor.db, () => null));
+}
+
+export async function topicPrefsPut(actor: DvActor, req: Request): Promise<NextResponse> {
+  const err = await dvErrors();
+  const limited = await rateLimited([{ key: `rl:topicprefs:user:${actor.user.id}`, rule: LIMITS.topicPrefsUser }], () => err.tooMany);
+  if (limited) return limited;
+  const admin = await adminClient();
+  return saveTopicPrefs(actor, supabasePrefsStore(actor.db, () => admin), await req.json().catch(() => null));
 }
 
 export async function topicsPost(actor: DvActor, req: Request): Promise<NextResponse> {

@@ -230,6 +230,16 @@ export function AdminClinicDetail({ d, links, viewer, flash, back }: { d: Clinic
               </label>
             </ActionForm>
           )}
+          {c.plan !== "active" && (
+            <ActionForm
+              viewer={viewer}
+              action="clear_checkout_return"
+              fields={{ clinicId: c.id }}
+              back={back}
+              label="Clear payment-confirming hold"
+              explain="After a return from checkout the app refuses a new checkout for up to 48 hours (“we're confirming your payment”). Clear it only when Dodo shows no payment for this clinic, or the clinic asks to pay again."
+            />
+          )}
           <a href={dodo} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white px-3.5 text-sm font-medium text-dv-body ring-1 ring-dv-line hover:ring-dv-edge">
             Dodo <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>

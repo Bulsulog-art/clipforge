@@ -693,6 +693,15 @@ function Pricing({ locale }: { locale: Locale }) {
                     </li>
                   ))}
                 </ul>
+                {tier.note && (
+                  <p className="mt-5 text-sm leading-relaxed text-dv-muted">
+                    {tier.note.before}
+                    <Link prefetch={false} href={dvHref(guidePath({ slug: tier.note.guide }))} className="font-medium text-dv-teal underline decoration-dv-teal/30 underline-offset-[3px] hover:decoration-dv-teal">
+                      {tier.note.link}
+                    </Link>
+                    {tier.note.after}
+                  </p>
+                )}
                 <div className="mt-auto pt-8">
                   <TrackedLink href={start} locale={locale} where="pricing" className={`dv-btn w-full text-balance px-5 py-3.5 text-[0.9375rem] ${featured ? "dv-btn-primary" : "dv-btn-secondary !text-dv-teal"}`}>
                     {p.cta}

@@ -28,12 +28,35 @@ export function BackgroundPicker({
   const [picked, setPicked] = useState<string[]>(photos.chosen);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The library photos beyond the suggestions, once "Show all photos" loaded them.
+  const [more, setMore] = useState<string[] | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // "Show fewer" folds the library away again; a photo picked from it stays in the strip.
+  const [all, setAll] = useState(false);
+  const shown = all && more ? [...photos.suggested, ...more] : [...photos.suggested, ...picked.filter((id) => !photos.suggested.includes(id))];
   const updating = photos.status === "queued";
   const changed = picked.length !== photos.chosen.length || picked.some((id, i) => id !== photos.chosen[i]);
 
   function toggle(id: string) {
     setError(null);
     setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= MAX_PHOTOS ? cur : [...cur, id]));
+  }
+
+  /** "Show all photos": the rest of the library this video may use, asked for only when wanted. */
+  async function showAll() {
+    setLoadingMore(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/dentvideo/items/${itemId}/backgrounds`);
+      const body = (await res.json().catch(() => ({}))) as { photos?: unknown };
+      if (res.ok && Array.isArray(body.photos)) {
+        setMore(body.photos.filter((id): id is string => typeof id === "string" && !photos.suggested.includes(id)));
+        setAll(true);
+      } else setError(t.showAllFailed);
+    } catch {
+      setError(t.showAllFailed);
+    }
+    setLoadingMore(false);
   }
 
   async function apply() {
@@ -68,8 +91,10 @@ export function BackgroundPicker({
         {open && (
           <div className="pb-3">
             <p className="text-xs text-dv-muted">{t.hint}</p>
-            <ul className="-mx-1 mt-2 flex snap-x gap-2 overflow-x-auto px-1 pb-2" aria-label={t.title}>
-              {photos.suggested.map((id, i) => {
+            {/* The suggestions scroll sideways; with "Show all photos" the library wraps into a grid that scrolls
+                inside its own box (about 90 photos), so Apply stays in reach below it. */}
+            <ul className={`-mx-1 mt-2 flex gap-2 px-1 pb-2 pt-1 ${all ? "max-h-[60vh] flex-wrap overflow-y-auto overscroll-contain" : "snap-x overflow-x-auto"}`} aria-label={t.title} data-photos={all ? "all" : "suggested"}>
+              {shown.map((id, i) => {
                 const order = picked.indexOf(id);
                 const on = order >= 0;
                 return (
@@ -92,7 +117,17 @@ export function BackgroundPicker({
                 );
               })}
             </ul>
-            <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => (all ? setAll(false) : more ? setAll(true) : void showAll())}
+              disabled={loadingMore}
+              className="-ms-2 mb-1 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-dv-teal underline-offset-4 hover:underline disabled:opacity-60"
+              data-photos-all={all ? "fewer" : "all"}
+            >
+              {all ? t.showFewer : t.showAll}
+            </button>
+            {/* With the library open the bar stays at the bottom of the screen while the page scrolls. */}
+            <div className={`flex items-center gap-3 ${all ? "sticky bottom-0 z-10 -mx-3 border-t border-dv-line bg-dv-paper px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-4 sm:px-4" : ""}`} data-photos-actions>
               <button
                 type="button"
                 onClick={apply}

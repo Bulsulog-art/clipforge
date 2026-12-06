@@ -7,7 +7,8 @@ import { RULES_GUIDE_LINKS } from "./landing/rules-guides";
 /** Shape of a value: object keys and array lengths, recursively. */
 function shape(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(shape);
-  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).sort().map(([k, x]) => [k, shape(x)]));
+  // A plan's `note` (types.ts TierNote) is optional and per language: the Turkish Practice card links a TR-only guide.
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).filter(([k]) => k !== "note").sort().map(([k, x]) => [k, shape(x)]));
   return typeof v;
 }
 

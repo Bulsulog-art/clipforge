@@ -512,7 +512,7 @@ export async function sendWelcome(deps: Omit<RunDeps, "allow">, clinicId: string
     if (!owner.verified) return "unverified";
     if (!(await store.claim(clinic.id, "welcome"))) return "already sent";
     const { lang } = lifecycleText(clinic.profile?.language);
-    const msg = welcomeEmail({ language: lang, clinicName: clinic.profile?.name ?? "", appUrl: `${cfg.base}/app`, brand: await brandOf(store, clinic) });
+    const msg = welcomeEmail({ language: lang, clinicName: clinic.profile?.name ?? "", appUrl: `${cfg.base}/app`, brand: await brandOf(store, clinic), country: clinic.profile?.country ?? null });
     const ok = await deps.send(email, msg, { idempotencyKey: `dentvideo-welcome-${clinic.id}` });
     if (!ok) {
       await store.release(clinic.id, "welcome").catch(() => {});

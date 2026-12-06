@@ -1091,6 +1091,12 @@ export async function produceWeek(
      */
     requests?: string[];
     onRefused?: (refused: RequestRefusal[]) => void;
+    /**
+     * Topics the clinic asked to leave out (dentvid/topic-prefs.ts): the
+     * strategist plans around them and drops any of its own topics that name
+     * one (strategist.ts dropAvoided). The clinic's own suggestions still count.
+     */
+    avoidTopics?: string[];
   } = {},
 ): Promise<VideoPackage[]> {
   const want = Math.max(1, opts.count ?? 5);
@@ -1101,7 +1107,7 @@ export async function produceWeek(
   const recentHooks = (opts.history ?? []).map((h) => h.hook).filter((h): h is string => !!h);
   const planned = opts.topics?.length
     ? opts.topics
-    : await planWeek(deps.client, profile, { ...opts, count: want + 2 + (opts.requests?.length ?? 0), patientSearches, requests: opts.requests, onRefused: opts.onRefused });
+    : await planWeek(deps.client, profile, { ...opts, count: want + 2 + (opts.requests?.length ?? 0), want, patientSearches, requests: opts.requests, onRefused: opts.onRefused });
   // The Monday these videos are for, not the day the job runs (the batch runs on Saturday evening).
   const weekMonday = targetWeek(opts.today, opts.weekOf);
   // Two videos of one formulaic kind ("how long does it take") do not open the same week (KM-80),

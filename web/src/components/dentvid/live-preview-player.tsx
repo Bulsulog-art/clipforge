@@ -211,7 +211,8 @@ export default function LivePreviewPlayer({
   const fixedKey = profile.logoFixed ? `${profile.logoFixed.treatment}|${profile.logoFixed.plate ?? ""}` : "";
   const logoOriginal = profile.logoOriginal;
   // The brand colour only matters to a logo cleaned here (the dark chip it is measured against).
-  const brandForLogo = !fixedKey && profile.brandColor && HEX.test(profile.brandColor) ? `#${profile.brandColor.replace("#", "")}` : undefined;
+  // The debounced value: the whole logo pipeline re-runs on a change, never once per keystroke.
+  const brandForLogo = !fixedKey && brandInput ? `#${brandInput.replace("#", "")}` : undefined;
   useEffect(() => {
     if (!logoUrl) return setLogo(undefined);
     let live = true;
@@ -269,6 +270,9 @@ export default function LivePreviewPlayer({
             plan,
             footage: {},
             watermark: false,
+            // The phone here is about 280 px wide: at render size the no-logo name chip came out near
+            // 8 px. 1.6 draws it at about 12 px, so a clinic can read its own name (renders keep 1).
+            clinicNameScale: 1.6,
             // A public-folder path: the composition's staticFile() makes it /dentvideo/preview/…
             // A silent library video (narrated: false) has no narration file.
             ...(entry.narrated === false ? {} : { voiceoverSrc: `${BASE.slice(1)}/${lang}/${entry.id}.mp3` }),
@@ -576,9 +580,13 @@ export default function LivePreviewPlayer({
                 type="button"
                 onClick={toggleMute}
                 aria-label={muted ? text.unmute : text.mute}
-                className="dv-btn h-11 w-11 bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-md hover:bg-white/25"
+                data-sound-hint={muted ? "" : undefined}
+                // Muted (every preview starts so): the button says what it does in words, since most
+                // visitors never found the icon and chose a plan without hearing the narration.
+                className={`dv-btn h-11 text-white ring-1 backdrop-blur-md ${muted ? "gap-1.5 bg-black/55 px-3.5 text-xs font-semibold ring-white/40 hover:bg-black/70" : "w-11 bg-white/15 ring-white/25 hover:bg-white/25"}`}
               >
-                {muted ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+                {muted ? <VolumeX className="h-4 w-4 shrink-0" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+                {muted ? <span aria-hidden="true">{text.unmute}</span> : null}
               </button>
             )}
             <button

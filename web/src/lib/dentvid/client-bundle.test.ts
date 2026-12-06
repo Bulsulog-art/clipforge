@@ -204,7 +204,15 @@ describe("DentVideo public pages: browser bundle", () => {
     // 403: Practice's plan card now says seven videos and the second language, in every language (~0.5 KB of text).
     // 404: the footer's Instagram link and its links' prefetch={false} (chrome.tsx, ~0.4 KB of source).
     // 405: five new browser events in the shared allow-list (events.ts, ~0.3 KB here; 404.31 with them).
-    expect(kb(g.client)).toBeLessThan(405);
+    // 406: "Undo" says what it undoes (undo approval / undo decline) in every language, ~0.4 KB of text (405.42 with it).
+    // 411 (2026-12-05, journey fixes): the app text's Practice notes ("longer on Practice"), the it/pt note under
+    // the language field and the one support line, every language (~4.5 KB). The first-week card's own lines live
+    // in content/dentvideo-first-week.ts, passed in by the server, so they stay off this page. 409.93 with it.
+    // 412 (2026-12-06, customer control): the photo picker's "Show all photos", "Show fewer" and the failure line
+    // in the app text, every language (~1.3 KB). The topic choice's own copy (who chooses, the 24 ideas, topics
+    // to leave out) is in content/dentvideo-topic-choice.ts and reaches the app as props, so none of it is here.
+    // 411.79 with it.
+    expect(kb(g.client)).toBeLessThan(412);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {
@@ -239,6 +247,13 @@ describe("DentVideo signed-in app: browser bundle", () => {
     expect(files.filter((f) => f.startsWith("content/guides/") && f !== "content/guides/ui.ts" && f !== "content/guides/operator.ts")).toEqual([]);
   });
 
+  it("the share notes and the preview's voice note stay on the server (the page passes its own language's lines)", () => {
+    for (const f of ["content/dentvideo-posting-notes.ts", "content/dentvideo-voice-note.ts"]) expect(files, f).not.toContain(f);
+    // The funnel's pages too: the voice note reaches the wizard as a prop.
+    const start = clientGraph([...LAYOUTS, path.join(APP, "dentvideo/start/page.tsx")].filter((f) => fs.existsSync(f)));
+    expect([...start.client].map(rel)).not.toContain("content/dentvideo-voice-note.ts");
+  });
+
   it("client source stays within budget", () => {
     // The app's own screens and their interface text in every language: ~985 KB of source (2,250 KB before).
     // 1110 (2026-12-02): background library round 3, 17 photo entries (library.ts) and the photo-set and
@@ -258,6 +273,30 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // shared event allow-list names five new browser events (~0.6 KB); 1130.08 with both.
     // 1142: both merged (the phone pass's review, the five new events, #313's emails) with the wizard's
     // Enter fix (the top button's own submit, the error scrolled into view); 1141.22 with all.
-    expect(kb(g.client)).toBeLessThan(1142);
+    // Logo review round 3/4: logo-prepare.ts reads the file's origin (EXIF camera, format) before the
+    // pipeline runs, ~1.5 KB of commented source; the pipeline itself still loads lazily.
+    // 1160 (2026-12-05, journey fixes): the "confirming your payment" panel and refusal text, the 90-day and
+    // support lines, the Practice notes and the change dialog's time note, every language (~10 KB of text), and the
+    // first-week card's states (~1.8 KB of source). Kept off it: the change and downgrade email copy, the
+    // second-language banner text and the first-week card's extra lines (passed in one language by the server),
+    // and the checkout-return rule (billing.ts takes a flag). 1157.70 with all.
+    // 1148 (2026-12-05, R5 email bounces): the email banner's "This address is right" button
+    // (email-issue-banner.tsx, ~2.6 KB); its copy in eight languages stays on the server (app-notices.tsx).
+    // 1163: journey fixes merged with main's #332 (email banner); 1161.83 with both.
+    // 1166 (2026-12-05, first-customer audit): code only, ~3 KB of source. The first-week card's "while you
+    // wait" list, the share screens' two notes and the Türkiye WhatsApp step (posting-notes.tsx), the preview's
+    // worded "sound on" button and larger name chip. Their copy in eight languages stays on the server
+    // (dentvideo-posting-notes.ts, dentvideo-voice-note.ts, dentvideo-first-week.ts). 1164.85 with all.
+    // 1169 (2026-12-06, in-app assistant): the "Ask" button only (assistant-button.tsx, ~2 KB). The sheet
+    // (assistant.tsx, ~11 KB) is a lazy chunk fetched on the first tap, and its text in eight languages
+    // stays on the server (dentvideo-assistant.ts). With DENTVID_ASSISTANT off the button is not rendered.
+    // 1167.41 with it.
+    // 1176 (2026-12-06, customer control, merged with the assistant above): ~7.2 KB more. The topics card's wiring for ideas and the choice
+    // (clinic-requests.tsx, ~3 KB), "Show all photos" / "Show fewer" with the sticky Apply bar in the photo
+    // picker (~3 KB) and that button's three lines in the app text (~1.3 KB). The three choices themselves
+    // (topic-choice.tsx, ~9 KB) are a chunk of their own, loaded where the card is shown (next/dynamic, as the
+    // wizard), and their copy in eight languages with the 24 ideas (~40 KB) stays on the server
+    // (dentvideo-topic-choice.ts; dentvideo-topic-choice.test.ts checks both). 1174.59 with both.
+    expect(kb(g.client)).toBeLessThan(1176);
   });
 });

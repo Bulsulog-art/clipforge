@@ -28,7 +28,7 @@ export type SolutionUi = {
 export const SOLUTION_UI: Record<Locale, SolutionUi> = {
   en: {
     samplesHeading: "Three videos DentVideo made for a demo clinic",
-    samplesNote: "Demo clinic. Real DentVideo output, unedited. Yours are made in your language, colors and tone.",
+    samplesNote: "Demo clinic. Real DentVideo videos, chosen by us as examples, with photos we picked. Yours are made in your language, colors and tone.",
     preview: "See your preview",
     pricing: "Plans and pricing",
     tryPreview: "Or try the preview first, no account needed",
@@ -41,7 +41,7 @@ export const SOLUTION_UI: Record<Locale, SolutionUi> = {
   },
   de: {
     samplesHeading: "Drei Videos, die DentVideo für eine Demo-Praxis erstellt hat",
-    samplesNote: "Demo-Praxis. Echte DentVideo-Videos, unbearbeitet. Ihre entstehen in Ihrer Sprache, Ihren Farben und Ihrem Ton.",
+    samplesNote: "Demo-Praxis. Echte DentVideo-Videos, von uns als Beispiele ausgewählt, mit Fotos, die wir ausgesucht haben. Ihre entstehen in Ihrer Sprache, Ihren Farben und Ihrem Ton.",
     preview: "Ihre Vorschau ansehen",
     pricing: "Tarife und Preise",
     tryPreview: "Oder erst die Vorschau testen, ohne Konto",
@@ -54,7 +54,7 @@ export const SOLUTION_UI: Record<Locale, SolutionUi> = {
   },
   es: {
     samplesHeading: "Tres vídeos que DentVideo hizo para una clínica de demostración",
-    samplesNote: "Clínica de demostración. Vídeos reales de DentVideo, sin editar. Los tuyos se hacen en tu idioma, colores y tono.",
+    samplesNote: "Clínica de demostración. Vídeos reales de DentVideo, elegidos por nosotros como ejemplos y con fotos que escogimos. Los tuyos se hacen en tu idioma, colores y tono.",
     preview: "Ver tu vista previa",
     pricing: "Planes y precios",
     tryPreview: "O prueba antes la vista previa, sin crear cuenta",
@@ -67,7 +67,7 @@ export const SOLUTION_UI: Record<Locale, SolutionUi> = {
   },
   tr: {
     samplesHeading: "DentVideo'nun bir demo klinik için hazırladığı üç video",
-    samplesNote: "Demo klinik. Gerçek DentVideo videoları, düzenlenmeden. Sizinkiler kendi dilinizde, renklerinizde ve üslubunuzda hazırlanır.",
+    samplesNote: "Demo klinik. Gerçek DentVideo videoları; örnek olarak biz seçtik, fotoğraflarını da biz belirledik. Sizinkiler kendi dilinizde, renklerinizde ve üslubunuzda hazırlanır.",
     preview: "Önizlemenizi görün",
     pricing: "Planlar ve fiyatlar",
     tryPreview: "Ya da önce hesap açmadan önizlemeyi deneyin",
@@ -80,7 +80,7 @@ export const SOLUTION_UI: Record<Locale, SolutionUi> = {
   },
   fr: {
     samplesHeading: "Trois vidéos réalisées par DentVideo pour un cabinet de démonstration",
-    samplesNote: "Cabinet de démonstration. Vidéos DentVideo réelles, non retouchées. Les vôtres sont faites dans votre langue, vos couleurs et votre ton.",
+    samplesNote: "Cabinet de démonstration. Vidéos DentVideo réelles, choisies par nous comme exemples, avec des photos que nous avons sélectionnées. Les vôtres sont faites dans votre langue, vos couleurs et votre ton.",
     preview: "Voir votre aperçu",
     pricing: "Formules et tarifs",
     tryPreview: "Ou essayez d'abord l'aperçu, sans compte",
@@ -93,7 +93,7 @@ export const SOLUTION_UI: Record<Locale, SolutionUi> = {
   },
   ja: {
     samplesHeading: "DentVideoがデモ医院のために作成した3本の動画",
-    samplesNote: "デモ医院の動画です。DentVideoが作成したものを無編集で掲載しています。貴院の動画は、貴院の言語・カラー・話し方で作成されます。",
+    samplesNote: "デモ医院の動画です。DentVideoが実際に作成した動画の中から当社が見本として選び、写真も当社が選んでいます。貴院の動画は、貴院の言語・カラー・話し方で作成されます。",
     preview: "プレビューを見る",
     pricing: "プランと料金",
     tryPreview: "アカウント不要のプレビューを先に試す",
@@ -106,7 +106,7 @@ export const SOLUTION_UI: Record<Locale, SolutionUi> = {
   },
   ar: {
     samplesHeading: "ثلاثة فيديوهات أعدّتها DentVideo لعيادة تجريبية",
-    samplesNote: "عيادة تجريبية. فيديوهات حقيقية من DentVideo دون أي تعديل. فيديوهاتكم تُعَدّ بلغتكم وألوانكم وأسلوبكم.",
+    samplesNote: "عيادة تجريبية. فيديوهات حقيقية من DentVideo اخترناها كأمثلة واخترنا صورها بأنفسنا. فيديوهاتكم تُعَدّ بلغتكم وألوانكم وأسلوبكم.",
     preview: "شاهدوا المعاينة",
     pricing: "الخطط والأسعار",
     tryPreview: "أو جرّبوا المعاينة أولاً دون إنشاء حساب",
@@ -119,7 +119,7 @@ export const SOLUTION_UI: Record<Locale, SolutionUi> = {
   },
   pl: {
     samplesHeading: "Trzy filmy, które DentVideo przygotowało dla gabinetu demonstracyjnego",
-    samplesNote: "Gabinet demonstracyjny. Prawdziwe filmy DentVideo, bez obróbki. Państwa filmy powstają w Państwa języku, kolorach i tonie.",
+    samplesNote: "Gabinet demonstracyjny. Prawdziwe filmy DentVideo, wybrane przez nas jako przykłady, ze zdjęciami, które sami dobraliśmy. Państwa filmy powstają w Państwa języku, kolorach i tonie.",
     preview: "Pokaż mój podgląd",
     pricing: "Plany i ceny",
     tryPreview: "Albo najpierw podgląd, bez zakładania konta",

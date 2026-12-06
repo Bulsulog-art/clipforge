@@ -211,16 +211,54 @@ describe("first-week watchdog (every 15 min)", () => {
     expect(told).toEqual([]);
   });
 
-  it("the first-late email does not depend on the owner's alert going out, and a failed send is not retried every 15 minutes", async () => {
+  it("the first-late email does not depend on the owner's alert going out; a failed send is not retried every 15 minutes but handed to the mail queue (R4)", async () => {
+    // Before R4 a failed send was simply dropped: the claim stayed and the clinic never heard.
+    // Now the watchdog still sends once, and a retryable failure goes to the dentvid-mail queue,
+    // which retries with backoff and alerts the owner after its last attempt (job-failures.ts).
     const { q } = fakeQueue();
     const failing: ClinicNotifier = async (clinicId, week, kind, o) => (told.push([clinicId, week, kind, o.queued]), { sent: false, retry: true, reason: "HTTP 503" });
     const quietAlert = async () => "deduped" as const;
-    const deps = { db: fakeDb({ firstPayments: payments }), queue: q, store, alert: quietAlert, notifyClinic: failing, env: {} };
+    const handed: unknown[] = [];
+    const retryNotice = async (j: unknown) => (handed.push(j), true);
+    const deps = { db: fakeDb({ firstPayments: payments }), queue: q, store, alert: quietAlert, notifyClinic: failing, env: {}, retryNotice };
     const r = await checkFirstWeeks({ ...deps, now: plus(121) });
     expect(r.alerted).toEqual([]);
     expect(r.notified).toEqual([]);
     await checkFirstWeeks({ ...deps, now: plus(136) });
     expect(told).toHaveLength(1);
+    expect(handed).toEqual([{ clinicId: "new", week: "2026-11-09", kind: "first-late", queued: expect.any(Boolean) }]);
+  });
+
+  it("R4: a failed first-late email that cannot even be queued for a retry alerts the owner", async () => {
+    const { q } = fakeQueue();
+    const failing: ClinicNotifier = async () => ({ sent: false, retry: true, reason: "HTTP 503" });
+    await checkFirstWeeks({ db: fakeDb({ firstPayments: payments }), queue: q, store, alert, notifyClinic: failing, now: plus(121), env: {}, retryNotice: async () => false });
+    expect(raised.map((a) => a.key)).toContain("delay_notice_failed:new:2026-11-09");
+  });
+
+  it("R4: a permanent failure (retry:false) is not queued again", async () => {
+    const { q } = fakeQueue();
+    const retryNotice = vi.fn(async () => true);
+    const failing: ClinicNotifier = async () => ({ sent: false, retry: false, reason: "HTTP 400" });
+    await checkFirstWeeks({ db: fakeDb({ firstPayments: payments }), queue: q, store, alert, notifyClinic: failing, now: plus(121), env: {}, retryNotice });
+    expect(retryNotice).not.toHaveBeenCalled();
+  });
+
+  it("H1: a query error is thrown (the job fails and is seen), and does not use up the re-queue marker", async () => {
+    const { q, added } = fakeQueue();
+    const broken = fakeDb({ firstPayments: payments, deliveredSince: async () => { throw new Error("db down"); } });
+    await expect(checkFirstWeeks({ db: broken, queue: q, store, alert, notifyClinic, now: plus(46), env: {} })).rejects.toThrow(/db down|could not/);
+    expect(await store.get(`dv:ops:fw-requeue:new:${PAID}`)).toBeNull();
+    expect(added).toEqual([]);
+    // Once the database answers, the same window still re-queues the week.
+    await checkFirstWeeks({ db: fakeDb({ firstPayments: payments }), queue: q, store, alert, notifyClinic, now: plus(46), env: {} });
+    expect(added.map((a) => a.opts.jobId)).toEqual(["week:new:2026-11-09"]);
+  });
+
+  it("H1: firstPayments failing is thrown, not read as 'no new clinics'", async () => {
+    const { q } = fakeQueue();
+    const broken = fakeDb({ firstPayments: async () => { throw new Error("db down"); } });
+    await expect(checkFirstWeeks({ db: broken, queue: q, store, alert, notifyClinic, now: plus(121), env: {} })).rejects.toThrow();
   });
 
   it("a notifier that throws does not stop the watchdog", async () => {

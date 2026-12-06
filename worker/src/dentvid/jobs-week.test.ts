@@ -198,7 +198,7 @@ describe("a week that heals itself", () => {
     expect(r).toMatchObject({ ready: 5, toppedUp: 0 });
     expect(inserted).toHaveLength(5);
     // Not a batch week: the dentist is told at once, in their own zone's terms (TR → Istanbul).
-    expect(sendReadyAtCivilHour).toHaveBeenCalledWith({ clinicId: CLINIC, week, tz: "Europe/Istanbul", batch: false, counts: { ready: 5, flagged: 0 } });
+    expect(sendReadyAtCivilHour).toHaveBeenCalledWith({ clinicId: CLINIC, week, tz: "Europe/Istanbul", batch: false, counts: { ready: 5, flagged: 0 }, run: "w" });
     // Stamped with the week they are for.
     expect(inserted.every((row) => row.week_of === week)).toBe(true);
     expect(await ops.get(weekStateKey(CLINIC, week))).toBeNull();
@@ -391,6 +391,29 @@ describe("a week that heals itself", () => {
     // The same week failing again the same day: no second email.
     await expect(runDentvidWeek({ clinicId: CLINIC }, { attemptsMade: 3, attempts: 4 })).rejects.toThrow();
     expect(mails).toHaveLength(1);
+  });
+
+  it("B1: the review turns down every topic (the top-up's too): nothing is stored, the week fails as transient and is retried", async () => {
+    // Before B1 the five rejected rows were stored, and the delivery watchdog counted any row as
+    // "made": the clinic had an empty week and nobody was told.
+    produceWeek.mockResolvedValueOnce(["a", "b", "c", "d", "e"].map(reviewed)).mockResolvedValue(["f", "g", "h", "i", "j"].map(reviewed));
+    const err = await runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId: "w", attemptsMade: 0, attempts: 4 }).catch((e) => e);
+    expect(err).toBeInstanceOf(TransientWeekError);
+    expect(err.message).toMatch(/zero usable videos: the review turned down all/);
+    expect(inserted).toEqual([]);
+    expect(sendReadyAtCivilHour).not.toHaveBeenCalled();
+    expect(await ops.get(weekStateKey(CLINIC, week))).toBe("retrying");
+    produceWeek.mockReset();
+  });
+
+  it("B1: on the last attempt the same week is 'delayed' and the owner is alerted", async () => {
+    produceWeek.mockResolvedValueOnce(["a", "b", "c", "d", "e"].map(reviewed)).mockResolvedValue(["f", "g", "h", "i", "j"].map(reviewed));
+    await expect(runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId: "w", attemptsMade: 3, attempts: 4 })).rejects.toBeInstanceOf(TransientWeekError);
+    expect(inserted).toEqual([]);
+    expect(await ops.get(weekStateKey(CLINIC, week))).toBe("delayed");
+    expect(mails).toHaveLength(1);
+    expect(mails[0].text).toMatch(/review turned down all/);
+    produceWeek.mockReset();
   });
 
   it("a permanent error is not retried (UnrecoverableError) and the owner is told at once", async () => {
@@ -632,6 +655,67 @@ describe("a voice that could not be made never reaches the dentist as a silent v
     // The skipped topics are not counted as render failures (no error-spike alert).
     expect(mails).toEqual([]);
     produceWeek.mockReset();
+  });
+
+  it("review #1: the voice refused mid-run after paid model calls: the spend stays on the guard, the week is not parked, nothing resumes it", async () => {
+    // ElevenLabs out of characters while its free check still passes: before the fix the run paid
+    // Claude for scripts, then released the week's budget and parked as provider_down, and the
+    // 15-minute loop resumed it and paid again, unseen by the guard, for up to 7 days.
+    const { MemoryParkStore } = await import("./park.js");
+    const { SpendRefusedError } = await import("./jobs.js");
+    const park = new MemoryParkStore();
+    const guardStore = new MemoryGuardStore();
+    configureSpend({ guard: new SpendGuard(guardStore, () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true), park });
+    ttsFails = new Set([0]);
+    ttsError = 'narration failed on ElevenLabs after 1 try: elevenlabs tts failed (401): {"detail":{"status":"quota_exceeded"}}';
+    produceWeek.mockImplementation(renderedWeek(["a", "b", "c", "d", "e", "s1", "s2"]));
+    const err = await runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId: `week:${CLINIC}:${week}`, attemptsMade: 0, attempts: 4 }).catch((e) => e);
+    expect(fakes.paidCalls).toBeGreaterThan(0);
+    expect(err).not.toBeInstanceOf(SpendRefusedError);
+    expect(await park.all()).toEqual([]);
+    // The week's reservation is kept: the guard counts what was paid.
+    const usd = [...guardStore.values.entries()].find(([k]) => k.startsWith(`dv:spend:usd:clinic:${CLINIC}:`))?.[1];
+    expect(usd).toBe(Math.round(guardConfig(SPEND_BASE).costUsd.week * 100));
+    produceWeek.mockReset();
+  });
+
+  it("review #1: a provider_down park after a real-call refusal is capped per job; past the cap the week fails the normal way", async () => {
+    const { MemoryParkStore } = await import("./park.js");
+    const { SpendRefusedError, PROVIDER_DOWN_PARKS } = await import("./jobs.js");
+    const park = new MemoryParkStore();
+    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true), park });
+    // The free check passes, the first real call is refused (nothing paid): parked, at most 3 times.
+    _setPreflight(async () => ({ ok: true }));
+    produceWeek.mockRejectedValue(new Error('narration failed on ElevenLabs after 1 try: elevenlabs tts failed (401): {"detail":{"status":"quota_exceeded"}}'));
+    const jobId = `week:${CLINIC}:${week}`;
+    for (let i = 0; i < PROVIDER_DOWN_PARKS; i++) {
+      await park.remove(jobId);
+      await expect(runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId, attemptsMade: 0, attempts: 4 })).rejects.toBeInstanceOf(SpendRefusedError);
+    }
+    await park.remove(jobId);
+    const err = await runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId, attemptsMade: 3, attempts: 4 }).catch((e) => e);
+    expect(err).not.toBeInstanceOf(SpendRefusedError);
+    expect(await park.all()).toEqual([]);
+    expect(await ops.get(weekStateKey(CLINIC, week))).toBe("delayed");
+    produceWeek.mockReset();
+  });
+
+  it("re-review: a pre-flight park spends nothing and does not use up the cap (a long outage stays parked)", async () => {
+    // Before: the free pre-flight parks counted too, so any outage longer than ~45-90 minutes sent
+    // every parked week down the attempts -> "delayed" path with a weekFailed alert per clinic.
+    const { MemoryParkStore } = await import("./park.js");
+    const { SpendRefusedError, PROVIDER_DOWN_PARKS, PROVIDER_DOWN_PARKS_KEY } = await import("./jobs.js");
+    const park = new MemoryParkStore();
+    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true), park });
+    _setPreflight(async () => ({ ok: false, provider: "ElevenLabs", reason: "quota" }));
+    const jobId = `week:${CLINIC}:${week}`;
+    for (let i = 0; i < PROVIDER_DOWN_PARKS + 3; i++) {
+      await park.remove(jobId);
+      await expect(runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId, attemptsMade: 0, attempts: 4 })).rejects.toBeInstanceOf(SpendRefusedError);
+    }
+    expect((await park.all()).map((p) => p.reason)).toEqual(["provider_down"]);
+    expect(await ops.get(PROVIDER_DOWN_PARKS_KEY(jobId))).toBeNull();
+    expect(produceWeek).not.toHaveBeenCalled();
   });
 
   it("without the breaker's model client the same outage would pay for every topic twice (the test sees the difference)", async () => {
@@ -901,6 +985,39 @@ describe("provider pre-flight before a week spends", () => {
   });
 });
 
+describe("R2: a week the provider refuses is parked and resumed, not failed for good", () => {
+  it("pre-flight refuses, with a park store: the week is parked as provider_down and the job stops without burning its attempts", async () => {
+    // Before R2 the week threw a transient error and BullMQ spent its 4 attempts in ~14 minutes
+    // against a refusal remembered for 6 hours: the week then sat failed until someone acted.
+    const { MemoryParkStore } = await import("./park.js");
+    const { SpendRefusedError } = await import("./jobs.js");
+    const park = new MemoryParkStore();
+    configureSpend({ guard: new SpendGuard(new MemoryGuardStore(), () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true), park });
+    _setPreflight(async () => ({ ok: false, provider: "ElevenLabs", reason: "character quota used up" }));
+    const err = await runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId: `week:${CLINIC}:${week}`, attemptsMade: 0, attempts: 4 }).catch((e) => e);
+    expect(err).toBeInstanceOf(SpendRefusedError);
+    expect(err.reason).toBe("provider_down");
+    expect(produceWeek).not.toHaveBeenCalled();
+    const parked = await park.all();
+    expect(parked).toEqual([expect.objectContaining({ jobId: `week:${CLINIC}:${week}`, reason: "provider_down" })]);
+    expect(await ops.get(weekStateKey(CLINIC, week))).toBe("retrying");
+    expect(mails).toHaveLength(1); // the provider-down alert
+  });
+
+  it("the first real call refused (out of credit, invisible to the free check): the budget is given back and the week parked", async () => {
+    const { MemoryParkStore } = await import("./park.js");
+    const { SpendRefusedError } = await import("./jobs.js");
+    const park = new MemoryParkStore();
+    const store = new MemoryGuardStore();
+    configureSpend({ guard: new SpendGuard(store, () => guardConfig(SPEND_BASE)), alert: vi.fn(async () => true), park });
+    produceWeek.mockRejectedValueOnce(Object.assign(new Error("429 You exceeded your current quota"), { status: 429, code: "insufficient_quota" }));
+    const err = await runDentvidWeek({ clinicId: CLINIC, count: 5, week: "2030-01-07" }, { jobId: `week:${CLINIC}:2030-01-07`, attemptsMade: 0, attempts: 4 }).catch((e) => e);
+    expect(err).toBeInstanceOf(SpendRefusedError);
+    expect((await park.all()).map((p) => p.reason)).toEqual(["provider_down"]);
+    expect(store.values.get(`dv:spend:ops:week:${CLINIC}:2030-01-07`)).toBe(0);
+  });
+});
+
 describe("a week's runs count against the Monday it delivers (spend-guard.ts countersFor)", () => {
   const runsKey = (w: string) => `dv:spend:ops:week:${CLINIC}:${w}`;
   const weekKeys = (store: InstanceType<typeof MemoryGuardStore>) => [...store.values.keys()].filter((k) => k.startsWith("dv:spend:ops:week:"));
@@ -1068,5 +1185,24 @@ describe("the clinic's narrator voice in a week run (voice choice)", () => {
       "dentvid: narrator voice not allowed for the language, used the language default",
     );
     warn.mockRestore();
+  });
+});
+
+/* ------------------------------------------------------------ H3 */
+
+describe("H3: each week run has its own ready-email job id", () => {
+  it("the week's own job keeps the plain id (a retry does not email twice); the late re-run and the extras get their own", async () => {
+    const { runTag } = await import("./jobs.js");
+    const { readyMailJobId } = await vi.importActual<typeof import("./notify.js")>("./notify.js");
+    const own = runTag({ clinicId: "c1" }, "2026-12-07", { jobId: "week:c1:2026-12-07" });
+    expect(own).toBeUndefined();
+    expect(readyMailJobId("c1", "2026-12-07", own)).toBe("ready:c1:2026-12-07");
+    const late = runTag({ clinicId: "c1" }, "2026-12-07", { jobId: "week:c1:2026-12-07:late" });
+    expect(readyMailJobId("c1", "2026-12-07", late)).toBe("ready:c1:2026-12-07:late");
+    const extras = runTag({ clinicId: "c1" }, "2026-12-07", { jobId: "week:c1:2026-12-07:extras" });
+    expect(readyMailJobId("c1", "2026-12-07", extras)).toBe("ready:c1:2026-12-07:extras");
+    // Before: every run of the week used ready:c1:2026-12-07, so a later run's email was swallowed
+    // by the earlier, completed job of the same id.
+    expect(new Set([own, late, extras].map((r) => readyMailJobId("c1", "2026-12-07", r))).size).toBe(3);
   });
 });

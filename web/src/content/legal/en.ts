@@ -31,8 +31,8 @@ export const EN: LegalText = {
       location: "Germany (EU)",
     },
     anthropic: {
-      purpose: "Writes and reviews scripts and the text that goes with each post, and runs the automated script checks. Anthropic does not use data sent through its API to train its models.",
-      data: "Clinic profile details used in scripts, script and post text, transcripts of uploaded recordings.",
+      purpose: "Writes and reviews scripts and the text that goes with each post, and runs the automated script checks. Answers questions typed into the in-app assistant. Anthropic does not use data sent through its API to train its models.",
+      data: "Clinic profile details used in scripts, script and post text, transcripts of uploaded recordings, and what you type into the in-app assistant together with the settings and video details it looks up to answer.",
       location: "United States",
     },
     elevenlabs: {

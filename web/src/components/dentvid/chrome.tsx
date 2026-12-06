@@ -344,7 +344,8 @@ export function DvFooter({ guideLocales, text, commercial, instagram }: Props & 
   const t = text[locale];
   // On sign-up only the browser knows the language: keep the space, send no English words.
   if (isFunnel(path) && !ready) return <footer aria-hidden="true" className="invisible min-h-40 border-t border-dv-line bg-dv-sand/60" />;
-  if (appTab(path) || isFunnel(path)) return <AppFooter t={t} locale={locale} ready={ready} />;
+  // The email's one-video page is a task like the app's: the app's quiet footer, not the marketing one.
+  if (appTab(path) || isFunnel(path) || isPostPage(path)) return <AppFooter t={t} locale={locale} ready={ready} />;
   const home = LANDING_PATH[locale];
   // Touch (below lg): 44px rows. The vertical padding keeps a link that wraps to two lines (a long
   // comparison title) as far from its neighbours as the one-line rows are.

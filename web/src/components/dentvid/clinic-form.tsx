@@ -561,7 +561,7 @@ export function ClosingLineField({ draft, locale }: { draft: ClinicDraft; locale
  * Shown in settings and in the sign-up's preview step (`heading`). The
  * worker narrates with the same voice (voices.ts mirrors dental/elevenlabs.ts).
  */
-export function NarratorVoiceField({ draft, locale, heading }: { draft: ClinicDraft; locale: Locale; heading?: { title: string; lead: string } }) {
+export function NarratorVoiceField({ draft, locale, heading }: { draft: ClinicDraft; locale: Locale; heading?: { title: string; lead: string; /** Under the cards: what the preview plays (sign-up). */ note?: string } }) {
   const t = appText(locale).form;
   const v = voiceText(locale);
   const { p, update } = draft;
@@ -650,6 +650,11 @@ export function NarratorVoiceField({ draft, locale, heading }: { draft: ClinicDr
           );
         })}
       </div>
+      {heading?.note && (
+        <p className="mt-2 text-xs leading-relaxed text-dv-body" data-voice-preview-note>
+          {heading.note}
+        </p>
+      )}
       {sample ? (
         // Arabic and Japanese have no italics: a slanted face only distorts them.
         <p className={`mt-2 text-xs leading-relaxed text-dv-muted ${p.language === "ar" || p.language === "ja" ? "" : "italic"}`} data-voice-sample-text>
@@ -678,6 +683,8 @@ export function LanguageField({ draft, t }: { draft: ClinicDraft; t: AppText["fo
           <option key={l.code} value={l.code}>{l.label}</option>
         ))}
       </select>
+      {/* Italian and Portuguese: videos in that language, the app and emails in English (no app translation yet). */}
+      {(draft.p.language === "it" || draft.p.language === "pt") && <span data-testid="language-english-app" className="mt-1.5 block text-xs font-normal leading-relaxed text-dv-muted">{t.languageEnglishApp}</span>}
     </label>
   );
 }
@@ -845,7 +852,7 @@ export function ClinicForm({ locale, initial, logoUrl, logoQuality, canKeepOrigi
       </section>
       {/* With unsaved changes the save button stays in reach at the bottom of the screen (phones and desktops);
           otherwise it sits quietly under the form. */}
-      <div className={draft.dirty || busy || error ? "sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-[var(--dv-shadow-3)] backdrop-blur sm:bottom-5 sm:p-4" : ""}>
+      <div data-dv-savebar={draft.dirty || busy || error ? "" : undefined} className={draft.dirty || busy || error ? "sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-[var(--dv-shadow-3)] backdrop-blur sm:bottom-5 sm:p-4" : ""}>
         {error && <p className="mb-3 rounded-xl bg-[#fbeaea] px-4 py-3 text-sm text-[#8a1f1f]" role="alert">{error}</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="submit" disabled={busy} className="dv-btn dv-btn-primary w-full px-8 py-3 sm:w-auto">

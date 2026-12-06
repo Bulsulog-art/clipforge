@@ -42,6 +42,13 @@ export const videoPropsSchema = z.object({
    * which is what the browser preview does (they are web paths).
    */
   backgroundSrcs: z.array(z.string()).max(8).optional(),
+  /**
+   * How much larger to draw the no-logo clinic-name chip. Renders never set it
+   * (1). The browser preview does: it shows the frame about 280 px wide, where
+   * the chip's 30 px type came out near 8 px and a clinic could not read its
+   * own name (first-customer audit, 2026-12-05).
+   */
+  clinicNameScale: z.number().min(1).max(2).optional(),
 });
 
 export type VideoProps = z.infer<typeof videoPropsSchema>;
@@ -94,6 +101,7 @@ export const ClipForgeVideo: React.FC<VideoProps> = ({
   logoSrc,
   logoStyle,
   backgroundSrcs,
+  clinicNameScale,
 }) => {
   // The language's fonts and script rules (Japanese, Arabic), then the clinic's colours.
   const t = localizeTheme(brandTheme(resolveTheme(plan.theme), plan.brandColor, plan.brandAccent), plan.language);
@@ -157,7 +165,7 @@ export const ClipForgeVideo: React.FC<VideoProps> = ({
           rtl={rtl}
         />
       ) : plan.clinic ? (
-        <ClinicName name={plan.clinic} theme={t} hideFrom={ctaIndex >= 0 ? offsets[ctaIndex] : undefined} rtl={rtl} />
+        <ClinicName name={plan.clinic} theme={t} hideFrom={ctaIndex >= 0 ? offsets[ctaIndex] : undefined} rtl={rtl} grow={clinicNameScale} />
       ) : null}
     </AbsoluteFill>
   );
@@ -168,12 +176,13 @@ export const ClipForgeVideo: React.FC<VideoProps> = ({
  * logo would sit (under the platform header), on a quiet chip. Steps aside
  * for the sign-off, which shows the name large.
  */
-const ClinicName: React.FC<{ name: string; theme: Theme; hideFrom?: number; rtl?: boolean }> = ({ name, theme, hideFrom, rtl }) => {
+const ClinicName: React.FC<{ name: string; theme: Theme; hideFrom?: number; rtl?: boolean; grow?: number }> = ({ name, theme, hideFrom, rtl, grow = 1 }) => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const safe = safeFrame(width, height);
   const side = Math.round(width * 0.06);
-  const scale = width / 1080;
+  // `grow` is 1 in every render; only the small browser preview enlarges the chip.
+  const scale = (width / 1080) * grow;
   const opacity =
     hideFrom === undefined
       ? 1
@@ -185,7 +194,7 @@ const ClinicName: React.FC<{ name: string; theme: Theme; hideFrom?: number; rtl?
         position: "absolute",
         top: safe.top,
         ...(rtl ? { left: side } : { right: side }),
-        maxWidth: width * 0.6,
+        maxWidth: width * Math.min(0.86, 0.6 * grow),
         opacity,
         fontFamily: theme.bodyFont,
         fontSize: 30 * scale,

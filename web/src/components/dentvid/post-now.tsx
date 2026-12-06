@@ -9,6 +9,7 @@ import type { PostView } from "@/lib/dentvid/post-link";
 import { deviceKind } from "@/lib/dentvid/events-client";
 import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
 import { CaptionTabs, OpenInBrowser, useSaveAndCopy, type ShareOutcome } from "./share-kit";
+import { PostingNotes } from "./posting-notes";
 import { SubtitlesFileButton } from "./clinic-requests";
 
 /**
@@ -202,6 +203,7 @@ function Ready({ view, token, appUrl, endpoint }: { view: Extract<PostView, { st
         </p>
       )}
       <OpenInBrowser locale={locale} inApp={share.inApp} />
+      <PostingNotes className="mt-3" slot={!!item.slot} />
       {error && (
         <p role="alert" className="mt-2 flex items-start gap-2 rounded-xl bg-[#fbeaea] px-3 py-2 text-sm text-[#8a1f1f]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

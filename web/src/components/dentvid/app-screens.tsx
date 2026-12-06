@@ -5,12 +5,15 @@ import { ArrowLeftRight, Mail } from "lucide-react";
 import { dirOf, type Locale } from "@/content/dentvideo";
 import { appText, fmt } from "@/content/dentvideo-app";
 import { accountText } from "@/content/dentvideo-account";
+import { FIRST_WEEK_TEXT } from "@/content/dentvideo-first-week";
+import { postingNotes } from "@/content/dentvideo-posting-notes";
 import type { ClinicProfile } from "@/lib/dentvid/profile";
 import type { ClinicPlan } from "@/lib/dentvid/plan";
 import type { FirstWeekJob } from "@/lib/dentvid/first-week-state";
 import { DV_SUPPORT_EMAIL, mailtoHref, quote } from "@/lib/dentvid/app-ui";
 import { canRecord } from "@/lib/dentvid/storage-quota";
 import { Library, type LibraryItem } from "./library";
+import { PostingNotesProvider } from "./posting-notes";
 import { RememberLocale } from "./chrome";
 import { FirstWeek } from "./first-week";
 import { PlanPanel, PlanStatus, type PlanOption } from "./plan-panel";
@@ -24,6 +27,8 @@ import { HelpContact } from "./help-contact";
 import { HelpLink } from "./help-link";
 import { HELP } from "@/content/help";
 import { RetentionNotice, TopicRequests, type TopicView } from "./clinic-requests";
+import type { TopicChoiceView } from "@/lib/dentvid/topic-prefs";
+import { EmailIssueNotice, RecordingFailedNotice, type EmailIssueView, type RecordingFailureView } from "./app-notices";
 
 /**
  * The screens of the signed-in app, as plain views of their data. The pages
@@ -50,14 +55,27 @@ export function AppHomeView({
   weekDelay = null,
   billingIssue = null,
   firstWeekJob,
+  returnStatus = null,
+  weekend = null,
+  secondLanguageMissing = null,
+  downgrade = null,
   topics,
+  topicChoice = null,
   hasEarlier = false,
   weeks,
   earlierWeeks = null,
   postedWeeks,
+  emailIssue = null,
+  recordingFailure = null,
 }: {
+  /** Our email to the account address bounced / was marked as spam / is delayed (lib/dentvid/email-issues.ts). */
+  emailIssue?: { issue: EmailIssueView; email: string } | null;
+  /** The newest recording could not be turned into clips (lib/dentvid/recording-status.ts). */
+  recordingFailure?: RecordingFailureView | null;
   /** "Suggest a topic for next week" (0025): the clinic's suggestions; null = not available; undefined = not shown. */
   topics?: TopicView[] | null;
+  /** The clinic's topic choices beside them: mode, ideas, topics to leave out (lib/dentvid/topic-prefs.ts). */
+  topicChoice?: TopicChoiceView | null;
   /** The clinic has weeks older than the ones shown: the library offers "Show earlier weeks" (lib/dentvid/items.ts). */
   hasEarlier?: boolean;
   /** How many weeks the library shows (?weeks=, default 12). */
@@ -85,6 +103,20 @@ export function AppHomeView({
   billingIssue?: BillingIssue | null;
   /** The first week's job in the queue (state null = missing; undefined = unknown), for the card's "try again". */
   firstWeekJob?: FirstWeekJob;
+  /** Dodo's status on the clinic's unconfirmed return from checkout (checkout-return.ts). */
+  returnStatus?: string | null;
+  /** Paid over the weekend: which Monday the first week is for, and the next one (formatted). */
+  weekend?: { monday: string; next: string } | null;
+  /**
+   * A paying Practice clinic with no second language chosen yet: the banner's sentence and its link label,
+   * in the clinic's language (the server passes this one language, not the 8-language table).
+   */
+  secondLanguageMissing?: { text: string; action: string } | null;
+  /**
+   * The worker made this week smaller than the plan promised: the sentence to show
+   * (lib/dentvid/week-downgrade.ts downgradeText, rendered on the server).
+   */
+  downgrade?: string | null;
 }) {
   const text = appText(locale);
   const t = text.home;
@@ -102,15 +134,38 @@ export function AppHomeView({
           {notice}
         </p>
       )}
+      {emailIssue && (
+        <div className="mb-6">
+          <EmailIssueNotice locale={locale} issue={emailIssue.issue} email={emailIssue.email} />
+        </div>
+      )}
+      {recordingFailure && (
+        <div className="mb-6">
+          <RecordingFailedNotice locale={locale} failure={recordingFailure} />
+        </div>
+      )}
       {/* A plan that has ended: the library stays 90 days, and the clinic sees until when. */}
       {plan.retention && (
         <div className="mb-6">
           <RetentionNotice locale={locale} endedAt={plan.retention.endedAt} deleteOn={plan.retention.deleteOn} />
         </div>
       )}
+      {downgrade && (
+        <p role="status" data-testid="week-downgrade" className="mb-6 rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line">
+          {downgrade}
+        </p>
+      )}
+      {secondLanguageMissing && (
+        <p role="status" data-testid="second-language-missing" className="mb-6 rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line">
+          {secondLanguageMissing.text}{" "}
+          <Link href={dvHref("/dentvideo/app/settings#dv-second-language")} className="font-semibold text-dv-teal underline underline-offset-2">
+            {secondLanguageMissing.action}
+          </Link>
+        </p>
+      )}
       {firstWeek && (
         <div className={onlyFirstWeek ? "" : "mb-10"}>
-          <FirstWeek locale={locale} paid={plan.plan === "active"} pollMs={pollMs} delay={weekDelay} week={currentWeek} job={firstWeekJob} />
+          <FirstWeek locale={locale} paid={plan.plan === "active"} pollMs={pollMs} delay={weekDelay} week={currentWeek} job={firstWeekJob} tier={plan.tier} returnStatus={returnStatus} weekend={weekend} lines={FIRST_WEEK_TEXT[locale]} />
         </div>
       )}
       {!onlyFirstWeek && (
@@ -131,24 +186,27 @@ export function AppHomeView({
             </div>
           )}
           <div className={locked ? "mt-8" : ""}>
-            <Library
-              locale={locale}
-              items={items}
-              locked={!plan.canMake}
-              canStartWeek={plan.canMake && !firstWeek && !madeThisWeek}
-              currentWeek={currentWeek}
-              weekDelay={weekDelay}
-              country={country}
-              clinicName={clinicName || t.yourClinic}
-              heroLevel={firstWeek ? 2 : 1}
-              topics={topics}
-              hasEarlier={hasEarlier}
-              weeks={weeks}
-              earlierWeeks={earlierWeeks}
-              postedWeeks={postedWeeks}
-              firstWeek={firstWeek}
-              planEndsAt={plan.endsAt ?? null}
-            />
+            <PostingNotesProvider notes={postingNotes(locale)}>
+              <Library
+                locale={locale}
+                items={items}
+                locked={!plan.canMake}
+                canStartWeek={plan.canMake && !firstWeek && !madeThisWeek}
+                currentWeek={currentWeek}
+                weekDelay={weekDelay}
+                country={country}
+                clinicName={clinicName || t.yourClinic}
+                heroLevel={firstWeek ? 2 : 1}
+                topics={topics}
+                topicChoice={topicChoice}
+                hasEarlier={hasEarlier}
+                weeks={weeks}
+                earlierWeeks={earlierWeeks}
+                postedWeeks={postedWeeks}
+                firstWeek={firstWeek}
+                planEndsAt={plan.endsAt ?? null}
+              />
+            </PostingNotesProvider>
           </div>
         </>
       )}
@@ -171,9 +229,15 @@ export function SettingsView({
   billingIssue = null,
   clinicId = null,
   topics,
+  topicChoice = null,
+  emailIssue = null,
 }: {
+  /** Our email to the account address bounced / was marked as spam / is delayed (lib/dentvid/email-issues.ts). */
+  emailIssue?: { issue: EmailIssueView; email: string } | null;
   /** "Suggest a topic for next week" (0025): shown while videos are being made. */
   topics?: TopicView[] | null;
+  /** The clinic's topic choices beside them: mode, ideas, topics to leave out (lib/dentvid/topic-prefs.ts). */
+  topicChoice?: TopicChoiceView | null;
   locale: Locale;
   profile?: Partial<ClinicProfile>;
   /** The clinic's id, prefilled in the Help & contact email so support finds the account. */
@@ -202,6 +266,11 @@ export function SettingsView({
   return (
     <main lang={locale} dir={dirOf(locale)} className={`${MAIN} max-w-3xl`}>
       <RememberLocale locale={locale} />
+      {emailIssue && (
+        <div className="mb-6">
+          <EmailIssueNotice locale={locale} issue={emailIssue.issue} email={emailIssue.email} />
+        </div>
+      )}
       <h1 className="dv-display dv-h-page text-dv-ink">{t.title}</h1>
       <p className="mt-2 text-dv-body">{t.lead}</p>
       <div className="mt-8">
@@ -215,7 +284,7 @@ export function SettingsView({
       )}
       {topics && (
         <div className="mt-14 border-t border-dv-line pt-10">
-          <TopicRequests locale={locale} initial={topics} compact />
+          <TopicRequests locale={locale} initial={topics} compact choice={topicChoice} />
         </div>
       )}
       {plan && (
@@ -288,9 +357,12 @@ export function RecordView({
   cards,
   plan,
   selfServe = false,
+  recordingFailure = null,
 }: {
   locale: Locale;
   cards: { title: string; card: ShootCard }[];
+  /** The newest recording could not be turned into clips (lib/dentvid/recording-status.ts). */
+  recordingFailure?: RecordingFailureView | null;
   plan?: ClinicPlan | null;
   /** DODO_API_KEY is set: a Starter clinic switches to Practice itself in Settings instead of writing to us. */
   selfServe?: boolean;
@@ -309,6 +381,11 @@ export function RecordView({
       {/* No "back to videos" link: the Videos tab is always right above. On Starter the page is the upsell itself. */}
       <h1 className="dv-display dv-h-page text-dv-ink">{starter ? t.starterTitle : t.title}</h1>
       <p className="mt-3 max-w-2xl leading-relaxed text-dv-body">{starter ? t.starterLead : t.lead}</p>
+      {recordingFailure && !starter && (
+        <div className="mt-6">
+          <RecordingFailedNotice locale={locale} failure={recordingFailure} showUpload={false} />
+        </div>
+      )}
 
       {starter ? (
         <div className="mt-6">

@@ -3,6 +3,7 @@ import { recordAdminAction } from "@/lib/dentvid/admin-audit";
 import { adminViewer } from "@/lib/dentvid/admin-server";
 import { sendReadyNotice } from "@/lib/dentvid/ready-notice";
 import { dvAdmin } from "@/lib/dentvid/supabase";
+import { supabaseCheckoutReturnStore } from "@/lib/dentvid/checkout-return";
 import { dentvidQueue, queueByName } from "@/lib/queue";
 import { allowedOrigins } from "@/lib/origin-guard";
 import { LIMITS } from "@/lib/rate-limit";
@@ -41,6 +42,7 @@ export async function POST(req: Request) {
           if (!lim.ok) return { sent: false, reason: "send failed" };
           return sendReadyNotice(db, clinicId, "week", counts, { recordFunnel: false });
         },
+        clearCheckoutReturn: (clinicId) => supabaseCheckoutReturnStore(db).clear(clinicId),
       };
     },
     audit: (entry) => recordAdminAction(serviceDb(), entry),

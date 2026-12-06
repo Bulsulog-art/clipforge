@@ -31,8 +31,8 @@ export const TR: LegalText = {
       location: "Almanya (AB)",
     },
     anthropic: {
-      purpose: "Metinleri ve her paylaşımın açıklama yazısını yazar ve inceler, otomatik metin kontrollerini yapar. Anthropic, API'si üzerinden gönderilen verileri modellerini eğitmek için kullanmaz.",
-      data: "Metinlerde kullanılan klinik profili bilgileri, metinler ve paylaşım yazıları, yüklenen kayıtların yazıya dökülmüş metni.",
+      purpose: "Metinleri ve her paylaşımın açıklama yazısını yazar ve inceler, otomatik metin kontrollerini yapar. Uygulama içi asistana yazılan soruları yanıtlar. Anthropic, API'si üzerinden gönderilen verileri modellerini eğitmek için kullanmaz.",
+      data: "Metinlerde kullanılan klinik profili bilgileri, metinler ve paylaşım yazıları, yüklenen kayıtların yazıya dökülmüş metni, ayrıca uygulama içi asistana yazdıklarınız ve asistanın yanıt vermek için baktığı ayarlar ile video bilgileri.",
       location: "ABD",
     },
     elevenlabs: {
@@ -78,7 +78,7 @@ export const TR: LegalText = {
         {
           heading: "4. Yayından önce her şeyi siz onaylarsınız",
           blocks: [
-            "DentVideo'nun hazırladığı hiçbir şey otomatik olarak yayınlanmaz ve DentVideo sosyal ağlarda paylaşım yapmaz. Her videoyu onaylayıp indirip paylaşmaya siz karar verirsiniz ve paylaştığınız içeriğin yayıncısı sizsiniz.",
+            "DentVideo'nun hazırladığı hiçbir şey otomatik olarak yayımlanmaz ve DentVideo sosyal ağlarda paylaşım yapmaz. Her videoyu onaylayıp indirip paylaşmaya siz karar verirsiniz ve paylaştığınız içeriğin yayıncısı sizsiniz.",
             "Kontrollerimiz bir yardımdır, garanti değildir. Metinler yapay zekâ modelleri tarafından yazılır ve incelenir; hata içerebilir. Yayınlamadan önce her videonun muayenehaneniz için doğru olduğundan ve size uygulanan kurallara (meslek kuruluşunuzun kuralları, sağlık tanıtımı mevzuatı ve platform kuralları) uygun olduğundan emin olmak sizin sorumluluğunuzdadır.",
           ],
         },
@@ -301,7 +301,7 @@ export const TR: LegalText = {
         {
           heading: "1. İptal",
           blocks: [
-            "İstediğiniz zaman Ayarlar'dan (Ödemeyi yönet) veya {email} adresine yazarak iptal edebilirsiniz. İptal bir sonraki yenilemeyi durdurur; zaten ödediğiniz aylık dönemin sonunda geçerli olur ve o zamana kadar tam erişiminiz sürer. İndirdiğiniz videolar sizde kalır. Hesabınızı silmek de aboneliği hemen iptal eder.",
+            "İstediğiniz zaman Ayarlar'dan (Ödemeleri yönet) veya {email} adresine yazarak iptal edebilirsiniz. İptal bir sonraki yenilemeyi durdurur; zaten ödediğiniz aylık dönemin sonunda geçerli olur ve o zamana kadar tam erişiminiz sürer. İndirdiğiniz videolar sizde kalır. Hesabınızı silmek de aboneliği hemen iptal eder.",
           ],
         },
         {

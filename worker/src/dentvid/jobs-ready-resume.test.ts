@@ -391,6 +391,22 @@ describe("when the email fails", () => {
     ops.down = false;
   });
 
+  it("review #4: a retry of the same job resends under the held email's own id, so BullMQ ignores it; another run uses its own", async () => {
+    // Before: the resume queued `ready:<c>:<w>:r:resume`, a second id next to the held email the
+    // stalled attempt had already queued under `ready:<c>:<w>`: the dentist was emailed twice.
+    const { readyMailJobId } = await vi.importActual<typeof import("./notify.js")>("./notify.js");
+    items = [1, 2, 3, 4, 5, 6, 7].map((n) => storedVideo(n));
+    await owe();
+    expect(await resumeReadyEmail(dentvidDb(), CLINIC, week, false)).toBe("sent");
+    const arg = (sendReadyAtCivilHour.mock.calls.at(-1) as unknown as [{ clinicId: string; week: string; run?: string }])[0];
+    expect(readyMailJobId(arg.clinicId, arg.week, arg.run)).toBe(readyMailJobId(CLINIC, week));
+    await owe();
+    await ops.del(READY_RESUME_KEY(CLINIC, week));
+    expect(await resumeReadyEmail(dentvidDb(), CLINIC, week, false, "late")).toBe("sent");
+    const late = (sendReadyAtCivilHour.mock.calls.at(-1) as unknown as [{ clinicId: string; week: string; run?: string }])[0];
+    expect(readyMailJobId(late.clinicId, late.week, late.run)).toBe(`${readyMailJobId(CLINIC, week)}:late`);
+  });
+
   it("nothing usable in the week any more (all removed): the mark goes, no email", async () => {
     items = [1, 2, 3, 4, 5].map((n) => ({ ...storedVideo(n), status: "rejected" }));
     await owe();

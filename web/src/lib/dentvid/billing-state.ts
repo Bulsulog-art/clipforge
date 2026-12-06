@@ -7,6 +7,7 @@ import { supabaseSubscriptionStore } from "./subscriptions";
 import { dodoApiKey, dodoGetSubscription } from "./dodo-account";
 import { readClinicSource } from "./apple-store";
 import { appStoreText } from "@/content/dentvideo-app-store";
+import { returnHolds, supabaseCheckoutReturnStore, type CheckoutReturn } from "./checkout-return";
 
 /**
  * Server-side billing state for a clinic: may it open a new checkout, and
@@ -40,7 +41,19 @@ async function liveStatus(subscriptionId: string | null | undefined): Promise<st
   }
 }
 
-export async function loadCheckoutBlock(clinic: ClinicBillingRow, admin: SupabaseClient | null, now = new Date()): Promise<DvCheckoutBlock | null> {
+/** The clinic's latest return from checkout (checkout-return.ts), or null when there is none or it cannot be read. */
+export async function loadCheckoutReturn(clinicId: string, admin: SupabaseClient | null): Promise<CheckoutReturn | null> {
+  try {
+    return (await supabaseCheckoutReturnStore(admin).latest(clinicId)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `returned`: the clinic's latest checkout return when the caller already read it (undefined: read it here).
+ */
+export async function loadCheckoutBlock(clinic: ClinicBillingRow, admin: SupabaseClient | null, now = new Date(), returnedIn?: CheckoutReturn | null): Promise<DvCheckoutBlock | null> {
   // Paid through the App Store (0026): a web checkout would be a second subscription in another channel.
   if (admin && (clinic.plan === "active" || clinic.plan === "paused") && (await readClinicSource(admin, clinic.id))?.source === "apple") return { code: "app_store" };
   if (clinic.plan === "active") {
@@ -49,7 +62,15 @@ export async function loadCheckoutBlock(clinic: ClinicBillingRow, admin: Supabas
   }
   const subs: DvSubRecord[] | null = admin ? await supabaseSubscriptionStore(admin).forClinic(clinic.id) : null;
   const dodoStatus = clinic.dodo_subscription_id ? await liveStatus(clinic.dodo_subscription_id) : null;
-  return checkoutBlock({ clinic, subs, dodoStatus, now });
+  const returned = returnedIn !== undefined ? returnedIn : await loadCheckoutReturn(clinic.id, admin);
+  // Dodo's word on the subscription the return names, only while the return would still block.
+  const returnedLive =
+    returned?.subscriptionId && returned.subscriptionId !== clinic.dodo_subscription_id && returnHolds({ ret: returned, plan: clinic.plan, subs, now })
+      ? await liveStatus(returned.subscriptionId)
+      : returned?.subscriptionId && returned.subscriptionId === clinic.dodo_subscription_id
+        ? dodoStatus
+        : null;
+  return checkoutBlock({ clinic, subs, dodoStatus, returnHold: returnHolds({ ret: returned, plan: clinic.plan, subs, live: returnedLive, now }), now });
 }
 
 /** When an active clinic's cancelled plan ends (null: it renews as usual, or the ledger is not readable). */
@@ -72,6 +93,8 @@ export function checkoutBlockMessage(block: DvCheckoutBlock, language: string | 
       return opts.alreadySubscribed;
     case "pending":
       return r.pending;
+    case "confirming":
+      return fill(r.confirming, vars);
     case "payment_update":
       return fill(r.updatePayment, { how: fill(opts.selfServe ? r.updateHowPortal : r.updateHowEmail, vars) });
     case "disputed":
@@ -96,7 +119,7 @@ export function formatDate(iso: string, lang: string): string {
 /** How long after a payment event the "being made" screen may show for a clinic that is not active yet. */
 const PAYMENT_SEEN_MS = 2 * 3600_000;
 /** How long a ?billing=success return alone (no payment event yet) keeps the "activating" screen up. */
-const RETURN_GRACE_MS = 15 * 60_000;
+export const RETURN_GRACE_MS = 15 * 60_000;
 
 /**
  * May ?billing=success show "your first week is being made" for a clinic
@@ -106,7 +129,9 @@ const RETURN_GRACE_MS = 15 * 60_000;
  * is usually seconds behind the redirect). A bookmarked or shared
  * ?billing=success link alone does not.
  */
-export async function paymentSeen(clinicId: string, admin: SupabaseClient | null, now = new Date()): Promise<boolean> {
+export async function paymentSeen(clinicId: string, admin: SupabaseClient | null, now = new Date(), returned?: CheckoutReturn | null): Promise<boolean> {
+  // Back from checkout with Dodo's own parameters, within RETURN_GRACE_MS: the card says "confirming", never "received".
+  if (returned && returnHolds({ ret: returned, plan: "trial", now }) && now.getTime() - Date.parse(returned.at) < RETURN_GRACE_MS) return true;
   const since = now.getTime() - PAYMENT_SEEN_MS;
   if (admin) {
     const subs = await supabaseSubscriptionStore(admin).forClinic(clinicId);
@@ -149,6 +174,8 @@ export type AppBillingPanel =
   | { kind: "plans" }
   | { kind: "update_payment"; selfServe: boolean }
   | { kind: "pending" }
+  /** Back from checkout, the plan not on yet (checkout-return.ts): "we're confirming your payment, don't pay again". */
+  | { kind: "confirming" }
   | { kind: "disputed" }
   | { kind: "admin_paused" }
   | { kind: "cancelled_pending"; until: string }
@@ -156,14 +183,20 @@ export type AppBillingPanel =
   | { kind: "app_store" };
 
 /** Paused on a card problem → "update your payment", not "choose a plan" (a new plan would charge twice). */
-export async function loadAppBillingPanel(clinic: ClinicBillingRow & { adminPaused?: boolean }, admin: SupabaseClient | null, now = new Date()): Promise<AppBillingPanel> {
+export async function loadAppBillingPanel(
+  clinic: ClinicBillingRow & { adminPaused?: boolean },
+  admin: SupabaseClient | null,
+  now = new Date(),
+  returned?: CheckoutReturn | null,
+): Promise<AppBillingPanel> {
   // Paused by the owner from the admin panel: say so honestly (never "choose a plan" to a paying clinic).
   if (clinic.adminPaused) return { kind: "admin_paused" };
   if (clinic.plan === "active") return { kind: "plans" };
-  const block = await loadCheckoutBlock(clinic, admin, now);
+  const block = await loadCheckoutBlock(clinic, admin, now, returned);
   if (!block || block.code === "active") return { kind: "plans" };
   if (block.code === "payment_update") return { kind: "update_payment", selfServe: !!dodoApiKey() };
   if (block.code === "pending") return { kind: "pending" };
+  if (block.code === "confirming") return { kind: "confirming" };
   if (block.code === "disputed") return { kind: "disputed" };
   if (block.code === "app_store") return { kind: "app_store" };
   return { kind: "cancelled_pending", until: block.until };

@@ -15,6 +15,11 @@
 export type BillingCopy = {
   refuse: {
     pending: string;
+    /**
+     * Back from Dodo's checkout, the plan not switched on yet (lib/dentvid/checkout-return.ts):
+     * no new checkout for up to 48 hours. {email}.
+     */
+    confirming: string;
     updatePayment: string;
     updateHowPortal: string;
     updateHowEmail: string;
@@ -35,6 +40,8 @@ export type BillingCopy = {
     cancelledBody: string;
     pendingTitle: string;
     pendingBody: string;
+    /** The same as refuse.confirming, under pendingTitle. {email}. */
+    confirmingBody: string;
     disputedTitle: string;
     disputedBody: string;
     /** The owner paused the clinic from the admin panel. */
@@ -49,6 +56,11 @@ export type BillingCopy = {
     hello: string;
     failedBody: string;
     holdBody: string;
+    /**
+     * Our nightly check paused a plan whose renewal payment never arrived (worker reconcile.ts):
+     * said plainly, without claiming the card was declined (we may not know why).
+     */
+    lapsedBody: string;
     fixPortal: string;
     fixEmail: string;
     fixCheckout: string;
@@ -62,6 +74,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
   en: {
     refuse: {
       pending: "We're still confirming your last payment. Please give it a few minutes and refresh. There is no need to pay again.",
+      confirming: "We're confirming your payment. Please don't pay again. If this takes more than an hour, write to {email}.",
       updatePayment: "Your subscription is on hold because a payment didn't go through. Please update your card instead of buying a new plan, so you aren't charged twice: {how}",
       updateHowPortal: "open Plan and billing in Settings.",
       updateHowEmail: "write to {email} and we'll send you a secure link.",
@@ -81,6 +94,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       cancelledBody: "It is paid until {date}. To start again before then, write to {email} and we'll restart it without charging you twice.",
       pendingTitle: "We're confirming your payment",
       pendingBody: "This usually takes a minute or two. Please refresh shortly. There is no need to pay again.",
+      confirmingBody: "We're confirming your payment. Please don't pay again. If this takes more than an hour, write to {email}.",
       disputedTitle: "A payment is under review",
       disputedBody: "A payment for your plan was disputed with your bank or card provider, so new weekly videos are paused while it is reviewed. Please don't buy a new plan. Write to {email} and we'll sort it out with you.",
       adminPausedTitle: "Your videos are paused by DentVideo",
@@ -94,6 +108,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "Hello {clinic},",
       failedBody: "We tried to charge your card for DentVideo and the payment didn't go through. Your plan is still running for now, and the payment will be tried again.",
       holdBody: "Your payment for DentVideo didn't go through, so your subscription is on hold and new weekly videos are paused. Your videos stay in your library.",
+      lapsedBody: "We haven't received the renewal payment for your DentVideo plan, so new weekly videos are paused. Your videos stay in your library.",
       fixPortal: "To fix it, open DentVideo, go to Settings → Plan and billing and update your card. It takes a minute and nothing else changes.",
       fixEmail: "To fix it, just reply to this email (or write to {email}) and we'll send you a secure link to update your card. Please don't buy a new plan, as that would charge you twice.",
       fixCheckout: "Your previous subscription has ended. Whenever you're ready, you can choose a plan again in DentVideo.",
@@ -105,6 +120,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
   de: {
     refuse: {
       pending: "Wir bestätigen gerade noch Ihre letzte Zahlung. Bitte warten Sie ein paar Minuten und laden Sie die Seite neu. Sie müssen nicht erneut bezahlen.",
+      confirming: "Wir bestätigen gerade Ihre Zahlung. Bitte zahlen Sie nicht noch einmal. Wenn das länger als eine Stunde dauert, schreiben Sie an {email}.",
       updatePayment: "Ihr Abonnement ist pausiert, weil eine Zahlung nicht durchging. Bitte aktualisieren Sie Ihre Karte, statt einen neuen Tarif zu kaufen, damit Sie nicht doppelt bezahlen: {how}",
       updateHowPortal: "Öffnen Sie in den Einstellungen „Tarif und Abrechnung“.",
       updateHowEmail: "Schreiben Sie an {email}, wir senden Ihnen einen sicheren Link.",
@@ -124,6 +140,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       cancelledBody: "Er ist bis {date} bezahlt. Wenn Sie vorher wieder starten möchten, schreiben Sie an {email}. Wir starten ihn neu, ohne doppelt abzurechnen.",
       pendingTitle: "Wir bestätigen Ihre Zahlung",
       pendingBody: "Das dauert meist ein bis zwei Minuten. Bitte laden Sie die Seite gleich neu. Sie müssen nicht erneut bezahlen.",
+      confirmingBody: "Wir bestätigen gerade Ihre Zahlung. Bitte zahlen Sie nicht noch einmal. Wenn das länger als eine Stunde dauert, schreiben Sie an {email}.",
       disputedTitle: "Eine Zahlung wird geprüft",
       disputedBody: "Eine Zahlung für Ihren Tarif wurde bei Ihrer Bank oder Ihrem Kartenanbieter beanstandet, daher sind neue Wochenvideos pausiert, solange sie geprüft wird. Bitte kaufen Sie keinen neuen Tarif. Schreiben Sie an {email}, wir klären das gemeinsam mit Ihnen.",
       adminPausedTitle: "Ihre Videos sind von DentVideo pausiert",
@@ -137,6 +154,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "Guten Tag {clinic},",
       failedBody: "Wir wollten Ihre Karte für DentVideo belasten, aber die Zahlung ging nicht durch. Ihr Tarif läuft vorerst weiter, und die Zahlung wird erneut versucht.",
       holdBody: "Ihre Zahlung für DentVideo ging nicht durch, daher ist Ihr Abonnement pausiert und neue Wochenvideos werden nicht erstellt. Ihre Videos bleiben in Ihrer Bibliothek.",
+      lapsedBody: "Die Verlängerungszahlung für Ihren DentVideo-Tarif ist bei uns nicht eingegangen, daher sind neue Wochenvideos pausiert. Ihre Videos bleiben in Ihrer Bibliothek.",
       fixPortal: "So beheben Sie es: Öffnen Sie DentVideo, gehen Sie zu Einstellungen → Tarif und Abrechnung und aktualisieren Sie Ihre Karte. Das dauert eine Minute, sonst ändert sich nichts.",
       fixEmail: "So beheben Sie es: Antworten Sie einfach auf diese E-Mail (oder schreiben Sie an {email}), und wir senden Ihnen einen sicheren Link, um Ihre Karte zu aktualisieren. Bitte kaufen Sie keinen neuen Tarif, sonst zahlen Sie doppelt.",
       fixCheckout: "Ihr bisheriges Abonnement ist beendet. Wann immer Sie möchten, können Sie in DentVideo wieder einen Tarif wählen.",
@@ -148,6 +166,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
   es: {
     refuse: {
       pending: "Todavía estamos confirmando tu último pago. Espera unos minutos y actualiza la página; no hace falta pagar de nuevo.",
+      confirming: "Estamos confirmando tu pago. Por favor, no vuelvas a pagar. Si tarda más de una hora, escríbenos a {email}.",
       updatePayment: "Tu suscripción está en pausa porque un pago no se completó. Actualiza tu tarjeta en lugar de comprar un plan nuevo, para no pagar dos veces: {how}",
       updateHowPortal: "abre Plan y facturación en Ajustes.",
       updateHowEmail: "escribe a {email} y te enviaremos un enlace seguro.",
@@ -167,6 +186,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       cancelledBody: "Está pagado hasta el {date}. Si quieres volver a empezar antes, escribe a {email} y lo reactivaremos sin cobrarte dos veces.",
       pendingTitle: "Estamos confirmando tu pago",
       pendingBody: "Suele tardar uno o dos minutos. Actualiza la página en un momento; no hace falta pagar de nuevo.",
+      confirmingBody: "Estamos confirmando tu pago. Por favor, no vuelvas a pagar. Si tarda más de una hora, escríbenos a {email}.",
       disputedTitle: "Un pago está en revisión",
       disputedBody: "Un pago de tu plan se ha reclamado ante tu banco o el emisor de tu tarjeta, así que los vídeos semanales nuevos están en pausa mientras se revisa. No contrates un plan nuevo: escríbenos a {email} y lo resolvemos contigo.",
       adminPausedTitle: "DentVideo ha pausado tus vídeos",
@@ -180,6 +200,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "Hola, {clinic}:",
       failedBody: "Intentamos cobrar DentVideo en tu tarjeta y el pago no se completó. Por ahora tu plan sigue activo y el cobro se intentará de nuevo.",
       holdBody: "Tu pago de DentVideo no se completó, así que tu suscripción está en pausa y los nuevos vídeos semanales también. Tus vídeos siguen en tu biblioteca.",
+      lapsedBody: "No hemos recibido el pago de renovación de tu plan de DentVideo, así que los nuevos vídeos semanales están en pausa. Tus vídeos siguen en tu biblioteca.",
       fixPortal: "Para solucionarlo, abre DentVideo, ve a Ajustes → Plan y facturación y actualiza tu tarjeta. Es un minuto y no cambia nada más.",
       fixEmail: "Para solucionarlo, responde a este email (o escribe a {email}) y te enviaremos un enlace seguro para actualizar tu tarjeta. Por favor, no compres un plan nuevo: te cobraríamos dos veces.",
       fixCheckout: "Tu suscripción anterior ha terminado. Cuando quieras, puedes volver a elegir un plan en DentVideo.",
@@ -191,6 +212,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
   tr: {
     refuse: {
       pending: "Son ödemenizi hâlâ doğruluyoruz. Lütfen birkaç dakika bekleyip sayfayı yenileyin. Tekrar ödeme yapmanıza gerek yok.",
+      confirming: "Ödemenizi doğruluyoruz. Lütfen tekrar ödeme yapmayın. Bu bir saatten uzun sürerse {email} adresine yazın.",
       updatePayment: "Bir ödeme gerçekleşmediği için aboneliğiniz beklemede. İki kez ödeme yapmamak için yeni bir plan almak yerine lütfen kartınızı güncelleyin: {how}",
       updateHowPortal: "Ayarlar'da Plan ve faturalandırma bölümünü açın.",
       updateHowEmail: "{email} adresine yazın, size güvenli bir bağlantı gönderelim.",
@@ -210,6 +232,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       cancelledBody: "{date} tarihine kadar ödenmiş durumda. Daha önce yeniden başlamak isterseniz {email} adresine yazın, iki kez ücret almadan yeniden başlatalım.",
       pendingTitle: "Ödemenizi doğruluyoruz",
       pendingBody: "Bu genellikle bir iki dakika sürer. Lütfen birazdan sayfayı yenileyin. Tekrar ödeme yapmanıza gerek yok.",
+      confirmingBody: "Ödemenizi doğruluyoruz. Lütfen tekrar ödeme yapmayın. Bu bir saatten uzun sürerse {email} adresine yazın.",
       disputedTitle: "Bir ödeme inceleniyor",
       disputedBody: "Planınıza ait bir ödemeye bankanız veya kart sağlayıcınız üzerinden itiraz edildi; inceleme sürerken yeni haftalık videolar duraklatıldı. Lütfen yeni bir plan satın almayın. {email} adresine yazın, birlikte çözelim.",
       adminPausedTitle: "Videolarınız DentVideo tarafından duraklatıldı",
@@ -223,6 +246,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "Merhaba {clinic},",
       failedBody: "DentVideo için kartınızdan ödeme almaya çalıştık ama ödeme gerçekleşmedi. Planınız şimdilik devam ediyor ve ödeme yeniden denenecek.",
       holdBody: "DentVideo ödemeniz gerçekleşmediği için aboneliğiniz beklemede ve yeni haftalık videolar durduruldu. Videolarınız kütüphanenizde kalır.",
+      lapsedBody: "DentVideo planınızın yenileme ödemesi bize ulaşmadı, bu yüzden yeni haftalık videolar durduruldu. Videolarınız kütüphanenizde kalır.",
       fixPortal: "Düzeltmek için DentVideo'yu açın, Ayarlar → Plan ve faturalandırma bölümünden kartınızı güncelleyin. Bir dakika sürer, başka hiçbir şey değişmez.",
       fixEmail: "Düzeltmek için bu e-postayı yanıtlamanız (ya da {email} adresine yazmanız) yeterli; kartınızı güncellemeniz için size güvenli bir bağlantı gönderelim. Lütfen yeni bir plan satın almayın, aksi halde iki kez ödeme yapmış olursunuz.",
       fixCheckout: "Önceki aboneliğiniz sona erdi. Hazır olduğunuzda DentVideo'da yeniden bir plan seçebilirsiniz.",
@@ -234,6 +258,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
   fr: {
     refuse: {
       pending: "Nous confirmons encore votre dernier paiement. Merci de patienter quelques minutes puis d’actualiser la page. Inutile de payer à nouveau.",
+      confirming: "Nous confirmons votre paiement. Merci de ne pas payer une seconde fois. Si cela prend plus d’une heure, écrivez-nous à {email}.",
       updatePayment: "Votre abonnement est suspendu car un paiement n’a pas abouti. Merci de mettre à jour votre carte plutôt que d’acheter une nouvelle formule, pour ne pas payer deux fois : {how}",
       updateHowPortal: "ouvrez Formule et facturation dans les Réglages.",
       updateHowEmail: "écrivez à {email} et nous vous enverrons un lien sécurisé.",
@@ -253,6 +278,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       cancelledBody: "Elle est payée jusqu’au {date}. Pour recommencer avant, écrivez à {email} et nous la relancerons sans vous facturer deux fois.",
       pendingTitle: "Nous confirmons votre paiement",
       pendingBody: "Cela prend en général une à deux minutes. Actualisez la page dans un instant. Inutile de payer à nouveau.",
+      confirmingBody: "Nous confirmons votre paiement. Merci de ne pas payer une seconde fois. Si cela prend plus d’une heure, écrivez-nous à {email}.",
       disputedTitle: "Un paiement est en cours d'examen",
       disputedBody: "Un paiement de votre formule a été contesté auprès de votre banque ou de l'émetteur de votre carte : les nouvelles vidéos hebdomadaires sont donc en pause pendant l'examen. Ne souscrivez pas de nouvelle formule. Écrivez-nous à {email} et nous réglerons cela avec vous.",
       adminPausedTitle: "Vos vidéos ont été mises en pause par DentVideo",
@@ -266,6 +292,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "Bonjour {clinic},",
       failedBody: "Nous avons tenté de débiter votre carte pour DentVideo et le paiement n’a pas abouti. Votre formule continue pour l’instant et le paiement sera retenté.",
       holdBody: "Votre paiement DentVideo n’a pas abouti : votre abonnement est suspendu et les nouvelles vidéos hebdomadaires sont en pause. Vos vidéos restent dans votre bibliothèque.",
+      lapsedBody: "Nous n’avons pas reçu le paiement de renouvellement de votre formule DentVideo : les nouvelles vidéos hebdomadaires sont donc en pause. Vos vidéos restent dans votre bibliothèque.",
       fixPortal: "Pour régler cela, ouvrez DentVideo, allez dans Réglages → Formule et facturation et mettez à jour votre carte. Cela prend une minute et rien d’autre ne change.",
       fixEmail: "Pour régler cela, répondez simplement à cet e-mail (ou écrivez à {email}) et nous vous enverrons un lien sécurisé pour mettre à jour votre carte. Merci de ne pas acheter de nouvelle formule : vous paieriez deux fois.",
       fixCheckout: "Votre abonnement précédent est terminé. Quand vous le souhaitez, vous pouvez choisir à nouveau une formule dans DentVideo.",
@@ -277,6 +304,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
   ja: {
     refuse: {
       pending: "前回のお支払いを確認しています。数分お待ちいただいてからページを更新してください。再度お支払いいただく必要はありません。",
+      confirming: "お支払いを確認しています。再度お支払いはなさらないでください。1時間以上かかる場合は {email} までご連絡ください。",
       updatePayment: "お支払いが完了しなかったため、サブスクリプションが保留中です。二重請求を避けるため、新しいプランを購入せずにカード情報を更新してください：{how}",
       updateHowPortal: "設定の「プランとお支払い」を開いてください。",
       updateHowEmail: "{email} までご連絡いただければ、安全なリンクをお送りします。",
@@ -296,6 +324,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       cancelledBody: "{date}までお支払い済みです。それより前に再開したい場合は {email} までご連絡ください。二重請求なしで再開します。",
       pendingTitle: "お支払いを確認しています",
       pendingBody: "通常1〜2分で完了します。少ししてからページを更新してください。再度お支払いいただく必要はありません。",
+      confirmingBody: "お支払いを確認しています。再度お支払いはなさらないでください。1時間以上かかる場合は {email} までご連絡ください。",
       disputedTitle: "お支払いを確認中です",
       disputedBody: "プランのお支払いについて、銀行またはカード会社に異議申し立てが行われました。確認が終わるまで、新しい週次動画の制作を一時停止しています。新しいプランはお申し込みにならず、{email} までご連絡ください。一緒に解決いたします。",
       adminPausedTitle: "DentVideoが動画の制作を一時停止しています",
@@ -309,6 +338,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "{clinic}様、",
       failedBody: "DentVideoのご利用料金をカードに請求しましたが、お支払いが完了しませんでした。プランは現在も継続中で、お支払いは再度試行されます。",
       holdBody: "DentVideoのお支払いが完了しなかったため、サブスクリプションが保留となり、新しい週次動画を一時停止しています。これまでの動画はライブラリに残ります。",
+      lapsedBody: "DentVideoプランの更新のお支払いが確認できないため、新しい週次動画を一時停止しています。これまでの動画はライブラリに残ります。",
       fixPortal: "DentVideoを開き、設定→「プランとお支払い」からカード情報を更新してください。1分ほどで完了し、ほかには何も変わりません。",
       fixEmail: "このメールにご返信いただくか、{email} までご連絡ください。カード情報を更新するための安全なリンクをお送りします。二重請求になるため、新しいプランは購入しないでください。",
       fixCheckout: "以前のサブスクリプションは終了しています。準備ができましたら、DentVideoでいつでもプランを選び直せます。",
@@ -320,6 +350,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
   ar: {
     refuse: {
       pending: "ما زلنا نؤكد دفعتكم الأخيرة. يُرجى الانتظار بضع دقائق ثم تحديث الصفحة، ولا داعي للدفع مرة أخرى.",
+      confirming: "نؤكد دفعتكم الآن. يُرجى عدم الدفع مرة أخرى. إن استغرق ذلك أكثر من ساعة فراسلونا على {email}.",
       updatePayment: "اشتراككم متوقف مؤقتاً لأن إحدى الدفعات لم تتم. يُرجى تحديث بطاقتكم بدلاً من شراء باقة جديدة حتى لا تدفعوا مرتين: {how}",
       updateHowPortal: "افتحوا «الباقة والفوترة» في الإعدادات.",
       updateHowEmail: "راسلونا على {email} وسنرسل إليكم رابطاً آمناً.",
@@ -339,6 +370,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       cancelledBody: "الباقة مدفوعة حتى {date}. إن أردتم البدء من جديد قبل ذلك، راسلونا على {email} وسنعيد تشغيلها دون أن تدفعوا مرتين.",
       pendingTitle: "نؤكد دفعتكم الآن",
       pendingBody: "يستغرق ذلك عادةً دقيقة أو دقيقتين. يُرجى تحديث الصفحة بعد قليل، ولا داعي للدفع مرة أخرى.",
+      confirmingBody: "نؤكد دفعتكم الآن. يُرجى عدم الدفع مرة أخرى. إن استغرق ذلك أكثر من ساعة فراسلونا على {email}.",
       disputedTitle: "إحدى الدفعات قيد المراجعة",
       disputedBody: "تم الاعتراض على دفعة لباقتكم لدى البنك أو مُصدر البطاقة، لذا أوقفنا الفيديوهات الأسبوعية الجديدة مؤقتاً أثناء المراجعة. يُرجى عدم شراء باقة جديدة، وراسلونا على {email} وسنحلّ الأمر معكم.",
       adminPausedTitle: "أوقفت DentVideo فيديوهاتكم مؤقتاً",
@@ -352,6 +384,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "مرحباً {clinic}،",
       failedBody: "حاولنا تحصيل رسوم DentVideo من بطاقتكم ولم تتم الدفعة. باقتكم ما زالت سارية حالياً، وستُعاد محاولة الدفع.",
       holdBody: "لم تتم دفعتكم في DentVideo، لذلك أصبح اشتراككم متوقفاً مؤقتاً ولن تُعدّ فيديوهات أسبوعية جديدة. تبقى فيديوهاتكم في مكتبتكم.",
+      lapsedBody: "لم تصلنا دفعة تجديد باقتكم في DentVideo، لذلك أوقفنا الفيديوهات الأسبوعية الجديدة مؤقتاً. تبقى فيديوهاتكم في مكتبتكم.",
       fixPortal: "للحل، افتحوا DentVideo وانتقلوا إلى الإعدادات ← الباقة والفوترة وحدّثوا بطاقتكم. يستغرق الأمر دقيقة ولن يتغير شيء آخر.",
       fixEmail: "للحل، يكفي الرد على هذه الرسالة (أو مراسلتنا على {email}) وسنرسل إليكم رابطاً آمناً لتحديث بطاقتكم. يُرجى عدم شراء باقة جديدة حتى لا تدفعوا مرتين.",
       fixCheckout: "انتهى اشتراككم السابق. ومتى شئتم، يمكنكم اختيار باقة من جديد في DentVideo.",
@@ -363,6 +396,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
   pl: {
     refuse: {
       pending: "Wciąż potwierdzamy ostatnią płatność. Prosimy odczekać kilka minut i odświeżyć stronę. Nie trzeba płacić ponownie.",
+      confirming: "Potwierdzamy płatność. Prosimy nie płacić ponownie. Jeśli potrwa to dłużej niż godzinę, prosimy o wiadomość na {email}.",
       updatePayment: "Subskrypcja jest wstrzymana, bo płatność nie przeszła. Prosimy zaktualizować kartę zamiast kupować nowy plan, aby nie zapłacić dwa razy: {how}",
       updateHowPortal: "wystarczy otworzyć Plan i płatności w Ustawieniach.",
       updateHowEmail: "wystarczy napisać na {email}, a wyślemy bezpieczny link.",
@@ -382,6 +416,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       cancelledBody: "Jest opłacony do {date}. Jeśli chcą Państwo wznowić go wcześniej, prosimy napisać na {email}, a uruchomimy go ponownie bez podwójnej opłaty.",
       pendingTitle: "Potwierdzamy płatność",
       pendingBody: "Zwykle trwa to minutę lub dwie. Prosimy za chwilę odświeżyć stronę. Nie trzeba płacić ponownie.",
+      confirmingBody: "Potwierdzamy płatność. Prosimy nie płacić ponownie. Jeśli potrwa to dłużej niż godzinę, prosimy o wiadomość na {email}.",
       disputedTitle: "Płatność jest weryfikowana",
       disputedBody: "Płatność za Państwa plan została zakwestionowana w banku lub u wydawcy karty, dlatego na czas weryfikacji nowe cotygodniowe filmy są wstrzymane. Prosimy nie kupować nowego planu. Wystarczy napisać na {email}, a wspólnie to wyjaśnimy.",
       adminPausedTitle: "DentVideo wstrzymało Państwa filmy",
@@ -395,6 +430,7 @@ export const BILLING_COPY: Record<string, BillingCopy> = {
       hello: "Dzień dobry, {clinic},",
       failedBody: "Próbowaliśmy obciążyć kartę za DentVideo, ale płatność nie przeszła. Plan na razie działa dalej, a płatność zostanie ponowiona.",
       holdBody: "Płatność za DentVideo nie przeszła, więc subskrypcja jest wstrzymana, a nowe cotygodniowe filmy nie powstają. Dotychczasowe filmy zostają w bibliotece.",
+      lapsedBody: "Nie otrzymaliśmy płatności za odnowienie planu DentVideo, dlatego nowe cotygodniowe filmy są wstrzymane. Dotychczasowe filmy zostają w bibliotece.",
       fixPortal: "Jak to naprawić: wystarczy otworzyć DentVideo, przejść do Ustawienia → Plan i płatności i zaktualizować kartę. To zajmie minutę i nic więcej się nie zmieni.",
       fixEmail: "Jak to naprawić: wystarczy odpowiedzieć na tę wiadomość (lub napisać na {email}), a wyślemy bezpieczny link do aktualizacji karty. Prosimy nie kupować nowego planu, inaczej zapłacą Państwo dwa razy.",
       fixCheckout: "Poprzednia subskrypcja się zakończyła. W dowolnej chwili mogą Państwo ponownie wybrać plan w DentVideo.",

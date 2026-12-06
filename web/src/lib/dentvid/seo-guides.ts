@@ -405,7 +405,7 @@ export function guidesIndexMetadata(locale: Locale): Metadata {
   return {
     title: { absolute: ui.index.title },
     description: ui.index.description,
-    alternates: { canonical: url, languages: guidesIndexAlternates() },
+    alternates: { canonical: url, languages: guidesIndexAlternates(), types: { "application/atom+xml": absoluteUrl("/dentvideo/feed.xml") } },
     openGraph: { title: ui.index.h1, description: ui.index.description, url, type: "website", siteName: "DentVideo", locale: OG_LOCALE[locale] },
     twitter: { card: "summary_large_image", title: ui.index.h1, description: ui.index.description },
   };

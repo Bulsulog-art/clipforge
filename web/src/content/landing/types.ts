@@ -45,7 +45,9 @@ export type ComparisonRow = { label: string; values: [string, string, string] };
  * the visitor's currency (components/dentvid/price.tsx), so the page can only
  * ever show what Dodo charges.
  */
-export type PricingTier = { name: string; blurb: string; features: [string, string, string, string, string] };
+/** An optional line under a tier's blurb with one link to a guide (by slug, in the page's language). */
+export type TierNote = { before: string; link: string; after: string; guide: string };
+export type PricingTier = { name: string; blurb: string; note?: TierNote; features: [string, string, string, string, string] };
 
 export type LandingContent = {
   meta: { title: string; description: string; ogDescription: string };

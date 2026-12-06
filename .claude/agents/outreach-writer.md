@@ -35,3 +35,5 @@ and reply-handler within those limits. Anything outside it still needs the owner
 ## Report
 
 The texts, word counts, the before/after where you rewrote, and anything needing a native check.
+
+Product direction (owner, 2026-12-06): quality first, customer control with an AI default, in-app assistant coming. Read `docs/KOMUTA.md` §1a before you start.

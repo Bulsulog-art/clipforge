@@ -31,8 +31,12 @@ import type { Locale } from "./dentvideo-locales";
 
 export type NoticeStep = { title: string; body: string };
 
-/** One sentence per count of videos left out (1 to 4), the number written out. */
-export type MissingLines = Record<1 | 2 | 3 | 4, string>;
+/**
+ * One sentence per count of videos left out, the number written out. 1 to 4 are written against
+ * Starter's five; on Practice (seven) email.ts swaps the five word for `size.seven`. 5 and 6 can
+ * only happen on Practice and are written against seven.
+ */
+export type MissingLines = Record<1 | 2 | 3 | 4 | 5 | 6, string>;
 
 export type DelayNotice = {
   subject: string;
@@ -69,7 +73,18 @@ export type DeliveryNotices = {
     checks: MissingLines;
     /** Not (only) the checks: a technical failure, or a slot never made. Says nothing about checks. */
     unfinished: MissingLines;
+    /** The week-size word as it appears in lines 1 to 4 (`five`) and its Practice replacement (`seven`). */
+    size: { five: string; seven: string };
+    /** After the line: we don't replace it automatically, reply and we'll look. One / several left out. */
+    noReplace: { one: string; many: string };
   };
+  /**
+   * The worker made the week smaller than the plan promised (lib/dentvid/week-downgrade.ts):
+   * the extras are parked and made later (worker jobs.ts R3), so: `line` {made} {promised} "so far; the rest
+   * follow"; `second` when the second-language versions follow too. No "we don't replace them" here: that is
+   * the genuinely short week's line (short.noReplace).
+   */
+  downgrade: { line: string; second: string };
   late: DelayNotice;
   firstLate: DelayNotice;
 };
@@ -98,13 +113,23 @@ const en: DeliveryNotices = {
       2: "Two of this week's five videos did not pass our checks, so we left them out rather than send you something wrong.",
       3: "Three of this week's five videos did not pass our checks, so we left them out rather than send you something wrong.",
       4: "Four of this week's five videos did not pass our checks, so we left them out rather than send you something wrong.",
+      5: "Five of this week's seven videos did not pass our checks, so we left them out rather than send you something wrong.",
+      6: "Six of this week's seven videos did not pass our checks, so we left them out rather than send you something wrong.",
     },
     unfinished: {
       1: "One of this week's five videos could not be finished to our standard, so we left it out.",
       2: "Two of this week's five videos could not be finished to our standard, so we left them out.",
       3: "Three of this week's five videos could not be finished to our standard, so we left them out.",
       4: "Four of this week's five videos could not be finished to our standard, so we left them out.",
+      5: "Five of this week's seven videos could not be finished to our standard, so we left them out.",
+      6: "Six of this week's seven videos could not be finished to our standard, so we left them out.",
     },
+    size: { five: "five", seven: "seven" },
+    noReplace: { one: "We don't replace it automatically; reply to this email and we'll look at it.", many: "We don't replace them automatically; reply to this email and we'll look at them." },
+  },
+  downgrade: {
+    line: "This week: {made} of {promised} so far; the rest follow.",
+    second: "The second-language versions follow too.",
   },
   late: {
     subject: "This week's videos are running late",
@@ -160,13 +185,23 @@ const de: DeliveryNotices = {
       2: "Zwei der fünf Videos dieser Woche haben unsere Prüfung nicht bestanden. Wir haben sie weggelassen, statt Ihnen etwas Falsches zu schicken.",
       3: "Drei der fünf Videos dieser Woche haben unsere Prüfung nicht bestanden. Wir haben sie weggelassen, statt Ihnen etwas Falsches zu schicken.",
       4: "Vier der fünf Videos dieser Woche haben unsere Prüfung nicht bestanden. Wir haben sie weggelassen, statt Ihnen etwas Falsches zu schicken.",
+      5: "Fünf der sieben Videos dieser Woche haben unsere Prüfung nicht bestanden. Wir haben sie weggelassen, statt Ihnen etwas Falsches zu schicken.",
+      6: "Sechs der sieben Videos dieser Woche haben unsere Prüfung nicht bestanden. Wir haben sie weggelassen, statt Ihnen etwas Falsches zu schicken.",
     },
     unfinished: {
       1: "Eines der fünf Videos dieser Woche konnten wir nicht in unserer gewohnten Qualität fertigstellen, deshalb haben wir es weggelassen.",
       2: "Zwei der fünf Videos dieser Woche konnten wir nicht in unserer gewohnten Qualität fertigstellen, deshalb haben wir sie weggelassen.",
       3: "Drei der fünf Videos dieser Woche konnten wir nicht in unserer gewohnten Qualität fertigstellen, deshalb haben wir sie weggelassen.",
       4: "Vier der fünf Videos dieser Woche konnten wir nicht in unserer gewohnten Qualität fertigstellen, deshalb haben wir sie weggelassen.",
+      5: "Fünf der sieben Videos dieser Woche konnten wir nicht in unserer gewohnten Qualität fertigstellen, deshalb haben wir sie weggelassen.",
+      6: "Sechs der sieben Videos dieser Woche konnten wir nicht in unserer gewohnten Qualität fertigstellen, deshalb haben wir sie weggelassen.",
     },
+    size: { five: "fünf", seven: "sieben" },
+    noReplace: { one: "Wir ersetzen es nicht automatisch; antworten Sie auf diese E-Mail, und wir sehen es uns an.", many: "Wir ersetzen sie nicht automatisch; antworten Sie auf diese E-Mail, und wir sehen sie uns an." },
+  },
+  downgrade: {
+    line: "Diese Woche: bisher {made} von {promised}; die übrigen folgen.",
+    second: "Die Fassungen in Ihrer zweiten Sprache folgen ebenfalls.",
   },
   late: {
     subject: "Die Videos dieser Woche verspäten sich",
@@ -222,13 +257,23 @@ const es: DeliveryNotices = {
       2: "Dos de los cinco vídeos de esta semana no pasaron nuestras comprobaciones, así que los hemos dejado fuera en lugar de enviarte algo incorrecto.",
       3: "Tres de los cinco vídeos de esta semana no pasaron nuestras comprobaciones, así que los hemos dejado fuera en lugar de enviarte algo incorrecto.",
       4: "Cuatro de los cinco vídeos de esta semana no pasaron nuestras comprobaciones, así que los hemos dejado fuera en lugar de enviarte algo incorrecto.",
+      5: "Cinco de los siete vídeos de esta semana no pasaron nuestras comprobaciones, así que los hemos dejado fuera en lugar de enviarte algo incorrecto.",
+      6: "Seis de los siete vídeos de esta semana no pasaron nuestras comprobaciones, así que los hemos dejado fuera en lugar de enviarte algo incorrecto.",
     },
     unfinished: {
       1: "Uno de los cinco vídeos de esta semana no se pudo terminar con la calidad que exigimos, así que lo hemos dejado fuera.",
       2: "Dos de los cinco vídeos de esta semana no se pudieron terminar con la calidad que exigimos, así que los hemos dejado fuera.",
       3: "Tres de los cinco vídeos de esta semana no se pudieron terminar con la calidad que exigimos, así que los hemos dejado fuera.",
       4: "Cuatro de los cinco vídeos de esta semana no se pudieron terminar con la calidad que exigimos, así que los hemos dejado fuera.",
+      5: "Cinco de los siete vídeos de esta semana no se pudieron terminar con la calidad que exigimos, así que los hemos dejado fuera.",
+      6: "Seis de los siete vídeos de esta semana no se pudieron terminar con la calidad que exigimos, así que los hemos dejado fuera.",
     },
+    size: { five: "cinco", seven: "siete" },
+    noReplace: { one: "No lo sustituimos automáticamente; responde a este correo y lo revisamos.", many: "No los sustituimos automáticamente; responde a este correo y los revisamos." },
+  },
+  downgrade: {
+    line: "Esta semana: {made} de {promised} por ahora; el resto llega después.",
+    second: "Las versiones en tu segundo idioma también llegan después.",
   },
   late: {
     subject: "Los vídeos de esta semana llegan con retraso",
@@ -284,13 +329,23 @@ const fr: DeliveryNotices = {
       2: "Deux des cinq vidéos de cette semaine n'ont pas passé nos vérifications : nous les avons écartées plutôt que de vous envoyer quelque chose d'inexact.",
       3: "Trois des cinq vidéos de cette semaine n'ont pas passé nos vérifications : nous les avons écartées plutôt que de vous envoyer quelque chose d'inexact.",
       4: "Quatre des cinq vidéos de cette semaine n'ont pas passé nos vérifications : nous les avons écartées plutôt que de vous envoyer quelque chose d'inexact.",
+      5: "Cinq des sept vidéos de cette semaine n'ont pas passé nos vérifications : nous les avons écartées plutôt que de vous envoyer quelque chose d'inexact.",
+      6: "Six des sept vidéos de cette semaine n'ont pas passé nos vérifications : nous les avons écartées plutôt que de vous envoyer quelque chose d'inexact.",
     },
     unfinished: {
       1: "Une des cinq vidéos de cette semaine n'a pas pu être finalisée selon nos exigences : nous l'avons écartée.",
       2: "Deux des cinq vidéos de cette semaine n'ont pas pu être finalisées selon nos exigences : nous les avons écartées.",
       3: "Trois des cinq vidéos de cette semaine n'ont pas pu être finalisées selon nos exigences : nous les avons écartées.",
       4: "Quatre des cinq vidéos de cette semaine n'ont pas pu être finalisées selon nos exigences : nous les avons écartées.",
+      5: "Cinq des sept vidéos de cette semaine n'ont pas pu être finalisées selon nos exigences : nous les avons écartées.",
+      6: "Six des sept vidéos de cette semaine n'ont pas pu être finalisées selon nos exigences : nous les avons écartées.",
     },
+    size: { five: "cinq", seven: "sept" },
+    noReplace: { one: "Nous ne la remplaçons pas automatiquement : répondez à cet e-mail et nous regarderons.", many: "Nous ne les remplaçons pas automatiquement : répondez à cet e-mail et nous regarderons." },
+  },
+  downgrade: {
+    line: "Cette semaine : {made} sur {promised} pour l'instant ; les autres suivent.",
+    second: "Les versions dans votre deuxième langue suivent aussi.",
   },
   late: {
     subject: "Les vidéos de la semaine ont du retard",
@@ -346,13 +401,23 @@ const tr: DeliveryNotices = {
       2: "Bu haftanın beş videosundan ikisi kontrollerimizden geçemedi; size hatalı bir şey göndermek yerine onları çıkardık.",
       3: "Bu haftanın beş videosundan üçü kontrollerimizden geçemedi; size hatalı bir şey göndermek yerine onları çıkardık.",
       4: "Bu haftanın beş videosundan dördü kontrollerimizden geçemedi; size hatalı bir şey göndermek yerine onları çıkardık.",
+      5: "Bu haftanın yedi videosundan beşi kontrollerimizden geçemedi; size hatalı bir şey göndermek yerine onları çıkardık.",
+      6: "Bu haftanın yedi videosundan altısı kontrollerimizden geçemedi; size hatalı bir şey göndermek yerine onları çıkardık.",
     },
     unfinished: {
       1: "Bu haftanın beş videosundan biri istediğimiz kalitede tamamlanamadı; bu yüzden onu çıkardık.",
       2: "Bu haftanın beş videosundan ikisi istediğimiz kalitede tamamlanamadı; bu yüzden onları çıkardık.",
       3: "Bu haftanın beş videosundan üçü istediğimiz kalitede tamamlanamadı; bu yüzden onları çıkardık.",
       4: "Bu haftanın beş videosundan dördü istediğimiz kalitede tamamlanamadı; bu yüzden onları çıkardık.",
+      5: "Bu haftanın yedi videosundan beşi istediğimiz kalitede tamamlanamadı; bu yüzden onları çıkardık.",
+      6: "Bu haftanın yedi videosundan altısı istediğimiz kalitede tamamlanamadı; bu yüzden onları çıkardık.",
     },
+    size: { five: "beş videosundan", seven: "yedi videosundan" },
+    noReplace: { one: "Yerine otomatik olarak yenisini koymuyoruz; bu e-postayı yanıtlarsanız inceleriz.", many: "Yerlerine otomatik olarak yenilerini koymuyoruz; bu e-postayı yanıtlarsanız inceleriz." },
+  },
+  downgrade: {
+    line: "Bu hafta: şimdilik {promised} videodan {made} tanesi hazır; kalanlar ardından gelecek.",
+    second: "İkinci dildeki sürümler de ardından gelecek.",
   },
   late: {
     subject: "Bu haftanın videoları gecikiyor",
@@ -408,13 +473,23 @@ const ja: DeliveryNotices = {
       2: "今週の5本のうち2本は当社のチェックを通過しなかったため、誤りのある動画をお届けしないよう、今回は外しました。",
       3: "今週の5本のうち3本は当社のチェックを通過しなかったため、誤りのある動画をお届けしないよう、今回は外しました。",
       4: "今週の5本のうち4本は当社のチェックを通過しなかったため、誤りのある動画をお届けしないよう、今回は外しました。",
+      5: "今週の7本のうち5本は当社のチェックを通過しなかったため、誤りのある動画をお届けしないよう、今回は外しました。",
+      6: "今週の7本のうち6本は当社のチェックを通過しなかったため、誤りのある動画をお届けしないよう、今回は外しました。",
     },
     unfinished: {
       1: "今週の5本のうち1本は、当社の基準を満たす形で仕上げることができなかったため、今回は外しました。",
       2: "今週の5本のうち2本は、当社の基準を満たす形で仕上げることができなかったため、今回は外しました。",
       3: "今週の5本のうち3本は、当社の基準を満たす形で仕上げることができなかったため、今回は外しました。",
       4: "今週の5本のうち4本は、当社の基準を満たす形で仕上げることができなかったため、今回は外しました。",
+      5: "今週の7本のうち5本は、当社の基準を満たす形で仕上げることができなかったため、今回は外しました。",
+      6: "今週の7本のうち6本は、当社の基準を満たす形で仕上げることができなかったため、今回は外しました。",
     },
+    size: { five: "5本のうち", seven: "7本のうち" },
+    noReplace: { one: "自動では差し替えません。このメールにご返信いただければ確認します。", many: "自動では差し替えません。このメールにご返信いただければ確認します。" },
+  },
+  downgrade: {
+    line: "今週はこれまでに{promised}本中{made}本です。残りは後ほどお届けします。",
+    second: "2つ目の言語版も後ほどお届けします。",
   },
   late: {
     subject: "今週の動画のお届けが遅れています",
@@ -470,13 +545,23 @@ const ar: DeliveryNotices = {
       2: "لم يجتز فيديوهان من فيديوهات هذا الأسبوع الخمسة فحوصاتنا، فاستبعدناهما بدلاً من أن نرسل إليكم شيئاً غير صحيح.",
       3: "لم تجتز ثلاثة فيديوهات من فيديوهات هذا الأسبوع الخمسة فحوصاتنا، فاستبعدناها بدلاً من أن نرسل إليكم شيئاً غير صحيح.",
       4: "لم تجتز أربعة فيديوهات من فيديوهات هذا الأسبوع الخمسة فحوصاتنا، فاستبعدناها بدلاً من أن نرسل إليكم شيئاً غير صحيح.",
+      5: "لم تجتز خمسة فيديوهات من فيديوهات هذا الأسبوع السبعة فحوصاتنا، فاستبعدناها بدلاً من أن نرسل إليكم شيئاً غير صحيح.",
+      6: "لم تجتز ستة فيديوهات من فيديوهات هذا الأسبوع السبعة فحوصاتنا، فاستبعدناها بدلاً من أن نرسل إليكم شيئاً غير صحيح.",
     },
     unfinished: {
       1: "تعذّر إكمال فيديو واحد من فيديوهات هذا الأسبوع الخمسة بالجودة التي نشترطها، فاستبعدناه.",
       2: "تعذّر إكمال فيديوهين من فيديوهات هذا الأسبوع الخمسة بالجودة التي نشترطها، فاستبعدناهما.",
       3: "تعذّر إكمال ثلاثة فيديوهات من فيديوهات هذا الأسبوع الخمسة بالجودة التي نشترطها، فاستبعدناها.",
       4: "تعذّر إكمال أربعة فيديوهات من فيديوهات هذا الأسبوع الخمسة بالجودة التي نشترطها، فاستبعدناها.",
+      5: "تعذّر إكمال خمسة فيديوهات من فيديوهات هذا الأسبوع السبعة بالجودة التي نشترطها، فاستبعدناها.",
+      6: "تعذّر إكمال ستة فيديوهات من فيديوهات هذا الأسبوع السبعة بالجودة التي نشترطها، فاستبعدناها.",
     },
+    size: { five: "الخمسة", seven: "السبعة" },
+    noReplace: { one: "لا نستبدله تلقائياً؛ ردّوا على هذا البريد وسننظر في الأمر.", many: "لا نستبدلها تلقائياً؛ ردّوا على هذا البريد وسننظر في الأمر." },
+  },
+  downgrade: {
+    line: "هذا الأسبوع: {made} من {promised} حتى الآن، والباقي يتبع.",
+    second: "ونسخ اللغة الثانية تتبع أيضاً.",
   },
   late: {
     subject: "فيديوهات هذا الأسبوع تتأخر قليلاً",
@@ -532,13 +617,23 @@ const pl: DeliveryNotices = {
       2: "Dwa z pięciu filmów na ten tydzień nie przeszły naszej kontroli, więc je pominęliśmy, zamiast wysyłać coś błędnego.",
       3: "Trzy z pięciu filmów na ten tydzień nie przeszły naszej kontroli, więc je pominęliśmy, zamiast wysyłać coś błędnego.",
       4: "Cztery z pięciu filmów na ten tydzień nie przeszły naszej kontroli, więc je pominęliśmy, zamiast wysyłać coś błędnego.",
+      5: "Pięć z siedmiu filmów na ten tydzień nie przeszło naszej kontroli, więc je pominęliśmy, zamiast wysyłać coś błędnego.",
+      6: "Sześć z siedmiu filmów na ten tydzień nie przeszło naszej kontroli, więc je pominęliśmy, zamiast wysyłać coś błędnego.",
     },
     unfinished: {
       1: "Jeden z pięciu filmów na ten tydzień nie został ukończony zgodnie z naszymi standardami, więc go pominęliśmy.",
       2: "Dwa z pięciu filmów na ten tydzień nie zostały ukończone zgodnie z naszymi standardami, więc je pominęliśmy.",
       3: "Trzy z pięciu filmów na ten tydzień nie zostały ukończone zgodnie z naszymi standardami, więc je pominęliśmy.",
       4: "Cztery z pięciu filmów na ten tydzień nie zostały ukończone zgodnie z naszymi standardami, więc je pominęliśmy.",
+      5: "Pięć z siedmiu filmów na ten tydzień nie zostało ukończonych zgodnie z naszymi standardami, więc je pominęliśmy.",
+      6: "Sześć z siedmiu filmów na ten tydzień nie zostało ukończonych zgodnie z naszymi standardami, więc je pominęliśmy.",
     },
+    size: { five: "pięciu", seven: "siedmiu" },
+    noReplace: { one: "Nie zastępujemy go automatycznie; wystarczy odpowiedzieć na ten e-mail, a przyjrzymy się sprawie.", many: "Nie zastępujemy ich automatycznie; wystarczy odpowiedzieć na ten e-mail, a przyjrzymy się sprawie." },
+  },
+  downgrade: {
+    line: "W tym tygodniu: na razie {made} z {promised}; pozostałe dotrą później.",
+    second: "Wersje w drugim języku również dotrą później.",
   },
   late: {
     subject: "Filmy na ten tydzień się opóźniają",

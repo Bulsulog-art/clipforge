@@ -42,7 +42,7 @@ export const pl: HelpContent = {
   articles: {
     "first-videos": {
       q: "Kiedy dostanę pierwsze filmy?",
-      a: "Filmy na pierwszy tydzień powstają zaraz po płatności i zwykle trwa to mniej niż godzinę. Strona Filmy odświeża się sama, a gdy filmy będą gotowe do przejrzenia, wyślemy e-mail.\n\nPotem w każdy poniedziałek przychodzi pięć nowych filmów, za każdym razem z e-mailem.",
+      a: "Filmy na pierwszy tydzień powstają zaraz po płatności i zwykle trwa to mniej niż godzinę (w planie Practice nieco dłużej). Strona Filmy odświeża się sama, a gdy filmy będą gotowe do przejrzenia, wyślemy e-mail.\n\nPotem w każdy poniedziałek przychodzi pięć nowych filmów (w planie Practice siedem), za każdym razem z e-mailem.",
     },
     "no-videos-this-week": {
       q: "Filmów na ten tydzień jeszcze nie ma. Co zrobić?",
@@ -50,7 +50,7 @@ export const pl: HelpContent = {
     },
     topics: {
       q: "Jak wybierane są tematy i czy mogę jakiś zaproponować?",
-      a: "Co tydzień wybieramy pięć tematów na podstawie zabiegów wpisanych w ustawieniach i pytań, które pacjenci o nie zadają. Filmy dotyczą wyłącznie zabiegów wykonywanych w gabinecie, dlatego najważniejsza jest pełna i aktualna lista zabiegów.\n\nAby zaproponować temat, wystarczy skorzystać z pola „Zaproponuj temat na przyszły tydzień” na stronie Filmy lub w Ustawieniach: pytanie pacjenta albo temat, do 140 znaków. Oczekujące propozycje wykorzystujemy w pierwszej kolejności, do trzech tygodniowo, jeśli pasują do zabiegów gabinetu i przechodzą te same kontrole kliniczne i reklamowe co każdy film. W sekcji „Państwa propozycje” widać, co stało się z każdą z nich; przy nieprzygotowanej podajemy powód. W sekcji „Tematy, których nie przygotowaliśmy” widać pozostałe pominięte tematy.",
+      a: "Co tydzień wybieramy pięć tematów (w planie Practice siedem) na podstawie zabiegów wpisanych w ustawieniach i pytań, które pacjenci o nie zadają. Filmy dotyczą wyłącznie zabiegów wykonywanych w gabinecie, dlatego najważniejsza jest pełna i aktualna lista zabiegów.\n\nAby zaproponować temat, wystarczy skorzystać z pola „Zaproponuj temat na przyszły tydzień” na stronie Filmy lub w Ustawieniach: pytanie pacjenta albo temat, do 140 znaków. Oczekujące propozycje wykorzystujemy w pierwszej kolejności, do trzech tygodniowo, jeśli pasują do zabiegów gabinetu i przechodzą te same kontrole kliniczne i reklamowe co każdy film. W sekcji „Państwa propozycje” widać, co stało się z każdą z nich; przy nieprzygotowanej podajemy powód. W sekcji „Tematy, których nie przygotowaliśmy” widać pozostałe pominięte tematy.",
 
     },
     "sign-in": {
@@ -93,7 +93,7 @@ export const pl: HelpContent = {
     },
     share: {
       q: "Jak opublikować film?",
-      a: "Jeśli udostępnianie nie działa na danym urządzeniu, wystarczy dotknąć „Pobierz” i opublikować film jak zwykle. DentVideo nigdy nie publikuje w Państwa imieniu i nigdy nie prosi o hasła do mediów społecznościowych; jeśli kontami zarządza agencja lub współpracownik, wystarczy przekazać im zatwierdzone filmy.",
+      a: "Jeśli udostępnianie nie działa na danym urządzeniu, wystarczy dotknąć „Pobierz” i opublikować film jak zwykle. DentVideo nigdy nie publikuje w Państwa imieniu i nigdy nie prosi o hasła do mediów społecznościowych; jeśli kontami zarządza agencja lub współpracownik, wystarczy przekazać im zatwierdzone filmy.\n\nMało czasu? Jeśli Instagram lub TikTok udostępnia Państwa kontu planowanie publikacji, filmy z całego tygodnia można wgrać za jednym razem: wystarczy ustawić każdy film na proponowany przez nas dzień i godzinę, a opublikują się same w ciągu tygodnia.\n\nNarracja to głos syntetyczny, a część obrazów w tle została wygenerowana przez AI. Jeśli platforma wymaga oznaczenia treści AI, należy je włączyć przed publikacją.",
       steps: [
         "Otworzyć zatwierdzony film i dotknąć „Opublikuj”.",
         "Na telefonie dotknąć „Zapisz wideo + skopiuj opis”: film zostanie zapisany, a opis z hashtagami skopiowany. Na komputerze film zostanie pobrany.",
@@ -103,12 +103,12 @@ export const pl: HelpContent = {
     },
     instagram: {
       q: "Jak opublikować rolkę na Instagramie?",
-      a: "Prosimy publikować z konta gabinetu. Opis zawiera już hashtagi; przed udostępnieniem można go skrócić lub zmienić.",
+      a: "Prosimy publikować z konta gabinetu. Opis zawiera już hashtagi; przed udostępnieniem można go skrócić lub zmienić.\n\nNarracja to głos syntetyczny, a część obrazów w tle została wygenerowana przez AI. Jeśli platforma wymaga oznaczenia treści AI, należy je włączyć przed publikacją.",
       steps: ["W DentVideo dotknąć „Opublikuj” i zapisać film z opisem.", "Na Instagramie dotknąć + i wybrać Rolkę.", "Wybrać film z galerii, wkleić opis i udostępnić."],
     },
     "tiktok-shorts": {
       q: "Jak opublikować film na TikToku lub w YouTube Shorts?",
-      a: "W „Opublikuj” warto użyć krótszego tekstu „TikTok · Shorts”.\n\nTikTok: dotknąć +, wybrać film z galerii, wkleić tekst i opublikować.\n\nYouTube: w aplikacji YouTube dotknąć + i przesłać film z galerii. Krótkie pionowe filmy YouTube pokazuje jako Shorts. Tekst można wkleić jako tytuł lub opis.",
+      a: "W „Opublikuj” warto użyć krótszego tekstu „TikTok · Shorts”.\n\nTikTok: dotknąć +, wybrać film z galerii, wkleić tekst i opublikować.\n\nYouTube: w aplikacji YouTube dotknąć + i przesłać film z galerii. Krótkie pionowe filmy YouTube pokazuje jako Shorts. Tekst można wkleić jako tytuł lub opis.\n\nNarracja to głos syntetyczny, a część obrazów w tle została wygenerowana przez AI. Jeśli platforma wymaga oznaczenia treści AI, należy je włączyć przed publikacją.",
     },
     facebook: {
       q: "Jak opublikować film na Facebooku?",

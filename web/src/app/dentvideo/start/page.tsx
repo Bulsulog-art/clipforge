@@ -24,6 +24,9 @@ import { dvAvailablePlans } from "@/lib/dentvid/billing";
 import { DEMO_COOKIE, demoTokenFrom } from "@/lib/dentvid/demo-cookie";
 import { loadActiveDemo } from "@/lib/dentvid/demos-server";
 import { demoLogoSrc } from "@/lib/dentvid/demos";
+import { adminOrNull, loadCheckoutReturn } from "@/lib/dentvid/billing-state";
+import { voicePreviewNote } from "@/content/dentvideo-voice-note";
+import { returnHolds } from "@/lib/dentvid/checkout-return-rule";
 
 export const dynamic = "force-dynamic";
 
@@ -87,6 +90,12 @@ export default async function StartPage({ searchParams }: Props) {
   const reachedPlan = clinic && needsPlanHistory(stepInput) ? await clinicReachedPlan(clinic.id as string) : false;
   const where = resolveStep({ ...stepInput, reachedPlan });
   if (where.kind === "app") redirect(dvHref("/dentvideo/app"));
+  // Back from checkout but the payment is not confirmed yet: the app explains that, the plan
+  // picker here would invite a second payment.
+  if (clinic && where.step === "plan") {
+    const returned = await loadCheckoutReturn(clinic.id as string, await adminOrNull());
+    if (returnHolds({ ret: returned, plan: stepInput.plan ?? "trial" })) redirect(dvHref("/dentvideo/app"));
+  }
   const step = where.step === "account" ? "clinic" : where.step;
 
   const locale = fromLink ?? (await dvLocale(profile?.language ?? demo?.language));
@@ -103,6 +112,7 @@ export default async function StartPage({ searchParams }: Props) {
       {marksBrowserInternal(user) && <InternalMark />}
       <Onboarding
         locale={locale}
+        voiceNote={voicePreviewNote(locale)}
         step={step}
         initial={profile}
         logoUrl={logoUrl}

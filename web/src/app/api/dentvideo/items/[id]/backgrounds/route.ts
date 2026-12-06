@@ -7,7 +7,9 @@ import { rateLimited } from "@/lib/rate-limit-server";
 import { dentvidQueue } from "@/lib/queue";
 import { noteEnqueueFailure } from "@/lib/dentvid/ops-server";
 import { RESTYLE_JOB_OPTS } from "@/lib/dentvid/job-options";
-import { cleanPhotoIds, MAX_PHOTOS, withBackgrounds } from "@/lib/dentvid/backgrounds";
+import { browsePhotoIds, chosenPhotoIds, cleanPhotoIds, MAX_PHOTOS, withBackgrounds, type SuggestInput } from "@/lib/dentvid/backgrounds";
+import { excludedPhotos } from "@/lib/dentvid/backgrounds/suggest";
+import { photosFor } from "@/lib/dentvid/items";
 import { restyleStatus } from "@/lib/dentvid/restyle";
 
 // The clinic picks 1–4 library photos for one of its generated videos. They
@@ -15,6 +17,34 @@ import { restyleStatus } from "@/lib/dentvid/restyle";
 // (dentvid job "restyle"); the card shows "updating…" until it is done.
 // Owner-only: every read and write is scoped to the signed-in owner's row.
 const Body = z.object({ backgrounds: z.array(z.string().max(40)).min(1).max(MAX_PHOTOS) });
+
+// "Show all photos" for one of the clinic's generated videos: the library photos beyond the
+// suggestions on its card, without the ones the known-mistake rules keep away from its topic
+// (lib/dentvid/backgrounds browsePhotoIds). Read-only and owner-scoped: another clinic's video
+// is not found. Nothing is made or spent here; applying a pick is the POST below.
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { db, user } = await dvSession();
+  const err = await dvErrors();
+  if (!user) return NextResponse.json({ error: err.signIn }, { status: 401 });
+  const limited = await rateLimited([{ key: `rl:photos:user:${user.id}`, rule: LIMITS.photosListUser }], () => err.tooMany);
+  if (limited) return limited;
+  const { data: item } = await db
+    .from("dentvid_items")
+    .select("id, kind, plan, topic, suggested_backgrounds, restyle_status, restyle_requested_at")
+    .eq("id", id)
+    .eq("owner_id", user.id)
+    .maybeSingle();
+  const shown = item ? photosFor(item as Parameters<typeof photosFor>[0]) : undefined;
+  if (!item || !shown) return NextResponse.json({ error: err.invalidPhotos }, { status: 404 });
+  return NextResponse.json({ photos: browsePhotoIds(photoInput(item), shown.suggested) });
+}
+
+/** A video as the photo rules read it: its plan, its topic's words and its service (as lib/dentvid/items photosFor). */
+function photoInput(item: { plan: unknown; topic?: unknown }): SuggestInput {
+  const topic = (item.topic ?? {}) as { title?: string; question?: string; hook?: string; service?: string };
+  return { plan: item.plan as SuggestInput["plan"], topic: [topic.title, topic.question, topic.hook].filter(Boolean).join(" . "), service: topic.service };
+}
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -44,6 +74,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     .eq("owner_id", user.id)
     .maybeSingle();
   if (!item || item.kind !== "generated" || !item.plan) return NextResponse.json({ error: err.invalidPhotos }, { status: 404 });
+  // The same rule as the browse list above: a photo the known-mistake rules keep away from this video's topic
+  // (KM-67/96/99) cannot be put behind it by hand either. A photo already in use stays allowed.
+  const banned = excludedPhotos(photoInput(item as { plan: unknown; topic?: unknown }));
+  const inUse = chosenPhotoIds(item.plan as { backgrounds?: unknown });
+  if (ids.some((p) => banned.has(p) && !inUse.includes(p))) return NextResponse.json({ error: err.invalidPhotos }, { status: 400 });
   // A re-render still queued after RESTYLE_STALE_MS is treated as failed: the clinic may try again.
   if (restyleStatus(item.restyle_status, item.restyle_requested_at) === "queued") return NextResponse.json({ error: err.photosBusy }, { status: 409 });
 

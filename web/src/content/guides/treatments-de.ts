@@ -470,7 +470,7 @@ export const TREATMENTS_DE: Guide[] = [
       {
         heading: "So erstellt DentVideo Videos zur Kinderzahnheilkunde",
         paragraphs: [
-          "Das Video oben ist ein echtes DentVideo-Video für eine Demo-Praxis. Geben Sie Kinderzahnheilkunde als Leistung an, plant [DentVideo](landing:) elternorientierte Themen in Ihre wöchentlichen Videos ein. Es gibt keine Avatar-Kinder und keine echten Patienten (gezeigt werden nur Gegenstände), und jedes Skript wird vor der Freigabe auf absolute Versprechen, angstmachende Formulierungen und fachliche Richtigkeit geprüft. [Sehen Sie Ihre Live-Vorschau](start:).",
+          "Das Video oben ist ein echtes DentVideo-Video für eine Demo-Praxis. Geben Sie Kinderzahnheilkunde als Leistung an, plant [DentVideo](landing:) elternorientierte Themen in Ihre wöchentlichen Videos ein. Es gibt keine Avatar-Kinder und keine echten Patienten (die Hintergrundbilder, Stockfotos und KI-generierte Bilder, zeigen nur Gegenstände und leere Räume), und jedes Skript wird vor der Freigabe auf absolute Versprechen, angstmachende Formulierungen und fachliche Richtigkeit geprüft. [Sehen Sie Ihre Live-Vorschau](start:).",
         ],
       },
     ],
@@ -592,7 +592,7 @@ export const TREATMENTS_DE: Guide[] = [
       {
         heading: "So erstellt DentVideo Parodontitis-Videos",
         paragraphs: [
-          "[DentVideo](landing:) plant Themen zur Zahnfleischgesundheit aus Ihren Leistungen in die wöchentlichen Videos ein, vertont und untertitelt sie in Ihren Farben und prüft jedes Skript vor der Freigabe auf angstmachende Formulierungen, überzeichnete Gesundheitsaussagen, „schmerzfrei“-Versprechen und fachliche Richtigkeit. Drastische Bilder gibt es nicht: Gezeigt werden nur Gegenstände. [Sehen Sie Ihre Live-Vorschau](start:).",
+          "[DentVideo](landing:) plant Themen zur Zahnfleischgesundheit aus Ihren Leistungen in die wöchentlichen Videos ein, vertont und untertitelt sie in Ihren Farben und prüft jedes Skript vor der Freigabe auf angstmachende Formulierungen, überzeichnete Gesundheitsaussagen, „schmerzfrei“-Versprechen und fachliche Richtigkeit. Drastische Bilder gibt es nicht: Die Hintergrundbilder, Stockfotos und KI-generierte Bilder, zeigen nur Gegenstände und leere Räume. [Sehen Sie Ihre Live-Vorschau](start:).",
         ],
       },
     ],

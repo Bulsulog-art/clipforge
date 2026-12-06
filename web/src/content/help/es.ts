@@ -42,7 +42,7 @@ export const es: HelpContent = {
   articles: {
     "first-videos": {
       q: "¿Cuándo llegan mis primeros vídeos?",
-      a: "Los vídeos de tu primera semana se crean justo después del pago y suelen estar listos en menos de una hora. La página Vídeos se actualiza sola y te enviamos un email en cuanto estén listos para que los revises.\n\nDespués llegan cinco vídeos nuevos cada lunes, y te avisamos por email cada vez.",
+      a: "Los vídeos de tu primera semana se crean justo después del pago y suelen estar listos en menos de una hora (con Practice, algo más). La página Vídeos se actualiza sola y te enviamos un email en cuanto estén listos para que los revises.\n\nDespués llegan cinco vídeos nuevos (siete con Practice) cada lunes, y te avisamos por email cada vez.",
     },
     "no-videos-this-week": {
       q: "Los vídeos de esta semana aún no están. ¿Qué hago?",
@@ -50,7 +50,7 @@ export const es: HelpContent = {
     },
     topics: {
       q: "¿Cómo se eligen los temas? ¿Puedo proponer uno?",
-      a: "Cada semana elegimos cinco temas a partir de los servicios de tus ajustes y de las preguntas que hacen los pacientes sobre ellos. Los vídeos tratan solo de servicios que ofreces, así que lo más importante es que esa lista esté completa y al día.\n\nPara proponer un tema, usa «Propón un tema para la próxima semana» en la página Vídeos o en Ajustes: una pregunta de un paciente o un tema, hasta 140 caracteres. Usamos primero las propuestas en espera, hasta tres por semana, cuando encajan con tus servicios y pasan las mismas revisiones clínicas y de publicidad que cada vídeo. En «Tus propuestas» ves qué pasó con cada una; si una no se pudo crear, aparece el motivo. En «Temas que no hemos creado» ves los demás temas que se quedaron fuera.",
+      a: "Cada semana elegimos cinco temas (siete con Practice) a partir de los servicios de tus ajustes y de las preguntas que hacen los pacientes sobre ellos. Los vídeos tratan solo de servicios que ofreces, así que lo más importante es que esa lista esté completa y al día.\n\nPara proponer un tema, usa «Propón un tema para la próxima semana» en la página Vídeos o en Ajustes: una pregunta de un paciente o un tema, hasta 140 caracteres. Usamos primero las propuestas en espera, hasta tres por semana, cuando encajan con tus servicios y pasan las mismas revisiones clínicas y de publicidad que cada vídeo. En «Tus propuestas» ves qué pasó con cada una; si una no se pudo crear, aparece el motivo. En «Temas que no hemos creado» ves los demás temas que se quedaron fuera.",
 
     },
     "sign-in": {
@@ -93,7 +93,7 @@ export const es: HelpContent = {
     },
     share: {
       q: "¿Cómo publico un vídeo?",
-      a: "Si compartir no funciona en tu dispositivo, toca «Descargar» y publica el vídeo como siempre. DentVideo nunca publica por ti ni te pide las contraseñas de tus redes sociales; si una agencia o un compañero lleva tus cuentas, pásales los vídeos aprobados.",
+      a: "Si compartir no funciona en tu dispositivo, toca «Descargar» y publica el vídeo como siempre. DentVideo nunca publica por ti ni te pide las contraseñas de tus redes sociales; si una agencia o un compañero lleva tus cuentas, pásales los vídeos aprobados.\n\n¿Poco tiempo? Si Instagram o TikTok ofrecen programación para tu cuenta, puedes subir de una vez los vídeos de toda la semana: programa cada uno para el día y la hora que sugerimos y se publicarán solos durante la semana.\n\nLa narración es una voz sintética y algunas imágenes de fondo están generadas con IA. Si la plataforma exige una etiqueta de IA, actívala antes de compartir.",
       steps: [
         "Abre un vídeo aprobado y toca «Publicar».",
         "En el móvil, toca «Guardar vídeo + copiar texto»: el vídeo se guarda y el texto con los hashtags se copia. En el ordenador, el vídeo se descarga.",
@@ -103,12 +103,12 @@ export const es: HelpContent = {
     },
     instagram: {
       q: "¿Cómo publico un reel en Instagram?",
-      a: "Publícalo desde la cuenta de tu clínica. El texto ya incluye hashtags; puedes acortarlo o cambiarlo antes de compartir.",
+      a: "Publícalo desde la cuenta de tu clínica. El texto ya incluye hashtags; puedes acortarlo o cambiarlo antes de compartir.\n\nLa narración es una voz sintética y algunas imágenes de fondo están generadas con IA. Si la plataforma exige una etiqueta de IA, actívala antes de compartir.",
       steps: ["En DentVideo, toca «Publicar» y guarda el vídeo con su texto.", "En Instagram, toca + y elige Reel.", "Elige el vídeo de tu galería, pega el texto y comparte."],
     },
     "tiktok-shorts": {
       q: "¿Cómo publico en TikTok o en YouTube Shorts?",
-      a: "En «Publicar», usa el texto más corto, «TikTok · Shorts».\n\nTikTok: toca +, elige el vídeo de tu galería, pega el texto y publica.\n\nYouTube: en la app de YouTube, toca + y sube el vídeo desde tu galería. YouTube muestra los vídeos verticales cortos como Shorts. Pega el texto como título o descripción.",
+      a: "En «Publicar», usa el texto más corto, «TikTok · Shorts».\n\nTikTok: toca +, elige el vídeo de tu galería, pega el texto y publica.\n\nYouTube: en la app de YouTube, toca + y sube el vídeo desde tu galería. YouTube muestra los vídeos verticales cortos como Shorts. Pega el texto como título o descripción.\n\nLa narración es una voz sintética y algunas imágenes de fondo están generadas con IA. Si la plataforma exige una etiqueta de IA, actívala antes de compartir.",
     },
     facebook: {
       q: "¿Cómo publico en Facebook?",

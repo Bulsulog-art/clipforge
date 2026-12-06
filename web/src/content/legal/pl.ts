@@ -31,8 +31,8 @@ export const PL: LegalText = {
       location: "Niemcy (UE)",
     },
     anthropic: {
-      purpose: "Pisze i sprawdza scenariusze oraz tekst do każdego posta, a także przeprowadza automatyczne kontrole scenariuszy. Anthropic nie wykorzystuje danych przesyłanych przez swoje API do trenowania swoich modeli.",
-      data: "Dane profilu gabinetu użyte w scenariuszach, tekst scenariuszy i postów, transkrypcje przesłanych nagrań.",
+      purpose: "Pisze i sprawdza scenariusze oraz tekst do każdego posta, a także przeprowadza automatyczne kontrole scenariuszy. Odpowiada na pytania wpisane w asystencie w aplikacji. Anthropic nie wykorzystuje danych przesyłanych przez swoje API do trenowania swoich modeli.",
+      data: "Dane profilu gabinetu użyte w scenariuszach, tekst scenariuszy i postów, transkrypcje przesłanych nagrań oraz to, co wpisuje się w asystencie w aplikacji, wraz z ustawieniami i informacjami o filmach, które asystent sprawdza, aby odpowiedzieć.",
       location: "Stany Zjednoczone",
     },
     elevenlabs: {

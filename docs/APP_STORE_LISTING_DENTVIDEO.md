@@ -10,6 +10,9 @@ clinic setup, preview and paywall in the app, `DENTVIDEO_IAP_PLAN.md` §6; built
 describes the Practice plan as the owner approved it on 2026-12-02 (`docs/PRACTICE_PLAN.md`: seven
 videos a week, each also in a second language) and the narrator voice choice (web #288, app
 `claude/ios-dec02`). Updated 2026-12-02: subtitles and keywords from the research in §8.
+Updated 2026-12-05 (ASO plan, Option A): keywords, promotional text and description for en-US, tr
+and de-DE (§2, §8); the other five languages, the subtitles, What's New and the screenshots are
+unchanged. The 8-screenshot set is planned, not adopted (§6 "Next").
 
 Every value to paste is in a code block (GitHub shows a copy button on each). The tag after the
 opening fence (`id=en-US.subtitle` and so on) is for the checker and is not part of the text.
@@ -129,6 +132,23 @@ plan)" in every description (guideline 2.3.2: say which features need which purc
 subtitle carries each language's main search word ("dentists", "Zahnärzte", "clínicas dentales" …),
 because Apple indexes name and subtitle with more weight than the keyword field (§8).
 
+Changes of 2026-12-05 (en-US, tr, de-DE only; Option A of the ASO plan, name stays `DentVideo`):
+
+- **Keywords**: en-US `content` → `explainer`; tr `diş hekimi,dişçi,…,içerik` →
+  `hekimi,hekimliği,…,poliklinik,…,eğitim` ("diş" is already in the subtitle, "dişçi" is the
+  patients' word and brings the wrong audience); de-DE adds `Zahnarzt` and `Erklärvideo`, drops
+  `Zahnmedizin` and `Marketing` (compounds are not split by store search, so "Zahnärzte" in the
+  subtitle does not reliably match "zahnarzt"). Reasons and sources: §8.
+- **Promotional text**: leads with the difference (every script checked for clinical accuracy and the
+  country's health-advertising rules before the dentist sees it; approve on the phone, post from the
+  clinic's own accounts) instead of the weekly routine. It changes without a new version, so the
+  old text (in git history) can be tried again later.
+- **Description**: one sentence added at the end of the second paragraph, because honesty about AI
+  requires it (`docs/POSITIONING.md`): "The scripts are written with AI, and the narration is a
+  synthetic voice." / "Senaryolar yapay zekâyla yazılır; seslendirmede sentetik bir ses
+  kullanılır." / "Die Skripte werden mit KI geschrieben, die Sprecherstimme ist synthetisch." The
+  rest of each description is unchanged and every length stays well inside the limit.
+
 ### English (en-US, primary)
 
 Subtitle (30)
@@ -140,13 +160,13 @@ Patient videos for dentists
 Promotional text (170)
 
 ```text id=en-US.promo
-Your week's patient-education videos on your phone: watch, approve, then post from your clinic's own accounts. On Practice, every video also in a second language.
+Each script is checked for clinical accuracy and your country's health-advertising rules before you see it. Approve on your phone, post from your clinic's own accounts.
 ```
 
 Keywords (100 bytes)
 
 ```text id=en-US.keywords
-dental,dentistry,clinic,practice,marketing,social media,content,captions,education,orthodontist
+dental,dentistry,clinic,practice,marketing,social media,explainer,captions,education,orthodontist
 ```
 
 Description (4000)
@@ -154,7 +174,7 @@ Description (4000)
 ```text id=en-US.description
 DentVideo makes short patient-education videos for dental clinics. Every Monday, new videos arrive on your phone, ready for you to review: five a week on Starter, seven on Practice.
 
-Each video is narrated and captioned in your language, with your clinic's name, colors and logo. Before you see a script, software checks it for clinical accuracy and against your country's health-advertising rules. Nothing is published without your approval, and you post from your own accounts.
+Each video is narrated and captioned in your language, with your clinic's name, colors and logo. Before you see a script, software checks it for clinical accuracy and against your country's health-advertising rules. Nothing is published without your approval, and you post from your own accounts. The scripts are written with AI, and the narration is a synthetic voice.
 
 THIS WEEK
 Watch each video full screen, read the check notes, then approve or decline it. You can also approve all ready videos at once.
@@ -202,17 +222,17 @@ Diş klinikleri için videolar
 ```
 
 ```text id=tr.promo
-Haftanın hasta bilgilendirme videoları telefonunuzda: izleyin, onaylayın, kliniğinizin kendi hesaplarından paylaşın. Practice'te her video ikinci bir dilde de gelir.
+Her senaryo, siz görmeden önce klinik doğruluk ve ülkenizin sağlık tanıtım kuralları açısından kontrol edilir. Telefonunuzdan onaylayın, kendi hesaplarınızdan paylaşın.
 ```
 
 ```text id=tr.keywords
-diş hekimi,dişçi,hasta bilgilendirme,sosyal medya,içerik,altyazı,ortodonti,tanıtım
+hekimi,hekimliği,hasta bilgilendirme,poliklinik,sosyal medya,altyazı,ortodonti,tanıtım,eğitim
 ```
 
 ```text id=tr.description
 DentVideo, diş klinikleri için kısa hasta bilgilendirme videoları hazırlar. Her pazartesi yeni videolar incelemeniz için telefonunuza gelir: Starter'da haftada beş, Practice'te yedi.
 
-Her video kendi dilinizde seslendirilir ve altyazılanır; kliniğinizin adını, renklerini ve logosunu taşır. Siz görmeden önce her senaryo, klinik doğruluk ve ülkenizin sağlık reklamı kuralları açısından yazılımla kontrol edilir. Onayınız olmadan hiçbir şey yayınlanmaz; paylaşımı kendi hesaplarınızdan yaparsınız.
+Her video kendi dilinizde seslendirilir ve altyazılanır; kliniğinizin adını, renklerini ve logosunu taşır. Siz görmeden önce her senaryo, klinik doğruluk ve ülkenizin sağlık reklamı kuralları açısından yazılımla kontrol edilir. Onayınız olmadan hiçbir şey yayınlanmaz; paylaşımı kendi hesaplarınızdan yaparsınız. Senaryolar yapay zekâyla yazılır; seslendirmede sentetik bir ses kullanılır.
 
 BU HAFTA
 Her videoyu tam ekran izleyin, kontrol notlarını okuyun, sonra onaylayın ya da reddedin. Hazır olanların hepsini tek seferde de onaylayabilirsiniz.
@@ -257,17 +277,17 @@ Patientenvideos für Zahnärzte
 ```
 
 ```text id=de-DE.promo
-Die Patientenvideos Ihrer Woche auf dem Telefon: ansehen, freigeben, von den Konten Ihrer Praxis posten. Mit Practice jedes Video auch in einer zweiten Sprache.
+Jedes Skript wird vor Ihrer Durchsicht auf fachliche Richtigkeit und die Werberegeln Ihres Landes geprüft. Am Telefon freigeben, von den Konten Ihrer Praxis posten.
 ```
 
 ```text id=de-DE.keywords
-Zahnarztpraxis,Zahnmedizin,Patientenaufklärung,Social Media,Untertitel,Kieferorthopädie,Marketing
+Zahnarzt,Zahnarztpraxis,Patientenaufklärung,Erklärvideo,Social Media,Untertitel,Kieferorthopädie
 ```
 
 ```text id=de-DE.description
 DentVideo erstellt kurze Patientenvideos für Zahnarztpraxen. Jeden Montag kommen neue Videos auf Ihr Telefon, bereit zur Prüfung: fünf pro Woche mit Starter, sieben mit Practice.
 
-Jedes Video ist in Ihrer Sprache vertont und untertitelt, mit Name, Farben und Logo Ihrer Praxis. Bevor Sie ein Skript sehen, prüft eine Software es auf fachliche Richtigkeit und auf die Werberegeln für Gesundheitsleistungen in Ihrem Land. Nichts wird ohne Ihre Freigabe veröffentlicht, und Sie posten von Ihren eigenen Konten.
+Jedes Video ist in Ihrer Sprache vertont und untertitelt, mit Name, Farben und Logo Ihrer Praxis. Bevor Sie ein Skript sehen, prüft eine Software es auf fachliche Richtigkeit und auf die Werberegeln für Gesundheitsleistungen in Ihrem Land. Nichts wird ohne Ihre Freigabe veröffentlicht, und Sie posten von Ihren eigenen Konten. Die Skripte werden mit KI geschrieben, die Sprecherstimme ist synthetisch.
 
 DIESE WOCHE
 Jedes Video im Vollbild ansehen, die Prüfhinweise lesen, dann freigeben oder ablehnen. Alle fertigen Videos lassen sich auch auf einmal freigeben.
@@ -945,6 +965,40 @@ the app, not a claim of the listing; screenshot 4 shows a Practice clinic's week
 English version under the original) and its headline names the plan; none of the screenshots shows
 sign-up or the paywall.
 
+### Next: an 8-screenshot set (planned 2026-12-05, NOT adopted)
+
+The current seven stay in use until both blockers below are done. Plan (ASO research of
+2026-12-05; the first three show in search results, so they carry the routine and the difference):
+
+| # | Demo screen | en-US | tr | de-DE |
+|---|---|---|---|---|
+| 1 | `week-full` | Your week’s patient videos, ready Monday | Haftanın hasta videoları pazartesi hazır | Ihre Patientenvideos, jeden Montag fertig |
+| 2 | `video-review` | Nothing goes out without your approval | Onayınız olmadan hiçbir şey yayınlanmaz | Nichts geht ohne Ihre Freigabe hinaus |
+| 3 | `video-look` (new) | Every script checked before you see it | Her senaryo size gelmeden kontrol edilir | Jedes Skript geprüft, bevor Sie es sehen |
+| 4 | `post-ready` | Saved and copied, ready to post | Kaydedildi, kopyalandı, paylaşıma hazır | Gesichert und kopiert, bereit zum Posten |
+| 5 | `preview-plate` (new) | Your logo and colors on every video | Her videoda logonuz ve renkleriniz | Ihr Logo und Ihre Farben in jedem Video |
+| 6 | `video-version` | Every video in two languages, on Practice | Practice’te her video iki dilde | Mit Practice jedes Video in zwei Sprachen |
+| 7 | `voices` | Hear both voices, then choose yours | İki sesi de dinleyin, sonra seçin | Beide Stimmen anhören, dann wählen |
+| 8 | `camera-live` | Record with your talking points on screen | Konuşma maddeleri ekranda, siz kayıtta | Aufnehmen mit den Stichpunkten im Bild |
+
+`record` (the filming card) would be dropped; recording keeps one frame (8).
+
+Blockers before switching:
+
+1. **Frame 3 must be true on screen.** In demo mode the flagged video `d2` carries the reason
+   `.pause` (a technical marker), so no real check note is visible. Either give `d2` a real check
+   note (for example reason `.wording`, `ios/DentVideo/App/Sources/Demo/Demo.swift`), or change the
+   caption to what the screen shows ("Flagged videos come with a note"). Decide by looking at the
+   rendered frame.
+2. **Every language needs the eight captions.** `appstore_shots.py` asserts the same number of
+   captions in every language as `ORDER`, and the checker expects one line per frame, so es-ES,
+   fr-FR, ja, ar-SA and pl need translated captions first.
+
+Then change together, in one PR: `ORDER` and `CAPTIONS` in `ios/DentVideo/scripts/appstore_shots.py`,
+the `STORE` list in `ios/DentVideo/scripts/screens.sh`, `SHOT_ORDER` in
+`scripts/dentvideo-appstore-listing-check.py`, and the table and captions in this section. No prices,
+ratings, "best", outcome claims or real patients; the paywall stays out of the store set.
+
 ---
 
 ## 7. Owner decisions
@@ -991,6 +1045,24 @@ sign-up or the paywall.
     ("Patient videos for dentists", "Diş klinikleri için videolar", …). The earlier ones ("Weekly
     videos for your clinic" …) named no dental word at all, so a search for "dentist" matched only
     the keyword field. Keep or revert per language; both versions pass the checker.
+11. **Name, Option B (open, 2026-12-05).** Option A (this file) keeps `DentVideo` per decision 7.
+    Option B puts a descriptive name in the heaviest-weighted field; the home-screen label stays
+    "DentVideo" (it comes from the build), and guideline 2.3.8 asks only that the two are similar.
+    Values researched for en-US, tr and de-DE (not entered in §2; the other five languages would need
+    names written first):
+
+    | Locale | Name | Subtitle | Keywords (bytes) |
+    |---|---|---|---|
+    | en-US | DentVideo: Dental Videos (24) | Patient education for dentists (30) | dentistry,clinic,practice,marketing,social media,explainer,captions,orthodontist,hygienist,content (98) |
+    | tr | DentVideo: Diş Kliniği Videosu (30) | Haftalık hasta bilgilendirme (28) | hekimi,hekimliği,poliklinik,sosyal medya,altyazı,ortodonti,tanıtım,eğitim,içerik (86) |
+    | de-DE | DentVideo: Zahnarzt-Videos (26) | Patientenaufklärung per Video (29) | Zahnarztpraxis,Zahnmedizin,Erklärvideo,Social Media,Untertitel,Kieferorthopädie,Praxismarketing (97) |
+
+12. **Screenshot frame 3 (open, 2026-12-05).** Before the 8-screenshot set (§6 "Next"): give the
+    demo's flagged video a real check note, or caption the frame with what it shows.
+13. **Arabic review (open, 2026-12-05).** The checker warns that `أسنان` is both in the ar-SA
+    subtitle and the keyword `طبيب أسنان`. Someone who reads Arabic should decide whether `طبيب`
+    alone is the better keyword, and read the ar-SA listing and captions once before submission.
+    No Arabic wording was changed here.
 
 ---
 
@@ -1033,6 +1105,18 @@ patients or results ("集患" and "more patients" were left out on purpose).
 | ja | 歯科医院の患者さん向け動画 | 歯医者, 歯科医師, デンタル, クリニック, 患者説明, SNS運用, 字幕動画, 矯正歯科 (100) |
 | ar-SA | فيديوهات لعيادات الأسنان | طبيب أسنان, توعية المرضى, تواصل اجتماعي, محتوى, ترجمة (91) |
 | pl | Filmy edukacyjne dla dentystów | stomatolog, stomatologia, gabinet, edukacja pacjenta, media społecznościowe, napisy, ortodoncja (91) |
+
+The table above is the 2026-12-02 state. **Update of 2026-12-05** (en-US, tr, de-DE; §2 holds the
+current values):
+
+| Locale | Keywords (bytes) | Why |
+|---|---|---|
+| en-US | dental, dentistry, clinic, practice, marketing, social media, explainer, captions, education, orthodontist (97) | "content" is generic and crowded; "explainer video" is the term practices use |
+| tr | hekimi, hekimliği, hasta bilgilendirme, poliklinik, sosyal medya, altyazı, ortodonti, tanıtım, eğitim (98) | "diş" is already in the subtitle (the only TR warning before); "dişçi" is the patients' word; clinics call themselves "Diş Polikliniği"; "pazarlama" and "reklam" avoided under the Turkish health-advertising regulation of 12 November 2025 |
+| de-DE | Zahnarzt, Zahnarztpraxis, Patientenaufklärung, Erklärvideo, Social Media, Untertitel, Kieferorthopädie (99) | compounds are not split in store search, so "Zahnärzte" in the subtitle does not reliably cover "Zahnarzt"; "Erklärvideo" is the trade-press term; "Zahnmedizin" and "Marketing" dropped to fit |
+
+Unverified: whether Apple matches unaccented Turkish spellings ("dis hekimi"). Check in App
+Analytics after launch before adding them.
 
 After launch: App Store Connect → App Analytics → Sources → "App Store Search" shows which terms
 bring impressions; replace the weakest keyword per language at each update (keywords change only

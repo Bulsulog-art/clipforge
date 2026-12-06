@@ -1,10 +1,13 @@
 import { fill, lifecycleText } from "@/content/dentvideo-lifecycle";
 import { billingText } from "@/content/dentvideo-billing";
+import { disputeClosedText } from "@/content/dentvideo-billing-dispute";
 import { appText } from "@/content/dentvideo-app";
 import { LOCALES, type Locale } from "@/content/dentvideo";
 import { operatorAddress } from "@/content/legal";
 import { CONTACT_EMAIL, COLORS, FONT, esc, helpCenterLink, renderEmail, type Brand, type Rendered } from "./email-layout";
 import { formatDvPrice, type DvCurrency } from "./pricing";
+import { deliveryWeek, weekOf } from "./week";
+import { weekLabelDate } from "./app-ui";
 
 /** An amount in a list currency (pricing.ts). */
 export type DvMoney = { currency: DvCurrency; amount: number };
@@ -71,10 +74,24 @@ export function postalAddress(lang: string): string {
  * for you), and what then (every Monday) — and
  * how to reach a person (reply, hello@dentvideo.com).
  */
-export function welcomeEmail(args: { language: string; clinicName: string; appUrl: string; brand?: Brand }): Rendered {
+export function welcomeEmail(args: { language: string; clinicName: string; appUrl: string; brand?: Brand; now?: Date; country?: string | null }): Rendered {
   const { lang, copy: c } = lifecycleText(args.language);
   const clinic = clinicLabel(args.clinicName);
-  const vars = { clinic, email: CONTACT_EMAIL, post: appLabels(lang).post };
+  // Paid between Saturday 18:00 and Monday (UTC): the first videos are the coming Monday's week
+  // (lib/dentvid/week.ts deliveryWeek), so the first step says which Monday and when the next ones come.
+  const now = args.now ?? new Date();
+  const week = deliveryWeek(now);
+  const weekend = week !== weekOf(now);
+  const dateLang = ((LOCALES as readonly string[]).includes(lang) ? lang : "en") as Locale;
+  const next = new Date(Date.parse(`${week}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const vars = {
+    clinic,
+    email: CONTACT_EMAIL,
+    post: appLabels(lang).post,
+    monday: weekLabelDate(week, dateLang, args.country),
+    next: weekLabelDate(next, dateLang, args.country),
+  };
+  const steps = weekend ? [c.welcome.weekendFirst, ...c.welcome.steps.slice(1)] : c.welcome.steps;
   return renderEmail({
     lang,
     subject: c.welcome.subject,
@@ -84,7 +101,7 @@ export function welcomeEmail(args: { language: string; clinicName: string; appUr
     blocks: [
       { kind: "p", text: fill(c.welcome.intro, vars) },
       { kind: "p", text: fill(c.welcome.next, vars) },
-      { kind: "steps", items: c.welcome.steps.map((s) => ({ title: fill(s.title, vars), body: fill(s.body, vars) })) },
+      { kind: "steps", items: steps.map((s) => ({ title: fill(s.title, vars), body: fill(s.body, vars) })) },
       { kind: "panel", text: fill(c.welcome.help, vars) },
     ],
     button: { label: c.welcome.button, url: args.appUrl },
@@ -255,11 +272,21 @@ export function monthlyEmail(args: NudgeArgs & { year: number; month: number; st
   });
 }
 
-export type PaymentProblemKind = "failed" | "on_hold";
+/**
+ * failed    a renewal was declined; the plan still runs while Dodo retries
+ * on_hold   Dodo put the subscription on hold: new weeks are paused
+ * lapsed    our nightly check paused a plan whose renewal never arrived (worker reconcile.ts,
+ *           via POST /api/internal/dentvideo/notify kind "paused")
+ * disputed  a chargeback paused the clinic (billing-webhook.ts): write to us, do not buy again
+ * dispute_closed  the first chargeback event we saw was already decided (dispute.lost /
+ *           dispute.accepted): the payment went back to the card; same "write to us", no "under review"
+ */
+export type PaymentProblemKind = "failed" | "on_hold" | "lapsed" | "disputed" | "dispute_closed";
 /**
  * How the clinic fixes it: the billing portal in Settings (DODO_API_KEY set),
  * a reply to us (no API key: we send a secure link), or — only once the old
  * subscription has ended, so a new one cannot double-charge — a fresh plan.
+ * A disputed payment is always "write to us" (the panel's own words).
  */
 export type PaymentFix = "portal" | "email" | "checkout";
 
@@ -269,25 +296,35 @@ export function paymentProblemEmail(args: { language: string; clinicName: string
   const e = c.email;
   const clinic = clinicLabel(args.clinicName);
   const vars = { clinic, email: CONTACT_EMAIL };
-  const what = args.kind === "failed" ? e.failedBody : e.holdBody;
-  const how = fill(args.fix === "portal" ? e.fixPortal : args.fix === "checkout" ? e.fixCheckout : e.fixEmail, vars);
-  const url = args.fix === "portal" ? `${args.appUrl}/settings#billing-title` : args.appUrl;
-  const subject = args.kind === "failed" ? e.failedSubject : e.holdSubject;
+  const closed = args.kind === "dispute_closed";
+  const disputed = args.kind === "disputed" || closed;
+  // A chargeback: the app's own "payment under review" words, which already say "don't buy a new plan, write to us".
+  // Already decided: the payment went back to the card, so not "under review".
+  const what = closed
+    ? fill(disputeClosedText(lang).body, vars)
+    : disputed
+      ? fill(c.panel.disputedBody, vars)
+      : args.kind === "failed"
+        ? e.failedBody
+        : args.kind === "lapsed"
+          ? e.lapsedBody
+          : e.holdBody;
+  const how = disputed ? null : fill(args.fix === "portal" ? e.fixPortal : args.fix === "checkout" ? e.fixCheckout : e.fixEmail, vars);
+  const url = !disputed && args.fix === "portal" ? `${args.appUrl}/settings#billing-title` : args.appUrl;
+  const subject = closed ? disputeClosedText(lang).subject : disputed ? c.panel.disputedTitle : args.kind === "failed" ? e.failedSubject : e.holdSubject;
   return renderEmail({
     lang,
     subject,
-    preheader: e.preheader,
+    // The app's own refusal line ("under review, write to us"): adds the way out to the subject.
+    preheader: closed ? disputeClosedText(lang).preheader : disputed ? fill(c.refuse.disputed, vars) : e.preheader,
     // Said once, big, at the top: what happened.
     title: subject,
     hello: tidy(fill(e.hello, vars)),
-    blocks: [
-      { kind: "p", text: what },
-      { kind: "panel", text: how },
-    ],
+    blocks: how ? [{ kind: "p", text: what }, { kind: "panel", text: how }] : [{ kind: "p", text: what }],
     button: { label: e.button, url },
     // What happened, then the one action; the panel below says what to do once there.
     buttonAfter: 0,
-    helpLink: helpCenterLink(lang, "payment-failed"),
+    helpLink: disputed ? undefined : helpCenterLink(lang, "payment-failed"),
     // One signature in every DentVideo email (the billing copy has its own spelling of it in a few languages).
     signoff: lifecycleText(lang).copy.signoff,
     footer: e.footer,
