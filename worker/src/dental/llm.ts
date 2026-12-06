@@ -2,7 +2,7 @@ import type OpenAI from "openai";
 import type { z } from "zod";
 import { modelParams } from "../lib/model-params.js";
 import { DEFAULT_MODELS, llmProvider } from "../lib/text-llm.js";
-import { ClaudeStopError, isClaudeModel, MAX_MAX_TOKENS } from "../lib/claude-chat.js";
+import { cacheHint, ClaudeStopError, isClaudeModel, MAX_MAX_TOKENS, type CacheHint } from "../lib/claude-chat.js";
 
 /**
  * Which models DentVideo's agents run on.
@@ -111,7 +111,16 @@ export const JUDGE_MODEL = resolveJudge();
  */
 export async function agentJson<S extends z.ZodTypeAny>(
   client: OpenAI,
-  args: { system: string; user: string; schema: S; temperature?: number; model?: string; effort?: Effort },
+  args: {
+    system: string;
+    user: string;
+    schema: S;
+    temperature?: number;
+    model?: string;
+    effort?: Effort;
+    /** Prompt-cache breakpoints on Claude (lib/claude-chat.ts CacheHint); the default caches the system prompt. */
+    cache?: CacheHint;
+  },
 ): Promise<z.infer<S>> {
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     { role: "system", content: args.system },
@@ -125,6 +134,7 @@ export async function agentJson<S extends z.ZodTypeAny>(
       ...modelParams(model, args.temperature ?? 0.5, e),
       ...(maxTokens ? { max_tokens: maxTokens } : {}),
       response_format: { type: "json_object" },
+      ...(args.cache ? cacheHint(model, args.cache) : {}),
       messages,
     });
     return res.choices[0]?.message?.content ?? "{}";

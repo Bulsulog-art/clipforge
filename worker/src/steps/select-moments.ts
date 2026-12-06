@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type OpenAI from "openai";
 import { logger } from "../logger.js";
-import { CLAUDE } from "../lib/claude-chat.js";
+import { cacheHint, CLAUDE } from "../lib/claude-chat.js";
 import { clipforgeModel, llmProvider, textClient } from "../lib/text-llm.js";
 import { modelParams } from "../lib/model-params.js";
 import { capHashtags } from "../lib/hashtags.js";
@@ -263,6 +263,8 @@ export async function selectMoments(input: SelectInput): Promise<SelectResult> {
     const completion = await client.chat.completions.create({
       model,
       response_format: { type: "json_object" },
+      // This job's own prompt (niche, lengths, the user's brief), sent once: no cache write.
+      ...cacheHint(model, { system: false }),
       messages: [
         { role: "system", content: prompt.system },
         { role: "user", content: prompt.user },
