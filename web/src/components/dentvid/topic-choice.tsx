@@ -82,6 +82,7 @@ export function TopicIdeas({
   added,
   busyId,
   full,
+  fullNote,
   onAdd,
 }: {
   id: string;
@@ -92,6 +93,8 @@ export function TopicIdeas({
   busyId: string | null;
   /** The waiting list is full: nothing more can be added. */
   full: boolean;
+  /** Why nothing can be added while the list is full ("You already have 5 suggestions waiting…"). */
+  fullNote?: string;
   onAdd: (idea: TopicIdeaView) => void;
 }) {
   const t = text.ideas;
@@ -127,6 +130,8 @@ export function TopicIdeas({
           );
         })}
       </ul>
+      {/* Every "Add" is greyed while the list is full: say why, instead of buttons that do nothing. */}
+      {full && fullNote && <p className="mt-2 text-xs text-dv-body" data-topic-ideas-full>{fullNote}</p>}
       {beyond && <p className="mt-2 text-xs text-dv-muted">{t.moreHint}</p>}
       {!all && ideas.length > IDEAS_FIRST && (
         <button type="button" onClick={() => setAll(true)} className="-ms-2 mt-1 inline-flex min-h-11 items-center rounded-full px-2 text-sm font-medium text-dv-teal underline-offset-4 hover:underline">
@@ -186,7 +191,8 @@ export function TopicAvoid({ id, text, initial, limits }: { id: string; text: To
           ))}
         </ul>
       )}
-      <form onSubmit={add} className="mt-2 flex items-start gap-2">
+      {/* Phones: the field on its own line (beside the button its example was cut off in every language), then the button. */}
+      <form onSubmit={add} className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
         <label htmlFor={`${id}-avoid`} className="sr-only">
           {t.label}
         </label>
@@ -199,7 +205,7 @@ export function TopicAvoid({ id, text, initial, limits }: { id: string; text: To
           placeholder={t.placeholder}
           className="dv-field !mt-0 min-w-0 flex-1 text-sm [@media(pointer:coarse)]:text-base"
         />
-        <button type="submit" disabled={busy || length < limits.avoidMinLen} className="dv-btn dv-btn-secondary shrink-0 px-4 py-2.5 text-sm">
+        <button type="submit" disabled={busy || length < limits.avoidMinLen} className="dv-btn dv-btn-secondary px-4 py-2.5 text-sm sm:self-start">
           {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
           {t.add}
         </button>

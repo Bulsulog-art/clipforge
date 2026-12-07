@@ -212,7 +212,9 @@ describe("DentVideo public pages: browser bundle", () => {
     // in the app text, every language (~1.3 KB). The topic choice's own copy (who chooses, the 24 ideas, topics
     // to leave out) is in content/dentvideo-topic-choice.ts and reaches the app as props, so none of it is here.
     // 411.79 with it.
-    expect(kb(g.client)).toBeLessThan(412);
+    // 413 (2026-12-07, panel sweep): the app's tabs show a spinner while their screen loads (useLinkStatus in
+    // chrome.tsx, the header every page shares; ~0.4 KB of source). 412.18 with it.
+    expect(kb(g.client)).toBeLessThan(413);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {
@@ -297,6 +299,11 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // (topic-choice.tsx, ~9 KB) are a chunk of their own, loaded where the card is shown (next/dynamic, as the
     // wizard), and their copy in eight languages with the 24 ideas (~40 KB) stays on the server
     // (dentvideo-topic-choice.ts; dentvideo-topic-choice.test.ts checks both). 1174.59 with both.
-    expect(kb(g.client)).toBeLessThan(1176);
+    // 1188 (2026-12-07, panel sweep): failure handling only, ~11.6 KB of source. A decision's outcome (signed out,
+    // a stray second tap) with the sign-in link, errors brought on screen (lib/dentvid/reveal.ts), the photo save
+    // and the topic removal as functions that never throw, where a topic note is shown, the save bar's "Saved",
+    // fetchOrSay, one "that didn't work" line in eight languages (dentvideo-requests.ts) and "the video couldn't
+    // be downloaded" in eight (dentvideo-posting.ts, ~1 KB). 1186.23 with all.
+    expect(kb(g.client)).toBeLessThan(1188);
   });
 });

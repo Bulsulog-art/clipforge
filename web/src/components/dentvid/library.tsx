@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Languages, CalendarClock, Check, CheckCheck, ChevronDown, ChevronRight, Circle, CircleCheck, Flame, Loader2, Play, RotateCcw, Send } from "lucide-react";
 import { BackgroundPicker } from "./background-picker";
 import type { TopicChoiceView } from "@/lib/dentvid/topic-prefs";
-import { canAskChange, changesOverCode, DeclineForm, postText, ReviewPlayer, useChangeHandover, usePosted, type Decide } from "./review-player";
+import { canAskChange, changesOverCode, decisionFailure, DeclineForm, postText, ReviewPlayer, SignInAgainLink, useChangeHandover, usePosted, type Decide } from "./review-player";
+import { useReveal } from "@/lib/dentvid/reveal";
 import type { Locale } from "@/content/dentvideo";
 import { appText, countText, fmt, type AppText } from "@/content/dentvideo-app";
 import { reasonText } from "@/content/dentvideo-reasons";
@@ -96,17 +97,25 @@ const changeRunning = (i: LibraryItem) => i.change?.status === "queued" || i.cha
 export const asCounted = (i: LibraryItem): LibraryItem =>
   changeRunning(i) && cardState(i) !== "making" ? { ...i, photos: { suggested: [], chosen: [], ...i.photos, status: "queued" } } : i;
 
-async function patchApproval(id: string, approval: LibraryItem["approval"], note?: string): Promise<boolean> {
+/** Saves one decision: true, false, or "signedOut" when the session ran out (401). Never throws. */
+export async function patchApproval(id: string, approval: LibraryItem["approval"], note?: string, send: typeof fetch = (...a) => fetch(...a)): Promise<boolean | "signedOut"> {
   try {
-    const res = await fetch(`/api/dentvideo/items/${id}`, {
+    const res = await send(`/api/dentvideo/items/${id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(note ? { approval, note } : { approval }),
     });
-    return res.ok;
+    return res.ok ? true : res.status === 401 ? "signedOut" : false;
   } catch {
     return false;
   }
+}
+
+export const STRAY_TAP_MS = 700;
+
+/** A decision re-sorts the cards at once, so a double-click's second tap lands on the next video's "Approve": such a tap is not sent. */
+export function strayTap(last: { id: string; at: number } | null, id: string, now: number): boolean {
+  return !!last && last.id !== id && now - last.at >= 0 && now - last.at < STRAY_TAP_MS;
 }
 
 /**
@@ -181,18 +190,22 @@ export function Library({
   }, [items]);
   const view = useMemo(() => items.map((i) => (decided[i.id] ? { ...i, approval: decided[i.id] } : i)), [items, decided]);
 
+  const lastDecision = useRef<{ id: string; at: number } | null>(null);
   const decide: Decide = async (id, approval, note) => {
+    // Cards only: in the open review the videos do not move under the finger.
+    if (!review && strayTap(lastDecision.current, id, Date.now())) return "ignored";
+    lastDecision.current = { id, at: Date.now() };
     const before = decided[id];
     setDecided((d) => ({ ...d, [id]: approval }));
     const ok = await patchApproval(id, approval, note);
-    if (!ok) {
+    if (ok !== true) {
       setDecided((d) => {
         const next = { ...d };
         if (before) next[id] = before;
         else delete next[id];
         return next;
       });
-      return false;
+      return ok;
     }
     router.refresh();
     return true;
@@ -326,7 +339,9 @@ export function Library({
         const ago = weeksAgo(g.week, currentWeek);
         const label = ago === 0 ? text.home.thisWeek : ago === 1 ? text.home.lastWeek : fmt(text.home.weekOf, { date: weekLabelDate(g.week, locale, country) });
         const cards = (
-          <ul className="mt-4 grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+          // With a card unfolded (caption, photo picker) the cards beside it keep their own height: stretched
+          // to it, they were a screen of empty white with their buttons at the bottom.
+          <ul className="mt-4 grid gap-3 has-[details[open]]:items-start sm:gap-4 md:grid-cols-2 xl:grid-cols-3" data-video-cards>
             {g.items.map((item) => (
               <ItemCard
                 key={item.id}
@@ -494,7 +509,7 @@ export function NextStep({
   const s = weekSummary(counted);
   const toApprove = approvableIds(counted);
   const [working, setWorking] = useState(false);
-  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string; signIn?: boolean } | null>(null);
   // "Being made" goes once the card moves on (videos in, a delay, the wait over); errors stay.
   const dropOk = () => setMessage((m) => (m?.kind === "ok" ? null : m));
   useEffect(dropOk, [action]);
@@ -531,7 +546,8 @@ export function NextStep({
     setMessage(null);
     const results = await Promise.all(toApprove.map((id) => patchApproval(id, "approved")));
     setWorking(false);
-    if (results.some((ok) => !ok)) setMessage({ kind: "error", text: t.actionFailed });
+    const failed = results.find((ok) => ok === "signedOut") ?? results.find((ok) => ok === false);
+    if (failed !== undefined) setMessage({ kind: "error", ...decisionFailure(failed, text) });
     router.refresh();
   }
 
@@ -650,6 +666,7 @@ export function NextStep({
           {message.text}
         </p>
       )}
+      {message?.signIn && <SignInAgainLink locale={locale} className="mt-3" />}
     </section>
   );
 }
@@ -778,6 +795,8 @@ export function ItemCard({
   const [busy, setBusy] = useState(false);
   const [declining, setDeclining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
+  const errorBox = useReveal<HTMLDivElement>(error);
   // "Ask for a change instead" from the decline form: the review player's hand-over, the same here.
   const handover = useChangeHandover();
   // The server said no change can be made this week (none left, or no plan): declining is what is left.
@@ -791,12 +810,18 @@ export function ItemCard({
   const sentHere = sentOver !== undefined && sentOver === (item.change?.at ?? null);
 
   async function choose(next: LibraryItem["approval"], note?: string) {
+    if (busy) return;
     setBusy(true);
     setError(null);
+    setSignedOut(false);
     const ok = await decide(item.id, next, note);
     setBusy(false);
-    if (!ok) setError(t.actionFailed);
-    else {
+    if (ok === "ignored") return;
+    if (ok !== true) {
+      const failure = decisionFailure(ok, appText(locale));
+      setError(failure.text);
+      setSignedOut(failure.signIn);
+    } else {
       setDeclining(false);
       handover.clear();
     }
@@ -810,7 +835,8 @@ export function ItemCard({
   const canChange = canAskChange(item) && !noChange;
 
   return (
-    <li className="dv-card dv-lift flex flex-col overflow-hidden">
+    // overflow: clip, not hidden: inside a hidden box the photo picker's sticky Apply bar never reaches the screen's edge.
+    <li className="dv-card dv-lift flex flex-col overflow-hidden supports-[overflow:clip]:overflow-clip" data-video-card>
       <div className="flex gap-4 p-3 sm:p-4">
         {playable ? (
           <button
@@ -956,9 +982,12 @@ export function ItemCard({
             </div>
           )}
           {error && (
-            <p role="alert" className="mt-2 rounded-xl bg-[#fbeaea] px-3 py-2 text-sm text-[#8a1f1f]">
-              {error}
-            </p>
+            <div ref={errorBox} className="mt-2 scroll-mb-3" data-card-error>
+              <p role="alert" className="rounded-xl bg-[#fbeaea] px-3 py-2 text-sm text-[#8a1f1f]">
+                {error}
+              </p>
+              {signedOut && <SignInAgainLink locale={locale} />}
+            </div>
           )}
           {/* While the decline form is open, a change is offered inside it ("Ask for a change instead"). */}
           {(canChange || sentHere) && !declining && (
@@ -982,6 +1011,7 @@ export function ItemCard({
                 // from the decline form, open it again with the reason and the words (as edited there).
                 setNoChangeHere(true);
                 onChangesOver?.();
+                setSignedOut(false);
                 setError(message);
                 if (handover.back(note)) setDeclining(true);
               }}

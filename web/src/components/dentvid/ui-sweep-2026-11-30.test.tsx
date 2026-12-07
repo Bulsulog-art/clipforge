@@ -31,9 +31,10 @@ const DIR = path.resolve(__dirname);
 
 /** Defects from the 2026-11-30 sweep of the signed-in app and the sign-up funnel (8 languages × 390/820/1440). */
 describe("UI sweep 2026-11-30", () => {
-  it.each(LOCALES)("%s: the topic field has two lines, so the example and a long sentence are not cut off on a phone", (l) => {
+  it.each(LOCALES)("%s: the topic field has three lines, so the example and a long sentence are not cut off on a phone", (l) => {
     const form = html(createElement(TopicRequests, { locale: l, initial: [] }));
-    expect(form).toMatch(/<textarea[^>]*rows="2"/);
+    // Three since 2026-12-07: with two, the German and Spanish examples lost their last line at 360 and 390 px.
+    expect(form).toMatch(/<textarea[^>]*rows="3"/);
     expect(form).not.toMatch(/<input[^>]*type="text"/);
     // The button stays at the field's top beside it (sm+), not stretched to the two-line height.
     expect(form).toMatch(/<button[^>]*sm:self-start[^>]*data-topic-submit/);

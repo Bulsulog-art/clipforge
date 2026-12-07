@@ -59,7 +59,8 @@ export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
  *   &country=MX puts the demo clinic in another country (e.g. a Spanish clinic in the Americas,
  *   whose voice cards play the Latin American samples)
  *   &assistant=closed|open|start adds the in-app assistant (library, settings): the "Ask" button, the sheet with
- *   a canned conversation (no requests are made), or the sheet before the first message
+ *   a canned conversation (no requests are made), or the sheet before the first message;
+ *   &assistant=live is the real sheet (its requests go out: a browser test mocks them)
  */
 export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string; downgrade?: string; second?: string; email?: string; recording?: string; topics?: string; assistant?: string }> }) {
   if (process.env.DENTVIDEO_DEV_PREVIEW !== "1") notFound();
@@ -67,6 +68,8 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
   const locale = asLocale(sp.lang) ?? "en";
   const screen = sp.screen ?? "library";
   const state = sp.state ?? "";
+  // &state=error: the page fails to render, to look at app/dentvideo/error.tsx in each language.
+  if (state === "error") throw new Error("dev preview: this page failed on purpose");
   const plans = dvAvailablePlans();
   // RELIABILITY R5 / R10: the email banner and the failed-recording notice.
   const emailKinds = ["bounced", "complained"] as const;
@@ -115,7 +118,13 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
   }
 
   // &assistant=…: the "Ask" button (and its sheet) on the library and the settings screen.
-  const assistant = sp.assistant === "closed" || sp.assistant === "open" || sp.assistant === "start" ? <AssistantButton text={assistantText(locale)} lang={locale} dir={dirOf(locale)} preview={demoAssistant(locale, sp.assistant)} /> : null;
+  // &assistant=live: the real sheet with no canned conversation. It calls /api/dentvideo/assistant, so a browser test answers those requests itself.
+  const assistant =
+    sp.assistant === "live" ? (
+      <AssistantButton text={assistantText(locale)} lang={locale} dir={dirOf(locale)} />
+    ) : sp.assistant === "closed" || sp.assistant === "open" || sp.assistant === "start" ? (
+      <AssistantButton text={assistantText(locale)} lang={locale} dir={dirOf(locale)} preview={demoAssistant(locale, sp.assistant)} />
+    ) : null;
 
   if (screen === "settings") {
     const planState = state === "paused" || state === "trial" ? state : "active";

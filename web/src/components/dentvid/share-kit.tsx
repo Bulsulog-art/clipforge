@@ -46,7 +46,7 @@ export function useSaveAndCopy(args: {
   text: string;
   prefetch?: boolean;
   track?: boolean;
-  labels: { sharedHint: string; downloadedHint: string; failed: string; notCopied?: string };
+  labels: { sharedHint: string; downloadedHint: string; failed: string; notCopied?: string; /** The file could not be fetched for a download. */ downloadFailed?: string };
 }) {
   const track = args.track !== false;
   const [method, setMethod] = useState<ShareMethod>("download");
@@ -113,6 +113,15 @@ export function useSaveAndCopy(args: {
   }
 
   /**
+   * The file did not arrive. The video is tried in a new tab (a browser may block that this long after
+   * the tap, and offline it opens nothing), and the page says so: before, the tap could end in silence.
+   */
+  function notSaved() {
+    window.open(args.videoUrl, "_blank", "noopener");
+    if (args.labels.downloadFailed) flash({ kind: "error", text: args.labels.downloadFailed });
+  }
+
+  /**
    * The one tap. `before` runs first, inside the tap (e.g. approving the video).
    * Resolves to "share" once the share sheet took the file, "download" once it
    * was saved, null when it was cancelled, failed or needs another tap.
@@ -145,7 +154,7 @@ export function useSaveAndCopy(args: {
         flash({ kind: "ok", text: await hint(args.labels.downloadedHint) });
         saved = true;
       } catch {
-        window.open(args.videoUrl, "_blank", "noopener");
+        notSaved();
       }
       setBusy(false);
       return saved ? "download" : null;
@@ -189,7 +198,7 @@ export function useSaveAndCopy(args: {
     try {
       save(await load());
     } catch {
-      window.open(args.videoUrl, "_blank", "noopener");
+      notSaved();
     }
   }
 

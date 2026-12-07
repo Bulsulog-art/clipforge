@@ -13,6 +13,8 @@ export type PostingText = {
   downloadAndCopy: string;
   sharedHint: string;
   downloadedHint: string;
+  /** The file did not arrive (offline, a dropped connection): nothing was saved. */
+  downloadFailed: string;
   instagram: string;
   short: string;
   copy: string;
@@ -56,6 +58,7 @@ const en: PostingText = {
   downloadAndCopy: "Download video + copy caption",
   sharedHint: "Caption copied. In Instagram tap +, choose Reel, pick the video and paste.",
   downloadedHint: "Video downloaded and caption copied. Upload it and paste the caption.",
+  downloadFailed: "The video couldn't be downloaded. Check your connection and try again.",
   instagram: "Instagram",
   short: "TikTok · Shorts",
   copy: "Copy",
@@ -96,6 +99,7 @@ const de: PostingText = {
   downloadAndCopy: "Video laden + Text kopieren",
   sharedHint: "Text kopiert. In Instagram auf + tippen, Reel wählen, Video auswählen und Text einfügen.",
   downloadedHint: "Video geladen und Text kopiert. Jetzt hochladen und den Text einfügen.",
+  downloadFailed: "Das Video konnte nicht geladen werden. Bitte prüfen Sie die Verbindung und versuchen Sie es erneut.",
   instagram: "Instagram",
   short: "TikTok · Shorts",
   copy: "Kopieren",
@@ -136,6 +140,7 @@ const es: PostingText = {
   downloadAndCopy: "Descargar vídeo + copiar texto",
   sharedHint: "Texto copiado. En Instagram toca +, elige Reel, selecciona el vídeo y pega el texto.",
   downloadedHint: "Vídeo descargado y texto copiado: súbelo y pega el texto.",
+  downloadFailed: "No se ha podido descargar el vídeo. Revisa tu conexión e inténtalo de nuevo.",
   instagram: "Instagram",
   short: "TikTok · Shorts",
   copy: "Copiar",
@@ -176,6 +181,7 @@ const fr: PostingText = {
   downloadAndCopy: "Télécharger la vidéo + copier le texte",
   sharedHint: "Texte copié. Dans Instagram, touchez +, choisissez Reel, la vidéo, puis collez le texte.",
   downloadedHint: "Vidéo téléchargée et texte copié : publiez-la et collez le texte.",
+  downloadFailed: "La vidéo n'a pas pu être téléchargée. Vérifiez votre connexion et réessayez.",
   instagram: "Instagram",
   short: "TikTok · Shorts",
   copy: "Copier",
@@ -216,6 +222,7 @@ const tr: PostingText = {
   downloadAndCopy: "Videoyu indir + açıklamayı kopyala",
   sharedHint: "Açıklama kopyalandı. Instagram'da +'ya dokunun, Reels'i seçin, videoyu seçip açıklamayı yapıştırın. Paylaşırken yorumları kapatın ve beğeni sayısını gizleyin.",
   downloadedHint: "Video indirildi ve açıklama kopyalandı. Videoyu yükleyip açıklamayı yapıştırın.",
+  downloadFailed: "Video indirilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
   instagram: "Instagram",
   short: "TikTok · Shorts",
   copy: "Kopyala",
@@ -256,6 +263,7 @@ const ja: PostingText = {
   downloadAndCopy: "動画をダウンロード＋文章をコピー",
   sharedHint: "文章をコピーしました。Instagramで＋をタップし、リールを選んで動画を選び、文章を貼り付けてください。",
   downloadedHint: "動画をダウンロードし、文章をコピーしました。アップロードして文章を貼り付けてください。",
+  downloadFailed: "動画をダウンロードできませんでした。接続を確認して、もう一度お試しください。",
   instagram: "Instagram",
   short: "TikTok・ショート",
   copy: "コピー",
@@ -296,6 +304,7 @@ const ar: PostingText = {
   downloadAndCopy: "تنزيل الفيديو + نسخ النص",
   sharedHint: "تم نسخ النص. في إنستغرام اضغطوا +، واختاروا ريلز ثم الفيديو، والصقوا النص.",
   downloadedHint: "تم تنزيل الفيديو ونسخ النص. ارفعوه والصقوا النص.",
+  downloadFailed: "تعذّر تنزيل الفيديو. تحقّقوا من الاتصال وحاولوا مرة أخرى.",
   // The tab labels match the platform list and tips beside them in the post dialog (Instagram, TikTok, Facebook).
   instagram: "Instagram",
   short: "TikTok · Shorts",
@@ -337,6 +346,7 @@ const pl: PostingText = {
   downloadAndCopy: "Pobierz wideo + skopiuj opis",
   sharedHint: "Opis skopiowany. W Instagramie stuknij +, wybierz Rolkę, potem wideo i wklej opis.",
   downloadedHint: "Wideo pobrane, opis skopiowany. Prześlij je i wklej opis.",
+  downloadFailed: "Nie udało się pobrać wideo. Prosimy sprawdzić połączenie i spróbować ponownie.",
   instagram: "Instagram",
   short: "TikTok · Shorts",
   copy: "Kopiuj",

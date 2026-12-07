@@ -6,6 +6,25 @@ import type { AppText } from "@/content/dentvideo-app";
 import { fmt } from "@/content/dentvideo-app";
 import { backgroundSrc, MAX_PHOTOS } from "@/lib/dentvid/backgrounds";
 
+/** Saves the picked photos. Never throws: offline, it fails like any save (it used to leave the button on "Saving…"). */
+export async function saveBackgrounds(itemId: string, picked: string[], send: typeof fetch = (...a) => fetch(...a)): Promise<{ ok: true } | { ok: false; error?: string }> {
+  try {
+    const res = await send(`/api/dentvideo/items/${itemId}/backgrounds`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ backgrounds: picked }),
+    });
+    if (res.ok) return { ok: true };
+    const body = (await res.json().catch(() => ({}))) as { error?: unknown };
+    return { ok: false, error: typeof body.error === "string" && body.error ? body.error : undefined };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** The pick is full: no other photo can be added. */
+export const pickIsFull = (picked: string[], id: string): boolean => picked.length >= MAX_PHOTOS && !picked.includes(id);
+
 /**
  * "Background photos" under a generated video: a horizontal strip of the
  * photos suggested for it (curated library, ranked by the video's content).
@@ -60,16 +79,12 @@ export function BackgroundPicker({
   }
 
   async function apply() {
+    if (saving) return;
     setSaving(true);
     setError(null);
-    const res = await fetch(`/api/dentvideo/items/${itemId}/backgrounds`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ backgrounds: picked }),
-    });
-    const body = await res.json().catch(() => ({}));
+    const res = await saveBackgrounds(itemId, picked);
     setSaving(false);
-    if (!res.ok) setError(body.error ?? t.failed);
+    if (!res.ok) setError(res.error ?? t.failed);
     else {
       setOpen(false);
       onChanged();
@@ -93,10 +108,11 @@ export function BackgroundPicker({
             <p className="text-xs text-dv-muted">{t.hint}</p>
             {/* The suggestions scroll sideways; with "Show all photos" the library wraps into a grid that scrolls
                 inside its own box (about 90 photos), so Apply stays in reach below it. */}
-            <ul className={`-mx-1 mt-2 flex gap-2 px-1 pb-2 pt-1 ${all ? "max-h-[60vh] flex-wrap overflow-y-auto overscroll-contain" : "snap-x overflow-x-auto"}`} aria-label={t.title} data-photos={all ? "all" : "suggested"}>
+            <ul className={`-mx-1 mt-2 gap-2 px-1 pb-2 pt-1 ${all ? "grid max-h-[60vh] grid-cols-[repeat(auto-fill,minmax(72px,1fr))] overflow-y-auto overscroll-contain" : "flex snap-x overflow-x-auto"}`} aria-label={t.title} data-photos={all ? "all" : "suggested"}>
               {shown.map((id, i) => {
                 const order = picked.indexOf(id);
                 const on = order >= 0;
+                const full = pickIsFull(picked, id);
                 return (
                   <li key={id} className="shrink-0 snap-start">
                     <button
@@ -104,7 +120,8 @@ export function BackgroundPicker({
                       disabled={updating || saving}
                       onClick={() => toggle(id)}
                       aria-pressed={on}
-                      className={`relative block h-32 w-[72px] overflow-hidden rounded-lg ring-offset-2 transition disabled:cursor-not-allowed ${on ? "ring-2 ring-dv-teal" : "ring-1 ring-dv-edge opacity-90 hover:opacity-100"}`}
+                      aria-disabled={full || undefined}
+                      className={`relative block overflow-hidden rounded-lg ring-offset-2 transition disabled:cursor-not-allowed ${all ? "aspect-[9/16] w-full" : "h-32 w-[72px]"} ${on ? "ring-2 ring-dv-teal" : full ? "cursor-default opacity-40 ring-1 ring-dv-edge" : "ring-1 ring-dv-edge opacity-90 hover:opacity-100"}`}
                     >
                       <Image src={backgroundSrc(id)} alt={fmt(t.photoAlt, { n: i + 1 })} width={72} height={128} sizes="72px" className="h-full w-full object-cover" />
                       {on && (
@@ -127,18 +144,21 @@ export function BackgroundPicker({
               {all ? t.showFewer : t.showAll}
             </button>
             {/* With the library open the bar stays at the bottom of the screen while the page scrolls. */}
-            <div className={`flex items-center gap-3 ${all ? "sticky bottom-0 z-10 -mx-3 border-t border-dv-line bg-dv-paper px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-4 sm:px-4" : ""}`} data-photos-actions>
-              <button
-                type="button"
-                onClick={apply}
-                disabled={!changed || picked.length === 0 || saving || updating}
-                className="dv-btn dv-btn-primary px-5 py-2.5 text-sm"
-              >
-                {saving ? t.applying : t.apply}
-              </button>
-              <span className="text-xs text-dv-muted" aria-live="polite">{fmt(t.selected, { n: picked.length })}</span>
+            {/* The error sits inside the sticky bar, so it is on screen with it. */}
+            <div className={all ? "sticky bottom-0 z-10 -mx-3 border-t border-dv-line bg-dv-paper px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-4 sm:px-4" : ""} data-photos-actions>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={apply}
+                  disabled={!changed || picked.length === 0 || saving || updating}
+                  className="dv-btn dv-btn-primary px-5 py-2.5 text-sm"
+                >
+                  {saving ? t.applying : t.apply}
+                </button>
+                <span className="text-xs text-dv-muted" aria-live="polite">{fmt(t.selected, { n: picked.length })}</span>
+              </div>
+              {error && <p role="alert" className="mt-2 text-sm text-[#8a1f1f]">{error}</p>}
             </div>
-            {error && <p role="alert" className="mt-2 text-sm text-[#8a1f1f]">{error}</p>}
           </div>
         )}
       </details>
