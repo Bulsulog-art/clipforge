@@ -54,11 +54,11 @@ export const SHOOT_CARD_MODEL = clipforgeModel();
 export function shootCardSystem(country: string): string {
   const tr = country.toUpperCase() === "TR";
   return `You turn an approved video script into a filming card for the dentist, who will record a short talking-to-camera version of the same video on a phone.
-Everything in the script's language, avoid and setup too (no English: "script"). Plain, spoken sentences the dentist can say naturally, not a script to read word for word.
+Everything in the script's language${tr ? ', avoid and setup too (no English: "script")' : ""}. Plain, spoken sentences the dentist can say naturally, not a script to read word for word.
 - Use ONLY what the script says. No new facts, numbers, durations, medications, products, brands or claims; keep every hedge ("usually", "for most people") the script has.
-- opening: the first sentence to say: the script's hook or its moment, never an announcement ("let's look at this together"${tr ? ', "birlikte açıklayalım"' : ""}).
-- points: 2-5 talking points in the script's order, each one idea from the script, each a whole sentence the dentist can say as it stands (with its verb and what it is about), never a clipped note or label. Orders stay orders, never "you can…".${
-    tr ? ` In Turkish: "koyun" not "koyabilirsiniz", "hekiminize" not "kendi hekiminize"; name what is chewed or eaten ("sert bir şey çiğnemeyin", never "sert çiğnemeyin"), and say "çiğnemeyin", never "çiğnemeyi denemeyin".` : ""
+- opening: the first sentence to say${tr ? ': the script\'s hook or its moment, never an announcement ("birlikte açıklayalım")' : ", built on the script's hook"}.
+- points: 2-5 talking points in the script's order, each one idea from the script, each a whole sentence the dentist can say as it stands (with its verb and what it is about), never a clipped note or label.${
+    tr ? ` Orders stay orders. In Turkish: "koyun" not "koyabilirsiniz", "hekiminize" not "kendi hekiminize"; name what is chewed or eaten ("sert bir şey çiğnemeyin", never "sert çiğnemeyin"), and say "çiğnemeyin", never "çiğnemeyi denemeyin".` : ""
   }
 - closing: ${
     tr
@@ -149,40 +149,53 @@ const lower = (t: string, language: string | undefined) => {
  * birlikte açıklayalım.", "…bu soruyu birlikte açalım."). The first sentence
  * on camera is the hook or the moment itself.
  */
-const ANNOUNCES: Record<string, RegExp> = {
-  tr: /(?<!\p{L})birlikte\s+(?:\p{L}+\s+)?(?:açıkla|aç|bak|incele|öğren|konuş)\p{L}*(?:l[ıi]m|ca[ğg][ıi]z|ece[ğg]iz)(?!\p{L})|(?<!\p{L})(?:bu videoda|bugün)\s+(?:size\s+)?(?:\p{L}+\s+){0,3}(?:anlataca[ğg]ım|açıklayaca[ğg]ım|anlataca[ğg]ız|konuşaca[ğg]ız)(?!\p{L})/iu,
-  en: /(?<!\p{L})let(?:'|’)?s (?:take a look|look at|explain|break (?:it|this) down|talk about|find out)|(?<!\p{L})in this video,? (?:i|we)(?:'|’)?(?:ll| will)(?!\p{L})/iu,
-};
+const ANNOUNCES = /(?<!\p{L})birlikte\s+(?:\p{L}+\s+)?(?:açıkla|aç|incele|öğren|konuş)\p{L}*(?:l[ıi]m|ca[ğg][ıi]z|ece[ğg]iz)(?!\p{L})|(?<!\p{L})(?:bu videoda|bugün)\s+(?:size\s+)?(?:\p{L}+\s+){0,3}(?:anlataca[ğg]ım|açıklayaca[ğg]ım|anlataca[ğg]ız|konuşaca[ğg]ız)(?!\p{L})/iu;
+const isTr = (language: string | undefined) => (language ?? "").toLowerCase().slice(0, 2) === "tr";
+/** Turkish only (this was seen and reviewed in Turkish). "Aynaya birlikte bakalım: diş etiniz kanıyor mu?" is a hook, not an announcement. */
 export function announcingOpening(line: string, language: string | undefined): string | undefined {
-  return line.match(ANNOUNCES[(language ?? "").toLowerCase().slice(0, 2)] ?? /(?!)/u)?.[0];
+  return isTr(language) ? line.match(ANNOUNCES)?.[0] : undefined;
 }
 
 /**
- * KM-188: an English working word in a card that is not English ('script
- * "çoğu kişide" diyor'). Only words that are not also words of the card's
- * language: "script" is one in French, Italian and German usage.
+ * KM-188: an English working word in a Turkish card ('script "çoğu kişide"
+ * diyor'). Turkish only: "script" is a working word in French, Italian and
+ * German, and no other language's cards were reviewed for it.
  */
 const ENGLISH_WORDS = /(?<![\p{L}-])(?:script|scripts|hook|caption|takeaway|voice-?over|storyboard|talking points?)(?![\p{L}-])/iu;
-const ENGLISH_CHECKED = new Set(["tr", "es", "pt", "pl", "ar", "ja"]);
 export function englishWordIn(text: string, language: string | undefined): string | undefined {
-  return ENGLISH_CHECKED.has((language ?? "").toLowerCase().slice(0, 2)) ? text.match(ENGLISH_WORDS)?.[0] : undefined;
+  return isTr(language) ? text.match(ENGLISH_WORDS)?.[0] : undefined;
 }
 
 /**
  * KM-184: an order of the script softened to "-ebilirsiniz" on the card
- * ("soğuk kompres koyun" → "kompres koyabilirsiniz"). Each softened verb of a
- * Turkish line, with the order the approved script gives for the same verb.
- * Nothing where the script itself says "-ebilirsiniz", or has no order for it.
+ * ("soğuk kompres koyun" → "kompres koyabilirsiniz"). A repair must never
+ * write wrong Turkish, so a softened verb counts only when the approved
+ * script gives the order for the same verb WITH the same word right before
+ * it ("kompres koyun" ↔ "kompres koyabilirsiniz"). Never:
+ * - a word that only looks like an order ("Diş eti için" is not "içmek",
+ *   "Bu bir sorun değil" is not "sormak", "kalın saplı" is not "kalmak");
+ * - a permission the card means as one ("İsterseniz … kullanabilirsiniz",
+ *   "… kompres de koyabilirsiniz").
+ * Everything else stays as the card wrote it.
  */
+const ORDER_HOMOGRAPHS = new Set(["için", "sorun", "kalın", "yazın", "alın", "yakın", "gelin", "satın"]);
+const OPTIONAL = /(?<!\p{L})(?:isterseniz|dilerseniz|arzu ederseniz)(?!\p{L})/iu;
+const ALSO = /(?<!\p{L})d[ae](?!\p{L})/iu;
+const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function softenedOrders(line: string, script: string, language: string | undefined): { soft: string; order: string }[] {
-  if (!(language ?? "").toLowerCase().startsWith("tr")) return [];
+  // Lower-cased the Turkish way: /i does not fold "İsterseniz".
+  if (!isTr(language) || OPTIONAL.test(lower(line, "tr"))) return [];
   const said = lower(script, "tr");
   const out: { soft: string; order: string }[] = [];
-  for (const [soft, stem] of line.matchAll(/(?<!\p{L})(\p{L}{2,}?)[ae]bilirsiniz(?!\p{L})/gu)) {
-    const s = lower(stem, "tr");
-    if (new RegExp(`(?<!\\p{L})${s}[ae]bilirsiniz(?!\\p{L})`, "u").test(said)) continue;
-    const order = said.match(new RegExp(`(?<!\\p{L})${s}[ıiuü]n(?:[ıiuü]z)?(?!\\p{L})`, "u"))?.[0];
-    if (order) out.push({ soft, order: soft[0] === lower(soft[0], "tr") ? order : order[0].toLocaleUpperCase("tr") + order.slice(1) });
+  for (const sentence of line.split(/(?<=[.!?…])\s+/u)) {
+    if (ALSO.test(lower(sentence, "tr"))) continue;
+    for (const [, object, soft, stem] of sentence.matchAll(/(?<!\p{L})(\p{L}{2,})\s+((\p{L}{2,}?)[ae]bilirsiniz)(?!\p{L})/gu)) {
+      const [o, s] = [esc(lower(object, "tr")), esc(lower(stem, "tr"))];
+      if (new RegExp(`(?<!\\p{L})${s}[ae]bilirsiniz(?!\\p{L})`, "u").test(said)) continue;
+      const order = said.match(new RegExp(`(?<!\\p{L})${o}\\s+(${s}[ıiuü]n(?:[ıiuü]z)?)(?!\\p{L})`, "u"))?.[1];
+      if (!order || ORDER_HOMOGRAPHS.has(order.replace(/[ıiuü]z$/u, "")) || ORDER_HOMOGRAPHS.has(order)) continue;
+      out.push({ soft, order });
+    }
   }
   return out;
 }
@@ -249,7 +262,7 @@ export function shootCardProblems(card: ShootCard, script: string, profile: Pick
 export function withSpokenCard(card: ShootCard, language: string | undefined, script?: string): ShootCard {
   const turkish = (language ?? "").toLowerCase().startsWith("tr");
   const orders = (t: string) => (script ? softenedOrders(t, script, language).reduce((x, o) => x.replace(o.soft, o.order), t) : t);
-  const fix = (t: string) => orders(trSpokenRepair(t, language, { semicolon: true }));
+  const fix = (t: string) => orders(trSpokenRepair(t, language, { semicolon: "caption" }));
   // KM-186: the opening's last sentence, when it only announces and another sentence stands before it.
   const opening = (t: string) => {
     const parts = t.split(/(?<=[.!?…])\s+/u);
@@ -263,7 +276,12 @@ export function withSpokenCard(card: ShootCard, language: string | undefined, sc
   // The lists are read, not said: no sentence is split, only the words are put right.
   const listed = (t: string) => {
     const r = trSpokenRepair(t, language);
-    return turkish && !(script && englishWordIn(script, language)) ? r.replace(/(?<![\p{L}-])script(?![\p{L}-])/gu, "metin").replace(/(?<![\p{L}-])Script(?![\p{L}-])/gu, "Metin") : r;
+    if (!turkish || (script && englishWordIn(script, language))) return r;
+    // Word by word, so that an address or a file name keeps its "script" ("https://…/script.js").
+    return r
+      .split(/(\s+)/u)
+      .map((w) => (/[/@\\]|\.\p{L}|\p{L}\.\p{L}|^www\./iu.test(w) ? w : w.replace(/(?<![\p{L}-])script(?![\p{L}-])/gu, "metin").replace(/(?<![\p{L}-])Script(?![\p{L}-])/gu, "Metin")))
+      .join("");
   };
   const next = { ...card, opening: opening(fix(card.opening)), points: card.points.map(fix), closing: fix(card.closing), avoid: card.avoid.map(listed), setup: card.setup.map(listed) };
   // Never past the card's own limits (shootCardSchema): a longer line stays as it was, for the net.

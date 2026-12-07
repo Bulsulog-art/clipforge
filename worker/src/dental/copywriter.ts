@@ -84,33 +84,53 @@ Return JSON: { "caption", "hashtags": [] }`,
  */
 /**
  * KM-189: "#dissagligi", "#implantsonrasi" under a Turkish video. A tag
- * typed without Turkish letters gets them back, for the stems dental tags
+ * typed without Turkish letters gets them back, for the whole tags dental posts
  * are made of. "dis" only where the tag is about a tooth ("dishekimi",
  * "agizvedis"): "disiplin" and "disk" are other words.
  */
-const TR_TAG_STEMS: readonly [RegExp, string][] = [
-  [/^dis(?=$|sagl|sağl|hekim|tas|taş|eti|etl|ipi|beyaz|firca|fırça|macun|agri|ağrı|curu|çürü|cekim|çekim|tel|bakim|bakım|klinig|kliniğ|hassas|temiz|sizi|sızı|ler)/, "diş"],
-  [/dis(?=hekim|ler$|leri$|leriniz$)/g, "diş"],
-  [/(?<=ve|ağız|agiz)dis$/, "diş"],
-  [/(?<=ve)dis(?=sagl|sağl|hekim)/, "diş"],
-  [/sagligi/g, "sağlığı"],
-  [/saglikli/g, "sağlıklı"],
-  [/saglik/g, "sağlık"],
-  [/agiz/g, "ağız"],
-  [/sonrasi/g, "sonrası"],
-  [/oncesi/g, "öncesi"],
-  [/temizligi/g, "temizliği"],
-  [/cocuk/g, "çocuk"],
-  [/(?<=diş)tasi/g, "taşı"],
-  [/(?<=diş)fircasi/g, "fırçası"],
-  [/(?<=diş)agrisi/g, "ağrısı"],
-  [/(?<=diş)curugu/g, "çürüğü"],
-  [/(?<=diş)cekimi/g, "çekimi"],
-  [/bakimi/g, "bakımı"],
-  [/(?<=diş)klinigi/g, "kliniği"],
-];
+const TR_TAGS: Readonly<Record<string, string>> = {
+  dissagligi: "dişsağlığı",
+  agizsagligi: "ağızsağlığı",
+  agizvedissagligi: "ağızvedişsağlığı",
+  agizdissagligi: "ağızdişsağlığı",
+  cocukdissagligi: "çocukdişsağlığı",
+  agizbakimi: "ağızbakımı",
+  agizhijyeni: "ağızhijyeni",
+  dishekimi: "dişhekimi",
+  dishekimligi: "dişhekimliği",
+  cocukdishekimi: "çocukdişhekimi",
+  cocukdishekimligi: "çocukdişhekimliği",
+  disfircasi: "dişfırçası",
+  disfircalama: "dişfırçalama",
+  dismacunu: "dişmacunu",
+  disipi: "dişipi",
+  diseti: "dişeti",
+  disetikanamasi: "dişetikanaması",
+  disetihastaligi: "dişetihastalığı",
+  disetisagligi: "dişetisağlığı",
+  distasi: "diştaşı",
+  distasitemizligi: "diştaşıtemizliği",
+  disbeyazlatma: "dişbeyazlatma",
+  disbakimi: "dişbakımı",
+  discurugu: "dişçürüğü",
+  disagrisi: "dişağrısı",
+  discekimi: "dişçekimi",
+  dishassasiyeti: "dişhassasiyeti",
+  disteli: "dişteli",
+  disklinigi: "dişkliniği",
+  disler: "dişler",
+  sagliklidisler: "sağlıklıdişler",
+  cocukdisleri: "çocukdişleri",
+  sutdisleri: "sütdişleri",
+  implantsonrasi: "implantsonrası",
+  implantsonrasibakim: "implantsonrasıbakım",
+  gulumseme: "gülümseme",
+  saglikligulusler: "sağlıklıgülüşler",
+  gulustasarimi: "gülüştasarımı",
+};
+/** A whole tag or nothing: a tag that is not in the list stays exactly as written (a half-converted tag is worse than an ASCII one). */
 export function trHashtagLetters(tag: string): string {
-  return TR_TAG_STEMS.reduce((t, [re, to]) => t.replace(re, to), tag);
+  return Object.hasOwn(TR_TAGS, tag) ? TR_TAGS[tag] : tag;
 }
 
 export function finalHashtags(raw: string[], profile: Pick<ClinicProfile, "name" | "handle"> & { services?: string[]; language?: string }): string[] {

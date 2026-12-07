@@ -973,7 +973,10 @@ export function withSpokenRepairs(plan: ScenePlan, language: string | undefined)
   const line = (t: unknown): unknown => {
     if (typeof t !== "string") return t;
     const r = trSpokenRepair(t, language);
-    if (r === t || (r.length > t.length && r.length > REPAIRED_LINE_MAX)) return t;
+    // A repair that adds a suffix (KM-190 "Diş" → "Dişin") is made on a long card too, up to the schema's 90:
+    // the narration gets it, and the screen must not say something else.
+    const grew = r.length - t.length;
+    if (r === t || (grew > 0 && r.length > REPAIRED_LINE_MAX && (grew > 3 || r.length > 90))) return t;
     changed = true;
     return r;
   };
@@ -1154,7 +1157,7 @@ export async function produceVideo(
     topic,
     // KM-176: the caption has the same code repair as the script. Nothing checks the caption for it: a caption is never sent back for wording code can put right.
     // KM-185: with the semicolon as well. A caption is read, but "…beklenen bir durumdur; çoğu kişide…" is a written sentence under a spoken video.
-    (fixes) => writePostCopy(deps.client, profile, topic, fixes, facts).then((c) => ({ ...c, caption: trSpokenRepair(c.caption, profile.language, { semicolon: true }) })),
+    (fixes) => writePostCopy(deps.client, profile, topic, fixes, facts).then((c) => ({ ...c, caption: trSpokenRepair(c.caption, profile.language, { semicolon: "caption" }) })),
     (c) => `${c.caption}\n${c.hashtags.join(" ")}`,
     (c) => reviewAccuracy(deps.client, profile, topic, { script: facts, caption: c.caption }),
     profile,

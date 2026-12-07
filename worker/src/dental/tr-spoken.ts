@@ -134,14 +134,15 @@ const SLIPS: readonly SlipRule[] = [
     // "Bu, ameliyata verilen olağan bir tepki, o yüzden yanağınıza dışarıdan soğuk kompres koyun." That a thing is
     // normal is no reason to do something about it. Only "it is normal/expected" directly before the connector:
     // "Diş eti iltihaplı, o yüzden kanıyor." and "…çok madde kaybı olur. Bu yüzden diş kırılabilir." are real results.
-    re: new RegExp(`(?<!${L})(?:normal|olağan|beklenen|doğal)(?:d[ıi]r)?(?:\\s+bir\\s+(?:tepki|durum|şey|süreç)${L}*)?\\s*,?\\s+(?:o|bu)\\s+(?:yüzden|nedenle|sebeple)(?!${L})`, "iu"),
+    // Reassurance does follow from "it is normal": "…normal, o yüzden endişelenmeyin / paniğe kapılmayın / sabırlı olun."
+    re: new RegExp(`(?<!${L})(?:normal|olağan|beklenen|doğal)(?:d[ıi]r)?(?:\\s+bir\\s+(?:tepki|durum|şey|süreç)${L}*)?\\s*,?\\s+(?:o|bu)\\s+(?:yüzden|nedenle|sebeple)(?!${L})(?!\\s+(?:${L}+\\s+){0,2}(?:endişelen|kork|merak\\s+et|panik|paniğ|telaş|sabır|sabr|rahat\\s+ol))`, "iu"),
     why: '"o yüzden / bu yüzden" joins two things that do not follow from each other: that something is normal is not the reason for the advice after it',
     fix: 'say the two as they are, without the connector ("Bu normal. Yanağınıza dışarıdan soğuk kompres yapın."), or give the real reason with "çünkü"',
   },
 ];
 
 /** A question that asks for a reason: "Çünkü" after it is its answer ("Diş neden hemen takılmıyor? Çünkü…"). */
-const ASKS_WHY = new RegExp(`(?<!${L})(?:neden|niye|niçin|nasıl olur da|ne diye)(?!${L})`, "iu");
+const ASKS_WHY = new RegExp(`(?<!${L})(?:neden${L}*|nede${L}*|sebeb${L}*|sebep${L}*|neyden|ne yüzden|niye|niçin|nasıl olur da|ne diye)(?!${L})`, "iu");
 const STARTS_CUNKU = /^["“‘'«(]*çünkü(?!\p{L})/iu;
 /** The frequency words a narrator pastes onto one claim after another ("çoğu zaman … . … çoğu zaman …"). */
 const FREQ_WORDS = ["çoğu zaman", "çoğunlukla", "genellikle", "genelde", "çoğu kişide", "çoğu durumda", "çoğu hastada"];
@@ -358,9 +359,10 @@ const OLAGAN_BIR = new RegExp(`(?<!${L})olağan(?=\\s+bir\\s+(?:tepki|durum|şey
 const ADINA = new RegExp(`(${L}{2,}m[ae]m[ae]k)\\s+adına(?!${L})`, "giu");
 const plainWords = (sentence: string) =>
   sentence
-    .replace(OLAGANDIR, (m, bu: string) => (allCaps(m) ? m : `${bu}normal`))
+    // A title keeps its capitals: "Bu Olağandır" → "Bu Normal", "Unutmamak Adına" → "Unutmamak İçin".
+    .replace(OLAGANDIR, (m, bu: string) => (allCaps(m) ? m : `${bu}${/\sO\p{L}+$/u.test(m) ? "Normal" : "normal"}`))
     .replace(OLAGAN_BIR, "normal")
-    .replace(ADINA, (m, verb: string) => (allCaps(m) ? m : `${verb} için`));
+    .replace(ADINA, (m, verb: string) => (allCaps(m) ? m : `${verb} ${/\sA\p{L}+$/u.test(m) ? "İçin" : "için"}`));
 
 /**
  * KM-190: "Diş ne zaman takılacağına dair…": the subject of a "-eceği" clause
@@ -368,7 +370,14 @@ const plainWords = (sentence: string) =>
  * card says this about, and only right before the question word.
  */
 const GENITIVE: Record<string, string> = { diş: "dişin", implant: "implantın", kuron: "kuronun", dolgu: "dolgunun", köprü: "köprünün", protez: "protezin", tel: "telin", plak: "plağın", şişlik: "şişliğin", ağrı: "ağrının", sızı: "sızının" };
-const BARE_SUBJECT = new RegExp(`(?<!${L})(${Object.keys(GENITIVE).join("|")})(\\s+(?:ne zaman|ne kadar|nasıl|neden)\\s+(?:${L}+\\s+)?${L}+[ae]c[ae]ğ[ıi]n[ıiae]${L}*)`, "giu");
+/**
+ * Only where the noun can be nothing but the subject: a passive verb ("takılacağına", "değiştirileceğini") or one
+ * of a few verbs that take no object ("ağrı ne kadar süreceğini"). "Protez nasıl temizleyeceğinizi…" and "Plak ne
+ * zaman takacağınızı…" have the noun as the OBJECT of what the viewer does: a genitive there would be wrong
+ * Turkish, so a second-person ending ("-eceğiniz-") never matches.
+ */
+const SUBJECT_VERB = `(?:${L}*[ıiuü][ln]|(?<!${L})(?:geç|sür|çık|düş|in|iyileş|kapan))`;
+const BARE_SUBJECT = new RegExp(`(?<!${L})(${Object.keys(GENITIVE).join("|")})(\\s+(?:ne zaman|ne kadar|nasıl|neden)\\s+(?:${L}+\\s+)?${SUBJECT_VERB}[ae]c[ae]ğ[ıi]n[ıiae](?!z)${L}*)`, "giu");
 const genitiveSubject = (sentence: string) =>
   sentence.replace(BARE_SUBJECT, (m, noun: string, rest: string) => {
     const g = GENITIVE[noun.toLocaleLowerCase("tr")];
@@ -383,19 +392,63 @@ const bySentence = (text: string, fn: (sentence: string) => string) =>
     .map((part, i) => (i % 2 ? part : fn(part)))
     .join("");
 
+const wordCount = (t: string) => (t.match(/[\p{L}\p{N}]+/gu) ?? []).length;
+/**
+ * In a text that is read: a semicolon between two full clauses becomes a full stop. One inside
+ * brackets ("(2-3 gün; bazen 4)") or between the items of a list ("Ağrı;
+ * şişlik; kızarıklık görülürse…": a side of fewer than three words) stays:
+ * a full stop there would cut a sentence into pieces.
+ */
+function withoutSemicolons(text: string): string {
+  let out = "";
+  let depth = 0;
+  let clauseStart = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "(" || c === "[") depth++;
+    if (c === ")" || c === "]") depth = Math.max(0, depth - 1);
+    if (c !== ";") {
+      out += c;
+      if (/[.!?…\n]/u.test(c)) clauseStart = i + 1;
+      continue;
+    }
+    const left = text.slice(clauseStart, i);
+    const rest = text.slice(i + 1);
+    const right = rest.split(/[;.!?…\n]/u)[0];
+    clauseStart = i + 1;
+    if (!rest.trim()) {
+      out = `${out.trimEnd()}.`;
+      i = text.length;
+      continue;
+    }
+    if (depth > 0 || wordCount(left) < 3 || wordCount(right) < 3) {
+      out += c;
+      continue;
+    }
+    // The next sentence starts with a capital, also behind an opening quote or bracket.
+    const m = rest.match(/^\s*(["“‘'«(\[]*)(\p{L})?/u);
+    out = `${out.trimEnd()}. ${m?.[1] ?? ""}${m?.[2]?.toLocaleUpperCase("tr") ?? ""}`;
+    i += m?.[0].length ?? 0;
+  }
+  return out;
+}
+
 /**
  * What code can put right in a Turkish line without touching its meaning:
  * KM-175 "ise" after a converb, KM-176 "sert çiğnemeyin", KM-180 "bu
  * olağandır" and "-mamak adına", KM-190 "Diş ne zaman takılacağına", KM-191
  * "kendi hekiminize".
- * `semicolon`: the narration and a reviewer's replacement text; on-screen
- * lines keep theirs (a card is read, not heard).
+ * `semicolon`: the narration and a reviewer's replacement text (heard: every
+ * semicolon becomes a full stop); on-screen lines keep theirs (a card is
+ * read, not heard). `"caption"`: a text that is read (the caption, the shoot
+ * card): only a semicolon between two full clauses goes.
  */
-export function trSpokenRepair(text: string, language: string | undefined = "tr", opts: { semicolon?: boolean } = {}): string {
+export function trSpokenRepair(text: string, language: string | undefined = "tr", opts: { semicolon?: boolean | "caption" } = {}): string {
   if (!isTurkish(language) || !text) return text;
   let out = text;
   // First, so that what followed a semicolon is a sentence of its own for the repairs below ("…sürer; iyileşince ise…").
-  if (opts.semicolon)
+  if (opts.semicolon === "caption") out = withoutSemicolons(out);
+  else if (opts.semicolon)
     out = out
       .replace(/\s*;\s*$/u, ".")
       // The next sentence starts with a capital, also behind an opening quote or bracket.

@@ -35,6 +35,8 @@ const soft = (text: string) => [...new Set(scanWorkerSoftMistakes({ narration: t
 const hardIds = (text: string) => [...new Set(scanWorkerKnownMistakes({ narration: text }, "tr", undefined, "TR").map((h) => h.id))];
 const slips = (text: string, narration = false) => [...new Set(trSpokenSlips(text, "tr", { narration }).map((s) => s.code))];
 const spoken = (text: string) => trSpokenRepair(text, "tr", { semicolon: true });
+/** As the caption and the shoot card are repaired. */
+const read = (text: string) => trSpokenRepair(text, "tr", { semicolon: "caption" });
 
 // ---------------------------------------------------------------------------
 // The run, verbatim (report.md)
@@ -278,10 +280,11 @@ describe("KM-182: the narration reads the cards aloud; one frequency word twice 
     expect(voiceSlips(narration, VOICE, screen).join("\n")).not.toMatch(/read a card aloud/);
   });
 
-  it("works in every language (the viewer reads the card while the voice says it)", () => {
+  it("Turkish only: another language's narration is not measured", () => {
     const screen = ["Gentle circles with a soft toothbrush usually clean better than scrubbing.", "Tilt the brush toward the gumline and keep the pressure light."];
     const narration = "Gentle circles with a soft toothbrush usually clean better than scrubbing. Tilt the brush toward the gumline and keep the pressure light.";
-    expect(voiceSlips(narration, { language: "en", address: "informal" }, screen).join("\n")).toMatch(/2 of 2 sentences read a card aloud/);
+    expect(voiceSlips(narration, { language: "en", address: "informal" }, screen).join("\n")).not.toMatch(/read a card aloud/);
+    expect(cardsReadAloud(narration, screen).copied).toHaveLength(2);
   });
 
   it("on a revision the narrator is told the replacement sentence is the card's", () => {
@@ -502,9 +505,11 @@ describe("the shoot card (KM-184, KM-186, KM-188): repaired for free, the net be
   it("KM-186: an opening that announces is seen", () => {
     expect(announcingOpening(WAIT.card.opening, "tr")).toBe("birlikte açıklayalım");
     expect(announcingOpening(SCALING.cardOpening, "tr")).toBe("birlikte açalım");
-    for (const bad of ["Gelin buna birlikte bakalım.", "Bu videoda size implantı anlatacağım.", "Bunu birlikte inceleyeceğiz."]) expect(announcingOpening(bad, "tr"), bad).toBeTruthy();
-    for (const ok of ["İmplantın ertesi günü yanağınız şiştiyse şaşırmayın.", "Beyazlatmadan sonra dişleriniz sızlıyor mu?", "Çocuğunuzla birlikte fırçalayın.", "Ağzınızı açın.", "Birlikte karar veririz."]) expect(announcingOpening(ok, "tr"), ok).toBeUndefined();
-    expect(announcingOpening("Let's take a look at why.", "en")).toBeTruthy();
+    for (const bad of ["Bu videoda size implantı anlatacağım.", "Bunu birlikte inceleyeceğiz."]) expect(announcingOpening(bad, "tr"), bad).toBeTruthy();
+    for (const ok of ["İmplantın ertesi günü yanağınız şiştiyse şaşırmayın.", "Beyazlatmadan sonra dişleriniz sızlıyor mu?", "Çocuğunuzla birlikte fırçalayın.", "Ağzınızı açın.", "Birlikte karar veririz.", "Aynaya birlikte bakalım: diş etiniz kanıyor mu?", "Gelin buna birlikte bakalım."]) expect(announcingOpening(ok, "tr"), ok).toBeUndefined();
+    // Turkish only.
+    expect(announcingOpening("Let's take a look at why.", "en")).toBeUndefined();
+    expect(announcingOpening("Bunun nedenini birlikte açıklayalım.", "en")).toBeUndefined();
     expect(announcingOpening("Scrubbing hard with your toothbrush?", "en")).toBeUndefined();
   });
 
@@ -548,7 +553,7 @@ describe("the shoot card (KM-184, KM-186, KM-188): repaired for free, the net be
     expect(shootCardProblems(fixed, script(WHITENING), TR_CLINIC).join("\n")).not.toMatch(/is English/);
     expect(shootCardProblems(card({ setup: ["Hook cümlesini ezberlemeyin."] }), script(WHITENING), TR_CLINIC).join("\n")).toMatch(/"Hook" is English/);
     // "Script" is a word of French and German working language, and English cards are English.
-    for (const l of ["fr", "de", "it", "en"]) expect(englishWordIn("Le script dit « souvent ».", l), l).toBeUndefined();
+    for (const l of ["fr", "de", "it", "en", "es", "pt", "pl"]) expect(englishWordIn("Le script dit « souvent ».", l), l).toBeUndefined();
     expect(englishWordIn("Diş taşı temizliği mineyi aşındırmaz.", "tr")).toBeUndefined();
     expect(englishWordIn("Deskriptif bir metin.", "tr")).toBeUndefined();
   });
@@ -573,14 +578,16 @@ describe("the shoot card (KM-184, KM-186, KM-188): repaired for free, the net be
 
   it("the card writer is told, inside its budget, and other markets get the general lines only", () => {
     const tr = shootCardSystem("TR");
-    expect(tr).toMatch(/the script's hook or its moment, never an announcement \("let's look at this together", "birlikte açıklayalım"\)/);
-    expect(tr).toMatch(/Orders stay orders, never "you can…"\./);
+    expect(tr).toMatch(/the script's hook or its moment, never an announcement \("birlikte açıklayalım"\)/);
+    expect(tr).toMatch(/Orders stay orders\. In Turkish/);
     expect(tr).toMatch(/"koyun" not "koyabilirsiniz"/);
     expect(tr).toMatch(/avoid and setup too \(no English: "script"\)/);
     expect(tr.length).toBeLessThanOrEqual(3300);
     const us = shootCardSystem("US");
-    expect(us).toMatch(/never an announcement \("let's look at this together"\)/);
-    expect(us).not.toMatch(/birlikte|koyun|hekiminize/);
+    // Another market's card prompt is what it was before this change.
+    expect(us).toContain("Everything in the script's language. Plain, spoken sentences");
+    expect(us).toContain("- opening: the first sentence to say, built on the script's hook.");
+    expect(us).not.toMatch(/birlikte|koyun|hekiminize|announcement|Orders stay|no English/);
   });
 });
 
@@ -623,8 +630,8 @@ describe("the caption (KM-184, KM-185, KM-189)", () => {
     expect(spoken(WAIT.caption).split("\n\n")).toHaveLength(3);
     expect(spoken(WAIT.caption)).toContain("🦷");
     const source = fs.readFileSync(path.join(__dirname, "week.ts"), "utf8");
-    expect(source).toMatch(/caption: trSpokenRepair\(c\.caption, profile\.language, \{ semicolon: true \}\)/);
-    expect(fs.readFileSync(path.join(__dirname, "translate.ts"), "utf8")).toMatch(/caption: trSpokenRepair\(c\.caption\.trim\(\), to\.language, \{ semicolon: true \}\)/);
+    expect(source).toMatch(/caption: trSpokenRepair\(c\.caption, profile\.language, \{ semicolon: "caption" \}\)/);
+    expect(fs.readFileSync(path.join(__dirname, "translate.ts"), "utf8")).toMatch(/caption: trSpokenRepair\(c\.caption\.trim\(\), to\.language, \{ semicolon: "caption" \}\)/);
   });
 
   it("KM-189: ASCII-folded tags get their Turkish letters back, in Turkish only", () => {
@@ -878,5 +885,176 @@ describe("the register (docs/KNOWN_MISTAKES.md)", () => {
     const hardCodes = new Set(WORKER_KNOWN_RULES.map((r) => r.code));
     for (const r of WORKER_SOFT_RULES) expect(hardCodes.has(r.code), r.code).toBe(false);
     expect(WORKER_SOFT_RULES.map((r) => r.id)).toEqual(["KM-180", "KM-181"]);
+  });
+});
+
+/**
+ * The independent review of PR #344 at 8dab148: a code repair must never
+ * write wrong Turkish. When in doubt the text stays as it is; the soft checks
+ * and the prompts carry the rest. Every input below is from that review.
+ */
+describe("review of PR #344: a repair never writes wrong Turkish", () => {
+  const card = (over: Partial<ShootCard>): ShootCard => ({ opening: "Beyazlatmadan sonra dişleriniz sızlıyor mu?", points: ["Bu sızı çoğu kişide birkaç günde geçer.", "Hafif ve kısa süren bir sızı normaldir."], closing: "Sızı geçene kadar yumuşak kıllı bir fırçayla fırçalayın.", avoid: ["Söz vermeyin"], setup: ["Dikey çekin"], minutes: 1, ...over });
+
+  it.each([
+    ["Dilerseniz çay içebilirsiniz.", "Diş eti için yumuşak bir fırça kullanın."],
+    ["Sonra çay içebilirsiniz.", "Diş eti için yumuşak bir fırça kullanın.\nÇay için su kaynatın."],
+    ["Aklınıza takılanı hekiminize sorabilirsiniz.", "Bu bir sorun değil.\nHekiminize sorun değil, çözüm anlatın."],
+    ["O gün evde kalabilirsiniz.", "Kalın saplı bir fırça seçin.\nEvde kalın saplı fırça kullanın."],
+    ["İsterseniz florürlü gargara da kullanabilirsiniz.", "Florürlü gargara kullanın."],
+    ["İsterseniz florürlü gargara kullanabilirsiniz.", "Florürlü gargara kullanın."],
+    ["Dilerseniz soğuk kompres koyabilirsiniz.", "Yanağınıza soğuk kompres koyun."],
+    ["Sonra ılık kompres de koyabilirsiniz.", "Yanağınıza soğuk kompres koyun."],
+    ["Ilık kompres de koyabilirsiniz.", "Kompres de koyun."],
+    ["DİLERSENİZ SOĞUK KOMPRES KOYABİLİRSİNİZ.", "Yanağınıza soğuk kompres koyun."],
+    // The script gives the order for another thing: not the same instruction.
+    ["Ağrı kesici kullanabilirsiniz.", "Yumuşak bir fırça kullanın."],
+    ["Yazın dondurma yiyebilirsiniz, notunuzu yazabilirsiniz.", "Yazın daha çok su için.\nNotunuzu yazın."],
+    ["Randevu alabilirsiniz.", "Alın bölgesine randevu alın yazısı düşmez."],
+  ])("softenedOrders leaves a permission alone: %s", (line, script) => {
+    expect(softenedOrders(line, script, "tr")).toEqual([]);
+    const c = card({ points: [line, "Hafif ve kısa süren bir sızı normaldir."] });
+    expect(withSpokenCard(c, "tr", script).points[0]).toBe(line);
+    expect(shootCardProblems(c, `${script}\n${c.opening}\n${c.points[1]}\n${c.closing}`, TR_CLINIC).join("\n")).not.toMatch(/softens/);
+  });
+
+  it("softenedOrders still repairs the one case it was made for: the same word right before the order", () => {
+    const script = "Yanağınıza dışarıdan soğuk kompres koyun.\nHassasiyet macunu sürün.";
+    expect(softenedOrders("Yanağınıza dışarıdan soğuk kompres koyabilirsiniz.", script, "tr")).toEqual([{ soft: "koyabilirsiniz", order: "koyun" }]);
+    expect(withSpokenCard(card({ points: ["Yanağınıza soğuk kompres koyabilirsiniz.", "Hassasiyet macunu sürebilirsiniz."] }), "tr", script).points).toEqual(["Yanağınıza soğuk kompres koyun.", "Hassasiyet macunu sürün."]);
+    expect(softenedOrders("You can rinse.", "Rinse.", "en")).toEqual([]);
+  });
+
+  it("hashtags: a whole tag from the list, or exactly as written", () => {
+    for (const [from, to] of [
+      ["disetikanamasi", "dişetikanaması"],
+      ["dishekimligi", "dişhekimliği"],
+      ["agizbakimi", "ağızbakımı"],
+      ["disfircasi", "dişfırçası"],
+      ["dismacunu", "dişmacunu"],
+      ["diseti", "dişeti"],
+      ["implantsonrasibakim", "implantsonrasıbakım"],
+      ["disbeyazlatma", "dişbeyazlatma"],
+      ["cocukdissagligi", "çocukdişsağlığı"],
+      ["gulumseme", "gülümseme"],
+    ] as const)
+      expect(trHashtagLetters(from), from).toBe(to);
+    // Not in the list: never half-converted.
+    for (const same of ["sagliginiz", "hadisler", "disetikanamasitedavisi", "dishekimligifakultesi", "disiplin", "disko", "paradis", "saglik", "agiz", "toString", "constructor"]) expect(trHashtagLetters(same), same).toBe(same);
+    expect(finalHashtags(["sagliginiz", "hadisler", "disetikanamasi", "dishekimligi"], TR_CLINIC)).toEqual(["örnekdişkliniği", "sagliginiz", "hadisler", "dişetikanaması", "dişhekimliği"]);
+  });
+
+  it("genitive: an object clause is left alone (the viewer is the subject)", () => {
+    for (const ok of [
+      "Protez nasıl temizleyeceğinizi hekiminiz gösterir.",
+      "Diş nasıl fırçalayacağınızı anlatalım.",
+      "Plak ne zaman takacağınızı hekiminiz söyler.",
+      "Protez nasıl temizleyeceğini bilmeyen çok kişi var.",
+      "Diş nasıl fırçalayacağını çocuğunuza gösterin.",
+      "Tel ne zaman çıkaracağınızı sorun.",
+      "Dolgu ne zaman yaptıracağınıza siz karar verin.",
+      "Diş ne zaman çekileceğinizi söyleriz.",
+    ])
+      expect(spoken(ok), ok).toBe(ok);
+  });
+
+  it("genitive: a passive or an intransitive verb still gets it", () => {
+    for (const [from, to] of [
+      ["Diş ne zaman takılacağına dair kesin bir süre vermeyin.", "Dişin ne zaman takılacağına dair kesin bir süre vermeyin."],
+      ["Protez nasıl temizleneceğini anlatmayın.", "Protez nasıl temizleneceğini anlatmayın."],
+      ["Tel ne zaman çıkarılacağını hekiminiz söyler.", "Telin ne zaman çıkarılacağını hekiminiz söyler."],
+      ["Ağrı ne kadar süreceğini kimse bilemez.", "Ağrının ne kadar süreceğini kimse bilemez."],
+      ["Şişlik ne zaman ineceğini söylemeyin.", "Şişliğin ne zaman ineceğini söylemeyin."],
+      ["Sızı ne zaman geçeceğine dair söz vermeyin.", "Sızının ne zaman geçeceğine dair söz vermeyin."],
+    ] as const)
+      expect(spoken(from), from).toBe(to);
+  });
+
+  it("genitive: a card line over 80 characters gets it too, so the voice and the screen say the same", () => {
+    const long = "Diş ne zaman takılacağına dair kesin bir tarih vermek doğru olmaz, kaynaşmayı bekleriz.";
+    expect(long.length).toBeGreaterThan(80);
+    const plan = { title: "t", aspect: "9:16", scenes: [{ kind: "hook", text: "İmplant yapıldı. Diş neden hemen takılmıyor?", seconds: 3 }, { kind: "statement", text: long, seconds: 4 }, { kind: "cta", text: "O tarafla sert bir şey çiğnemeyin.", seconds: 3 }], voiceover: { text: long, voice: "nova" } } as unknown as ScenePlan;
+    const out = withSpokenRepairs(plan, "tr");
+    expect(screenLines(out.scenes as unknown as RubricScene[])[1]).toBe(`Dişin${long.slice(3)}`);
+    expect(out.voiceover?.text).toBe(`Dişin${long.slice(3)}`);
+    // A repair that adds whole words to a long card is still left for the wording note (KM-176).
+    const chew = { ...plan, scenes: [{ kind: "cta", text: "Kalıcı dolgunuz yapılana kadar, hekiminiz aksini söylemedikçe o tarafla sert çiğnemeyin.", seconds: 3 }], voiceover: undefined } as unknown as ScenePlan;
+    expect(withSpokenRepairs(chew, "tr")).toBe(chew);
+  });
+
+  it("'o yüzden' before reassurance follows from 'it is normal'", () => {
+    for (const ok of [
+      "İlk günlerde hafif sızı normal, o yüzden endişelenmeyin.",
+      "İlk günlerde hafif sızı normal, bu yüzden paniğe kapılmayın.",
+      "Bu doğal bir süreç, o yüzden sabırlı olun.",
+      "Şişlik normal, o yüzden telaşlanmayın.",
+      "Bu beklenen bir durum, bu yüzden korkmayın.",
+      "Hafif kanama normaldir, o yüzden merak etmeyin.",
+      "Bu normal, o yüzden içiniz rahat olsun.",
+    ])
+      expect(slips(ok), ok).toEqual([]);
+    // What it was made for is still heard.
+    expect(slips("Bu normal bir tepki, o yüzden yanağınıza soğuk kompres koyun.")).toEqual(["tr_bos_baglac"]);
+  });
+
+  it("'Çünkü' after any question that asks for the reason is its answer", () => {
+    for (const ok of [
+      "Sebebi ne? Çünkü diş taşı diş etini iltihaplandırır.",
+      "Bunun nedeni ne? Çünkü kök yüzeyi açıkta kalır.",
+      "Peki bu neyden olur? Çünkü mine incelmiştir.",
+      "Hangi sebeple kanıyor? Çünkü diş eti iltihaplı.",
+      "Bu ne yüzden olur? Çünkü plak birikir.",
+    ])
+      expect(slips(ok), ok).not.toContain("tr_soru_cunku");
+    expect(slips("Dişiniz sızlıyor mu? Çünkü mine incelmiştir.")).toContain("tr_soru_cunku");
+  });
+
+  it("a title keeps its capitals", () => {
+    expect(spoken("Bu Olağandır")).toBe("Bu Normal");
+    expect(spoken("Unutmamak Adına")).toBe("Unutmamak İçin");
+    expect(spoken("Şişlik artabilir, bu olağandır.")).toBe("Şişlik artabilir, bu normal.");
+    expect(spoken("Dikişleri zorlamamak adına o tarafla çiğnemeyin.")).toBe("Dikişleri zorlamamak için o tarafla çiğnemeyin.");
+  });
+
+  it("'script' inside an address or a file name is not rewritten", () => {
+    for (const ok of ["Kaynak: https://example.com/script/123", "Dosya adı script.js olarak kalsın.", "www.example.com/script adresini okumayın."]) {
+      const c = card({ avoid: [ok] });
+      expect(withSpokenCard(c, "tr", "Beyazlatmadan sonra dişleriniz sızlıyor mu?")).toBe(c);
+    }
+    expect(withSpokenCard(card({ setup: ["Script elinizde olsun, script.pdf dosyasını açmayın."] }), "tr", "x").setup[0]).toBe("Metin elinizde olsun, script.pdf dosyasını açmayın.");
+  });
+
+  it("a semicolon stays inside brackets and between the items of a list", () => {
+    for (const ok of [
+      "Ağrı; şişlik; kızarıklık görülürse hekiminize gösterin.",
+      "Şişlik birkaç gün sürer (2-3 gün; bazen 4).",
+      "Şunlara dikkat edin: ağrı; şişlik; ateş.",
+      "Yumuşak fırça; hassasiyet macunu kullanın.",
+    ])
+      expect(read(ok), ok).toBe(ok);
+    // Between two full clauses it is a full stop, as before.
+    expect(read("Sızı çoğu kişide birkaç günde geçer; bu arada yumuşak bir fırça kullanın.")).toBe("Sızı çoğu kişide birkaç günde geçer. Bu arada yumuşak bir fırça kullanın.");
+    expect(read("Kaynaşma birkaç ay sürer; “dişi ondan sonra takarız” deriz.")).toBe("Kaynaşma birkaç ay sürer. “Dişi ondan sonra takarız” deriz.");
+    expect(read("Sızı çoğu kişide birkaç günde geçer;")).toBe("Sızı çoğu kişide birkaç günde geçer.");
+    // The narration is heard, so there every semicolon is still a full stop (KM-179, as merged).
+    expect(spoken("Genellikle aşındırmaz; mine korunur.")).toBe("Genellikle aşındırmaz. Mine korunur.");
+    // The run's captions through the caption path.
+    for (const c of [WAIT.caption, SCALING.caption, WHITENING.caption, AFTERCARE.caption]) expect(read(c)).not.toMatch(/;|kendi hekim/);
+    // Both in one caption: the list stays, the clause break goes.
+    expect(read("Ağrı; şişlik görülürse hekiminize gösterin; kontrolü beklemenize gerek yok.")).toBe("Ağrı; şişlik görülürse hekiminize gösterin. Kontrolü beklemenize gerek yok.");
+  });
+
+  it("scope: only Turkish is read by the new checks", () => {
+    const en = { ...TR_CLINIC, name: "Bright Dental", country: "US", language: "en" as const };
+    const c = card({ opening: "Let's take a look at why teeth feel sensitive after whitening.", points: ["The gel briefly irritates the inner layer of the tooth.", "A short, mild twinge is normal."], closing: "Use a soft brush until it settles.", avoid: ["Do not read the script word for word"] });
+    const script = "Teeth sensitive after whitening?\nThe gel briefly irritates the inner layer of the tooth.\nA short, mild twinge is normal.\nUse a soft brush until it settles.";
+    expect(shootCardProblems(c, script, en).join("\n")).not.toMatch(/announces|is English|softens/);
+    expect(withSpokenCard(c, "en", script)).toBe(c);
+    for (const l of ["en", "de", "es", "pt", "pl", "ar", "ja", "fr", "it"]) {
+      expect(announcingOpening("In this video, we'll look at it. Bunu birlikte açıklayalım.", l), l).toBeUndefined();
+      expect(englishWordIn("El script dice hook.", l), l).toBeUndefined();
+    }
+    const es = "Cepillarse fuerte no limpia mejor que hacerlo con suavidad. Incline el cepillo hacia la encía y no apriete demasiado.";
+    expect(voiceSlips(es, { language: "es", address: "formal" }, es.split(/(?<=\.)\s+/)).join("\n")).not.toMatch(/read a card aloud/);
   });
 });

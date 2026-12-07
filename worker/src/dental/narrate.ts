@@ -159,8 +159,9 @@ function slipCounts(text: string, profile: VoiceProfile, screen: readonly string
   for (const s of trSpokenSlips(text, lang, { narration: true, address: profile.address })) out.push({ excess: 1, fix: spokenSlipFix(s) });
   // KM-180, KM-181: calques a Turkish dentist would not say; soft, so never in the hard gate (known-mistakes-worker.ts).
   for (const k of scanWorkerSoftMistakes({ narration: text }, lang)) out.push({ excess: 1, fix: knownMistakeFix(k) });
-  // KM-182: every language. The viewer reads the card while the voice says the same words.
-  if (screen.length) {
+  // KM-182: the viewer reads the card while the voice says the same words. Turkish only: the run that showed it
+  // was Turkish, and no other language's reviewed scripts were measured against the threshold.
+  if (lang === "tr" && screen.length) {
     const read = cardsReadAloud(text, screen);
     if (read.sentences && read.copied.length / read.sentences > READ_ALOUD_SHARE)
       out.push({
