@@ -151,11 +151,19 @@ function handlerRequest(ctx: AssistantCtx, body: unknown, method = "POST"): Requ
   return new Request("https://dentvideo.com/api/dentvideo/assistant/action", { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 }
 
-/** The app handler's answer as an action result: its own localized error on refusal. */
-async function executed(res: Response, ctx: AssistantCtx): Promise<Executed> {
+/**
+ * The app handler's answer as an action result. On refusal the person reads "nothing was changed"
+ * FIRST and the handler's own localized reason after it: several of those reasons are only an
+ * offer ("... aren't available yet. Please write to us instead.") and never say what became of the
+ * step. `unchanged: false` is for the one refusal that comes after a write (set_photos, queue down).
+ */
+async function executed(res: Response, ctx: AssistantCtx, unchanged = true): Promise<Executed> {
   const body = (await res.json().catch(() => ({}))) as { error?: unknown; message?: unknown };
   if (res.ok) return { ok: true, ...(typeof body.message === "string" ? { message: body.message } : {}) };
-  return { ok: false, error: typeof body.error === "string" && body.error ? body.error : assistantText(ctx.locale).errors.actionFailed };
+  const failed = assistantText(ctx.locale).errors.actionFailed;
+  const reason = typeof body.error === "string" ? body.error.trim() : "";
+  if (!reason || reason === failed) return { ok: false, error: failed };
+  return { ok: false, error: unchanged ? `${failed} ${reason}` : reason };
 }
 
 const actor = (ctx: AssistantCtx) => ({ db: ctx.db, user: ctx.user });
@@ -551,6 +559,8 @@ async function topicsState(ctx: AssistantCtx): Promise<TopicsState> {
   };
 }
 
+/** Suggestions that are no longer waiting, shown to the model (newest first): the rest is only counted. */
+const TOPIC_HISTORY_SHOWN = 10;
 const videoLanguage = (ctx: AssistantCtx) => (typeof ctx.clinic.profile.language === "string" ? ctx.clinic.profile.language : null);
 const whoChooses = (mode: TopicMode) => (mode === "own" ? "clinic" : "dentvideo");
 
@@ -563,6 +573,9 @@ const getTopics = read({
   async run(ctx) {
     const s = await topicsState(ctx);
     const services = Array.isArray(ctx.clinic.profile.services) ? ctx.clinic.profile.services.filter((x): x is string => typeof x === "string") : [];
+    const waiting = s.topics.filter((r) => r.status === "pending");
+    const earlier = s.topics.filter((r) => r.status !== "pending");
+    const view = (r: TopicRow) => ({ id: r.id, text: r.text, state: r.status === "pending" ? "waiting" : r.status === "used" ? "used" : "not used", ...(r.reason ? { reason: r.reason } : {}), ...(r.week_of ? { week: r.week_of } : {}) });
     return {
       ok: true,
       data: {
@@ -574,15 +587,17 @@ const getTopics = read({
               leave_out_max: AVOID_MAX,
             }
           : "not available on this account yet: it cannot be read or changed. If the user asked for it, tell them that plainly.",
-        suggestions: s.topicsAvailable
-          ? s.topics.map((r) => ({ id: r.id, text: r.text, state: r.status === "pending" ? "waiting" : r.status === "used" ? "used" : "not used", ...(r.reason ? { reason: r.reason } : {}), ...(r.week_of ? { week: r.week_of } : {}) }))
-          : "not available on this account right now",
-        waiting: s.topics.filter((r) => r.status === "pending").length,
+        // Not "0" when the list cannot be read: the model would say nothing is waiting.
+        waiting: s.topicsAvailable ? waiting.length : "unknown",
         waiting_max: PENDING_TOPICS_MAX,
         // The ideas that fit the clinic's services, in the videos' language. Pick one with suggest_topic { idea }.
         ideas: ideasFor(videoLanguage(ctx), services)
           .filter((i) => i.fits)
           .map((i) => ({ idea: i.id, text: i.text })),
+        // Last, and bounded: a tool result is cut at ASSISTANT_MAX_TOOL_RESULT_CHARS, and a long history must
+        // never be what cuts off the choice, the ideas or a waiting topic's id. Every waiting topic, then the latest others.
+        suggestions: s.topicsAvailable ? [...waiting, ...earlier.slice(0, TOPIC_HISTORY_SHOWN)].map(view) : "not available on this account right now",
+        ...(earlier.length > TOPIC_HISTORY_SHOWN ? { earlier_suggestions_not_listed: earlier.length - TOPIC_HISTORY_SHOWN } : {}),
       },
     };
   },
@@ -772,7 +787,7 @@ const listPhotos = read({
       ok: true,
       data: {
         in_use: photos.chosen,
-        suggested_for_this_video: describePhotos(photos.suggested.filter((id) => !photos.chosen.includes(id))),
+        suggested_for_this_video: describePhotos(photos.suggested.filter((id) => !photos.chosen.includes(id) && !photos.keptAway.includes(id))),
         more_by_kind: more,
         most_per_video: MAX_PHOTOS,
         ...(photos.status === "queued" ? { being_updated: "The video is being re-made with new photos right now; another change has to wait." } : {}),
@@ -799,7 +814,8 @@ const setPhotos = action({
     const photos = await videoPhotos(actor(ctx), input.video_id);
     if (!photos) return { ok: false, error: NOT_OURS };
     if (photos.status === "queued") return { ok: false, error: "This video is already being re-made with new photos. Another change has to wait until that is done." };
-    const allowed = new Set([...photos.chosen, ...photos.suggested, ...photos.more]);
+    // What the app's handler will accept: a stored suggestion the known-mistake rules now keep away from this topic is not offered.
+    const allowed = new Set([...photos.chosen, ...photos.suggested, ...photos.more].filter((id) => !photos.keptAway.includes(id)));
     const unknown = input.photos.filter((id) => !allowed.has(id));
     if (unknown.length) return { ok: false, error: `Not a photo this video may use: ${unknown.join(", ")}. Use the ids list_photos returns.` };
     if (new Set(input.photos).size !== input.photos.length) return { ok: false, error: "Each photo once." };
@@ -808,7 +824,9 @@ const setPhotos = action({
   },
   async execute(ctx, input) {
     const { photosPost } = await import("./handlers/backgrounds");
-    return executed(await photosPost(actor(ctx), input.video_id, handlerRequest(ctx, { backgrounds: input.photos })), ctx);
+    const res = await photosPost(actor(ctx), input.video_id, handlerRequest(ctx, { backgrounds: input.photos }));
+    // 503 is the one refusal after a write: the choice is stored, the re-render did not start. Not "nothing was changed".
+    return executed(res, ctx, res.status !== 503);
   },
 });
 

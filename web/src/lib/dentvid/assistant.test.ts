@@ -360,7 +360,8 @@ describe("the confirm tap (no model involved)", () => {
   it("the handler's own refusal is passed on (the app's rules decide)", async () => {
     patchItem.mockResolvedValueOnce(NextResponse.json({ error: "Please verify your email first." }, { status: 403 }));
     const done = await confirmAction(ctxFor().ctx, "set_video_decision", { video_id: MINE, decision: "approve" });
-    expect(done).toEqual({ ok: false, error: "Please verify your email first." });
+    // "Nothing was changed" comes first, then the app's own reason.
+    expect(done).toEqual({ ok: false, error: `${assistantText("en").errors.actionFailed} Please verify your email first.` });
   });
 
   it("a settings change saves the whole stored profile with only the named fields changed", async () => {
@@ -481,8 +482,12 @@ describe("the browser bundle", () => {
     const src = fs.readFileSync(path.resolve(__dirname, "../../components/dentvid/assistant.tsx"), "utf8");
     expect(src.startsWith('"use client"')).toBe(true);
     const valueImports = [...src.matchAll(/^import\s+(?!type\s)[^;]*?from\s+["']([^"']+)["']/gm)].map((m) => m[1]);
-    expect(valueImports).toEqual(["react"]);
+    // React, and the button record's rules, which are pure and import nothing themselves.
+    expect(valueImports).toEqual(["react", "@/lib/dentvid/assistant-record"]);
     expect(src).not.toMatch(/anthropic|claude|haiku/i);
+    const record = fs.readFileSync(path.resolve(__dirname, "assistant-record.ts"), "utf8");
+    expect(record).not.toMatch(/^\s*import\s|\brequire\(|process\.env/m);
+    expect(record).not.toMatch(/anthropic|claude|haiku/i);
   });
 });
 

@@ -36,6 +36,8 @@ export type VideoPhotos = {
   suggested: string[];
   /** "Show all photos": the rest of the library, without the ones the known-mistake rules keep away from its topic. */
   more: string[];
+  /** Photos the known-mistake rules keep away from this video's topic and that are not in use: the POST below refuses them. */
+  keptAway: string[];
   /** A re-render with new photos is waiting or failed. */
   status?: string;
 };
@@ -50,7 +52,8 @@ export async function videoPhotos(actor: DvActor, id: string): Promise<VideoPhot
     .maybeSingle();
   const shown = item ? photosFor(item as Parameters<typeof photosFor>[0]) : undefined;
   if (!item || !shown) return null;
-  return { chosen: shown.chosen, suggested: shown.suggested, more: browsePhotoIds(photoInput(item), shown.suggested), ...(shown.status ? { status: shown.status } : {}) };
+  const keptAway = [...excludedPhotos(photoInput(item))].filter((p) => !shown.chosen.includes(p));
+  return { chosen: shown.chosen, suggested: shown.suggested, more: browsePhotoIds(photoInput(item), shown.suggested), keptAway, ...(shown.status ? { status: shown.status } : {}) };
 }
 
 /**

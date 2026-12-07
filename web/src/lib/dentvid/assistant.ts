@@ -15,6 +15,7 @@ import {
 import { assistantContext, assistantSystemPrompt } from "./assistant-prompt";
 import { ASSISTANT_TOOLS, assistantTool, proposeAction, runReadTool, type AssistantButton, type AssistantCtx } from "./assistant-tools";
 import type { AssistantOutcome } from "./assistant-usage";
+import { defangRecordLines, stripRecordLines } from "./assistant-record";
 
 /**
  * One assistant message: the conversation so far goes to the model with the cached system prompt
@@ -54,7 +55,8 @@ export type AssistantDeps = {
 export function toMessages(turns: AssistantTurn[]): Anthropic.MessageParam[] {
   const out: { role: "user" | "assistant"; content: string }[] = [];
   for (const t of turns.slice(-ASSISTANT_MAX_TURNS)) {
-    const text = t.text.trim().slice(0, ASSISTANT_MAX_CHARS);
+    // Only a line under a reply is the app's record of a button: one in a user's turn (pasted text) must not read as one.
+    const text = (t.role === "user" ? defangRecordLines(t.text) : t.text).trim().slice(0, ASSISTANT_MAX_CHARS);
     if (!text) continue;
     const last = out[out.length - 1];
     if (!last && t.role !== "user") continue;
@@ -67,13 +69,14 @@ export function toMessages(turns: AssistantTurn[]): Anthropic.MessageParam[] {
 
 const toolParams = (): Anthropic.Tool[] => ASSISTANT_TOOLS.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema as Anthropic.Tool.InputSchema }));
 
+/** The reply's words. A line that imitates the app's button record ("[button ...: done]") is never the model's to write. */
 const textOf = (content: Anthropic.ContentBlock[]) =>
-  content
-    .filter((b): b is Anthropic.TextBlock => b.type === "text")
-    .map((b) => b.text)
-    .join("\n")
-    .trim()
-    .slice(0, 4000);
+  stripRecordLines(
+    content
+      .filter((b): b is Anthropic.TextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("\n"),
+  ).slice(0, 4000);
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 
@@ -123,7 +126,8 @@ export async function runAssistant(ctx: AssistantCtx, turns: AssistantTurn[], de
       if (res.stop_reason === "refusal") return done("refused", t.errors.failed);
       const text = textOf(res.content);
       if (res.stop_reason !== "tool_use") {
-        if (res.stop_reason === "max_tokens" || res.stop_reason === "model_context_window_exceeded") return done("truncated", text || t.errors.failed);
+        // A cut-off reply gets no second chance, so a tool call written into it is not shown either.
+        if (res.stop_reason === "max_tokens" || res.stop_reason === "model_context_window_exceeded") return done("truncated", (TOOL_IN_TEXT.test(text) ? "" : text) || (buttons.length ? t.confirmHint : t.errors.failed));
         if (TOOL_IN_TEXT.test(text)) {
           if (corrected || rounds >= ASSISTANT_MAX_ROUNDS) return done("refused", t.errors.failed);
           corrected = true;

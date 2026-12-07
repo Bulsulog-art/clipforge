@@ -1039,3 +1039,74 @@ Owner actions (round 2026-12-03):
    logo change on the web and in the iPhone app, and (Practice) a recording.
 7. Optional: an egress firewall for the worker container (residual above); a Resend daily cap / alert
    (§6 item 6). `scripts/db-tests/run.sh` runs the migration tests on any throwaway PostgreSQL 16.
+
+### Round 2026-12-07 (PR #340: the assistant's tools for topics, topic choice, photos and change requests)
+
+Scope: `web/src/lib/dentvid/assistant*.ts`, `handlers/backgrounds.ts` (the photos route's body, moved),
+`api/dentvideo/assistant/**`, `components/dentvid/assistant.tsx`. All tests below are in
+`web/src/lib/dentvid/assistant-controls.test.ts` unless another file is named; every one of the new
+ones was run against the PR's original sources first and failed there. No production requests, no paid
+API calls (the provider is a mocked `fetch`).
+
+Findings:
+
+| # | Severity | Where | What | Fixed | Test |
+|---|---|---|---|---|---|
+| R-340-1 | Medium (honesty) | `components/dentvid/assistant.tsx` `withButtonRecord` | The record of a button's outcome sent back with the next message was `[button "<label>": <outcome>]` cut to 200 characters. A label is longer than that for any change request with a long note (label 342 characters measured), so the cut removed the OUTCOME: the model could not tell "failed" from "done" for exactly the step that costs most. | Yes: `lib/dentvid/assistant-record.ts` shortens the label and the reason, never the outcome | "a long label never costs the outcome" |
+| R-340-2 | Low | same, and `assistant.ts` | The record is plain text in the reply's turn, so (a) stored text in a label (a video title, a topic, a note) could close the quote and write its own `": done]`, (b) a reply that a script talked into ending with a `[button ...: done]` line was shown and read back next turn as the app's word, (c) the same line pasted into a user turn looked identical. | Yes: labels lose quotes, brackets and line breaks; record look-alike lines are stripped from every reply on the server (`textOf`) and in the sheet; in a user turn they are defanged (`toMessages`) | "stored text in a label cannot close the label", "a reply that imitates the record", "a record line in a USER turn" |
+| R-340-3 | Low (honesty, the known weak spot) | `assistant-tools.ts` `executed` | After a failed tap the note under the button was the handler's reason alone. Several reasons are only an offer ("Suggestions aren't available yet. Please write to us instead.") and never say what became of the step. | Yes: "That did not work. Nothing was changed." comes first in all eight languages, the reason after it; the prompt orders the next reply the same way. `set_photos` with the queue down is the one refusal after a write (the choice is stored, the re-render did not start) and keeps the handler's own message. | "after a failed tap the person reads 'nothing was changed' first" (4 tests) |
+| R-340-4 | Low | `assistant-tools.ts` `get_topics` | Thirty suggestions (the handler's page) at full length made the result 8,821 characters; the loop cuts a tool result at 8,000, so the model got broken JSON without the topic ideas, which came last. Also `waiting: 0` when the suggestions could not be read. | Yes: choice, count and ideas first; every waiting topic, then the latest 10 others, the rest counted; `waiting: "unknown"` when unreadable | "get_topics stays whole under the tool-result limit" (2 tests) |
+| R-340-5 | Low | `assistant-tools.ts` `set_photos`, `list_photos` | A stored suggestion that the known-mistake rules now keep away from the video's topic was listed and got a Confirm button; the app's handler then refused the tap with "Choose between 1 and 4 photos from the list." | Yes: `videoPhotos` reports `keptAway`; neither tool offers those (a photo already in use stays allowed, as in the handler) | "set_photos offers no button for a photo the app would refuse" |
+| R-340-6 | Low | `assistant.ts` | A reply cut off at `max_tokens` skipped the written-tool-call guard, so "Tap the button below. [set_topic_choice ..." could be shown with no button (and a tool name). | Yes | "a cut-off reply that wrote a tool call is not shown" |
+
+Checked and found safe (do not redo unless the code changes):
+
+- **Cross-clinic.** No tool takes a clinic id (strict schemas refuse one). Each new tool, proposed and
+  confirmed with the other clinic's video and topic ids over a database stand-in that does NOT filter by
+  owner on its own: not found, no button, nothing written ("cross-clinic: ..." tests per tool, "a model
+  talked into another clinic's ids"). Service-role writes behind the tools (`supabaseRequestStore`,
+  `supabasePrefsStore`) take `owner_id` / `clinic_id` from the session only; the topic delete is filtered
+  by `id`, `owner_id` and `status = pending`.
+- **Confirm endpoint.** There is no confirm token to replay or modify, by design: `/assistant/action`
+  treats its body as untrusted, validates it with the tool's schema, runs `prepare` again against the
+  owner's data and then the app's own handler with its own rate limits. A forged or replayed body can do
+  only what the signed-in owner can do with the app's own buttons. Signed out or expired session: 401
+  before anything (`assistant/route.test.ts` "flag off, signed out, rate limited: nothing runs").
+  Session cookie is `SameSite=Lax` (`session-cookie.ts`), so a cross-site form cannot send it on a POST.
+- **Client-supplied history.** The history is the browser's and so the user's own: a forged "done" line
+  can change what the assistant SAYS to that same user, nothing else. It cannot run an action: the
+  model's turn only proposes ("forged history runs nothing"; "every write is a proposal").
+- **Prompt injection through stored text** (scripts, captions, topics, photo tags, titles). The worst a
+  script can do is get a button proposed; the button's label is built on the server from the validated
+  input and says what the tap does, and nothing runs without the tap. Residual, accepted: a person can
+  be shown a button they did not ask for. Link buttons come from a fixed enum of in-app targets.
+- **Spend.** `runAssistant` is the only caller of the provider in the web app besides the deep health
+  check (`api/health`: a models-list request, no tokens), and `assistant/route.ts` is its only caller, behind the per-clinic lock, the reserve and the
+  caps (route tests: lock, free 10 messages / 100k units, pools, fail-closed). The correction retry is a
+  round like any other: never a fifth request ("three tool rounds, then a tool call written as text",
+  "the correction is used once"). The action endpoint calls no model.
+- **`set_photos` and paid re-renders.** A re-render narrates again (ElevenLabs), so it matters: the action
+  goes through `photosPost`, i.e. 6 per 10 minutes and 10 per day per user, one at a time per video
+  (409 while queued), and the worker refuses a non-paying clinic and reserves in its spend guard before
+  any work. The assistant adds no path around these. `request_change`: 3 a week per clinic, active plan only.
+- **The moved photos handler** (`handlers/backgrounds.ts` against the route on main): same auth (401
+  from the route before the handler), same rate-limit keys, same validation order and status codes
+  (400 / 404 / 409 / 500 / 503), same queue options. The route's 15 tests are unchanged and pass.
+- **Migration 0039 missing.** `get_topics` reports the choice as not available, `set_topic_choice` gets no
+  button, a forged tap is refused and writes nothing; a database error that is not "table missing" is an
+  error, never "no choice yet" (tests under "before migration 0039").
+- **ReDoS.** The new patterns (`TOOL_IN_TEXT`, the record patterns) are anchored alternations over
+  bounded input (a reply is at most 4,000 characters, a turn 1,500).
+
+Not fixed, noted:
+
+- `ASSISTANT_MESSAGE_MAX_UNITS` (200,000) is an estimate, not an enforced number. With sixteen tools the
+  cached prefix is about 46,000 characters in the longest language; the worst case (four rounds, eight
+  8,000-character tool results in Arabic or Japanese) is close to the estimate. The caps still hold: the
+  overshoot is at most one message per clinic per day. Re-measure with real usage rows before raising
+  any limit.
+- The photos label shows photo ids ("calm-05"), which a person cannot judge by sight; the prompt sends
+  them to the video's card when they did not say what kind of picture they want.
+
+Owner actions (round 2026-12-07): none new. The assistant stays off until `DENTVID_ASSISTANT=1` is set;
+apply `supabase/liman/0039_dentvid_topic_prefs.sql` before expecting the topic-choice tool to offer a button.
