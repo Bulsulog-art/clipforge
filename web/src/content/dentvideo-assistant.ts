@@ -10,7 +10,7 @@ import type { Locale } from "./dentvideo-locales";
  * Forms of address as in dentvideo-app.ts: German Sie, Spanish tú, French vous, Turkish siz,
  * Japanese です・ます, Arabic plural, Polish impersonal. No promises, no prices, no outcome claims.
  */
-export type AssistantActionKind = "approve" | "decline" | "undo" | "posted" | "unposted" | "settings" | "secondLanguage" | "secondLanguageOff" | "topic" | "change" | "week";
+export type AssistantActionKind = "approve" | "decline" | "undo" | "posted" | "unposted" | "settings" | "secondLanguage" | "secondLanguageOff" | "topic" | "topicWithdraw" | "photos" | "change" | "week";
 export type AssistantLinkTarget = "videos" | "settings" | "logo" | "voice" | "secondLanguage" | "billing" | "account" | "record" | "help" | "contact";
 
 export type AssistantText = {
@@ -36,7 +36,7 @@ export type AssistantText = {
   /** Above the buttons of an action: nothing happens until the dentist taps. */
   confirmHint: string;
   errors: { off: string; day: string; month: string; resting: string; failed: string; tooMany: string; busy: string; signIn: string; actionFailed: string };
-  /** What a confirm button will do: {title} the video, {fields} the settings, {language}, {text}, {note}. */
+  /** What a confirm button will do: {title} the video, {fields} the settings, {language}, {text}, {note}, {photos}. */
   actions: Record<AssistantActionKind, string>;
   links: Record<AssistantLinkTarget, string>;
 };
@@ -81,6 +81,8 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       secondLanguage: "Set the second language to {language}",
       secondLanguageOff: "Remove the second language",
       topic: "Suggest the topic “{text}”",
+      topicWithdraw: "Withdraw the topic “{text}”",
+      photos: "Use these photos behind “{title}”: {photos}",
       change: "Ask for a change to “{title}”: {note}",
       week: "Make this week's videos",
     },
@@ -136,6 +138,8 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       secondLanguage: "Zweite Sprache auf {language} setzen",
       secondLanguageOff: "Zweite Sprache entfernen",
       topic: "Thema vorschlagen: „{text}“",
+      topicWithdraw: "Thema zurückziehen: „{text}“",
+      photos: "Diese Fotos hinter „{title}“ verwenden: {photos}",
       change: "Änderung an „{title}“ anfragen: {note}",
       week: "Videos dieser Woche erstellen",
     },
@@ -191,6 +195,8 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       secondLanguage: "Poner {language} como segundo idioma",
       secondLanguageOff: "Quitar el segundo idioma",
       topic: "Proponer el tema «{text}»",
+      topicWithdraw: "Retirar el tema «{text}»",
+      photos: "Usar estas fotos de fondo en «{title}»: {photos}",
       change: "Pedir un cambio en «{title}»: {note}",
       week: "Crear los vídeos de esta semana",
     },
@@ -246,6 +252,8 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       secondLanguage: "İkinci dili {language} yap",
       secondLanguageOff: "İkinci dili kaldır",
       topic: "Konu öner: “{text}”",
+      topicWithdraw: "Konuyu geri çek: “{text}”",
+      photos: "“{title}” için arka planda bu fotoğrafları kullan: {photos}",
       change: "“{title}” için değişiklik iste: {note}",
       week: "Bu haftanın videolarını hazırla",
     },
@@ -301,6 +309,8 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       secondLanguage: "Choisir {language} comme deuxième langue",
       secondLanguageOff: "Retirer la deuxième langue",
       topic: "Proposer le sujet « {text} »",
+      topicWithdraw: "Retirer le sujet « {text} »",
+      photos: "Utiliser ces photos en arrière-plan de « {title} » : {photos}",
       change: "Demander une modification de « {title} » : {note}",
       week: "Créer les vidéos de cette semaine",
     },
@@ -356,6 +366,8 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       secondLanguage: "第2言語を{language}にする",
       secondLanguageOff: "第2言語を外す",
       topic: "テーマを提案する：「{text}」",
+      topicWithdraw: "テーマを取り下げる：「{text}」",
+      photos: "「{title}」の背景にこの写真を使う：{photos}",
       change: "「{title}」の変更を依頼する：{note}",
       week: "今週の動画を作成する",
     },
@@ -411,6 +423,8 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       secondLanguage: "جعل اللغة الثانية {language}",
       secondLanguageOff: "إزالة اللغة الثانية",
       topic: "اقتراح الموضوع «{text}»",
+      topicWithdraw: "سحب الموضوع «{text}»",
+      photos: "استخدام هذه الصور في خلفية «{title}»: {photos}",
       change: "طلب تعديل على «{title}»: {note}",
       week: "إعداد فيديوهات هذا الأسبوع",
     },
@@ -466,6 +480,8 @@ export const ASSISTANT_TEXT: Record<Locale, AssistantText> = {
       secondLanguage: "Ustaw drugi język: {language}",
       secondLanguageOff: "Usuń drugi język",
       topic: "Zaproponuj temat „{text}”",
+      topicWithdraw: "Wycofaj temat „{text}”",
+      photos: "Użyj tych zdjęć w tle filmu „{title}”: {photos}",
       change: "Poproś o zmianę w „{title}”: {note}",
       week: "Przygotuj filmy na ten tydzień",
     },

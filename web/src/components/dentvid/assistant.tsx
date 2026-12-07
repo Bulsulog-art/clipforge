@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { AssistantText } from "@/content/dentvideo-assistant";
+import { withButtonRecord } from "@/lib/dentvid/assistant-record";
 
 /**
  * The in-app assistant's sheet. It is loaded on the first tap of the "Ask" button
@@ -66,7 +67,7 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
       const res = await fetch("/api/dentvideo/assistant", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: history.slice(-MAX_TURNS).map((e) => ({ role: e.role, text: e.text.slice(0, MAX_CHARS) })) }),
+        body: JSON.stringify({ messages: history.slice(-MAX_TURNS).map((e) => ({ role: e.role, text: withButtonRecord(e.text, e.buttons, MAX_CHARS) })) }),
       });
       const body = (await res.json().catch(() => ({}))) as { reply?: unknown; buttons?: unknown; error?: unknown };
       if (res.ok && typeof body.reply === "string") reply = { id: next(), role: "assistant", text: body.reply, buttons: Array.isArray(body.buttons) ? (body.buttons as AssistantButtonView[]).map((b) => ({ ...b, state: "open" as const })) : [] };
@@ -146,7 +147,7 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
               <div key={e.id} className={e.role === "user" ? "flex justify-end" : "flex justify-start"}>
                 <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${e.role === "user" ? "bg-dv-teal text-white" : "bg-white text-dv-ink shadow-[0_0_0_1px_#e8e1d5]"}`}>
                   <span className="sr-only">{e.role === "user" ? t.you : t.assistant}: </span>
-                  <p className="whitespace-pre-wrap break-words">{e.text}</p>
+                  <p dir="auto" className="whitespace-pre-wrap break-words">{e.text}</p>
                   {!!e.buttons?.length && (
                     <div className="mt-3 flex flex-col gap-2.5 border-t border-dv-line pt-3">
                       {e.buttons.some((b) => b.kind === "action") && <p className="text-xs text-dv-muted">{t.confirmHint}</p>}
@@ -199,7 +200,7 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
             {t.label}
           </label>
           <div className="flex items-end gap-2">
-            <textarea
+            <textarea dir="auto"
               id={`${titleId}-field`}
               ref={field}
               rows={2}
