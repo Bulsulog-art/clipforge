@@ -9,7 +9,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { EXAMPLES } from "./examples.js";
 import { GOLDEN_LANGUAGES, loadGolden } from "./golden.js";
 import { SPEECH_ESTIMATE_TOLERANCE, SPEECH_RATE_MEASURED, SPEECH_RATES, speechRate, speechSeconds, speechUnits } from "./locale.js";
@@ -29,9 +29,9 @@ import {
   pacingProblems,
   pacingStats,
 } from "./pacing.js";
-import { BRUSHING_PLAN } from "./pipeline-fake.js";
+import { BRUSHING, BRUSHING_NARRATION, BRUSHING_PLAN, fakeClaude, US_CLINIC, type Sent } from "./pipeline-fake.js";
 import { hookBudget, spokenRate, spokenSeconds } from "./style.js";
-import { fitNarration, narrationLengthProblems, narrationProblems } from "./week.js";
+import { CHECK_SEND_BACKS, fitNarration, narrationLengthProblems, narrationProblems, REVIEW_ROUNDS } from "./week.js";
 import type { ScenePlan } from "../remotion/scene-plan.js";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -243,5 +243,75 @@ describe("KM-171: Arabic vowel marks are not length", () => {
     // A mark that is a letter's own in another language stays counted there.
     expect(narrationChars("é", "fr")).toBe(1);
     expect(narrationChars("पानी", "hi")).toBe(4);
+  });
+});
+
+describe("KM-172: a draft the deterministic check sends back does not use up a reviewer round", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  const LONG = `${BRUSHING_NARRATION} ${"And remember that small circles with soft bristles are what cleans the tooth surface near the gum. ".repeat(3)}`.trim();
+  const REVISE = { verdict: "revise", issues: [{ quote: "Pressing hard with your toothbrush feels thorough", problem: "reads as a promise", fix: "Pressing hard with your toothbrush can feel thorough" }] };
+  const PASS = { verdict: "pass", issues: [] };
+
+  async function run(script: Parameters<typeof fakeClaude>[1]) {
+    vi.stubEnv("LLM_PROVIDER", "anthropic");
+    vi.resetModules();
+    const week = await import("./week.js");
+    const adapter = await import("../lib/claude-chat.js");
+    const fake = fakeClaude(adapter.requestText, script);
+    const logs: { msg: string; extra?: Record<string, unknown> }[] = [];
+    const pkg = await week.produceVideo({ client: adapter.claudeChatClient(fake.api), log: (msg, extra) => logs.push({ msg, extra }) }, US_CLINIC, BRUSHING, new Set(), { openers: [], closings: [] });
+    const of = (agent: string) => fake.sent.filter((s: Sent) => s.agent === agent);
+    return { pkg, logs, of };
+  }
+
+  it("the bounds", () => {
+    expect([REVIEW_ROUNDS, CHECK_SEND_BACKS]).toEqual([3, 3]);
+  });
+
+  it("success: one draft sent back for its length, then two reviewer revisions, and the third round still happens", async () => {
+    // What lost tr-scaling in the paid comparison: the check took the first of three attempts, the reviewer the other two.
+    const { pkg, logs, of } = await run({ narrator: (_u, n) => ({ text: n < 2 ? LONG : BRUSHING_NARRATION }), compliance: [REVISE, REVISE, PASS] });
+    expect(pkg.status).toBe("ready");
+    expect(logs.filter((l) => l.msg === "script structure")).toHaveLength(1);
+    expect(of("planner")).toHaveLength(4);
+    // Three reviewer rounds on the script (the caption has its own review afterwards).
+    expect(logs.filter((l) => l.msg === "script compliance").map((l) => l.extra?.verdict)).toEqual(["revise", "revise", "pass"]);
+    expect(logs.filter((l) => l.msg === "script accuracy")).toHaveLength(1);
+    expect(logs.find((l) => l.msg === "script calls")?.extra).toMatchObject({ drafts: 4, lengthRepairs: 1 });
+  });
+
+  it("failure: three reviewer rounds are still the limit, with or without a draft sent back first", async () => {
+    const sentBackFirst = await run({ narrator: (_u, n) => ({ text: n < 2 ? LONG : BRUSHING_NARRATION }), compliance: [REVISE] });
+    expect(sentBackFirst.pkg.status).toBe("rejected");
+    expect(sentBackFirst.of("compliance")).toHaveLength(3);
+    expect(sentBackFirst.of("planner")).toHaveLength(4);
+    const straight = await run({ compliance: [REVISE] });
+    expect(straight.pkg.status).toBe("rejected");
+    expect(straight.of("compliance")).toHaveLength(3);
+    expect(straight.of("planner")).toHaveLength(3);
+    for (const r of [sentBackFirst, straight]) expect(r.of("accuracy")).toHaveLength(0);
+  });
+
+  it("failure: a third draft sent back by the check loses the topic, and no reviewer is paid", async () => {
+    const { pkg, of, logs } = await run({ narrator: [{ text: LONG }] });
+    expect(pkg.status).toBe("rejected");
+    if (pkg.status !== "rejected") return;
+    expect(pkg.reasons.join("\n")).toMatch(/the narration is too long/);
+    expect(of("planner")).toHaveLength(3);
+    expect(of("compliance")).toHaveLength(0);
+    expect(logs.filter((l) => l.msg === "script structure")).toHaveLength(3);
+  });
+
+  it("never more than five drafts and three reviewer rounds a video", async () => {
+    // Sent back, reviewed, sent back, reviewed, reviewed: the narrator alternates.
+    const order = [LONG, LONG, BRUSHING_NARRATION, LONG, LONG, BRUSHING_NARRATION, BRUSHING_NARRATION];
+    const { pkg, of } = await run({ narrator: (_u, n) => ({ text: order[Math.min(n, order.length - 1)] }), compliance: [REVISE] });
+    expect(pkg.status).toBe("rejected");
+    expect(of("planner")).toHaveLength(5);
+    expect(of("compliance")).toHaveLength(3);
   });
 });

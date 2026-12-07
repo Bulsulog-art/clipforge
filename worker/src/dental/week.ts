@@ -499,10 +499,24 @@ function fixesOf(r: Review): string[] {
 export type Checks = { compliance: ComplianceResult; accuracy: AccuracyResult };
 export type Outcome<T> = ({ ok: true; checks: Checks } & T) | { ok: false; rejected: string[] };
 
+/** Reviewer rounds a draft gets, and drafts the deterministic check may send back, before the topic is lost. */
+export const REVIEW_ROUNDS = 3;
+export const CHECK_SEND_BACKS = 3;
+
 /**
  * Write, then pass both reviewers. Compliance first (cheap, and a hard-rule
  * hit makes the accuracy review moot), then clinical accuracy. Either one's
- * fixes feed the next rewrite; three attempts in all.
+ * fixes feed the next rewrite; three reviewer rounds in all.
+ *
+ * A draft the deterministic check sends back has not been reviewed, so it
+ * does not use up a reviewer round (KM-172). It did: in the paid comparison
+ * of PR #341, tr-scaling lost its first of three attempts to a wording note
+ * ("stacks qualifiers", softScriptProblems: "never costs the clinic the
+ * video"), the compliance reviewer asked for changes twice, and the topic
+ * was rejected with a round it never had. The hard length gate (KM-152) is
+ * such a check too. Bounded: at most CHECK_SEND_BACKS drafts are sent back by
+ * the check (the third loses the topic, as before), so a video costs at most
+ * five drafts and three reviewer rounds.
  */
 export async function reviewed<T>(
   deps: WeekDeps,
@@ -526,15 +540,19 @@ export async function reviewed<T>(
    */
   let required: string[] = [];
   let previous: T | undefined;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  let rounds = 0;
+  let sentBack = 0;
+  for (let attempt = 0; rounds < REVIEW_ROUNDS && sentBack < CHECK_SEND_BACKS; attempt++) {
     const value = await write(fixes, previous);
     previous = value;
     const problems = check?.(value) ?? [];
     if (problems.length) {
+      sentBack++;
       deps.log?.(`${label} structure`, { topic: topic.title, attempt, problems });
       fixes = [...problems, ...required];
       continue;
     }
+    rounds++;
     const compliance = await reviewCompliance(deps.client, profile, textOf(value));
     deps.log?.(`${label} compliance`, { topic: topic.title, attempt, verdict: compliance.verdict, ...(compliance.verdict === "pass" ? {} : { fixes: fixesOf(compliance) }) });
     if (compliance.verdict === "block") return { ok: false, rejected: fixesOf(compliance) };
