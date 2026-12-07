@@ -279,12 +279,17 @@ describe("KM-167: 'olabilir' twice in one sentence (soft: the narrator's extra p
 });
 
 describe("KM-169: the weak lines no pattern can see safely are in the Turkish cue", () => {
-  it("names them: a reason that is not the reason, a definition sentence, '-ken ise'", () => {
-    for (const said of ['"… diye" ile verdiğiniz neden gerçek neden olsun', "diş yüzeyi ondan ayrı bir yapıdır", "Plak takılıyken ise"]) expect(SPOKEN_CUES.tr, said).toContain(said);
+  // 2026-12-07, later the same day: the "diye" and "-ken ise" lines came back in the paid sample run, so they
+  // got a check of their own (KM-173 a narrow soft slip, KM-175 a repair in code: tr-voice-polish-2026-12-07.test.ts).
+  // The cue still names the first two; only the definition sentence is left to the reviewers alone.
+  it("names them: a reason that is not the reason, a definition sentence", () => {
+    for (const said of ['"… diye" bahaneyi söyler ("kanıyor diye"), bitmemiş işi değil', "diş yüzeyi ondan ayrı bir yapıdır"]) expect(SPOKEN_CUES.tr, said).toContain(said);
+    // "-ken ise" is no longer asked of the writer: code drops the "ise" on every draft (KM-175).
+    expect(SPOKEN_CUES.tr).not.toContain("-ken ise");
   });
-  it("no rule tries to judge the three, and the natural form passes", () => {
+  it("no hard rule tries to judge the three, and the natural form passes", () => {
     expect(tr("Dolgu geçici diye o tarafla sert bir şey çiğnemeyin.")).toEqual([]);
-    // Reviewer only: these are good Turkish to a pattern.
+    // No rule that can cost a video: these are good Turkish to a pattern.
     for (const weak of ["Diş sağlam diye o tarafla sert bir şey çiğnemeyin.", "Diş yüzeyi ondan ayrı bir yapıdır.", "Plak takılıyken ise yalnızca su için."]) expect(tr(weak), weak).toEqual([]);
   });
 });

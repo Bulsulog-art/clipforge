@@ -10,6 +10,7 @@ import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
 import { scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
 import { trSteering } from "./closing-line.js";
 import { numberMentions, type Unit } from "./number-mentions.js";
+import { trSpokenRepair } from "./tr-spoken.js";
 import { reviewAccuracy, type AccuracyResult } from "./accuracy.js";
 
 /**
@@ -56,7 +57,9 @@ export function shootCardSystem(country: string): string {
 Everything in the script's language. Plain, spoken sentences the dentist can say naturally, not a script to read word for word.
 - Use ONLY what the script says. No new facts, numbers, durations, medications, products, brands or claims; keep every hedge ("usually", "for most people") the script has.
 - opening: the first sentence to say, built on the script's hook.
-- points: 2-5 talking points in the script's order, each one idea from the script.
+- points: 2-5 talking points in the script's order, each one idea from the script, each a whole sentence the dentist can say as it stands (with its verb and what it is about), never a clipped note or label.${
+    tr ? ` In Turkish: name what is chewed or eaten ("sert bir şey çiğnemeyin", never "sert çiğnemeyin"), and say "çiğnemeyin", never "çiğnemeyi denemeyin".` : ""
+  }
 - closing: ${
     tr
       ? `the script's own closing idea, as one sentence: the concrete tip, never "randevu alın/planlayın", "bize yazın/ulaşın/sorun" or "kliniğimiz" (Türkiye, RG 33075: information only).`
@@ -163,11 +166,27 @@ export function shootCardProblems(card: ShootCard, script: string, profile: Pick
   for (const h of [...scanHardRules(text), ...scanMarketRules(text, profile.country)]) out.push(`"${h.match}": ${h.why}`);
   for (const k of scanKnownMistakes({ caption: text }, profile.language)) out.push(knownMistakeFix(k));
   for (const k of scanWorkerKnownMistakes({ narration: text }, profile.language, script, profile.country)) out.push(knownMistakeFix(k));
+  // The soft slips of tr-spoken.ts are not checked here: the card says what the approved script says, so a slip
+  // the script kept would fail the card on both attempts and leave the clinic without one.
   if ((profile.country ?? "").toUpperCase() === "TR") {
     const s = trSteering(text);
     if (s) out.push(`"${s}" steers the viewer to book or to the clinic — RG 33075 allows information only`);
   }
   return [...new Set(out)];
+}
+
+/**
+ * The card's spoken lines with the Turkish wording code can put right
+ * (KM-175, KM-176, KM-179: tr-spoken.ts). The small model clips a point to
+ * "Sert çiğnemeyin"; sending that back costs the card its one retry, and a
+ * card that fails twice is left out. A repair costs nothing.
+ */
+export function withSpokenCard(card: ShootCard, language: string | undefined): ShootCard {
+  const fix = (t: string) => trSpokenRepair(t, language, { semicolon: true });
+  const next = { ...card, opening: fix(card.opening), points: card.points.map(fix), closing: fix(card.closing) };
+  // Never past the card's own limits (shootCardSchema): a longer line stays as it was, for the net.
+  const fits = next.opening.length <= 140 && next.closing.length <= 140 && next.points.every((p) => p.length <= 200);
+  return fits ? next : card;
 }
 
 /**
@@ -267,10 +286,11 @@ export async function shootCardFromScript(
   /** The card a reviewer sent back: the next one is measured against it. */
   let reviewed: ShootCard | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const card = await deriveShootCard(client, profile, topic, script, fixes).catch((e: Error) => {
+    const derived = await deriveShootCard(client, profile, topic, script, fixes).catch((e: Error) => {
       log?.("shoot card failed", { topic: topic.title, attempt, error: e.message });
       return undefined;
     });
+    const card = derived && withSpokenCard(derived, profile.language);
     if (!card) return undefined;
     fixes = shootCardProblems(card, script, profile);
     log?.("shoot card check", { topic: topic.title, attempt, problems: fixes });

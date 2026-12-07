@@ -6,11 +6,12 @@ import { addressRule, type ClinicProfile } from "./profile.js";
 import { variantRule } from "./locale.js";
 import { narratorOf, openaiVoiceFor } from "./voice.js";
 import { captionNotice, withCaptionNotice, withoutNotice } from "./mandatory-notice.js";
-import { captionProblems, narrationProblems, planText, reviewed, scriptProblems, type VideoPackage, type WeekDeps } from "./week.js";
+import { captionProblems, narrationProblems, planText, reviewed, scriptProblems, withSpokenRepairs, type VideoPackage, type WeekDeps } from "./week.js";
 import { inspectVideo } from "../steps/qa.js";
 import { takeFootage, withShownClips, type FootageFields } from "../remotion/stock.js";
 import { LIMITS, parseScenePlan, type Scene, type ScenePlan } from "../remotion/scene-plan.js";
 import type { Topic } from "./strategist.js";
+import { trSpokenRepair } from "./tr-spoken.js";
 
 /**
  * Practice's second language (dentvid/entitlements.ts): a week video the
@@ -218,7 +219,8 @@ export async function produceTranslation(
       const long = overLimit(fields, texts);
       // Over a limit: kept as the original text so the plan still parses; the check below asks again.
       const fitted = Object.fromEntries(Object.entries(texts).filter(([id]) => !long.some((l) => l.startsWith(`"${id}"`))));
-      const plan = applyFields(source.plan, fitted);
+      // Turkish as the second language gets the same code repairs as a Turkish script (KM-175, KM-176, KM-179).
+      const plan = withSpokenRepairs(applyFields(source.plan, fitted), to.language);
       return Object.assign(plan, { __long: long }) as typeof plan;
     },
     planText,
@@ -258,7 +260,8 @@ export async function produceTranslation(
         'Reply with JSON only: { "caption": "...", "hashtags": ["#...", ...] }',
       ].join("\n");
       const c = await agentJson(deps.client, { system: translatorSystem(profile.language, to), user, schema: captionSchema, temperature: 0.3, model: AGENT_MODEL });
-      return { caption: c.caption.trim(), hashtags: finalHashtags(c.hashtags, to) };
+      // KM-176: the same code repair as the first language's caption (week.ts).
+      return { caption: trSpokenRepair(c.caption.trim(), to.language), hashtags: finalHashtags(c.hashtags, to) };
     },
     (c) => `${c.caption}\n${c.hashtags.join(" ")}`,
     (c) => reviewAccuracy(deps.client, to, topic, { script: facts, caption: c.caption }),

@@ -94,7 +94,7 @@ export const EXAMPLES: ScriptExample[] = [
       "Üstünde çoğu zaman geçici bir dolgu var, o yüzden kalıcısı yapılana kadar o taraftan sert şey çiğnemeyin. " +
       "Birkaç gün hafif bir hassasiyet olabilir, bu normal. Şişlik olursa ya da ağrı giderek artarsa hekiminizi arayın. " +
       "Geçici dolgu uzun süre dayanmak için yapılmaz, sonraki randevuyu ertelemeyin. " +
-      "Bu arada sakız da çiğnemeyin; yapışıp dolguyu yerinden oynatabilir.",
+      "Bu arada sakız da çiğnemeyin, yapışıp dolguyu yerinden oynatabilir.",
   },
   {
     id: "es-acid-then-brush",

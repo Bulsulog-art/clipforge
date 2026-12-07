@@ -314,7 +314,10 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     // term. A patient has never heard "yükleme"; and a tooth does not "wait".
     all: [re("(?:hızlı|erken|hemen|anında|[iİ]mmediat)\\s+yükleme\\p{L}*|diş\\p{L}*\\s+bekleme(?:li|k zorunda|si gerek)\\p{L}*")],
     why: "\"hızlı yükleme\" is the clinician's term (immediate loading) and \"diş beklemelidir\" makes the tooth the one who waits: both read translated to a patient",
-    fix: "say it in the patient's words: \"Hekiminiz dişi aynı gün takmayı planlamadıysa, diş kaynaşma bitince takılır.\"",
+    // The fix offered here until 2026-12-07 was "Hekiminiz dişi aynı gün takmayı planlamadıysa, diş kaynaşma
+    // bitince takılır."; the writer copied it ("Dişi aynı gün takmayı planlamadıysak, kaynaşma bitince
+    // takarız."): a condition on the dentist's own plan (KM-174). "Çoğu zaman" carries the exception.
+    fix: "say it in the patient's words, without a condition on the plan: \"Dişi çoğu zaman kaynaşma bitince takarız.\"",
   },
   {
     id: "KM-156",
