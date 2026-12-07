@@ -267,7 +267,7 @@ function plan(cta: string, narration: string, hook = "Kanal bitti ama diş daha 
 }
 const GOOD_NARRATION =
   "Kanal tedavisi bitti, her şey yolunda görünüyor. Ama diş çoğu zaman henüz hazır değil. Üstünde genellikle geçici bir dolgu var, o yüzden o taraftan sert şeyler çiğnememek daha güvenli. " +
-  "Birkaç gün hafif bir hassasiyet olabilir. Geçici dolgu uzun süre dayanmak için yapılmaz. Bu arada sakız da çiğnemeyin.";
+  "Birkaç gün hafif bir hassasiyet olabilir. Geçici dolgu uzun süre dayanmak için yapılmaz, kalıcı dolgu ya da kuron yapılana kadar o dişle yemek yerken dikkatli olmak yeter. Bu arada sakız da çiğnemeyin.";
 
 describe("deterministic post-check (week.ts scriptProblems)", () => {
   it("passes a clean script", () => {

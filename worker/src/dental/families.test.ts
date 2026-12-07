@@ -207,7 +207,7 @@ describe("produceWeek makes one video per treatment", () => {
         { kind: "list", heading: `${word} steps`, items: [`Note it (${n})`, `Ask at your visit (${n})`, `Follow the advice (${n})`], seconds: 5 },
         { kind: "cta", text: `${word} question about ${topic.service}? Ask at your next visit.`, seconds: 3 },
       ],
-      voiceover: { text: `${word} start number ${n}: ${topic.title}. Patients often ask about ${topic.service}. Write the question down and bring it to your next visit, where it can be checked properly.`, voice: "nova" },
+      voiceover: { text: `${word} start number ${n}: ${topic.title}. Patients often ask about ${topic.service}. Write the question down and bring it to your next visit, where it can be checked properly. Good notes make the visit quicker, and the answer you get then fits your own teeth instead of a general rule that may not apply.`, voice: "nova" },
     } as ScenePlan;
   }
 

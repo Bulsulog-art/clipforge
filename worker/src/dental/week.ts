@@ -2,7 +2,8 @@ import type OpenAI from "openai";
 import { countMismatch, referralClosing } from "./script-logic.js";
 import { planFromPrompt } from "../remotion/plan-from-prompt.js";
 import { narrate, voiceSlipExcess, voiceSlips, type VoiceProfile } from "./narrate.js";
-import { pacingProblems } from "./pacing.js";
+import { lengthExcess, lengthFix, lengthProblem, pacingProblems } from "./pacing.js";
+import { repeatedSentences, repetitionFix } from "./repetition.js";
 import { AGENT_MODEL } from "./llm.js";
 import { guardFootage } from "./footage.js";
 import { clipIds, shownClipIds, takeFootage, withShownClips, withoutClipIds, type FootageFields } from "../remotion/stock.js";
@@ -49,7 +50,7 @@ import { firstSentence, spreadQuestionKinds, weekVoiceBrief, type PastTopic, typ
 import { spreadServiceFamilies } from "./families.js";
 import { droppedHedges, hedgeRatio, narrationOrder, notQuite, offRegister, overHedged, practiceClaims, softenedProhibitions, stackedHedges, wrongLanguage } from "./claims.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
-import { brandsNotOffered, scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
+import { brandsNotOffered, scanWorkerKnownMistakes, trUrgencyWord } from "./known-mistakes-worker.js";
 
 /**
  * The orchestrator: one clinic profile in, a week of ready-to-post videos out.
@@ -418,7 +419,7 @@ export function scriptBriefParts(
     `Usefulness test for every scene and every spoken sentence: would the viewer miss it if it were cut? Each one must give something a patient actually wants to know about THIS question — how long it takes, what they will feel, what to do or avoid and why, what is normal and what is not. Cut sentences that only announce ("The process works like this", "This wait has a purpose"), repeat an earlier point in other words, or fit any video. Numbers and counts must agree everywhere: a video that says "two steps" shows and says two. Give at least one concrete, mainstream detail (a typical timeframe from the reference, the one thing to do at home), not only that "it depends".`,
     // KM-102: outside Türkiye "call your own dentist" reads as "not us" in the clinic's own video.
     profile.country.toUpperCase() === "TR"
-      ? `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up, with the trigger ("İki haftada azalmazsa…", "Bir haftayı geçerse…"), in the scene before the closing tip, never as the closing (KM-136). That is safety advice, not sales pressure, and never a push towards this clinic.`
+      ? `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up, with the trigger (the sign itself and how long is too long for THIS topic, from the reference below; never a timeframe borrowed from another topic), as a plain sentence ("… ise hekiminize gösterin."), with no urgency word ("hemen", "en kısa sürede", "bir an önce"), in the scene before the closing tip, never as the closing (KM-136, KM-160). That is safety advice, not sales pressure, and never a push towards this clinic.`
       : `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them checked soon ("have it checked soon", "get it looked at"), without waiting for the next routine check-up. Never "your own dentist" or "their own dentist": this clinic is the viewer's dentist. That is safety advice, not sales pressure.`,
     // KM-101: a root-canal video called the tooth "hollow" and "drier".
     `Root canal treatment: the canals are cleaned, filled and sealed, so the tooth is never "hollow" or "empty", and "it dries out / gets brittle" is outdated. What weakens it is the structure already lost to decay, a big filling or a crack; until the final crown or filling is on, go easy chewing on that side.`,
@@ -450,6 +451,9 @@ export function scriptBriefParts(
   return { clinic: join(clinic), video: join(video) };
 }
 
+/** The Turkish calques (KM-154 to KM-157) a reviewer's fix must not hand to the reviser unremarked. */
+const FIX_CALQUES = new Set(["tr_soguk_kalkmak", "tr_hizli_yukleme", "tr_yuke_sokmak", "tr_dis_usumek"]);
+
 /**
  * The non-urgent wording for a reviewer's fix (KM-144). A reviewer may ask
  * for the viewer to be seen sooner than "at the next check-up", and in E1 it
@@ -462,11 +466,24 @@ export function scriptBriefParts(
 export function calmFixNote(fixes: string[], country: string | undefined): string | undefined {
   if (!fixes.length) return undefined;
   // The reviewer's replacement text is what the writer copies: the part after the arrow.
-  const copied = fixes.filter((f) => f.includes("→")).map((f) => urgencyPhrase(f.slice(f.lastIndexOf("→") + 1)));
-  const said = copied.find(Boolean);
-  const named = said ? ` A reviewer's wording below says "${said}": keep the advice, not those words.` : "";
-  if ((country ?? "").toUpperCase() === "TR")
-    return `Wording of the changes required below: where a reviewer asks for the viewer to be seen sooner than the routine check-up, say it with its trigger and without urgency ("İki haftada azalmazsa hekiminize gösterin."), in the scene before the closing tip, never as the closing line. No "hemen", "şimdi", "bugün", "beklemeyin" or "acele" in the closing line: the urgency check sends them back.${named}`;
+  const turkish = (country ?? "").toUpperCase() === "TR";
+  const replacements = fixes.filter((f) => f.includes("→")).map((f) => f.slice(f.lastIndexOf("→") + 1));
+  const said = replacements.map((f) => urgencyPhrase(f) ?? (turkish ? trUrgencyWord(f) : undefined)).find(Boolean);
+  // A reviewer's own fix can carry a calque the register catches (E1
+  // 2026-12-07: the dentist-reviewer wrote "soğuk kalktıktan sonra", the
+  // writer copied it on screen, KM-154 sent it back three times and the topic
+  // was lost). The reviewers' prompts are pinned, so the reviser is told.
+  const calques = turkish
+    ? [...new Map(replacements.flatMap((f) => scanWorkerKnownMistakes({ narration: f }, "tr")).filter((h) => FIX_CALQUES.has(h.code)).map((h) => [h.code, h])).values()]
+    : [];
+  const named =
+    (said ? ` A reviewer's wording below says "${said}": keep the advice, not those words.` : "") +
+    calques.map((h) => ` A reviewer's wording below says "${h.match}": keep the meaning, not those words — ${h.fix}.`).join("");
+  if (turkish)
+    // No model sentence with a timeframe: "İki haftada azalmazsa hekiminize
+    // gösterin." stood here and came back in topics where two weeks is not
+    // the guidance (KM-161). The trigger is the reviewer's, from the fix below.
+    return `Wording of the changes required below: where a reviewer asks for the viewer to be seen sooner than the routine check-up, say it with the trigger the reviewer gives (the sign and its timeframe exactly as in the fix below, never a timeframe of your own) and without urgency, as a plain sentence that ends "… hekiminize gösterin" or "… rutin kontrolü beklemeden hekiminize gösterin", in the scene before the closing tip, never as the closing line. No "hemen", "en kısa sürede", "bir an önce", "vakit kaybetmeden", "şimdi", "bugün", "beklemeyin" or "acele" anywhere in that sentence or in the closing line: the urgency checks send them back.${named}`;
   return `Wording of the changes required below: where a reviewer asks for the viewer to be seen sooner than the routine check-up, keep that advice and say it without urgency, in the clinic's language: "have it checked soon", "book a visit to have it looked at". No "don't wait", "now", "today" or "right away" (or their equivalents) in the closing line: the urgency check sends them back.${named}`;
 }
 
@@ -660,7 +677,7 @@ export function scriptProblems(
   const referral = turkish ? referralClosing(cta, narration, profile.language) : undefined;
   if (referral && !referral.trigger)
     out.push(
-      `closing "${referral.line}" sends the viewer to the dentist with no reason — end on the concrete tip itself (the notice under every Turkish video already says to consult the doctor); keep a referral only for a real warning sign, with its trigger ("İki haftada azalmazsa hekiminize gösterin."), in the scene before the closing (known mistake KM-136)`,
+      `closing "${referral.line}" sends the viewer to the dentist with no reason — end on the concrete tip itself (the notice under every Turkish video already says to consult the doctor); keep a referral only for a real warning sign, with its trigger (the sign and this topic's own timeframe: "… ise hekiminize gösterin."), in the scene before the closing (known mistake KM-136)`,
     );
   return out;
 }
@@ -803,6 +820,48 @@ export async function smootherVoice(
   return second.trim() && voiceSlipExcess(second, profile) < voiceSlipExcess(text, profile) ? second : text;
 }
 
+/** What one length repair did, for the log and the paid-call count. */
+export type LengthRepair = { before: string; after: string; kept: boolean };
+
+/**
+ * The narrator's last pass before anyone reviews the draft (KM-152, KM-153):
+ * a narration outside the length gate (pacing.ts lengthProblem), or one that
+ * says a thing twice (repetition.ts), gets ONE edit with a deterministic
+ * instruction: what it measures now, the range to land in, what to cut
+ * (the repeat first). The edit is kept only when it is closer to the gate,
+ * or as close and repeats less, so the pass can only help.
+ *
+ * It does not decide whether the video ships: the length is checked again
+ * with the other deterministic checks (narrationLengthProblems), and a draft
+ * still outside the gate goes back through the usual rewrite and, after the
+ * last attempt, is rejected. One paid call per draft at most.
+ */
+export async function fitNarration(
+  text: string,
+  rewrite: (fix: string) => Promise<string>,
+  language: string | undefined,
+  onRepair?: (r: LengthRepair) => void,
+): Promise<string> {
+  const fixes = [lengthFix(text, language), repetitionFix(text, language)].filter((f): f is string => !!f);
+  if (!fixes.length) return text;
+  const second = (await rewrite(`narration: ${fixes.join("; ")}`).catch(() => "")).trim();
+  const [was, now] = [lengthExcess(text, language), second ? lengthExcess(second, language) : Infinity];
+  const kept = !!second && (now < was || (now === was && repeatedSentences(second, language).length < repeatedSentences(text, language).length));
+  const measure = (t: string) => (t ? (lengthProblem(t, language)?.detail ?? "inside the limits") + (repeatedSentences(t, language).length ? ", repeats itself" : "") : "no answer");
+  onRepair?.({ before: measure(text), after: measure(second), kept });
+  return kept ? second : text;
+}
+
+/**
+ * The hard length gate, as a fix for the writer (KM-152): a narration over
+ * the character or seconds ceiling, or under the seconds floor, is never
+ * passed on to the reviewers or the voice.
+ */
+export function narrationLengthProblems(plan: ScenePlan, language: string | undefined): string[] {
+  const fix = lengthFix(plan.voiceover?.text ?? "", language);
+  return fix ? [fix] : [];
+}
+
 /**
  * Lines the planner wrote twice, removed before anyone reads the draft: a
  * footage caption that repeats a statement, a statement or list item that
@@ -916,6 +975,12 @@ export async function produceVideo(
   visual?: WeekVisuals,
 ): Promise<VideoPackage> {
   let draftsChecked = 0;
+  // Paid narrator calls for this video, counted (KM-152): one narration a draft, and at most one each of the three repair passes.
+  const calls = { narrator: 0, lengthRepairs: 0 };
+  const say = (plan: ScenePlan, fixes: string[], previous?: string) => {
+    calls.narrator++;
+    return narrate(deps.client, profile, topic, plan, fixes, previous, week);
+  };
   // One house look, except a change to a video made in another look keeps it.
   const look = keptLook(change) ?? HOUSE_THEME;
   const script = await reviewed(
@@ -946,11 +1011,22 @@ export async function produceVideo(
       if (!deduped.voiceover) return deduped;
       // The narrator writes from the screen text; a clinic's change request reaches it too.
       const asked = change?.note.trim() ? [...fixes, `the clinic asked for this change (apply it within the rules): "${change.note.replace(/"/g, "'").slice(0, 300)}"`] : fixes;
-      let text = await narrate(deps.client, profile, topic, deduped, asked, previous?.voiceover?.text, week).catch(() => deduped.voiceover!.text);
+      let text = await say(deduped, asked, previous?.voiceover?.text).catch(() => deduped.voiceover!.text);
       const first = text;
-      text = await lessHedged(first, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], first, week), profile.language);
+      text = await lessHedged(first, (fix) => say(deduped, [...asked, fix], first), profile.language);
       const hedged = text;
-      text = await smootherVoice(hedged, (fix) => narrate(deps.client, profile, topic, deduped, [...asked, fix], hedged, week), profile);
+      text = await smootherVoice(hedged, (fix) => say(deduped, [...asked, fix], hedged), profile);
+      // Last, so the length that is checked is the length that ships (KM-152); what repeats goes in the same edit (KM-153).
+      const voiced = text;
+      text = await fitNarration(
+        voiced,
+        (fix) => {
+          calls.lengthRepairs++;
+          return say(deduped, [...asked, fix], voiced);
+        },
+        profile.language,
+        (r) => deps.log?.("script length repair", { topic: topic.title, ...r }),
+      );
       return withoutReflexiveNotQuite({ ...deduped, voiceover: { ...deduped.voiceover, text } }, profile.language);
     },
     planText,
@@ -958,13 +1034,16 @@ export async function produceVideo(
     profile,
     (plan) => [
       ...narrationProblems(plan, profile.language),
+      // The hard length gate (KM-152): never only a log line.
+      ...narrationLengthProblems(plan, profile.language),
       ...scriptProblems(plan, profile, week, topic),
       // Wording fixes are asked for on the first draft only (softScriptProblems).
       ...(draftsChecked++ === 0 ? softScriptProblems(plan, profile) : []),
     ],
   );
+  deps.log?.("script calls", { topic: topic.title, drafts: draftsChecked, narrator: calls.narrator, lengthRepairs: calls.lengthRepairs });
   if (!script.ok) return { status: "rejected", topic, stage: "script", reasons: script.rejected };
-  // Pacing (KM-137): a warning for now, logged so the paid eval can compare it with the judge.
+  // Pacing (KM-137): the sentence rhythm is a warning, logged so the paid eval can compare it with the judge. The length is not: see narrationLengthProblems.
   const pacing = script.value.voiceover?.text ? pacingProblems(script.value.voiceover.text, profile.language) : [];
   if (pacing.length) deps.log?.("script pacing", { topic: topic.title, problems: pacing.map((p) => `${p.code}: ${p.detail}`) });
   // Remember how this one opened and closed, for the rest of the week.

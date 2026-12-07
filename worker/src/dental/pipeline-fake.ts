@@ -34,7 +34,8 @@ export const US_CLINIC: ClinicProfile = {
 export const BRUSHING: Topic = { title: "Brushing too hard", pillar: "myth", question: "Can I brush too hard?", hook: "Scrubbing hard with your toothbrush?", service: "Check-ups" };
 
 export const BRUSHING_NARRATION =
-  "Pressing hard with your toothbrush feels thorough, but it usually is not. Gentle circles with soft bristles clean the surface and are kinder to your gums. Tilt the brush toward the gumline, keep the circles small, and let the bristles do the work.";
+  // Inside the length gate (pacing.ts lengthProblem, KM-152): about 26 seconds spoken.
+  "Pressing hard with your toothbrush feels thorough, but it usually is not. Gentle circles with soft bristles clean the surface and are kinder to your gums. Tilt the brush toward the gumline, keep the circles small, and let the bristles do the work. When the bristles splay outwards after a short while, that is a sign you are pressing harder than you need to.";
 
 export const BRUSHING_PLAN = {
   title: BRUSHING.title,

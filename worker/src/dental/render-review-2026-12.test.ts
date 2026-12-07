@@ -130,7 +130,7 @@ function plannerPlan(handle: string): ScenePlan {
       { kind: "cta", text: "Water after the treat, a brush before bed.", handle, seconds: 3 },
     ],
     voiceover: {
-      text: "Picture your child heading to bed with caramel still wedged in a back tooth. Sticky sweets cling longer, and the grooves of back teeth hide them well. After a treat, have them sip water and brush with fluoride toothpaste. Ask us if you'd like tips for those molars.",
+      text: "Picture your child heading to bed with caramel still wedged in a back tooth. Sticky sweets cling longer, and the grooves of back teeth hide them well. After a treat, have them sip water and brush with fluoride toothpaste. It takes very little time, and it means the sugar is not sitting in those grooves through the night. Ask us if you'd like tips for those molars.",
       voice: "nova",
     },
   } as ScenePlan;

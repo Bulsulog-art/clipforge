@@ -51,6 +51,104 @@ export const NARRATION_SECONDS: [number, number] = [22, 40];
 /** Japanese packs about three times more into a character. */
 const JA_CHARS: [number, number] = [110, 220];
 
+/**
+ * Characters a spoken word takes, spaces included, measured on the reviewed
+ * references and the published samples (2026-12-07): Turkish 7.0, German 6.3,
+ * Polish 6.5, English 5.6, Spanish 5.5, French 5.9. Italian, Portuguese and
+ * Arabic are not measured yet and take a middle value.
+ */
+const CHARS_PER_WORD: Record<string, number> = { tr: 7, de: 6.3, pl: 6.5, en: 5.6, es: 5.5, fr: 5.9, it: 5.8, pt: 5.6, ar: 5.6 };
+
+export type NarrationRange = {
+  /** Fewest and most speech units (words; Japanese characters) a narration may have. */
+  min: number;
+  max: number;
+  unit: "words" | "characters";
+  /** The character ceiling (the voice is billed by the character). */
+  chars: number;
+};
+
+/**
+ * The length a narration must have, in the unit its writer counts in. The
+ * floor is NARRATION_SECONDS[0] spoken; the ceiling is whichever comes first,
+ * NARRATION_SECONDS[1] spoken or the character ceiling. For Turkish that is
+ * 51 to 68 words: the character ceiling binds long before 40 seconds, and a
+ * brief that asked for "about 82 words" (a 35-second plan at 2.3 words a
+ * second) asked for 570 characters (KM-152).
+ */
+export function narrationRange(language: string | undefined): NarrationRange {
+  const l = (language ?? "").toLowerCase().slice(0, 2);
+  const rate = speechRate(language);
+  const min = Math.ceil(NARRATION_SECONDS[0] * rate.perSecond);
+  const bySeconds = Math.floor(NARRATION_SECONDS[1] * rate.perSecond);
+  if (rate.unit === "characters") return { min, max: Math.min(bySeconds, JA_CHARS[1]), unit: "characters", chars: JA_CHARS[1] };
+  return { min, max: Math.min(bySeconds, Math.floor(NARRATION_CHARS[1] / (CHARS_PER_WORD[l] ?? 6))), unit: "words", chars: NARRATION_CHARS[1] };
+}
+
+/** The margin a writer is asked to keep inside the gate, so a rewrite a few words off still passes. */
+const rangeMargin = (r: NarrationRange) => Math.max(2, Math.round((r.max - r.min) * 0.15));
+
+/** How many units to ask the narrator for: the plan's length at the language's rate, kept inside the gate with a margin. */
+export function narrationTarget(seconds: number, language: string | undefined): number {
+  const r = narrationRange(language);
+  const m = rangeMargin(r);
+  return Math.min(r.max - m, Math.max(r.min + m, Math.round(seconds * speechRate(language).perSecond)));
+}
+
+export type LengthProblem = { code: "over" | "under"; chars: number; seconds: number; units: number; detail: string };
+
+/**
+ * The hard length gate (KM-152), every language: a narration over the
+ * character ceiling or NARRATION_SECONDS[1], or under NARRATION_SECONDS[0]
+ * spoken. Until 2026-12-07 this was only logged, and narrations of 543 and
+ * 547 characters against a ceiling of 480 went on to be voiced.
+ *
+ * The lower character bound stays a warning (pacingProblems): a French
+ * narration of 277 characters is 22 seconds spoken, and the floor is about
+ * how long the video is, which seconds measure.
+ */
+export function lengthProblem(narration: string, language: string | undefined): LengthProblem | undefined {
+  if (!narration.trim()) return undefined;
+  const s = pacingStats(narration, language);
+  const r = narrationRange(language);
+  const units = speechUnits(narration, language);
+  // Japanese is counted without spaces and punctuation, like its band.
+  const chars = r.unit === "characters" ? units : s.chars;
+  const base = { chars, seconds: s.seconds, units };
+  if (chars > r.chars) return { code: "over", ...base, detail: `${chars} characters (at most ${r.chars})` };
+  if (s.seconds > NARRATION_SECONDS[1]) return { code: "over", ...base, detail: `about ${s.seconds} s spoken (at most ${NARRATION_SECONDS[1]})` };
+  if (s.seconds < NARRATION_SECONDS[0]) return { code: "under", ...base, detail: `about ${s.seconds} s spoken (at least ${NARRATION_SECONDS[0]})` };
+  return undefined;
+}
+
+/** How far outside the gate a narration is, in speech units (0 inside): the smaller one is the better repair. */
+export function lengthExcess(narration: string, language: string | undefined): number {
+  const p = lengthProblem(narration, language);
+  if (!p) return 0;
+  const r = narrationRange(language);
+  if (p.code === "under") return Math.max(1, r.min - p.units);
+  const overChars = r.unit === "characters" ? p.chars - r.chars : Math.ceil((p.chars - r.chars) / (CHARS_PER_WORD[(language ?? "").toLowerCase().slice(0, 2)] ?? 6));
+  return Math.max(1, overChars, p.units - r.max);
+}
+
+/**
+ * The writer's instruction for a narration outside the gate: what it
+ * measures now, the range to land in, and what to cut or add. The same
+ * narration always gets the same instruction. The range named is inside the
+ * gate with a margin, so a rewrite that lands a few words off still passes.
+ */
+export function lengthFix(narration: string, language: string | undefined): string | undefined {
+  const p = lengthProblem(narration, language);
+  if (!p) return undefined;
+  const r = narrationRange(language);
+  const [lo, hi] = [r.min + rangeMargin(r), r.max - rangeMargin(r)];
+  const now = r.unit === "characters" ? `${p.units} characters, about ${p.seconds} s spoken` : `${p.units} words, ${p.chars} characters, about ${p.seconds} s spoken`;
+  const limit = r.unit === "characters" ? `${r.min} to ${r.max} characters` : `${r.min} to ${r.max} words and at most ${r.chars} characters`;
+  if (p.code === "over")
+    return `the narration is too long: ${now}; the limit is ${limit}. Rewrite it to ${lo}-${hi} ${r.unit}. Cut in this order: a sentence that repeats an earlier one or tells the same steps a second time, then a sentence that would fit any video, then the least useful detail. Keep the opening, the one reason, the warning sign if there is one, and the closing tip; add nothing new (known mistake KM-152)`;
+  return `the narration is too short: ${now}; it needs ${limit}. Rewrite it to ${lo}-${hi} ${r.unit}: say one of the points on screen more fully (how long it takes, what the patient feels, what to do meanwhile), in a full sentence joined to the one before it. No filler, no repeated point, nothing that is not on screen (known mistake KM-152)`;
+}
+
 /** A piece ending in one of these did not end a sentence ("z. B.", "ca.", "e.g.", "örn."). */
 const ABBREVIATION_END =
   /(?:^|[\s(])(?:z\.(?:\s?B\.)?|d\.(?:\s?h\.)?|u\.(?:\s?a\.)?|ca\.|bzw\.|usw\.|evtl\.|ggf\.|inkl\.|sog\.|dr\.|dra\.|prof\.|dt\.|doç\.|uzm\.|e\.g\.|i\.e\.|etc\.|vs\.|approx\.|vb\.|örn\.|yak\.|bkz\.|p\.(?:\s?(?:ej|ex)\.)?|aprox\.|env\.|ecc\.|ad\ses\.|dott\.|np\.|ok\.|itd\.|itp\.|m\.in\.|nr\.)$/iu;
@@ -108,9 +206,11 @@ export function pacingStats(narration: string, language: string | undefined): Pa
 export type PacingProblem = { code: "length" | "seconds" | "mean-low" | "mean-high" | "short-run" | "too-long" | "question"; detail: string };
 
 /**
- * Pacing findings for one narration. Warnings for now (design §5 step 2):
+ * Pacing findings for one narration. Warnings (design §5 step 2):
  * produceVideo logs them, the golden references must have none, and the
- * choppy case (KM-130) already goes to the narrator's extra pass.
+ * choppy case (KM-130) already goes to the narrator's extra pass. The length
+ * is the exception: over the ceiling or under the floor is a hard gate
+ * (lengthProblem, KM-152).
  */
 export function pacingProblems(narration: string, language: string | undefined): PacingProblem[] {
   const p = pacingFor(language);
