@@ -147,7 +147,7 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
               <div key={e.id} className={e.role === "user" ? "flex justify-end" : "flex justify-start"}>
                 <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${e.role === "user" ? "bg-dv-teal text-white" : "bg-white text-dv-ink shadow-[0_0_0_1px_#e8e1d5]"}`}>
                   <span className="sr-only">{e.role === "user" ? t.you : t.assistant}: </span>
-                  <p className="whitespace-pre-wrap break-words">{e.text}</p>
+                  <p dir="auto" className="whitespace-pre-wrap break-words">{e.text}</p>
                   {!!e.buttons?.length && (
                     <div className="mt-3 flex flex-col gap-2.5 border-t border-dv-line pt-3">
                       {e.buttons.some((b) => b.kind === "action") && <p className="text-xs text-dv-muted">{t.confirmHint}</p>}
@@ -200,7 +200,7 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
             {t.label}
           </label>
           <div className="flex items-end gap-2">
-            <textarea
+            <textarea dir="auto"
               id={`${titleId}-field`}
               ref={field}
               rows={2}
