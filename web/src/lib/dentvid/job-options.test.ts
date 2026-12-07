@@ -64,7 +64,8 @@ describe("web enqueues pass a priority", () => {
   it("recording, restyle and the week button use the shared options", () => {
     // The recording route's body lives in a handler shared with the iPhone app's route.
     expect(fs.readFileSync(path.resolve(__dirname, "handlers/recording.ts"), "utf8")).toMatch(/\.\.\.RECORDING_JOB_OPTS/);
-    expect(src("items/[id]/backgrounds/route.ts")).toMatch(/\.\.\.RESTYLE_JOB_OPTS/);
+    // The photos route's body lives in a handler shared with the in-app assistant's confirmed action.
+    expect(fs.readFileSync(path.resolve(__dirname, "handlers/backgrounds.ts"), "utf8")).toMatch(/\.\.\.RESTYLE_JOB_OPTS/);
     expect(src("week/route.ts")).toMatch(/\.\.\.FIRST_WEEK_JOB_OPTS/);
   });
 });

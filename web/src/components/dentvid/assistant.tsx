@@ -26,6 +26,23 @@ export type AssistantPreview = { open?: boolean; entries: { role: "user" | "assi
 const MAX_TURNS = 12;
 const MAX_CHARS = 1500;
 
+/**
+ * A reply as the server gets it back with the next message: its words, then one line per action
+ * button saying what became of it. The assistant never sees a tap, so without this it could not
+ * tell "confirmed" from "left alone" (and must not say a step was done when it failed).
+ */
+function withButtonRecord(e: Entry): string {
+  const record = (e.buttons ?? [])
+    .filter((b) => b.kind === "action")
+    .map((b) => {
+      const outcome = b.state === "done" ? "done" : b.state === "failed" ? `failed${b.note ? `: ${b.note}` : ""}` : b.state === "dismissed" ? "dismissed by the user" : "not tapped yet";
+      return `[button "${b.label}": ${outcome}]`.slice(0, 200);
+    })
+    .join("\n");
+  // The server keeps MAX_CHARS of a turn: the record is the part that must survive.
+  return record ? `${e.text.slice(0, MAX_CHARS - record.length - 1)}\n${record}` : e.text.slice(0, MAX_CHARS);
+}
+
 export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: { text: AssistantText; lang: string; dir: "ltr" | "rtl"; /** Dev preview only: a canned conversation, no requests. */ preview?: AssistantPreview; open: boolean; onClose: () => void }) {
   const seq = useRef(0);
   const next = () => (seq.current += 1);
@@ -66,7 +83,7 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
       const res = await fetch("/api/dentvideo/assistant", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: history.slice(-MAX_TURNS).map((e) => ({ role: e.role, text: e.text.slice(0, MAX_CHARS) })) }),
+        body: JSON.stringify({ messages: history.slice(-MAX_TURNS).map((e) => ({ role: e.role, text: withButtonRecord(e) })) }),
       });
       const body = (await res.json().catch(() => ({}))) as { reply?: unknown; buttons?: unknown; error?: unknown };
       if (res.ok && typeof body.reply === "string") reply = { id: next(), role: "assistant", text: body.reply, buttons: Array.isArray(body.buttons) ? (body.buttons as AssistantButtonView[]).map((b) => ({ ...b, state: "open" as const })) : [] };

@@ -77,6 +77,16 @@ const textOf = (content: Anthropic.ContentBlock[]) =>
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 
+/**
+ * A tool's name in the reply's words. With thinking off the model now and then WRITES a tool call
+ * ("[set_topic_choice ...]") instead of making it: the user would read "tap the button below" with
+ * no button there. Such a reply is never shown: the model gets one chance to make the call
+ * properly, and after that the message fails honestly.
+ */
+const TOOL_IN_TEXT = new RegExp(`\\b(?:${ASSISTANT_TOOLS.map((t) => t.name).join("|")})\\b`);
+const WRITTEN_CALL =
+  "Your last reply named a tool in its text instead of calling it, so the user saw no button and nothing was proposed. That reply was not shown. If the user asked for a step, call the tool now; otherwise answer again without naming a tool or mentioning a button.";
+
 export async function runAssistant(ctx: AssistantCtx, turns: AssistantTurn[], deps: AssistantDeps): Promise<AssistantReply> {
   const t = assistantText(ctx.locale);
   const usage: AssistantUsage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
@@ -97,6 +107,7 @@ export async function runAssistant(ctx: AssistantCtx, turns: AssistantTurn[], de
   ];
   const toolList = toolParams();
   let calls = 0;
+  let corrected = false;
 
   try {
     for (;;) {
@@ -113,6 +124,12 @@ export async function runAssistant(ctx: AssistantCtx, turns: AssistantTurn[], de
       const text = textOf(res.content);
       if (res.stop_reason !== "tool_use") {
         if (res.stop_reason === "max_tokens" || res.stop_reason === "model_context_window_exceeded") return done("truncated", text || t.errors.failed);
+        if (TOOL_IN_TEXT.test(text)) {
+          if (corrected || rounds >= ASSISTANT_MAX_ROUNDS) return done("refused", t.errors.failed);
+          corrected = true;
+          messages.push({ role: "assistant", content: res.content as unknown as Anthropic.ContentBlockParam[] }, { role: "user", content: WRITTEN_CALL });
+          continue;
+        }
         return done("answered", text || (buttons.length ? t.confirmHint : t.errors.failed));
       }
 
@@ -142,7 +159,8 @@ export async function runAssistant(ctx: AssistantCtx, turns: AssistantTurn[], de
               if (!r.ok) result(r.error, true);
               else {
                 buttons.push(r.button);
-                result("NOT DONE YET. A Confirm button for this step is now shown under your reply. Tell the user what it will do and that it happens when they confirm.");
+                // The model is given the button's own words, so what it tells the user is what the button will do.
+                result(`NOT DONE YET. A Confirm button for this step is now shown under your reply. It reads: ${JSON.stringify(r.button.label)}. Tell the user what it will do and that it happens when they confirm.`);
               }
             }
           } catch (e) {
@@ -154,7 +172,7 @@ export async function runAssistant(ctx: AssistantCtx, turns: AssistantTurn[], de
       }
 
       // Out of rounds: answer with what this round said, and keep the buttons that were prepared.
-      if (rounds >= ASSISTANT_MAX_ROUNDS) return done("answered", text || (buttons.length ? t.confirmHint : t.errors.failed));
+      if (rounds >= ASSISTANT_MAX_ROUNDS) return done("answered", (TOOL_IN_TEXT.test(text) ? "" : text) || (buttons.length ? t.confirmHint : t.errors.failed));
       // The model's turn goes back exactly as it came (thinking blocks included), then the results.
       messages.push({ role: "assistant", content: res.content as unknown as Anthropic.ContentBlockParam[] }, { role: "user", content: results });
     }

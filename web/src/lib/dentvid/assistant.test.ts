@@ -448,7 +448,7 @@ describe("the tool list", () => {
       expect(t.schema.safeParse({ clinic_id: "x", owner_id: "y" }).success, `${t.name} accepts a clinic id`).toBe(false);
       expect(t.description.length, t.name).toBeGreaterThan(60);
     }
-    expect(ASSISTANT_TOOLS.filter((t) => t.kind === "read").map((t) => t.name)).toEqual(["get_clinic", "list_videos", "get_video", "show_link"]);
+    expect(ASSISTANT_TOOLS.filter((t) => t.kind === "read").map((t) => t.name)).toEqual(["get_clinic", "list_videos", "get_video", "show_link", "get_topics", "list_photos"]);
   });
 
   it("every action says it is only offered as a button", () => {

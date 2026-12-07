@@ -61,7 +61,7 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status }
 const isMode = (v: unknown): v is TopicMode => typeof v === "string" && (TOPIC_MODES as readonly string[]).includes(v);
 
 /** Compared without case or accents, so "Implants" and "implants" are one phrase. */
-const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export const foldPhrase = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export type AvoidCheck = { ok: true; avoid: string[] } | { ok: false; error: "length" | "plain" | "tooMany" };
 
@@ -73,7 +73,7 @@ export function checkAvoid(raw: unknown): AvoidCheck {
   for (const item of raw) {
     const c = plainText(item, AVOID_MAX_LEN, AVOID_MIN_LEN);
     if (!c.ok) return { ok: false, error: c.error === "plain" ? "plain" : "length" };
-    if (!out.some((x) => fold(x) === fold(c.text))) out.push(c.text);
+    if (!out.some((x) => foldPhrase(x) === foldPhrase(c.text))) out.push(c.text);
   }
   return { ok: true, avoid: out };
 }
