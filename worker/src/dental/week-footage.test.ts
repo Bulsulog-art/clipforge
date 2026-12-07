@@ -85,7 +85,7 @@ function plan(topic: Topic, query: string, cta: string): ScenePlan {
       { kind: "cta", text: cta, seconds: 3 },
     ],
     voiceover: {
-      text: "Pressing hard with your toothbrush feels thorough, but it usually is not. Gentle circles with soft bristles clean the surface and are kinder to your gums. Tilt the brush toward the gumline, keep the circles small, and let the bristles do the work.",
+      text: "Pressing hard with your toothbrush feels thorough, but it usually is not. Gentle circles with soft bristles clean the surface and are kinder to your gums. Tilt the brush toward the gumline, keep the circles small, and let the bristles do the work. When the bristles splay outwards after a short while, that is a sign you are pressing harder than you need to.",
       voice: "nova",
     },
   } as ScenePlan;

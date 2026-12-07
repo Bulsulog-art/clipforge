@@ -90,8 +90,10 @@ describe("CTA, filler, register and clinical checks (style.ts)", () => {
 
   it("estimates speaking time per language", () => {
     const words = (n: number) => Array.from({ length: n }, () => "kelime").join(" ");
-    expect(spokenSeconds(words(60), "tr")).toBe(30);
-    expect(spokenSeconds(words(60), "es")).toBeLessThan(spokenSeconds(words(60), "de"));
+    // The measured rates (locale.ts SPEECH_RATES, KM-171): Turkish 2.23 words a second, English 2.61, German 2.49.
+    expect(spokenSeconds(words(60), "tr")).toBe(26.9);
+    expect(spokenSeconds(words(60), "en")).toBeLessThan(spokenSeconds(words(60), "de"));
+    expect(spokenSeconds(words(60), "de")).toBeLessThan(spokenSeconds(words(60), "tr"));
   });
 });
 
@@ -124,7 +126,9 @@ describe("rubric over the baseline (fixtures)", () => {
     // The baseline the prompt changes are measured against (docs/QUALITY.md).
     // 4.12 before round 2 (docs/QUALITY.md); 4.01 since the rubric also sees repeated lines, spoken tics,
     // captions that copy the narration and Turkish captions that steer to booking.
-    expect(summary.overall).toBe(4.01);
+    // 4.02 since the rubric reads the measured speaking rates (KM-171): a Turkish hook of 8 words is no longer "slow"
+    // (2.23 words a second, not 2.0), and a Spanish narration is timed at the gate's rate.
+    expect(summary.overall).toBe(4.02);
     expect(summary.byDimension.variety).toBe(3.03);
     expect(summary.topFindings[0]).toEqual({ code: "same_cta", count: 25 });
     const agree = agreement(scripts, await loadHandGrades());
@@ -267,7 +271,7 @@ function plan(cta: string, narration: string, hook = "Kanal bitti ama diş daha 
 }
 const GOOD_NARRATION =
   "Kanal tedavisi bitti, her şey yolunda görünüyor. Ama diş çoğu zaman henüz hazır değil. Üstünde genellikle geçici bir dolgu var, o yüzden o taraftan sert şeyler çiğnememek daha güvenli. " +
-  "Birkaç gün hafif bir hassasiyet olabilir. Geçici dolgu uzun süre dayanmak için yapılmaz. Bu arada sakız da çiğnemeyin.";
+  "Birkaç gün hafif bir hassasiyet olabilir. Geçici dolgu uzun süre dayanmak için yapılmaz, kalıcı dolgu ya da kuron yapılana kadar o dişle yemek yerken dikkatli olmak yeter. Bu arada sakız da çiğnemeyin.";
 
 describe("deterministic post-check (week.ts scriptProblems)", () => {
   it("passes a clean script", () => {

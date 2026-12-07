@@ -20,20 +20,79 @@ export function isUnspaced(language: string | undefined): boolean {
  * Speech is measured in what the language speaks in. Japanese has no word
  * boundaries, so "2.3 words a second" meant nothing and a 400-character
  * narration counted as one word (narrationProblems rejected every Japanese
- * script). Japanese narration is ~300-350 characters a minute; Arabic and
- * Polish words are long (clitics, inflection), so fewer of them per second.
+ * script).
+ *
+ * THE ONE TABLE of speaking rates (KM-171). The length gate (pacing.ts), the
+ * narrator's brief, the post-check and the offline rubric (style.ts
+ * spokenRate) all read it. Until 2026-12-07 the gate used a flat 2.3 words a
+ * second for tr, en, de, es and fr while style.ts had its own table (tr 2.0,
+ * de 2.1, en 2.5, es 2.7, fr 2.6, ja 6.0), so the same narration had two
+ * lengths.
+ *
+ * `perSecond` is units of the WRITTEN narration (speechUnits) per second of
+ * the finished audio file, leading and trailing silence included: what the
+ * video's length depends on.
+ *
+ * Measured (V1 eval 2026-12-06, 22 takes): ElevenLabs, production voice
+ * settings, mastered as production masters. Words a minute while speaking:
+ *
+ *   tr  128-140 wpm  midpoint 134    2.23 words a second
+ *   en  153-160 wpm  midpoint 156.5  2.61
+ *   de  144-155 wpm  midpoint 149.5  2.49
+ *
+ * The rate is the midpoint. The production narration takes, whole file with
+ * its half second of edge silence: tr 70 words in 30.3 s (female) and 33.1 s
+ * (male), en 60 words in 24.0 and 22.9 s, de 58 words in 23.1 and 24.6 s,
+ * which is 1 to 2% slower than the midpoints. A few takes a language is a
+ * small sample: SPEECH_ESTIMATE_TOLERANCE says how far an estimate is trusted.
+ *
+ * NOT measured: es, fr, it, pt, pl, ar, ja, zh. Each keeps the value the
+ * length gate already used, so the gate does not move in a language nobody
+ * has listened to. Spanish, French, Italian and Portuguese are probably
+ * spoken faster than 2.3; measure a production take before changing them.
  */
 export type SpeechRate = { unit: "words" | "characters"; perSecond: number };
 
-const RATES: Record<string, SpeechRate> = {
-  ja: { unit: "characters", perSecond: 5.5 },
-  zh: { unit: "characters", perSecond: 4.2 },
-  ar: { unit: "words", perSecond: 2.0 },
-  pl: { unit: "words", perSecond: 2.0 },
+const words = (perSecond: number): SpeechRate => ({ unit: "words", perSecond });
+
+/** Languages whose rate comes from measured production audio. */
+export const SPEECH_RATE_MEASURED: ReadonlySet<string> = new Set(["tr", "en", "de"]);
+
+/** The rate of a language that is not in the table. Unmeasured. */
+const DEFAULT_RATE: SpeechRate = words(2.3);
+
+export const SPEECH_RATES: Readonly<Record<string, SpeechRate>> = {
+  // Measured, see above.
+  tr: words(2.23),
+  en: words(2.61),
+  de: words(2.49),
+  // Unmeasured: the gate's value before 2026-12-07, kept.
+  es: words(2.3), // unmeasured
+  fr: words(2.3), // unmeasured
+  it: words(2.3), // unmeasured
+  pt: words(2.3), // unmeasured
+  pl: words(2.0), // unmeasured: long words (inflection)
+  ar: words(2.0), // unmeasured: long words (clitics)
+  ja: { unit: "characters", perSecond: 5.5 }, // unmeasured: ~330 characters a minute
+  zh: { unit: "characters", perSecond: 4.2 }, // unmeasured
 };
 
+/**
+ * How far an estimated length is trusted. The measured voices differ by 9% in
+ * Turkish (128 to 140 wpm), 5% in English and 7% in German, and sentence
+ * count moves it too: the published sample tr/beyazlatma-hassasiyet (46 words
+ * in 8 sentences) runs 22.4 s, 9% longer than 46 / 2.23 = 20.6 s. A hard gate that rejects a video only fires
+ * outside this margin; inside it the estimate cannot tell.
+ */
+export const SPEECH_ESTIMATE_TOLERANCE = 0.1;
+
 export function speechRate(language: string | undefined): SpeechRate {
-  return RATES[(language ?? "").toLowerCase().slice(0, 2)] ?? { unit: "words", perSecond: 2.3 };
+  return SPEECH_RATES[(language ?? "").toLowerCase().slice(0, 2)] ?? DEFAULT_RATE;
+}
+
+/** Estimated seconds of finished audio for a text, to 0.1 s. */
+export function speechSeconds(text: string, language: string | undefined): number {
+  return Math.round((speechUnits(text, language) / speechRate(language).perSecond) * 10) / 10;
 }
 
 /** Length of a text in the language's speech unit: words, or (for Japanese) characters without spaces and punctuation. */

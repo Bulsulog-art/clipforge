@@ -135,7 +135,7 @@ function plan(lines: string[]): ScenePlan {
     voiceover: {
       text:
         "Many people worry that whitening damages enamel. When it is supervised by a dentist, whitening is considered safe for most people. " +
-        "Some sensitivity can happen and it usually fades within a few days. If you have questions, ask your dentist or book a check-up with us.",
+        "Some sensitivity can happen and it usually fades within a few days. Until then, lukewarm drinks and a soft toothbrush feel more comfortable. If you have questions, ask your dentist or book a check-up with us.",
       voice: "nova",
     },
   } as ScenePlan;

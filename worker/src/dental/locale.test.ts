@@ -7,7 +7,7 @@ describe("locale", () => {
     expect(speechRate("ja").unit).toBe("characters");
     expect(speechUnits("歯ぐきの出血、放っておいて大丈夫？", "ja")).toBe(15);
     expect(speechUnits("Zęby stałe wyrastają", "pl")).toBe(3);
-    expect(speechTarget(20, "en")).toBe("46 words");
+    expect(speechTarget(20, "en")).toBe("52 words");
     expect(speechTarget(20, "ja")).toMatch(/^110 Japanese characters/);
     expect(speechTarget(20, "ar")).toBe("40 words");
   });

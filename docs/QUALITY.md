@@ -178,7 +178,7 @@ Replaying the before scripts through the new post-checks: **9 of 9 would have be
 - **Clinical guide**: aligners (water only, and why), implant healing before full load.
 - **UK** (`locale.ts`): CAP Code / GDC rules for GB, which had none, and the market's variety of the language (British English for GB/IE, Swiss German without ß, pt-PT/pt-BR). The site's rules badges gain the UK.
 - **Pronunciation**: tts-1-hd has no SSML or lexicon, so the lexicon is the respelling table in `speech-text.ts`. A TTS → transcription round trip (18 clips) showed that only "PZR" failed ("Eine PZR dauert…" was heard as "Dann passiert er…"). PZR and KFO are now spelled out. Aligner, Bleaching, Veneers, All-on-4, E.max and the Turkish terms were read correctly as written, and respelling made them worse, so they stay as written.
-- **Rubric** sees the new failure classes (`repeats_itself`, `spoken_tic`, `caption_copies_narration`, `tr_steering`, `cta_template`, `cta_names_clinic`). The baseline snapshot moves from 4.12 to 4.01, and agreement with the hand grades stays at r = 0.70.
+- **Rubric** sees the new failure classes (`repeats_itself`, `spoken_tic`, `caption_copies_narration`, `tr_steering`, `cta_template`, `cta_names_clinic`). The baseline snapshot moves from 4.12 to 4.01, and agreement with the hand grades stays at r = 0.70. (4.02 since 2026-12-07: the rubric reads the measured speaking rates, KM-171.)
 
 ### After: partial, because the OpenAI org ran out of credits
 

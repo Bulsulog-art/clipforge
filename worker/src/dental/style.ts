@@ -7,7 +7,7 @@
  *
  * Pure and dependency-free so it is tested directly.
  */
-import { hookLimit, isUnspaced, speechUnits } from "./locale.js";
+import { hookLimit, isUnspaced, speechRate, speechSeconds, speechUnits } from "./locale.js";
 import { isClickbait } from "./known-mistakes.js";
 
 const L = "[\\p{L}\\p{N}]";
@@ -17,21 +17,15 @@ const w = (s: string) => new RegExp(`(?<!${L})(?:${s})(?!${L})`, "iu");
 const lang2 = (l: string | undefined) => (l ?? "").toLowerCase().slice(0, 2);
 
 /**
- * Natural text-to-speech pace, in the language's speech unit per second
- * (words; characters for Japanese). Estimates for the eval and post-checks,
- * not the planner's scene timing (locale.ts speechRate): Spanish packs more,
- * shorter words into a second than Turkish or German, whose words are long.
- * Calibrate against real voice-over durations after a live eval.
+ * The language's speaking rate, in its speech unit per second (words;
+ * characters for Japanese). ONE table for the length gate, the post-checks
+ * and the rubric: locale.ts SPEECH_RATES, set from measured ElevenLabs audio
+ * where there is any (KM-171). This file had its own table until 2026-12-07.
  */
-export const SPOKEN_RATE: Record<string, number> = {
-  en: 2.5, de: 2.1, es: 2.7, fr: 2.6, it: 2.5, pt: 2.5, tr: 2.0, pl: 2.0, ar: 2.0, ja: 6.0,
-};
-export const spokenRate = (language: string | undefined) => SPOKEN_RATE[lang2(language)] ?? 2.4;
+export const spokenRate = (language: string | undefined) => speechRate(language).perSecond;
 
-/** Estimated seconds to say `text` at a natural pace. */
-export function spokenSeconds(text: string, language: string | undefined): number {
-  return Math.round((speechUnits(text, language) / spokenRate(language)) * 10) / 10;
-}
+/** Estimated seconds to say `text` (the finished audio, at the language's measured rate). */
+export const spokenSeconds = speechSeconds;
 
 /** Narration length a Reel/Short holds: hard limits for the post-check, a sweet spot for the rubric. */
 export const NARRATION_SECONDS = { min: 15, idealMin: 22, idealMax: 45, max: 60 } as const;
@@ -195,7 +189,7 @@ export function ctaGuide(country: string | undefined, address: "formal" | "infor
   // move and names the subject-specific part; the post-check rejects a copy.
   const shared = `Write it fresh for THIS video: name its subject (the implant, the aligners, the bleeding gums…) so it could not close any other video. Never copy an example sentence, never the same wording as the clinic's other videos this week, never the clinic's name (the handle is shown on screen), no exclamation mark, no urgency.`;
   if (c === "TR")
-    return `The closing line is the concrete tip itself: the one thing to do, keep doing or avoid for THIS subject, said plainly (owner decision 2026-12-03, known mistake KM-136). It never sends the viewer to a dentist with no reason ("hekiminize sorun", "size neyin uygun olduğunu hekiminiz söyler", KM-125): the notice under every Turkish video already says to consult the doctor. A referral to their own dentist (hekiminiz) stays only for a real warning sign, with its trigger ("İki haftada azalmazsa hekiminize gösterin."), in the scene BEFORE the closing tip. Moves that work: the one thing to remember, a small step at home, the moment this matters and what to do then, the one mistake to avoid, the habit to keep while it heals. ${shared} Never "randevu alın/planlayın", "muayene planlayın", "bize ulaşın/yazın/sorun", "iletişime geçin", "kliniğimiz", and never ask viewers to like, comment on or share the post — Türkiye's rules (RG 33075) forbid steering viewers to book or to a clinic.`;
+    return `The closing line is the concrete tip itself: the one thing to do, keep doing or avoid for THIS subject, said plainly (owner decision 2026-12-03, known mistake KM-136). It never sends the viewer to a dentist with no reason ("hekiminize sorun", "size neyin uygun olduğunu hekiminiz söyler", KM-125): the notice under every Turkish video already says to consult the doctor. A referral to their own dentist (hekiminiz) stays only for a real warning sign, with its trigger (the sign and this subject's own timeframe, as a plain sentence: "… ise hekiminize gösterin."), in the scene BEFORE the closing tip. Moves that work: the one thing to remember, a small step at home, the moment this matters and what to do then, the one mistake to avoid, the habit to keep while it heals. ${shared} Never "randevu alın/planlayın", "muayene planlayın", "bize ulaşın/yazın/sorun", "iletişime geçin", "kliniğimiz", and never ask viewers to like, comment on or share the post — Türkiye's rules (RG 33075) forbid steering viewers to book or to a clinic.`;
   const sign = address === "informal" ? "a sign worth mentioning at your next check-up" : "a sign worth mentioning at the next check-up";
   return `The closing line is one calm, specific sentence tied to THIS video's subject, in the clinic's language. Moves that work: the one thing to remember, a small step at home, ${sign}, passing the video on to someone it would help, keeping it for the moment it applies, or a plain invitation to ask the practice about this subject. It may invite the viewer to ask the practice or book a check-up, but never a generic "for more information, contact us". ${shared}`;
 }
