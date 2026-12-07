@@ -21,7 +21,6 @@
  * Pure and dependency-free, like known-mistakes.ts.
  */
 import type { KnownHit, KnownWhere } from "./known-mistakes.js";
-import { TR_CHEW_CALQUE } from "./tr-spoken.js";
 
 const L = "[\\p{L}\\p{N}]";
 /** Word-bounded (Unicode letters), case-insensitive. */
@@ -452,21 +451,6 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     all: [re("(?:macun|florür|jel|köpük)\\p{L}*\\s+üstte\\s+kal\\p{L}*")],
     why: "\"üstte kalır\" is \"stays on top\" with the tooth left out; in Turkish it has to say on top of what",
     fix: "\"macun dişin üstünde kalır\", \"florür dişte biraz daha kalır\"",
-  },
-  {
-    id: "KM-176",
-    code: "tr_sert_cignemek",
-    languages: ["tr"],
-    where: ALL,
-    // Shoot cards "Sert çiğnemeyin" and "sert yiyecekleri çiğnemeyi denemeyin" (paid sample run on main
-    // after PR #341, 2026-12-07): "don't chew hard" and "try not to chew", word for word. In Turkish one
-    // chews something hard ("sert bir şey çiğnemeyin"), and "denemeyin" means "do not attempt". The script
-    // and the card are repaired in code before this runs (tr-spoken.ts trSpokenRepair); the rule is the net
-    // for what no repair touches (a caption, a card line a repair would make too long). "Sert fırçalamayın",
-    // "sert ısırmayın" and "evde çıkarmayı denemeyin" are Turkish and stay.
-    all: [re(TR_CHEW_CALQUE)],
-    why: "\"sert çiğnemeyin\" / \"çiğnemeyi denemeyin\" are \"don't chew hard\" / \"try not to chew\" word for word; in Turkish one chews something hard, and \"denemeyin\" means \"do not attempt\"",
-    fix: "name what is chewed and say the instruction itself: \"O tarafla sert bir şey çiğnemeyin.\", \"Sert yiyecekleri o tarafla çiğnemeyin.\"",
   },
   {
     id: "KM-101",

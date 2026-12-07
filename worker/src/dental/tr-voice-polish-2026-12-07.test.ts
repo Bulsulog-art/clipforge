@@ -153,6 +153,10 @@ describe("KM-175: 'ise' after a converb is written register; code leaves it out"
     expect(spoken("Fırçalarken ise diş etine bastırmayın.")).toBe("Fırçalarken diş etine bastırmayın.");
     expect(spoken("Dişi çektirdiniz, sonra iyileşince ise implant yapılır.")).toBe("Dişi çektirdiniz, sonra iyileşince implant yapılır.");
     expect(spoken("Dolgu yapıldı. İçtiğinizde ise sızı olabilir.")).toBe("Dolgu yapıldı. İçtiğinizde sızı olabilir.");
+    // Second review of PR #343: the semicolon is turned first, so what follows it is a sentence of its own.
+    expect(spoken("Hassasiyet birkaç gün sürer; iyileşince ise kendiliğinden geçer.")).toBe("Hassasiyet birkaç gün sürer. İyileşince kendiliğinden geçer.");
+    // On screen the semicolon stays, and so does what follows it.
+    expect(trSpokenRepair("Birkaç gün sürer; iyileşince ise geçer.", "tr")).toBe("Birkaç gün sürer; iyileşince ise geçer.");
     expect(spoken("Önce temizlenir, ardından ise cilalanır.")).toBe("Önce temizlenir, ardından cilalanır.");
   });
 
@@ -177,6 +181,9 @@ describe("KM-175: 'ise' after a converb is written register; code leaves it out"
       "Sızı sadece yemek yerken ise o dişi hekiminize gösterin.",
       "Kanama yalnızca fırçalarken ise fırçanızı yumuşağıyla değiştirin.",
       "Şişlik sabah uyandığınızda ise gece diş sıkıyor olabilirsiniz.",
+      // Second review of PR #343: after a comma, when the clause before it is a condition, this is the second condition.
+      "Ağrı sürekliyse bekleyin, ısırınca ise hekiminize gösterin.",
+      "Sızı kendiliğinden başlıyorsa sinir etkilenmiş olabilir, ısırınca ise çatlak olabilir.",
       // Never with "eğer", wherever the converb stands.
       "Eğer ısırınca ise ağrı, çatlak olabilir.",
       // Not at the start of its clause: left for the reviewers (KM-169), since a pattern cannot tell it from the above.
@@ -216,33 +223,61 @@ describe("KM-176: 'sert çiğnemeyin' and 'çiğnemeyi denemeyin'", () => {
       "Bir hafta kahve içmemeyi deneyin.",
     ]) {
       expect(spoken(ok), ok).toBe(ok);
-      // The rule behind the repair reads only the order itself; "sakızı sert çiğnemeyin" is left to it.
-      if (!/sert çiğnemeyin/.test(ok)) expect(hard({ narration: ok }), ok).toEqual([]);
+      // Second review of PR #343: correct Turkish is never sent back either, by a slip or by a rule.
+      expect(slipCodes(ok), ok).toEqual([]);
+      expect(hard({ narration: ok, screen: [ok], caption: ok }), ok).toEqual([]);
     }
     // After "o tarafta / o taraftan" the bare order is repaired like after "o tarafla"; a list after a colon too.
     expect(spoken("İlk hafta o tarafta sert çiğnemeyin.")).toBe("İlk hafta o tarafta sert bir şey çiğnemeyin.");
     expect(spoken("Beklerken: sert çiğnemeyin.")).toBe("Beklerken: sert bir şey çiğnemeyin.");
     expect(spoken("Dolgudan sonra iki gün o tarafla sert çiğnemeyin.")).toBe("Dolgudan sonra iki gün o tarafla sert bir şey çiğnemeyin.");
     expect(spoken("Dolgu yapıldı. Sert çiğnemeyin.")).toBe("Dolgu yapıldı. Sert bir şey çiğnemeyin.");
+    // Second review of PR #343: the order anywhere in its sentence; the object is looked for in its own clause only.
+    for (const [bad, good] of [
+      ["Birkaç gün sert çiğnemeyin.", "Birkaç gün sert bir şey çiğnemeyin."],
+      ["Dolgudan sonra birkaç gün o tarafla sert çiğnemeyin.", "Dolgudan sonra birkaç gün o tarafla sert bir şey çiğnemeyin."],
+      ["Kalıcı dolgu yapılana kadar o tarafla sert çiğnemeyin.", "Kalıcı dolgu yapılana kadar o tarafla sert bir şey çiğnemeyin."],
+      ["Dişi yormayın, o tarafla sert çiğnemeyin.", "Dişi yormayın, o tarafla sert bir şey çiğnemeyin."],
+      ["Akşamları o tarafla sert çiğnemeyin.", "Akşamları o tarafla sert bir şey çiğnemeyin."],
+      ["İyileşirken sert çiğnemeyin.", "İyileşirken sert bir şey çiğnemeyin."],
+      ["Geçici dolgu düşmesin, sert çiğnemeyin.", "Geçici dolgu düşmesin, sert bir şey çiğnemeyin."],
+    ]) {
+      expect(spoken(bad), bad).toBe(good);
+      // Where no repair has run, it is a soft slip with the wording, never a rule.
+      expect(slipCodes(bad), bad).toEqual(["tr_sert_cignemek"]);
+      expect(slipCodes(good), good).toEqual([]);
+      expect(hard({ narration: bad, screen: [bad], caption: bad }), bad).toEqual([]);
+    }
   });
 
-  it("the dotted capital is read (JavaScript's /i does not fold it)", () => {
+  it("the dotted capital is read (JavaScript's /i does not fold it), and a line in capitals is left alone", () => {
     expect(spoken("İçmeyi denemeyin.")).toBe("İçmeyin.");
     expect(spoken("Isırmayı denemeyin.")).toBe("Isırmayın.");
-    expect(hard({ caption: "SERT ÇİĞNEMEYİN" }, "tr", "Kuron dişi korur.")).toEqual(["tr_sert_cignemek"]);
-    expect(hard({ caption: "İçmeyi denemeyin." }, "tr", "Kuron dişi korur.")).toEqual(["tr_sert_cignemek"]);
+    expect(slipCodes("İçmeyi denemeyin.")).toEqual(["tr_sert_cignemek"]);
+    // Second review of PR #343: these came out as "ÇİĞNEmEyın" and "SERT bir şey ÇİĞNEMEYİN".
+    for (const caps of ["ÇİĞNEMEYİ DENEMEYİN", "SERT ÇİĞNEMEYİN", "O TARAFLA SERT ÇİĞNEMEYİN.", "ISIRMAYI DENEMEYİNİZ"]) {
+      expect(spoken(caps), caps).toBe(caps);
+      expect(slipCodes(caps), caps).toEqual([]);
+    }
   });
 
-  it("where no repair runs (a caption), the register's rule sends it back with the wording", () => {
-    expect(hard({ caption: "İyileşirken sert çiğnemeyin." }, "tr", "Kuron dişi korur.")).toEqual(["tr_sert_cignemek"]);
-    expect(hard({ caption: CARD_DENE }, "tr", "Kuron dişi korur.")).toEqual(["tr_sert_cignemek"]);
-    expect(hard({ narration: "Don't try to chew hard foods." }, "en")).toEqual([]);
+  it("KM-176 is never a rule: no script, caption or card is sent back or rejected for it", () => {
+    expect(WORKER_KNOWN_RULES.some((r) => r.id === "KM-176" || r.code === "tr_sert_cignemek")).toBe(false);
+    for (const line of ["İyileşirken sert çiğnemeyin.", CARD_DENE, "Sakızı sert çiğnemeyin.", "Birkaç gün sert çiğnemeyin."]) {
+      expect(hard({ caption: line, narration: line, screen: [line] }, "tr", "Kuron dişi korur."), line).toEqual([]);
+      expect(scriptProblems(asPlan(planWith({ cta: line })), TR_CLINIC, { openers: [], closings: [] }).join("\n"), line).not.toMatch(/KM-176/);
+    }
+    // The narration and the cards: a first-draft note, where a repair could not run.
+    expect(softScriptProblems(asPlan(planWith({ cta: "Birkaç gün sert çiğnemeyin." })), TR_CLINIC).join("\n")).toMatch(/KM-176/);
+    expect(softScriptProblems(asPlan(planWith({ cta: "Sakızı sert çiğnemeyin." })), TR_CLINIC).join("\n")).not.toMatch(/KM-176/);
+    expect(voiceSlips("Birkaç gün sert çiğnemeyin.", VOICE).join(" ")).toMatch(/KM-176/);
   });
 
   it("a card with both lines comes out repaired and passes the card's net, instead of using up its one retry", () => {
     const card: ShootCard = { opening: CROWN.hook, points: [CARD_SERT, CARD_DENE], closing: "Kuron takılana kadar o tarafla sert çiğnemeyin.", avoid: ["Söz vermeyin"], setup: ["Dikey çekin"], minutes: 2 };
     const script = `${GOOD_NARRATION}\nBu sürede sert yiyecekleri o tarafla çiğnemeyin.`;
-    expect(shootCardProblems(card, script, TR_CLINIC).join("\n")).toMatch(/KM-176/);
+    // Not checked on the card at all: the repair alone runs there.
+    expect(shootCardProblems(card, script, TR_CLINIC).join("\n")).not.toMatch(/KM-176/);
     const fixed = withSpokenCard(card, "tr");
     expect(fixed.points).toEqual(["Sert bir şey çiğnemeyin", "Bu sürede sert yiyecekleri çiğnemeyin."]);
     expect(fixed.closing).toBe("Kuron takılana kadar o tarafla sert bir şey çiğnemeyin.");
@@ -380,6 +415,11 @@ describe("KM-179: a reviewer's written wording (a semicolon, two qualifiers) in 
       '"Aşındırmaz.": absolute → say "Genellikle aşındırmaz. Mine korunur."; if unsure, drop the claim',
     );
     expect(trSpokenFix('"x": y → remove the claim; if unsure, keep only the first sentence', "tr")).toBe('"x": y → remove the claim; if unsure, keep only the first sentence');
+    // Second review of PR #343: a quote after "not" is what not to say, and stays as the reviewer wrote it.
+    expect(trSpokenFix('"x": y → say "Sert bir şey çiğnemeyin.", not "Sert çiğnemeyin; yoksa kırılır."', "tr")).toBe('"x": y → say "Sert bir şey çiğnemeyin.", not "Sert çiğnemeyin; yoksa kırılır."');
+    expect(trSpokenFix('"x": y → use "Birkaç gün sert çiğnemeyin." instead of the promise', "tr")).toBe('"x": y → use "Birkaç gün sert bir şey çiğnemeyin." instead of the promise');
+    // English is read from how an instruction is worded, not from "not" or "say" alone: this is Turkish with a loan word.
+    expect(trSpokenFix('"x": y → Not: ilk gün ılık için; ikinci gün normale dönün.', "tr")).toBe('"x": y → Not: ilk gün ılık için. İkinci gün normale dönün.');
     // A semicolon before a quote or a bracket: the next sentence still starts with a capital.
     expect(spoken('Hekim şunu söyler; "ilk gün ılık için".')).toBe('Hekim şunu söyler. "İlk gün ılık için".');
     expect(spoken("Bir iki gün sürer; (ılık su iyi gelir).")).toBe("Bir iki gün sürer. (Ilık su iyi gelir).");
@@ -585,7 +625,7 @@ describe("nothing that was reviewed or shipped is touched", () => {
     const plan = { title: r.id, aspect: "9:16", scenes: r.scenes.map((s) => ({ ...s, seconds: 4 })), voiceover: { text: r.narration, voice: "nova" } } as unknown as ScenePlan;
     expect(withSpokenRepairs(plan, "tr")).toBe(plan);
     expect(softScriptProblems(plan, TR_CLINIC).join("\n")).not.toMatch(/KM-17\d/);
-    expect(hard({ screen: lines, narration: r.narration }).filter((c) => c === "tr_sert_cignemek")).toEqual([]);
+    expect(hard({ screen: lines, narration: r.narration })).toEqual([]);
   });
 
   it("the published Turkish samples: no slip and no card repair (their semicolons are in narrations that shipped before the rule)", () => {
@@ -595,7 +635,6 @@ describe("nothing that was reviewed or shipped is touched", () => {
       const lines = screenLines(p.scenes ?? []);
       expect(trSpokenSlips([...lines, p.narration ?? ""].join("\n")), p.id).toEqual([]);
       for (const l of lines) expect(trSpokenRepair(l, "tr"), l).toBe(l);
-      expect(hard({ screen: lines, narration: p.narration ?? "" }).filter((c) => c === "tr_sert_cignemek"), p.id).toEqual([]);
     }
   });
 
@@ -629,8 +668,8 @@ describe("review of PR #343: the paths the repair did not reach", () => {
     const week = await import("./week.js");
     const adapter = await import("../lib/claude-chat.js");
     const caption = "Kanal tedavisinden sonra arka dişte çoğu zaman çok madde kaybı olur. Kuron takılana kadar o tarafla sert çiğnemeyin.";
-    // Before the repair this caption is what the rule sends back, every time the writer repeats it.
-    expect(week.captionProblems(caption, GOOD_NARRATION, "TR", TR_CLINIC).join("\n")).toMatch(/KM-176/);
+    // Nothing checks a caption for it (second review of PR #343): the repair alone runs.
+    expect(week.captionProblems(caption, GOOD_NARRATION, "TR", TR_CLINIC).join("\n")).not.toMatch(/KM-176/);
     const fake = fakeClaude(adapter.requestText, {
       planner: [planWith()],
       narrator: [{ text: GOOD_NARRATION }],
@@ -659,8 +698,8 @@ describe("review of PR #343: the paths the repair did not reach", () => {
     const out = withSpokenRepairs(translated, "tr");
     expect(screenLines(out.scenes as unknown as RubricScene[])).toContain("Kuron takılana kadar o tarafla sert bir şey çiğnemeyin.");
     expect(out.voiceover?.text).toBe(GOOD_NARRATION.replace("ısırmayın, çünkü", "ısırmayın. Çünkü"));
-    expect(scriptProblems(translated, TR_CLINIC, { openers: [], closings: [] }).join("\n")).toMatch(/KM-176/);
-    expect(scriptProblems(out, TR_CLINIC, { openers: [], closings: [] }).join("\n")).not.toMatch(/KM-176/);
+    expect(softScriptProblems(translated, TR_CLINIC).join("\n")).toMatch(/KM-176/);
+    expect(softScriptProblems(out, TR_CLINIC).join("\n")).not.toMatch(/KM-176/);
     expect(withSpokenRepairs(translated, "en")).toBe(translated);
   });
 });

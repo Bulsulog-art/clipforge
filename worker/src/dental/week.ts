@@ -963,7 +963,7 @@ const REPAIRED_LINE_MAX = 80;
  * "sert çiğnemeyin" gets its object, "çiğnemeyi denemeyin" becomes
  * "çiğnemeyin", and a semicolon in the narration becomes a full stop. The
  * writers were told; a repair costs nothing and cannot lose the topic. A card
- * a repair would make too long is left for the check (KM-176) to send back.
+ * a repair would make too long is left as it is, for the first draft's wording note (KM-176, soft).
  */
 export function withSpokenRepairs(plan: ScenePlan, language: string | undefined): ScenePlan {
   if (!(language ?? "").toLowerCase().startsWith("tr")) return plan;
@@ -1150,7 +1150,7 @@ export async function produceVideo(
     deps,
     "copy",
     topic,
-    // KM-176: the caption has the same code repair as the script, so the rule behind it cannot reject a video at "copy".
+    // KM-176: the caption has the same code repair as the script. Nothing checks the caption for it: a caption is never sent back for wording code can put right.
     (fixes) => writePostCopy(deps.client, profile, topic, fixes, facts).then((c) => ({ ...c, caption: trSpokenRepair(c.caption, profile.language) })),
     (c) => `${c.caption}\n${c.hashtags.join(" ")}`,
     (c) => reviewAccuracy(deps.client, profile, topic, { script: facts, caption: c.caption }),

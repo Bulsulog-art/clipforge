@@ -125,11 +125,14 @@ const SLIPS: readonly SlipRule[] = [
 export function trSpokenSlips(text: string, language: string | undefined = "tr"): SpokenSlip[] {
   if (!isTurkish(language)) return [];
   const out: SpokenSlip[] = [];
-  for (const line of sentencesOf(text))
+  for (const line of sentencesOf(text)) {
     for (const r of SLIPS) {
       const m = line.match(r.re);
       if (m) out.push({ id: r.id, code: r.code, line, match: m[0], why: r.why, fix: r.fix });
     }
+    // KM-176: exactly what the repair would change, where no repair ran (a line it would make too long, a reviewer's text).
+    if (chewRepair(line) !== line) out.push({ id: "KM-176", code: "tr_sert_cignemek", line, match: line.match(CHEW_SEEN)?.[0] ?? line, why: CHEW_WHY, fix: CHEW_FIX });
+  }
   return out;
 }
 
@@ -180,26 +183,54 @@ export function trBareFactClosing(cta: string | undefined, address: "formal" | "
 const CONVERB = `${L}+(?:[ıiuü]nc[ae]|[aeıiuü]rken|yken|m[ıiuü]şken|[ıiuü]yorken|[dt][ıiuü]ğ[ıiuü]n(?:[ıiuü]z)?d[ae])|ardından`;
 const CONVERB_ISE = new RegExp(`(^|[,:]\\s+)((?:(?:ama|fakat|sonra)\\s+)?(?:${CONVERB}))\\s+ise(?!${L})`, "giu");
 const EGER = new RegExp(`(?<!${L})eğer(?!${L})`, "iu");
-/**
- * "Sert çiğnemeyin": the adverb where Turkish needs the thing that is hard.
- * Only the bare order, at the start of its sentence or right after "o
- * tarafla": with an object already there ("Sakızı sert çiğnemeyin.", "Etleri
- * sert çiğnemeyin, çeneniz yorulur.") "sert" is how, and "bir şey" would break
- * the sentence. "İ" and "I" are written out: /i does not fold them.
- */
-const SERT_CIGNE = new RegExp(`(^|[:]\\s+|(?<!${L})o taraf(?:la|ta|tan)\\s+)(sert)\\s+(ç[iİ]ğnemey[iİ]n(?:[iİ]z)?)(?!${L})`, "giu");
-/** A word in the accusative before the order: the thing chewed. Number words and "şimdi" end the same way and are not objects. */
-const HAS_OBJECT = new RegExp(`${L}{2,}[ıiuü](?!${L})`, "u");
-const NOT_OBJECT = new RegExp(`(?<!${L})(?:iki|altı|yedi|yirmi|otuz iki|şimdi|önceki|sonraki|gibi|belki|yeni|eski|iyi|kötü|hangi|şu|bu)(?!${L})`, "giu");
-/** "Çiğnemeyi denemeyin": "try not to chew". Everyday verbs only: "evde çıkarmayı denemeyin" is Turkish. */
-const DENEMEYIN = new RegExp(`(?<!${L})(ç[iİ]ğne|[ıI]s[ıI]r|ye|[iİ]ç|tüket)m([ae])y[ıiİI]\\s+denemey[iİ]n([iİ]z)?(?!${L})`, "giu");
+/** A conditional verb ("sürekliyse", "başlıyorsa"): after it, "…, ısırınca ise…" is the second condition, not a filler. */
+const CONDITIONAL = new RegExp(`${L}{2,}s[ae](?:n[ıi]z|n|k|m)?(?!${L})`, "iu");
+
+function withoutConverbIse(sentence: string): string {
+  if (EGER.test(sentence)) return sentence;
+  return sentence.replace(CONVERB_ISE, (m, lead: string, converb: string, at: number) => (lead.startsWith(",") && CONDITIONAL.test(sentence.slice(0, at)) ? m : `${lead}${converb}`));
+}
 
 /**
- * The calques of KM-176 as one pattern, for the texts no repair touches. The
- * order only ("sert çiğnemeyin"): "çok sert çiğnemeden yiyin" and "sert
- * çiğnemesi zor yiyecekler" are Turkish.
+ * "Sert çiğnemeyin": the adverb where Turkish needs the thing that is hard.
+ * Only the order itself, and only where its clause does not already name what
+ * is chewed ("Sakızı sert çiğnemeyin.", "Etleri sert çiğnemeyin, çeneniz
+ * yorulur."): there "sert" is how, and "bir şey" would break the sentence.
+ * "İ" and "I" are written out: /i does not fold them.
  */
-export const TR_CHEW_CALQUE = `sert\\s+ç[iİ]ğnemey[iİ]n(?:[iİ]z)?|(?:ç[iİ]ğne|[ıI]s[ıI]r|ye|[iİ]ç|tüket)m[ae]y[ıiİI]\\s+denemey[iİ]n(?:[iİ]z)?`;
+const SERT_CIGNE = new RegExp(`(?<!${L})(sert)\\s+(ç[iİ]ğnemey[iİ]n(?:[iİ]z)?)(?!${L})`, "giu");
+/** A word in the accusative right before the order, in the same clause: the thing chewed. */
+const HAS_OBJECT = new RegExp(`${L}{2,}[ıiuü](?!${L})`, "u");
+/**
+ * Words that end like an accusative and are not the thing chewed: number words, "şimdi", an adjective in -cı
+ * ("kalıcı dolgu"), and a time said in the plural ("akşamları"). Not every -ları/-leri: "Etleri sert çiğnemeyin."
+ */
+const NOT_OBJECT = new RegExp(
+  `(?<!${L})(?:iki|altı|yedi|yirmi|şimdi|önceki|sonraki|gibi|belki|yeni|eski|iyi|kötü|hangi|şu|bu|${L}+c[ıiuü]|(?:akşam|sabah|öğlen|gündüz|hafta sonu?|ilk gün|gün)lar[ıi]|(?:gece|öğle|gün|hafta)ler[iı])(?!${L})`,
+  "giu",
+);
+const SIDE = new RegExp(`(?<!${L})o taraf(?:la|ta|tan)(?!${L})`, "giu");
+/** "Çiğnemeyi denemeyin": "try not to chew". Everyday verbs only: "evde çıkarmayı denemeyin" is Turkish. */
+const DENEMEYIN = new RegExp(`(?<!${L})(ç[iİ]ğne|[ıI]s[ıI]r|ye|[iİ]ç|tüket)m([ae])y[ıiİI]\\s+denemey[iİ]n([iİ]z)?(?!${L})`, "giu");
+const CHEW_SEEN = new RegExp(`${SERT_CIGNE.source}|${DENEMEYIN.source}`, "iu");
+const CHEW_WHY = '"sert çiğnemeyin" / "çiğnemeyi denemeyin" are "don\'t chew hard" / "try not to chew" word for word; in Turkish one chews something hard, and "denemeyin" means "do not attempt"';
+const CHEW_FIX = 'name what is chewed and say the instruction itself: "O tarafla sert bir şey çiğnemeyin.", "Sert yiyecekleri o tarafla çiğnemeyin."';
+/** A line set in capitals is left as it is: the lower-case words a repair writes would stand out in it. */
+const allCaps = (m: string) => m === m.toLocaleUpperCase("tr");
+
+/** KM-176 in one sentence: "sert çiğnemeyin" gets its object, "çiğnemeyi denemeyin" becomes the order. */
+function chewRepair(sentence: string): string {
+  return sentence
+    .replace(SERT_CIGNE, (m, sert: string, verb: string, at: number) => {
+      if (allCaps(m)) return m;
+      // The thing chewed stands right before "sert" ("Sakızı sert…", "Lokmayı o tarafta sert…"): the two words
+      // before it in its own clause are read, not the whole sentence ("Kalıcı dolgu yapılana kadar o tarafla sert…").
+      const clause = (sentence.slice(0, at).split(",").pop() ?? "").replace(SIDE, " ").replace(NOT_OBJECT, " ");
+      const near = clause.trim().split(/\s+/u).slice(-2).join(" ");
+      return HAS_OBJECT.test(near) ? m : `${sert} bir şey ${verb}`;
+    })
+    .replace(DENEMEYIN, (m, stem: string, v: string, iz: string | undefined) => (allCaps(m) ? m : `${stem}m${v}y${v === "e" ? "i" : "ı"}n${iz ? (v === "e" ? "iz" : "ız") : ""}`));
+}
 
 /** A text with its sentence breaks kept, so a repair can look at one sentence at a time. */
 const bySentence = (text: string, fn: (sentence: string) => string) =>
@@ -215,30 +246,29 @@ const bySentence = (text: string, fn: (sentence: string) => string) =>
  */
 export function trSpokenRepair(text: string, language: string | undefined = "tr", opts: { semicolon?: boolean } = {}): string {
   if (!isTurkish(language) || !text) return text;
-  let out = bySentence(text, (sentence) =>
-    (EGER.test(sentence) ? sentence : sentence.replace(CONVERB_ISE, "$1$2"))
-      // Not where the sentence already names what is chewed ("Lokmayı o tarafta sert çiğnemeyin."): there "sert" is how.
-      .replace(SERT_CIGNE, (m, lead: string, sert: string, verb: string, at: number) => (HAS_OBJECT.test(sentence.slice(0, at).replace(NOT_OBJECT, " ")) ? m : `${lead}${sert} bir şey ${verb}`))
-      .replace(DENEMEYIN, (_m, stem: string, v: string, iz: string | undefined) => `${stem}m${v}y${v === "e" ? "i" : "ı"}n${iz ? (v === "e" ? "iz" : "ız") : ""}`),
-  );
+  let out = text;
+  // First, so that what followed a semicolon is a sentence of its own for the repairs below ("…sürer; iyileşince ise…").
   if (opts.semicolon)
     out = out
       .replace(/\s*;\s*$/u, ".")
       // The next sentence starts with a capital, also behind an opening quote or bracket.
       .replace(/\s*;\s*(["“‘'«(\[]*)(\p{L})/gu, (_m, open: string, next: string) => `. ${open}${next.toLocaleUpperCase("tr")}`)
       .replace(/\s*;\s*/gu, ". ");
-  return out;
+  return bySentence(out, (sentence) => chewRepair(withoutConverbIse(sentence)));
 }
 
 const QUOTED = /"([^"\n]+)"|“([^”\n]+)”/gu;
-/** Words a reviewer's instruction is written in. A replacement with one of them is English around Turkish quotes, or English only. */
-const ENGLISH = /(?<!\p{L})(?:the|and|or|if|say|use|with|without|not|never|remove|reword|keep|drop|instead|only|write|replace|add|unsure)(?!\p{L})/iu;
+/** How a reviewer words an instruction in English around the Turkish to use. */
+const INSTRUCTION = /(?<!\p{L})(?:say|use|write)\s+["“]|(?<!\p{L})(?:instead of|rather than|replace)(?!\p{L})/iu;
+const TURKISH_LETTER = /[çğıöşüÇĞİÖŞÜ]/u;
 
 /**
  * A reviewer's fix (`"quote": problem → replacement`) with the replacement in
  * spoken form; the quote stays verbatim. A replacement that is an instruction
- * in English ('say "…"; if unsure, drop it') is repaired only inside its
- * quoted Turkish: the reviewer's own words are not Turkish text.
+ * in English ('say "…"; if unsure, drop it'), or has no Turkish letter outside
+ * its quotes, is repaired only inside its quoted Turkish: the reviewer's own
+ * words are not Turkish text. A quote after "not" is what not to say, and
+ * stays as the reviewer wrote it.
  */
 export function trSpokenFix(fix: string, language: string | undefined): string {
   if (!isTurkish(language)) return fix;
@@ -246,6 +276,10 @@ export function trSpokenFix(fix: string, language: string | undefined): string {
   if (at < 0) return fix;
   const replacement = fix.slice(at + 1);
   const spoken = (t: string) => trSpokenRepair(t, language, { semicolon: true });
-  if (!ENGLISH.test(replacement.replace(QUOTED, " "))) return fix.slice(0, at + 1) + spoken(replacement);
-  return fix.slice(0, at + 1) + replacement.replace(QUOTED, (m, a: string | undefined, b: string | undefined) => m.replace(a ?? b ?? "", spoken(a ?? b ?? "")));
+  const outside = replacement.replace(QUOTED, " ");
+  if (!INSTRUCTION.test(replacement) && TURKISH_LETTER.test(outside)) return fix.slice(0, at + 1) + spoken(replacement);
+  return (
+    fix.slice(0, at + 1) +
+    replacement.replace(QUOTED, (m, a: string | undefined, b: string | undefined, i: number) => (/(?<!\p{L})not\s*$/iu.test(replacement.slice(0, i)) ? m : m.replace(a ?? b ?? "", spoken(a ?? b ?? ""))))
+  );
 }
