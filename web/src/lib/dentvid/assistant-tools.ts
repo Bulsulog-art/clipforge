@@ -6,6 +6,8 @@ import { HELP_IDS, helpHref, type HelpId } from "@/content/dentvideo-help-links"
 import { appText, fmt } from "@/content/dentvideo-app";
 import { reasonText } from "@/content/dentvideo-reasons";
 import { assistantText, type AssistantActionKind, type AssistantLinkTarget } from "@/content/dentvideo-assistant";
+import { PENDING_TOPICS_MAX } from "@/content/dentvideo-requests";
+import { AUTO_MODE_TOPICS, AVOID_MAX, AVOID_MAX_LEN, AVOID_MIN_LEN, OWN_MODE_TOPICS, TOPIC_IDEAS, ideaText, isIdeaSentence, topicChoiceText, type TopicMode } from "@/content/dentvideo-topic-choice";
 import { clinicProfileSchema, LANGUAGES } from "./profile";
 import { CLOSING_LINE_MAX } from "./closing-line";
 import { clinicReasons } from "./reasons";
@@ -15,6 +17,9 @@ import { deliveryWeek, weekOf } from "./week";
 import { dvHref } from "./host";
 import { DV_SUPPORT_EMAIL, mailtoHref } from "./app-ui";
 import type { ClinicPlan } from "./plan";
+import type { TopicRow } from "./clinic-requests";
+import { DEFAULT_TOPIC_PREFS, checkAvoid, foldPhrase, ideasFor, readPrefs, type TopicPrefs } from "./topic-prefs";
+import { BACKGROUND_LIBRARY, MAX_PHOTOS } from "./backgrounds";
 
 /**
  * What the in-app assistant can look at and do (owner direction 2026-12-06).
@@ -40,8 +45,12 @@ import type { ClinicPlan } from "./plan";
  * Destructive and billing steps (cancel, plan change, delete account, payment) are not tools:
  * `show_link` opens the screen where the dentist does them.
  *
- * Adding a tool (the topic / image / redo actions of claude/customer-control-dec06 plug in here):
- * write an AssistantTool and add it to ASSISTANT_TOOLS. A new action also needs its label in
+ * The clinic's own controls (topics, who chooses them, topics to leave out, background photos, a
+ * change to a video) are tools too, each through the handler its card in the app calls
+ * (handlers/requests, handlers/backgrounds). Where a table is not there yet (topic choice before
+ * migration 0039) the tool says so to the model and offers no button: nothing is claimed.
+ *
+ * Adding a tool: write an AssistantTool and add it to ASSISTANT_TOOLS. A new action also needs its label in
  * content/dentvideo-assistant.ts (AssistantActionKind). assistant-tools.test.ts checks every
  * tool's schema pair and that actions are confirm-only.
  */
@@ -142,11 +151,19 @@ function handlerRequest(ctx: AssistantCtx, body: unknown, method = "POST"): Requ
   return new Request("https://dentvideo.com/api/dentvideo/assistant/action", { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 }
 
-/** The app handler's answer as an action result: its own localized error on refusal. */
-async function executed(res: Response, ctx: AssistantCtx): Promise<Executed> {
+/**
+ * The app handler's answer as an action result. On refusal the person reads "nothing was changed"
+ * FIRST and the handler's own localized reason after it: several of those reasons are only an
+ * offer ("... aren't available yet. Please write to us instead.") and never say what became of the
+ * step. `unchanged: false` is for the one refusal that comes after a write (set_photos, queue down).
+ */
+async function executed(res: Response, ctx: AssistantCtx, unchanged = true): Promise<Executed> {
   const body = (await res.json().catch(() => ({}))) as { error?: unknown; message?: unknown };
   if (res.ok) return { ok: true, ...(typeof body.message === "string" ? { message: body.message } : {}) };
-  return { ok: false, error: typeof body.error === "string" && body.error ? body.error : assistantText(ctx.locale).errors.actionFailed };
+  const failed = assistantText(ctx.locale).errors.actionFailed;
+  const reason = typeof body.error === "string" ? body.error.trim() : "";
+  if (!reason || reason === failed) return { ok: false, error: failed };
+  return { ok: false, error: unchanged ? `${failed} ${reason}` : reason };
 }
 
 const actor = (ctx: AssistantCtx) => ({ db: ctx.db, user: ctx.user });
@@ -519,29 +536,205 @@ const setSecondLanguage = action({
   },
 });
 
+/* ------------------------------------------------- topics: read, suggest, withdraw, choice */
+
+const IDEA_IDS = TOPIC_IDEAS.map((i) => i.id) as [string, ...string[]];
+const TOPICS_UNAVAILABLE = "Topic suggestions are not available on this account right now. Tell the user plainly that it cannot be done here at the moment; do not say it was sent.";
+const CHOICE_UNAVAILABLE =
+  "The topic choice (who chooses the topics, topics to leave out) is not switched on for this account yet, so it cannot be read or saved. Tell the user plainly that this is not available yet and that nothing was changed; do not offer it again in this conversation. A single topic can still be suggested with suggest_topic.";
+
+type TopicsState = { topics: TopicRow[]; topicsAvailable: boolean; prefs: TopicPrefs; prefsAvailable: boolean };
+
+/** The owner's suggestions and topic choice, through the handlers the topics card calls (owner-scoped there). */
+async function topicsState(ctx: AssistantCtx): Promise<TopicsState> {
+  const { topicsGet, topicPrefsGet } = await import("./handlers/requests");
+  const [topicsRes, prefsRes] = await Promise.all([topicsGet(actor(ctx)), topicPrefsGet(actor(ctx))]);
+  const t = (await topicsRes.json().catch(() => ({}))) as { topics?: TopicRow[]; available?: boolean };
+  const p = (await prefsRes.json().catch(() => ({}))) as { prefs?: { mode?: unknown; avoid?: unknown }; available?: boolean };
+  return {
+    topics: Array.isArray(t.topics) ? t.topics : [],
+    topicsAvailable: topicsRes.ok && t.available === true,
+    prefs: prefsRes.ok && p.prefs ? readPrefs(p.prefs) : DEFAULT_TOPIC_PREFS,
+    prefsAvailable: prefsRes.ok && p.available === true,
+  };
+}
+
+/** Suggestions that are no longer waiting, shown to the model (newest first): the rest is only counted. */
+const TOPIC_HISTORY_SHOWN = 10;
+const videoLanguage = (ctx: AssistantCtx) => (typeof ctx.clinic.profile.language === "string" ? ctx.clinic.profile.language : null);
+const whoChooses = (mode: TopicMode) => (mode === "own" ? "clinic" : "dentvideo");
+
+const getTopics = read({
+  name: "get_topics",
+  description:
+    "The clinic's own topic suggestions (waiting, used, not used and why), who chooses the weekly topics (dentvideo or clinic), the topics to leave out, and the topic ideas the clinic can pick. Use it before withdrawing a topic, before changing who chooses or what is left out, and when the user asks what is planned or wants ideas.",
+  schema: z.object({}).strict(),
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  async run(ctx) {
+    const s = await topicsState(ctx);
+    const services = Array.isArray(ctx.clinic.profile.services) ? ctx.clinic.profile.services.filter((x): x is string => typeof x === "string") : [];
+    const waiting = s.topics.filter((r) => r.status === "pending");
+    const earlier = s.topics.filter((r) => r.status !== "pending");
+    const view = (r: TopicRow) => ({ id: r.id, text: r.text, state: r.status === "pending" ? "waiting" : r.status === "used" ? "used" : "not used", ...(r.reason ? { reason: r.reason } : {}), ...(r.week_of ? { week: r.week_of } : {}) });
+    return {
+      ok: true,
+      data: {
+        topic_choice: s.prefsAvailable
+          ? {
+              who_chooses: whoChooses(s.prefs.mode),
+              meaning: `dentvideo: DentVideo plans the week and up to ${AUTO_MODE_TOPICS} of the clinic's own topics are planned first. clinic: up to ${OWN_MODE_TOPICS} of the clinic's own topics are planned first, DentVideo plans the rest. Either way a topic is only made if it passes the checks.`,
+              leave_out: s.prefs.avoid,
+              leave_out_max: AVOID_MAX,
+            }
+          : "not available on this account yet: it cannot be read or changed. If the user asked for it, tell them that plainly.",
+        // Not "0" when the list cannot be read: the model would say nothing is waiting.
+        waiting: s.topicsAvailable ? waiting.length : "unknown",
+        waiting_max: PENDING_TOPICS_MAX,
+        // The ideas that fit the clinic's services, in the videos' language. Pick one with suggest_topic { idea }.
+        ideas: ideasFor(videoLanguage(ctx), services)
+          .filter((i) => i.fits)
+          .map((i) => ({ idea: i.id, text: i.text })),
+        // Last, and bounded: a tool result is cut at ASSISTANT_MAX_TOOL_RESULT_CHARS, and a long history must
+        // never be what cuts off the choice, the ideas or a waiting topic's id. Every waiting topic, then the latest others.
+        suggestions: s.topicsAvailable ? [...waiting, ...earlier.slice(0, TOPIC_HISTORY_SHOWN)].map(view) : "not available on this account right now",
+        ...(earlier.length > TOPIC_HISTORY_SHOWN ? { earlier_suggestions_not_listed: earlier.length - TOPIC_HISTORY_SHOWN } : {}),
+      },
+    };
+  },
+});
+
 const suggestTopic = action({
   name: "suggest_topic",
   description:
-    "Propose a topic suggestion for next week's videos: one patient question or subject in the clinic's video language, 3 to 140 characters, no links. Offered as a button; nothing is sent until the user confirms. The team's checks decide whether it is used.",
-  schema: z.object({ text: z.string().trim().min(3).max(140) }).strict(),
-  inputSchema: { type: "object", properties: { text: { type: "string", minLength: 3, maxLength: 140 } }, required: ["text"], additionalProperties: false },
+    "Propose adding one topic to the clinic's own topics for the next week that is made: either the user's subject as one patient question in the clinic's video language (text, 3 to 140 characters, no links), or one of the topic ideas from get_topics (idea). One topic per call. Offered as a button; nothing is sent until the user confirms. The checks decide whether it is made, so never say it will be.",
+  schema: z
+    .object({ text: z.string().trim().min(3).max(140).optional(), idea: z.enum(IDEA_IDS).optional() })
+    .strict()
+    .refine((v) => (v.text === undefined) !== (v.idea === undefined), "give either text or idea"),
+  inputSchema: {
+    type: "object",
+    properties: { text: { type: "string", minLength: 3, maxLength: 140, description: "The topic in the clinic's video language. Not with idea." }, idea: { type: "string", enum: [...IDEA_IDS], description: "An idea id that get_topics returned in this conversation (read its text there first). Not with text." } },
+    additionalProperties: false,
+  },
   async prepare(ctx, input) {
     const { checkTopic } = await import("./clinic-requests");
     const country = typeof ctx.clinic.profile.country === "string" ? ctx.clinic.profile.country : undefined;
-    const check = checkTopic(input.text, country);
+    const check = checkTopic(input.idea ? ideaText(input.idea, videoLanguage(ctx)) : input.text, country);
     if (!check.ok) return { ok: false, error: check.error === "adRules" ? "That wording is not allowed by the advertising rules. Suggest a neutral patient question instead." : "A topic is plain text, 3 to 140 characters, without links." };
+    // No Confirm button for what the app would refuse: the table is missing, the list is full, the idea is already waiting.
+    const s = await topicsState(ctx);
+    if (!s.topicsAvailable) return { ok: false, error: TOPICS_UNAVAILABLE };
+    const waiting = s.topics.filter((r) => r.status === "pending");
+    if (input.idea && waiting.some((r) => isIdeaSentence(input.idea, r.text))) return { ok: false, error: "That idea is already waiting in the clinic's topics." };
+    if (waiting.length >= PENDING_TOPICS_MAX) return { ok: false, error: `The clinic already has ${PENDING_TOPICS_MAX} topics waiting, which is the most. One has to be used or withdrawn first (get_topics lists them).` };
     return { ok: true, label: label(ctx, "topic", { text: check.text }) };
   },
   async execute(ctx, input) {
     const { topicsPost } = await import("./handlers/requests");
-    return executed(await topicsPost(actor(ctx), handlerRequest(ctx, { text: input.text })), ctx);
+    return executed(await topicsPost(actor(ctx), handlerRequest(ctx, input.idea ? { idea: input.idea } : { text: input.text })), ctx);
+  },
+});
+
+const withdrawTopic = action({
+  name: "withdraw_topic",
+  description:
+    "Propose taking back one of the clinic's own topic suggestions that is still waiting (its id from get_topics). Offered as a button; nothing is withdrawn until the user confirms. A topic that was already used cannot be withdrawn.",
+  schema: z.object({ topic_id: z.string().regex(UUID) }).strict(),
+  inputSchema: { type: "object", properties: { topic_id: { type: "string", description: "The suggestion's id, exactly as get_topics returned it." } }, required: ["topic_id"], additionalProperties: false },
+  async prepare(ctx, input) {
+    const s = await topicsState(ctx);
+    if (!s.topicsAvailable) return { ok: false, error: TOPICS_UNAVAILABLE };
+    const row = s.topics.find((r) => r.id === input.topic_id);
+    if (!row) return { ok: false, error: "No topic with that id belongs to this clinic. Use get_topics." };
+    if (row.status !== "pending") return { ok: false, error: "Only a topic that is still waiting can be withdrawn." };
+    return { ok: true, label: label(ctx, "topicWithdraw", { text: row.text }) };
+  },
+  async execute(ctx, input) {
+    const { topicDelete } = await import("./handlers/requests");
+    const done = await executed(await topicDelete(actor(ctx), input.topic_id), ctx);
+    // The handler's own refusals here are not written for a person ("not found"): the plain notice instead.
+    return done.ok ? done : { ok: false, error: assistantText(ctx.locale).errors.actionFailed };
+  },
+});
+
+const phrase = z.string().trim().min(AVOID_MIN_LEN).max(AVOID_MAX_LEN);
+const TopicChoice = z
+  .object({ who_chooses: z.enum(["dentvideo", "clinic"]).optional(), leave_out_add: z.array(phrase).min(1).max(AVOID_MAX).optional(), leave_out_drop: z.array(phrase).min(1).max(AVOID_MAX).optional() })
+  .strict()
+  .refine((c) => Object.keys(c).length > 0, "at least one change");
+type TopicChoice = z.infer<typeof TopicChoice>;
+
+type ChoiceChange = { ok: true; body: { mode?: TopicMode; avoid?: string[] }; label: string } | { ok: false; error: string; unavailable?: true };
+
+/** What a topic-choice proposal would save, against what is stored now: only the parts that really change. */
+async function topicChoiceChange(ctx: AssistantCtx, input: TopicChoice): Promise<ChoiceChange> {
+  const s = await topicsState(ctx);
+  if (!s.prefsAvailable) return { ok: false, error: CHOICE_UNAVAILABLE, unavailable: true };
+  const text = topicChoiceText(ctx.locale);
+  const body: { mode?: TopicMode; avoid?: string[] } = {};
+  const parts: string[] = [];
+  if (input.who_chooses) {
+    const mode: TopicMode = input.who_chooses === "clinic" ? "own" : "auto";
+    if (mode !== s.prefs.mode) {
+      body.mode = mode;
+      parts.push(`${text.mode.legend} ${text.mode[mode].label}`);
+    }
+  }
+  if (input.leave_out_add || input.leave_out_drop) {
+    const list = [...s.prefs.avoid];
+    const listed = () => (list.length ? list.join("; ") : "empty");
+    for (const d of input.leave_out_drop ?? []) {
+      const at = list.findIndex((x) => foldPhrase(x) === foldPhrase(d));
+      if (at < 0) return { ok: false, error: `"${d}" is not among the topics to leave out. The list is: ${listed()}.` };
+      list.splice(at, 1);
+    }
+    for (const a of input.leave_out_add ?? []) if (!list.some((x) => foldPhrase(x) === foldPhrase(a))) list.push(a);
+    const check = checkAvoid(list);
+    if (!check.ok)
+      return {
+        ok: false,
+        error: check.error === "tooMany" ? `At most ${AVOID_MAX} topics can be left out, and the list is: ${s.prefs.avoid.join("; ")}. Ask the user which one to drop.` : `A topic to leave out is plain text, ${AVOID_MIN_LEN} to ${AVOID_MAX_LEN} characters, without links.`,
+      };
+    if (check.avoid.length !== s.prefs.avoid.length || check.avoid.some((x, i) => x !== s.prefs.avoid[i])) {
+      body.avoid = check.avoid;
+      parts.push(`${text.avoid.title}: ${check.avoid.join(", ") || "✕"}`);
+    }
+  }
+  if (!parts.length) return { ok: false, error: "Nothing to change: it is already set that way. Tell the user so." };
+  return { ok: true, body, label: parts.join(" · ") };
+}
+
+const setTopicChoice = action({
+  name: "set_topic_choice",
+  description:
+    "Propose a change to the clinic's topic choice: who chooses the weekly topics (dentvideo, the default, or clinic: the clinic's own topics first), and the short phrases of topics to leave out (leave_out_add, leave_out_drop; the rest of the list is kept). Use it for requests like \"don't make videos about whitening\" or \"I want to choose my own topics\". Offered as a button; nothing is saved until the user confirms, and it applies from the next week that is made.",
+  schema: TopicChoice,
+  inputSchema: {
+    type: "object",
+    properties: {
+      who_chooses: { type: "string", enum: ["dentvideo", "clinic"] },
+      leave_out_add: { type: "array", items: { type: "string", minLength: AVOID_MIN_LEN, maxLength: AVOID_MAX_LEN }, minItems: 1, maxItems: AVOID_MAX, description: "Short phrases in the user's words, for example \"whitening\"." },
+      leave_out_drop: { type: "array", items: { type: "string", minLength: AVOID_MIN_LEN, maxLength: AVOID_MAX_LEN }, minItems: 1, maxItems: AVOID_MAX, description: "Phrases to take off the list, as get_topics shows them." },
+    },
+    additionalProperties: false,
+  },
+  async prepare(ctx, input) {
+    const change = await topicChoiceChange(ctx, input);
+    return change.ok ? { ok: true, label: change.label } : { ok: false, error: change.error };
+  },
+  async execute(ctx, input) {
+    // Worked out again from what is stored now: the button may be tapped minutes after it was offered.
+    const change = await topicChoiceChange(ctx, input);
+    if (!change.ok) return { ok: false, error: change.unavailable ? topicChoiceText(ctx.locale).unavailable : assistantText(ctx.locale).errors.actionFailed };
+    const { topicPrefsPut } = await import("./handlers/requests");
+    return executed(await topicPrefsPut(actor(ctx), handlerRequest(ctx, change.body, "PUT")), ctx);
   },
 });
 
 const requestChange = action({
   name: "request_change",
   description:
-    "Propose a change request for one finished video we made: the user's own note on what to change, 3 to 300 characters. The changed video passes every check again and waits for approval again. Offered as a button; nothing is queued until the user confirms.",
+    "Propose a change request for one finished video we made: the user's own note on what to change (a sentence to reword, something to take out, a different emphasis), 3 to 300 characters. Quote the sentence the user means in the note. The changed video passes every check again and waits for approval again, and the plan allows a few changes a week. Offered as a button; nothing is queued until the user confirms.",
   schema: z.object({ video_id: videoId, note: z.string().trim().min(3).max(300) }).strict(),
   inputSchema: { type: "object", properties: { video_id: VIDEO_ID_SCHEMA, note: { type: "string", minLength: 3, maxLength: 300 } }, required: ["video_id", "note"], additionalProperties: false },
   async prepare(ctx, input) {
@@ -556,6 +749,84 @@ const requestChange = action({
   async execute(ctx, input) {
     const { changePost } = await import("./handlers/requests");
     return executed(await changePost(actor(ctx), input.video_id, handlerRequest(ctx, { note: input.note })), ctx);
+  },
+});
+
+/* --------------------------------------------------------------- background photos */
+
+const NOT_OURS = "No video that we made with that id belongs to this clinic. Background photos can only be chosen for a video DentVideo made.";
+
+/** What sets a photo apart inside its category (the tags its whole category shares say nothing). */
+function describePhotos(ids: readonly string[]): string[] {
+  return ids.map((id) => {
+    const img = BACKGROUND_LIBRARY.find((i) => i.id === id);
+    if (!img) return id;
+    const peers = BACKGROUND_LIBRARY.filter((i) => i.category === img.category);
+    const own = img.tags.filter((t) => !peers.every((p) => p.tags.includes(t)));
+    const notes = [...own, ...(img.luminance < 0.35 ? ["dark"] : [])];
+    return notes.length ? `${id} (${notes.join(", ")})` : id;
+  });
+}
+
+const listPhotos = read({
+  name: "list_photos",
+  description:
+    "The background photos of one video DentVideo made: the ones behind its text now, the ones suggested for it, and the rest of the library it may use (ids by kind of picture, with a few describing words). Use it before set_photos. The user cannot see photos in this chat: they see and pick them on the video's card on the Videos page.",
+  schema: z.object({ video_id: videoId }).strict(),
+  inputSchema: { type: "object", properties: { video_id: VIDEO_ID_SCHEMA }, required: ["video_id"], additionalProperties: false },
+  async run(ctx, input) {
+    const { videoPhotos } = await import("./handlers/backgrounds");
+    const photos = UUID.test(input.video_id) ? await videoPhotos(actor(ctx), input.video_id) : null;
+    if (!photos) return { ok: false, error: NOT_OURS };
+    const more: Record<string, string[]> = {};
+    for (const id of photos.more) {
+      const kind = BACKGROUND_LIBRARY.find((i) => i.id === id)?.category ?? "other";
+      (more[kind] ??= []).push(...describePhotos([id]));
+    }
+    return {
+      ok: true,
+      data: {
+        in_use: photos.chosen,
+        suggested_for_this_video: describePhotos(photos.suggested.filter((id) => !photos.chosen.includes(id) && !photos.keptAway.includes(id))),
+        more_by_kind: more,
+        most_per_video: MAX_PHOTOS,
+        ...(photos.status === "queued" ? { being_updated: "The video is being re-made with new photos right now; another change has to wait." } : {}),
+      },
+    };
+  },
+});
+
+const setPhotos = action({
+  name: "set_photos",
+  description:
+    "Propose the background photos of one video DentVideo made: 1 to 4 photo ids from list_photos, as the whole new set. The video is then re-made with them, which takes a few minutes. Only when the user said what kind of picture they want; if they only want \"a different photo\", ask what kind or give the button to the video's card (show_link, target videos, with the video_id), where they see the photos. Offered as a button; nothing changes until the user confirms.",
+  schema: z.object({ video_id: videoId, photos: z.array(z.string().min(1).max(40)).min(1).max(MAX_PHOTOS) }).strict(),
+  inputSchema: {
+    type: "object",
+    properties: { video_id: VIDEO_ID_SCHEMA, photos: { type: "array", items: { type: "string", maxLength: 40 }, minItems: 1, maxItems: MAX_PHOTOS, description: "Photo ids exactly as list_photos returned them, without the words in brackets." } },
+    required: ["video_id", "photos"],
+    additionalProperties: false,
+  },
+  async prepare(ctx, input) {
+    const r = await ownVideo(ctx, input.video_id);
+    if (!r) return { ok: false, error: NOT_YOURS };
+    const { videoPhotos } = await import("./handlers/backgrounds");
+    const photos = await videoPhotos(actor(ctx), input.video_id);
+    if (!photos) return { ok: false, error: NOT_OURS };
+    if (photos.status === "queued") return { ok: false, error: "This video is already being re-made with new photos. Another change has to wait until that is done." };
+    // What the app's handler will accept: a stored suggestion the known-mistake rules now keep away from this topic is not offered.
+    const allowed = new Set([...photos.chosen, ...photos.suggested, ...photos.more].filter((id) => !photos.keptAway.includes(id)));
+    const unknown = input.photos.filter((id) => !allowed.has(id));
+    if (unknown.length) return { ok: false, error: `Not a photo this video may use: ${unknown.join(", ")}. Use the ids list_photos returns.` };
+    if (new Set(input.photos).size !== input.photos.length) return { ok: false, error: "Each photo once." };
+    if (input.photos.length === photos.chosen.length && input.photos.every((id, i) => id === photos.chosen[i])) return { ok: false, error: "These are the photos the video already has." };
+    return { ok: true, label: label(ctx, "photos", { title: titleOf(r), photos: input.photos.join(", ") }) };
+  },
+  async execute(ctx, input) {
+    const { photosPost } = await import("./handlers/backgrounds");
+    const res = await photosPost(actor(ctx), input.video_id, handlerRequest(ctx, { backgrounds: input.photos }));
+    // 503 is the one refusal after a write: the choice is stored, the re-render did not start. Not "nothing was changed".
+    return executed(res, ctx, res.status !== 503);
   },
 });
 
@@ -579,7 +850,24 @@ const makeThisWeek = action({
 /* ------------------------------------------------------------------ registry */
 
 /** In the order the provider sees them: keep it stable (the prompt cache is a prefix match). */
-export const ASSISTANT_TOOLS: readonly AssistantTool[] = [getClinic, listVideos, getVideo, showLink, setVideoDecision, markPosted, updateSettings, setSecondLanguage, suggestTopic, requestChange, makeThisWeek];
+export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
+  getClinic,
+  listVideos,
+  getVideo,
+  showLink,
+  getTopics,
+  listPhotos,
+  setVideoDecision,
+  markPosted,
+  updateSettings,
+  setSecondLanguage,
+  suggestTopic,
+  withdrawTopic,
+  setTopicChoice,
+  requestChange,
+  setPhotos,
+  makeThisWeek,
+];
 
 export function assistantTool(name: string): AssistantTool | undefined {
   return ASSISTANT_TOOLS.find((t) => t.name === name);
@@ -610,9 +898,10 @@ export async function confirmAction(ctx: AssistantCtx, name: string, rawInput: u
   if (!tool || tool.kind !== "action") return { ok: false, error: failed };
   const parsed = tool.schema.safeParse(rawInput);
   if (!parsed.success) return { ok: false, error: failed };
-  const prepared = await tool.prepare(ctx, parsed.data);
-  if (!prepared.ok) return { ok: false, error: failed };
   try {
+    // The checks read the owner's data: a database failure there is a refusal too, never a half-done step.
+    const prepared = await tool.prepare(ctx, parsed.data);
+    if (!prepared.ok) return { ok: false, error: failed };
     return await tool.execute(ctx, parsed.data);
   } catch (e) {
     console.error("[dentvideo assistant] action failed", name, (e as Error)?.message ?? String(e));

@@ -26,6 +26,8 @@ export type ChangeStatus = "queued" | "working" | "done" | "refused" | "failed";
 export type ChangeReason = "checks" | "no_plan" | "busy" | "technical" | "not_possible";
 
 export type RequestsText = {
+  /** A request that did not reach us or came back without an answer (offline, a gateway error): nothing was sent or removed. */
+  failed: string;
   topics: {
     title: string;
     lead: string;
@@ -79,6 +81,7 @@ export type RequestsText = {
 };
 
 const en: RequestsText = {
+  failed: "That didn't work. Check your connection and try again.",
   topics: {
     title: "Suggest a topic for next week",
     lead: "A patient question or a subject, in one sentence. We use suggestions first when they fit your services and pass the same checks as every video.",
@@ -157,6 +160,7 @@ const en: RequestsText = {
 };
 
 const de: RequestsText = {
+  failed: "Das hat nicht geklappt. Bitte prüfen Sie die Verbindung und versuchen Sie es erneut.",
   topics: {
     title: "Thema für nächste Woche vorschlagen",
     lead: "Eine Patientenfrage oder ein Thema, in einem Satz. Vorschläge nutzen wir zuerst, wenn sie zu Ihren Leistungen passen und dieselben Prüfungen bestehen wie jedes Video.",
@@ -235,6 +239,7 @@ const de: RequestsText = {
 };
 
 const es: RequestsText = {
+  failed: "No ha funcionado. Revisa tu conexión e inténtalo de nuevo.",
   topics: {
     title: "Propón un tema para la próxima semana",
     lead: "Una pregunta de un paciente o un tema, en una frase. Usamos primero las propuestas que encajan con tus servicios y pasan las mismas revisiones que cada vídeo.",
@@ -313,6 +318,7 @@ const es: RequestsText = {
 };
 
 const tr: RequestsText = {
+  failed: "İşlem tamamlanamadı. Bağlantınızı kontrol edip tekrar deneyin.",
   topics: {
     title: "Gelecek hafta için konu önerin",
     lead: "Bir hasta sorusu ya da bir konu, tek cümleyle. Önerileri, hizmetlerinize uyduğunda ve her video gibi aynı kontrollerden geçtiğinde önce kullanırız.",
@@ -391,6 +397,7 @@ const tr: RequestsText = {
 };
 
 const fr: RequestsText = {
+  failed: "Cela n'a pas fonctionné. Vérifiez votre connexion et réessayez.",
   topics: {
     title: "Proposer un sujet pour la semaine prochaine",
     lead: "Une question de patient ou un sujet, en une phrase. Nous utilisons d'abord les propositions qui correspondent à vos soins et passent les mêmes vérifications que chaque vidéo.",
@@ -469,6 +476,7 @@ const fr: RequestsText = {
 };
 
 const ja: RequestsText = {
+  failed: "完了できませんでした。接続を確認して、もう一度お試しください。",
   topics: {
     title: "来週のテーマを提案する",
     lead: "患者さんの質問やテーマを一文でお書きください。登録された診療内容に合い、すべての動画と同じチェックを通ったものから優先して使います。",
@@ -547,6 +555,7 @@ const ja: RequestsText = {
 };
 
 const ar: RequestsText = {
+  failed: "لم ينجح ذلك. تحقّقوا من الاتصال وحاولوا مرة أخرى.",
   topics: {
     title: "اقترحوا موضوعاً للأسبوع القادم",
     lead: "سؤال من مريض أو موضوع، في جملة واحدة. نستخدم الاقتراحات أولاً متى ناسبت خدماتكم واجتازت المراجعات نفسها التي يمرّ بها كل فيديو.",
@@ -625,6 +634,7 @@ const ar: RequestsText = {
 };
 
 const pl: RequestsText = {
+  failed: "Nie udało się. Prosimy sprawdzić połączenie i spróbować ponownie.",
   topics: {
     title: "Zaproponuj temat na przyszły tydzień",
     lead: "Pytanie pacjenta albo temat, w jednym zdaniu. Propozycje wykorzystujemy w pierwszej kolejności, jeśli pasują do zabiegów gabinetu i przechodzą te same kontrole co każdy film.",

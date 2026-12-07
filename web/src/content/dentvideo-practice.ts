@@ -34,7 +34,7 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     saved: "Saved. It applies from the next videos we make.",
     failed: "Could not save. Please try again.",
     planCard: "Second language for your videos",
-    planCardNone: "Choose later in Settings",
+    planCardNone: "Choose later",
     version: "{language} version",
   },
   de: {
@@ -47,7 +47,7 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     saved: "Gespeichert. Gilt ab den nächsten Videos, die wir erstellen.",
     failed: "Speichern nicht möglich. Bitte versuchen Sie es erneut.",
     planCard: "Zweite Sprache Ihrer Videos",
-    planCardNone: "Später in den Einstellungen wählen",
+    planCardNone: "Später auswählen",
     version: "Fassung auf {language}",
   },
   es: {
@@ -60,7 +60,7 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     saved: "Guardado. Se aplica a los próximos vídeos que hagamos.",
     failed: "No se ha podido guardar. Inténtalo de nuevo.",
     planCard: "Segundo idioma de tus vídeos",
-    planCardNone: "Elegir más tarde en Ajustes",
+    planCardNone: "Elegir más tarde",
     version: "Versión en {language}",
   },
   tr: {
@@ -73,7 +73,7 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     saved: "Kaydedildi. Hazırlayacağımız sonraki videolardan itibaren geçerli.",
     failed: "Kaydedilemedi. Lütfen tekrar deneyin.",
     planCard: "Videolarınızın ikinci dili",
-    planCardNone: "Daha sonra Ayarlar'dan seçin",
+    planCardNone: "Daha sonra seçin",
     version: "{language} sürüm",
   },
   fr: {
@@ -86,7 +86,7 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     saved: "Enregistré. S'applique aux prochaines vidéos que nous réalisons.",
     failed: "Enregistrement impossible. Veuillez réessayer.",
     planCard: "Deuxième langue de vos vidéos",
-    planCardNone: "Choisir plus tard dans les Réglages",
+    planCardNone: "Choisir plus tard",
     version: "Version en {language}",
   },
   ja: {
@@ -99,7 +99,7 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     saved: "保存しました。次に制作する動画から反映されます。",
     failed: "保存できませんでした。もう一度お試しください。",
     planCard: "動画の2つ目の言語",
-    planCardNone: "あとで設定から選ぶ",
+    planCardNone: "あとで選ぶ",
     version: "{language}版",
   },
   ar: {
@@ -112,7 +112,7 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     saved: "تم الحفظ. يسري على الفيديوهات التالية التي نعدّها.",
     failed: "تعذّر الحفظ. يُرجى المحاولة مرة أخرى.",
     planCard: "اللغة الثانية لفيديوهاتكم",
-    planCardNone: "اختاروا لاحقاً من الإعدادات",
+    planCardNone: "اختاروا لاحقاً",
     version: "النسخة {language}",
   },
   pl: {
@@ -125,7 +125,7 @@ export const PRACTICE_TEXT: Record<Locale, PracticeText> = {
     saved: "Zapisano. Obowiązuje od kolejnych filmów, które przygotujemy.",
     failed: "Nie udało się zapisać. Prosimy spróbować ponownie.",
     planCard: "Drugi język filmów",
-    planCardNone: "Wybierz później w Ustawieniach",
+    planCardNone: "Wybierz później",
     version: "Wersja: {language}",
   },
 };

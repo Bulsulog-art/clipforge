@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { AssistantText } from "@/content/dentvideo-assistant";
+import { withButtonRecord } from "@/lib/dentvid/assistant-record";
 
 /**
  * The in-app assistant's sheet. It is loaded on the first tap of the "Ask" button
@@ -18,10 +19,13 @@ import type { AssistantText } from "@/content/dentvideo-assistant";
  */
 
 export type AssistantButtonView = { kind: "action"; tool: string; input: unknown; label: string } | { kind: "link"; href: string; label: string };
-type ButtonState = "open" | "busy" | "done" | "dismissed" | "failed";
+export type ButtonState = "open" | "busy" | "done" | "dismissed" | "failed";
 type Entry = { id: number; role: "user" | "assistant" | "notice"; text: string; buttons?: (AssistantButtonView & { state?: ButtonState; note?: string })[] };
 
 export type AssistantPreview = { open?: boolean; entries: { role: "user" | "assistant"; text: string; buttons?: AssistantButtonView[] }[] };
+
+/** Done or left alone: the buttons give way to one line. A failed action keeps them. */
+export const actionSettled = (state: ButtonState | undefined): boolean => state === "done" || state === "dismissed";
 
 const MAX_TURNS = 12;
 const MAX_CHARS = 1500;
@@ -35,6 +39,8 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
+  const confirming = useRef(new Set<string>());
+  const sending = useRef(false);
   const titleId = useId();
   const noteId = useId();
 
@@ -55,18 +61,19 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
 
   async function send(raw: string) {
     const message = raw.trim().slice(0, MAX_CHARS);
-    if (!message || busy) return;
+    if (!message || busy || sending.current) return;
     const history = [...entries.filter((e) => e.role !== "notice"), { id: next(), role: "user" as const, text: message }];
     setEntries((list) => [...list, history[history.length - 1]]);
     setDraft("");
     if (preview) return;
+    sending.current = true;
     setBusy(true);
     let reply: Entry;
     try {
       const res = await fetch("/api/dentvideo/assistant", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: history.slice(-MAX_TURNS).map((e) => ({ role: e.role, text: e.text.slice(0, MAX_CHARS) })) }),
+        body: JSON.stringify({ messages: history.slice(-MAX_TURNS).map((e) => ({ role: e.role, text: withButtonRecord(e.text, e.buttons, MAX_CHARS) })) }),
       });
       const body = (await res.json().catch(() => ({}))) as { reply?: unknown; buttons?: unknown; error?: unknown };
       if (res.ok && typeof body.reply === "string") reply = { id: next(), role: "assistant", text: body.reply, buttons: Array.isArray(body.buttons) ? (body.buttons as AssistantButtonView[]).map((b) => ({ ...b, state: "open" as const })) : [] };
@@ -75,6 +82,7 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
       reply = { id: next(), role: "notice", text: t.errors.failed };
     }
     setEntries((list) => [...list, reply]);
+    sending.current = false;
     setBusy(false);
     field.current?.focus();
   }
@@ -83,8 +91,10 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
     setEntries((list) => list.map((e) => (e.id === entryId && e.buttons ? { ...e, buttons: e.buttons.map((b, i) => (i === index ? { ...b, state, note } : b)) } : e)));
 
   async function confirm(entryId: number, index: number, b: AssistantButtonView) {
-    if (b.kind !== "action") return;
+    if (b.kind !== "action" || confirming.current.has(`${entryId}:${index}`)) return;
     if (preview) return setButton(entryId, index, "done", t.done);
+    // One request per tap: a double tap must not run the action twice.
+    confirming.current.add(`${entryId}:${index}`);
     setButton(entryId, index, "busy");
     try {
       const res = await fetch("/api/dentvideo/assistant/action", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tool: b.tool, input: b.input }) });
@@ -94,6 +104,7 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
     } catch {
       setButton(entryId, index, "failed", t.errors.actionFailed);
     }
+    confirming.current.delete(`${entryId}:${index}`);
   }
 
   const empty = entries.length === 0;
@@ -146,7 +157,7 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
               <div key={e.id} className={e.role === "user" ? "flex justify-end" : "flex justify-start"}>
                 <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${e.role === "user" ? "bg-dv-teal text-white" : "bg-white text-dv-ink shadow-[0_0_0_1px_#e8e1d5]"}`}>
                   <span className="sr-only">{e.role === "user" ? t.you : t.assistant}: </span>
-                  <p className="whitespace-pre-wrap break-words">{e.text}</p>
+                  <p dir="auto" className="whitespace-pre-wrap break-words">{e.text}</p>
                   {!!e.buttons?.length && (
                     <div className="mt-3 flex flex-col gap-2.5 border-t border-dv-line pt-3">
                       {e.buttons.some((b) => b.kind === "action") && <p className="text-xs text-dv-muted">{t.confirmHint}</p>}
@@ -158,8 +169,14 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
                         ) : (
                           <div key={i} data-testid="assistant-action">
                             <p className="break-words text-sm font-medium text-dv-ink">{b.label}</p>
-                            {b.state === "done" || b.state === "dismissed" || b.state === "failed" ? (
-                              <p role="status" className={`mt-1 text-sm ${b.state === "failed" ? "text-[#a12a2a]" : "text-dv-body"}`}>
+                            {/* A failed action says so and keeps its buttons: it can be confirmed again (before, the only way was to ask anew). */}
+                            {b.state === "failed" && (
+                              <p role="alert" className="mt-1 text-sm text-[#a12a2a]">
+                                {b.note}
+                              </p>
+                            )}
+                            {actionSettled(b.state) ? (
+                              <p role="status" className="mt-1 text-sm text-dv-body">
                                 {b.state === "dismissed" ? t.dismissed : b.note}
                               </p>
                             ) : (
@@ -199,7 +216,7 @@ export function AssistantSheet({ text: t, lang, dir, preview, open, onClose }: {
             {t.label}
           </label>
           <div className="flex items-end gap-2">
-            <textarea
+            <textarea dir="auto"
               id={`${titleId}-field`}
               ref={field}
               rows={2}

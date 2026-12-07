@@ -27,8 +27,17 @@ export function uploadType(kind: UploadKind, file: { name: string; type: string 
   return ext === "mov" ? "video/quicktime" : ext === "webm" ? "video/webm" : ext === "m4v" ? "video/x-m4v" : "video/mp4";
 }
 
+/** fetch that fails in the clinic's words: offline, the browser throws its own English ("Failed to fetch"), which the forms printed. */
+export async function fetchOrSay(message: string, input: string, init?: RequestInit, send: typeof fetch = (...a) => fetch(...a)): Promise<Response> {
+  try {
+    return await send(input, init);
+  } catch {
+    throw new Error(message);
+  }
+}
+
 export async function requestUpload(kind: UploadKind, file: { name: string; size: number; type: string }, fallbackError: string): Promise<SignedUpload> {
-  const res = await fetch("/api/dentvideo/upload-url", {
+  const res = await fetchOrSay(fallbackError, "/api/dentvideo/upload-url", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ kind, name: file.name, size: file.size, contentType: uploadType(kind, file) }),
@@ -44,7 +53,7 @@ export async function requestUpload(kind: UploadKind, file: { name: string; size
  * that path, for POST /api/dentvideo/clinic.
  */
 export async function uploadLogo(file: Blob & { name: string; type: string }, fallbackError: string): Promise<string> {
-  const res = await fetch("/api/dentvideo/logo", {
+  const res = await fetchOrSay(fallbackError, "/api/dentvideo/logo", {
     method: "POST",
     headers: { "content-type": uploadType("logo", file) },
     body: file,

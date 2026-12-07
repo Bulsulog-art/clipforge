@@ -16,7 +16,7 @@ import { HelpLink } from "./help-link";
 import { FieldError, ValidatingForm, useClearFieldError } from "./validating-form";
 import type { PreviewProfile } from "./live-preview";
 import { SERVICE_HINTS, exampleServices, hasService, joinServices, splitServices, suggestedServices, toggleService } from "@/lib/dentvid/service-hints";
-import { uploadLogo } from "@/lib/dentvid/upload-client";
+import { fetchOrSay, uploadLogo } from "@/lib/dentvid/upload-client";
 import { readAttribution } from "@/lib/dentvid/attribution";
 import { fetchDvGeo } from "@/lib/dentvid/geo-client";
 import { COUNTRY_TEXT } from "@/content/dentvideo-country";
@@ -323,7 +323,7 @@ export function useClinicDraft({
       ...voiceFields(p, voicePicked.current, initial),
       brandColor: p.brandColor,
     };
-    const res = await fetch("/api/dentvideo/clinic", {
+    const res = await fetchOrSay(text.errors.saveFailed, "/api/dentvideo/clinic", {
       method: "POST",
       headers: { "content-type": "application/json" },
       // The tab's first-touch source rides along, so the clinic's payment can be credited to it (/admin Sources).
@@ -808,6 +808,13 @@ export function BrandFields({ draft, locale, showLogoPreview = false }: { draft:
 
 type Props = { locale: Locale; initial?: Partial<ClinicProfile>; logoPath?: string | null; logoUrl?: string | null; logoQuality?: LogoQuality | null; canKeepOriginal?: boolean; submitLabel?: string };
 
+export const SAVED_NOTE_MS = 4000;
+
+/** The save bar sticks to the foot of the screen: unsaved changes, saving, an error, or just saved. */
+export function saveBarUp(s: { dirty: boolean; busy: boolean; error: boolean; justSaved: boolean }): boolean {
+  return s.dirty || s.busy || s.error || s.justSaved;
+}
+
 /**
  * Clinic settings: every field on one page, saved together. Saving stays on
  * the page and says so; the save bar sticks to the bottom of a phone screen
@@ -821,15 +828,24 @@ export function ClinicForm({ locale, initial, logoUrl, logoQuality, canKeepOrigi
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // Just saved: the bar stays up for a moment to say so (it used to leave, with "Saved" far below).
+  const [justSaved, setJustSaved] = useState(false);
+  useEffect(() => {
+    if (!justSaved) return;
+    const timer = setTimeout(() => setJustSaved(false), SAVED_NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [justSaved]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
     setSaved(false);
     try {
       await draft.save();
       setSaved(true);
+      setJustSaved(true);
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
@@ -852,7 +868,7 @@ export function ClinicForm({ locale, initial, logoUrl, logoQuality, canKeepOrigi
       </section>
       {/* With unsaved changes the save button stays in reach at the bottom of the screen (phones and desktops);
           otherwise it sits quietly under the form. */}
-      <div data-dv-savebar={draft.dirty || busy || error ? "" : undefined} className={draft.dirty || busy || error ? "sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-[var(--dv-shadow-3)] backdrop-blur sm:bottom-5 sm:p-4" : ""}>
+      <div data-dv-savebar={saveBarUp({ dirty: draft.dirty, busy, error: !!error, justSaved }) ? "" : undefined} className={saveBarUp({ dirty: draft.dirty, busy, error: !!error, justSaved }) ? "sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-[var(--dv-shadow-3)] backdrop-blur sm:bottom-5 sm:p-4" : ""}>
         {error && <p className="mb-3 rounded-xl bg-[#fbeaea] px-4 py-3 text-sm text-[#8a1f1f]" role="alert">{error}</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="submit" disabled={busy} className="dv-btn dv-btn-primary w-full px-8 py-3 sm:w-auto">

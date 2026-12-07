@@ -2,7 +2,11 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CalendarClock, Check, ChevronLeft, ChevronRight, CircleCheck, Download, Loader2, PencilLine, RotateCcw, Share2, X } from "lucide-react";
+import { AlertTriangle, CalendarClock, Check, ChevronLeft, ChevronRight, CircleCheck, Download, Loader2, LogIn, PencilLine, RotateCcw, Share2, X } from "lucide-react";
+import { dvHref } from "@/lib/dentvid/host";
+import { signInAgainHref } from "@/lib/dentvid/app-next";
+import { SIGN_IN_AGAIN } from "@/content/dentvideo-session";
+import { useReveal } from "@/lib/dentvid/reveal";
 import { dirOf, type Locale } from "@/content/dentvideo-locales";
 import { appText, fmt, type AppText } from "@/content/dentvideo-app";
 import { postingText } from "@/content/dentvideo-posting";
@@ -42,7 +46,24 @@ import { CheckedLine, ScriptText } from "./video-checks";
  * find the caption texts, subtitles and app steps under "More options".
  */
 
-export type Decide = (id: string, approval: LibraryItem["approval"], note?: string) => Promise<boolean>;
+/** A decision: saved (true), not saved (false), the session ran out ("signedOut", 401), or a stray second tap that was not sent ("ignored"). */
+export type DecideResult = boolean | "signedOut" | "ignored";
+export type Decide = (id: string, approval: LibraryItem["approval"], note?: string) => Promise<DecideResult>;
+
+/** The words for a decision that did not save, and whether the sign-in link goes with them. */
+export function decisionFailure(result: false | "signedOut", text: AppText): { text: string; signIn: boolean } {
+  return result === "signedOut" ? { text: text.errors.signIn, signIn: true } : { text: text.library.actionFailed, signIn: false };
+}
+
+/** Under "Please sign in again.": the sign-in page (the library opens after it). */
+export function SignInAgainLink({ locale, className = "mt-2" }: { locale: Locale; className?: string }) {
+  return (
+    <a href={dvHref(signInAgainHref("app"))} data-sign-in-again className={`dv-btn dv-btn-primary px-5 py-2.5 text-sm ${className}`}>
+      <LogIn className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+      {SIGN_IN_AGAIN[locale]}
+    </a>
+  );
+}
 
 /** The Instagram caption for a video: the worker's post kit, or the caption and hashtags of older videos. */
 export function postText(item: Pick<LibraryItem, "caption" | "hashtags" | "post">): string {
@@ -503,11 +524,12 @@ export function ReviewPanel({
     id: item.id,
     text: postText(item),
     prefetch: !changing && (state === "review" || state === "approved"),
-    labels: { sharedHint: p.sharedHint, downloadedHint: p.downloadedHint, failed: t.shareFailed, notCopied: p.notCopied },
+    labels: { sharedHint: p.sharedHint, downloadedHint: p.downloadedHint, failed: t.shareFailed, notCopied: p.notCopied, downloadFailed: p.downloadFailed },
   });
   const [declining, setDeclining] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string; signIn?: boolean } | null>(null);
+  const messageBox = useReveal<HTMLDivElement>(message?.kind === "error" ? message : null);
   // "Every video is decided" only right after the decision that made it so, not whenever a decided video is opened.
   const [justDecided, setJustDecided] = useState(false);
   const decided = state === "approved" || state === "declined" || state === "updating";
@@ -574,8 +596,8 @@ export function ReviewPanel({
     void share.run(() => {
       setJustDecided(true);
       void decide(item.id, "approved").then((ok) => {
-        if (ok) handover.clear();
-        else setMessage({ kind: "error", text: t.actionFailed });
+        if (ok === true) handover.clear();
+        else if (ok !== "ignored") setMessage({ kind: "error", ...decisionFailure(ok, text) });
       });
     });
   }
@@ -585,8 +607,9 @@ export function ReviewPanel({
     setMessage(null);
     const ok = await decide(item.id, approval, note);
     setBusy(false);
-    if (!ok) {
-      setMessage({ kind: "error", text: t.actionFailed });
+    if (ok === "ignored") return;
+    if (ok !== true) {
+      setMessage({ kind: "error", ...decisionFailure(ok, text) });
       return;
     }
     // A saved decision ends what the decline form handed over: nothing of it opens or prefills later.
@@ -697,9 +720,12 @@ export function ReviewPanel({
         )}
 
         {message && (
-          <p role={message.kind === "error" ? "alert" : "status"} className={`mt-3 rounded-xl px-3 py-2 text-sm ${message.kind === "error" ? "bg-[#fbeaea] text-[#8a1f1f]" : "bg-dv-teal-50 text-dv-teal"}`}>
-            {message.text}
-          </p>
+          <div ref={message.kind === "error" ? messageBox : undefined} className="mt-3 scroll-mb-3">
+            <p role={message.kind === "error" ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-sm ${message.kind === "error" ? "bg-[#fbeaea] text-[#8a1f1f]" : "bg-dv-teal-50 text-dv-teal"}`}>
+              {message.text}
+            </p>
+            {message.signIn && <SignInAgainLink locale={locale} />}
+          </div>
         )}
 
         {allDone && (
@@ -914,7 +940,7 @@ export function PostPanel({
     id: item.id,
     text: postText(item),
     prefetch: !given,
-    labels: { sharedHint: ps.sharedHint, downloadedHint: ps.downloadedHint, failed: t.shareFailed, notCopied: ps.notCopied },
+    labels: { sharedHint: ps.sharedHint, downloadedHint: ps.downloadedHint, failed: t.shareFailed, notCopied: ps.notCopied, downloadFailed: ps.downloadFailed },
   });
   const share = given ?? own;
   // Caption not copied: open "More options", where its Copy button is.

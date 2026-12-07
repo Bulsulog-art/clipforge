@@ -151,7 +151,7 @@ function Ready({ view, token, appUrl, endpoint }: { view: Extract<PostView, { st
     prefetch: true,
     // Counted on the server instead (action "shared"), with the clinic the link belongs to.
     track: false,
-    labels: { sharedHint: p.sharedHint, downloadedHint: p.downloadedHint, failed: t.shareFailed, notCopied: p.notCopied },
+    labels: { sharedHint: p.sharedHint, downloadedHint: p.downloadedHint, failed: t.shareFailed, notCopied: p.notCopied, downloadFailed: p.downloadFailed },
   });
   const actions = postActions({
     get: () => state,
