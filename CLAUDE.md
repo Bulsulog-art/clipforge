@@ -53,11 +53,18 @@ of record). Products: Starter `pdt_0NrVahwZsINvy3TNz2H35`, Practice `pdt_0NrVai0
 1. Work in your own git worktree on a `claude/...` branch, never on `main`.
 2. Before pushing: `node scripts/sync-hard-rules.mjs --check`, `node scripts/sync-remotion.mjs --check`,
    web `npx tsc --noEmit && npx vitest run`, worker `npx tsc --noEmit && OPENAI_API_KEY=x npx vitest run`.
+   **Required, before pushing and again right before every deploy:**
+   `COOLIFY_TOKEN=… node scripts/coolify-env-check.mjs` (token from the credential store, never
+   printed). It reads what Coolify holds for web and worker and applies the configuration rules
+   (`worker/src/dentvid/config-guard.ts`): exit 1 is a wrong or missing variable, exit 2 means it
+   could not check. Either way: do not deploy, fix it in Coolify (owner) first.
 3. Merge `origin/main` into the branch, re-run the checks, open a PR (draft first), squash-merge with
    the expected head SHA.
 4. Deploy through the Coolify API (`POST /api/v1/deploy?uuid=`): web `y11bhiffmpb3u2hdekwhjhdq`,
    worker `aeoe3zdfhbhqzi89g32gkuwx` (only if worker code changed). Wait until `/deployments` is empty.
-5. Verify live: pages return 200, changed assets match the repo by hash, worker `running:healthy`.
+5. Verify live: pages return 200, changed assets match the repo by hash, worker `running:healthy`,
+   and `https://dentvideo.com/api/health?worker=1` answers `ok:true` with `checks.config.ok` true
+   (a `config` failure names the environment variable to fix on web or worker).
 6. Migrations in `supabase/liman/` are applied by hand after review; run the check queries at the
    bottom of each file. Existing rows must still pass the guards.
 
@@ -80,7 +87,9 @@ of record). Products: Starter `pdt_0NrVahwZsINvy3TNz2H35`, Practice `pdt_0NrVai0
 ## Quality references
 
 - `docs/KNOWN_MISTAKES.md`: every mistake seen in a render, and the check that now catches it.
-  A new mistake gets a row and a check before the next release.
+  A new mistake gets a row and a check before the next release. Configuration mistakes too (C-01:
+  the worker without `DODO_ENVIRONMENT`). A new env var whose meaning depends on another one gets a
+  rule in `worker/src/dentvid/config-guard.ts` (copied to `web/src/lib/dentvid/`) in the same change.
 - `docs/QUALITY.md`, `docs/PREVIEW_RERENDER.md`: how samples are rendered and judged.
 - `docs/SECURITY.md`: threat model, findings by round, owner checklist.
 - `docs/SITE_RESEARCH.md`: design system and the research behind it.

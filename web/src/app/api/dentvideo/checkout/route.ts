@@ -9,6 +9,7 @@ import { rateLimited } from "@/lib/rate-limit-server";
 import { DV_INTERVALS, DV_TIERS, buildDvCheckout, buildDvStaticLink, isSelfServeTier } from "@/lib/dentvid/billing";
 import { GROUP_CONTACT, GROUP_CONTACT_EMAIL, groupMailto } from "@/content/dentvideo-group";
 import { postDodoCheckout } from "@/lib/dodo";
+import { dodoRefusal } from "@/lib/dentvid/config-guard";
 import { recordEvent } from "@/lib/dentvid/events-server";
 import { isInternalUser } from "@/lib/dentvid/internal-traffic";
 import { requestCountry } from "@/lib/dentvid/geo-ip";
@@ -106,6 +107,13 @@ export async function POST(req: Request) {
   // The same Dodo account as ClipForge: DODO_API_KEY, DODO_ENVIRONMENT=live.
   // Without an API key, Dodo's static payment link does the same job (same
   // product, metadata, return URL, country and currency, no discount field).
+  // Fail safe (lib/dentvid/config-guard.ts): in production without DODO_ENVIRONMENT=live both paths
+  // would open Dodo's TEST checkout. No link at all, and a 503 the screen shows as a failure.
+  const refused = dodoRefusal(process.env);
+  if (refused) {
+    console.error("[dentvideo checkout] refused:", refused);
+    return NextResponse.json({ error: err.checkoutFailed }, { status: 503 });
+  }
   const apiKey = process.env.DODO_API_KEY?.trim();
   if (!apiKey) return NextResponse.json({ url: opened(buildDvStaticLink(built), "link") });
 

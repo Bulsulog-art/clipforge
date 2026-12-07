@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { SUBSCRIPTION_PRODUCTS, CONSUMABLE_PRODUCTS } from "@/lib/revenuecat-products";
+import { dodoRefusal } from "@/lib/dentvid/config-guard";
 
 /**
  * Dodo Payments — web checkout and webhook helpers.
@@ -17,7 +18,18 @@ export const DODO_PRODUCT_ENV: Record<PlanKey, string> = {
   clipforge_credits_topup: "DODO_PRODUCT_TOPUP",
 };
 
+/** Thrown instead of calling Dodo's test API from production (lib/dentvid/config-guard.ts dodoRefusal). */
+export class DodoNotLiveError extends Error {}
+
+/**
+ * Dodo's API host. Fail safe: in production a DODO_ENVIRONMENT that is not
+ * exactly "live" used to mean the test API (a month of failed lookups on the
+ * worker, KNOWN_MISTAKES C-01); now it throws, so the caller's error path
+ * runs and no request leaves. Outside production the default stays "test".
+ */
 export function dodoApiBase(env: NodeJS.ProcessEnv = process.env): string {
+  const refused = dodoRefusal(env);
+  if (refused) throw new DodoNotLiveError(refused);
   return env.DODO_ENVIRONMENT === "live"
     ? "https://live.dodopayments.com"
     : "https://test.dodopayments.com";

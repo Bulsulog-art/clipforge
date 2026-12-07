@@ -36,6 +36,7 @@ import { buildAllSnapshots } from "./jobs/trend-snapshot.js";
 import { runMetricsSnapshot } from "./jobs/metrics-snapshot.js";
 import { runCostMonitor } from "./jobs/cost-monitor.js";
 import { startHeartbeat } from "./dentvid/heartbeat.js";
+import { configProblems } from "./dentvid/config-guard.js";
 import { monitorConfig, runMonitor } from "./dentvid/synthetic.js";
 import { assertRunOk, failureAlert, type FailedJob } from "./dentvid/job-failures.js";
 
@@ -316,6 +317,10 @@ dentvidMailWorker.on("failed", (job, err) => {
 // H6: lookups against the test API fail every night; since R6 a failure never pauses a clinic, so
 // the wrong setting would otherwise go unnoticed. Logged and the owner told once at start-up.
 if (process.env.DENTVID_SUPABASE_URL && ROLES.has("dentvid-mail")) void checkDodoEnvironment(process.env, ownerAlert);
+// Every configuration rule (dentvid/config-guard.ts), once at start-up: an error line per problem,
+// names only. The same list rides in each heartbeat, so /api/health?worker=1 on the web answers 503
+// with a `config` check until it is fixed; scripts/coolify-env-check.mjs refuses it before a deploy.
+for (const p of configProblems("worker", process.env)) logger.error({ rule: p.rule, vars: p.vars }, `config: ${p.message}`);
 
 // The synthetic monitor (dentvid/synthetic.ts): every 15 minutes, the live
 // site checked from this server the way a clinic would use it — pages,

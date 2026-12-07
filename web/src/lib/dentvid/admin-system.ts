@@ -162,7 +162,21 @@ export type Heartbeat = {
   uptimeSec: number | null;
   roles: string[];
   renderConcurrency: number | null;
+  /**
+   * What the worker's config-guard found wrong with its environment (variable names, never
+   * values); [] when nothing. Absent on a beat from a worker older than the guard: not judged.
+   */
+  config?: string[];
 };
+
+/** The heartbeat's config lines as plain text: at most 20, 300 characters each, no markup or control characters. */
+export function configLines(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  return raw
+    .filter((l): l is string => typeof l === "string")
+    .slice(0, 20)
+    .map((l) => l.replace(/[<>\u0000-\u001f\u007f]/g, " ").slice(0, 300));
+}
 
 export type HeartbeatView = Heartbeat & { ageMs: number; stale: boolean };
 
@@ -189,6 +203,7 @@ export function parseHeartbeats(all: Record<string, string> | null | undefined, 
       uptimeSec: typeof p.uptimeSec === "number" ? p.uptimeSec : null,
       roles: Array.isArray(p.roles) ? p.roles.filter((r): r is string => typeof r === "string") : [],
       renderConcurrency: typeof p.renderConcurrency === "number" ? p.renderConcurrency : null,
+      ...(Array.isArray(p.config) ? { config: configLines(p.config) } : {}),
       ageMs,
       stale: heartbeatStale(at, now),
     });

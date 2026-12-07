@@ -113,6 +113,41 @@ describe("nightly billing reconciliation", () => {
     expect(await look(async () => new Response("{}"))("../x")).toBeNull();
   });
 
+  it("fail safe: in production without DODO_ENVIRONMENT=live Dodo is NOT called (it used to ask the test API); every lookup counts as failed", async () => {
+    for (const DODO_ENVIRONMENT of [undefined, "test", "Live"]) {
+      const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ status: "active" })));
+      const look = dodoLookup({ NODE_ENV: "production", DODO_API_KEY: "sk_secret", DODO_ENVIRONMENT }, fetchImpl as unknown as typeof fetch)!;
+      const answer = (await look("sub_1")) as { failed: string };
+      expect(answer.failed).toContain("DODO_ENVIRONMENT");
+      expect(answer.failed).not.toContain("sk_secret");
+      // An id it would never ask about stays "no answer", as before.
+      expect(await look("../x")).toBeNull();
+      expect(fetchImpl).not.toHaveBeenCalled();
+    }
+    // Production with live asks the live API; outside production the test default stays (local runs).
+    const live = vi.fn(async () => new Response(JSON.stringify({ status: "active" })));
+    await dodoLookup({ NODE_ENV: "production", DODO_API_KEY: "k", DODO_ENVIRONMENT: "live" }, live as unknown as typeof fetch)!("sub_1");
+    expect((live.mock.calls[0] as unknown[])[0]).toBe("https://live.dodopayments.com/subscriptions/sub_1");
+    const local = vi.fn(async () => new Response(JSON.stringify({ status: "active" })));
+    await dodoLookup({ DODO_API_KEY: "k" }, local as unknown as typeof fetch)!("sub_1");
+    expect((local.mock.calls[0] as unknown[])[0]).toBe("https://test.dodopayments.com/subscriptions/sub_1");
+  });
+
+  it("fail safe: a refused lookup never pauses a clinic past its renewal; it is held and the owner is told once", async () => {
+    const c = { id: "paying", plan_renews_at: due(RENEWAL_GRACE_MS + 86_400_000), dodo_subscription_id: "sub_paying" };
+    const f = fakeDb([c]);
+    const raised: OwnerAlert[] = [];
+    const fetchImpl = vi.fn();
+    const dodo = dodoLookup({ NODE_ENV: "production", DODO_API_KEY: "k" }, fetchImpl as unknown as typeof fetch);
+    const r = await reconcileBilling({ db: f.db, dodo, alert: async (a) => (raised.push(a), "sent"), now: NOW });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(r.paused).toEqual([]);
+    expect(r.cancelled).toEqual([]);
+    expect(r.heldBack).toEqual(["paying"]);
+    expect(f.plans.get("paying") ?? "active").toBe("active");
+    expect(raised.filter((a) => a.key.startsWith("dodo_lookup_failed"))).toHaveLength(1);
+  });
+
   it("H6: a Dodo key with DODO_ENVIRONMENT not 'live' is logged and alerted once at start-up; live or no key is quiet", async () => {
     const raised: OwnerAlert[] = [];
     const alert = async (a: OwnerAlert) => raised.push(a);

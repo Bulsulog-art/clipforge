@@ -39,11 +39,21 @@ import { HEARTBEAT_KEY, lastDispatch, parseDispatch, parseHeartbeats, type Heart
  *              restored, a key removed) stopped the watchdogs in silence. A
  *              worker up for less than that may not have run it yet: no flapping
  *              on every restart.
+ *   config     a configuration rule is broken (config-guard.ts): on the web
+ *              app itself, judged from its own environment on every check,
+ *              or on a worker, which reports its own problems in each
+ *              heartbeat. Only fresh beats count, and a beat without the
+ *              field (a worker older than the guard, or mid-deploy) is not
+ *              judged, so a restart or a rolling deploy does not flap. The
+ *              detail names the variables, never a value. Example: the
+ *              worker's DODO_API_KEY without DODO_ENVIRONMENT=live, which sent
+ *              a month of reconcile lookups to Dodo's test API (C-01)
  *   database   a head count on dentvid_clinics (Liman) fails
  *   Redis      cannot be read at all: none of the above can be known
  *
  * What it says names no hosts, keys, job ids or clinics: only which check
- * failed, in words, and for the worker the roles that went quiet.
+ * failed, in words, for the worker the roles that went quiet, and for config
+ * the names of the environment variables to fix.
  */
 
 export const WATCHED_ROLES = ["dentvid", "dentvid-mail", "crons"] as const;
@@ -71,8 +81,23 @@ export const DELIVERY_REPORT_KEY = "dv:ops:delivery";
 export type Check = { ok: boolean; detail?: string };
 export type WorkerHealth = {
   ok: boolean;
-  checks: { heartbeat: Check; dispatch: Check; queue: Check; delivery: Check; database: Check };
+  checks: { heartbeat: Check; dispatch: Check; queue: Check; delivery: Check; config: Check; database: Check };
 };
+
+/** The most the config check says: the endpoint is public and its body should stay small. */
+export const CONFIG_DETAIL_MAX = 1200;
+
+/**
+ * The config check: the web app's own problems (config-guard.ts configProblems, as lines) plus
+ * those every fresh worker heartbeat carries. Stale beats and beats without the field are skipped.
+ */
+export function configCheck(webProblems: string[], beats: HeartbeatView[]): Check {
+  const worker = [...new Set(beats.filter((b) => !b.stale).flatMap((b) => b.config ?? []))];
+  const lines = [...webProblems.map((l) => `web: ${l}`), ...worker.map((l) => `worker: ${l}`)];
+  if (!lines.length) return { ok: true };
+  const detail = lines.join("; ");
+  return { ok: false, detail: detail.length > CONFIG_DETAIL_MAX ? `${detail.slice(0, CONFIG_DETAIL_MAX)}…` : detail };
+}
 
 /** What the checks read from Redis; null when Redis could not be read. */
 export type WorkerState = {
@@ -114,10 +139,11 @@ export function deliveryCheck(state: Pick<WorkerState, "heartbeats" | "deliveryR
   return age > DELIVERY_REPORT_MAX_AGE_MS ? { ok: false, detail: `the delivery watchdog last reported ${(age / 3_600_000).toFixed(1)} h ago` } : { ok: true };
 }
 
-export function judgeWorkerHealth(state: WorkerState | null, database: Check, now: Date): WorkerHealth {
+export function judgeWorkerHealth(state: WorkerState | null, database: Check, now: Date, webConfigProblems: string[] = []): WorkerHealth {
   if (!state) {
     const down = { ok: false, detail: "redis unreachable" };
-    return { ok: false, checks: { heartbeat: down, dispatch: down, queue: down, delivery: down, database } };
+    // The web app's own configuration needs no Redis: still judged. The worker's cannot be known.
+    return { ok: false, checks: { heartbeat: down, dispatch: down, queue: down, delivery: down, config: configCheck(webConfigProblems, []), database } };
   }
   const quiet = quietRoles(state.heartbeats);
   const heartbeat: Check = quiet.length ? { ok: false, detail: `no fresh heartbeat for: ${quiet.join(", ")}` } : { ok: true };
@@ -137,7 +163,8 @@ export function judgeWorkerHealth(state: WorkerState | null, database: Check, no
         : { ok: true };
 
   const delivery = deliveryCheck(state, now);
-  return { ok: heartbeat.ok && dispatch.ok && queue.ok && delivery.ok && database.ok, checks: { heartbeat, dispatch, queue, delivery, database } };
+  const config = configCheck(webConfigProblems, state.heartbeats);
+  return { ok: heartbeat.ok && dispatch.ok && queue.ok && delivery.ok && config.ok && database.ok, checks: { heartbeat, dispatch, queue, delivery, config, database } };
 }
 
 /**
