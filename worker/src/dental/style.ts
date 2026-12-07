@@ -177,7 +177,7 @@ export function registerHits(text: string, language: string | undefined): string
 // The closing-line checks live in closing-line.ts, which the web app mirrors
 // (scripts/sync-hard-rules.mjs) so a clinic's own closing line is judged by
 // the same rules in the settings form as in the worker.
-export { BLOCKING_CTA, ctaProblems, trSteering, type CtaFinding } from "./closing-line.js";
+export { BLOCKING_CTA, ctaProblems, trSteering, urgencyPhrase, type CtaFinding } from "./closing-line.js";
 
 /**
  * How the closing line should sound in this market, told to the writers.

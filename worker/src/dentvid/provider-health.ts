@@ -193,6 +193,11 @@ export type TtsShortfall = {
  * batches until the plan resets, at `charsPerVideo` per narration
  * (DENTVID_TTS_CHARS_PER_VIDEO, the spend guard's estimate). Null when the
  * characters left cover them, or when there is nothing to judge.
+ *
+ * It counts one credit of the plan per character, on purpose: ElevenLabs
+ * billed 0.44 a character in the paid eval of 2026-12-06 (elevenlabs.ts
+ * ELEVEN_CREDITS_PER_CHAR, KM-149), so this warns earlier than it must. An
+ * early warning costs an email; a late one costs failed week videos.
  */
 export function ttsShortfall(
   q: ElevenQuota,

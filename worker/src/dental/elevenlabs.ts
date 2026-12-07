@@ -333,19 +333,50 @@ export async function synthesizeEleven(a: ElevenSynthArgs): Promise<{ audioPath:
 // ---- Metering ----------------------------------------------------------------
 
 /**
- * Characters billed: ElevenLabs bills one credit per character of text sent
- * (multilingual v2). Code points, not UTF-16 units, so Japanese and Arabic
- * are counted as written.
+ * Characters sent to the voice. Code points, not UTF-16 units, so Japanese
+ * and Arabic are counted as written. What ElevenLabs bills for them is
+ * ttsCredits below: fewer credits than characters.
  */
 export function ttsChars(text: string): number {
   return [...text].length;
 }
 
 /**
- * USD per 1000 characters, deliberately on the high side (the spend guard
+ * Credits ElevenLabs bills per character sent. Measured, not assumed: the
+ * paid voice eval V1 (2026-12-06) was billed 206 credits for 468 characters,
+ * 110 for 249, 145 for 329, 92 for 209, 160 for 363 and 127 for 288, on
+ * eleven_multilingual_v2 and on v4 alike: 0.44 a character, rounded up. The
+ * estimate used to assume one credit a character, about 2.3x too high
+ * (KM-149). Set DENTVID_ELEVEN_CREDITS_PER_CHAR if a model or plan bills
+ * differently.
+ */
+export const ELEVEN_CREDITS_PER_CHAR = 0.44;
+/**
+ * What the spend guard RESERVES per character: one credit, the old
+ * assumption, on purpose. A reservation is a ceiling, not the bill, and a
+ * lower one would let more jobs through the same caps. The measured factor
+ * above corrects the estimate (the metered cost in the logs, docs/TTS.md),
+ * and no cap or reservation moves with it.
+ */
+export const RESERVED_CREDITS_PER_CHAR = 1;
+
+export function elevenCreditsPerChar(env: Record<string, string | undefined> = process.env): number {
+  const n = Number(env.DENTVID_ELEVEN_CREDITS_PER_CHAR);
+  return env.DENTVID_ELEVEN_CREDITS_PER_CHAR?.trim() && Number.isFinite(n) && n > 0 ? n : ELEVEN_CREDITS_PER_CHAR;
+}
+
+/** Estimated credits ElevenLabs bills for one synthesis of `chars` characters. */
+export function ttsCredits(chars: number, env: Record<string, string | undefined> = process.env): number {
+  return Math.ceil(chars * elevenCreditsPerChar(env) - 1e-9);
+}
+
+/**
+ * USD per 1000 credits, deliberately on the high side (the spend guard
  * caps the bill, it is not the bill): ElevenLabs Creator is $22 / 100k
  * credits ($0.22 per 1k) with overage at about $0.30 per 1k; Pro is cheaper.
- * Set DENTVID_ELEVEN_USD_PER_1K_CHARS to the plan actually bought.
+ * Set DENTVID_ELEVEN_USD_PER_1K_CHARS to the plan actually bought (the name
+ * is from when a character was taken for a credit; the spend guard still
+ * reserves it per 1000 characters).
  */
 export const DEFAULT_ELEVEN_USD_PER_1K = 0.3;
 /**
@@ -367,17 +398,26 @@ export function elevenUsdPer1k(env: Record<string, string | undefined> = process
   return num(env.DENTVID_ELEVEN_USD_PER_1K_CHARS, DEFAULT_ELEVEN_USD_PER_1K);
 }
 
-/** Estimated cost of one ElevenLabs synthesis of `chars` characters. */
+/**
+ * Estimated cost of one ElevenLabs synthesis of `chars` characters: the
+ * credits it is billed (ttsCredits) at the plan's rate. The metered side
+ * (spend-guard.ts recordTts, the "narration tts metered" log, the benches).
+ */
 export function ttsCostUsd(chars: number, env: Record<string, string | undefined> = process.env): number {
-  return (chars / 1000) * elevenUsdPer1k(env);
+  return (ttsCredits(chars, env) / 1000) * elevenUsdPer1k(env);
 }
 
 /**
- * What one video's narration costs on ElevenLabs above the narration price
- * already in the spend guard's base estimates. Used to raise the
- * per-operation reservations (spend-guard.ts).
+ * What one video's narration is RESERVED at on ElevenLabs above the narration
+ * price already in the spend guard's base estimates. Used to raise the
+ * per-operation reservations (spend-guard.ts), and through them the default
+ * daily and per-clinic caps. Deliberately still one credit a character
+ * (RESERVED_CREDITS_PER_CHAR), not the measured 0.44: correcting the estimate
+ * must not lower a reservation, which would let more jobs through the same
+ * monthly cap (KM-149). DENTVID_ELEVEN_CREDITS_PER_CHAR does not reach it.
  */
 export function elevenSurchargePerVideoUsd(env: Record<string, string | undefined> = process.env): number {
   const chars = num(env.DENTVID_TTS_CHARS_PER_VIDEO, CHARS_PER_VIDEO_ESTIMATE);
-  return Math.max(0, ttsCostUsd(chars, env) - (chars / 1000) * BASE_TTS_USD_PER_1K);
+  const reserved = ((chars * RESERVED_CREDITS_PER_CHAR) / 1000) * elevenUsdPer1k(env);
+  return Math.max(0, reserved - (chars / 1000) * BASE_TTS_USD_PER_1K);
 }

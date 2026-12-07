@@ -108,7 +108,8 @@ which allows commercial use. **The free plan does not**: never use a free key.
 | `DENTVID_ELEVEN_MODEL` | `eleven_multilingual_v2` (Japanese: `eleven_v3`) | ElevenLabs model id for every language |
 | `DENTVID_ELEVEN_MODEL_<LANG>` | none | per-language model, e.g. `DENTVID_ELEVEN_MODEL_JA=eleven_multilingual_v2`; wins over the global one |
 | `DENTVID_ELEVEN_VOICE_<LANG>_<F\|M>` | the map below | per-language voice override, e.g. `DENTVID_ELEVEN_VOICE_DE_F=<voice id>` |
-| `DENTVID_ELEVEN_USD_PER_1K_CHARS` | `0.30` | cost estimate for logs and the spend guard |
+| `DENTVID_ELEVEN_USD_PER_1K_CHARS` | `0.30` | the plan's price per 1,000 credits: cost estimate for logs, and the spend guard's reservation (which takes a character for a credit) |
+| `DENTVID_ELEVEN_CREDITS_PER_CHAR` | `0.44` | credits ElevenLabs bills per character (measured 2026-12-06); the logged estimate only, never a reservation or cap |
 | `DENTVID_TTS_CHARS_PER_VIDEO` | `450` | characters budgeted per narration by the spend guard |
 | `WHISPER_LOCAL_URL` | none | the local faster-whisper service; without it every transcription goes to ElevenLabs |
 | `WHISPER_NO_FALLBACK` | none | `1`: local whisper only, never ElevenLabs |
@@ -303,21 +304,47 @@ fails with `narration failed on ElevenLabs after 2 tries: …`
 
 ## Cost
 
-A DentVideo narration is about **370–410 characters**. ElevenLabs bills one
-credit per character on `eleven_multilingual_v2`, so:
+A DentVideo narration is about **370–410 characters**. ElevenLabs bills
+**0.44 credits per character**, not one. Measured in the paid voice eval of
+2026-12-06 (V1), on `eleven_multilingual_v2` and on v4 alike: 468 characters
+were billed 206 credits, 249 → 110, 329 → 145, 209 → 92, 363 → 160, 288 → 127.
+The estimate used to take a character for a credit, about 2.3x too high
+(`docs/KNOWN_MISTAKES.md` KM-149). So:
 
 ```
-cost per video ≈ characters × plan rate per character
+credits per video ≈ characters × 0.44        (ELEVEN_CREDITS_PER_CHAR, worker/src/dental/elevenlabs.ts)
+cost per video    ≈ credits × plan rate per credit
 ```
 
-| Plan (Nov 2026 list prices, check before buying) | Rate | Per video (~400 chars) | Per clinic week (5 videos) |
+| Plan (Nov 2026 list prices, check before buying) | Rate per 1k credits | Per video (~400 chars, ~176 credits) | Per clinic week (5 videos) |
 |---|---|---|---|
-| Creator: $22 / 100k credits | $0.22 / 1k | ~$0.09 | ~$0.44 |
-| Pro: $99 / 500k credits | ~$0.20 / 1k | ~$0.08 | ~$0.40 |
-| OpenAI `tts-1-hd` (no longer used, for comparison) | $0.03 / 1k | ~$0.012 | ~$0.06 |
+| Creator: $22 / 100k credits | $0.22 | ~$0.04 | ~$0.19 |
+| Pro: $99 / 500k credits | ~$0.20 | ~$0.035 | ~$0.17 |
+| OpenAI `tts-1-hd` (no longer used, for comparison; billed per character) | $0.03 / 1k characters | ~$0.012 | ~$0.06 |
 
-100k credits cover about 250 videos, i.e. about 50 clinic weeks a month:
-**about 11 paying clinics** (4.3 Mondays a month each), not 50. Size the plan to
+At the measured factor 100k credits cover about 570 videos, i.e. about 113
+clinic weeks a month: **about 26 Starter clinics** (4.3 Mondays a month each).
+
+**What did not change (on purpose).** The correction is to the estimate only:
+the metered cost in the logs (`estUsd`), the CLI and the benches. Everything
+that caps or warns still takes a character for a credit, so it is on the safe
+side by the same 2.3x:
+
+- the spend guard's reservations and every cap built on them (below): no
+  reservation was lowered, so no more jobs fit under the same caps;
+- the look-ahead alert (below): it warns earlier than it must;
+- the planning numbers in the rest of this section and in `docs/CAPACITY.md`:
+  they were worked out at one credit a character and are kept as the
+  conservative figure. At 0.44 a plan lasts about 2.3 times as long.
+
+`DENTVID_ELEVEN_CREDITS_PER_CHAR` changes the factor for the estimate (a model
+that bills differently); it never reaches a reservation. Re-measure after a
+model or plan change: the text-to-speech response carries the credits billed
+in its `character-cost` header (that is where the six pairs above come from).
+
+Planning at one credit a character (conservative): 100k credits cover about 250
+videos, i.e. about 50 clinic weeks a month: **about 11 paying clinics** (4.3
+Mondays a month each), not 50. Size the plan to
 the number of active clinics × ~4.3 weeks × 5 videos × ~400 characters, plus
 top-ups and restyles. Measured 2026-12-02: Creator plan, 129,774 characters a
 month (with rollover), usage-based billing off, so about 13 paying clinics at
@@ -330,7 +357,8 @@ the 8 languages with a native voice pair are offered as a second language (not I
 Portuguese). Per Practice clinic: ~5,070 characters a week at the measured 362 a narration, 6,300
 at the guard's 450; ~22,000 / **27,300 a month**. The Creator plan (129,774) therefore carries
 **4 Practice clinics** (5 at the measured length) or 13 Starter clinics; Pro (500k) about 18 Practice
-clinics. Cost per Practice clinic-week ≈ $1.11–1.39 on Creator. Details and the mix rule:
+clinics (all of these at one credit a character, see above). Cost per Practice clinic-week ≈
+$0.49–0.61 on Creator at the measured 0.44 credits a character ($1.11–1.39 at one). Details and the mix rule:
 docs/CAPACITY.md "the new Practice plan". A second-language narration that fails is tried twice in
 place like any week video's; two that fail stop the run's other versions before they pay for text
 (their own voice-down breaker), and the first-language week is never affected.
@@ -349,7 +377,8 @@ failing.
 ### Metering and spend guard
 
 - Each narration logs `dentvid: narration tts metered` with `provider`, `model`,
-  `chars` and `estUsd`.
+  `chars` and `estUsd` (the characters × 0.44 credits × the plan rate; before
+  2026-12-06 it was logged at one credit a character, 2.3x too high).
 - The characters are also counted in Redis (best effort): per month
   `dv:tts:chars:<provider>:month:YYYY-MM`, per clinic per day
   `dv:tts:chars:<provider>:clinic:<id>:YYYY-MM-DD`. Compare the monthly count
@@ -357,7 +386,8 @@ failing.
 - The spend guard (`worker/src/dentvid/spend-guard.ts`) reserves money before
   a job runs. Every default estimate grows by the ElevenLabs surcharge per
   narration (450 chars × (ElevenLabs rate − the $0.03 / 1k already in the base
-  estimates), about $0.12 at the default rate): week +5 narrations, top-up +3,
+  estimates), about $0.12 at the default rate; still one credit a character,
+  `RESERVED_CREDITS_PER_CHAR`, not the measured 0.44): week +5 narrations, top-up +3,
   restyle +1, change +1, recording +0. The per-clinic daily cap and the
   global daily cap (40 clinics' weeks when the clinic count is unknown) grow
   with the estimates. An explicit `DENTVID_COST_*_USD` is taken as the whole estimate.

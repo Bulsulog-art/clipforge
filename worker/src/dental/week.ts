@@ -31,6 +31,7 @@ import {
   repeatedScreen,
   spokenTics,
   trSteering,
+  urgencyPhrase,
   closingMove,
   ctaGuide,
   ctaProblems,
@@ -441,10 +442,32 @@ export function scriptBriefParts(
       ? `On-screen length limits (Japanese characters are twice as wide as Latin letters): hook at most 20 characters, every list item at most 18, the cta at most 24, other lines at most 50. Use Japanese punctuation (、。「」) and no spaces between words. When a reviewer's fix is longer, shorten it to fit — keep its meaning, not its length.`
       : `On-screen length limits: hook and every list item and the cta at most 80 characters; other lines at most ${SCREEN_LINE_MAX - 20} — a viewer has 3-4 seconds to read each. When a reviewer's fix is longer, shorten it to fit — keep its meaning, not its length.`,
     changeBrief(change),
+    // How to word the fixes (KM-144), before them: the fixes stay the brief's last line.
+    calmFixNote(fixes, profile.country) ?? "",
     fixes.length ? `A compliance or clinical reviewer required these changes: ${fixes.join(" | ")}` : "",
   ];
   const join = (lines: string[]) => lines.filter(Boolean).join("\n");
   return { clinic: join(clinic), video: join(video) };
+}
+
+/**
+ * The non-urgent wording for a reviewer's fix (KM-144). A reviewer may ask
+ * for the viewer to be seen sooner than "at the next check-up", and in E1 it
+ * wrote "Don't wait for the next checkup": urgency the closing-line check
+ * rejects, so two videos went round in a circle and were lost. The reviser
+ * is told how to say the same advice calmly, and which of the reviewer's
+ * words not to copy. The wordings offered pass the closing-line check
+ * (quality-followups-2026-12-06.test.ts). Undefined without fixes.
+ */
+export function calmFixNote(fixes: string[], country: string | undefined): string | undefined {
+  if (!fixes.length) return undefined;
+  // The reviewer's replacement text is what the writer copies: the part after the arrow.
+  const copied = fixes.filter((f) => f.includes("→")).map((f) => urgencyPhrase(f.slice(f.lastIndexOf("→") + 1)));
+  const said = copied.find(Boolean);
+  const named = said ? ` A reviewer's wording below says "${said}": keep the advice, not those words.` : "";
+  if ((country ?? "").toUpperCase() === "TR")
+    return `Wording of the changes required below: where a reviewer asks for the viewer to be seen sooner than the routine check-up, say it with its trigger and without urgency ("İki haftada azalmazsa hekiminize gösterin."), in the scene before the closing tip, never as the closing line. No "hemen", "şimdi", "bugün", "beklemeyin" or "acele" in the closing line: the urgency check sends them back.${named}`;
+  return `Wording of the changes required below: where a reviewer asks for the viewer to be seen sooner than the routine check-up, keep that advice and say it without urgency, in the clinic's language: "have it checked soon", "book a visit to have it looked at". No "don't wait", "now", "today" or "right away" (or their equivalents) in the closing line: the urgency check sends them back.${named}`;
 }
 
 type Review = { verdict: "pass" | "revise" | "block"; issues: { quote: string; problem: string; fix: string }[]; hard?: ComplianceResult["hard"] };
@@ -477,6 +500,14 @@ export async function reviewed<T>(
   check?: (t: T) => string[],
 ): Promise<Outcome<{ value: T }>> {
   let fixes: string[] = [];
+  /**
+   * What the last reviewer asked for. A draft written for it that then fails
+   * a deterministic check goes back with BOTH: with the check's problem
+   * alone, the rewrite dropped the reviewer's change and returned to the line
+   * the reviewer had rejected (KM-144, E1 en-filling-sensitivity: "mention it
+   * at your next check-up" → "Don't wait" → "mention it at your next check-up").
+   */
+  let required: string[] = [];
   let previous: T | undefined;
   for (let attempt = 0; attempt < 3; attempt++) {
     const value = await write(fixes, previous);
@@ -484,21 +515,21 @@ export async function reviewed<T>(
     const problems = check?.(value) ?? [];
     if (problems.length) {
       deps.log?.(`${label} structure`, { topic: topic.title, attempt, problems });
-      fixes = problems;
+      fixes = [...problems, ...required];
       continue;
     }
     const compliance = await reviewCompliance(deps.client, profile, textOf(value));
     deps.log?.(`${label} compliance`, { topic: topic.title, attempt, verdict: compliance.verdict, ...(compliance.verdict === "pass" ? {} : { fixes: fixesOf(compliance) }) });
     if (compliance.verdict === "block") return { ok: false, rejected: fixesOf(compliance) };
     if (compliance.verdict === "revise") {
-      fixes = fixesOf(compliance);
+      fixes = required = fixesOf(compliance);
       continue;
     }
     const accuracy = await accuracyOf(value);
     deps.log?.(`${label} accuracy`, { topic: topic.title, attempt, verdict: accuracy.verdict, ...(accuracy.verdict === "pass" ? {} : { fixes: fixesOf(accuracy) }) });
     if (accuracy.verdict === "pass") return { ok: true, value, checks: { compliance, accuracy } };
     if (accuracy.verdict === "block") return { ok: false, rejected: fixesOf(accuracy) };
-    fixes = fixesOf(accuracy);
+    fixes = required = fixesOf(accuracy);
   }
   return { ok: false, rejected: fixes };
 }
@@ -957,12 +988,13 @@ export async function produceVideo(
   if (!post.ok) return { status: "rejected", topic, stage: "copy", reasons: post.rejected };
 
   // The dentist will SAY these words on camera. The card is derived from the
-  // approved script (which passed both reviews) on the small model, and a
-  // deterministic net keeps it inside that script (shoot-card.ts, KM-140);
-  // it is not reviewed a second time. A card that cannot pass is left out;
-  // the video itself does not depend on it. (Seen live, when it was written
-  // from the topic: a card recommending over-the-counter painkillers without
-  // deferring to the dentist.)
+  // approved script (which passed both reviews) on the small model. A
+  // deterministic net keeps it inside that script (shoot-card.ts, KM-140),
+  // then the script's accuracy reviewer reads it once, against the approved
+  // script (KM-150); there is no second compliance review. A card that cannot
+  // pass is left out; the video itself does not depend on it. (Seen live,
+  // when it was written from the topic: a card recommending over-the-counter
+  // painkillers without deferring to the dentist.)
   const shootCard = await shootCardFromScript(deps.client, profile, topic, facts, deps.log).catch(() => undefined);
   // Painted in the clinic's colour, so the week reads as theirs.
   // Objects only, never people or a clinic in stock footage; no repeats.

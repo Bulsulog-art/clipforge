@@ -249,8 +249,9 @@ describe("metering", () => {
   });
 
   it("estimates cost by characters, with the ElevenLabs rate overridable", () => {
-    expect(el.ttsCostUsd(400, {})).toBeCloseTo(0.12, 6);
-    expect(el.ttsCostUsd(400, { DENTVID_ELEVEN_USD_PER_1K_CHARS: "0.2" })).toBeCloseTo(0.08, 6);
+    // 400 characters are billed 176 credits (0.44 a character, KM-149), not 400.
+    expect(el.ttsCostUsd(400, {})).toBeCloseTo(0.0528, 6);
+    expect(el.ttsCostUsd(400, { DENTVID_ELEVEN_USD_PER_1K_CHARS: "0.2" })).toBeCloseTo(0.0352, 6);
   });
 
   it("raises the spend guard's estimates (and the clinic's daily cap) by the ElevenLabs narration cost", () => {
@@ -273,7 +274,7 @@ describe("metering", () => {
     const now = new Date("2026-11-16T09:00:00Z");
     const r = await guard.recordTts("elevenlabs", 400, "c1", now);
     await guard.recordTts("elevenlabs", 380, "c1", now);
-    expect(r.usd).toBeCloseTo(0.12, 6);
+    expect(r.usd).toBeCloseTo(0.0528, 6);
     expect(store.values.get("dv:tts:chars:elevenlabs:month:2026-11")).toBe(780);
     expect(store.values.get("dv:tts:chars:elevenlabs:clinic:c1:2026-11-16")).toBe(780);
     store.down = true;

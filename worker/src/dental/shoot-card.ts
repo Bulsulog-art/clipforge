@@ -236,7 +236,7 @@ export function shootCardDrift(card: ShootCard, previous: ShootCard, script: str
   });
 }
 
-/** The card's clinical review: the script's own accuracy reviewer, on what the dentist will say. */
+/** The card's clinical review: the script's own accuracy reviewer, on what the dentist will say, with the approved script as its reference (KM-150). */
 export type CardReview = (card: ShootCard) => Promise<AccuracyResult>;
 
 const reviewFixes = (r: AccuracyResult) => r.issues.map((i) => `"${i.quote}": ${i.problem} → ${i.fix}`);
@@ -260,7 +260,8 @@ export async function shootCardFromScript(
   topic: Topic,
   script: string,
   log?: (msg: string, extra?: Record<string, unknown>) => void,
-  review: CardReview = (card) => reviewAccuracy(client, profile, topic, { script: shootCardText(card) }),
+  // Read against the approved script, the reference the script's own review passed (KM-150).
+  review: CardReview = (card) => reviewAccuracy(client, profile, topic, { script: shootCardText(card), approved: script }),
 ): Promise<ShootCard | undefined> {
   let fixes: string[] = [];
   /** The card a reviewer sent back: the next one is measured against it. */

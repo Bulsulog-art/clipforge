@@ -18,6 +18,14 @@ const w = (s: string) => new RegExp(`(?<!${L})(?:${s})(?!${L})`, "iu");
 const PRESSURE = w(
   "now|today|hurry|don't wait|do not wait|limited|last chance|right away|hemen|şimdi|bugün|kaçırmayın|acele|son fırsat|beklemeyin|jetzt|sofort|heute noch|nicht warten|warten sie nicht|nur noch|schnell|ya mismo|ahora mismo|hoy mismo|no esperes|no espere|date prisa|corre|últimas plazas|maintenant|dès aujourd'hui|n'attendez pas|subito|oggi stesso|non aspettare|já|agora|não esperes|não espere|teraz|dziś|nie czekaj|الآن|فوراً|لا تنتظروا|今すぐ|お急ぎ",
 );
+/**
+ * The first urgency phrase in a text, by the closing-line check's own list
+ * (KM-144: a reviewer's fix that says "Don't wait" is named to the reviser,
+ * with a calm alternative, before it reaches the closing line).
+ */
+export function urgencyPhrase(text: string): string | undefined {
+  return text.match(PRESSURE)?.[0];
+}
 /** Generic, interchangeable closings that say nothing about this video. */
 const GENERIC_CTA = w(
   "for more information|contact us|daha fazla bilgi|bizimle iletişime geçin|bize ulaşın|für weitere informationen|kontaktieren sie uns|para más información|contáctanos|contáctenos|pour plus d'informations|contactez-nous|per maggiori informazioni|contattaci|para mais informações|contacte-nos|skontaktuj|لمزيد من المعلومات|お問い合わせください",

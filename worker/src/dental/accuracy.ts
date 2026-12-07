@@ -52,7 +52,13 @@ export const SENSITIVITY_GUIDE = `Tooth sensitivity is often oversimplified — 
 - pain to heat, pain that lingers after the trigger is gone, or pain that wakes the patient points more to the nerve (pulp) and should be seen by a dentist soon — it is not "just sensitivity";
 - "enamel thinning" alone as THE cause is an oversimplification; a script about cold must not turn into one about hot drinks.`;
 
-const SYSTEM = `You are a careful general dentist reviewing patient-education content before a clinic publishes it.
+/**
+ * The reviewer's system prompt. Pinned by hash (accuracy-sources.test.ts): it
+ * changes only together with a paid bench run. That is why KM-144 (the
+ * reviewer's fix said "Don't wait", which the closing-line check bans) is
+ * solved on the reviser's side (week.ts calmFixNote) and not by a line here.
+ */
+export const ACCURACY_SYSTEM = `You are a careful general dentist reviewing patient-education content before a clinic publishes it.
 Check, against mainstream current guidance (national dental associations, FDI, NHS/ADA-level consensus):
 1. Accuracy: is every clinical statement true for most patients? Flag wrong facts, outdated advice, overstated benefits ("whitening protects teeth"), understated risks.
 2. Relevance: does each piece of procedure-specific advice belong to the procedure it is presented for? (e.g. advice for extractions does not belong in root-canal aftercare.) General oral-hygiene and prevention advice is always relevant for a dental clinic. Never flag the topic or title itself — judge the statements.
@@ -68,11 +74,35 @@ Return JSON: { "verdict": "pass" | "revise" | "block", "issues": [ { "quote", "p
 - "revise": give the corrected statement in "fix", in the same language as the text.
 - "block": the topic itself is unsuitable for general patient education.`;
 
+/**
+ * The card review's reference (KM-150). The card's reviewer saw the card
+ * alone, so it judged again what the script's review had already settled: in
+ * the paid eval E1 it asked for "Twice a day" where the approved script, and
+ * so the video, says "Once a day". The fix could not be made (the card may
+ * not say what the script does not, KM-140/141) and the card was dropped.
+ * In the user message, not the system prompt: the system prompt stays byte
+ * for byte the script review's, so both reviews share one guide and one
+ * cache entry.
+ */
+function cardReference(approved: string): string {
+  return (
+    `APPROVED VIDEO SCRIPT (reference: it already passed this review, and the video says it):\n${approved}\n\n` +
+    `The text below is a filming card the dentist will say on camera, derived from that script. ` +
+    `Whatever the card takes from the approved script (the same fact, amount, frequency, timing or instruction, in other words) is settled: do not flag it, and do not ask for a stricter, looser or different amount, frequency or instruction than the script's. ` +
+    `Flag only what the card adds to the script, changes or contradicts, a hedge it dropped, or advice it gives for another procedure.\n\n`
+  );
+}
+
 export async function reviewAccuracy(
   client: OpenAI,
   profile: Pick<ClinicProfile, "language" | "country">,
   topic: Pick<Topic, "title" | "question" | "service">,
-  parts: { script: string; caption?: string },
+  /**
+   * `approved`: the text in `script` is a filming card derived from this
+   * approved script (shoot-card.ts). The reviewer reads the card against it,
+   * so both reviews rest on one clinical reference (KM-150).
+   */
+  parts: { script: string; caption?: string; approved?: string },
   /**
    * "recording": the text is the dentist's own words from their video. They
    * chose the subject, so there is no topic to be relevant to — only wrong,
@@ -84,12 +114,13 @@ export async function reviewAccuracy(
   return agentJson(client, {
     system:
       mode === "recording"
-        ? `${SYSTEM}\n\nTHIS TEXT IS THE DENTIST'S OWN SPOKEN WORDS from their video. Skip check 2 (relevance) entirely: the dentist chose what to talk about. Flag only statements that are clinically wrong, unsafe, or contradict standard instructions for the procedure being described.`
-        : SYSTEM,
+        ? `${ACCURACY_SYSTEM}\n\nTHIS TEXT IS THE DENTIST'S OWN SPOKEN WORDS from their video. Skip check 2 (relevance) entirely: the dentist chose what to talk about. Flag only statements that are clinically wrong, unsafe, or contradict standard instructions for the procedure being described.`
+        : ACCURACY_SYSTEM,
     user:
       `Language: ${profile.language}. Country: ${profile.country}.\n` +
       `Topic: ${topic.title} (service: ${topic.service}). Patient question: ${topic.question}\n\n` +
-      `VIDEO SCRIPT:\n${parts.script}` +
+      (parts.approved ? cardReference(parts.approved) : "") +
+      `${parts.approved ? "FILMING CARD" : "VIDEO SCRIPT"}:\n${parts.script}` +
       (parts.caption ? `\n\nCAPTION:\n${parts.caption}` : ""),
     schema: accuracySchema,
     temperature: 0.1,
