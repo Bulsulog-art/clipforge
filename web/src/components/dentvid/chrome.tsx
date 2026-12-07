@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 // Ships on every DentVideo page: small modules only; the content modules stay on the server.
 import { HELP_PATH, LANDING_PATH, LANGUAGE_NAME, LOCALES, dirOf, hasGuideHub as hasGuides, type Locale } from "@/content/dentvideo-locales";
@@ -15,7 +15,7 @@ import { isLegalKind, legalPath } from "@/content/legal/nav";
 import { LEGAL_KINDS } from "@/content/legal/types";
 import { OPERATOR } from "@/content/guides/operator";
 import { DvLogo } from "./mark";
-import { Check, Clapperboard, Instagram, LogOut, Menu, Settings, Video, X } from "lucide-react";
+import { Check, Clapperboard, Instagram, Loader2, LogOut, Menu, Settings, Video, X } from "lucide-react";
 import { appTab, isFunnel, isPostPage, DV_SUPPORT_EMAIL, mailtoHref, type AppTab } from "@/lib/dentvid/app-ui";
 import { hasDvSessionCookie } from "@/lib/dentvid/session-cookie";
 import { trackDv } from "@/lib/dentvid/events-client";
@@ -438,6 +438,13 @@ const TABS: { key: AppTab; href: string; Icon: typeof Video }[] = [
   { key: "settings", href: "/dentvideo/app/settings", Icon: Settings },
 ];
 
+/** A tab's icon: a spinner while its screen loads (a slow line made the tap look dead). */
+function TabIcon({ Icon, className }: { Icon: typeof Video; className: string }) {
+  const { pending } = useLinkStatus();
+  const I = pending ? Loader2 : Icon;
+  return <I className={pending ? `${className} animate-spin motion-reduce:animate-none` : className} aria-hidden="true" />;
+}
+
 /** In the app: logo, three screens, sign-out; on a phone the screens are equal tabs under the logo. */
 function AppHeader({ t, locale, ready, tab }: { t: ChromeWords; locale: Locale; ready: boolean; tab: AppTab }) {
   const [leaving, setLeaving] = useState(false);
@@ -472,7 +479,7 @@ function AppHeader({ t, locale, ready, tab }: { t: ChromeWords; locale: Locale; 
         <nav aria-label={t.appNav} className={`hidden items-center gap-1 rounded-full bg-white/70 p-1 ring-1 ring-dv-line md:flex ${hide}`}>
           {TABS.map(({ key, href, Icon }) => (
             <Link key={key} href={dvHref(href)} aria-current={key === tab ? "page" : undefined} className={tabLink(key)}>
-              <Icon className="h-4 w-4" aria-hidden="true" />
+              <TabIcon Icon={Icon} className="h-4 w-4" />
               {t[key]}
             </Link>
           ))}
@@ -498,7 +505,7 @@ function AppHeader({ t, locale, ready, tab }: { t: ChromeWords; locale: Locale; 
                   key === tab ? "bg-dv-teal text-white" : "text-dv-body hover:bg-dv-sand-200/70 hover:text-dv-ink"
                 }`}
               >
-                <Icon className="h-[1.125rem] w-[1.125rem] shrink-0" aria-hidden="true" />
+                <TabIcon Icon={Icon} className="h-[1.125rem] w-[1.125rem] shrink-0" />
                 <span className="max-w-full text-center [overflow-wrap:anywhere]">{t[key]}</span>
               </Link>
             </li>

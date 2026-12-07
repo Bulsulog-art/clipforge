@@ -1,5 +1,6 @@
 "use client";
 
+import { scrollErrorIntoView } from "@/lib/dentvid/reveal";
 import { useEffect, useRef, useState } from "react";
 import { dateLocale } from "@/lib/dentvid/app-ui";
 import { ArrowRight, Check, LogIn, Loader2, Lock, Mail } from "lucide-react";
@@ -345,11 +346,4 @@ export function PlanStatus({
   );
 }
 
-/** Scrolls a checkout error fully into view when it is not; instant under prefers-reduced-motion. */
-export function scrollErrorIntoView(el: HTMLElement | null): void {
-  if (!el || typeof window === "undefined") return;
-  const r = el.getBoundingClientRect();
-  if (r.top >= 0 && r.bottom <= window.innerHeight) return;
-  const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "nearest" });
-}
+export { scrollErrorIntoView };

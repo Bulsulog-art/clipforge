@@ -10,6 +10,7 @@ import { CHANGE_NOTE_MAX, CHANGES_PER_WEEK, PENDING_TOPICS_MAX, TOPIC_MAX, fillR
 import { dateLocale, weekLabelDate } from "@/lib/dentvid/app-ui";
 import { downloadBase } from "@/lib/dentvid/download-name";
 import { fieldDir } from "@/lib/dentvid/field-dir";
+import { useReveal } from "@/lib/dentvid/reveal";
 import { HelpLink } from "./help-link";
 
 /**
@@ -34,6 +35,18 @@ export function enterSends(e: { key: string; shiftKey: boolean; isComposing: boo
   return e.key === "Enter" && !e.shiftKey && !e.isComposing;
 }
 
+/** Takes a waiting suggestion back. Never throws; a failure is reported (it used to be silent). */
+export async function withdrawTopic(topicId: string, send: typeof fetch = (...a) => fetch(...a)): Promise<{ ok: true } | { ok: false; error?: string }> {
+  try {
+    const res = await send(`/api/dentvideo/topic-requests/${topicId}`, { method: "DELETE" });
+    if (res.ok) return { ok: true };
+    const body = (await res.json().catch(() => ({}))) as { error?: unknown };
+    return { ok: false, error: typeof body.error === "string" && body.error ? body.error : undefined };
+  } catch {
+    return { ok: false };
+  }
+}
+
 export const ERROR = "rounded-xl bg-[#fbeaea] px-3 py-2 text-sm text-[#8a1f1f]";
 export const OK = "rounded-xl bg-dv-teal-50 px-3 py-2 text-sm text-dv-teal";
 
@@ -56,6 +69,7 @@ export function TopicRequests({
   choice?: TopicChoiceView | null;
 }) {
   const t = requestsText(locale).topics;
+  const failed = requestsText(locale).failed;
   const router = useRouter();
   const id = useId();
   const [topics, setTopics] = useState<TopicView[]>(initial ?? []);
@@ -64,7 +78,11 @@ export function TopicRequests({
   // The idea being added, and the ideas added since the page loaded (a pending topic also marks its idea by its sentence).
   const [addingIdea, setAddingIdea] = useState<string | null>(null);
   const [ideaTopics, setIdeaTopics] = useState<Record<string, string>>({});
+  // The last action's outcome, said where it was done: under the field, the ideas or the list.
   const [note, setNote] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [noteAt, setNoteAt] = useState<"form" | "ideas" | "list">("form");
+  const [withdrawing, setWithdrawing] = useState<string | null>(null);
+  const noteBox = useReveal(note?.kind === "error" ? note : null);
   useEffect(() => setTopics(initial ?? []), [initial]);
   // Before migration 0025 the server has nowhere to keep suggestions: say how to reach us instead.
   if (initial === null) return null;
@@ -81,21 +99,25 @@ export function TopicRequests({
         router.refresh();
         return data.topic;
       }
-      setNote({ kind: "error", text: data.error ?? t.errors.unavailable });
+      setNote({ kind: "error", text: data.error ?? failed });
     } catch {
-      setNote({ kind: "error", text: t.errors.unavailable });
+      setNote({ kind: "error", text: failed });
     }
     return null;
   }
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
+    setNoteAt("form");
     setBusy(true);
     if (await post({ text })) setText("");
     setBusy(false);
   }
 
   async function addIdea(idea: TopicIdeaView) {
+    if (addingIdea) return;
+    setNoteAt("ideas");
     setAddingIdea(idea.id);
     const topic = await post({ idea: idea.id });
     if (topic) setIdeaTopics((m) => ({ ...m, [idea.id]: topic.id }));
@@ -106,11 +128,24 @@ export function TopicRequests({
   const ideaAdded = (idea: TopicIdeaView) => pending.some((x) => x.id === ideaTopics[idea.id] || x.text === idea.text);
 
   async function withdraw(topicId: string) {
-    const res = await fetch(`/api/dentvideo/topic-requests/${topicId}`, { method: "DELETE" }).catch(() => null);
-    if (res?.ok) setTopics((list) => list.filter((x) => x.id !== topicId));
+    if (withdrawing) return;
+    setWithdrawing(topicId);
+    setNoteAt("list");
+    setNote(null);
+    const res = await withdrawTopic(topicId);
+    setWithdrawing(null);
+    if (res.ok) setTopics((list) => list.filter((x) => x.id !== topicId));
+    else setNote({ kind: "error", text: res.error ?? failed });
   }
 
   const length = [...text].length;
+  const said = (at: typeof noteAt) =>
+    note &&
+    noteAt === at && (
+      <p ref={noteBox} role={note.kind === "error" ? "alert" : "status"} className={`mt-2 scroll-mb-3 ${note.kind === "error" ? ERROR : OK}`} data-topic-note={at}>
+        {note.text}
+      </p>
+    );
   return (
     <section aria-labelledby={`${id}-title`} className={compact ? "" : "dv-card p-5 sm:p-6"}>
       <h2 id={`${id}-title`} className="flex items-center gap-2 text-lg font-semibold text-dv-ink">
@@ -126,12 +161,12 @@ export function TopicRequests({
         {/* Phones: field, its counter, then the button. From sm: the button beside the field at the same
             height (the field's own top margin would push it below the button's top), the counter under the field. */}
         <div className="mt-2.5 grid gap-x-2 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto]">
-          {/* Two lines, not a one-line input: the example and a 140-character sentence were cut off at the
-              field's edge in every language on a phone (and a long one on a laptop). Enter still sends. */}
+          {/* Three lines, not a one-line input: the example and a 140-character sentence were cut off at the
+              field's edge on a phone (the German and Spanish examples still were, with two). Enter still sends. */}
           <textarea
             id={`${id}-text`}
             dir={fieldDir(text)}
-            rows={2}
+            rows={3}
             value={text}
             maxLength={TOPIC_MAX}
             onChange={(e) => setText(e.target.value)}
@@ -153,12 +188,9 @@ export function TopicRequests({
           </button>
         </div>
       </form>
-      {note && (
-        <p role={note.kind === "error" ? "alert" : "status"} className={`mt-2 ${note.kind === "error" ? ERROR : OK}`}>
-          {note.text}
-        </p>
-      )}
-      {choice && <TopicIdeas id={id} text={choice.text} ideas={choice.ideas} added={ideaAdded} busyId={addingIdea} full={pending.length >= PENDING_TOPICS_MAX} onAdd={(idea) => void addIdea(idea)} />}
+      {said("form")}
+      {choice && <TopicIdeas id={id} text={choice.text} ideas={choice.ideas} added={ideaAdded} busyId={addingIdea} full={pending.length >= PENDING_TOPICS_MAX} fullNote={t.errors.tooManyPending} onAdd={(idea) => void addIdea(idea)} />}
+      {said("ideas")}
       {topics.length > 0 && (
         <div className="mt-5">
           <h3 className="text-sm font-semibold text-dv-ink">{t.listTitle}</h3>
@@ -174,8 +206,8 @@ export function TopicRequests({
                   {x.status === "refused" && x.reason && <p className="mt-0.5 text-xs text-dv-body">{t.reasons[x.reason]}</p>}
                 </div>
                 {x.status === "pending" && (
-                  <button type="button" onClick={() => void withdraw(x.id)} aria-label={`${t.withdraw}: ${x.text}`} title={t.withdraw} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-dv-muted hover:bg-dv-sand hover:text-dv-ink">
-                    <X className="h-4 w-4" aria-hidden="true" />
+                  <button type="button" disabled={withdrawing !== null} onClick={() => void withdraw(x.id)} aria-label={`${t.withdraw}: ${x.text}`} title={t.withdraw} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-dv-muted hover:bg-dv-sand hover:text-dv-ink disabled:opacity-60" data-topic-withdraw>
+                    {withdrawing === x.id ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <X className="h-4 w-4" aria-hidden="true" />}
                   </button>
                 )}
               </li>
@@ -183,6 +215,7 @@ export function TopicRequests({
           </ul>
         </div>
       )}
+      {said("list")}
       {choice?.prefs && <TopicAvoid id={id} text={choice.text} initial={choice.prefs.avoid} limits={choice.limits} />}
       <HelpLink locale={locale} id="topics" className="mt-2" />
     </section>
@@ -233,6 +266,7 @@ export function ChangeRequest({
   onFailed?: (failure: { code?: string; message: string; note: string }) => void;
 }) {
   const t = requestsText(locale).change;
+  const failed = requestsText(locale).failed;
   const id = useId();
   const [open, setOpen] = useState(startOpen);
   const [note, setNote] = useState(() => clipChangeNote(initialNote));
@@ -251,6 +285,7 @@ export function ChangeRequest({
       said.current.focus();
     }
   });
+  const failedBox = useReveal(message?.kind === "error" ? message : null);
   const told = useRef(onOpenChange);
   told.current = onOpenChange;
   useEffect(() => {
@@ -263,6 +298,7 @@ export function ChangeRequest({
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -276,13 +312,13 @@ export function ChangeRequest({
         focusSaid.current = true;
         onQueued(text, typeof body.left === "number" ? body.left : undefined);
       } else {
-        const text = body.error ?? t.errors.unavailable;
+        const text = body.error ?? failed;
         setMessage({ kind: "error", text });
         onFailed?.({ code: body.code, message: text, note });
       }
     } catch {
-      setMessage({ kind: "error", text: t.errors.unavailable });
-      onFailed?.({ message: t.errors.unavailable, note });
+      setMessage({ kind: "error", text: failed });
+      onFailed?.({ message: failed, note });
     }
     setBusy(false);
   }
@@ -329,7 +365,7 @@ export function ChangeRequest({
         </form>
       )}
       {message && (
-        <p ref={message.kind === "ok" ? said : undefined} tabIndex={message.kind === "ok" ? -1 : undefined} role={message.kind === "error" ? "alert" : "status"} className={`mt-2 ${message.kind === "error" ? ERROR : OK}`}>
+        <p ref={message.kind === "ok" ? said : failedBox} tabIndex={message.kind === "ok" ? -1 : undefined} role={message.kind === "error" ? "alert" : "status"} className={`mt-2 scroll-mb-3 ${message.kind === "error" ? ERROR : OK}`}>
           {message.text}
         </p>
       )}

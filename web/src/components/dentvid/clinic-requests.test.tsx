@@ -174,13 +174,13 @@ describe("sending a change: what the form hands up", () => {
     expect(busy.onFailed).toHaveBeenCalledWith({ code: "busy", message: t.errors.busy, note });
   });
 
-  it("unreachable, or an answer that is not JSON: the general message and no code; never reported as queued", async () => {
+  it("unreachable, or an answer that is not JSON: “that didn't work, try again” and no code (not “not available yet”); never reported as queued", async () => {
     const offline = await submit(async () => Promise.reject(new TypeError("offline")));
     expect(offline.onQueued).not.toHaveBeenCalled();
-    expect(offline.onFailed).toHaveBeenCalledWith({ message: t.errors.unavailable, note });
+    expect(offline.onFailed).toHaveBeenCalledWith({ message: REQUESTS_TEXT.en.failed, note });
     const broken = await submit(async () => new Response("<html>bad gateway</html>", { status: 502 }));
     expect(broken.onQueued).not.toHaveBeenCalled();
-    expect(broken.onFailed).toHaveBeenCalledWith({ code: undefined, message: t.errors.unavailable, note });
+    expect(broken.onFailed).toHaveBeenCalledWith({ code: undefined, message: REQUESTS_TEXT.en.failed, note });
   });
 
   it("without onFailed (the library card) a refusal is shown in the form as before, and nothing breaks", async () => {

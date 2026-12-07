@@ -8,7 +8,7 @@ import { dvBrowser, BUCKET, DV_SUPABASE_ANON, DV_SUPABASE_URL } from "@/lib/dent
 import type { Locale } from "@/content/dentvideo";
 import { appText, fmt } from "@/content/dentvideo-app";
 import { RECORDING_MAX_MB, checkRecording, fileSize } from "@/lib/dentvid/app-ui";
-import { requestUpload, signedUploadEndpoint } from "@/lib/dentvid/upload-client";
+import { fetchOrSay, requestUpload, signedUploadEndpoint } from "@/lib/dentvid/upload-client";
 
 /**
  * Upload one recording to the clinic's folder with a progress bar, then
@@ -79,7 +79,7 @@ export function RecordUpload({ locale }: { locale: Locale }) {
         }
       }
       setPct(100);
-      const res = await fetch("/api/dentvideo/recording", {
+      const res = await fetchOrSay(errors.couldNotStart, "/api/dentvideo/recording", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ path }),

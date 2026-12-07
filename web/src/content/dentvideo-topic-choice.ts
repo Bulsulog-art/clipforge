@@ -155,7 +155,7 @@ const de: TopicChoiceText = {
     title: "Themen, die wir auslassen",
     hint: "Zu diesen Themen planen wir keine Videos, solange sich die Woche ohne sie füllen lässt. Bis zu 5.",
     label: "Thema, das wir auslassen",
-    placeholder: "Zum Beispiel: Zahnspangen für Erwachsene",
+    placeholder: "Zum Beispiel: Zahnspangen",
     add: "Hinzufügen",
     remove: "Entfernen",
     errors: {
@@ -193,7 +193,7 @@ const es: TopicChoiceText = {
     title: "Temas que dejamos fuera",
     hint: "No planificamos vídeos sobre ellos, siempre que la semana se pueda completar sin ellos. Hasta 5.",
     label: "Tema que dejamos fuera",
-    placeholder: "Por ejemplo: ortodoncia para adultos",
+    placeholder: "Por ejemplo: ortodoncia",
     add: "Añadir",
     remove: "Quitar",
     errors: {
@@ -269,7 +269,7 @@ const fr: TopicChoiceText = {
     title: "Sujets à laisser de côté",
     hint: "Nous ne planifions pas de vidéos sur ces sujets, tant que la semaine peut être remplie sans eux. Jusqu'à 5.",
     label: "Sujet à laisser de côté",
-    placeholder: "Par exemple : l'orthodontie pour adultes",
+    placeholder: "Par exemple : l'orthodontie",
     add: "Ajouter",
     remove: "Retirer",
     errors: {
@@ -383,7 +383,7 @@ const pl: TopicChoiceText = {
     title: "Tematy, które pomijamy",
     hint: "Nie planujemy filmów na te tematy, o ile tydzień da się wypełnić bez nich. Maksymalnie 5.",
     label: "Temat do pominięcia",
-    placeholder: "Na przykład: aparaty ortodontyczne u dorosłych",
+    placeholder: "Na przykład: aparaty u dorosłych",
     add: "Dodaj",
     remove: "Usuń",
     errors: {
