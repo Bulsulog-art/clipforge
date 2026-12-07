@@ -11,7 +11,7 @@ import { EXAMPLES } from "./examples.js";
 import { GOLDEN_LANGUAGES, loadGolden } from "./golden.js";
 import { scanWorkerKnownMistakes, trUrgencyWord } from "./known-mistakes-worker.js";
 import { narrationBrief, SPOKEN_CUES, voiceSlips } from "./narrate.js";
-import { lengthExcess, lengthFix, lengthProblem, NARRATION_CHARS, NARRATION_SECONDS, narrationRange, narrationTarget, pacingStats } from "./pacing.js";
+import { lengthExcess, lengthFix, lengthOffBand, lengthProblem, NARRATION_CHARS, NARRATION_SECONDS, narrationRange, narrationTarget, pacingStats } from "./pacing.js";
 import { BRUSHING, BRUSHING_NARRATION, BRUSHING_PLAN, fakeClaude, US_CLINIC, type Sent } from "./pipeline-fake.js";
 import type { ClinicProfile } from "./profile.js";
 import { contentWords, repeatedSentences, repetitionFix, sameWord } from "./repetition.js";
@@ -46,6 +46,9 @@ const CROWN = "Kuron ise dişin kalan yapısını çatlamaya karşı korumaya ya
 /** tr-implant-wait, paid eval E1 (the card and the narration). */
 const IMPLANT_HEMEN = "Şişlik ya da ağrı günlerce artıyorsa hekiminize hemen gösterin.";
 
+/** The discarded third pass of the Turkish cleaning sample: 42 words, 18.8 s at the measured rate, under the hard floor of 19.8. */
+const TOO_SHORT = (published as unknown as { id: string; narration: string }[]).find((p) => p.id === "discarded/tr-cleaning-pass3")!.narration;
+
 const codes = (parts: Parameters<typeof scanWorkerKnownMistakes>[0], language = "tr") => [...new Set(scanWorkerKnownMistakes(parts, language).map((h) => h.code))];
 const said = (narration: string) => codes({ narration });
 
@@ -55,9 +58,13 @@ describe("KM-152: narration length is a hard gate in every language", () => {
   it("the narrations that were only logged are outside the gate", () => {
     expect(lengthProblem(IMPLANT_547, "tr")).toMatchObject({ code: "over", chars: 547 });
     expect(lengthProblem(COLD_543, "tr")).toMatchObject({ code: "over", chars: 543 });
-    const short = lengthProblem(CHILDREN_SHORT, "tr");
-    expect(short).toMatchObject({ code: "under" });
+    // 48 words: 20.9 s at the old flat 2.3 words a second, 21.5 s at the measured 2.23 (KM-171). Under the band, so it
+    // gets the one repair; inside the tenth the estimate is trusted to, so it is not rejected for it.
+    const short = lengthOffBand(CHILDREN_SHORT, "tr");
+    expect(short).toMatchObject({ code: "under", seconds: 21.5 });
     expect(short!.seconds).toBeLessThan(NARRATION_SECONDS[0]);
+    expect(lengthProblem(CHILDREN_SHORT, "tr")).toBeUndefined();
+    expect(lengthProblem(TOO_SHORT, "tr")).toMatchObject({ code: "under", units: 42, seconds: 18.8 });
   });
 
   it.each(GOLDEN_LANGUAGES)("%s: every reviewed reference is inside the gate", (language) => {
@@ -99,13 +106,14 @@ describe("KM-152: narration length is a hard gate in every language", () => {
   });
 
   it("the range a writer is given: the character ceiling binds first in Turkish", () => {
-    expect(narrationRange("tr")).toEqual({ min: 51, max: 68, unit: "words", chars: 480 });
-    expect(narrationRange("en")).toEqual({ min: 51, max: 85, unit: "words", chars: 480 });
+    // 22 s at the measured rates (KM-171): Turkish 2.23 words a second, English 2.61.
+    expect(narrationRange("tr")).toEqual({ min: 50, max: 68, unit: "words", chars: 480 });
+    expect(narrationRange("en")).toEqual({ min: 58, max: 85, unit: "words", chars: 480 });
     expect(narrationRange("ja")).toEqual({ min: 121, max: 220, unit: "characters", chars: 220 });
     // A 35-second plan used to ask a Turkish narrator for about 82 words (570 characters).
     expect(narrationTarget(35.5, "tr")).toBeLessThanOrEqual(narrationRange("tr").max - 2);
     expect(narrationTarget(12, "tr")).toBeGreaterThanOrEqual(narrationRange("tr").min + 2);
-    expect(narrationTarget(28, "en")).toBe(64);
+    expect(narrationTarget(28, "en")).toBe(73);
   });
 
   it("the narrator's brief asks for a length inside the gate and names the character ceiling", () => {
@@ -113,7 +121,7 @@ describe("KM-152: narration length is a hard gate in every language", () => {
     const long: ScenePlan = { ...(BRUSHING_PLAN as unknown as ScenePlan), scenes: [...BRUSHING_PLAN.scenes, ...BRUSHING_PLAN.scenes.slice(1, 3), ...BRUSHING_PLAN.scenes.slice(1, 3)] as ScenePlan["scenes"] };
     const brief = narrationBrief(tr, BRUSHING, long);
     const asked = /Write about (\d+) words — never fewer than (\d+) and never more than (\d+), and never more than (\d+) characters/.exec(brief)!;
-    expect(asked.slice(1).map(Number)).toEqual([narrationTarget(33, "tr"), 51, 68, 480]);
+    expect(asked.slice(1).map(Number)).toEqual([narrationTarget(33, "tr"), 50, 68, 480]);
     expect(Number(asked[1])).toBeLessThan(68);
     // Japanese counts characters and has no separate character line.
     const ja = narrationBrief({ ...tr, country: "JP", language: "ja" }, BRUSHING, long);
@@ -123,15 +131,15 @@ describe("KM-152: narration length is a hard gate in every language", () => {
   it("the instruction is deterministic and precise: the length now, the range to land in, what to cut first", () => {
     const fix = lengthFix(IMPLANT_547, "tr")!;
     expect(fix).toBe(lengthFix(IMPLANT_547, "tr"));
-    expect(fix).toMatch(/too long: \d+ words, 547 characters, about 34\.3 s spoken/);
-    expect(fix).toMatch(/the limit is 51 to 68 words and at most 480 characters/);
+    expect(fix).toMatch(/too long: \d+ words, 547 characters, about 35\.4 s spoken/);
+    expect(fix).toMatch(/the limit is 50 to 68 words and at most 480 characters/);
     const [lo, hi] = /Rewrite it to (\d+)-(\d+) words/.exec(fix)!.slice(1).map(Number);
-    expect(lo).toBeGreaterThan(51);
+    expect(lo).toBeGreaterThan(50);
     expect(hi).toBeLessThan(68);
     expect(fix.indexOf("repeats an earlier one")).toBeLessThan(fix.indexOf("least useful detail"));
     expect(fix).toMatch(/KM-152/);
     const short = lengthFix(CHILDREN_SHORT, "tr")!;
-    expect(short).toMatch(/too short: \d+ words, \d+ characters, about 20\.9 s spoken/);
+    expect(short).toMatch(/too short: \d+ words, \d+ characters, about 21\.5 s spoken/);
     expect(short).toMatch(/No filler, no repeated point, nothing that is not on screen/);
     expect(lengthFix(loadGolden("tr").topics[0].reference.narration, "tr")).toBeUndefined();
     expect(lengthFix("", "tr")).toBeUndefined();
@@ -146,7 +154,9 @@ describe("KM-152: narration length is a hard gate in every language", () => {
   it("the check sends a narration outside the gate back, and passes one inside", () => {
     const plan = (text: string) => ({ ...BRUSHING_PLAN, voiceover: { text, voice: "nova" } }) as unknown as ScenePlan;
     expect(narrationLengthProblems(plan(IMPLANT_547), "tr")).toHaveLength(1);
-    expect(narrationLengthProblems(plan(CHILDREN_SHORT), "tr")[0]).toMatch(/too short/);
+    expect(narrationLengthProblems(plan(TOO_SHORT), "tr")[0]).toMatch(/too short/);
+    // Under the band but inside the estimate's tolerance: repaired once (fitNarration), never rejected for it.
+    expect(narrationLengthProblems(plan(CHILDREN_SHORT), "tr")).toEqual([]);
     expect(narrationLengthProblems(plan(BRUSHING_NARRATION), "en")).toEqual([]);
     expect(narrationLengthProblems({ ...BRUSHING_PLAN, voiceover: undefined } as unknown as ScenePlan, "en")).toEqual([]);
   });

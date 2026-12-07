@@ -2,7 +2,7 @@ import type OpenAI from "openai";
 import { countMismatch, referralClosing } from "./script-logic.js";
 import { planFromPrompt } from "../remotion/plan-from-prompt.js";
 import { narrate, voiceSlipExcess, voiceSlips, type VoiceProfile } from "./narrate.js";
-import { lengthExcess, lengthFix, lengthProblem, narrationRange, narrationTarget, pacingProblems } from "./pacing.js";
+import { lengthExcess, lengthFix, lengthOffBand, lengthProblem, NARRATION_SECONDS_HARD, narrationTarget, pacingProblems } from "./pacing.js";
 import { repeatedSentences, repetitionFix } from "./repetition.js";
 import { AGENT_MODEL } from "./llm.js";
 import { guardFootage } from "./footage.js";
@@ -564,7 +564,8 @@ export function narrationProblems(plan: ScenePlan, language?: string): string[] 
   const units = speechUnits(text, language);
   // Never more than the length gate's own floor (KM-152): a 60-second Turkish plan asked for at least
   // 72 words here and at most 68 there, and no narration could pass both.
-  const needed = Math.min(Math.round(totalSeconds(plan) * rate.perSecond * 0.52), narrationRange(language).min);
+  // The cap is the hard gate's floor in units (19.8 s at the language's rate), so the two never disagree (KM-171).
+  const needed = Math.min(Math.round(totalSeconds(plan) * rate.perSecond * 0.52), Math.floor(NARRATION_SECONDS_HARD[0] * rate.perSecond));
   if (!text) return ['add "voiceover": { "text": "<full narration>", "voice": "nova" }'];
   if (units < needed)
     return [`voiceover.text has ${units} ${rate.unit}; write the full narration (about ${narrationTarget(totalSeconds(plan), language)} ${rate.unit}) — it must be the spoken script, not a voice name`];
@@ -827,7 +828,7 @@ export type LengthRepair = { before: string; after: string; kept: boolean };
 
 /**
  * The narrator's last pass before anyone reviews the draft (KM-152, KM-153):
- * a narration outside the length gate (pacing.ts lengthProblem), or one that
+ * a narration outside the 22-40 s band (pacing.ts lengthOffBand), or one that
  * says a thing twice (repetition.ts), gets ONE edit with a deterministic
  * instruction: what it measures now, the range to land in, what to cut
  * (the repeat first). The edit is kept only when it is closer to the gate,
@@ -849,7 +850,7 @@ export async function fitNarration(
   const second = (await rewrite(`narration: ${fixes.join("; ")}`).catch(() => "")).trim();
   const [was, now] = [lengthExcess(text, language), second ? lengthExcess(second, language) : Infinity];
   const kept = !!second && (now < was || (now === was && repeatedSentences(second, language).length < repeatedSentences(text, language).length));
-  const measure = (t: string) => (t ? (lengthProblem(t, language)?.detail ?? "inside the limits") + (repeatedSentences(t, language).length ? ", repeats itself" : "") : "no answer");
+  const measure = (t: string) => (t ? (lengthOffBand(t, language)?.detail ?? "inside the limits") + (repeatedSentences(t, language).length ? ", repeats itself" : "") : "no answer");
   onRepair?.({ before: measure(text), after: measure(second), kept });
   return kept ? second : text;
 }
@@ -860,7 +861,9 @@ export async function fitNarration(
  * passed on to the reviewers or the voice.
  */
 export function narrationLengthProblems(plan: ScenePlan, language: string | undefined): string[] {
-  const fix = lengthFix(plan.voiceover?.text ?? "", language);
+  const text = plan.voiceover?.text ?? "";
+  // Hard only outside the estimate's tolerance (pacing.ts NARRATION_SECONDS_HARD, KM-171); the instruction names the band itself.
+  const fix = lengthProblem(text, language) && lengthFix(text, language);
   return fix ? [fix] : [];
 }
 

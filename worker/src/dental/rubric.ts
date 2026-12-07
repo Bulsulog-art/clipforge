@@ -21,7 +21,7 @@
  * floored at 1.
  */
 import { scanHardRules } from "./compliance.js";
-import { speechUnits } from "./locale.js";
+import { SPEECH_ESTIMATE_TOLERANCE, speechUnits } from "./locale.js";
 import {
   clinicalFlags,
   copiedShare,
@@ -180,7 +180,8 @@ export function gradeScript(s: RubricScript): ScriptGrade {
   }
   if (narration) {
     const first = sentences(narration)[0] ?? "";
-    if (speechUnits(first, language) > Math.round(spokenRate(language) * 5))
+    // Five seconds, plus the tenth the estimate is trusted to (locale.ts): a 13-word Spanish opening is not "slow" at a rate nobody measured.
+    if (speechUnits(first, language) > Math.round(spokenRate(language) * 5 * (1 + SPEECH_ESTIMATE_TOLERANCE)))
       add("hook", 1, "hook_slow_open", `the narration's first sentence takes ~${spokenSeconds(first, language)} s — the hook must land in the first 2`);
   }
 

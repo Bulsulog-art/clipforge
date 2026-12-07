@@ -11,7 +11,8 @@ import { EXAMPLES } from "./examples.js";
 import { GOLDEN_LANGUAGES, loadGolden } from "./golden.js";
 import { enUrgencyWord, scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
 import { SPOKEN_CUES, voiceSlips } from "./narrate.js";
-import { lengthProblem, narrationRange, pacingProblems, pacingStats } from "./pacing.js";
+import { speechRate } from "./locale.js";
+import { lengthProblem, NARRATION_SECONDS_HARD, narrationRange, pacingProblems, pacingStats } from "./pacing.js";
 import { BRUSHING_PLAN, US_CLINIC } from "./pipeline-fake.js";
 import type { ClinicProfile } from "./profile.js";
 import { repeatedSentences } from "./repetition.js";
@@ -101,7 +102,11 @@ describe("KM-152 (review): the two length checks cannot contradict each other", 
       expect(narrationProblems(plan(70, text), l), l).toEqual([]);
       // Still caught: the voice name in the text field, a one-line narration.
       expect(narrationProblems(plan(70, "nova"), l), l).toHaveLength(1);
-      expect(narrationProblems(plan(70, words(r.min - 1)), l), l).toHaveLength(1);
+      // The floor here is the hard gate's (19.8 s at the language's rate, KM-171), so no narration fails one check and passes the other.
+      const floor = Math.floor(NARRATION_SECONDS_HARD[0] * speechRate(l).perSecond);
+      expect(narrationProblems(plan(70, words(floor - 1)), l), l).toHaveLength(1);
+      expect(narrationProblems(plan(70, words(floor)), l), l).toEqual([]);
+      expect(lengthProblem(words(floor - 1), l)?.code, l).toBe("under");
     }
     const ja = "歯".repeat(narrationRange("ja").max);
     expect(narrationProblems(plan(70, ja), "ja")).toEqual([]);

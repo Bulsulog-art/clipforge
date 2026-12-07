@@ -7,7 +7,7 @@
  *
  * Pure and dependency-free so it is tested directly.
  */
-import { hookLimit, isUnspaced, speechUnits } from "./locale.js";
+import { hookLimit, isUnspaced, speechRate, speechSeconds, speechUnits } from "./locale.js";
 import { isClickbait } from "./known-mistakes.js";
 
 const L = "[\\p{L}\\p{N}]";
@@ -17,21 +17,15 @@ const w = (s: string) => new RegExp(`(?<!${L})(?:${s})(?!${L})`, "iu");
 const lang2 = (l: string | undefined) => (l ?? "").toLowerCase().slice(0, 2);
 
 /**
- * Natural text-to-speech pace, in the language's speech unit per second
- * (words; characters for Japanese). Estimates for the eval and post-checks,
- * not the planner's scene timing (locale.ts speechRate): Spanish packs more,
- * shorter words into a second than Turkish or German, whose words are long.
- * Calibrate against real voice-over durations after a live eval.
+ * The language's speaking rate, in its speech unit per second (words;
+ * characters for Japanese). ONE table for the length gate, the post-checks
+ * and the rubric: locale.ts SPEECH_RATES, set from measured ElevenLabs audio
+ * where there is any (KM-171). This file had its own table until 2026-12-07.
  */
-export const SPOKEN_RATE: Record<string, number> = {
-  en: 2.5, de: 2.1, es: 2.7, fr: 2.6, it: 2.5, pt: 2.5, tr: 2.0, pl: 2.0, ar: 2.0, ja: 6.0,
-};
-export const spokenRate = (language: string | undefined) => SPOKEN_RATE[lang2(language)] ?? 2.4;
+export const spokenRate = (language: string | undefined) => speechRate(language).perSecond;
 
-/** Estimated seconds to say `text` at a natural pace. */
-export function spokenSeconds(text: string, language: string | undefined): number {
-  return Math.round((speechUnits(text, language) / spokenRate(language)) * 10) / 10;
-}
+/** Estimated seconds to say `text` (the finished audio, at the language's measured rate). */
+export const spokenSeconds = speechSeconds;
 
 /** Narration length a Reel/Short holds: hard limits for the post-check, a sweet spot for the rubric. */
 export const NARRATION_SECONDS = { min: 15, idealMin: 22, idealMax: 45, max: 60 } as const;
