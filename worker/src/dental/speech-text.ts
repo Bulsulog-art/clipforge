@@ -139,16 +139,27 @@ function numbers(t: string, lang: Lang | undefined): string {
 /**
  * English: a unit before the noun it measures is singular ("a 3.5 millimeter
  * pocket", not "a 3.5 millimeters pocket", KM-148). Read from the words
- * around it: a determiner before the number and a word after the unit that
- * is not a preposition, verb or conjunction ("the 30 minutes after eating"
- * stays plural). Written without a hyphen: a voice can read one after a
- * number as "minus" or as a range.
+ * around it, and only where they leave no doubt (review of PR #339):
+ *  - after "a"/"an" the phrase can only be attributive ("a 2 min timer"),
+ *    unless a preposition, verb or conjunction follows the unit;
+ *  - after "the", "that", "every", "your"… both readings exist ("that 4 mm
+ *    pocket", but "every 2 hrs take a break", "the 10 ml your dentist gave
+ *    you", "the 30 min following a meal"), so the singular needs a noun this
+ *    list knows after the unit. An unknown noun keeps the plural, as before
+ *    the rule: "the 2 minutes rule" is a smaller slip than "every 2 hour".
+ * Written without a hyphen: a voice can read one after a number as "minus"
+ * or as a range.
  */
-const EN_DETERMINER = /(?<![\p{L}\p{N}])(?:a|an|the|this|that|each|every|any|another|your|our|their|its|my|his|her)\s$/iu;
+const EN_ARTICLE = /(?<![\p{L}\p{N}])an?\s$/iu;
+const EN_DETERMINER = /(?<![\p{L}\p{N}])(?:the|this|that|each|every|any|another|your|our|their|its|my|his|her)\s$/iu;
 const EN_NOT_A_NOUN =
-  /^\s(?:of|in|on|at|to|from|for|by|with|within|between|into|per|a|an|the|and|or|but|is|are|was|were|will|would|can|may|should|than|then|before|after|until|when|while|if|so|as|away|apart|each|every|we|you|it|they|this|that|these|those|later|ago|more|less)(?!\p{L})/iu;
+  /^\s(?:of|in|on|at|to|from|for|by|with|within|between|into|per|a|an|the|and|or|but|is|are|was|were|will|would|can|may|should|than|then|before|after|until|when|while|if|so|as|away|apart|each|every|we|you|it|they|this|that|these|those|later|ago|more|less|not)(?!\p{L})/iu;
+const EN_MEASURED_NOUN =
+  /^\s(?:pocket|gap|space|spacing|opening|hole|crack|chip|cut|incision|margin|layer|depth|recession|overjet|overbite|shift|movement|implant|screw|post|brush|head|strip|tray|cup|cap|spoon|syringe|dose|tablet|pill|capsule|timer|rule|appointment|visit|session|wait|window|break|routine|interval|period|limit|mark|minimum|maximum|check|checkup|check-up|cleaning|rinse|soak|step|habit|video|walk)s?(?![\p{L}\p{N}])/iu;
 function enAttributive(before: string, after: string): boolean {
-  return EN_DETERMINER.test(before) && /^\s\p{L}/u.test(after) && !EN_NOT_A_NOUN.test(after);
+  if (!/^\s\p{L}/u.test(after)) return false;
+  if (EN_ARTICLE.test(before)) return !EN_NOT_A_NOUN.test(after);
+  return EN_DETERMINER.test(before) && EN_MEASURED_NOUN.test(after);
 }
 
 /**
@@ -157,17 +168,30 @@ function enAttributive(before: string, after: string): boolean {
  * adjective takes its ending from the word before it. After a dative or
  * genitive determiner ("der", "einer", "Ihrer", "zur") it is
  * "professionellen", after a dative preposition with no article ("nach PZR")
- * "professioneller", otherwise "professionelle". In a compound ("PZR-Termin")
- * the case-neutral "Zahnreinigungs-" is used.
+ * "professioneller", otherwise "professionelle". With an adjective in between
+ * it takes that adjective's ending, read from the word before the adjective
+ * ("bei Ihrer nächsten PZR" → "nächsten professionellen", "mit regelmäßiger
+ * PZR" → "regelmäßiger professioneller"; a verb is not an adjective: "Wir
+ * empfehlen PZR" stays "professionelle"). In a compound ("PZR-Termin") the
+ * case-neutral "Zahnreinigungs-" is used, and an abbreviation introduced in
+ * brackets after its own long form ("die professionelle Zahnreinigung (PZR)")
+ * is said once.
  */
 const DE_DATIVE_DETERMINERS = new Set(["der", "einer", "dieser", "jeder", "jener", "ihrer", "unserer", "meiner", "deiner", "seiner", "eurer", "keiner", "zur"]);
 const DE_DATIVE_PREPOSITIONS = new Set(["nach", "bei", "mit", "von", "zu", "seit", "aus", "vor", "wegen", "statt", "trotz", "während", "dank"]);
 function dePzr(t: string): string {
+  t = t.replace(/(Zahnreinigung)\s*\(\s*(?:kurz:?\s*)?PZR\s*\)/giu, "$1");
   return t.replace(/(?<![\p{L}\p{N}])(?:(\p{L}+)(\s+))?PZR(?![\p{L}\p{N}])(-(?=\p{L}))?/gu, (_m, word: string | undefined, space: string | undefined, hyphen: string | undefined, off: number, all: string) => {
     const before = `${word ?? ""}${space ?? ""}`;
     if (hyphen) return `${before}Zahnreinigungs-`;
     const prev = (word ?? "").toLowerCase();
-    const adjective = DE_DATIVE_DETERMINERS.has(prev) ? "professionellen" : DE_DATIVE_PREPOSITIONS.has(prev) ? "professioneller" : "professionelle";
+    let adjective = DE_DATIVE_DETERMINERS.has(prev) ? "professionellen" : DE_DATIVE_PREPOSITIONS.has(prev) ? "professioneller" : "professionelle";
+    // An adjective between the determiner (or preposition) and PZR: lower case, ending in -en or -er.
+    if (word && adjective === "professionelle" && /^\p{Ll}/u.test(word) && /e[nr]$/.test(prev)) {
+      const governing = (all.slice(0, off).match(/(\p{L}+)\s+$/u)?.[1] ?? "").toLowerCase();
+      if (prev.endsWith("en") && DE_DATIVE_DETERMINERS.has(governing)) adjective = "professionellen";
+      else if (prev.endsWith("er") && DE_DATIVE_PREPOSITIONS.has(governing)) adjective = "professioneller";
+    }
     const opensSentence = !word && /(?:^|[.!?…:]\s*|\n\s*)$/u.test(all.slice(0, off));
     return `${before}${opensSentence ? cap(adjective) : adjective} Zahnreinigung`;
   });

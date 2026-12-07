@@ -71,10 +71,14 @@ const WATER_ONLY = re(
  * Säuerliches erhöht das Kariesrisiko" names all three and matched none of
  * "zucker…", "säure…", "sauer…" or the bare word "karies", so the script was
  * rejected with the reason on screen. Hence "zuckr…", "gezuckert…", "säuer…",
- * "saur…" (saure Getränke) and "karies" inside a compound. Turkish "asidik".
+ * "saure/saurem/sauren/saurer/saures" (saure Getränke) and "karies" inside a
+ * compound. Turkish "asidik". The rule runs on every language, so a stem
+ * must not be another language's everyday word (review of PR #339): "saur…"
+ * also read French "vous saurez", and "asid…" Spanish "asidua", as the
+ * reason, and let a staining-only script through.
  */
 const DECAY_REASON = re(
-  "sugar\\p{L}*|sweet\\p{L}*|acid\\p{L}*|decay|cavit\\p{L}*|caries|erosion\\p{L}*|(?:ge)?zucker\\p{L}*|zuckr\\p{L}*|süß\\p{L}*|säure\\p{L}*|säuer\\p{L}*|sauer\\p{L}*|saur\\p{L}*|\\p{L}*karies\\p{L}*|şeker\\p{L}*|asit\\p{L}*|asid\\p{L}*|çürü\\p{L}*|aşın\\p{L}*|azúcar\\p{L}*|azucarad\\p{L}*|ácid\\p{L}*|sucr\\p{L}*|acide\\p{L}*|carie\\p{L}*|érosion|cukier\\p{L}*|słodk\\p{L}*|kwas\\p{L}*|próchnic\\p{L}*|erozj\\p{L}*|zuccher\\p{L}*|açúcar\\p{L}*|açucar\\p{L}*|cárie\\p{L}*",
+  "sugar\\p{L}*|sweet\\p{L}*|acid\\p{L}*|decay|cavit\\p{L}*|caries|erosion\\p{L}*|(?:ge)?zucker\\p{L}*|zuckr\\p{L}*|süß\\p{L}*|säure\\p{L}*|säuer\\p{L}*|sauer\\p{L}*|saure[mnrs]?|\\p{L}*karies\\p{L}*|şeker\\p{L}*|asit\\p{L}*|asidi\\p{L}*|çürü\\p{L}*|aşın\\p{L}*|azúcar\\p{L}*|azucarad\\p{L}*|ácid\\p{L}*|sucr\\p{L}*|acide\\p{L}*|carie\\p{L}*|érosion|cukier\\p{L}*|słodk\\p{L}*|kwas\\p{L}*|próchnic\\p{L}*|erozj\\p{L}*|zuccher\\p{L}*|açúcar\\p{L}*|açucar\\p{L}*|cárie\\p{L}*",
   "سكر|حمض|تسوس|تآكل|虫歯|糖|酸",
 );
 /** A root canal named, in the pipeline's languages. */

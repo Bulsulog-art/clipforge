@@ -134,6 +134,16 @@ describe("KM-145: KM-47 reads the German reason as German is written", () => {
   it("tr: asidik içecek counts as the reason too", () => {
     expect(ids({ screen: ["Şeffaf plak takılıyken yalnızca su için.", "Asidik içecekler plağın altında dişte kalır."] }, "tr")).toEqual([]);
   });
+  it("another language's everyday word is not the reason (review of PR #339): French \"saurez\", Spanish \"asidua\"", () => {
+    expect(ids({ screen: ["Avec les gouttières : uniquement de l'eau.", "Vous saurez pourquoi elles jaunissent."] }, "fr")).toEqual(["KM-47"]);
+    expect(ids({ screen: ["Con los alineadores puestos: solo agua.", "Una limpieza asidua evita las manchas."] }, "es")).toEqual(["KM-47"]);
+    // The real reason still counts in both.
+    expect(ids({ screen: ["Avec les gouttières : uniquement de l'eau.", "Le sucre reste contre les dents."] }, "fr")).toEqual([]);
+    expect(ids({ screen: ["Con los alineadores puestos: solo agua.", "El azúcar queda contra los dientes."] }, "es")).toEqual([]);
+  });
+  it.each(["Saures greift den Schmelz an.", "Mit saurem Saft unter der Schiene leidet der Schmelz.", "Bei sauren Getränken leidet der Schmelz.", "Asidi yüksek içecekler dişte kalır."])("an inflected form still counts: %s", (why) => {
+    expect(ids({ hook, screen: ["Mit Aligner im Mund: nur Wasser.", why] }, "de")).toEqual([]);
+  });
   it("still sends back staining as the only reason, and a word that merely looks like sugar", () => {
     expect(ids({ hook, screen: ["Mit Aligner im Mund: nur Wasser."] }, "de")).toEqual(["KM-47"]);
     expect(ids({ hook, screen: ["Kein Grund zu zucken: mit Schiene nur Wasser."] }, "de")).toEqual(["KM-47"]);
@@ -156,6 +166,20 @@ describe("KM-146: German abbreviations take the case of the sentence (V1 de-term
     ["PZR hilft dem Zahnfleisch.", "Professionelle Zahnreinigung hilft dem Zahnfleisch."],
     ["Ihr PZR-Termin dauert eine Stunde.", "Ihr Zahnreinigungs-Termin dauert eine Stunde."],
   ])("%s", (written, spoken) => {
+    expect(de(written)).toBe(spoken);
+  });
+  // Review of PR #339: the commonest phrasing has an adjective before the abbreviation.
+  it.each([
+    ["Sprechen Sie uns bei Ihrer nächsten PZR darauf an.", "Sprechen Sie uns bei Ihrer nächsten professionellen Zahnreinigung darauf an."],
+    ["Seit der letzten PZR ist ein halbes Jahr vergangen.", "Seit der letzten professionellen Zahnreinigung ist ein halbes Jahr vergangen."],
+    ["Mit regelmäßiger PZR bleibt das Zahnfleisch ruhig.", "Mit regelmäßiger professioneller Zahnreinigung bleibt das Zahnfleisch ruhig."],
+    ["Eine gründliche PZR dauert länger.", "Eine gründliche professionelle Zahnreinigung dauert länger."],
+    // A verb or a noun before it is not an adjective.
+    ["Wir empfehlen PZR zweimal im Jahr.", "Wir empfehlen professionelle Zahnreinigung zweimal im Jahr."],
+    ["Nach dem Essen PZR? Kein Problem.", "Nach dem Essen professionelle Zahnreinigung? Kein Problem."],
+    // Introduced in brackets after its own long form: said once.
+    ["Die professionelle Zahnreinigung (PZR) entfernt Beläge.", "Die professionelle Zahnreinigung entfernt Beläge."],
+  ])("with an adjective, a verb or its own long form before it: %s", (written, spoken) => {
     expect(de(written)).toBe(spoken);
   });
 });
@@ -198,6 +222,39 @@ describe("KM-148: an English unit before its noun is singular (V1 en-terms)", ()
     ["Only 1 mm is left.", "Only 1 millimeter is left."],
   ])("a measure stays plural: %s", (written, spoken) => {
     expect(en(written)).toBe(spoken);
+  });
+  // Review of PR #339: after "the", "every", "your"… a measure is as likely as an
+  // attribute, and a wrong singular ("every 2 hour") is worse than the old plural.
+  it.each([
+    ["Every 2 hrs take a short break.", "Every 2 hours take a short break."],
+    ["Change the gauze every 30 min during the first day.", "Change the gauze every 30 minutes during the first day."],
+    ["Rinse with the 10 ml your dentist gave you.", "Rinse with the 10 milliliters your dentist gave you."],
+    ["In the 30 min following a meal, enamel is softer.", "In the 30 minutes following a meal, enamel is softer."],
+    ["Each 5 ml contains fluoride.", "Each 5 milliliters contains fluoride."],
+    ["Another 5 min won't hurt.", "Another 5 minutes won't hurt."],
+    ["Those last 2 mm matter. The 2 mm matter.", "Those last 2 millimeters matter. The 2 millimeters matter."],
+  ])("a measure after a determiner stays plural: %s", (written, spoken) => {
+    expect(en(written)).toBe(spoken);
+  });
+  it.each([
+    ["Your 20 min appointment is short.", "Your 20 minute appointment is short."],
+    ["Take the 400 mg tablets as prescribed.", "Take the 400 milligram tablets as prescribed."],
+    ["Book a 1-hr visit.", "Book a 1 hour visit."],
+    ["It is a 5 mm deep pocket.", "It is a 5 millimeter deep pocket."],
+  ])("attributive after a determiner, with a noun the list knows: %s", (written, spoken) => {
+    expect(en(written)).toBe(spoken);
+  });
+  it.each([
+    ["es", "Cepilla 2 min, bolsas de 4 mm.", "Cepilla 2 minutos, bolsas de 4 milímetros."],
+    ["fr", "Brossez 2 min, poches de 4 mm.", "Brossez 2 minutes, poches de 4 millimètres."],
+    ["de", "Taschen ab 4 mm, 2 Min. putzen.", "Taschen ab 4 Millimeter, 2 Minuten putzen."],
+    ["de", "Eine 5-mm-Tasche wird kontrolliert.", "Eine 5-mm-Tasche wird kontrolliert."],
+    ["fr", "Une poche de 5-mm.", "Une poche de 5-mm."],
+    ["pl", "Szczotkuj 2 min, kieszonki 4 mm.", "Szczotkuj 2 min, kieszonki 4 mm."],
+    ["ja", "4 mm以上のポケット。", "4 mm以上のポケット。"],
+    ["ar", "جيوب بعمق 4 mm أو أكثر.", "جيوب بعمق 4 mm أو أكثر."],
+  ])("%s is read as before the change: %s", (lang, written, spoken) => {
+    expect(speechText(written, lang)).toBe(spoken);
   });
 });
 
