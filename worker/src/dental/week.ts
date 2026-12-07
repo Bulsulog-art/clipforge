@@ -2,7 +2,7 @@ import type OpenAI from "openai";
 import { countMismatch, referralClosing } from "./script-logic.js";
 import { planFromPrompt } from "../remotion/plan-from-prompt.js";
 import { narrate, voiceSlipExcess, voiceSlips, type VoiceProfile } from "./narrate.js";
-import { lengthExcess, lengthFix, lengthProblem, pacingProblems } from "./pacing.js";
+import { lengthExcess, lengthFix, lengthProblem, narrationRange, narrationTarget, pacingProblems } from "./pacing.js";
 import { repeatedSentences, repetitionFix } from "./repetition.js";
 import { AGENT_MODEL } from "./llm.js";
 import { guardFootage } from "./footage.js";
@@ -13,7 +13,7 @@ import { deliveryWeek, validWeek } from "../dentvid/schedule.js";
 import { AVOID_WORDS, reviewCompliance, type ComplianceResult } from "./compliance.js";
 import { writePostCopy, type PostCopy } from "./copywriter.js";
 import { addressRule, type ClinicProfile } from "./profile.js";
-import { isUnspaced, marketRules, speechRate, speechTarget, speechUnits, variantRule } from "./locale.js";
+import { isUnspaced, marketRules, speechRate, speechUnits, variantRule } from "./locale.js";
 import { narratorOf, openaiVoiceFor } from "./voice.js";
 import { screenNotice, withCaptionNotice } from "./mandatory-notice.js";
 import { planWeek, sharpenHooks, type RequestRefusal, type Topic } from "./strategist.js";
@@ -50,7 +50,7 @@ import { firstSentence, spreadQuestionKinds, weekVoiceBrief, type PastTopic, typ
 import { spreadServiceFamilies } from "./families.js";
 import { droppedHedges, hedgeRatio, narrationOrder, notQuite, offRegister, overHedged, practiceClaims, softenedProhibitions, stackedHedges, wrongLanguage } from "./claims.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
-import { brandsNotOffered, scanWorkerKnownMistakes, trUrgencyWord } from "./known-mistakes-worker.js";
+import { brandsNotOffered, enUrgencyWord, scanWorkerKnownMistakes, trUrgencyWord } from "./known-mistakes-worker.js";
 
 /**
  * The orchestrator: one clinic profile in, a week of ready-to-post videos out.
@@ -419,8 +419,8 @@ export function scriptBriefParts(
     `Usefulness test for every scene and every spoken sentence: would the viewer miss it if it were cut? Each one must give something a patient actually wants to know about THIS question — how long it takes, what they will feel, what to do or avoid and why, what is normal and what is not. Cut sentences that only announce ("The process works like this", "This wait has a purpose"), repeat an earlier point in other words, or fit any video. Numbers and counts must agree everywhere: a video that says "two steps" shows and says two. Give at least one concrete, mainstream detail (a typical timeframe from the reference, the one thing to do at home), not only that "it depends".`,
     // KM-102: outside Türkiye "call your own dentist" reads as "not us" in the clinic's own video.
     profile.country.toUpperCase() === "TR"
-      ? `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up, with the trigger (the sign itself and how long is too long for THIS topic, from the reference below; never a timeframe borrowed from another topic), as a plain sentence ("… ise hekiminize gösterin."), with no urgency word ("hemen", "en kısa sürede", "bir an önce"), in the scene before the closing tip, never as the closing (KM-136, KM-160). That is safety advice, not sales pressure, and never a push towards this clinic.`
-      : `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them checked soon ("have it checked soon", "get it looked at"), without waiting for the next routine check-up. Never "your own dentist" or "their own dentist": this clinic is the viewer's dentist. That is safety advice, not sales pressure.`,
+      ? `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up, with the trigger (the sign itself and how long is too long for THIS topic, from the reference below; never a timeframe borrowed from another topic), as a plain sentence ("… ise hekiminize gösterin."), with no urgency word ("hemen", "en kısa sürede", "bir an önce") unless it is a real emergency (a knocked-out or broken tooth, swelling that spreads, fever, trouble breathing or swallowing, bleeding that will not stop), in the scene before the closing tip, never as the closing (KM-136, KM-160). That is safety advice, not sales pressure, and never a push towards this clinic.`
+      : `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them checked soon ("have it checked soon", "get it looked at"), without waiting for the next routine check-up, with no urgency word on it ("right away", "immediately", "as soon as possible", "today", "now", "don't wait" or their equivalents; "soon" is enough, KM-163) unless it is a real emergency (a knocked-out or broken tooth, swelling that spreads, fever, trouble breathing or swallowing, bleeding that will not stop). Never "your own dentist" or "their own dentist": this clinic is the viewer's dentist. That is safety advice, not sales pressure.`,
     // KM-101: a root-canal video called the tooth "hollow" and "drier".
     `Root canal treatment: the canals are cleaned, filled and sealed, so the tooth is never "hollow" or "empty", and "it dries out / gets brittle" is outdated. What weakens it is the structure already lost to decay, a big filling or a crack; until the final crown or filling is on, go easy chewing on that side.`,
     `Warning signs take at most one scene or line, and only the one or two that fit THIS topic: never a stacked checklist of red flags. No asides the takeaway does not need (fees, "results vary" boilerplate, side effects of a different treatment).`,
@@ -468,7 +468,7 @@ export function calmFixNote(fixes: string[], country: string | undefined): strin
   // The reviewer's replacement text is what the writer copies: the part after the arrow.
   const turkish = (country ?? "").toUpperCase() === "TR";
   const replacements = fixes.filter((f) => f.includes("→")).map((f) => f.slice(f.lastIndexOf("→") + 1));
-  const said = replacements.map((f) => urgencyPhrase(f) ?? (turkish ? trUrgencyWord(f) : undefined)).find(Boolean);
+  const said = replacements.map((f) => urgencyPhrase(f) ?? (turkish ? trUrgencyWord(f) : enUrgencyWord(f))).find(Boolean);
   // A reviewer's own fix can carry a calque the register catches (E1
   // 2026-12-07: the dentist-reviewer wrote "soğuk kalktıktan sonra", the
   // writer copied it on screen, KM-154 sent it back three times and the topic
@@ -484,7 +484,7 @@ export function calmFixNote(fixes: string[], country: string | undefined): strin
     // gösterin." stood here and came back in topics where two weeks is not
     // the guidance (KM-161). The trigger is the reviewer's, from the fix below.
     return `Wording of the changes required below: where a reviewer asks for the viewer to be seen sooner than the routine check-up, say it with the trigger the reviewer gives (the sign and its timeframe exactly as in the fix below, never a timeframe of your own) and without urgency, as a plain sentence that ends "… hekiminize gösterin" or "… rutin kontrolü beklemeden hekiminize gösterin", in the scene before the closing tip, never as the closing line. No "hemen", "en kısa sürede", "bir an önce", "vakit kaybetmeden", "şimdi", "bugün", "beklemeyin" or "acele" anywhere in that sentence or in the closing line: the urgency checks send them back.${named}`;
-  return `Wording of the changes required below: where a reviewer asks for the viewer to be seen sooner than the routine check-up, keep that advice and say it without urgency, in the clinic's language: "have it checked soon", "book a visit to have it looked at". No "don't wait", "now", "today" or "right away" (or their equivalents) in the closing line: the urgency check sends them back.${named}`;
+  return `Wording of the changes required below: where a reviewer asks for the viewer to be seen sooner than the routine check-up, keep that advice and say it without urgency, in the clinic's language: "have it checked soon", "book a visit to have it looked at". No "don't wait", "now", "today" or "right away" (or their equivalents) in the closing line: the urgency check sends them back. In the sentence itself "soon" is enough: never "immediately" or "as soon as possible" there either (KM-163).${named}`;
 }
 
 type Review = { verdict: "pass" | "revise" | "block"; issues: { quote: string; problem: string; fix: string }[]; hard?: ComplianceResult["hard"] };
@@ -562,10 +562,12 @@ export function narrationProblems(plan: ScenePlan, language?: string): string[] 
   // and counted in words it was one "word" long, every time.
   const rate = speechRate(language);
   const units = speechUnits(text, language);
-  const needed = Math.round(totalSeconds(plan) * rate.perSecond * 0.52);
+  // Never more than the length gate's own floor (KM-152): a 60-second Turkish plan asked for at least
+  // 72 words here and at most 68 there, and no narration could pass both.
+  const needed = Math.min(Math.round(totalSeconds(plan) * rate.perSecond * 0.52), narrationRange(language).min);
   if (!text) return ['add "voiceover": { "text": "<full narration>", "voice": "nova" }'];
   if (units < needed)
-    return [`voiceover.text has ${units} ${rate.unit}; write the full narration (about ${speechTarget(totalSeconds(plan), language)}) — it must be the spoken script, not a voice name`];
+    return [`voiceover.text has ${units} ${rate.unit}; write the full narration (about ${narrationTarget(totalSeconds(plan), language)} ${rate.unit}) — it must be the spoken script, not a voice name`];
   return [];
 }
 

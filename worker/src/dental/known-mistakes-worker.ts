@@ -105,6 +105,43 @@ export function trUrgencyWord(text: string): string | undefined {
   return text.match(re(TR_URGENT))?.[0];
 }
 
+/**
+ * A real emergency named anywhere in a Turkish script: there "hemen" is the
+ * advice, and the urgency rule (KM-160) is off. Review of PR #341: the first
+ * list missed a swelling that spreads anywhere but "yüze" ("boyna doğru
+ * yayılıyorsa", "göz çevresine yayılırsa"), a mouth that will not open and a
+ * tooth that fell out ("düşen dişi sütün içine koyun"), so the rule asked the
+ * writer to take "hemen" out of exactly the sentences that need it. It also
+ * read "nefes" (bad breath: "nefes kokusu") and "yutma" ("macunu yutmasın") as
+ * emergencies; those now need the difficulty with them.
+ */
+const TR_EMERGENCY = re(
+  "yerinden çık\\p{L}*|kopt\\p{L}*|kopar\\p{L}*|kırıldı\\p{L}*|kırılırsa|kırılan|" +
+    "düşen diş\\p{L}*|diş\\p{L}*\\s+(?:yerinden\\s+)?(?:çıkarsa|çıktıysa|düşerse|düştüyse)|" +
+    "nefes\\s+al(?:am|mak)\\p{L}*|nefes\\p{L}*\\s+(?:darl|zorlaş|daral)\\p{L}*|yutkun\\p{L}*|yutam\\p{L}*|yutma\\p{L}*\\s+(?:güçlü|zor)\\p{L}*|" +
+    "ateş\\p{L}*|yayıl\\p{L}*|ağ[zı]\\p{L}*\\s+(?:\\p{L}+\\s+)?aç(?:am|ılm)\\p{L}*|" +
+    "durmuyor\\p{L}*|durmaz\\p{L}*|durdurulam\\p{L}*|acil durum\\p{L}*|travma\\p{L}*|darbe\\p{L}*",
+);
+
+/**
+ * Urgency words in an English referral (KM-163). Not "soon": "have it
+ * checked soon" is the wording every English brief asks for (week.ts
+ * scriptBriefParts and calmFixNote, narrate.ts), the counterpart of the
+ * Turkish "rutin kontrolü beklemeden", and the clinical guide's own word
+ * ("should be seen by a dentist soon", accuracy.ts).
+ */
+const EN_URGENT = "right away|straight away|right now|immediately|at once|urgently|as soon as possible|as soon as you can|asap|without delay|today(?!['’])|now(?! and)";
+const EN_REFERRED = "dentist\\p{L}*|doctor\\p{L}*|us|practice|clinic|office|surgery|hygienist";
+const EN_EMERGENCY = re(
+  "knocked[- ]out|avuls\\p{L}*|broken|broke|fractur\\p{L}*|breath(?:e|ing)|swallow\\p{L}*|fever\\p{L}*|(?:won't|will not|doesn't|does not|not) stop\\p{L}*|spread\\p{L}*|" +
+    "(?:face|facial|eye|neck|jaw)\\p{L}*\\s+(?:\\p{L}+\\s+){0,2}swell\\p{L}*|swell\\p{L}*\\s+(?:\\p{L}+\\s+){0,3}(?:face|eye|neck|jaw)|open (?:your|the) mouth|emergenc\\p{L}*|trauma\\p{L}*|injur\\p{L}*|accident\\p{L}*|abscess\\p{L}*",
+);
+
+/** The first urgency word of an English text, by the referral rule's own list (KM-163), for the reviser's note (week.ts calmFixNote). */
+export function enUrgencyWord(text: string): string | undefined {
+  return text.match(re(`${EN_URGENT}|don't wait|do not wait`))?.[0];
+}
+
 export const WORKER_KNOWN_RULES: readonly Rule[] = [
   {
     id: "KM-46",
@@ -298,6 +335,9 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     // "Temizlikten sonra diş eti hassas olabilir, dişler de kısa süre üşür"
     // (tr-scaling, paid eval E1, 2026-12-06). A person "üşür"; a tooth "sızlar".
     all: [re("diş\\p{L}*\\s+(?:\\p{L}+\\s+){0,3}üşü\\p{L}*")],
+    // The person who is cold, or who caught a chill, in a sentence that starts with the tooth
+    // (review of PR #341): "Diş ağrısı kışın üşüdüğünüzde artabilir.", "Diş eti üşüttüğünüzde de şişebilir."
+    none: [re("üşü(?:düğünüz\\p{L}*|dünüz|düyseniz|rseniz|yorsanız|t\\p{L}*)")],
     why: "teeth do not \"üşümek\" in Turkish (a person does); a sensitive tooth \"sızlar\"",
     fix: "\"dişler kısa bir süre sızlayabilir\", \"soğukta sızlar\"",
   },
@@ -338,11 +378,76 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
         `(?:${TR_URGENT})\\s+(?:(?:diş|kendi|bir)\\s+)*(?:hekim|doktor)\\p{L}*\\s+(?:\\p{L}+\\s+){0,2}?(?:${TR_SEE})\\p{L}*|(?:hekim|doktor)\\p{L}*\\s+(?:\\p{L}+\\s+){0,2}?(?:${TR_URGENT})\\s+(?:${TR_SEE})\\p{L}*`,
       ),
     ],
-    absent: re(
-      "yerinden çık\\p{L}*|kopt\\p{L}*|kopar\\p{L}*|kırıldı\\p{L}*|kırılırsa|kırılan|nefes\\p{L}*|yutk\\p{L}*|yutma\\p{L}*|ateş\\p{L}*|yüz\\p{L}*\\s+yayıl\\p{L}*|durmuyor\\p{L}*|durmaz\\p{L}*|durdurulam\\p{L}*|acil durum\\p{L}*|travma\\p{L}*|darbe\\p{L}*",
-    ),
+    // "Hekiminiz hemen görünen bir sorun bulmazsa…": "görünen" is what shows, not "görünün".
+    none: [re("görün(?:en|ür|üyor|mez|müyor)\\p{L}*")],
+    absent: TR_EMERGENCY,
     why: "an urgency word in the referral (\"hemen\", \"en kısa sürede\", \"bir an önce\") reads as pressure; the Turkish briefs ask for a warning sign said with its trigger and no urgency, and the closing-line check refuses \"hemen\" and \"beklemeyin\" the same way",
     fix: "keep the advice and its trigger, drop the urgency word: \"…ise hekiminize gösterin.\" or \"…ise rutin kontrolü beklemeden hekiminize gösterin.\"",
+  },
+  {
+    id: "KM-163",
+    code: "en_dentist_urgency",
+    languages: ["en"],
+    where: ["screen", "narration", "caption"],
+    // The English counterpart of KM-160 (review of PR #341): the closing line
+    // has always refused "now", "today", "don't wait" and "right away"
+    // (closing-line.ts PRESSURE), and every English brief asks for a warning
+    // sign said calmly ("have it checked soon"); the body had no check, so
+    // "see your dentist right away" passed one scene before a closing line
+    // that may not say it. Only an urgency word that belongs to the referral
+    // counts: after the dentist or the practice ("call us today"), after the
+    // check ("have it looked at immediately"), or "don't wait" before either.
+    // "Soon" is the briefs' own word and stays; "if it doesn't ease right
+    // away, have it checked" is a trigger; a real emergency anywhere in the
+    // script switches the rule off.
+    all: [
+      re(
+        `(?:see|call|contact|visit|ring|phone|ask|tell)\\s+(?:\\p{L}+\\s+){0,3}?(?:${EN_REFERRED})\\s+(?:${EN_URGENT})` +
+          `|(?:checked|looked at|seen|examined)\\s+(?:by\\s+(?:\\p{L}+\\s+){1,3}?)?(?:${EN_URGENT})` +
+          `|book\\s+(?:\\p{L}+\\s+){0,3}?(?:visit|appointment|check-?up|exam)\\s+(?:${EN_URGENT})` +
+          `|(?:immediately|urgently)\\s+(?:see|call|contact|visit|book)` +
+          `|(?:don't|do not) wait\\P{L}+(?:\\p{L}+\\P{L}+){0,4}?(?:see|call|contact|book|checked|looked at|seen)`,
+      ),
+    ],
+    // "Don't wait for your next check-up to have it looked at" is the briefs' own advice ("without waiting for the routine check-up").
+    none: [re("(?:don't|do not) wait (?:for|until|till)")],
+    absent: EN_EMERGENCY,
+    why: "an urgency word in the referral (\"right away\", \"immediately\", \"as soon as possible\", \"today\", \"don't wait\") reads as pressure; the briefs ask for a warning sign said calmly, and the closing-line check refuses the same words",
+    fix: "keep the advice and its trigger, drop the urgency word: \"…have it checked soon.\" or \"…have it looked at without waiting for your next check-up.\"",
+  },
+  {
+    id: "KM-164",
+    code: "tr_nazik_cignemek",
+    languages: ["tr"],
+    where: ALL,
+    // "O tarafta nazik çiğneyin." (PR #341, the author's read of the paid
+    // check, 2026-12-07): "chew gently on that side", word for word. One is
+    // "nazik" to a person; one does not chew "nazik". "Nazikçe fırçalayın"
+    // is not touched.
+    all: [re("nazik(?:çe)?\\s+(?:bir (?:şekilde|biçimde)\\s+)?çiğne\\p{L}*")],
+    why: "\"nazik çiğneyin\" is \"chew gently\" word for word; in Turkish one is \"nazik\" to a person, not to food",
+    fix: "say what to do: \"O tarafla sert bir şey çiğnemeyin.\", \"Birkaç gün yumuşak şeyler yiyin.\"",
+  },
+  {
+    id: "KM-165",
+    code: "tr_soguk_taraf",
+    languages: ["tr"],
+    where: ALL,
+    // "Soğuk tarafı fırçalamayı bırakmayın." (the same read): "the cold side"
+    // for the side that is sensitive to cold. A side of the mouth is not cold.
+    all: [re("soğuk taraf\\p{L}*")],
+    why: "\"soğuk taraf\" is \"the cold side\" word for word; the side is not cold, it is the one that twinges",
+    fix: "name the side by what the patient feels: \"Sızlayan tarafı fırçalamayı bırakmayın.\"",
+  },
+  {
+    id: "KM-166",
+    code: "tr_ustte_kalmak",
+    languages: ["tr"],
+    where: ALL,
+    // "Macun üstte kalır." (the same read): "stays on top", with nothing it is on top of.
+    all: [re("(?:macun|florür|jel|köpük)\\p{L}*\\s+üstte\\s+kal\\p{L}*")],
+    why: "\"üstte kalır\" is \"stays on top\" with the tooth left out; in Turkish it has to say on top of what",
+    fix: "\"macun dişin üstünde kalır\", \"florür dişte biraz daha kalır\"",
   },
   {
     id: "KM-101",

@@ -66,10 +66,11 @@ export const EXAMPLES: ScriptExample[] = [
       { kind: "cta", text: "Akşam fırçasından sonra da yalnızca tükürüp bırakın." },
     ],
     narration:
-      "Dişlerinizi fırçaladınız, sonra hemen ağzınızı suyla çalkaladınız. Çoğumuz böyle yapıyoruz. Ama küçük bir ayrıntı var. " +
-      "Macundaki florür, dişin üstünde biraz kalırsa daha çok işe yarayabilir; suyla çalkalayınca da büyük kısmı akıp gidiyor. " +
-      "O yüzden köpüğü tükürmeniz yeterli. Ağzınızda hafif bir macun tadı kalırsa, bu gayet normal. " +
-      "Özellikle akşam, yatmadan önceki fırçalamadan sonra yalnızca tükürüp bırakın.",
+      "Dişlerinizi fırçaladınız, sonra hemen ağzınızı suyla çalkaladınız. " +
+      "Oysa macundaki florür, dişin üstünde biraz kalırsa daha çok işe yarayabilir. " +
+      "Suyla çalkalayınca büyük kısmı akıp gidiyor, sadece tükürürseniz dişte biraz daha kalıyor. " +
+      "O yüzden köpüğü tükürmeniz yeterli, ağzınızda hafif bir macun tadı kalırsa bu gayet normal. " +
+      "Özellikle akşam, yatmadan önceki fırçalamadan sonra yalnızca tükürüp bırakın ki florür gece boyunca dişinizde kalsın.",
   },
   {
     id: "tr-root-canal-temporary",
@@ -89,11 +90,11 @@ export const EXAMPLES: ScriptExample[] = [
       { kind: "cta", text: "Sakız çiğnemeyin; geçici dolguyu yerinden oynatabilir." },
     ],
     narration:
-      "Kanal tedavisi bitti, uyuşukluk geçti, her şey yolunda görünüyor. Ama diş çoğu zaman henüz tam hazır değil. " +
-      "Üstünde genellikle geçici bir dolgu oluyor ve kalıcı dolgu yapılana kadar o taraftan sert şeyler çiğnememek daha güvenli. " +
-      "Birkaç gün hafif bir hassasiyet olabilir; bu sık görülen bir durum. Şişlik olursa ya da ağrı giderek artıyorsa hekiminizi arayın. " +
-      "Geçici dolgu da uzun süre dayanmak için yapılmaz, o yüzden sonraki randevuyu ertelememek gerekiyor. " +
-      "Bu arada sakız da çiğnemeyin; yapışır ve onu yerinden oynatabilir.",
+      "Kanal tedavisi bitti, uyuşukluk geçti, ama diş daha hazır değil. " +
+      "Üstünde çoğu zaman geçici bir dolgu var, o yüzden kalıcısı yapılana kadar o taraftan sert şey çiğnemeyin. " +
+      "Birkaç gün hafif bir hassasiyet olabilir, bu normal. Şişlik olursa ya da ağrı giderek artarsa hekiminizi arayın. " +
+      "Geçici dolgu uzun süre dayanmak için yapılmaz, sonraki randevuyu ertelemeyin. " +
+      "Bu arada sakız da çiğnemeyin; yapışıp dolguyu yerinden oynatabilir.",
   },
   {
     id: "es-acid-then-brush",
@@ -114,10 +115,10 @@ export const EXAMPLES: ScriptExample[] = [
       { kind: "cta", text: "¿Notas sensibilidad con lo ácido? Coméntalo en tu próxima revisión." },
     ],
     narration:
-      "Te tomas un zumo de naranja y vas directo a lavarte los dientes. Parece lo más lógico, ¿no? Pues tiene truco. " +
-      "Después de algo ácido, el esmalte se queda un poco más blando durante un rato, y si lo cepillas justo entonces puedes desgastarlo más. " +
-      "Lo que se suele aconsejar es esperar entre 30 y 60 minutos; la saliva hace su trabajo y el esmalte se recupera. " +
-      "Mientras tanto, un trago de agua ya ayuda. Es un gesto pequeño, pero con los años se nota. " +
+      "Te tomas un zumo de naranja y vas directo a lavarte los dientes. Parece lo lógico, pero tiene truco. " +
+      "Después de algo ácido, el esmalte queda más blando durante un rato, y si te cepillas justo entonces puedes desgastarlo más. " +
+      "Lo que se suele aconsejar es esperar entre 30 y 60 minutos, y que la saliva haga su trabajo. " +
+      "Mientras tanto, un trago de agua ya ayuda. " +
       "Y si notas sensibilidad con lo ácido, coméntalo en tu próxima revisión.",
   },
   {
@@ -140,10 +141,10 @@ export const EXAMPLES: ScriptExample[] = [
     ],
     narration:
       "¿Se despierta con la mandíbula cansada, o con dolor de cabeza desde temprano? Puede que esté apretando o rechinando los dientes mientras duerme. " +
-      "Es más común de lo que parece, y muchas personas ni se dan cuenta; a veces es la pareja quien lo escucha. " +
+      "Es más común de lo que parece, y mucha gente ni se da cuenta. " +
       "Con el tiempo, los dientes se pueden desgastar o ponerse sensibles. " +
-      "Su dentista puede revisar si hay desgaste y, si hace falta, proponerle una guarda nocturna hecha a su medida, que ayuda a cuidarlos. " +
-      "¿Le suena? Coménteselo en su próxima consulta.",
+      "Su dentista revisa si hay desgaste y, si hace falta, le propone una guarda nocturna hecha a su medida. " +
+      "Si le suena, coménteselo en su próxima consulta.",
   },
   {
     id: "de-bleeding-gums",
@@ -164,10 +165,10 @@ export const EXAMPLES: ScriptExample[] = [
       { kind: "cta", text: "Fragen Sie uns gern bei Ihrer nächsten Kontrolle." },
     ],
     narration:
-      "Es blutet beim Putzen. Und der erste Reflex? Da lieber nicht mehr so fest ran. Verständlich, aber meistens genau verkehrt. " +
-      "Oft steckt eine Zahnfleischentzündung dahinter, und die kommt häufig von Belägen, die genau an dieser Stelle sitzen. " +
-      "Wer die Stelle auslässt, lässt die Beläge länger liegen. Also lieber sanft weiterputzen, mit einer weichen Bürste, und die Zwischenräume nicht vergessen. " +
-      "Meist beruhigt sich das Zahnfleisch dann innerhalb von ein, zwei Wochen. Blutet es danach immer noch, schauen wir uns das bei der nächsten Kontrolle gern an.",
+      "Es blutet beim Putzen, also lieber die Stelle auslassen? Verständlich, aber meistens genau verkehrt. " +
+      "Oft steckt eine Entzündung dahinter, und die kommt von Belägen genau an dieser Stelle. " +
+      "Putzen Sie also sanft weiter, mit einer weichen Bürste, auch in den Zwischenräumen. " +
+      "Meist beruhigt sich das Zahnfleisch dann in ein, zwei Wochen. Blutet es danach noch, schauen wir uns das bei der nächsten Kontrolle gern an.",
   },
   {
     id: "de-tongue-morning-breath",
@@ -188,10 +189,11 @@ export const EXAMPLES: ScriptExample[] = [
       { kind: "cta", text: "Sprich es bei deiner nächsten Kontrolle einfach an." },
     ],
     narration:
-      "Du putzt gründlich, und trotzdem riecht's morgens nicht ganz frisch? Das ist erst mal ziemlich normal. " +
-      "Nachts bildet sich weniger Speichel, und Bakterien haben leichtes Spiel. Ein Ort wird dabei oft vergessen: die Zunge. " +
-      "Vor allem hinten sammeln sich Beläge, die gern für den Geruch sorgen. Ein Zungenschaber oder deine Zahnbürste, sanft von hinten nach vorn, macht da oft schon einen Unterschied. " +
-      "Bleibt der Geruch trotzdem, kann auch etwas anderes dahinterstecken. Sprich es bei deiner nächsten Kontrolle einfach an.",
+      "Du putzt gründlich, und trotzdem riecht's morgens nicht ganz frisch? " +
+      "Das ist erst mal normal, weil nachts weniger Speichel fließt und Bakterien leichtes Spiel haben. " +
+      "Oft vergessen wird dabei die Zunge, denn vor allem hinten sammeln sich Beläge. " +
+      "Reinige sie sanft von hinten nach vorn, mit einem Zungenschaber oder deiner Zahnbürste. " +
+      "Bleibt der Geruch trotzdem, kann etwas anderes dahinterstecken. Sprich es bei deiner nächsten Kontrolle einfach an.",
   },
   // Poland and Japan had no reference until 2026-12 and scored lowest on
   // voice (pl 2.64, ja 3.50 of 5): the Polish one says "Państwo" twice, not
