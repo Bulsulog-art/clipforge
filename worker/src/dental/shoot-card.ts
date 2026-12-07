@@ -10,7 +10,7 @@ import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
 import { scanWorkerKnownMistakes } from "./known-mistakes-worker.js";
 import { trSteering } from "./closing-line.js";
 import { numberMentions, type Unit } from "./number-mentions.js";
-import { spokenSlipFix, trSpokenRepair, trSpokenSlips } from "./tr-spoken.js";
+import { trSpokenRepair } from "./tr-spoken.js";
 import { reviewAccuracy, type AccuracyResult } from "./accuracy.js";
 
 /**
@@ -166,8 +166,8 @@ export function shootCardProblems(card: ShootCard, script: string, profile: Pick
   for (const h of [...scanHardRules(text), ...scanMarketRules(text, profile.country)]) out.push(`"${h.match}": ${h.why}`);
   for (const k of scanKnownMistakes({ caption: text }, profile.language)) out.push(knownMistakeFix(k));
   for (const k of scanWorkerKnownMistakes({ narration: text }, profile.language, script, profile.country)) out.push(knownMistakeFix(k));
-  // KM-173, KM-174, KM-177, KM-179: Turkish no dentist says (tr-spoken.ts); the dentist reads these lines aloud.
-  for (const s of trSpokenSlips(text, profile.language)) out.push(spokenSlipFix(s));
+  // The soft slips of tr-spoken.ts are not checked here: the card says what the approved script says, so a slip
+  // the script kept would fail the card on both attempts and leave the clinic without one.
   if ((profile.country ?? "").toUpperCase() === "TR") {
     const s = trSteering(text);
     if (s) out.push(`"${s}" steers the viewer to book or to the clinic — RG 33075 allows information only`);

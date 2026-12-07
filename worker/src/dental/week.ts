@@ -1150,7 +1150,8 @@ export async function produceVideo(
     deps,
     "copy",
     topic,
-    (fixes) => writePostCopy(deps.client, profile, topic, fixes, facts),
+    // KM-176: the caption has the same code repair as the script, so the rule behind it cannot reject a video at "copy".
+    (fixes) => writePostCopy(deps.client, profile, topic, fixes, facts).then((c) => ({ ...c, caption: trSpokenRepair(c.caption, profile.language) })),
     (c) => `${c.caption}\n${c.hashtags.join(" ")}`,
     (c) => reviewAccuracy(deps.client, profile, topic, { script: facts, caption: c.caption }),
     profile,

@@ -65,14 +65,20 @@ function sentencesOf(text: string): string[] {
  * are what "diye" is for.) "İ" is written out: JavaScript's /i does not fold
  * the Turkish dotted capital.
  */
-const NOT_YET = "takıl|tak|kaynaş|[iİ]yileş|sertleş|kapan|otur|yerleş|bit|tamamlan|yapıl|kuru|don";
-/** What a patient is told to hold back from while it heals. Not "bırak", "atla", "ertele": those are the excuse sentences. */
-const CAUTION = "çiğne|[ıI]sır|ye|iç|zorla|yor|yüklen|bastır|kurcala|dokun|kullan";
+const NOT_YET = "takıl|tak|kaynaş|[iİ]yileş|sertleş|kapan|otur|yerleş|tamamlan|yapıl|kuru|don";
+/**
+ * What a patient is told to hold back from while it heals. Not "bırak", "atla", "ertele": those are the excuse
+ * sentences. Not "bit" above or "kullan", "iç", "ye" here: "Ağrı bitmedi diye ağrı kesiciyi fazla kullanmayın."
+ * is the excuse use, and good advice.
+ */
+const CAUTION = "çiğne|[ıI]sır|zorla|yor|yüklen|bastır|kurcala|dokun";
 
 const QUALIFIER_COND =
   "(?:doğru|uygun|düzgün|usulüne uygun|kurallara uygun|gerektiği gibi)(?:\\s+bir\\s+(?:şekilde|biçimde))?\\s+(?:yapıldığında|uygulandığında|yapılırsa|uygulanırsa|yapılınca|yapıldığı sürece|yapıldığı zaman)";
 /** Frequency words only: "doğru yapıldığında birkaç gün sürebilir" qualifies two different things and stays. */
 const QUALIFIER_FREQ = "genellikle|genelde|çoğu zaman|çoğunlukla|çoğu durumda|normalde";
+
+const SAME_CLAUSE = `(?:(?!\\sve\\s)[^.!?,])*?`;
 
 type SlipRule = { id: string; code: string; re: RegExp; why: string; fix: string };
 
@@ -87,17 +93,19 @@ const SLIPS: readonly SlipRule[] = [
   {
     id: "KM-174",
     code: "tr_plan_kosulu",
-    re: new RegExp(`(?<!${L})(?:plan(?:la|lan)m[ae]d[ıi]ys[ae]${L}*|${L}{2,}m[ae]d[ıi]ys[ae]k)(?!${L})`, "iu"),
+    // The plan only. "Bugün kanalı bitirmediysek üstünde geçici dolgu vardır." tells the patient what was done today.
+    re: new RegExp(`(?<!${L})plan(?:la|lan)m[ae]d[ıi]ys[ae]${L}*(?!${L})`, "iu"),
     why: "a condition on the dentist's own plan: the speaker is the dentist and knows the plan, so the patient hears a condition nobody can check",
     fix: 'drop the condition and say what usually happens, with one "çoğu zaman" or "genellikle" (for an implant tooth: "Dişi çoğu zaman kaynaşma bitince takarız.")',
   },
   {
     id: "KM-177",
     code: "tr_gordugunu_sormak",
-    // The looking verb in the second person, then a question about the state it showed ("şişmiş mi", "kanıyor mu").
-    // Not "… baktınız mı?" (did you look), and not a question the viewer cannot answer by looking ("çürük mü?").
+    // The looking verb in the second person, then, directly after it, a question about the state of the viewer's
+    // own body it showed ("yanağınız şişmiş mi", "diş etiniz kanıyor mu"). Not "… baktınız mı?" (did you look), and
+    // not a question looking cannot answer: "… bir leke gördünüz, çürük başlamış mı?", "… fark ettiniz, bu ilerliyor mu?".
     re: new RegExp(
-      `(?<!${L})(?:bakt[ıi]n(?:[ıi]z)?|gördün(?:üz)?|fark ettin(?:iz)?|kontrol ettin(?:iz)?)(?:,|\\s+ve(?!${L}))\\s*[^.!?]*?${L}+(?:m[ıiuü]ş|yor)\\s+m[ıiuü]\\s*\\?`,
+      `(?<!${L})(?:bakt[ıi]n(?:[ıi]z)?|gördün(?:üz)?|fark ettin(?:iz)?|kontrol ettin(?:iz)?)(?:,|\\s+ve(?!${L}))\\s*(?:${L}+\\s+){0,2}${L}+[ıiuü]n[ıiuü]z\\s+(?:${L}+\\s+){0,2}${L}+(?:m[ıiuü]ş|yor)\\s+m[ıiuü]\\s*\\?`,
       "iu",
     ),
     why: "asks the viewer what they have just seen: they looked, so they know, and the question sounds staged",
@@ -106,7 +114,8 @@ const SLIPS: readonly SlipRule[] = [
   {
     id: "KM-179",
     code: "tr_cifte_kayit",
-    re: new RegExp(`(?<!${L})(?:${QUALIFIER_COND})(?!${L})[^.!?]*?(?<!${L})(?:${QUALIFIER_FREQ})(?!${L})|(?<!${L})(?:${QUALIFIER_FREQ})(?!${L})[^.!?]*?(?<!${L})(?:${QUALIFIER_COND})(?!${L})`, "iu"),
+    // In one clause: a comma or "ve" between them means two claims with one qualifier each.
+    re: new RegExp(`(?<!${L})(?:${QUALIFIER_COND})(?!${L})${SAME_CLAUSE}(?<!${L})(?:${QUALIFIER_FREQ})(?!${L})|(?<!${L})(?:${QUALIFIER_FREQ})(?!${L})${SAME_CLAUSE}(?<!${L})(?:${QUALIFIER_COND})(?!${L})`, "iu"),
     why: 'two qualifiers on one claim ("doğru yapıldığında" and "genellikle") read like a disclaimer, not like a dentist talking',
     fix: 'keep one qualifier and say the rest plainly, in one short spoken sentence ("genellikle" or "doğru yapıldığında", not both)',
   },
@@ -132,8 +141,14 @@ export function spokenSlipFix(s: SpokenSlip): string {
 // ---------------------------------------------------------------------------
 // The closing (KM-178)
 
-/** Anything that tells the viewer what to do: a second-person form, an infinitive as the subject, "yeter", "gerek". */
-const ADVICE = new RegExp(`n[ıiuü]z(?!${L})|m[ae]k(?!${L})|m[ae]l[ıi]|(?<!${L})(?:yeter|yeterli|gerek|gerekir|lazım|şart)(?!${L})|m[ae]y[ıi]n|[ıiuü]n(?!${L})`, "iu");
+/**
+ * Anything that tells the viewer what to do: a second-person form, an infinitive as the subject, "yeter", "gerek",
+ * "şart" with their endings ("şarttır", "gereklidir"), or "… nedeni değil" (not a reason to stop).
+ */
+const ADVICE = new RegExp(
+  `n[ıiuü]z(?!${L})|m[ae]k(?!${L})|m[ae]l[ıi]|(?<!${L})(?:yeter|gerek|lazım|şart)${L}*|(?<!${L})neden${L}*\\s+değil|m[ae]y[ıi]n|[ıiuü]n(?!${L})`,
+  "iu",
+);
 /** A sentence that ends on the copula: "… diş taşıdır.", "… mine değildir.", "… değil." */
 const COPULA_END = new RegExp(`${L}{2,}(?:[dt][ıiuü]r)\\s*[.…]?\\s*$|(?<!${L})değil\\s*[.…]?\\s*$`, "iu");
 
@@ -154,20 +169,44 @@ export function trBareFactClosing(cta: string | undefined, address: "formal" | "
 // Repairs: code says it again
 
 /**
- * "-ince", "-ken", "-diğinde": after these, speech has no "ise", and leaving it
- * out changes nothing. Not after "sonra" or "önce": "Randevunuz öğleden sonra
- * ise…" is a condition, and there "ise" is the verb. Not "erken ise" (if it
- * is early), "ince ise" (if it is thin) or a noun ("Asıl etken ise…").
+ * "-ince", "-ken", "-diğinde": where one of these opens its clause, "ise" after
+ * it is written register, and leaving it out changes nothing ("…, iyileşince
+ * ise çiğnemeye hazır olur"). Anywhere else "ise" can be the verb, and
+ * dropping it drops the condition: "Sızı sadece yemek yerken ise o dişi
+ * hekiminize gösterin.", "Ağrı yalnızca soğuk bir şey içtiğinizde ise…". Never
+ * in a sentence with "eğer". Not after "sonra" or "önce" ("Randevunuz öğleden
+ * sonra ise…"), "erken ise", "ince ise" or a noun ("Asıl etken ise…").
  */
 const CONVERB = `${L}+(?:[ıiuü]nc[ae]|[aeıiuü]rken|yken|m[ıiuü]şken|[ıiuü]yorken|[dt][ıiuü]ğ[ıiuü]n(?:[ıiuü]z)?d[ae])|ardından`;
-const CONVERB_ISE = new RegExp(`(?<!${L})(${CONVERB})\\s+ise(?!${L})`, "giu");
-/** "Sert çiğnemeyin": the adverb where Turkish needs the thing that is hard. Not "sert çiğnenen". */
-const SERT_CIGNE = new RegExp(`(?<!${L})(sert)\\s+(çiğne(?:m[ae]|y)${L}*)`, "giu");
+const CONVERB_ISE = new RegExp(`(^|[,:]\\s+)((?:(?:ama|fakat|sonra)\\s+)?(?:${CONVERB}))\\s+ise(?!${L})`, "giu");
+const EGER = new RegExp(`(?<!${L})eğer(?!${L})`, "iu");
+/**
+ * "Sert çiğnemeyin": the adverb where Turkish needs the thing that is hard.
+ * Only the bare order, at the start of its sentence or right after "o
+ * tarafla": with an object already there ("Sakızı sert çiğnemeyin.", "Etleri
+ * sert çiğnemeyin, çeneniz yorulur.") "sert" is how, and "bir şey" would break
+ * the sentence. "İ" and "I" are written out: /i does not fold them.
+ */
+const SERT_CIGNE = new RegExp(`(^|[:]\\s+|(?<!${L})o taraf(?:la|ta|tan)\\s+)(sert)\\s+(ç[iİ]ğnemey[iİ]n(?:[iİ]z)?)(?!${L})`, "giu");
+/** A word in the accusative before the order: the thing chewed. Number words and "şimdi" end the same way and are not objects. */
+const HAS_OBJECT = new RegExp(`${L}{2,}[ıiuü](?!${L})`, "u");
+const NOT_OBJECT = new RegExp(`(?<!${L})(?:iki|altı|yedi|yirmi|otuz iki|şimdi|önceki|sonraki|gibi|belki|yeni|eski|iyi|kötü|hangi|şu|bu)(?!${L})`, "giu");
 /** "Çiğnemeyi denemeyin": "try not to chew". Everyday verbs only: "evde çıkarmayı denemeyin" is Turkish. */
-const DENEMEYIN = new RegExp(`(?<!${L})(çiğne|[ıI]sır|ye|iç|tüket)m([ae])y[ıi]\\s+denemeyin(iz)?(?!${L})`, "giu");
+const DENEMEYIN = new RegExp(`(?<!${L})(ç[iİ]ğne|[ıI]s[ıI]r|ye|[iİ]ç|tüket)m([ae])y[ıiİI]\\s+denemey[iİ]n([iİ]z)?(?!${L})`, "giu");
 
-/** The calques of KM-176 as one pattern, for the texts no repair touches (a caption). */
-export const TR_CHEW_CALQUE = `sert\\s+çiğne(?:m[ae]|y)${L}*|(?:çiğne|[ıI]sır|ye|iç|tüket)m[ae]y[ıi]\\s+denemeyin(?:iz)?`;
+/**
+ * The calques of KM-176 as one pattern, for the texts no repair touches. The
+ * order only ("sert çiğnemeyin"): "çok sert çiğnemeden yiyin" and "sert
+ * çiğnemesi zor yiyecekler" are Turkish.
+ */
+export const TR_CHEW_CALQUE = `sert\\s+ç[iİ]ğnemey[iİ]n(?:[iİ]z)?|(?:ç[iİ]ğne|[ıI]s[ıI]r|ye|[iİ]ç|tüket)m[ae]y[ıiİI]\\s+denemey[iİ]n(?:[iİ]z)?`;
+
+/** A text with its sentence breaks kept, so a repair can look at one sentence at a time. */
+const bySentence = (text: string, fn: (sentence: string) => string) =>
+  text
+    .split(/((?<=[.!?…])\s+|\n+)/u)
+    .map((part, i) => (i % 2 ? part : fn(part)))
+    .join("");
 
 /**
  * What code can put right in a Turkish line without touching its meaning.
@@ -176,22 +215,37 @@ export const TR_CHEW_CALQUE = `sert\\s+çiğne(?:m[ae]|y)${L}*|(?:çiğne|[ıI]s
  */
 export function trSpokenRepair(text: string, language: string | undefined = "tr", opts: { semicolon?: boolean } = {}): string {
   if (!isTurkish(language) || !text) return text;
-  let out = text
-    .replace(CONVERB_ISE, "$1")
-    .replace(SERT_CIGNE, "$1 bir şey $2")
-    .replace(DENEMEYIN, (_m, stem: string, v: string, iz: string | undefined) => `${stem}m${v}y${v === "e" ? "i" : "ı"}n${iz ? (v === "e" ? "iz" : "ız") : ""}`);
+  let out = bySentence(text, (sentence) =>
+    (EGER.test(sentence) ? sentence : sentence.replace(CONVERB_ISE, "$1$2"))
+      // Not where the sentence already names what is chewed ("Lokmayı o tarafta sert çiğnemeyin."): there "sert" is how.
+      .replace(SERT_CIGNE, (m, lead: string, sert: string, verb: string, at: number) => (HAS_OBJECT.test(sentence.slice(0, at).replace(NOT_OBJECT, " ")) ? m : `${lead}${sert} bir şey ${verb}`))
+      .replace(DENEMEYIN, (_m, stem: string, v: string, iz: string | undefined) => `${stem}m${v}y${v === "e" ? "i" : "ı"}n${iz ? (v === "e" ? "iz" : "ız") : ""}`),
+  );
   if (opts.semicolon)
     out = out
       .replace(/\s*;\s*$/u, ".")
-      .replace(/\s*;\s*(\p{L})/gu, (_m, next: string) => `. ${next.toLocaleUpperCase("tr")}`)
+      // The next sentence starts with a capital, also behind an opening quote or bracket.
+      .replace(/\s*;\s*(["“‘'«(\[]*)(\p{L})/gu, (_m, open: string, next: string) => `. ${open}${next.toLocaleUpperCase("tr")}`)
       .replace(/\s*;\s*/gu, ". ");
   return out;
 }
 
-/** A reviewer's fix (`"quote": problem → replacement`) with the replacement in spoken form; the quote stays verbatim. */
+const QUOTED = /"([^"\n]+)"|“([^”\n]+)”/gu;
+/** Words a reviewer's instruction is written in. A replacement with one of them is English around Turkish quotes, or English only. */
+const ENGLISH = /(?<!\p{L})(?:the|and|or|if|say|use|with|without|not|never|remove|reword|keep|drop|instead|only|write|replace|add|unsure)(?!\p{L})/iu;
+
+/**
+ * A reviewer's fix (`"quote": problem → replacement`) with the replacement in
+ * spoken form; the quote stays verbatim. A replacement that is an instruction
+ * in English ('say "…"; if unsure, drop it') is repaired only inside its
+ * quoted Turkish: the reviewer's own words are not Turkish text.
+ */
 export function trSpokenFix(fix: string, language: string | undefined): string {
   if (!isTurkish(language)) return fix;
   const at = fix.lastIndexOf("→");
   if (at < 0) return fix;
-  return fix.slice(0, at + 1) + trSpokenRepair(fix.slice(at + 1), language, { semicolon: true });
+  const replacement = fix.slice(at + 1);
+  const spoken = (t: string) => trSpokenRepair(t, language, { semicolon: true });
+  if (!ENGLISH.test(replacement.replace(QUOTED, " "))) return fix.slice(0, at + 1) + spoken(replacement);
+  return fix.slice(0, at + 1) + replacement.replace(QUOTED, (m, a: string | undefined, b: string | undefined) => m.replace(a ?? b ?? "", spoken(a ?? b ?? "")));
 }
