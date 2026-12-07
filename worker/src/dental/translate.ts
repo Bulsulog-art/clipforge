@@ -261,7 +261,7 @@ export async function produceTranslation(
       ].join("\n");
       const c = await agentJson(deps.client, { system: translatorSystem(profile.language, to), user, schema: captionSchema, temperature: 0.3, model: AGENT_MODEL });
       // KM-176: the same code repair as the first language's caption (week.ts).
-      return { caption: trSpokenRepair(c.caption.trim(), to.language), hashtags: finalHashtags(c.hashtags, to) };
+      return { caption: trSpokenRepair(c.caption.trim(), to.language, { semicolon: true }), hashtags: finalHashtags(c.hashtags, to) };
     },
     (c) => `${c.caption}\n${c.hashtags.join(" ")}`,
     (c) => reviewAccuracy(deps.client, to, topic, { script: facts, caption: c.caption }),

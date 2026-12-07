@@ -54,8 +54,11 @@ describe("warning signs: the narrator and the compliance reviewer agree", () => 
     expect(sys).not.toMatch(/only point to asking their own dentist at a check-up/);
     // KM-136: the video ends on the tip; the warning sign comes before it, with its trigger.
     expect(sys).toMatch(/In Türkiye, end on the concrete tip itself/);
-    expect(sys).toMatch(/A warning sign \(with its trigger.*\) is said calmly as one sentence BEFORE the closing tip: have it looked at by their own dentist, without waiting for the routine check-up/);
-    expect(sys).toMatch(/looked at by their own dentist soon, without waiting for the routine check-up/);
+    expect(sys).toMatch(/A warning sign \(with its trigger.*\) is said calmly as one sentence BEFORE the closing tip: have it looked at by their dentist, without waiting for the routine check-up/);
+    // KM-191 (owner decision 2026-12-07): "hekiminize", never "kendi hekiminize"; the prompt no longer says "own".
+    expect(sys).toMatch(/looked at by their dentist soon, without waiting for the routine check-up/);
+    expect(sys).not.toMatch(/their own dentist/);
+    expect(sys).toMatch(/"… ise hekiminize gösterin" \("kendi hekiminize" değil\)/);
     // Still never towards this clinic.
     expect(sys).toMatch(/Never tell viewers to contact or book with this clinic/);
   });

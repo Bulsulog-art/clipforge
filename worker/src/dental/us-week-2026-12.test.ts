@@ -188,8 +188,10 @@ describe("KM-79: 'calmly' copied from the prompt", () => {
     expect(users[0]).not.toContain(BOOK);
     // Türkiye keeps its own wording.
     await writePostCopy(client, clinicProfileSchema.parse({ ...US, country: "TR", language: "tr" }), topic);
-    expect(systems[1]).toMatch(/their own dentist \(hekiminiz\)/);
-    expect(systems[1]).toMatch(/have it looked at by their own dentist soon/);
+    // KM-191 (owner decision 2026-12-07): "hekiminiz", never "kendi hekiminiz".
+    expect(systems[1]).toMatch(/their dentist \("hekiminiz", never "kendi hekiminiz"\)/);
+    expect(systems[1]).toMatch(/have it looked at by their dentist soon/);
+    expect(systems[1]).not.toMatch(/their own dentist/);
   });
 });
 

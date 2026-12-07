@@ -692,7 +692,7 @@ describe("review of PR #343: the paths the repair did not reach", () => {
   it("Turkish as the second language gets the repairs the first language gets", async () => {
     const source = fs.readFileSync(path.join(__dirname, "translate.ts"), "utf8");
     expect(source).toMatch(/withSpokenRepairs\(applyFields\(source\.plan, fitted\), to\.language\)/);
-    expect(source).toMatch(/caption: trSpokenRepair\(c\.caption\.trim\(\), to\.language\)/);
+    expect(source).toMatch(/caption: trSpokenRepair\(c\.caption\.trim\(\), to\.language, \{ semicolon: true \}\)/);
     // What that call does to a translated plan, and that an English one is the same object.
     const translated = asPlan(planWith({ cta: "Kuron takılana kadar o tarafla sert çiğnemeyin.", narration: GOOD_NARRATION.replace("ısırmayın, çünkü", "ısırmayın; çünkü") }));
     const out = withSpokenRepairs(translated, "tr");

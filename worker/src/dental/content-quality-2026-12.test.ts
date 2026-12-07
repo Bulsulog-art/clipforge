@@ -91,7 +91,7 @@ describe("script brief: focused warning signs", () => {
     // KM-102: outside Türkiye the clinic is the viewer's dentist.
     expect(brief).toMatch(/say calmly to have them checked soon \("have it checked soon", "get it looked at"\), without waiting for the next routine check-up/);
     expect(brief).toMatch(/Never "your own dentist" or "their own dentist": this clinic is the viewer's dentist/);
-    expect(scriptBrief({ ...EN, country: "TR", language: "tr" }, topic)).toMatch(/have them looked at by their own dentist soon, without waiting for the next routine check-up/);
+    expect(scriptBrief({ ...EN, country: "TR", language: "tr" }, topic)).toMatch(/have them looked at by their dentist soon, without waiting for the next routine check-up/);
   });
 });
 

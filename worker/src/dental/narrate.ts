@@ -12,6 +12,9 @@ import { choppyNarration, listReadAloud, sequenceToldTwice } from "./script-logi
 import { JOIN_WORDS, narrationRange, narrationTarget, pacingFor } from "./pacing.js";
 import { spokenFormProblems } from "./speech-text.js";
 import { spokenSlipFix, trSpokenSlips } from "./tr-spoken.js";
+import { knownMistakeFix } from "./known-mistakes.js";
+import { scanWorkerSoftMistakes } from "./known-mistakes-worker.js";
+import { overlap } from "./style.js";
 
 /**
  * The narrator.
@@ -38,7 +41,7 @@ export const SPOKEN_CUES: Record<string, string> = {
   // Described, not listed: a cue that names a phrase gets that phrase in
   // every script. The old Turkish cue offered "değil mi?" and the Nov 2026
   // live run ended two of three narrations with a bolted-on "…, değil mi?".
-  tr: `Konuşma Türkçesi, yıllardır hasta gören bir Türk diş hekiminin koltuktaki hastasına anlattığı gibi; metin Türkçe düşünülüp söylenmiş olsun, İngilizceden çevrilmiş gibi durmasın: kısa ve orta cümleler, gündelik kelimeler, "-ebilir/-abilir" yalnızca sonucun kişiden kişiye gerçekten değiştiği yerde (en fazla bir iki cümlede); tedavinin ne olduğu, yerleşik bilgiler ve yapılacaklar düz söylenir ("çıkmayabilir" değil "çıkmaz", "sınırlamak faydalı olabilir" değil "sınırlayın"). Düz söylemek kesin söz vermek değildir: "kesin", "garanti", "hiç ağrımaz" yok. Yazı dili ve çeviri kokan kalıplar yok: "gerçekleştirilir", "sağlanmaktadır", "mevcuttur", "önem arz eder", "oldukça önemlidir", "-mektedir", "söz konusu", birebir çeviri ("bölge sakin görünüyorsa"). Cümle sonuna "değil mi?" eklemeyin; soru sadece açılışta, gerçek bir soru olarak. Hastanın kelimesini seçin: belirsizse "film" değil "röntgen". Cümleleri konuşur gibi bağlayın ("çünkü", "o yüzden", "ama", "-ince", "-diği için"): dört beş kelimelik cümleleri art arda dizmeyin, cümlelerin çoğu ${TR_BAND} kelime olsun; her nokta sesin düşüp durduğu yerdir. Listeyi iki nokta üst üsteyle sayıp okumayın. Hastanın gerçekten sorduğu bir şeyi söyleyin (ne kadar sürer, ne hisseder, o arada ne yapar); "Bu bekleme boşuna değildir", "Bir de size verilen önerilere uyun", "Amaç, … -dır", "Unutmayın", "Daha fazla bilgi için" gibi her videoya uyan boş cümleler yok. "soğukla sıcak daha çok hissettirir" değil "özellikle soğukta ve sıcakta sızlar", "diş etleri sakinleşir" değil "diş eti birkaç günde toparlanır"; diş "üşümez", sızlar; soğuk "kalkmaz", geçer ("soğuk kalktıktan sonra" değil "soğuk bir şey içtikten sonra da sürüyorsa"). Cümlenin öznesi insan olsun, eşya değil: "diş beklemelidir" değil "dişi kaynaşma bitince takarız". Hekim jargonu yok: "hızlı yükleme" değil "dişi aynı gün takmak", "çiğneme yüküne sokmayın" değil "o tarafla sert bir şey çiğnemeyin". "Yardımcı olabilir" iki kez yumuşatır: "yardımcı olur" deyin ya da fiilin kendisini söyleyin. Açılıştaki anı ikinci cümlede yorumlamayın ("… çok tanıdık.", "Bunu çok duyuyoruz."): doğrudan nedene geçin. Aynı şeyi ya da aynı sırayı ("önce … sonra") iki kez söylemeyin: "önce verin" dedikten sonra "sonra vermeyin" demek tekrardır. "… diye" bahaneyi söyler ("kanıyor diye"), bitmemiş işi değil: "takılmadı diye" değil "takılana kadar". Kendi planınız koşul olmaz ("planlamadıysak"): çoğu zaman olanı söyleyin. Hastaya az önce gördüğünü sormayın ("aynaya baktınız, şişmiş mi?"). Tanım cümlesi ("diş yüzeyi ondan ayrı bir yapıdır") ve noktalı virgül yok. Video somut önerinin kendisiyle biter ("Kanıyor diye fırçalamayı bırakmayın."): "hekiminize sorun", "size neyin uygun olduğunu / hangi aşamanın geçerli olduğunu hekiminiz söyler" ile bitmez, videonun altındaki yasal not bunu zaten söylüyor. Hekime yönlendirme yalnızca gerçek bir uyarı işareti için, tetikleyicisiyle (belirtinin kendisi ve bu konunun kendi süresi; süreyi başka bir konudan almayın) ve son öneriden önce, düz bir cümleyle: "… ise hekiminize gösterin." Orada "hemen", "en kısa sürede", "bir an önce" demeyin.`,
+  tr: `Konuşma Türkçesi, yıllardır hasta gören bir Türk diş hekiminin hastasına anlattığı gibi, Türkçe düşünülmüş, İngilizceden çevrilmiş gibi değil: kısa ve orta cümleler, gündelik kelimeler, "-ebilir/-abilir" yalnızca sonucun kişiden kişiye gerçekten değiştiği yerde (en fazla bir iki cümlede); tedavinin ne olduğu, yerleşik bilgiler ve yapılacaklar düz söylenir ("çıkmayabilir" değil "çıkmaz", "sınırlamak faydalı olabilir" değil "sınırlayın"). Düz söylemek kesin söz vermek değildir: "kesin", "garanti", "hiç ağrımaz" yok. Yazı dili ve çeviri kokan kalıplar yok: "gerçekleştirilir", "sağlanmaktadır", "mevcuttur", "önem arz eder", "oldukça önemlidir", "-mektedir", "söz konusu". Soru sadece açılışta, gerçek bir soru olarak, ardından "Çünkü" gelmez. "O yüzden" yalnızca gerçek sonuç için ("normal, o yüzden kompres yapın" olmaz). Hastanın kelimesi: "film" değil "röntgen", "bölge" değil "o taraf", "olağan" değil "normal"; "hassasiyet macunu", "dişiniz sallanıyorsa", "Soğuk su içtiniz", "kompres yapın". Cümleleri konuşur gibi bağlayın ("çünkü", "o yüzden", "ama", "-ince", "-diği için"): dört beş kelimelik cümleleri art arda dizmeyin, cümlelerin çoğu ${TR_BAND} kelime olsun. Hastanın gerçekten sorduğu bir şeyi söyleyin (ne kadar sürer, ne hisseder, o arada ne yapar); "Bu bekleme boşuna değildir", "Bir de size verilen önerilere uyun", "Amaç, … -dır", "Unutmayın", "Daha fazla bilgi için" gibi her videoya uyan boş cümleler yok. "diş etleri sakinleşir" değil "diş eti toparlanır"; diş "üşümez", sızlar; soğuk "kalkmaz", geçer ("soğuk kalktıktan sonra" değil "soğuk bir şey içtikten sonra da sürüyorsa"); "geniş hissettirir" değil "geniş gelir", "ağzınızı sakin tutun" ya da "şiddetle çalkalamayın" değil "çalkalamayın, tükürmeyin", "günler sonra" değil "birkaç gün geçtiği hâlde". Cümlenin öznesi insan olsun, eşya değil: "diş beklemelidir" değil "dişi kaynaşma bitince takarız". Hekim jargonu yok: "hızlı yükleme" değil "dişi aynı gün takmak", "çiğneme yüküne sokmayın" değil "o tarafla sert bir şey çiğnemeyin". Hekimin kararını hasta vermez: "beklerseniz", "yük bindirirseniz" değil "dişi erken takarsak". "Yardımcı olabilir" iki kez yumuşatır: "yardımcı olur" deyin ya da fiilin kendisini söyleyin. Açılıştaki anı ikinci cümlede yorumlamayın ("… çok tanıdık.", "Bunu çok duyuyoruz."): doğrudan nedene geçin. Aynı şeyi ya da aynı sırayı ("önce … sonra") iki kez söylemeyin ("önce verin" dedikten sonra "sonra vermeyin" tekrardır), "çoğu zaman"ı da art arda iki cümlede. "… diye" bahaneyi söyler ("kanıyor diye"), bitmemiş işi değil: "takılmadı diye" değil "takılana kadar". Kendi planınız koşul olmaz ("planlamadıysak"): çoğu zaman olanı söyleyin. Hastaya az önce gördüğünü sormayın ("aynaya baktınız, şişmiş mi?"). Tanım cümlesi ("diş yüzeyi ondan ayrı bir yapıdır") ve noktalı virgül yok. Video somut önerinin kendisiyle biter ("Kanıyor diye fırçalamayı bırakmayın."), "hekiminize sorun" ya da "size neyin uygun olduğunu hekiminiz söyler" ile değil. Uyarı işareti, tetikleyicisiyle ve son öneriden önce: "… ise hekiminize gösterin" ("kendi hekiminize" değil).`,
   de: `Gesprochenes Deutsch, wie eine Zahnärztin am Behandlungsstuhl erklärt: kurze und mittlere Sätze, Alltagswörter, Verben statt Substantivketten, ein Fachwort nur mit kurzer Erklärung. Keine angehängten Rückfragen ("…, oder?", "…, nicht wahr?") und kein Einstieg mit "Wissen Sie was?". Kein Behörden-, Prospekt- oder Übersetzungsdeutsch ("erfolgt", "gewährleistet", "im Rahmen von", "Es ist wichtig, dass", "Ihr Lächeln ist uns wichtig", schiefe Bilder wie "Kaffee pausiert").`,
   es: `Español hablado y cercano: frases cortas, alguna muletilla natural ("la verdad", "o sea") como mucho una vez y nunca para abrir. NUNCA empieces con "Pues mira, la verdad es que" ni con "¿Te has preguntado…?". Nada de folleto ("se lleva a cabo", "cabe destacar", "tu salud bucal es clave", "estamos aquí para ayudarte", "un viaje hacia tu nueva sonrisa").`,
   fr: `Français parlé : phrases courtes, un "en fait" ou "du coup" au plus une fois, jamais en ouverture. Pas de style brochure ("il convient de", "s'effectue", "n'hésitez pas").`,
@@ -68,16 +71,40 @@ export type VoiceProfile = { language?: string; address: "formal" | "informal" }
  * "歯科医師に相談してください" said again and again by the dentist (KM-64),
  * a bracketed label read aloud, 「自由診療（保険適用外）」 (KM-65).
  */
-export function voiceSlips(text: string, profile: VoiceProfile): string[] {
-  return slipCounts(text, profile).map((c) => c.fix);
+export function voiceSlips(text: string, profile: VoiceProfile, screen: readonly string[] = []): string[] {
+  return slipCounts(text, profile, screen).map((c) => c.fix);
 }
 
 /** How far over the line a narration is, summed over the slips: the smaller narration wins. */
-export function voiceSlipExcess(text: string, profile: VoiceProfile): number {
-  return slipCounts(text, profile).reduce((a, c) => a + c.excess, 0);
+export function voiceSlipExcess(text: string, profile: VoiceProfile, screen: readonly string[] = []): number {
+  return slipCounts(text, profile, screen).reduce((a, c) => a + c.excess, 0);
 }
 
-function slipCounts(text: string, profile: VoiceProfile): { fix: string; excess: number }[] {
+/** A spoken sentence is a card read aloud when it shares this much of its words with one on-screen line (Jaccard, style.ts overlap). */
+export const READ_ALOUD_OVERLAP = 0.85;
+/** More than this share of the narration read off the cards is a slip (KM-182). */
+export const READ_ALOUD_SHARE = 1 / 3;
+
+/**
+ * The narration's sentences that are an on-screen line said again, nearly
+ * word for word (KM-182). Seen in the sample run of 2026-12-07: after a
+ * revision, five of tr-implant-wait's eight sentences were its cards, because
+ * the narrator kept the reviewer's replacement sentence, which the writer had
+ * also put on the card. Sentences of four words or more, like copiedShare
+ * (style.ts): a three-word line shares its words with anything.
+ */
+export function cardsReadAloud(narration: string, screen: readonly string[]): { copied: string[]; sentences: number } {
+  const words = (s: string) => (s.toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).length;
+  const said = narration
+    .split(/(?<=[.!?。？！…])\s+|\n+/u)
+    .map((s) => s.trim())
+    .filter((s) => words(s) >= 4);
+  // A card can hold two sentences ("Şişlik ilk 2-3 gün artabilir, bu olağandır. 3. günden sonra…"): each is a line.
+  const lines = screen.flatMap((l) => [l, ...l.split(/(?<=[.!?。？！…])\s+|\s[|/—–]\s|:\s+/u)]).map((l) => l.trim()).filter(Boolean);
+  return { copied: said.filter((s) => lines.some((l) => overlap(s, l) >= READ_ALOUD_OVERLAP)), sentences: said.length };
+}
+
+function slipCounts(text: string, profile: VoiceProfile, screen: readonly string[] = []): { fix: string; excess: number }[] {
   const lang = (profile.language ?? "").toLowerCase().slice(0, 2);
   const out: { fix: string; excess: number }[] = [];
   const brackets = (text.match(/[(（]/gu) ?? []).length;
@@ -127,7 +154,20 @@ function slipCounts(text: string, profile: VoiceProfile): { fix: string; excess:
   }
   // KM-173, KM-174, KM-177, KM-179: a reason that is not the reason, a condition on the dentist's own plan,
   // a question about what the viewer has just seen, two qualifiers on one claim (tr-spoken.ts).
-  for (const s of trSpokenSlips(text, lang)) out.push({ excess: 1, fix: spokenSlipFix(s) });
+  // KM-182, KM-183, KM-187 (tr-spoken.ts): one frequency word twice running, "Çünkü" after a yes-or-no question,
+  // "o yüzden" after "it is normal", an opening that is a definition.
+  for (const s of trSpokenSlips(text, lang, { narration: true, address: profile.address })) out.push({ excess: 1, fix: spokenSlipFix(s) });
+  // KM-180, KM-181: calques a Turkish dentist would not say; soft, so never in the hard gate (known-mistakes-worker.ts).
+  for (const k of scanWorkerSoftMistakes({ narration: text }, lang)) out.push({ excess: 1, fix: knownMistakeFix(k) });
+  // KM-182: every language. The viewer reads the card while the voice says the same words.
+  if (screen.length) {
+    const read = cardsReadAloud(text, screen);
+    if (read.sentences && read.copied.length / read.sentences > READ_ALOUD_SHARE)
+      out.push({
+        excess: read.copied.length,
+        fix: `${read.copied.length} of ${read.sentences} sentences read a card aloud, nearly word for word (${read.copied.slice(0, 3).map((c) => `"${c}"`).join(", ")}) — the viewer is reading that card: say the same fact in your own spoken words, joined to the sentence before or after it, and change nothing else (known mistake KM-182)`,
+      });
+  }
   if (lang === "pl" && profile.address === "formal") {
     const n = (text.match(/(?<!\p{L})Państw(?:o|a|u|em)(?!\p{L})/giu) ?? []).length;
     if (n > 2)
@@ -193,6 +233,10 @@ export function narrationBrief(profile: ClinicProfile, topic: Topic, plan: Scene
       `. Count before you answer: a narration outside these limits is sent back. If the screen holds more than fits, say the points that matter most and leave the rest to the screen.`,
     weekVoiceBrief(week),
     fixes.length ? `A reviewer required: ${fixes.join(" | ")}` : "",
+    // KM-182: the replacement sentence after "→" came back in the narration word for word, and it is the card's sentence too.
+    previous && fixes.length
+      ? `A reviewer's replacement sentence (after "→") is written for the card. Take the correction, and say the same fact in your own spoken words, never the card's sentence word for word.`
+      : "",
     previous && fixes.length ? `Your previous narration — keep it and change only what the reviewer required:\n${previous}` : "",
   ]
     .filter(Boolean)
@@ -227,10 +271,10 @@ How it must sound:
 - You ARE the dentist: speak as "I" or "we". Refer to "your dentist" in the third person at most once (the warning-sign line); elsewhere just say what to do ("have it checked", "get it looked at").
 - Never let the form of address take over: use the polite pronoun or title ("Państwo", "حضراتكم") where the sentence needs it, not in every sentence; verb forms and impersonal phrasing carry it the rest of the time, so it still sounds like one person talking to the one in front of them.
 - Choose the plain, common word a patient uses at home; if you are unsure a word or form is idiomatic in ${profile.language}, use a simpler one.
-- End with the closing line's idea in your own words — a light, friendly nudge, no pressure, no urgency, no exclamation mark. If the closing line is about keeping the video for later, say it the way you would across the chair: name that moment and the one thing to do then, with no reference to this video or this talk ("save this video", "watch it again", "remember this").${profile.country.toUpperCase() === "TR" ? " In Türkiye, end on the concrete tip itself (the one thing to do, keep doing or avoid), never on \"hekiminize sorun\" or \"size neyin uygun olduğunu hekiminiz söyler\": the notice under every Turkish video already says to consult the doctor. A warning sign (with its trigger: the sign itself and how long is too long for THIS subject, taken from the screen, never a timeframe from another subject) is said calmly as one sentence BEFORE the closing tip: have it looked at by their own dentist, without waiting for the routine check-up, with no urgency words (never \"hemen\", \"en kısa sürede\", \"bir an önce\"). Never tell viewers to contact or book with this clinic." : ""}
+- End with the closing line's idea in your own words — a light, friendly nudge, no pressure, no urgency, no exclamation mark. If the closing line is about keeping the video for later, say it the way you would across the chair: name that moment and the one thing to do then, with no reference to this video or this talk ("save this video", "watch it again", "remember this").${profile.country.toUpperCase() === "TR" ? " In Türkiye, end on the concrete tip itself (the one thing to do, keep doing or avoid), never on \"hekiminize sorun\" or \"size neyin uygun olduğunu hekiminiz söyler\": the notice under every Turkish video already says to consult the doctor. A warning sign (with its trigger: the sign itself and how long is too long for THIS subject, taken from the screen, never a timeframe from another subject) is said calmly as one sentence BEFORE the closing tip: have it looked at by their dentist, without waiting for the routine check-up, with no urgency words (never \"hemen\", \"en kısa sürede\", \"bir an önce\"). Never tell viewers to contact or book with this clinic." : ""}
 Content rules (a clinical and a compliance reviewer read this next):
 - Say ONLY what is on screen, in your own words. No new facts, numbers, products or claims.
-- A warning sign (bleeding that keeps coming back, pain or swelling that gets worse, something loose) is to be ${profile.country.toUpperCase() === "TR" ? "looked at by their own dentist" : 'checked ("have it checked soon"; never "your own dentist": you are their dentist)'} soon, without waiting for the routine check-up; never "mention it at your next check-up". Say it calmly${profile.country.toUpperCase() === "TR" ? "" : ', without "right away", "immediately" or "as soon as possible" unless the screen names a real emergency'}: that is safety advice, not pressure, and never a reason to contact this clinic.
+- A warning sign (bleeding that keeps coming back, pain or swelling that gets worse, something loose) is to be ${profile.country.toUpperCase() === "TR" ? "looked at by their dentist" : 'checked ("have it checked soon"; never "your own dentist": you are their dentist)'} soon, without waiting for the routine check-up; never "mention it at your next check-up". Say it calmly${profile.country.toUpperCase() === "TR" ? "" : ', without "right away", "immediately" or "as soon as possible" unless the screen names a real emergency'}: that is safety advice, not pressure, and never a reason to contact this clinic.
 - Voice the scenes in the order they appear on screen: never say a later card's point before an earlier one's.
 - Keep each card's strength: when a card forbids something ("No straws"), say it as firmly ("don't use a straw"), never softer ("go easy on straws").
 - Hedge where outcomes vary ("usually", "can", "for most people"), once per claim. What the treatment is, well-established facts and instructions are said plainly, not hedged; plain never means a promise or a guarantee.
