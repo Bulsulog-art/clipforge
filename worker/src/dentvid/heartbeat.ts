@@ -1,6 +1,7 @@
 import os from "node:os";
 import type IORedis from "ioredis";
 import { logger } from "../logger.js";
+import { configProblems, problemLines } from "./config-guard.js";
 
 /**
  * The worker's pulse, for the owner's admin panel (/admin/system on the web
@@ -8,7 +9,11 @@ import { logger } from "../logger.js";
  *
  *   dv:worker:heartbeats   hash: one field per worker process (host:pid) →
  *                          JSON { host, pid, version, startedAt, at, uptimeSec,
- *                          roles, renderConcurrency }. Written every minute;
+ *                          roles, renderConcurrency, config }. `config`: what
+ *                          config-guard.ts found wrong with this process's
+ *                          environment (variable names, never values; [] when
+ *                          nothing): the web's /api/health?worker=1 answers
+ *                          503 while a fresh beat carries any. Written every minute;
  *                          the panel shows an entry older than 3 minutes as
  *                          down. Entries silent for a week are pruned here.
  *   dv:cost:daily          hash: UTC day → cents of API spend reserved by the
@@ -37,6 +42,8 @@ export type Heartbeat = {
   uptimeSec: number;
   roles: string[];
   renderConcurrency: number;
+  /** Configuration problems of this process (config-guard.ts), one line each; empty when none. */
+  config: string[];
 };
 
 export function heartbeatPayload(args: {
@@ -59,6 +66,7 @@ export function heartbeatPayload(args: {
     uptimeSec: Math.max(0, Math.round((now.getTime() - args.startedAt.getTime()) / 1000)),
     roles: [...args.roles].sort(),
     renderConcurrency: args.renderConcurrency,
+    config: problemLines(configProblems("worker", env)),
   };
 }
 

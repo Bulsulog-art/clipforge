@@ -210,6 +210,35 @@ describe("POST /api/dentvideo/checkout", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("fail safe: production without DODO_ENVIRONMENT=live opens no checkout at all, by API or by link: 503 and no request to Dodo", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("DODO_ENVIRONMENT", "");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    let res = await call({ plan: "practice", interval: "month" });
+    expect(res.status).toBe(503);
+    expect(res.body.url).toBeUndefined();
+    expect(typeof res.body.error).toBe("string");
+    expect(JSON.stringify(res.body)).not.toContain("DODO_");
+    vi.stubEnv("DODO_API_KEY", "");
+    vi.stubEnv("DODO_ENVIRONMENT", "test");
+    res = await call({ plan: "practice", interval: "month" });
+    expect(res.status).toBe(503);
+    expect(res.body.url).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+    // The log names the variable for whoever reads it, never the key.
+    expect(error.mock.calls.flat().join(" ")).toContain("DODO_ENVIRONMENT");
+    expect(error.mock.calls.flat().join(" ")).not.toContain("sk_test");
+    error.mockRestore();
+  });
+
+  it("production with DODO_ENVIRONMENT=live still opens the checkout", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    fetchMock.mockResolvedValueOnce(ok());
+    const res = await call({ plan: "practice", interval: "month" });
+    expect(res.status).toBe(200);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://live.dodopayments.com/checkouts");
+  });
+
   it("falls back to a Dodo static payment link with the metadata when there is no DODO_API_KEY", async () => {
     vi.stubEnv("DODO_API_KEY", "");
     vi.stubEnv("DODO_ENVIRONMENT", "live");

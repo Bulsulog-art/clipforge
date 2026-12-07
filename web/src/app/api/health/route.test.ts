@@ -354,8 +354,96 @@ describe("GET /api/health?worker=1", () => {
     expect(json.checks.dispatch.ok).toBe(false);
     expect(json.checks.queue.ok).toBe(false);
     expect(json.checks.database.ok).toBe(true);
+    // The web app's own configuration needs no Redis; the worker's cannot be known and is not guessed.
+    expect(json.checks.config.ok).toBe(true);
     expect(text).not.toContain("redis.internal");
     expect(text).not.toContain("6379");
+  });
+
+  // C-01 (docs/KNOWN_MISTAKES.md): the worker ran a month with DODO_API_KEY and no DODO_ENVIRONMENT
+  // and this check stayed green. Now the worker reports its own configuration in each heartbeat.
+  const DODO_LINE = "DODO_ENVIRONMENT must be exactly “live” in production (it is not set): otherwise Dodo's test API and test checkout are used";
+  const beatWithConfig = (host: string, roles: string[], config: unknown, ageMs = 20_000, pid = 7) =>
+    JSON.stringify({ host, pid, version: "abc", startedAt: "2026-11-29T00:00:00Z", at: new Date(Date.now() - ageMs).toISOString(), uptimeSec: 60, roles, renderConcurrency: 1, config });
+
+  it("config: a worker whose heartbeat reports a configuration problem: 503, the config check names the variable, nothing else is red", async () => {
+    redis.hashes.set("dv:worker:heartbeats", {
+      [`${HOST_MAIN}:7`]: beatWithConfig(HOST_MAIN, ["crons", "dentvid-mail", "dentvid"], [DODO_LINE]),
+    });
+    const res = await get();
+    expect(res.status).toBe(503);
+    const { json, text } = await body(res);
+    expect(json.ok).toBe(false);
+    expect(json.checks.config).toEqual({ ok: false, detail: `worker: ${DODO_LINE}` });
+    expect(Object.entries(json.checks).filter(([, c]) => !c.ok).map(([k]) => k)).toEqual(["config"]);
+    expect(text).not.toContain(HOST_MAIN);
+  });
+
+  it("config: a clean report, and a worker older than the guard (no report at all): 200, so a deploy does not flap", async () => {
+    redis.hashes.set("dv:worker:heartbeats", { [`${HOST_MAIN}:7`]: beatWithConfig(HOST_MAIN, ["crons", "dentvid-mail", "dentvid"], []) });
+    let res = await get();
+    expect(res.status).toBe(200);
+    expect((await body(res)).json.checks.config).toEqual({ ok: true });
+    healthy(); // beats without a config field
+    res = await get();
+    expect(res.status).toBe(200);
+    expect((await body(res)).json.checks.config).toEqual({ ok: true });
+  });
+
+  it("config: the misconfigured process was replaced (its old beat is stale, the new one is clean): 200", async () => {
+    redis.hashes.set("dv:worker:heartbeats", {
+      [`${HOST_MAIN}:7`]: beatWithConfig(HOST_MAIN, ["crons", "dentvid-mail", "dentvid"], [DODO_LINE], 10 * 60_000, 7),
+      [`${HOST_MAIN}:8`]: beatWithConfig(HOST_MAIN, ["crons", "dentvid-mail", "dentvid"], [], 20_000, 8),
+    });
+    expect((await get()).status).toBe(200);
+  });
+
+  it("config: the web app's own production environment is judged too: 503 naming the variable, never a value; fixed: 200", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    for (const [k, v] of Object.entries({
+      DODO_API_KEY: "sk_live_must_never_show",
+      DODO_WEBHOOK_SECRET: "whsec_must_never_show",
+      RESEND_API_KEY: "re_must_never_show",
+      RESEND_WEBHOOK_SECRET: "whsec_resend_must_never_show",
+      OWNER_ALERT_EMAIL: "owner@never-shown.example",
+      WORKER_INTERNAL_TOKEN: "token_must_never_show",
+      REDIS_URL: "redis://never-shown.internal:6379",
+      NEXT_PUBLIC_DENTVID_SUPABASE_URL: "https://never-shown-liman.example",
+      NEXT_PUBLIC_DENTVID_SUPABASE_ANON_KEY: "anon_must_never_show",
+      DENTVID_SERVICE_ROLE_KEY: "srk_must_never_show",
+      NEXT_PUBLIC_SUPABASE_URL: "",
+      SUPABASE_SERVICE_ROLE_KEY: "",
+    })) vi.stubEnv(k, v);
+    vi.stubEnv("DODO_ENVIRONMENT", "");
+    try {
+      let res = await get();
+      expect(res.status).toBe(503);
+      const { json, text } = await body(res);
+      expect(json.checks.config.ok).toBe(false);
+      expect(json.checks.config.detail).toMatch(/^web: DODO_ENVIRONMENT must be exactly “live”/);
+      expect(text).not.toMatch(/never[-_]show/);
+      expect(text).not.toContain("6379");
+
+      vi.stubEnv("DODO_ENVIRONMENT", "live");
+      res = await get();
+      expect(res.status).toBe(200);
+      expect((await body(res)).json.checks.config).toEqual({ ok: true });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("config: the plain /api/health (Coolify's container check) never turns red on configuration: no restart loop", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("DODO_API_KEY", "k");
+    vi.stubEnv("DODO_ENVIRONMENT", "");
+    try {
+      const res = await get("");
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as { ok: boolean }).ok).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("is rate-limited like the deep check", async () => {

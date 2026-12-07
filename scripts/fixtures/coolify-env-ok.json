@@ -1,0 +1,374 @@
+{
+  "web": [
+    {
+      "key": "NODE_ENV",
+      "value": "production",
+      "real_value": "production",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DODO_ENVIRONMENT",
+      "value": "live",
+      "real_value": "live",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DODO_API_KEY",
+      "value": "fixture-dodo-key",
+      "real_value": "fixture-dodo-key",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "WORKER_INTERNAL_TOKEN",
+      "value": "fixture-internal-token",
+      "real_value": "fixture-internal-token",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DENTVIDEO_MONITOR_TOKEN",
+      "value": "fixture-monitor-token",
+      "real_value": "fixture-monitor-token",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DENTVID_SERVICE_ROLE_KEY",
+      "value": "fixture-liman-service-role",
+      "real_value": "fixture-liman-service-role",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DENTVID_SUPABASE_URL",
+      "value": "https://liman.fixture.example",
+      "real_value": "https://liman.fixture.example",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "NEXT_PUBLIC_SUPABASE_URL",
+      "value": "https://supabase.fixture.example",
+      "real_value": "https://supabase.fixture.example",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "SUPABASE_SERVICE_ROLE_KEY",
+      "value": "fixture-supabase-service-role",
+      "real_value": "fixture-supabase-service-role",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "REDIS_URL",
+      "value": "redis://fixture-redis:6379",
+      "real_value": "redis://fixture-redis:6379",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "OWNER_ALERT_EMAIL",
+      "value": "owner@fixture.example",
+      "real_value": "owner@fixture.example",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "value": "fixture-resend-key",
+      "real_value": "fixture-resend-key",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "ANTHROPIC_API_KEY",
+      "value": "fixture-anthropic-key",
+      "real_value": "fixture-anthropic-key",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "ELEVENLABS_API_KEY",
+      "value": "fixture-elevenlabs-key",
+      "real_value": "fixture-elevenlabs-key",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "NEXT_PUBLIC_DENTVID_SUPABASE_URL",
+      "value": "https://liman.fixture.example",
+      "real_value": "https://liman.fixture.example",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "NEXT_PUBLIC_DENTVID_SUPABASE_ANON_KEY",
+      "value": "fixture-liman-anon",
+      "real_value": "fixture-liman-anon",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DODO_WEBHOOK_SECRET",
+      "value": "fixture-dodo-webhook-secret",
+      "real_value": "fixture-dodo-webhook-secret",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "RESEND_WEBHOOK_SECRET",
+      "value": "fixture-resend-webhook-secret",
+      "real_value": "fixture-resend-webhook-secret",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "REVENUECAT_WEBHOOK_AUTH",
+      "value": "fixture-clipforge-revenuecat-auth",
+      "real_value": "fixture-clipforge-revenuecat-auth",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "NEXT_PUBLIC_APP_URL",
+      "value": "https://clipforge.fixture.example",
+      "real_value": "https://clipforge.fixture.example",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "NEXT_PUBLIC_DENTVIDEO_URL",
+      "value": "https://dentvideo.fixture.example",
+      "real_value": "https://dentvideo.fixture.example",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DODO_ENVIRONMENT",
+      "value": "test",
+      "real_value": "test",
+      "is_preview": true,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DENTVIDEO_DEV_PREVIEW",
+      "value": "1",
+      "real_value": "1",
+      "is_preview": true,
+      "is_runtime": true,
+      "is_buildtime": true
+    }
+  ],
+  "worker": [
+    {
+      "key": "NODE_ENV",
+      "value": "production",
+      "real_value": "production",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DODO_ENVIRONMENT",
+      "value": "live",
+      "real_value": "live",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DODO_API_KEY",
+      "value": "fixture-dodo-key",
+      "real_value": "fixture-dodo-key",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "WORKER_INTERNAL_TOKEN",
+      "value": "fixture-internal-token",
+      "real_value": "fixture-internal-token",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DENTVIDEO_MONITOR_TOKEN",
+      "value": "fixture-monitor-token",
+      "real_value": "fixture-monitor-token",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DENTVID_SERVICE_ROLE_KEY",
+      "value": "fixture-liman-service-role",
+      "real_value": "fixture-liman-service-role",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DENTVID_SUPABASE_URL",
+      "value": "https://liman.fixture.example",
+      "real_value": "https://liman.fixture.example",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "NEXT_PUBLIC_SUPABASE_URL",
+      "value": "https://supabase.fixture.example",
+      "real_value": "https://supabase.fixture.example",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "SUPABASE_SERVICE_ROLE_KEY",
+      "value": "fixture-supabase-service-role",
+      "real_value": "fixture-supabase-service-role",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "REDIS_URL",
+      "value": "redis://fixture-redis:6379",
+      "real_value": "redis://fixture-redis:6379",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "OWNER_ALERT_EMAIL",
+      "value": "owner@fixture.example",
+      "real_value": "owner@fixture.example",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "value": "fixture-resend-key",
+      "real_value": "fixture-resend-key",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "ANTHROPIC_API_KEY",
+      "value": "fixture-anthropic-key",
+      "real_value": "fixture-anthropic-key",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "ELEVENLABS_API_KEY",
+      "value": "fixture-elevenlabs-key",
+      "real_value": "fixture-elevenlabs-key",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "APNS_KEY_ID",
+      "value": "FIXTUREKEY",
+      "real_value": "FIXTUREKEY",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "APNS_TEAM_ID",
+      "value": "FIXTURETEAM",
+      "real_value": "FIXTURETEAM",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "APNS_KEY_P8",
+      "value": "fixture-apns-p8",
+      "real_value": "fixture-apns-p8",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "APNS_BUNDLE_ID",
+      "value": "com.fixture.app",
+      "real_value": "com.fixture.app",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "APNS_ENV",
+      "value": "production",
+      "real_value": "production",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DENTVID_WEB_NOTICES",
+      "value": "1",
+      "real_value": "1",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "LOG_LEVEL",
+      "value": "info",
+      "real_value": "info",
+      "is_preview": false,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DODO_ENVIRONMENT",
+      "value": "test",
+      "real_value": "test",
+      "is_preview": true,
+      "is_runtime": true,
+      "is_buildtime": true
+    },
+    {
+      "key": "DENTVIDEO_DEV_PREVIEW",
+      "value": "1",
+      "real_value": "1",
+      "is_preview": true,
+      "is_runtime": true,
+      "is_buildtime": true
+    }
+  ]
+}

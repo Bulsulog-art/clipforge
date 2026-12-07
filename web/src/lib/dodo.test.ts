@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { verifyDodoWebhook, planForDodoProduct, dodoApiBase, subscriptionCredits, topupCredits } from "./dodo";
+import { describe, it, expect, vi } from "vitest";
+import { verifyDodoWebhook, planForDodoProduct, dodoApiBase, subscriptionCredits, topupCredits, postDodoCheckout, DodoNotLiveError } from "./dodo";
 
 // The Standard Webhooks reference vector (Dodo follows that spec).
 const VECTOR = {
@@ -59,6 +59,23 @@ describe("product mapping", () => {
     expect(subscriptionCredits("clipforge_plus_yearly")).toBe(1200);
     expect(topupCredits("clipforge_credits_topup")).toBe(40);
     expect(subscriptionCredits("clipforge_credits_topup")).toBeNull();
+  });
+
+  it("fail safe: in production a DODO_ENVIRONMENT that is not exactly live throws instead of choosing the test API", () => {
+    for (const DODO_ENVIRONMENT of [undefined, "", "test", "Live", "live "]) {
+      const env = { NODE_ENV: "production", DODO_ENVIRONMENT, DODO_API_KEY: "sk_secret" } as unknown as NodeJS.ProcessEnv;
+      expect(() => dodoApiBase(env)).toThrow(DodoNotLiveError);
+      expect(() => dodoApiBase(env)).toThrow(/DODO_ENVIRONMENT/);
+      expect(() => dodoApiBase(env)).not.toThrow(/sk_secret/);
+    }
+    expect(dodoApiBase({ NODE_ENV: "production", DODO_ENVIRONMENT: "live" } as unknown as NodeJS.ProcessEnv)).toBe("https://live.dodopayments.com");
+  });
+
+  it("fail safe: a checkout from a misconfigured production sends no request at all", async () => {
+    const fetchImpl = vi.fn();
+    const env = { NODE_ENV: "production", DODO_API_KEY: "k" } as unknown as NodeJS.ProcessEnv;
+    await expect(postDodoCheckout({ apiKey: "k", body: {}, env, fetchImpl: fetchImpl as unknown as typeof fetch })).rejects.toThrow(DodoNotLiveError);
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("uses the test API unless told live", () => {

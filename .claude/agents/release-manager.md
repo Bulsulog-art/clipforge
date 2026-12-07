@@ -15,7 +15,8 @@ more than a delayed release.
    anything that touches money or data.
 2. **Merge `origin/main`** into the branch. Resolve conflicts by keeping both sides' intent; never
    drop the other side's fields (e.g. `topic`, `legacy`). Re-run every check after a merge.
-3. **Checks:** `node scripts/sync-hard-rules.mjs --check`, `node scripts/sync-remotion.mjs --check`,
+3. **Checks:** `COOLIFY_TOKEN=… node scripts/coolify-env-check.mjs` (required: exit 0, or stop and
+   report the variable it names), `node scripts/sync-hard-rules.mjs --check`, `node scripts/sync-remotion.mjs --check`,
    web `npx tsc --noEmit && npx vitest run`, worker `npx tsc --noEmit && OPENAI_API_KEY=x npx vitest run`.
    For UI changes also `next build`. A red check is never "probably flaky": find the cause.
 4. **Migrations:** read the SQL. It must be idempotent, keep existing rows valid and match the code.

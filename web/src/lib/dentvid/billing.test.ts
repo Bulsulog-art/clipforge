@@ -140,6 +140,16 @@ describe("buildDvCheckout", () => {
     expect(cur("not a country")).toEqual(["USD", null]);
   });
 
+  it("fail safe: production without DODO_ENVIRONMENT=live gives no payment link at all (it used to be a test checkout link)", () => {
+    const r = buildDvCheckout({ ...base, tier: "practice", interval: "month", country: "DE" }, ENV);
+    if (!r.ok) throw new Error("unavailable");
+    expect(() => buildDvStaticLink(r, { NODE_ENV: "production" })).toThrow(/DODO_ENVIRONMENT/);
+    expect(() => buildDvStaticLink(r, { NODE_ENV: "production", DODO_ENVIRONMENT: "test" })).toThrow(/DODO_ENVIRONMENT/);
+    expect(new URL(buildDvStaticLink(r, { NODE_ENV: "production", DODO_ENVIRONMENT: "live" })).origin).toBe("https://checkout.dodopayments.com");
+    // Outside production the test checkout stays the default (local development).
+    expect(new URL(buildDvStaticLink(r, {})).origin).toBe("https://test.checkout.dodopayments.com");
+  });
+
   it("the payment link (no API key) carries the same country and currency, no currency picker and no discount field", () => {
     const r = buildDvCheckout({ ...base, tier: "practice", interval: "month", country: "DE" }, ENV);
     if (!r.ok) throw new Error("unavailable");
