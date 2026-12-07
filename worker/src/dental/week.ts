@@ -51,6 +51,7 @@ import { spreadServiceFamilies } from "./families.js";
 import { droppedHedges, hedgeRatio, narrationOrder, notQuite, offRegister, overHedged, practiceClaims, softenedProhibitions, stackedHedges, wrongLanguage } from "./claims.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
 import { brandsNotOffered, enUrgencyWord, scanWorkerKnownMistakes, trUrgencyWord } from "./known-mistakes-worker.js";
+import { spokenSlipFix, trBareFactClosing, trSpokenFix, trSpokenRepair, trSpokenSlips } from "./tr-spoken.js";
 
 /**
  * The orchestrator: one clinic profile in, a week of ready-to-post videos out.
@@ -421,6 +422,10 @@ export function scriptBriefParts(
     profile.country.toUpperCase() === "TR"
       ? `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up, with the trigger (the sign itself and how long is too long for THIS topic, from the reference below; never a timeframe borrowed from another topic), as a plain sentence ("… ise hekiminize gösterin."), with no urgency word ("hemen", "en kısa sürede", "bir an önce") unless it is a real emergency (a knocked-out or broken tooth, swelling that spreads, fever, trouble breathing or swallowing, bleeding that will not stop), in the scene before the closing tip, never as the closing (KM-136, KM-160). That is safety advice, not sales pressure, and never a push towards this clinic.`
       : `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them checked soon ("have it checked soon", "get it looked at"), without waiting for the next routine check-up, with no urgency word on it ("right away", "immediately", "as soon as possible", "today", "now", "don't wait" or their equivalents; "soon" is enough, KM-163) unless it is a real emergency (a knocked-out or broken tooth, swelling that spreads, fever, trouble breathing or swallowing, bleeding that will not stop). Never "your own dentist" or "their own dentist": this clinic is the viewer's dentist. That is safety advice, not sales pressure.`,
+    // KM-173 to KM-179 (paid sample run after PR #341): good Turkish words in a sentence no Turkish dentist says.
+    (profile.language ?? "").toLowerCase().startsWith("tr")
+      ? `Spoken Turkish, on the cards and in the narration (KM-173 to KM-179): "… diye" gives the excuse people use ("kanıyor diye …-meyin"), never a state that is not finished yet: there, say until when ("-ene kadar") or "çünkü". No condition on the dentist's own plan ("planlamadıysak", "hekiminiz planlamadıysa"): say what usually happens, with one "çoğu zaman". No "ise" after "-ince", "-ken" or "-diğinde". Name what is chewed, eaten or bitten ("sert bir şey çiğnemeyin"; never "sert çiğnemeyin", never "çiğnemeyi denemeyin" for "try not to chew": say "çiğnemeyin"). Never ask the viewer what they have just seen ("aynaya baktınız, … şişmiş mi?"): state the moment and go on. One qualifier per claim ("genellikle" or "doğru yapıldığında", not both), and no semicolon in the narration: nobody speaks one.`
+      : "",
     // KM-101: a root-canal video called the tooth "hollow" and "drier".
     `Root canal treatment: the canals are cleaned, filled and sealed, so the tooth is never "hollow" or "empty", and "it dries out / gets brittle" is outdated. What weakens it is the structure already lost to decay, a big filling or a crack; until the final crown or filling is on, go easy chewing on that side.`,
     `Warning signs take at most one scene or line, and only the one or two that fit THIS topic: never a stacked checklist of red flags. No asides the takeaway does not need (fees, "results vary" boilerplate, side effects of a different treatment).`,
@@ -476,9 +481,14 @@ export function calmFixNote(fixes: string[], country: string | undefined): strin
   const calques = turkish
     ? [...new Map(replacements.flatMap((f) => scanWorkerKnownMistakes({ narration: f }, "tr")).filter((h) => FIX_CALQUES.has(h.code)).map((h) => [h.code, h])).values()]
     : [];
+  // The same for wording a reviewer wrote the way one writes, not the way a dentist talks (KM-179: "…mineyi
+  // değil; o yüzden doğru yapıldığında genellikle aşınmaya yol açmaz", copied into the narration as it stood).
+  const spoken = turkish ? [...new Map(replacements.flatMap((f) => trSpokenSlips(f)).map((h) => [h.code, h])).values()] : [];
   const named =
     (said ? ` A reviewer's wording below says "${said}": keep the advice, not those words.` : "") +
-    calques.map((h) => ` A reviewer's wording below says "${h.match}": keep the meaning, not those words — ${h.fix}.`).join("");
+    calques.map((h) => ` A reviewer's wording below says "${h.match}": keep the meaning, not those words — ${h.fix}.`).join("") +
+    spoken.map((h) => ` A reviewer's wording below says "${h.match}": keep the correction, not those words — ${h.fix} (${h.id}).`).join("") +
+    (turkish ? ` A reviewer writes; the video is spoken: take the correction, and say it as one short spoken sentence in everyday words, with at most one qualifier and no semicolon.` : "");
   if (turkish)
     // No model sentence with a timeframe: "İki haftada azalmazsa hekiminize
     // gösterin." stood here and came back in topics where two weeks is not
@@ -494,6 +504,16 @@ function fixesOf(r: Review): string[] {
     ...(r.hard ?? []).map((h) => `remove or reword "${h.match}" (${h.why})`),
     ...r.issues.map((i) => `"${i.quote}": ${i.problem} → ${i.fix}`),
   ];
+}
+
+/**
+ * A reviewer's replacement text is what the reviser copies (KM-162), so it
+ * reaches the reviser in spoken form (KM-179): a Turkish replacement loses
+ * its semicolons and the wording code can put right (tr-spoken.ts). The
+ * quoted line before the arrow stays verbatim, so the reviser still finds it.
+ */
+export function spokenFixes(fixes: string[], language: string | undefined): string[] {
+  return fixes.map((f) => trSpokenFix(f, language));
 }
 
 export type Checks = { compliance: ComplianceResult; accuracy: AccuracyResult };
@@ -557,14 +577,14 @@ export async function reviewed<T>(
     deps.log?.(`${label} compliance`, { topic: topic.title, attempt, verdict: compliance.verdict, ...(compliance.verdict === "pass" ? {} : { fixes: fixesOf(compliance) }) });
     if (compliance.verdict === "block") return { ok: false, rejected: fixesOf(compliance) };
     if (compliance.verdict === "revise") {
-      fixes = required = fixesOf(compliance);
+      fixes = required = spokenFixes(fixesOf(compliance), profile.language);
       continue;
     }
     const accuracy = await accuracyOf(value);
     deps.log?.(`${label} accuracy`, { topic: topic.title, attempt, verdict: accuracy.verdict, ...(accuracy.verdict === "pass" ? {} : { fixes: fixesOf(accuracy) }) });
     if (accuracy.verdict === "pass") return { ok: true, value, checks: { compliance, accuracy } };
     if (accuracy.verdict === "block") return { ok: false, rejected: fixesOf(accuracy) };
-    fixes = required = fixesOf(accuracy);
+    fixes = required = spokenFixes(fixesOf(accuracy), profile.language);
   }
   return { ok: false, rejected: fixes };
 }
@@ -777,13 +797,19 @@ export function withoutReflexiveNotQuite(plan: ScenePlan, language: string | und
  * still judge the script. (Blocking them lost three of five videos a week in
  * the bench, mostly on near misses.)
  */
-export function softScriptProblems(plan: ScenePlan, profile: Pick<ClinicProfile, "language"> & { country?: string }): string[] {
+export function softScriptProblems(plan: ScenePlan, profile: Pick<ClinicProfile, "language"> & { country?: string; address?: "formal" | "informal" }): string[] {
   const scenes = plan.scenes as unknown as RubricScene[];
   const hook = scenes.find((s) => s.kind === "hook")?.text ?? "";
   const narration = plan.voiceover?.text ?? "";
   const out: string[] = [];
   // KM-136: a warning-sign referral is right, but before the final tip, not as the closing.
   const cta = scenes.find((s) => s.kind === "cta")?.text;
+  // KM-173, KM-174, KM-177, KM-179: Turkish no dentist says, on a card or still in the narration after
+  // the narrator's own pass (tr-spoken.ts). Asked for once; the reviewers judge what a rewrite leaves.
+  for (const s of new Map([...screenLines(scenes), narration].flatMap((t) => trSpokenSlips(t, profile.language)).map((x) => [`${x.code}|${x.line}`, x])).values()) out.push(spokenSlipFix(s));
+  // KM-178: "Giden şey diş taşıdır." closes on a fact the body gave; the brief asks for the tip.
+  if ((profile.language ?? "").toLowerCase().startsWith("tr") && trBareFactClosing(cta, profile.address))
+    out.push(`closing "${cta}" only states a fact the video already gave — end on what the viewer does with it: the one thing to do, keep doing or avoid for THIS subject, as a plain sentence (known mistake KM-178)`);
   const referral = (profile.country ?? "").toUpperCase() === "TR" || (profile.language ?? "").toLowerCase().startsWith("tr") ? referralClosing(cta, narration, profile.language) : undefined;
   if (referral?.trigger)
     out.push(`closing "${referral.line}" ends on the referral — say the warning sign in the scene before, and end on the concrete tip (known mistake KM-136)`);
@@ -928,6 +954,48 @@ export function dropEchoes(plan: ScenePlan): ScenePlan {
   return scenes.length === plan.scenes.length && scenes.every((x, i) => x === plan.scenes[i]) ? plan : { ...plan, scenes };
 }
 
+/** The longest line a repair may leave: the brief's own limit for a hook, list item or closing (the schema allows 90). */
+const REPAIRED_LINE_MAX = 80;
+
+/**
+ * Turkish wording code can put right, on every draft and before any check
+ * (KM-175, KM-176, KM-179; tr-spoken.ts): "ise" after a converb is dropped,
+ * "sert çiğnemeyin" gets its object, "çiğnemeyi denemeyin" becomes
+ * "çiğnemeyin", and a semicolon in the narration becomes a full stop. The
+ * writers were told; a repair costs nothing and cannot lose the topic. A card
+ * a repair would make too long is left for the check (KM-176) to send back.
+ */
+export function withSpokenRepairs(plan: ScenePlan, language: string | undefined): ScenePlan {
+  if (!(language ?? "").toLowerCase().startsWith("tr")) return plan;
+  let changed = false;
+  const line = (t: unknown): unknown => {
+    if (typeof t !== "string") return t;
+    const r = trSpokenRepair(t, language);
+    if (r === t || (r.length > t.length && r.length > REPAIRED_LINE_MAX)) return t;
+    changed = true;
+    return r;
+  };
+  const scenes = plan.scenes.map((sc) => {
+    const r = { ...(sc as unknown as Record<string, unknown>) };
+    for (const k of ["text", "sub", "heading", "caption", "context", "label"]) if (k in r) r[k] = line(r[k]);
+    if (Array.isArray(r.items)) r.items = r.items.map(line);
+    for (const k of ["left", "right"]) {
+      const side = r[k] as { label?: string; text?: string } | undefined;
+      if (side && typeof side === "object") r[k] = { ...side, text: line(side.text) };
+    }
+    return r as unknown as typeof sc;
+  });
+  let voiceover = plan.voiceover;
+  if (voiceover?.text) {
+    const text = trSpokenRepair(voiceover.text, language, { semicolon: true });
+    if (text !== voiceover.text) {
+      voiceover = { ...voiceover, text };
+      changed = true;
+    }
+  }
+  return changed ? { ...plan, scenes: scenes as ScenePlan["scenes"], voiceover } : plan;
+}
+
 /** What the clinic told us about itself; a practice claim naming one of these is the clinic's own. */
 function knownFacts(p: { name?: string; city?: string; services?: string[] }): string {
   return [p.name ?? "", p.city ?? "", ...(p.services ?? [])].join(" | ");
@@ -1002,7 +1070,8 @@ export async function produceVideo(
   const calls = { narrator: 0, lengthRepairs: 0 };
   const say = (plan: ScenePlan, fixes: string[], previous?: string) => {
     calls.narrator++;
-    return narrate(deps.client, profile, topic, plan, fixes, previous, week);
+    // Every narration is put in spoken form before it is measured or compared (KM-175, KM-176, KM-179): free, and Turkish only.
+    return narrate(deps.client, profile, topic, plan, fixes, previous, week).then((t) => trSpokenRepair(t, profile.language, { semicolon: true }));
   };
   // One house look, except a change to a video made in another look keeps it.
   const look = keptLook(change) ?? HOUSE_THEME;
@@ -1030,7 +1099,7 @@ export async function produceVideo(
       );
       // The planner's voice-over reads like a leaflet; the narrator rewrites
       // it from the screen text alone, so the reviews below still see one story.
-      const deduped = withoutReflexiveNotQuite(dropEchoes(plan), profile.language);
+      const deduped = withSpokenRepairs(withoutReflexiveNotQuite(dropEchoes(plan), profile.language), profile.language);
       if (!deduped.voiceover) return deduped;
       // The narrator writes from the screen text; a clinic's change request reaches it too.
       const asked = change?.note.trim() ? [...fixes, `the clinic asked for this change (apply it within the rules): "${change.note.replace(/"/g, "'").slice(0, 300)}"`] : fixes;

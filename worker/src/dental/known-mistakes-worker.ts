@@ -21,6 +21,7 @@
  * Pure and dependency-free, like known-mistakes.ts.
  */
 import type { KnownHit, KnownWhere } from "./known-mistakes.js";
+import { TR_CHEW_CALQUE } from "./tr-spoken.js";
 
 const L = "[\\p{L}\\p{N}]";
 /** Word-bounded (Unicode letters), case-insensitive. */
@@ -314,7 +315,10 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     // term. A patient has never heard "yükleme"; and a tooth does not "wait".
     all: [re("(?:hızlı|erken|hemen|anında|[iİ]mmediat)\\s+yükleme\\p{L}*|diş\\p{L}*\\s+bekleme(?:li|k zorunda|si gerek)\\p{L}*")],
     why: "\"hızlı yükleme\" is the clinician's term (immediate loading) and \"diş beklemelidir\" makes the tooth the one who waits: both read translated to a patient",
-    fix: "say it in the patient's words: \"Hekiminiz dişi aynı gün takmayı planlamadıysa, diş kaynaşma bitince takılır.\"",
+    // The fix offered here until 2026-12-07 was "Hekiminiz dişi aynı gün takmayı planlamadıysa, diş kaynaşma
+    // bitince takılır."; the writer copied it ("Dişi aynı gün takmayı planlamadıysak, kaynaşma bitince
+    // takarız."): a condition on the dentist's own plan (KM-174). "Çoğu zaman" carries the exception.
+    fix: "say it in the patient's words, without a condition on the plan: \"Dişi çoğu zaman kaynaşma bitince takarız.\"",
   },
   {
     id: "KM-156",
@@ -448,6 +452,21 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     all: [re("(?:macun|florür|jel|köpük)\\p{L}*\\s+üstte\\s+kal\\p{L}*")],
     why: "\"üstte kalır\" is \"stays on top\" with the tooth left out; in Turkish it has to say on top of what",
     fix: "\"macun dişin üstünde kalır\", \"florür dişte biraz daha kalır\"",
+  },
+  {
+    id: "KM-176",
+    code: "tr_sert_cignemek",
+    languages: ["tr"],
+    where: ALL,
+    // Shoot cards "Sert çiğnemeyin" and "sert yiyecekleri çiğnemeyi denemeyin" (paid sample run on main
+    // after PR #341, 2026-12-07): "don't chew hard" and "try not to chew", word for word. In Turkish one
+    // chews something hard ("sert bir şey çiğnemeyin"), and "denemeyin" means "do not attempt". The script
+    // and the card are repaired in code before this runs (tr-spoken.ts trSpokenRepair); the rule is the net
+    // for what no repair touches (a caption, a card line a repair would make too long). "Sert fırçalamayın",
+    // "sert ısırmayın" and "evde çıkarmayı denemeyin" are Turkish and stay.
+    all: [re(TR_CHEW_CALQUE)],
+    why: "\"sert çiğnemeyin\" / \"çiğnemeyi denemeyin\" are \"don't chew hard\" / \"try not to chew\" word for word; in Turkish one chews something hard, and \"denemeyin\" means \"do not attempt\"",
+    fix: "name what is chewed and say the instruction itself: \"O tarafla sert bir şey çiğnemeyin.\", \"Sert yiyecekleri o tarafla çiğnemeyin.\"",
   },
   {
     id: "KM-101",

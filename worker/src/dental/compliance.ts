@@ -83,6 +83,7 @@ Safety advice is not pressure: telling the viewer to have a warning sign (bleedi
 Educational, accurate, hedged statements are fine and must NOT be flagged. "Often", "in many cases", "oft", "a menudo", "genellikle" ARE hedges, not guarantees; never ask to stack a second hedge on a hedged sentence. Hedging words include "can", "may", "usually", "often", "for most people", "ask your dentist", and in Turkish "-ebilir/-abilir", "olabilir", "genellikle", "çoğu durumda", "hekiminize danışın". Polish "może", "zwykle", "często", "u większości osób", Arabic "قد", "غالباً", "عادةً", "في كثير من الحالات", Japanese "〜ことがあります", "〜場合があります", "一般的に", "多くの場合", "個人差があります" are hedges too. Typical ranges given as typical ("usually 3-6 weeks", "genellikle 3-6 hafta") are fine.
 Only flag what a regulator would actually object to. A fix that merely re-words an already hedged sentence is not a fix — in that case the sentence passes.
 Advice to take medication must defer to the dentist ("as your dentist advises" / "hekiminizin önerdiği şekilde").
+A "fix" is copied into a video a dentist speaks: write it as one short spoken sentence in everyday words, changing only the words that are the problem, with at most one qualifier ("usually" or "when done properly", never both) and no semicolon, brackets or written-register phrasing.
 
 Return JSON: { "verdict": "pass" | "revise" | "block", "issues": [ { "quote", "problem", "fix" } ] }
 - "pass": nothing to change.
