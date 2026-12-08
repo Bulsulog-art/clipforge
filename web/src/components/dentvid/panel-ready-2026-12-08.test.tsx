@@ -128,6 +128,19 @@ describe("what the panel says where a clinic hesitated", () => {
     expect(kit).toContain("el.scrollHeight - el.scrollTop - el.clientHeight > 4");
   });
 
+  it("the scroll cue is measured again when the box gets its size (in the player it starts inside a folded “More options”)", () => {
+    const kit = here("share-kit.tsx");
+    const player = here("review-player.tsx");
+    // The fact: the player renders the caption box inside a <details> that starts closed.
+    const fold = player.slice(player.indexOf("<details ref={more}"));
+    expect(fold.indexOf("<CaptionTabs")).toBeGreaterThan(-1);
+    expect(fold.indexOf("<CaptionTabs")).toBeLessThan(fold.indexOf("</details>"));
+    // So a measurement at mount (height 0) and on window resize alone would never show the cue there.
+    expect(kit).toMatch(/new ResizeObserver\(measure\)/);
+    expect(kit).toMatch(/seen\.observe\(el\)/);
+    expect(kit).toMatch(/seen\?\.disconnect\(\)/);
+  });
+
   it("no “remake this week” button was added", () => {
     for (const f of ["clinic-form.tsx", "second-language.tsx", "library.tsx"]) expect(here(f)).not.toMatch(/remake|regenerateWeek/i);
   });

@@ -260,7 +260,15 @@ export function CaptionTabs({ texts, locale, onCopy }: { texts: PostTexts; local
     if (panel.current) panel.current.scrollTop = 0;
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    // In the review player the box sits in a folded "More options": it has no height until that is opened,
+    // and no resize or new text follows, so the box itself is watched (it reports when it gets its size).
+    const el = panel.current;
+    const seen = el && typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    if (seen && el) seen.observe(el);
+    return () => {
+      window.removeEventListener("resize", measure);
+      seen?.disconnect();
+    };
   }, [text]);
 
   async function copy() {
