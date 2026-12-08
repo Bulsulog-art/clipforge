@@ -21,6 +21,8 @@ export type PresetText = {
   chips: Record<ChangePreset, string>;
   /** The note's label once a choice is tapped: the note is then optional. */
   noteOptional: string;
+  /** Under the note while "Different photos" is not chosen: a change keeps the video's photos. */
+  photosKept: string;
   /** Why a choice is off for this video, in one plain sentence. */
   off: { voice: string; photos: string };
   errors: {
@@ -38,6 +40,7 @@ const en: PresetText = {
   hint: "Tap any that fit. You can add a note too, or send just these.",
   chips: { shorter: "Shorter", calmer: "Calmer tone", voice: "Other voice", photos: "Different photos" },
   noteOptional: "Your note (optional)",
+  photosKept: "The photos stay the same. For new ones, tap Different photos.",
   off: {
     voice: "Other voice isn't possible: this video has no narration.",
     photos: "Different photos isn't possible: our library has no other photos that fit this video.",
@@ -54,6 +57,7 @@ const de: PresetText = {
   hint: "Tippen Sie an, was passt. Sie können zusätzlich eine Notiz schreiben oder nur diese senden.",
   chips: { shorter: "Kürzer", calmer: "Ruhigerer Ton", voice: "Andere Stimme", photos: "Andere Fotos" },
   noteOptional: "Ihre Notiz (optional)",
+  photosKept: "Die Fotos bleiben gleich. Für neue tippen Sie auf Andere Fotos.",
   off: {
     voice: "Eine andere Stimme ist nicht möglich: Dieses Video hat keinen Sprechertext.",
     photos: "Andere Fotos sind nicht möglich: Unsere Bibliothek hat keine weiteren Fotos, die zu diesem Video passen.",
@@ -70,6 +74,7 @@ const es: PresetText = {
   hint: "Toca los que encajen. Puedes añadir también una nota o enviar solo estos.",
   chips: { shorter: "Más corto", calmer: "Tono más tranquilo", voice: "Otra voz", photos: "Otras fotos" },
   noteOptional: "Tu nota (opcional)",
+  photosKept: "Las fotos se mantienen. Para cambiarlas, toca Otras fotos.",
   off: {
     voice: "No es posible cambiar la voz: este vídeo no tiene narración.",
     photos: "No es posible cambiar las fotos: nuestra biblioteca no tiene otras fotos que encajen con este vídeo.",
@@ -86,6 +91,7 @@ const tr: PresetText = {
   hint: "Uyanlara dokunun. İsterseniz not da ekleyin, isterseniz yalnızca bunları gönderin.",
   chips: { shorter: "Daha kısa", calmer: "Daha sakin ton", voice: "Diğer ses", photos: "Farklı fotoğraflar" },
   noteOptional: "Notunuz (isteğe bağlı)",
+  photosKept: "Fotoğraflar aynı kalır. Yenileri için Farklı fotoğraflar seçeneğine dokunun.",
   off: {
     voice: "Diğer ses seçilemiyor: Bu videoda seslendirme yok.",
     photos: "Farklı fotoğraf seçilemiyor: Kütüphanemizde bu videoya uyan başka fotoğraf yok.",
@@ -102,6 +108,7 @@ const fr: PresetText = {
   hint: "Touchez celles qui conviennent. Vous pouvez aussi ajouter une note, ou n'envoyer que celles-ci.",
   chips: { shorter: "Plus courte", calmer: "Ton plus calme", voice: "Autre voix", photos: "Autres photos" },
   noteOptional: "Votre note (facultative)",
+  photosKept: "Les photos restent les mêmes. Pour en avoir d'autres, touchez Autres photos.",
   off: {
     voice: "Une autre voix n'est pas possible : cette vidéo n'a pas de narration.",
     photos: "D'autres photos ne sont pas possibles : notre photothèque n'a pas d'autres photos qui conviennent à cette vidéo.",
@@ -118,6 +125,7 @@ const ja: PresetText = {
   hint: "当てはまるものをタップしてください。メモも書けますし、これだけを送ることもできます。",
   chips: { shorter: "もっと短く", calmer: "落ち着いた口調", voice: "別の声", photos: "別の写真" },
   noteOptional: "メモ（任意）",
+  photosKept: "写真はそのままです。別の写真にするには「別の写真」をタップしてください。",
   off: {
     voice: "別の声は選べません。この動画にはナレーションがありません。",
     photos: "別の写真は選べません。この動画に合う写真がライブラリにほかにありません。",
@@ -134,6 +142,7 @@ const ar: PresetText = {
   hint: "اضغطوا على ما يناسب. يمكنكم إضافة ملاحظة أيضاً، أو إرسال هذه وحدها.",
   chips: { shorter: "أقصر", calmer: "نبرة أهدأ", voice: "صوت آخر", photos: "صور أخرى" },
   noteOptional: "ملاحظتكم (اختيارية)",
+  photosKept: "تبقى الصور كما هي. لصور جديدة، اضغطوا على صور أخرى.",
   off: {
     voice: "لا يمكن اختيار صوت آخر: هذا الفيديو بلا تعليق صوتي.",
     photos: "لا يمكن اختيار صور أخرى: لا توجد في مكتبتنا صور أخرى تناسب هذا الفيديو.",
@@ -150,6 +159,7 @@ const pl: PresetText = {
   hint: "Proszę dotknąć tych, które pasują. Można też dodać notatkę albo wysłać tylko je.",
   chips: { shorter: "Krócej", calmer: "Spokojniejszy ton", voice: "Inny głos", photos: "Inne zdjęcia" },
   noteOptional: "Notatka (opcjonalnie)",
+  photosKept: "Zdjęcia pozostają te same. Aby je zmienić, proszę dotknąć Inne zdjęcia.",
   off: {
     voice: "Inny głos nie jest możliwy: ten film nie ma lektora.",
     photos: "Inne zdjęcia nie są możliwe: w naszej bibliotece nie ma innych zdjęć pasujących do tego filmu.",

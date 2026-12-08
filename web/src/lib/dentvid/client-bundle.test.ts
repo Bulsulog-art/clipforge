@@ -315,11 +315,12 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // (share-kit.tsx), the width asked for a flagged video's script (review-player.tsx: useWideScreen, scriptOpen),
     // the week's bars while videos are being made, the spacer row's rule (library.tsx), the shared logo chip
     // (lib/dentvid/logo-chip.ts, ~1 KB) and the longer caption note in eight languages. 1203.33 with all.
-    // 1210 (2026-12-08, one-tap change choices): code only, ~4.4 KB of source. The change form's chosen-choices
+    // 1211 (2026-12-08, one-tap change choices and its review): code only, ~6.7 KB of source. The change form's chosen-choices
     // state, canSendChange, the list of four codes (dentvideo-change-presets-list.ts) and presetOff
     // (lib/dentvid/preset-off.ts). The chips and their words in eight languages (components/dentvid/change-presets.tsx,
-    // content/dentvideo-change-presets.ts, ~11 KB) are a chunk of their own, fetched after the page settles
-    // (next/dynamic). 1207.78 with all.
-    expect(kb(g.client)).toBeLessThan(1210);
+    // content/dentvideo-change-presets.ts, ~11 KB, with the "photos stay" line under the note) are a chunk of
+    // their own, fetched after the page settles (React.lazy); the review added the note's fallback label and
+    // the line's place in the form. 1210.04 with all.
+    expect(kb(g.client)).toBeLessThan(1211);
   });
 });

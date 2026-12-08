@@ -15,7 +15,7 @@ import { REQUESTS_TEXT } from "@/content/dentvideo-requests";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 const { ChangeRequest, canSendChange, presetOff } = await import("./clinic-requests");
-const { ChangePresets } = await import("./change-presets");
+const { ChangePresets, PhotosKept } = await import("./change-presets");
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;");
 // The chips are a lazy chunk of the form (next/dynamic), so they are rendered here on their own.
@@ -75,6 +75,19 @@ describe("a chip that cannot apply", () => {
     for (const preset of CHANGE_PRESETS) expect(h.match(new RegExp(`<button[^>]*data-preset="${preset}"[^>]*>`))![0]).not.toContain('disabled=""');
     expect(presetOff("voice", undefined)).toBe(false);
     expect(presetOff("shorter", { voice: false, photos: false })).toBe(false);
+  });
+});
+
+describe("the note", () => {
+  it("shows its own label while the chips' chunk loads (the Suspense fallback)", () => {
+    const h = form();
+    expect(h).toContain(`>${esc(REQUESTS_TEXT.en.change.label)}</label>`);
+  });
+
+  it.each(LOCALES)("%s: says the photos stay unless Different photos is tapped", (locale) => {
+    const h = renderToStaticMarkup(createElement(PhotosKept, { locale }));
+    expect(h).toContain(esc(PRESET_TEXT[locale].photosKept));
+    expect(PRESET_TEXT[locale].photosKept).toContain(PRESET_TEXT[locale].chips.photos);
   });
 });
 

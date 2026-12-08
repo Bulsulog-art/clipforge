@@ -6,9 +6,9 @@ import { presetOff } from "@/lib/dentvid/preset-off";
 
 /**
  * The four one-tap choices of the change form, with the note's label under
- * them. A chunk of its own (next/dynamic in clinic-requests.tsx), loaded when
- * the form opens, so their words in eight languages stay out of the app's
- * first bundle; until it arrives the form shows the note's own label.
+ * them. A chunk of its own (React.lazy in clinic-requests.tsx, fetched once the
+ * page settles), so their words in eight languages stay out of the app's first
+ * bundle; until it arrives the form shows the note's own label.
  */
 export function ChangePresets({
   locale,
@@ -73,4 +73,9 @@ export function ChangePresets({
       </label>
     </>
   );
+}
+
+/** Under the note while "Different photos" is not chosen: a change keeps the video's photos. */
+export function PhotosKept({ locale }: { locale: string }) {
+  return <p className="mt-1 text-xs text-dv-muted">{presetText(locale).photosKept}</p>;
 }

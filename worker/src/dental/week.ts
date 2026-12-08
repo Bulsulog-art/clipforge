@@ -311,6 +311,8 @@ export type ChangeGuidance = {
   presets?: readonly ChangePreset[];
   /** Rotates the any-topic photos for "photos" (the video's id), so the same request always gets the same photos. */
   photoSeed?: string;
+  /** Photos the video showed before its current ones (plan.shownPhotos): "photos" avoids them too. */
+  shownPhotos?: readonly string[];
   base?: Pick<ScenePlan, "scenes" | "voiceover"> & { theme?: unknown; backgrounds?: unknown; footageIds?: unknown };
 };
 
@@ -1220,9 +1222,9 @@ export async function produceVideo(
   // In a week, photos the clinic's recent videos used go last (produceWeek).
   // A change keeps the photos the video already shows (rotated or picked by hand).
   const kept = keptPhotos(change);
-  // "Different photos": none of the ones it shows now, picked by code from the same rules (otherBackgrounds).
+  // "Different photos": none of the ones it shows now or showed before, picked by code from the same rules (otherBackgrounds).
   // Should the library have nothing else that fits, the video keeps its photos rather than show none.
-  const other = change?.presets?.includes("photos") ? otherBackgrounds(bgInput, kept.map((p) => backgroundId(p)!), totalSeconds(guarded), change.photoSeed).map(backgroundSrc) : [];
+  const other = change?.presets?.includes("photos") ? otherBackgrounds(bgInput, kept.map((p) => backgroundId(p)!), totalSeconds(guarded), change.photoSeed, undefined, change.shownPhotos).map(backgroundSrc) : [];
   const chosen = other.length
     ? other
     : kept.length

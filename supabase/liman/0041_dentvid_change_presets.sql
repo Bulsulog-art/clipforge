@@ -22,12 +22,23 @@
 -- (service role) write. Existing rows all pass the new check: their presets
 -- are '{}' and their notes already had 3–300 characters.
 --
--- Until this is applied: a change with only a note works exactly as before;
--- a change with a choice is answered "Quick changes aren't available yet"
--- (code presets_unavailable) and nothing is stored or counted. The worker
--- reads requests without the column as having no choices.
--- Deploy order: this file first is best; web and worker tolerate it missing.
+-- ROLLOUT ORDER (this file is the switch, so it goes LAST):
+--   1. Deploy the worker; check it is running:healthy. It reads requests with
+--      or without the column (no column = no choices).
+--   2. Deploy the web. Until this file is applied, a change with a choice is
+--      answered "Quick changes aren't available yet" (503 presets_unavailable)
+--      and nothing is stored or counted; a change with only a note works
+--      exactly as before.
+--   3. Apply this file. From then on the web stores choices and the worker
+--      runs them.
+-- Rolling the worker back afterwards: first let queued requests with choices
+-- finish (none left by the check below), because an older worker would read
+-- one with an empty note as a note-only change:
+--   select count(*) from public.dentvid_change_requests
+--    where status in ('queued', 'working') and cardinality(presets) > 0;  -- 0
 -- ============================================================
+
+begin;
 
 alter table public.dentvid_change_requests add column if not exists presets text[] not null default '{}';
 
@@ -51,6 +62,8 @@ alter table public.dentvid_change_requests add constraint dentvid_change_request
 comment on column public.dentvid_change_requests.presets is
   'One-tap choices on a change request: shorter, calmer, voice (the other narrator, this video only), photos (other library photos). Written by the API with the service role.';
 
+commit;
+
 -- Checks (run after applying) ---------------------------------------------------
 -- select column_name, data_type, column_default, is_nullable from information_schema.columns
 --  where table_name = 'dentvid_change_requests' and column_name = 'presets';
@@ -58,9 +71,11 @@ comment on column public.dentvid_change_requests.presets is
 -- select conname, pg_get_constraintdef(oid) from pg_constraint
 --  where conrelid = 'public.dentvid_change_requests'::regclass and conname in ('dentvid_change_requests_note_check', 'dentvid_change_requests_presets_check');
 --   → 2 rows
--- Existing rows still pass (both must be 0):
--- select count(*) from public.dentvid_change_requests where cardinality(presets) > 0;
--- select count(*) from public.dentvid_change_requests where char_length(note) not between 3 and 300;
+-- Every row passes both rules (each must be 0; true on a first apply and on any re-apply):
+-- select count(*) from public.dentvid_change_requests
+--  where not (presets <@ array['shorter', 'calmer', 'voice', 'photos']::text[] and cardinality(presets) <= 4);
+-- select count(*) from public.dentvid_change_requests
+--  where not (note !~ '[[:cntrl:]]' and (char_length(note) between 3 and 300 or (note = '' and cardinality(presets) > 0)));
 -- RLS unchanged:
 -- select relrowsecurity from pg_class where relname = 'dentvid_change_requests';  -- t
 -- select policyname, cmd from pg_policies where tablename = 'dentvid_change_requests';  -- one row, SELECT

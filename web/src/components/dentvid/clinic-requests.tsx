@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Captions, Lightbulb, Loader2, PencilLine, X } from "lucide-react";
@@ -54,10 +54,10 @@ export const OK = "rounded-xl bg-dv-teal-50 px-3 py-2 text-sm text-dv-teal";
 
 // The topic choice (who chooses, ideas, topics to leave out) is a chunk of its own, like the wizard
 // (onboarding-lazy.tsx): rendered on the server as before, its code loaded only where the card is shown.
-// The one-tap choices and their words in eight languages: a chunk loaded when the change form opens.
-const ChangePresets = dynamic(() => import("./change-presets").then((m) => m.ChangePresets), {
-  loading: () => null,
-});
+// The one-tap choices and their words in eight languages: a chunk of their own (fetched once the page
+// settles, see ChangeRequest). Until it is there the note shows its own label (the Suspense fallback).
+const ChangePresets = lazy(() => import("./change-presets").then((m) => ({ default: m.ChangePresets })));
+const PhotosKept = lazy(() => import("./change-presets").then((m) => ({ default: m.PhotosKept })));
 const TopicModeChoice = dynamic(() => import("./topic-choice").then((m) => m.TopicModeChoice));
 const TopicIdeas = dynamic(() => import("./topic-choice").then((m) => m.TopicIdeas));
 const TopicAvoid = dynamic(() => import("./topic-choice").then((m) => m.TopicAvoid));
@@ -368,11 +368,25 @@ export function ChangeRequest({
         <form onSubmit={send} className="mt-2 rounded-2xl bg-dv-sand/60 p-4 ring-1 ring-inset ring-dv-line">
           <p className="font-semibold text-dv-ink">{t.title}</p>
           <p className="mt-1 text-sm text-dv-body">{t.lead}</p>
-          <ChangePresets locale={locale} id={id} chosen={chosen} available={available} busy={busy} onToggle={toggle} noteLabel={t.label} />
+          <Suspense
+            fallback={
+              <label htmlFor={`${id}-note`} className="mt-3 block text-sm font-medium text-dv-ink">
+                {t.label}
+              </label>
+            }
+          >
+            <ChangePresets locale={locale} id={id} chosen={chosen} available={available} busy={busy} onToggle={toggle} noteLabel={t.label} />
+          </Suspense>
           <textarea ref={area} id={`${id}-note`} dir={fieldDir(note)} rows={3} maxLength={CHANGE_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t.placeholder} className="dv-field resize-none text-sm [@media(pointer:coarse)]:text-base" />
           <p className="mt-1 text-xs tabular-nums text-dv-muted">
             {[...note].length}/{CHANGE_NOTE_MAX}
           </p>
+          {/* A change keeps the video's photos: say where new ones come from. */}
+          {!chosen.includes("photos") && !presetOff("photos", available) && (
+            <Suspense fallback={null}>
+              <PhotosKept locale={locale} />
+            </Suspense>
+          )}
           <div className="mt-3 flex gap-2">
             <button
               type="button"

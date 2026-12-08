@@ -167,13 +167,15 @@ export async function withdrawTopic(actor: DvActor, store: RequestStore, id: str
  * note may be left empty (stored as ""); without one it is 3–300 characters,
  * as it always was. Unknown choices are refused, never dropped.
  */
-export function checkChange(body: unknown): { ok: true; note: string; presets: ChangePreset[] } | { ok: false; error: "length" | "plain" | "presets" } {
+export function checkChange(body: unknown): { ok: true; note: string; presets: ChangePreset[] } | { ok: false; error: "empty" | "length" | "plain" | "presets" } {
   const b = (body ?? {}) as { note?: unknown; presets?: unknown };
   const parsed = presetsSchema.safeParse(b.presets ?? undefined);
   if (!parsed.success) return { ok: false, error: "presets" };
   const presets = orderedPresets(parsed.data);
   const blank = b.note === undefined || b.note === null || (typeof b.note === "string" && !b.note.trim());
   if (presets.length && blank) return { ok: true, note: "", presets };
+  // Neither a note nor a choice: said as such ("write a note, or tap a quick change").
+  if (blank) return { ok: false, error: "empty" };
   const check = checkNote(b.note);
   return check.ok ? { ok: true, note: check.text, presets } : { ok: false, error: check.error === "plain" ? "plain" : "length" };
 }
@@ -186,7 +188,8 @@ export async function createChange(actor: DvActor, store: RequestStore, queue: Q
   const pe = presetText(opts.locale ?? clinic?.language).errors;
   if (!clinic) return json({ error: e.notThis, code: "not_found" }, 404);
   const check = checkChange(body);
-  if (!check.ok) return json({ error: check.error === "presets" ? pe.invalid : check.error === "plain" ? e.plain : e.length, code: check.error }, 400);
+  // An empty request keeps the code "length" it always had (older app builds read it); only its words are new.
+  if (!check.ok) return json({ error: check.error === "presets" ? pe.invalid : check.error === "plain" ? e.plain : check.error === "empty" ? pe.empty : e.length, code: check.error === "empty" ? "length" : check.error }, 400);
   // Owner-scoped: another clinic's id is simply not found.
   const item = /^[0-9a-f-]{36}$/i.test(itemId) ? await store.item(actor.user.id, itemId) : null;
   if (!item || item.clinic_id !== clinic.id) return json({ error: e.notThis, code: "not_found" }, 404);

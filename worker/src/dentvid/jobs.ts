@@ -10,7 +10,7 @@ import { logger } from "../logger.js";
 import { clinicProfileSchema, type ClinicProfile } from "../dental/profile.js";
 import { produceVideo, produceWeek, type ChangeGuidance, type VideoPackage } from "../dental/week.js";
 import { narratorOfLabel, otherNarrator, parsePresets, rewriteAsked } from "../dental/change-presets.js";
-import { backgroundId, backgroundSrc, otherBackgrounds } from "./backgrounds/suggest.js";
+import { backgroundId, backgroundSrc, otherBackgrounds, photoHistory, shownPhotos } from "./backgrounds/suggest.js";
 import { historyFromRows, type PastItemRow, type PastTopic } from "../dental/memory.js";
 import { clipsFromRecording } from "../dental/recording.js";
 import { renderPlan } from "../remotion/render-plan.js";
@@ -1663,6 +1663,17 @@ export async function runDentvidRestyle(job: RestyleJob): Promise<{ ok: boolean 
       await markFailed();
       return { ok: false };
     }
+    // The stock clips the dentist saw (remotion/stock.ts shownClipIds): the parser drops them, and a
+    // render without them would swap a rotated clip for the top one. Only the photos change. Read
+    // before the budget: a plan the parser no longer takes reserves nothing.
+    let stored: StoredPlan;
+    try {
+      stored = { ...parseScenePlan(item.plan), footageIds: shownClipIds(item.plan) };
+    } catch (e) {
+      logger.warn({ err: (e as Error).message, itemId: item.id }, "dentvid: restyle plan unreadable; nothing reserved");
+      await markFailed();
+      return { ok: false };
+    }
     const d = await spend.guard.reserve("restyle", clinicId);
     if (!d.ok) {
       await alertRefusal(spend.guard, { op: "restyle", clinicId, reason: d.reason, detail: d.detail, parked: false }, spend.alert).catch(() => false);
@@ -1671,19 +1682,20 @@ export async function runDentvidRestyle(job: RestyleJob): Promise<{ ok: boolean 
     }
     // A logo storage will not give us (or a logo file gone from it) stops the restyle before any
     // paid call: the video the clinic has keeps its logo, and the budget goes back.
-    const { profile, logoPath, logoStyle } = await loadClinic(db, clinicId, workDir, { alertAs: "restyle", rerender: true }).catch(async (e) => {
+    const { profile: clinicProfile, logoPath, logoStyle } = await loadClinic(db, clinicId, workDir, { alertAs: "restyle", rerender: true }).catch(async (e) => {
       if (isLogoStop(e)) await spend.guard.release("restyle", clinicId).catch(() => false);
       throw e;
     });
-    // The stock clips the dentist saw (remotion/stock.ts shownClipIds): the parser drops them, and a
-    // render without them would swap a rotated clip for the top one. Only the photos change.
-    const stored = { ...parseScenePlan(item.plan), footageIds: shownClipIds(item.plan) };
+    // Re-voiced with the clinic's narrator choice (settings), as a new week would be, unless this video
+    // was given the other narrator ("Other voice" on a change): that choice stays with it.
+    const before = (item.plan ?? {}) as { voiceover?: { voice?: unknown; picked?: unknown } } & Record<string, unknown>;
+    const profile = withVideoNarrator(clinicProfile, before.voiceover);
     // Painted in the clinic's colour exactly as the weekly run does (week.ts).
     const plan: ScenePlan = profile.brandColor
       ? { ...stored, brandColor: profile.brandColor, ...(profile.brandAccent ? { brandAccent: profile.brandAccent } : {}) }
       : stored;
-    // Re-voiced with the clinic's current narrator choice (settings), as a new week would be.
-    const voiced: ScenePlan = plan.voiceover ? { ...plan, voiceover: { ...plan.voiceover, voice: openaiVoiceFor(profile.language, narratorOf(profile)) } } : plan;
+    const label = openaiVoiceFor(profile.language, narratorOf(profile));
+    const voiced: ScenePlan = plan.voiceover ? { ...plan, voiceover: { ...plan.voiceover, voice: label } } : plan;
     const voice = await prepareNarration(voiced, workDir, profile.language, {
       // The video's own week: re-voiced with the seed of its siblings.
       ...clinicVoice(profile, process.env, voiceFallbackLog(clinicId), voiceSeedKey(clinicId, item.week_of as string | null | undefined)),
@@ -1712,7 +1724,10 @@ export async function runDentvidRestyle(job: RestyleJob): Promise<{ ok: boolean 
     const files = await storeVideo(db, item.owner_id as string, res.outputPath);
     // The new narration has its own pauses: its subtitles are timed again (none before 0025: dropped by updateItem).
     const subs = narrationSubtitles(voice, profile.language);
+    // The plan says which narrator the video now has (its voice label), so "Other voice" switches from it.
+    const voiceover = voice.voiceoverPath && before.voiceover && typeof before.voiceover === "object" ? narratorRecord(before.voiceover, label, clinicProfile, profile) : undefined;
     const upd = await updateItem(db, item.id as string, {
+      ...(voiceover ? { plan: { ...before, voiceover } } : {}),
       video_path: files.videoPath,
       thumb_path: files.thumbPath ?? null,
       restyle_status: null,
@@ -1847,7 +1862,21 @@ async function makeChange(job: ChangeJob, ran: { clinicId?: string }): Promise<C
   const stored = item.plan as { voiceover?: { text?: unknown; voice?: unknown }; backgrounds?: unknown; theme?: unknown; scenes?: unknown };
   const voiced = typeof stored.voiceover?.text === "string" && !!stored.voiceover.text.trim();
   const rewrite = rewriteAsked(guidance);
-  const newPhotos = !rewrite && presets.includes("photos") ? otherPhotos(stored, topic.data, item.id) : [];
+  // A change of voice or photos alone re-renders the stored plan as it is: it is read once, here,
+  // before the budget. One the parser no longer takes is refused uncounted, with nothing reserved.
+  // (A rewrite builds a new plan from the stored scenes and text, as it always did: week.ts.)
+  let parsed: StoredPlan | undefined;
+  if (!rewrite) {
+    try {
+      parsed = { ...parseScenePlan(item.plan), footageIds: shownClipIds(item.plan) };
+    } catch (e) {
+      logger.warn({ err: (e as Error).message, requestId: req.id }, "dentvid: change plan unreadable; refused before any spend");
+      await mark("refused", "not_possible");
+      return { status: "refused", reason: "not_possible" };
+    }
+  }
+  const earlier = shownPhotos(item.plan);
+  const newPhotos = parsed && presets.includes("photos") ? otherPhotos(stored, topic.data, item.id, totalSeconds(parsed), earlier) : [];
   if ((presets.includes("voice") && !voiced) || (!rewrite && presets.includes("photos") && !newPhotos.length) || (!rewrite && !presets.length)) {
     await mark("refused", "not_possible");
     return { status: "refused", reason: "not_possible" };
@@ -1866,9 +1895,10 @@ async function makeChange(job: ChangeJob, ran: { clinicId?: string }): Promise<C
     // reaches the owner in the change alert below; no separate logo alert).
     const { ownerId, profile: clinicProfile, logoPath, logoStyle } = await loadClinic(db, req.clinic_id, workDir, { rerender: true });
     // "Other voice": this video only, the clinic's other narrator (its settings are not touched).
-    const profile = presets.includes("voice") ? withOtherNarrator(clinicProfile, stored.voiceover?.voice) : clinicProfile;
-    if (!rewrite) {
-      await revoiceChange(db, { req, item, stored, profile, ownerId, logoPath, logoStyle, workDir, photos: newPhotos });
+    // Otherwise the video keeps the narrator it has, also one an earlier "Other voice" gave it.
+    const profile = presets.includes("voice") ? withOtherNarrator(clinicProfile, stored.voiceover?.voice) : withVideoNarrator(clinicProfile, stored.voiceover);
+    if (parsed) {
+      await revoiceChange(db, { req, item, parsed, profile, clinicProfile, ownerId, logoPath, logoStyle, workDir, photos: newPhotos, earlier });
       await mark("done");
       return { status: "done" };
     }
@@ -1907,7 +1937,7 @@ async function makeChange(job: ChangeJob, ran: { clinicId?: string }): Promise<C
       new Set(),
       undefined,
       // The photos and look it shows travel with it: kept, unless "photos" asks for others (week.ts keptPhotos, otherBackgrounds).
-      { ...guidance, photoSeed: item.id, base: { scenes: base.scenes, voiceover: base.voiceover, ...(stored.backgrounds !== undefined ? { backgrounds: stored.backgrounds } : {}), ...(stored.theme !== undefined ? { theme: stored.theme } : {}) } },
+      { ...guidance, photoSeed: item.id, ...(earlier.length ? { shownPhotos: earlier } : {}), base: { scenes: base.scenes, voiceover: base.voiceover, ...(stored.backgrounds !== undefined ? { backgrounds: stored.backgrounds } : {}), ...(stored.theme !== undefined ? { theme: stored.theme } : {}) } },
     );
     if (pkg.status === "rejected") {
       if (pkg.error) throw new Error(pkg.error);
@@ -1926,10 +1956,21 @@ async function makeChange(job: ChangeJob, ran: { clinicId?: string }): Promise<C
       const why = (row.error ?? "no audio").replace(/^silent render: /, "").replace(/ \(file kept for the owner: [^)]*\)$/, "");
       throw new Error(`the changed video came out silent (${why}); its files were removed and the old video was kept`);
     }
+    // The photos it showed before travel with it, plus the ones "Different photos" just replaced.
+    const nowIds = currentPhotoIds(stored);
+    const newIds = currentPhotoIds(row.plan as { backgrounds?: unknown });
+    const history = presets.includes("photos") && newIds.join() !== nowIds.join() ? photoHistory(earlier, nowIds, newIds) : earlier;
+    // Which narrator the video now has, and whether it was picked for it ("Other voice"), so a restyle
+    // or a later change keeps it; and the photos it showed before.
+    const newPlan = row.plan && typeof row.plan === "object" ? (row.plan as Record<string, unknown>) : undefined;
+    const newVoice = newPlan?.voiceover && typeof newPlan.voiceover === "object" ? (newPlan.voiceover as { voice?: unknown }) : undefined;
+    const planOut = newPlan
+      ? { ...newPlan, ...(newVoice ? { voiceover: narratorRecord(newVoice, newVoice.voice, clinicProfile, profile) } : {}), ...(history.length ? { shownPhotos: history } : {}) }
+      : row.plan;
     const upd = await updateItem(db, item.id, {
       title: row.title,
       topic: row.topic,
-      plan: row.plan,
+      plan: planOut,
       copy: row.copy,
       checks: row.checks,
       findings: row.findings,
@@ -1982,21 +2023,54 @@ export function withOtherNarrator<P extends ClinicProfile>(profile: P, label: un
   return { ...rest, narratorVoice: otherNarrator(now) } as P;
 }
 
-/** "Different photos" on the stored video: library photos it does not show yet (backgrounds/suggest.ts otherBackgrounds), as plan paths. */
-export function otherPhotos(plan: { backgrounds?: unknown; scenes?: unknown; voiceover?: { text?: unknown } }, topic: Pick<Topic, "title" | "question" | "hook" | "service">, seed: string): string[] {
-  const current = (Array.isArray(plan.backgrounds) ? plan.backgrounds : []).map((p) => (typeof p === "string" ? backgroundId(p) : undefined)).filter((id): id is string => !!id);
+/**
+ * The clinic's profile with the narrator this video has: a video that was
+ * given the other narrator ("Other voice") keeps it through a restyle and a
+ * later change. A label that matches the clinic's setting (or none) leaves
+ * the profile, and the clinic's own voice pick, as they are.
+ */
+export function withVideoNarrator<P extends ClinicProfile>(profile: P, voiceover: unknown): P {
+  const v = voiceover && typeof voiceover === "object" ? (voiceover as { voice?: unknown; picked?: unknown }) : undefined;
+  // Only a narrator picked for this video stays: a clinic that changed its setting since is heard
+  // in its new voice on every other video (restyle-footage.test.ts).
+  if (v?.picked !== true) return profile;
+  const video = narratorOfLabel(v.voice);
+  if (!video || video === narratorOf(profile)) return profile;
+  const { narratorVoiceId: _picked, ...rest } = profile;
+  return { ...rest, narratorVoice: video } as P;
+}
+
+/**
+ * The plan's voiceover once re-voiced: the voice label it was spoken with, and
+ * `picked: true` when that narrator is not the clinic's (an "Other voice"
+ * choice), so withVideoNarrator keeps it later. Back on the clinic's narrator,
+ * the mark goes.
+ */
+export function narratorRecord(voiceover: object, label: unknown, clinicProfile: ClinicProfile, profile: ClinicProfile): Record<string, unknown> {
+  const { picked: _was, ...rest } = voiceover as Record<string, unknown>;
+  return { ...rest, voice: label, ...(narratorOf(profile) !== narratorOf(clinicProfile) ? { picked: true } : {}) };
+}
+
+/** A stored plan as read for a re-render: parsed, with the stock clips the dentist saw (remotion/stock.ts shownClipIds). */
+type StoredPlan = ScenePlan & { footageIds: ReturnType<typeof shownClipIds> };
+
+/** The library ids of the photos a plan shows, in order. */
+function currentPhotoIds(plan: { backgrounds?: unknown } | null | undefined): string[] {
+  return (Array.isArray(plan?.backgrounds) ? plan.backgrounds : []).map((p) => (typeof p === "string" ? backgroundId(p) : undefined)).filter((id): id is string => !!id);
+}
+
+/**
+ * "Different photos" on the stored video: library photos it does not show now
+ * and did not show before (`earlier`, plan.shownPhotos), as plan paths
+ * (backgrounds/suggest.ts otherBackgrounds, the rule the web's availability uses).
+ */
+export function otherPhotos(plan: { backgrounds?: unknown; scenes?: unknown; voiceover?: { text?: unknown } }, topic: Pick<Topic, "title" | "question" | "hook" | "service">, seed: string, seconds = 30, earlier: readonly string[] = []): string[] {
   const input = {
     plan: plan as Parameters<typeof otherBackgrounds>[0]["plan"],
     topic: `${topic.title} . ${topic.question} . ${topic.hook}`,
     service: topic.service,
   };
-  let seconds = 30;
-  try {
-    seconds = totalSeconds(parseScenePlan(plan));
-  } catch {
-    // An old plan the parser no longer takes: the short-video count of photos.
-  }
-  return otherBackgrounds(input, current, seconds, seed).map(backgroundSrc);
+  return otherBackgrounds(input, currentPhotoIds(plan), seconds, seed, undefined, earlier).map(backgroundSrc);
 }
 
 /**
@@ -2014,18 +2088,21 @@ async function revoiceChange(
   c: {
     req: ChangeRow;
     item: { id: string; status: string; findings?: unknown; plan: unknown; video_path: string | null; thumb_path: string | null; week_of?: string | null };
-    stored: { voiceover?: { text?: unknown; voice?: unknown }; backgrounds?: unknown };
+    /** The stored plan, parsed before the budget (makeChange). */
+    parsed: StoredPlan;
     profile: ClinicProfile;
+    /** The clinic's own profile, to tell whether `profile` carries a narrator picked for this video. */
+    clinicProfile: ClinicProfile;
     ownerId: string;
     logoPath?: string;
     logoStyle?: LogoStyle;
     workDir: string;
     photos: string[];
+    /** The photos it showed before (plan.shownPhotos). */
+    earlier: string[];
   },
 ): Promise<void> {
-  const { req, item, profile } = c;
-  // The stock clips the dentist saw stay (remotion/stock.ts shownClipIds), as in a restyle.
-  const parsed = { ...parseScenePlan(item.plan), footageIds: shownClipIds(item.plan) };
+  const { req, item, profile, parsed } = c;
   const withPhotos: ScenePlan = c.photos.length ? { ...parsed, backgrounds: c.photos } : parsed;
   const plan: ScenePlan = profile.brandColor ? { ...withPhotos, brandColor: profile.brandColor, ...(profile.brandAccent ? { brandAccent: profile.brandAccent } : {}) } : withPhotos;
   const label = openaiVoiceFor(profile.language, narratorOf(profile));
@@ -2053,9 +2130,10 @@ async function revoiceChange(
   const subs = narrationSubtitles(voice, profile.language);
   // The stored plan keeps everything it had (clip ids, look); only the photos and the voice label change.
   const before = (item.plan ?? {}) as Record<string, unknown>;
-  const voiceover = before.voiceover && typeof before.voiceover === "object" ? { ...(before.voiceover as Record<string, unknown>), voice: label } : before.voiceover;
+  const voiceover = before.voiceover && typeof before.voiceover === "object" ? narratorRecord(before.voiceover, label, c.clinicProfile, profile) : before.voiceover;
+  const history = c.photos.length ? photoHistory(c.earlier, currentPhotoIds(before), c.photos.map((p) => backgroundId(p)).filter((id): id is string => !!id)) : c.earlier;
   const upd = await updateItem(db, item.id, {
-    plan: { ...before, ...(c.photos.length ? { backgrounds: c.photos } : {}), ...(voiceover ? { voiceover } : {}) },
+    plan: { ...before, ...(c.photos.length ? { backgrounds: c.photos } : {}), ...(voiceover ? { voiceover } : {}), ...(history.length ? { shownPhotos: history } : {}) },
     video_path: files.videoPath,
     thumb_path: files.thumbPath ?? null,
     restyle_status: null,

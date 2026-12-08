@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type OpenAI from "openai";
 import { BACKGROUND_LIBRARY } from "../dentvid/backgrounds/library.js";
-import { backgroundId, backgroundSrc, otherBackgrounds } from "../dentvid/backgrounds/suggest.js";
+import { backgroundId, backgroundSrc, otherBackgrounds, photoHistory, shownPhotos, SHOWN_PHOTOS_MAX } from "../dentvid/backgrounds/suggest.js";
 import type { ScenePlan } from "../remotion/scene-plan.js";
 import { CHANGE_PRESETS, PRESET_BRIEF, PRESET_NARRATION, narratorOfLabel, otherNarrator, parsePresets, rewriteAsked } from "./change-presets.js";
 import { changeAsks, changeBrief, produceVideo, scriptBrief } from "./week.js";
@@ -195,5 +195,38 @@ describe("otherBackgrounds", () => {
   it("is empty when the library has nothing else", () => {
     const tiny = BACKGROUND_LIBRARY.filter((img) => current.includes(img.id));
     expect(otherBackgrounds(input, current, 15, "s", tiny)).toEqual([]);
+  });
+
+  it("also leaves out the photos the video showed before", () => {
+    const first = otherBackgrounds(input, current, 15, "seed-1");
+    const second = otherBackgrounds(input, first, 15, "seed-1", undefined, current);
+    expect(second.length).toBeGreaterThan(0);
+    expect(second.some((id) => current.includes(id) || first.includes(id))).toBe(false);
+    // Without the history the fixed seed hands back photos of the original set (the ping-pong this prevents).
+    expect(otherBackgrounds(input, first, 15, "seed-1").some((id) => current.includes(id))).toBe(true);
+  });
+
+  it("when everything that fits was shown, it starts over without only the current photos", () => {
+    const first = otherBackgrounds(input, current, 15, "s");
+    const lib = BACKGROUND_LIBRARY.filter((img) => current.includes(img.id) || first.includes(img.id));
+    const again = otherBackgrounds(input, first, 15, "s", lib, current);
+    expect(again.length).toBeGreaterThan(0);
+    expect(again.some((id) => first.includes(id))).toBe(false);
+    // The history then restarts from the photos just replaced.
+    expect(photoHistory(current, first, again)).toEqual([...new Set(first)]);
+  });
+});
+
+describe("photoHistory and shownPhotos", () => {
+  it("adds the replaced photos once, keeps order, caps the length", () => {
+    expect(photoHistory(["a", "b"], ["c", "a"], ["d"])).toEqual(["a", "b", "c"]);
+    const many = Array.from({ length: SHOWN_PHOTOS_MAX + 5 }, (_, i) => `p${i}`);
+    expect(photoHistory(many, ["x"], ["y"])).toHaveLength(SHOWN_PHOTOS_MAX);
+  });
+
+  it("reads only a list of short strings from a plan", () => {
+    expect(shownPhotos({ shownPhotos: ["a", 3, "", "b"] })).toEqual(["a", "b"]);
+    expect(shownPhotos({ shownPhotos: "a" })).toEqual([]);
+    expect(shownPhotos(null)).toEqual([]);
   });
 });

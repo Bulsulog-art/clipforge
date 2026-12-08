@@ -98,8 +98,9 @@ describe("the request body", () => {
     expect(checkChange({ presets: [...CHANGE_PRESETS, "shorter"] })).toEqual({ ok: false, error: "presets" });
     expect(checkChange({ note: "ab", presets: ["shorter"] })).toEqual({ ok: false, error: "length" });
     expect(checkChange({ note: "see www.x.com", presets: ["shorter"] })).toEqual({ ok: false, error: "plain" });
-    expect(checkChange({ presets: [] })).toEqual({ ok: false, error: "length" });
-    expect(checkChange(null)).toEqual({ ok: false, error: "length" });
+    expect(checkChange({ presets: [] })).toEqual({ ok: false, error: "empty" });
+    expect(checkChange({ note: "   " })).toEqual({ ok: false, error: "empty" });
+    expect(checkChange(null)).toEqual({ ok: false, error: "empty" });
   });
 
   it("each choice once, in the list's order", () => {
@@ -151,6 +152,13 @@ describe("POST a change with choices", () => {
     expect((await send(A, SILENT_A, { presets: ["shorter"] })).status).toBe(200);
   });
 
+  it("neither a note nor a choice: 400 saying so, under the code older apps know", async () => {
+    const res = await send(B, ITEM_B, { note: "  " });
+    expect(res.status).toBe(400);
+    expect(await json(res)).toMatchObject({ code: "length", error: PRESET_TEXT.tr.errors.empty });
+    expect(changes).toHaveLength(0);
+  });
+
   it("an unknown choice: 400 in the clinic's language, nothing stored", async () => {
     const res = await send(B, ITEM_B, { note: "Daha kısa", presets: ["louder"] });
     expect(res.status).toBe(400);
@@ -183,6 +191,11 @@ describe("which choices a stored video can take", () => {
     expect(presetAvailability({ id: "x", kind: "generated", plan, topic })).toEqual({ voice: true, photos: true });
   });
 
+  it("photos it showed before count as shown (the worker's rule): with every fitting photo shown, it starts over and stays on", () => {
+    const lib = presetAvailability({ id: "x", kind: "generated", plan: { ...plan, shownPhotos: ["clinic-02", "hygiene-01"] }, topic });
+    expect(lib.photos).toBe(true);
+  });
+
   it("no narration: no other voice", () => {
     const { voiceover: _v, ...silent } = plan;
     expect(presetAvailability({ id: "x", kind: "generated", plan: silent, topic }).voice).toBe(false);
@@ -199,7 +212,7 @@ describe("the words", () => {
     for (const l of LOCALES) {
       const t = PRESET_TEXT[l];
       expect(t, l).toBeTruthy();
-      const all = [t.legend, t.hint, t.noteOptional, ...Object.values(t.chips), ...Object.values(t.off), ...Object.values(t.errors)];
+      const all = [t.legend, t.hint, t.noteOptional, t.photosKept, ...Object.values(t.chips), ...Object.values(t.off), ...Object.values(t.errors)];
       for (const s of all) {
         expect(s.trim().length, `${l}: ${s}`).toBeGreaterThan(0);
         expect(s, l).not.toMatch(/—|\{|\}/);
