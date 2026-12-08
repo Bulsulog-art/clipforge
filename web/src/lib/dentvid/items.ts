@@ -12,6 +12,7 @@ import type { ChangeView } from "@/components/dentvid/clinic-requests";
 import { addDays, clampWeeks, LIBRARY_WEEKS } from "./library-weeks";
 import { deliveryWeek, weekOf } from "./week";
 import { checkedOf, scriptOf } from "./item-checks";
+import { effectivePost, loadCaptionEdits } from "./caption-edits";
 import { presetAvailability } from "./change-presets";
 
 type Row = {
@@ -300,7 +301,9 @@ export async function loadItems(
   const generatedIds = rows.filter((r) => r.kind === "generated").map((r) => r.id);
   // The signed links and the change requests do not depend on each other: asked for together, so the
   // library costs one round trip to Liman less (the page after sign-in waited on each in turn).
-  const [urls, changes] = await Promise.all([signPaths(db, paths), latestChanges(db, ownerId, generatedIds)]);
+  // The clinic's own caption texts (0042): only for videos that have ours to edit. null: not available here.
+  const withTexts = rows.filter((r) => postTexts(r.copy)).map((r) => r.id);
+  const [urls, changes, edits] = await Promise.all([signPaths(db, paths), latestChanges(db, ownerId, generatedIds), loadCaptionEdits(db, ownerId, withTexts)]);
   let scripts = 0;
   // Whole weeks are loaded (the cut above), so every video's number in its week is the one the share page and the subtitle download give it.
   const places = filePlaces(rows);
@@ -320,7 +323,7 @@ export async function loadItems(
       file: downloadBase({ clinic: opts.clinicName, place: places.get(r.id), title: r.title, language: r.kind === "translation" ? r.topic?.language : opts.language, id: r.id }),
       caption: r.copy?.caption,
       hashtags: Array.isArray(r.copy?.hashtags) ? capHashtags(r.copy.hashtags.filter((h): h is string => typeof h === "string")) : undefined,
-      post: postTexts(r.copy) ?? undefined,
+      ...postOf(r, edits),
       postedAt: "posted_at" in r ? (r.posted_at ?? null) : undefined,
       reasons: clinicReasons(r.findings, r.status),
       videoUrl: r.video_path ? urls.get(r.video_path) : undefined,
@@ -335,6 +338,13 @@ export async function loadItems(
     };
   });
   return { items, rows, hasEarlier, weeks, earlierWeeks, postedWeeks: await postedRead };
+}
+
+/** A video's texts with the clinic's edit over ours, and whether it may edit them (0042 read). */
+function postOf(r: Pick<Row, "id" | "copy">, edits: Map<string, Parameters<typeof effectivePost>[1]> | null): Pick<LibraryItem, "post" | "postEdit"> {
+  const post = effectivePost(r.copy, edits?.get(r.id));
+  if (!post) return { post: undefined };
+  return { post: post.texts, ...(edits ? { postEdit: { edited: post.edited } } : {}) };
 }
 
 /** Signed links (one hour) for the library's videos and posters, in batches. */

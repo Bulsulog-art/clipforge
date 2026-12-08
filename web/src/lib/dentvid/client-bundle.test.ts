@@ -315,12 +315,22 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // (share-kit.tsx), the width asked for a flagged video's script (review-player.tsx: useWideScreen, scriptOpen),
     // the week's bars while videos are being made, the spacer row's rule (library.tsx), the shared logo chip
     // (lib/dentvid/logo-chip.ts, ~1 KB) and the longer caption note in eight languages. 1203.33 with all.
+    // 1216 (2026-12-08, the clinic edits its caption): ~10.7 KB of source. "Edit text" and "Edited by you" and
+    // the new caption note in eight languages, the old note kept for the email's page (dentvideo-panel-notes.ts,
+    // ~5.5 KB), the button and the review's editable caption (caption-edit-lazy.tsx, ~3.5 KB), the edit state in
+    // the caption tabs (share-kit.tsx, ~1 KB) and the limits (lib/dentvid/caption-limits.ts). The editor, its
+    // words in every language and the ad rules are NOT here: a chunk fetched on the tap, and the checks run on
+    // the server. 1213.98 with all. 1220 (its review): the caption note says plainly in eight languages that
+    // only the forbidden phrases are looked for and the meaning is the clinic's (~2.5 KB), and the review's
+    // caption shows new text from the server after a refresh (~0.3 KB). 1217.63 with all.
     // 1211 (2026-12-08, one-tap change choices and its review): code only, ~6.7 KB of source. The change form's chosen-choices
     // state, canSendChange, the list of four codes (dentvideo-change-presets-list.ts) and presetOff
     // (lib/dentvid/preset-off.ts). The chips and their words in eight languages (components/dentvid/change-presets.tsx,
     // content/dentvideo-change-presets.ts, ~11 KB, with the "photos stay" line under the note) are a chunk of
     // their own, fetched after the page settles (React.lazy); the review added the note's fallback label and
     // the line's place in the form. 1210.04 with all.
-    expect(kb(g.client)).toBeLessThan(1211);
+    // 1228: both together (the caption edit merged with the change choices), plus textHash in caption-limits.ts
+    // for the editor's "changed since you opened it" check (second review of the caption edit). 1226.14 with all.
+    expect(kb(g.client)).toBeLessThan(1228);
   });
 });

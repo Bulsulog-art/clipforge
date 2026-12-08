@@ -196,6 +196,8 @@ export const LIMITS = {
   photosListUser: { limit: 60, windowSec: 10 * MIN },
   // "Who chooses the topics?" and the topics to leave out: one small row per clinic.
   topicPrefsUser: { limit: 30, windowSec: HOUR },
+  // The clinic's own caption text: a few saves per video while wording it; the checks are code, no model.
+  captionEditUser: { limit: 40, windowSec: 10 * MIN },
   // "Ask for a change" queues a paid re-make of one video: 3 a week per clinic is the
   // real cap (route + worker spend guard); these only stop a script hammering the route.
   changeRequestUser: { limit: 6, windowSec: 10 * MIN },

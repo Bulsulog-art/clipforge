@@ -217,6 +217,20 @@
   "markets": {}
  },
  {
+  "input": "IF A TOOTH IS KNOCKED OUT, CALL US TODAY.",
+  "scan": [],
+  "spans": [],
+  "checker": [],
+  "markets": {}
+ },
+ {
+  "input": "Fluoride helps promote strong enamel.",
+  "scan": [],
+  "spans": [],
+  "checker": [],
+  "markets": {}
+ },
+ {
   "input": "Guaranteed painless whitening, 50% off this month only! The best dentist in town. Our patients say it's life-changing. See our before and after photos.",
   "scan": [
    {
@@ -386,8 +400,8 @@
    {
     "rule": "price",
     "start": 71,
-    "end": 73,
-    "match": "$9"
+    "end": 74,
+    "match": "$99"
    },
    {
     "rule": "price",
@@ -430,8 +444,8 @@
    {
     "rule": "price",
     "start": 71,
-    "end": 73,
-    "match": "$9"
+    "end": 74,
+    "match": "$99"
    },
    {
     "rule": "price",
@@ -611,7 +625,7 @@
    },
    {
     "rule": "absolute",
-    "match": "Ağrısız",
+    "match": "%100",
     "why": "Absolute claims (painless, 100%, permanent, forever) overpromise outcomes."
    },
    {
@@ -641,6 +655,12 @@
     "start": 0,
     "end": 7,
     "match": "Ağrısız"
+   },
+   {
+    "rule": "absolute",
+    "start": 26,
+    "end": 30,
+    "match": "%100"
    },
    {
     "rule": "guarantee",
@@ -691,6 +711,12 @@
     "start": 0,
     "end": 7,
     "match": "Ağrısız"
+   },
+   {
+    "rule": "absolute",
+    "start": 26,
+    "end": 30,
+    "match": "%100"
    },
    {
     "rule": "guarantee",
@@ -825,7 +851,7 @@
   "scan": [
    {
     "rule": "price",
-    "match": "0 TL",
+    "match": "1500 TL",
     "why": "Prices, discounts and promotions in health advertising are banned or restricted in many markets."
    }
   ],
@@ -844,9 +870,9 @@
    },
    {
     "rule": "price",
-    "start": 29,
+    "start": 26,
     "end": 33,
-    "match": "0 TL"
+    "match": "1500 TL"
    }
   ],
   "checker": [
@@ -864,9 +890,9 @@
    },
    {
     "rule": "price",
-    "start": 29,
+    "start": 26,
     "end": 33,
-    "match": "0 TL"
+    "match": "1500 TL"
    }
   ],
   "markets": {}
@@ -2446,6 +2472,136 @@
   "scan": [],
   "spans": [],
   "checker": [],
+  "markets": {}
+ },
+ {
+  "input": "GARANTİ, AĞRISIZ VE İNDİRİMLİ: EN İYİ KLİNİK. BİZE ULAŞIN, ÇEKİLİŞE KATILIN.",
+  "scan": [
+   {
+    "rule": "guarantee",
+    "match": "GARANTİ",
+    "why": "Results cannot be guaranteed in healthcare."
+   },
+   {
+    "rule": "absolute",
+    "match": "AĞRISIZ",
+    "why": "Absolute claims (painless, 100%, permanent, forever) overpromise outcomes."
+   },
+   {
+    "rule": "superlative",
+    "match": "EN İYİ KLİNİK",
+    "why": "Unverifiable superlatives and comparisons with other clinics are restricted."
+   },
+   {
+    "rule": "price",
+    "match": "İNDİRİMLİ",
+    "why": "Prices, discounts and promotions in health advertising are banned or restricted in many markets."
+   }
+  ],
+  "spans": [
+   {
+    "rule": "guarantee",
+    "start": 0,
+    "end": 7,
+    "match": "GARANTİ"
+   },
+   {
+    "rule": "absolute",
+    "start": 9,
+    "end": 16,
+    "match": "AĞRISIZ"
+   },
+   {
+    "rule": "price",
+    "start": 20,
+    "end": 29,
+    "match": "İNDİRİMLİ"
+   },
+   {
+    "rule": "superlative",
+    "start": 31,
+    "end": 44,
+    "match": "EN İYİ KLİNİK"
+   }
+  ],
+  "checker": [
+   {
+    "rule": "guarantee",
+    "start": 0,
+    "end": 7,
+    "match": "GARANTİ"
+   },
+   {
+    "rule": "absolute",
+    "start": 9,
+    "end": 16,
+    "match": "AĞRISIZ"
+   },
+   {
+    "rule": "price",
+    "start": 20,
+    "end": 29,
+    "match": "İNDİRİMLİ"
+   },
+   {
+    "rule": "superlative",
+    "start": 31,
+    "end": 44,
+    "match": "EN İYİ KLİNİK"
+   }
+  ],
+  "markets": {
+   "TR": [
+    {
+     "rule": "giveaway",
+     "match": "ÇEKİLİŞE",
+     "why": "Raffles, prize draws and gifts used to promote health services are not allowed (RG 33075 md. 5/1-l)."
+    },
+    {
+     "rule": "booking",
+     "match": "BİZE ULAŞIN",
+     "why": "Health-service posts in Türkiye may inform but must not steer viewers to book or to contact the clinic (RG 33075: bilgilendirme only); point them to their own dentist instead."
+    }
+   ]
+  }
+ },
+ {
+  "input": "İmplant 15.000 TL. Blanchiment en promo.",
+  "scan": [
+   {
+    "rule": "price",
+    "match": "15.000 TL",
+    "why": "Prices, discounts and promotions in health advertising are banned or restricted in many markets."
+   }
+  ],
+  "spans": [
+   {
+    "rule": "price",
+    "start": 8,
+    "end": 17,
+    "match": "15.000 TL"
+   },
+   {
+    "rule": "price",
+    "start": 34,
+    "end": 39,
+    "match": "promo"
+   }
+  ],
+  "checker": [
+   {
+    "rule": "price",
+    "start": 8,
+    "end": 17,
+    "match": "15.000 TL"
+   },
+   {
+    "rule": "price",
+    "start": 34,
+    "end": 39,
+    "match": "promo"
+   }
+  ],
   "markets": {}
  }
 ]

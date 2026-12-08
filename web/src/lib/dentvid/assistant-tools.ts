@@ -9,6 +9,7 @@ import { assistantText, type AssistantActionKind, type AssistantLinkTarget } fro
 import { PENDING_TOPICS_MAX } from "@/content/dentvideo-requests";
 import { AUTO_MODE_TOPICS, AVOID_MAX, AVOID_MAX_LEN, AVOID_MIN_LEN, OWN_MODE_TOPICS, TOPIC_IDEAS, ideaText, isIdeaSentence, topicChoiceText, type TopicMode } from "@/content/dentvideo-topic-choice";
 import { clinicProfileSchema, LANGUAGES } from "./profile";
+import { effectivePost, loadCaptionEdits } from "./caption-edits";
 import { CLOSING_LINE_MAX } from "./closing-line";
 import { clinicReasons } from "./reasons";
 import { checkedOf, scriptOf } from "./item-checks";
@@ -265,6 +266,9 @@ const getVideo = read({
     const copy = (r.copy ?? null) as { caption?: unknown; hashtags?: unknown } | null;
     const script = scriptOf(r as never) ?? [];
     const checked = checkedOf(r as never);
+    // The clinic's own post text ("Edit text"), when it changed ours: what Copy now uses. null when unreadable.
+    const edits = await loadCaptionEdits(ctx.db, ctx.user.id, [r.id]);
+    const post = edits ? effectivePost(r.copy, edits.get(r.id)) : null;
     return {
       ok: true,
       data: {
@@ -280,6 +284,10 @@ const getVideo = read({
           script: script.map((l) => l.text).slice(0, 60),
           caption: typeof copy?.caption === "string" ? copy.caption.slice(0, 2200) : null,
           hashtags: Array.isArray(copy?.hashtags) ? copy.hashtags.filter((h): h is string => typeof h === "string").slice(0, 30) : [],
+          // Written by the clinic, not by us: only the fixed phrase rules ran on it, not our full review.
+          clinic_edited_post_text: post?.edited.length
+            ? Object.fromEntries(post.edited.map((f) => [f === "short" ? "tiktok_shorts" : "instagram", post.texts[f].slice(0, 2200)]))
+            : null,
         },
       },
     };

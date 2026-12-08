@@ -61,8 +61,13 @@ export type LibraryItem = {
   reasons: ClinicReason[];
   videoUrl?: string;
   thumbUrl?: string;
-  /** Ready-to-paste Instagram and TikTok / Shorts texts (lib/dentvid/posting.ts postTexts). */
+  /** Ready-to-paste Instagram and TikTok / Shorts texts (lib/dentvid/posting.ts postTexts), with the clinic's own edit over ours. */
   post?: PostTexts;
+  /**
+   * The clinic may edit `post` (0042 applied and the video has texts): which fields it changed from ours.
+   * Absent: no "Edit text" (the database is not ready for it, or there is nothing to edit).
+   */
+  postEdit?: { edited: ("instagram" | "short")[] };
   /** When the clinic ticked it as posted; null = not posted; undefined = not stored on this database (0012 not applied). */
   postedAt?: string | null;
   /** Background photos (generated videos only): library ids offered, those in use, and a pending re-render. */
