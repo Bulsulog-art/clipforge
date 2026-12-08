@@ -80,6 +80,8 @@ describe("which countries are asked first", () => {
     for (const c of CONSENT_COUNTRIES) expect(metaPromptRequired(c), c).toBe(true);
     expect([...META_PROMPT_EXTRA]).toEqual(["TR"]);
     for (const c of ["TR", "tr", "DE", "GB", "CH", "NO", "", " ", "XX", "T1", "USA", null, undefined]) expect(metaPromptRequired(c), String(c)).toBe(true);
+    // EU territory with its own ISO code (Réunion, Guadeloupe, Martinique, French Guiana, Mayotte, Saint-Martin, Åland) and placeholders.
+    for (const c of ["RE", "GP", "MQ", "GF", "YT", "MF", "AX", "EU", "AP", "ZZ"]) expect(metaPromptRequired(c), c).toBe(true);
     for (const c of ["US", "us", "CA", "AU", "JP", "AE", "BR"]) expect(metaPromptRequired(c), c).toBe(false);
   });
 });
