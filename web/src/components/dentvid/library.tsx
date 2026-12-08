@@ -38,6 +38,7 @@ import { postingText } from "@/content/dentvideo-posting";
 import type { HelpId } from "@/content/dentvideo-help-links";
 import { HelpLink } from "./help-link";
 import { ChangeNote, ChangeRequest, TopicRequests, type ChangeView, type TopicView } from "./clinic-requests";
+import type { PresetAvailability } from "@/content/dentvideo-change-presets";
 import { reviewText } from "@/content/dentvideo-review";
 import { CheckedLine, type Checked, type ScriptLine } from "./video-checks";
 import { copyText } from "@/lib/dentvid/copy-text";
@@ -73,6 +74,8 @@ export type LibraryItem = {
   photos?: { suggested: string[]; chosen: string[]; status?: "queued" | "failed" };
   /** The latest "Ask for a change" on this video (0025), when there is one. */
   change?: ChangeView;
+  /** Which one-tap choices ("Other voice", "Different photos") can apply to it; absent: offered, the server decides. */
+  presets?: PresetAvailability;
   /** A subtitle file can be downloaded for it (stored cues, 0025). */
   subtitles?: boolean;
   /** What the stored results prove our software checked (lib/dentvid/item-checks.ts); absent when they do not prove it. */
@@ -1030,6 +1033,7 @@ export function ItemCard({
               key={handover.form.key}
               locale={locale}
               itemId={item.id}
+              presets={item.presets}
               initialNote={handover.form.initialNote}
               startOpen={handover.form.startOpen}
               onOpenChange={handover.opened}

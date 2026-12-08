@@ -600,6 +600,7 @@ export function ReviewPanel({
         key={handover.form.key}
         locale={locale}
         itemId={item.id}
+        presets={item.presets}
         initialNote={handover.form.initialNote}
         startOpen={handover.form.startOpen}
         onOpenChange={(o) => {

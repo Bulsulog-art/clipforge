@@ -6,6 +6,8 @@ import { scanHardRules, scanMarketRules } from "./hard-rules";
 import { canMakeVideos } from "./billing";
 import { weekOf } from "./week";
 import { dvAdmin } from "./supabase";
+import { presetText, type ChangePreset, type PresetAvailability } from "@/content/dentvideo-change-presets";
+import { orderedPresets, presetAvailability, presetsSchema } from "./change-presets";
 
 /**
  * A clinic's own requests (migration 0025):
@@ -16,7 +18,9 @@ import { dvAdmin } from "./supabase";
  *                     waiting. The Monday week uses them first
  *                     (worker/src/dentvid/topic-requests.ts).
  *   change request    "Ask for a change" on one generated video: a note of
- *                     3–300 characters; at most CHANGES_PER_WEEK a week per
+ *                     3–300 characters and/or one-tap choices (shorter, calmer
+ *                     tone, other voice, different photos: 0041, any mix is
+ *                     still ONE change); at most CHANGES_PER_WEEK a week per
  *                     clinic (the worker's spend guard has the same cap), one
  *                     at a time per video, active plan only. Queued as the
  *                     dentvid job "change" (worker/src/dentvid/jobs.ts).
@@ -34,7 +38,15 @@ export type DvActor = { db: SupabaseClient; user: User };
 export type TopicRow = { id: string; text: string; status: "pending" | "used" | "refused"; reason: TopicRefusal | null; week_of: string | null; created_at: string };
 export type ChangeRow = { id: string; item_id: string; status: ChangeStatus; reason: ChangeReason | null; created_at: string };
 export type OwnClinic = { id: string; plan: string; country?: string; language?: string; adminPaused: boolean };
-export type OwnItem = { id: string; clinic_id: string; kind: string; status: string; hasPlan: boolean };
+export type OwnItem = {
+  id: string;
+  clinic_id: string;
+  kind: string;
+  status: string;
+  hasPlan: boolean;
+  /** Which one-tap choices can apply to this video (change-presets.ts); absent: not known, the worker decides. */
+  presets?: PresetAvailability;
+};
 
 /** Database access, so the rules are tested without a database. `null` / "missing": 0025 is not applied. */
 export interface RequestStore {
@@ -46,7 +58,8 @@ export interface RequestStore {
   item(ownerId: string, itemId: string): Promise<OwnItem | null>;
   changesSince(clinicId: string, since: Date): Promise<number | null>;
   openChange(itemId: string, since: Date): Promise<boolean>;
-  insertChange(row: { clinic_id: string; owner_id: string; item_id: string; note: string }): Promise<ChangeRow | "missing">;
+  /** `presets` only when there are some: a note-only change never needs migration 0041. */
+  insertChange(row: { clinic_id: string; owner_id: string; item_id: string; note: string; presets?: ChangePreset[] }): Promise<ChangeRow | "missing">;
   failChange(id: string): Promise<void>;
   latestChanges(ownerId: string, itemIds: string[]): Promise<ChangeRow[]>;
 }
@@ -149,25 +162,49 @@ export async function withdrawTopic(actor: DvActor, store: RequestStore, id: str
   return done ? json({ ok: true }) : json({ error: "not found" }, 404);
 }
 
-/** POST { note } on one video: queue its change. */
+/**
+ * The note and the one-tap choices of a change request. With a choice the
+ * note may be left empty (stored as ""); without one it is 3–300 characters,
+ * as it always was. Unknown choices are refused, never dropped.
+ */
+export function checkChange(body: unknown): { ok: true; note: string; presets: ChangePreset[] } | { ok: false; error: "empty" | "length" | "plain" | "presets" } {
+  const b = (body ?? {}) as { note?: unknown; presets?: unknown };
+  const parsed = presetsSchema.safeParse(b.presets ?? undefined);
+  if (!parsed.success) return { ok: false, error: "presets" };
+  const presets = orderedPresets(parsed.data);
+  const blank = b.note === undefined || b.note === null || (typeof b.note === "string" && !b.note.trim());
+  if (presets.length && blank) return { ok: true, note: "", presets };
+  // Neither a note nor a choice: said as such ("write a note, or tap a quick change").
+  if (blank) return { ok: false, error: "empty" };
+  const check = checkNote(b.note);
+  return check.ok ? { ok: true, note: check.text, presets } : { ok: false, error: check.error === "plain" ? "plain" : "length" };
+}
+
+/** POST { note, presets } on one video: queue its change (one change, whatever the mix). */
 export async function createChange(actor: DvActor, store: RequestStore, queue: Queue, itemId: string, body: unknown, opts: { locale?: string; now?: Date; jobOpts?: Record<string, unknown> } = {}): Promise<NextResponse> {
   const now = opts.now ?? new Date();
   const { clinic, t } = await messages(store, actor.user.id, opts.locale);
   const e = t.change.errors;
+  const pe = presetText(opts.locale ?? clinic?.language).errors;
   if (!clinic) return json({ error: e.notThis, code: "not_found" }, 404);
-  const check = checkNote((body as { note?: unknown } | null)?.note);
-  if (!check.ok) return json({ error: check.error === "plain" ? e.plain : e.length, code: check.error }, 400);
+  const check = checkChange(body);
+  // An empty request keeps the code "length" it always had (older app builds read it); only its words are new.
+  if (!check.ok) return json({ error: check.error === "presets" ? pe.invalid : check.error === "plain" ? e.plain : check.error === "empty" ? pe.empty : e.length, code: check.error === "empty" ? "length" : check.error }, 400);
   // Owner-scoped: another clinic's id is simply not found.
   const item = /^[0-9a-f-]{36}$/i.test(itemId) ? await store.item(actor.user.id, itemId) : null;
   if (!item || item.clinic_id !== clinic.id) return json({ error: e.notThis, code: "not_found" }, 404);
   if (item.kind !== "generated" || !item.hasPlan || (item.status !== "ready" && item.status !== "flagged")) return json({ error: e.notThis, code: "not_this" }, 409);
   if (!canMakeVideos(clinic.plan as never) || clinic.adminPaused) return json({ error: t.change.reasons.no_plan, code: "no_plan" }, 402);
+  // A choice this video cannot take (the app turns it off; an old tab or a direct call may still send it): refused before it counts.
+  const off = check.presets.find((p): p is "voice" | "photos" => (p === "voice" || p === "photos") && item.presets?.[p] === false);
+  if (off) return json({ error: presetText(opts.locale ?? clinic.language).off[off], code: "preset_off", preset: off }, 409);
   if (await store.openChange(item.id, new Date(now.getTime() - CHANGE_STALE_MS))) return json({ error: e.busy, code: "busy" }, 409);
   const used = await store.changesSince(clinic.id, weekStart(now));
   if (used === null) return json({ error: e.unavailable, code: "unavailable" }, 503);
   if (used >= CHANGES_PER_WEEK) return json({ error: e.limit, code: "limit", left: 0 }, 429);
-  const row = await store.insertChange({ clinic_id: clinic.id, owner_id: actor.user.id, item_id: item.id, note: check.text });
-  if (row === "missing") return json({ error: e.unavailable, code: "unavailable" }, 503);
+  const row = await store.insertChange({ clinic_id: clinic.id, owner_id: actor.user.id, item_id: item.id, note: check.note, ...(check.presets.length ? { presets: check.presets } : {}) });
+  // Before 0041 a choice has no column to go in: nothing was stored or counted, and the note still works on its own.
+  if (row === "missing") return check.presets.length ? json({ error: pe.unavailable, code: "presets_unavailable" }, 503) : json({ error: e.unavailable, code: "unavailable" }, 503);
   try {
     await queue.add("change", { requestId: row.id }, { jobId: `change:${row.id}`, ...(opts.jobOpts ?? {}) });
   } catch (err) {
@@ -227,9 +264,16 @@ export function supabaseRequestStore(db: SupabaseClient, admin: () => SupabaseCl
       return (data ?? []).length > 0;
     },
     async item(ownerId, itemId) {
-      const { data } = await db.from("dentvid_items").select("id, clinic_id, kind, status, plan").eq("id", itemId).eq("owner_id", ownerId).maybeSingle();
+      const { data } = await db.from("dentvid_items").select("id, clinic_id, kind, status, plan, topic").eq("id", itemId).eq("owner_id", ownerId).maybeSingle();
       if (!data) return null;
-      return { id: data.id as string, clinic_id: data.clinic_id as string, kind: data.kind as string, status: data.status as string, hasPlan: !!data.plan };
+      return {
+        id: data.id as string,
+        clinic_id: data.clinic_id as string,
+        kind: data.kind as string,
+        status: data.status as string,
+        hasPlan: !!data.plan,
+        presets: presetAvailability(data as Parameters<typeof presetAvailability>[0]),
+      };
     },
     async changesSince(clinicId, since) {
       const { count, error } = await w()

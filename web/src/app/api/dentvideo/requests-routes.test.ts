@@ -45,6 +45,8 @@ function query(table: string, owner: string | null) {
     if (op === "insert") {
       // No insert policy on the request tables: only the service role writes.
       if (owner !== null) return { data: null, error: { code: "42501", message: "row-level security" } };
+      // Before 0041 PostgREST knows no presets column.
+      if (missing.has(`${table}.presets`) && "presets" in payload) return { data: null, error: { code: "PGRST204", message: `Could not find the 'presets' column of '${table}' in the schema cache` } };
       const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), status: table === "dentvid_change_requests" ? "queued" : "pending", reason: null, week_of: null, ...payload };
       rows.push(row);
       return { data: single ? { ...row } : [{ ...row }], error: null };
@@ -417,6 +419,79 @@ describe("POST /api/dentvideo/items/[id]/change", () => {
     missing.add("dentvid_change_requests");
     expect((await change.POST(post({ note: "Shorter please" }), ctx(ITEM_A))).status).toBe(503);
     expect(queued).toHaveLength(0);
+  });
+});
+
+describe("POST /api/dentvideo/items/[id]/change with one-tap choices (0041)", () => {
+  const NARRATED = "9d1e2f3a-4b5c-4d6e-8f7a-1b2c3d4e5f6d";
+  const narrated = {
+    id: NARRATED,
+    owner_id: A,
+    clinic_id: CLINIC_A,
+    kind: "generated",
+    status: "ready",
+    title: "Brushing too hard",
+    topic: { title: "Brushing too hard", question: "Can I brush too hard?", hook: "Scrubbing hard with your toothbrush?", service: "Check-ups" },
+    plan: {
+      scenes: [{ kind: "hook", text: "Scrubbing hard with your toothbrush?", seconds: 4 }],
+      voiceover: { text: "Gentle circles clean well.", voice: "nova" },
+      backgrounds: ["/dentvideo/backgrounds/clinic-01.jpg"],
+    },
+  };
+  beforeEach(() => {
+    db.dentvid_items.push({ ...narrated });
+  });
+
+  it("signed out or rate-limited: nothing written, nothing queued", async () => {
+    me = null;
+    expect((await change.POST(post({ presets: ["shorter"] }), ctx(NARRATED))).status).toBe(401);
+    me = A;
+    limited = ["rl:change"];
+    expect((await change.POST(post({ presets: ["shorter"] }), ctx(NARRATED))).status).toBe(429);
+    expect(db.dentvid_change_requests).toHaveLength(0);
+    expect(queued).toHaveLength(0);
+  });
+
+  it("choices alone are one change, stored for the session's own clinic, in the list's order", async () => {
+    const r = await json(await change.POST(post({ presets: ["photos", "voice", "calmer", "shorter"] }), ctx(NARRATED)));
+    expect(r).toMatchObject({ status: 200, body: { ok: true, left: 2 } });
+    expect(db.dentvid_change_requests).toHaveLength(1);
+    expect(db.dentvid_change_requests[0]).toMatchObject({ owner_id: A, clinic_id: CLINIC_A, item_id: NARRATED, note: "", presets: ["shorter", "calmer", "voice", "photos"] });
+    expect(queued).toHaveLength(1);
+  });
+
+  it("clinic B cannot ask for a change to clinic A's video, choices or not", async () => {
+    me = B;
+    const r = await change.POST(post({ note: "Daha kısa", presets: ["voice"] }), ctx(NARRATED));
+    expect(r.status).toBe(404);
+    expect(db.dentvid_change_requests).toHaveLength(0);
+    expect(queued).toHaveLength(0);
+  });
+
+  it("three a week: the fourth is refused whatever it asks for", async () => {
+    for (const presets of [["shorter"], ["voice"], ["photos", "calmer"]]) {
+      expect((await change.POST(post({ presets }), ctx(NARRATED))).status).toBe(200);
+      db.dentvid_change_requests.at(-1)!.status = "done";
+    }
+    expect(await json(await change.POST(post({ presets: ["calmer"] }), ctx(NARRATED)))).toMatchObject({ status: 429, body: { code: "limit" } });
+    expect(queued).toHaveLength(3);
+  });
+
+  it("an unknown choice is refused (400) and a choice the video cannot take is refused (409) with its reason", async () => {
+    expect(await json(await change.POST(post({ note: "Shorter please", presets: ["louder"] }), ctx(NARRATED)))).toMatchObject({ status: 400, body: { code: "presets" } });
+    // ITEM_A has no narration: no other voice.
+    const off = await json(await change.POST(post({ presets: ["voice"] }), ctx(ITEM_A)));
+    expect(off).toMatchObject({ status: 409, body: { code: "preset_off", preset: "voice" } });
+    expect(db.dentvid_change_requests).toHaveLength(0);
+  });
+
+  it("before 0041: choices say 'not available yet' and nothing is stored or counted; a note alone still works", async () => {
+    missing.add("dentvid_change_requests.presets");
+    expect(await json(await change.POST(post({ note: "Shorter please", presets: ["shorter"] }), ctx(NARRATED)))).toMatchObject({ status: 503, body: { code: "presets_unavailable" } });
+    expect(db.dentvid_change_requests).toHaveLength(0);
+    expect(queued).toHaveLength(0);
+    expect((await change.POST(post({ note: "Shorter please" }), ctx(NARRATED))).status).toBe(200);
+    expect(db.dentvid_change_requests[0]).not.toHaveProperty("presets");
   });
 });
 

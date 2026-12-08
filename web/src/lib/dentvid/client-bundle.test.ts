@@ -323,6 +323,14 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // the server. 1213.98 with all. 1220 (its review): the caption note says plainly in eight languages that
     // only the forbidden phrases are looked for and the meaning is the clinic's (~2.5 KB), and the review's
     // caption shows new text from the server after a refresh (~0.3 KB). 1217.63 with all.
-    expect(kb(g.client)).toBeLessThan(1220);
+    // 1211 (2026-12-08, one-tap change choices and its review): code only, ~6.7 KB of source. The change form's chosen-choices
+    // state, canSendChange, the list of four codes (dentvideo-change-presets-list.ts) and presetOff
+    // (lib/dentvid/preset-off.ts). The chips and their words in eight languages (components/dentvid/change-presets.tsx,
+    // content/dentvideo-change-presets.ts, ~11 KB, with the "photos stay" line under the note) are a chunk of
+    // their own, fetched after the page settles (React.lazy); the review added the note's fallback label and
+    // the line's place in the form. 1210.04 with all.
+    // 1228: both together (the caption edit merged with the change choices), plus textHash in caption-limits.ts
+    // for the editor's "changed since you opened it" check (second review of the caption edit). 1226.14 with all.
+    expect(kb(g.client)).toBeLessThan(1228);
   });
 });
