@@ -1,4 +1,4 @@
-import { CHECKER_RULES, MARKET_HARD_RULES, findHardSpans, type HardSpan, type MarketRuleId, type Rule, type RuleId } from "./hard-rules";
+import { CHECKER_RULES, MARKET_HARD_RULES, findHardSpans, trLower, type HardSpan, type MarketRuleId, type Rule, type RuleId } from "./hard-rules";
 import { CHECKER_MAX_CHARS } from "./ad-checker-limits";
 import { OTHER_MARKET, verdictOf, worse, type CheckerMarket, type CheckerRuleId, type Verdict } from "./checker-markets";
 
@@ -353,7 +353,7 @@ type LatinLang = (typeof LATIN)[number];
 /** The commonest small words and letters of each Latin-script language. */
 const HINTS: Record<LatinLang, RegExp> = {
   en: /(?<![\p{L}])(the|and|your|you|our|with|for|is|are|of|to|teeth|smile)(?![\p{L}])/giu,
-  tr: /(?<![\p{L}])(ve|bir|için|ile|bu|çok|diş|dişler|hekim|tedavi|sonuç)(?![\p{L}])|[ğşı]/giu,
+  tr: /(?<![\p{L}])(ve|bir|için|ile|bu|çok|diş|dişler|hekim|tedavi|sonuç)(?![\p{L}])|[ğşıİ]/giu,
   de: /(?<![\p{L}])(und|die|der|das|mit|ist|für|ihre|sie|wir|zähne|praxis)(?![\p{L}])|[äöüß]/giu,
   es: /(?<![\p{L}])(el|la|los|las|y|de|con|para|tu|tus|dientes|clínica)(?![\p{L}])|[ñ¿¡]/giu,
   fr: /(?<![\p{L}])(le|les|et|des|avec|pour|vous|votre|vos|dents|cabinet)(?![\p{L}])|[èêàù]/giu,
@@ -392,7 +392,10 @@ export function suggestRewrite(match: string, rule: CheckerRuleId, lang: Rewrite
   const order: RewriteLang[] =
     script === "ar" || script === "ja" ? [script] : [...(LATIN as readonly RewriteLang[]).includes(lang) ? [lang] : [], ...LATIN.filter((l) => l !== lang)];
   for (const l of order) {
-    for (const x of REWRITES[l]) if (x.rule === rule && x.re.test(match)) return x.fix;
+    // JavaScript's /i does not fold İ to i or I to ı, so "GARANTİ" would miss
+    // /garanti/i and fall through to another language's pattern.
+    const text = l === "tr" ? trLower(match) : match;
+    for (const x of REWRITES[l]) if (x.rule === rule && x.re.test(text)) return x.fix;
   }
   return null;
 }

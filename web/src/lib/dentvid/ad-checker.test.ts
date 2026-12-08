@@ -218,6 +218,12 @@ describe("ad checker: engine", () => {
     expect(suggestRewrite("garantiert", "guarantee", guessLanguage("Die Behandlung ist garantiert erfolgreich für Ihre Zähne"))).toBe("Ergebnisse sind individuell verschieden");
     expect(suggestRewrite("garantili", "guarantee", guessLanguage("Garantili sonuç ve bir diş hekimi"))).toBe("sonuçlar kişiden kişiye değişebilir");
     expect(suggestRewrite("ağrısız", "absolute")).toBe("lokal anestezi altında, çoğu hasta için konforlu");
+    // Turkish capitals: /i does not fold İ, so "GARANTİ" used to get the Spanish wording.
+    expect(suggestRewrite("GARANTİ", "guarantee")).toBe("sonuçlar kişiden kişiye değişebilir");
+    expect(suggestRewrite("GARANTİ", "guarantee", guessLanguage("SONUÇ GARANTİ"))).toBe("sonuçlar kişiden kişiye değişebilir");
+    expect(suggestRewrite("İndirim", "price")).toBe("Merak ettiklerinizi kontrol randevunuzda sorabilirsiniz.");
+    expect(suggestRewrite("AĞRISIZ", "absolute")).toBe("lokal anestezi altında, çoğu hasta için konforlu");
+    expect(checkText("GARANTİ", "TR").find((h) => h.rule === "guarantee")?.fix).toBe("sonuçlar kişiden kişiye değişebilir");
     expect(suggestRewrite("بدون ألم", "absolute")).toMatch(/التخدير/);
     expect(suggestRewrite("無痛", "absolute")).toMatch(/局所麻酔/);
     // A bare figure has no language: the UI shows the rule's tip instead.
