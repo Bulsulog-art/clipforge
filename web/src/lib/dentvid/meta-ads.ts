@@ -4,11 +4,15 @@
  * server (lib/dentvid/meta-capi, meta-server) and next.config's CSP.
  * Pure and dependency-free (next.config imports it). docs/ADS_TRACKING.md §9.
  *
- * Privacy rules (privacy policy §2–§5, §7):
- * - nothing from Meta loads, no Meta cookie is set and no request goes to
- *   facebook.com / connect.facebook.net until the visitor accepts the prompt.
- *   The prompt only appears for a visit from a Meta ad (fbclid in the URL),
- *   in every country (the pixel sets cookies: PECR / ePrivacy, GDPR, KVKK);
+ * Privacy rules (privacy policy §2–§5, §7, §8):
+ * - the pixel is only considered for a visit from a Meta ad (fbclid in the
+ *   URL). Where a prompt is needed (meta-basis.ts: the EU/EEA, the UK,
+ *   Switzerland, Türkiye, Montenegro, an unknown country) nothing from Meta
+ *   loads, no Meta cookie is set and no request goes to facebook.com /
+ *   connect.facebook.net until the visitor accepts it. Elsewhere the pixel
+ *   loads without one, only when the link also carries our ads'
+ *   utm_medium=paid_social, browser events only; never with Global Privacy
+ *   Control, Do Not Track, a decline or the visitor's opt-out;
  * - the answer is kept in this site's own storage (dv-meta-consent) and can be
  *   withdrawn on the privacy page; the click (fbclid) is kept only after
  *   Accept and for at most 90 days, as Google's click ids (ad-click.ts);
@@ -237,7 +241,8 @@ export function storeMetaClick(click: MetaClick, s: Store | null = local(), now 
 
 /**
  * What the browser sends with a sign-up (and the Lead call) so the server can
- * report the same event to the Conversions API: only after Accept.
+ * report the same event to the Conversions API: only after Accept (never for
+ * a visit measured without a prompt).
  */
 export type MetaSignal = { consent: "granted"; eventId: string; fbc?: string; fbp?: string };
 

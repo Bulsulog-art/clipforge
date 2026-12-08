@@ -40,6 +40,9 @@ describe("consent countries", () => {
     for (const c of ["DE", "AT", "ES", "FR", "PL", "IE", "NO", "IS", "LI", "GB", "CH", "de"]) expect(consentRequired(c), c).toBe(true);
     for (const c of [undefined, null, "", "XX", "T1", "Germany"]) expect(consentRequired(c as string | undefined), String(c)).toBe(true);
     for (const c of ["TR", "US", "ME", "JP", "AE"]) expect(consentRequired(c), c).toBe(false);
+    // Parts of the EU with their own ISO code (what the IP database returns there), and placeholder codes.
+    for (const c of ["GP", "GF", "MQ", "RE", "YT", "MF", "AX", "re"]) expect(consentRequired(c), c).toBe(true);
+    for (const c of ["EU", "AP", "ZZ"]) expect(consentRequired(c), c).toBe(true);
   });
 });
 

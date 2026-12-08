@@ -31,9 +31,13 @@ yalnız tarayıcı kopyasını görür. Bu test açılış sayfası görüntüle
 engel değil. Kayıt ve ödeme kendi panelimizden (`/admin/funnel`, UTM ile) ölçülür. Kampanya asla
 CompleteRegistration, Purchase ya da Lead için optimize edilmez.
 
-**Bilinen ölçüm sınırı:** Meta'dan gelen her ziyaretçiye (ABD dahil) onay çubuğu çıkar ve pixel yalnız
-"Accept" sonrası yüklenir. Bu yüzden Meta'nın "Landing page views" sayısı gerçeğin altında kalır. Gerçek sayı
-bizim `landing_view` olayımızdır (çerezsiz, onay gerektirmez). Karar kuralları (§4) buna göre yazıldı.
+**Bilinen ölçüm sınırı (2026-12-08'de değişti):** Onay çubuğu artık yalnız AB/AEA, Birleşik Krallık, İsviçre,
+Türkiye ve Karadağ'dan gelenlere ve ülkesi belirlenemeyenlere çıkar. ABD'den gelen ziyaretçide çubuk çıkmaz, pixel
+hemen yüklenir (`docs/ADS_TRACKING.md` §9). Yine de Meta'nın "Landing page views" sayısı gerçeğin biraz altında
+kalabilir: Global Privacy Control ya da Do Not Track açık tarayıcılarda, reklam engelleyicilerde ve gizlilik
+sayfasından ölçümü kapatanlarda pixel hiç yüklenmez. Gerçek sayı bizim `landing_view` olayımızdır (çerezsiz,
+onay gerektirmez). Karar kuralları (§4) buna göre yazıldı. Çubuksuz ziyaretlerde sunucudan Meta'ya hiçbir şey
+gitmez: Purchase ve kaydın sunucu kopyası yalnız çubukta "Accept" diyenler için vardır.
 
 ---
 
@@ -61,17 +65,28 @@ Her kapı için: doğrulama adımı, geçme koşulu, kalırsa ne yapılacağı. 
 
 ### K4. Pixel gerçekten PageView gönderiyor mu `[ZORUNLU]`
 Sahibin tarayıcısı büyük olasılıkla "iç tarayıcı" işaretli (`dv-internal`), o durumda pixel hiç yüklenmez.
-1. Yeni sekme: `https://dentvideo.com/?fbclid=PREFLIGHTTEST20261208&utm_source=internal&utm_medium=e2e&utm_campaign=internal-meta-preflight`
+1. Yeni sekme: `https://dentvideo.com/?fbclid=PREFLIGHTTEST20261208&utm_source=internal&utm_medium=paid_social&utm_campaign=internal-meta-preflight`
+   (`utm_medium=paid_social` şart: çubuksuz ülkelerde pixel yalnız `fbclid` **ve** `utm_medium=paid_social`
+   birlikteyse yüklenir. Reklamların hepsinde bu etiket vardır, §"URL parameters".)
 2. Konsolda `localStorage.getItem("dv-internal")` değerini oku ve not et. `"1"` ise
    `localStorage.removeItem("dv-internal")`. `localStorage.getItem("dv-meta-consent")` doluysa onu da sil. Sayfayı yenile.
-3. Onay çubuğu çıkmalı. "Accept"ten önce `typeof window.fbq` → `"undefined"` olmalı.
-4. **Accept**'e bas. Sonra: `typeof window.fbq` → `"function"`, `document.cookie.includes("_fbp")` → `true`,
+   `localStorage.getItem("dv-meta-optout")` doluysa onu da sil ve yenile. Tarayıcıda Global Privacy Control ya da
+   Do Not Track açıksa pixel hiç yüklenmez: bu kontrol için kapalı olmalı.
+3. Ülkeye göre iki yol var:
+   - **ABD (ya da ABD çıkışlı VPN) ve diğer çubuksuz ülkeler:** onay çubuğu **çıkmaz**, pixel birkaç saniye
+     içinde kendisi yüklenir. 4. adımdaki üç kontrole geç ("Accept" yok). Çubuksuz yolu sınamak için ABD'den
+     ya da ABD çıkışlı bir VPN'den bak.
+   - **AB/AEA, Birleşik Krallık, İsviçre, Türkiye, Karadağ ya da ülke belirlenemedi:** onay çubuğu çıkmalı
+     (Karadağ'dan bakıldığında beklenen budur). Burada "Decline"e basma: ölçümü o tarayıcıda kalıcı kapatır
+     (`dv-meta-optout`). "Accept"ten
+     önce `typeof window.fbq` → `"undefined"` olmalı. Sonra **Accept**'e bas.
+4. Kontrol: `typeof window.fbq` → `"function"`, `document.cookie.includes("_fbp")` → `true`,
    sayfada `connect.facebook.net/en_US/fbevents.js` betiği var.
 5. Events Manager → **Data sources** → veri kümesi → **Overview**: PageView son 30 dakika içinde alınmış
    görünmeli (gecikebilir, kuruluma devam et, "Publish"ten önce tekrar bak). Veri kümesi kimliği yukarıdaki
    kimlikle aynı olmalı.
 6. **Geri al:** 2. adımda `"1"` okunduysa `localStorage.setItem("dv-internal","1")`. Ardından
-   `localStorage.removeItem("dv-meta-consent"); localStorage.removeItem("dv-meta-click")`.
+   `localStorage.removeItem("dv-meta-consent"); localStorage.removeItem("dv-meta-click"); localStorage.removeItem("dv-meta-li")`.
 - **Kalırsa:** Performance goal "Maximize number of **link clicks**" olur (§2.2), ölçüm yalnız UTM ile yapılır,
   rapora yazılır. Yine körlemesine yayın değildir: tıklama Meta'dan, ziyaret ve kayıt `/admin/funnel`'dan okunur.
 
@@ -274,7 +289,7 @@ kullanılmaz.
 - **Ads Manager** (kampanya ve reklam düzeyi): Amount spent, Impressions, Reach, Frequency, CPM, Link clicks,
   CTR (link click-through rate), CPC (cost per link click), Landing page views, reklam durumu.
 - **`https://dentvideo.com/admin/funnel`**, kampanya `us-meta-dentists-01`: `landing_view`,
-  `meta_consent_shown` ve `meta_consent_answered` (onay oranı), `try_clicked`, `preview_started`,
+  `meta_consent_shown` ve `meta_consent_answered` (ABD'de çubuk çıkmaz, sıfıra yakın beklenir), `try_clicked`, `preview_started`,
   `signup_completed`, `code_verified`, `clinic_saved`, `checkout_opened`, `payment_succeeded`.
 
 **Beklenti (dürüst):** Aralık ABD'de yılın en pahalı haftalarından. 105 USD kabaca 3.000–7.000 gösterim ve
@@ -291,7 +306,7 @@ ve gelenin sayfada ne yaptığını gösterir.
 | 3. gün | Reklamda bağlantı CTR'ı **%1,0 ve üstü** | Kalsın |
 | 3. gün | `landing_view` / Meta "Link clicks" **%50'nin altında** (en az 30 tıklama varken) | Tıklama kalitesi kötü. `utm_term` kırılımına bak, en az 20 tıklaması olup oranı en düşük yerleşimi çıkar |
 | 3. gün | Kampanya bağlantı CTR'ı %0,5'in altında **ve** tıklama başı maliyet 4 USD'nin üstünde | Kampanyayı **Off** yap, kalan bütçeyi harcama, sahibine rapor ver |
-| 3. gün | Onay oranı ("accepted" / "shown") %20'nin altında | Not et. Meta'nın "Landing page views" sayısı güvenilmez, kararlar `landing_view` ile verilir. Hedef değiştirilmez (öğrenme sıfırlanır, 4 gün kalmıştır) |
+| 3. gün | Meta "Landing page views" / bizim `landing_view` %50'nin altında | Not et. ABD'de onay çubuğu çıkmadığı için `meta_consent_shown` sıfıra yakın olmalı: çıkıyorsa ülke belirlenemiyor demektir (`/api/dentvideo/geo`), sahibine bildir. Kararlar `landing_view` ile verilir. Hedef değiştirilmez (öğrenme sıfırlanır, 4 gün kalmıştır) |
 | Her gün | Frequency 3'ün üstünde | Not et (bu bütçede beklenmez). Hedefleme daraltılmaz |
 | 7. gün (bitiş) | En az 1 ödeyen klinik **ya da** en az 2 doğrulanmış kayıt (`code_verified`, gerçek muayenehane) | Sinyal var. Sahibine ikinci tur önerilir, bütçeyi sahip belirler |
 | 7. gün | En az 60 `landing_view`, 0 kayıt, 5'ten az `preview_started` | Reklam çalışıyor, sayfa ikna etmiyor. Sorun açılış sayfasında aranır |

@@ -1,12 +1,54 @@
-import { FBC, FBP, clearMetaWithdrawalPending, fbcOf, metaAllowedUrl, metaConsentGranted, metaPixelId, metaWithdrawalPending, readMetaClick, writeMetaWithdrawal, META_CLICK_KEY, type MetaSignal } from "./meta-ads";
+import {
+  FBC,
+  FBP,
+  clearMetaWithdrawalPending,
+  fbcOf,
+  fbclidFrom,
+  metaAllowedUrl,
+  metaPixelId,
+  metaWithdrawalPending,
+  readMetaClick,
+  readMetaConsent,
+  storeMetaClick,
+  writeMetaWithdrawal,
+  META_CLICK_KEY,
+  type MetaSignal,
+} from "./meta-ads";
+import { metaOptedOut, metaPaidVisit, metaPrivacySignal, metaPromptRequired, readMetaNoPrompt, writeMetaNoPrompt, writeMetaOptOut } from "./meta-basis";
+import { fetchDvGeo, type DvGeo } from "./geo-client";
 import { isInternalBrowser } from "./internal-flag";
 
 /**
  * The browser side of Meta measurement. Nothing here loads or sends anything
- * unless the pixel is configured, the visitor accepted the prompt, the
+ * unless the pixel is configured, the visit may be measured (metaBasis), the
  * browser is not internal and the page is one the pixel may run on
  * (meta-ads.ts metaAllowedPath). docs/ADS_TRACKING.md §9.
  */
+
+/**
+ * Set by startMeta for this page load only: our server said the visitor is in
+ * a country where the pixel runs without a prompt, on a visit from a Meta ad.
+ */
+let noPrompt = false;
+
+/**
+ * On what basis may this visit be measured with Meta, if at all?
+ * - null: Global Privacy Control or Do Not Track is on, the visitor opted out
+ *   or declined, or nothing allows it;
+ * - "consent": the visitor accepted the prompt (browser and server events);
+ * - "no_prompt": a visit from a Meta ad outside the prompt countries
+ *   (legitimate interests): the pixel's browser events only.
+ */
+export function metaBasis(): "consent" | "no_prompt" | null {
+  try {
+    if (metaPrivacySignal() || metaOptedOut()) return null;
+    const c = readMetaConsent();
+    if (c) return c.v === "granted" ? "consent" : null;
+    return noPrompt ? "no_prompt" : null;
+  } catch {
+    return null;
+  }
+}
 
 type Fbq = ((...args: unknown[]) => void) & { queue?: unknown[]; loaded?: boolean; version?: string; push?: unknown; callMethod?: (...a: unknown[]) => void; disablePushState?: boolean; allowDuplicatePageViews?: boolean };
 type MetaWindow = Window & { fbq?: Fbq; _fbq?: Fbq };
@@ -21,7 +63,7 @@ export const META_SCRIPT_SRC = "https://connect.facebook.net/en_US/fbevents.js";
 export function metaActive(w: Window = window, pixel = metaPixelId()): boolean {
   try {
     const referrer = typeof document === "undefined" ? "" : String(document.referrer ?? "");
-    return !!pixel && metaConsentGranted() && !isInternalBrowser() && metaAllowedUrl(w.location, referrer, w.location.hostname);
+    return !!pixel && metaBasis() !== null && !isInternalBrowser() && metaAllowedUrl(w.location, referrer, w.location.hostname);
   } catch {
     return false;
   }
@@ -57,6 +99,53 @@ export function loadMetaPixel(pixel = metaPixelId(), w: MetaWindow = window as M
   n("init", pixel);
   n("track", "PageView");
   return true;
+}
+
+export type MetaStart = "loaded" | "prompt" | "off";
+
+/**
+ * A page load (meta-pixel-run.tsx): load the pixel, ask first, or do nothing.
+ * - Global Privacy Control / Do Not Track, an opt-out, a decline, an internal
+ *   browser, a page the pixel may not run on: nothing, and no prompt.
+ * - Accepted before: the pixel loads.
+ * - A visit from Facebook or Instagram (fbclid), or a later visit by a
+ *   browser that came from one of our ads without a prompt: our server names
+ *   the country (one request, shared with the price tags). Outside the prompt
+ *   countries the pixel loads, but only for a visit from one of our ads
+ *   (fbclid AND utm_medium=paid_social) or that browser's later visits; a
+ *   bare fbclid (a post, a share) gets nothing there. In the prompt
+ *   countries, or when the country is unknown or the request failed, a visit
+ *   with fbclid is asked first and any other visit gets nothing.
+ * Never throws.
+ */
+export async function startMeta(geo: () => Promise<DvGeo | null> = fetchDvGeo): Promise<MetaStart> {
+  try {
+    noPrompt = false;
+    const pixel = metaPixelId();
+    if (!pixel || isInternalBrowser() || metaPrivacySignal() || metaOptedOut()) return "off";
+    const fbclid = fbclidFrom(window.location.search);
+    const consent = readMetaConsent();
+    if (consent?.v === "granted") {
+      if (fbclid) storeMetaClick({ fbclid, at: Date.now() });
+      return loadMetaPixel(pixel) ? "loaded" : "off";
+    }
+    if (consent?.v === "denied" || (!fbclid && !readMetaNoPrompt())) return "off";
+    if (!metaAllowedUrl(window.location, String(document.referrer ?? ""), window.location.hostname)) return "off";
+    const g = await geo().catch(() => null);
+    if (g?.country && !metaPromptRequired(g.country)) {
+      // Asked again: the visitor may have opted out while the country was looked up.
+      if (metaOptedOut() || readMetaConsent()) return "off";
+      // Not from one of our ads (fbclid alone is any link on Facebook / Instagram) and no earlier ad visit: nothing.
+      const paid = metaPaidVisit(window.location.search);
+      if (!paid && !readMetaNoPrompt()) return "off";
+      noPrompt = true;
+      if (paid) writeMetaNoPrompt();
+      return loadMetaPixel(pixel) ? "loaded" : "off";
+    }
+    return fbclid ? "prompt" : "off";
+  } catch {
+    return "off";
+  }
 }
 
 /** A fresh event id, shared by the browser event and its server copy. */
@@ -104,22 +193,28 @@ export function metaIds(): { fbc?: string; fbp?: string } {
 }
 
 /**
- * What a sign-up carries (null without consent): the consent and Meta's ids,
+ * What a sign-up carries (null without consent, so also for a visit measured
+ * without a prompt): the consent and Meta's ids,
  * kept with the account for the server events sent once the address is
  * confirmed (CompleteRegistration) and at the first payment.
  */
 export function metaSignal(eventId = newEventId()): MetaSignal | null {
-  if (!metaActive()) return null;
+  if (!metaActive() || metaBasis() !== "consent") return null;
   return { consent: "granted", eventId, ...metaIds() };
 }
 
-/** Lead: a logo preview was made. Browser event plus its server copy (same id). Once per tab. */
+/**
+ * Lead: a logo preview was made. Once per tab. The browser event, plus its
+ * server copy (same id) only after Accept: a visit measured without a prompt
+ * sends nothing through our server.
+ */
 export function metaLead(): void {
   try {
     if (sessionStorage.getItem("dv-meta-lead")) return;
     const id = metaTrack("Lead", { content_name: "logo_preview" });
     if (!id) return;
     sessionStorage.setItem("dv-meta-lead", "1");
+    if (metaBasis() !== "consent") return;
     const signal: MetaSignal = { consent: "granted", eventId: id, ...metaIds() };
     void fetch("/api/dentvideo/meta", {
       method: "POST",
@@ -168,12 +263,15 @@ export async function syncMetaWithdrawal(): Promise<MetaWithdrawalSync> {
 }
 
 /**
- * Withdraw: record it, stop the pixel, remove its cookies and the click we
- * held. Signed in, it reaches the account at once; signed out, at the next
+ * Withdraw or opt out (privacy page §3): record it, switch Meta measurement
+ * off in this browser until its site data is cleared (dv-meta-optout), stop
+ * the pixel, remove its cookies and the click we held. Signed in, it reaches the account at once; signed out, at the next
  * sign-in or sign-up in this browser (syncMetaWithdrawal).
  */
 export async function withdrawMetaConsent(): Promise<MetaWithdrawalSync> {
+  noPrompt = false;
   writeMetaWithdrawal();
+  writeMetaOptOut();
   try {
     localStorage.removeItem(META_CLICK_KEY);
   } catch {}

@@ -207,8 +207,11 @@ describe("legal pages", () => {
     const en = text(page("privacy", "en"));
     expect(en).toContain("consent in the EU/EEA, the UK and Switzerland; legitimate interests elsewhere");
     expect(en).toContain("account created, or first payment");
-    // No Google tag; the only third-party ad script is Meta's pixel, and only with consent (docs/ADS_TRACKING.md §9).
-    expect(en).toContain("We load no Google tag and no third-party analytics script; the only third-party advertising script is Meta's pixel, and only with your consent");
+    // No Google tag; the only third-party ad script is Meta's pixel: with consent where we ask first, without a
+    // prompt elsewhere (docs/ADS_TRACKING.md §9, 2026-12-08). The old "only with your consent" would now be untrue.
+    expect(en).toContain("We load no Google tag and no third-party analytics script; the only third-party advertising script is Meta's pixel, used only as described below.");
+    expect(en).not.toContain("only with your consent");
+    expect(en).not.toContain("Without your consent we use no advertising");
     expect(en).toContain("deleted 90 days after the click");
     expect(en).toContain("withdraw your consent to ad measurement");
     // The old blanket claim would now be untrue.

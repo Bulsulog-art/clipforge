@@ -2,15 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { writeMetaConsent } from "@/lib/dentvid/meta-ads";
+import { writeMetaOptOut } from "@/lib/dentvid/meta-basis";
 import { trackDv } from "@/lib/dentvid/events-client";
 import { CONSENT_BUTTON, consentBarClass, useConsentLayout } from "./consent-layout";
 
 /**
  * The Meta consent prompt. Loaded on demand by MetaPixel (meta-pixel.tsx)
  * only when the pixel is configured and the visit came from a Meta ad
- * (fbclid) with no answer yet. Shown in every country: Meta's pixel sets
- * cookies and sends data to Meta (PECR / ePrivacy, GDPR, KVKK explicit
- * consent for the transfer abroad). Equal Accept / Decline; nothing from Meta
+ * (fbclid) with no answer yet, in the EU/EEA, the UK, Switzerland and
+ * Türkiye or when the country is unknown (meta-client startMeta): Meta's
+ * pixel sets cookies and sends data to Meta (PECR / ePrivacy, GDPR, KVKK
+ * explicit consent for the transfer abroad). Elsewhere the pixel runs
+ * without it (docs/ADS_TRACKING.md §9). Equal Accept / Decline; nothing from Meta
  * loads before Accept. Same look as the Google Ads prompt (ad-consent-prompt).
  */
 
@@ -127,6 +130,9 @@ export function MetaConsentPrompt({ onAnswer }: { onAnswer: (yes: boolean) => vo
   }, [settled, layout, locale]);
   const answer = (yes: boolean) => {
     writeMetaConsent(yes ? "granted" : "denied");
+    // A decline also switches Meta measurement off in this browser (dv-meta-optout), as the privacy page's
+    // button does: it must not lapse with the 180-day answer and let the pixel load without a prompt later.
+    if (!yes) writeMetaOptOut();
     trackDv("meta_consent_answered", { locale, props: { answer: yes ? "accepted" : "declined", layout }, once: "meta-consent-answered" });
     onAnswer(yes);
   };
