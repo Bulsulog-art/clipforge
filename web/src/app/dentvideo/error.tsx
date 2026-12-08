@@ -30,7 +30,7 @@ export default function DentVideoError({ error, reset }: { error: Error & { dige
   }, [error]);
   const t = ERROR_PAGE_TEXT[locale];
   return (
-    <main lang={locale} dir={dirOf(locale)} className="dv mx-auto flex min-h-[60vh] max-w-xl flex-col items-start justify-center px-4 py-16 sm:px-6" data-dv-error>
+    <main lang={locale} dir={dirOf(locale)} className="dv mx-auto flex max-w-xl flex-col items-start px-4 pb-16 pt-10 sm:px-6 sm:pt-14" data-dv-error>
       <h1 className="dv-display text-[2rem] leading-tight text-dv-ink">{t.title}</h1>
       <p role="alert" className="mt-3 leading-relaxed text-dv-body">
         {t.body}{" "}

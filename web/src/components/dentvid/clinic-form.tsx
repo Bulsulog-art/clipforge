@@ -26,6 +26,7 @@ import { CLOSING_LINE_MAX } from "@/lib/dentvid/closing-line";
 import { closingLineMessage, closingLineNote } from "@/lib/dentvid/closing-line-message";
 import { catalogVoice, voiceSampleText, voiceSampleUrl } from "@/lib/dentvid/voices";
 import { voiceText } from "@/content/dentvideo-voice";
+import { logoChipBackground } from "@/lib/dentvid/logo-chip";
 
 /**
  * The countries a clinic can pick. Ireland and New Zealand (English, with the
@@ -713,12 +714,21 @@ export function BrandFields({ draft, locale, showLogoPreview = false }: { draft:
   const { p, colors, logoUrl, logo } = draft;
   const swatches = colors && colors.swatches.length > 0 ? colors.swatches : PRESET_COLOURS;
   const fromLogo = !!colors && colors.swatches.length > 0;
+  // A white or pale logo is invisible on the white tile: it gets the dark plate the videos put behind it.
+  // One rule for every logo chip in the app (lib/dentvid/logo-chip.ts): the stored plate when it is a colour,
+  // else the app's dark chip. Before the logo is prepared, the colours read from it say which it is.
+  const decision = draft.preview.logoFixed ?? (colors ? { treatment: colors.treatment } : null);
+  const onDark = !!logoUrl && decision?.treatment === "dark";
   return (
     <div className="grid gap-5">
       <div className={label}>
         <label htmlFor="dv-logo">{t.logo}</label>
         <span className="mt-2 flex items-center gap-4">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white ring-1 ring-dv-line">
+          <span
+            className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl ring-1 ring-dv-line ${onDark ? "" : "bg-white"}`}
+            style={onDark ? { background: logoChipBackground(decision) } : undefined}
+            data-logo-tile={onDark ? "dark" : "light"}
+          >
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- an object URL or a short-lived signed URL
               <img src={logoUrl} alt="" className="max-h-12 max-w-12 object-contain" />

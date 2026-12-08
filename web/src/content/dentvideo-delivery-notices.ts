@@ -222,12 +222,12 @@ const de: DeliveryNotices = {
     queued: {
       preheader: "Sie sind unterwegs, und Sie müssen nichts tun.",
       title: "Ihre ersten Videos sind unterwegs",
-      body: "Ihre erste Woche Videos braucht länger als sonst. Sie steht in der Warteschlange und ist unterwegs, und es entstehen Ihnen keine zusätzlichen Kosten.",
+      body: "Die Videos Ihrer ersten Woche brauchen länger als sonst. Sie stehen in der Warteschlange und sind unterwegs, und es entstehen Ihnen keine zusätzlichen Kosten.",
     },
     held: {
       preheader: "Wir kümmern uns darum, und Sie müssen nichts tun.",
       title: "Ihre ersten Videos brauchen etwas länger",
-      body: "Ihre erste Woche Videos braucht länger als sonst. Wir sind informiert und kümmern uns darum, und es entstehen Ihnen keine zusätzlichen Kosten.",
+      body: "Die Videos Ihrer ersten Woche brauchen länger als sonst. Wir sind informiert und kümmern uns darum, und es entstehen Ihnen keine zusätzlichen Kosten.",
     },
     next: "Wir schreiben Ihnen, sobald Ihre Videos zur Freigabe bereitstehen. Bis dahin müssen Sie nichts tun.",
   },

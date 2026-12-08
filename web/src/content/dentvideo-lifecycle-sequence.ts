@@ -143,7 +143,7 @@ export const SEQUENCE_COPY: Record<string, SequenceCopy> = {
       preheader: "Machen Sie dort weiter, wo Sie aufgehört haben: Ihre Praxisvideos sind nur einen Klick entfernt.",
       title: "Ihre Vorschau wartet auf Sie",
       body: "Sie haben {clinic} bei DentVideo eingerichtet. Ihre Vorschau ist gespeichert: kurze Aufklärungsvideos mit Ihrem Logo und Ihren Farben, zu den Leistungen, die Sie angegeben haben.",
-      next: "Sehen Sie sie sich an. Wenn sie Ihnen gefallen, wählen Sie einen Tarif. Ihre erste Woche Videos entsteht dann meist innerhalb einer Stunde.",
+      next: "Sehen Sie sie sich an. Wenn sie Ihnen gefallen, wählen Sie einen Tarif. Die Videos Ihrer ersten Woche entstehen dann meist innerhalb einer Stunde.",
       button: "Vorschau fertig ansehen",
     },
     sample: {

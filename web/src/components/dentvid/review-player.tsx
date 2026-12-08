@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, Check, ChevronLeft, ChevronRight, CircleCheck, Download, Loader2, LogIn, PencilLine, RotateCcw, Share2, X } from "lucide-react";
 import { dvHref } from "@/lib/dentvid/host";
@@ -10,6 +10,7 @@ import { useReveal } from "@/lib/dentvid/reveal";
 import { dirOf, type Locale } from "@/content/dentvideo-locales";
 import { appText, fmt, type AppText } from "@/content/dentvideo-app";
 import { postingText } from "@/content/dentvideo-posting";
+import { PANEL_NOTES } from "@/content/dentvideo-panel-notes";
 import { reviewText, type ReviewText } from "@/content/dentvideo-review";
 import { reasonText } from "@/content/dentvideo-reasons";
 import { requestsText } from "@/content/dentvideo-requests";
@@ -63,6 +64,32 @@ export function SignInAgainLink({ locale, className = "mt-2" }: { locale: Locale
       {SIGN_IN_AGAIN[locale]}
     </a>
   );
+}
+
+/** From this width the script of a video that needs a look is unfolded (Tailwind's md). */
+export const WIDE_SCREEN = "(min-width: 768px)";
+
+/** Whether the screen is at least md wide; false on the server and where it cannot be asked. Follows a turned or resized screen. */
+export function useWideScreen(): boolean {
+  // Asked before the first paint, not while rendering: the server's markup and the browser's first render agree.
+  const [wide, setWide] = useState(false);
+  useLayoutEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(WIDE_SCREEN);
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
+/**
+ * Whether "script and caption" starts unfolded in the review: always for a sentence our check marked;
+ * for a video that needs a look only from md up, where the buttons stay on the screen beside it.
+ */
+export function scriptOpen({ marked, flagged, wide }: { marked: boolean; flagged: boolean; wide: boolean }): boolean {
+  return marked || (flagged && wide);
 }
 
 /** The Instagram caption for a video: the worker's post kit, or the caption and hashtags of older videos. */
@@ -494,6 +521,7 @@ export function ReviewPanel({
   const state = cardState(item);
   const script = item.script?.length ? item.script : null;
   const marked = !!script?.some((l) => l.marked);
+  const wide = useWideScreen();
   // "Ask for a change": whether its form is open, what was just sent from where, and what the decline form handed over.
   const deciding = state === "look" || state === "review";
   const place = deciding ? "decide" : "post";
@@ -653,9 +681,11 @@ export function ReviewPanel({
         {deciding && !changing && <CheckedLine locale={locale} checked={item.checked} country={country} className="mt-3" />}
 
         {/* What is approved, readable before the decision: the script (tap a time to play from there) and the caption,
-            folded so the buttons stay in reach. A sentence our check marked opens it. */}
+            folded so the buttons stay in reach. A sentence our check marked opens it, and so does a video that needs
+            a look: the notice above says what to check, and the text it is about is then on the screen. On a
+            phone that one stays folded (scriptOpen): unfolded, it pushed Approve and Decline off the screen. */}
         {deciding && !declining && (item.caption || script) && (
-          <details open={marked || undefined} className="group/cap mt-3 rounded-xl bg-dv-sand/60 text-sm ring-1 ring-inset ring-dv-line">
+          <details open={scriptOpen({ marked, flagged: item.status === "flagged", wide }) || undefined} data-script-and-caption className="group/cap mt-3 rounded-xl bg-dv-sand/60 text-sm ring-1 ring-inset ring-dv-line">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 font-medium text-dv-ink [&::-webkit-details-marker]:hidden">
               {script ? (item.kind === "recording" ? ck.wordsAndCaption : ck.scriptAndCaption) : t.captionAndHashtags}
               <ChevronRight className="h-4 w-4 shrink-0 text-dv-muted transition-transform group-open/cap:rotate-90 rtl:-scale-x-100 rtl:group-open/cap:-rotate-90" aria-hidden="true" />
@@ -990,6 +1020,8 @@ export function PostPanel({
   return (
     <div className="mt-3">
       <h3 className="sr-only lg:not-sr-only lg:font-dv-serif lg:font-normal lg:mb-3 lg:text-[1.75rem] lg:leading-tight">{p.title}</h3>
+      {/* Said before the button: sharing saves the file and copies the caption, the clinic posts it. */}
+      <p className="mb-2 text-xs leading-relaxed text-dv-body" data-own-account>{PANEL_NOTES[locale].ownAccount}</p>
 
       <div className="flex gap-2">
         <button type="button" disabled={share.busy || !item.videoUrl} onClick={() => void share.run()} className={`dv-btn flex-1 px-5 py-3 ${askPosted ? "dv-btn-secondary !text-dv-teal" : "dv-btn-primary"}`}>
