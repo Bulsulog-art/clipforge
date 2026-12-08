@@ -16,6 +16,7 @@ import { reasonText } from "@/content/dentvideo-reasons";
 import { requestsText } from "@/content/dentvideo-requests";
 import { capHashtags, postTexts, type PostTexts } from "@/lib/dentvid/posting";
 import { CaptionTabs, OpenInBrowser, useSaveAndCopy } from "./share-kit";
+import { EditableCaption } from "./caption-edit-lazy";
 import { PostingNotes, usePostingNotes, whatsappSteps } from "./posting-notes";
 import { HelpLink } from "./help-link";
 import {
@@ -102,6 +103,11 @@ export function postText(item: Pick<LibraryItem, "caption" | "hashtags" | "post"
 export function postTextsOf(item: Pick<LibraryItem, "caption" | "hashtags" | "post">): PostTexts | null {
   if (item.post) return item.post;
   return postTexts({ caption: item.caption, hashtags: item.hashtags });
+}
+
+/** "Edit text" on the review's caption, when the clinic may edit it (0041, a video with texts). */
+export function captionEditOf(item: Pick<LibraryItem, "id" | "postEdit">, onSaved?: () => void): { itemId?: string; edited?: boolean; onSaved?: () => void } {
+  return item.postEdit ? { itemId: item.id, edited: item.postEdit.edited.includes("instagram"), onSaved } : {};
 }
 
 /**
@@ -519,6 +525,9 @@ export function ReviewPanel({
   const p = postingText(locale);
   const ck = checkedText(locale);
   const state = cardState(item);
+  // After the clinic saves its own caption, the page reads it again, so "Approve, save video + copy caption" copies it.
+  const router = useRouter();
+  const refresh = () => router.refresh();
   const script = item.script?.length ? item.script : null;
   const marked = !!script?.some((l) => l.marked);
   const wide = useWideScreen();
@@ -696,12 +705,12 @@ export function ReviewPanel({
                 {item.caption && (
                   <div>
                     <p className="text-sm font-semibold text-dv-ink">{t.captionAndHashtags}</p>
-                    <p dir="auto" className="mt-1.5 whitespace-pre-line text-start text-dv-body">{postText(item)}</p>
+                    <EditableCaption className="mt-1.5" locale={locale} text={postText(item)} {...captionEditOf(item, refresh)} />
                   </div>
                 )}
               </div>
             ) : (
-              <p dir="auto" className="whitespace-pre-line px-3 pb-3 text-start text-dv-body">{postText(item)}</p>
+              <EditableCaption className="px-3 pb-3" locale={locale} text={postText(item)} {...captionEditOf(item, refresh)} />
             )}
           </details>
         )}
@@ -980,6 +989,7 @@ export function PostPanel({
     if (captionCopied === false && more.current) more.current.open = true;
   }, [captionCopied]);
   const texts = postTextsOf(item);
+  const router = useRouter();
   const [tab, setTab] = useState<PostPlatform>("instagram");
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const id = useId();
@@ -1089,7 +1099,7 @@ export function PostPanel({
           {/* The narration as a subtitle file, next to the video download (YouTube, Facebook). */}
           {item.subtitles && <SubtitlesLink locale={locale} itemId={item.id} className="mt-1" />}
 
-          {texts && <CaptionTabs texts={texts} locale={locale} />}
+          {texts && <CaptionTabs texts={texts} locale={locale} edit={item.postEdit ? { itemId: item.id, edited: item.postEdit.edited, onSaved: () => router.refresh() } : undefined} />}
 
           <div className="mt-5">
             <p className="text-sm font-semibold" id={`${id}-tips`}>

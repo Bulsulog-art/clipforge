@@ -1,0 +1,165 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { LOCALES } from "@/content/dentvideo-locales";
+import { CAPTION_EDIT_TEXT, type CaptionProblemCode } from "@/content/dentvideo-caption-edit";
+import { samplePostTexts } from "./posting-samples";
+import {
+  CAPTION_EDIT_MAX,
+  TR_CAPTION_NOTICE,
+  captionBase,
+  captionEditProblems,
+  captionProblemText,
+  cleanCaption,
+  hashtagsIn,
+  withCaptionEdit,
+} from "./caption-edit";
+
+const codes = (text: string, args: Parameters<typeof captionEditProblems>[1] = { field: "instagram" }) => captionEditProblems(text, args).map((p) => p.code);
+const ours = samplePostTexts("en");
+
+describe("captionEditProblems: the clinic's text passes the same fixed checks as ours", () => {
+  it("our own sample texts pass in every language, for the language's market", () => {
+    const country = { en: "GB", de: "DE", es: "ES", tr: "TR", fr: "FR", ja: "JP", ar: "AE", pl: "PL" } as const;
+    for (const l of LOCALES) {
+      const s = samplePostTexts(l);
+      expect(captionEditProblems(s.instagram, { field: "instagram", country: country[l], original: s.instagram }), l).toEqual([]);
+      expect(captionEditProblems(s.short, { field: "short", country: country[l], original: s.short }), l).toEqual([]);
+      // Also when judged without our text to compare with: nothing in them is a claim.
+      expect(captionEditProblems(s.instagram, { field: "instagram", country: country[l] }), l).toEqual([]);
+    }
+  });
+
+  it("a plain reworded text passes", () => {
+    expect(codes("Whitening toothpaste only polishes surface stains.\n\nAsk us at your next check-up.\n\n#dentist #teethwhitening")).toEqual([]);
+  });
+
+  it.each<[string, CaptionProblemCode, string]>([
+    ["The best dentist in Bristol.", "best", "best dentist"],
+    ["Whitening with guaranteed results.", "promise", "guaranteed"],
+    ["Completely painless treatment.", "promise", "painless"],
+    ["20% off whitening this month.", "price", "20% off"],
+    ["See our before and after photos.", "beforeAfter", "before and after"],
+    ["Our patients love us: 5-star reviews!", "testimonial", ""],
+    ["Book now before it's too late.", "fear", ""],
+  ])("refuses %j (%s) and names the phrase", (text, code, phrase) => {
+    const found = captionEditProblems(text, { field: "instagram", country: "GB" });
+    const p = found.find((x) => x.code === code);
+    expect(p, JSON.stringify(found)).toBeTruthy();
+    expect(p!.phrase).toBeTruthy();
+    if (phrase) expect(p!.phrase!.toLowerCase()).toContain(phrase.split(" ")[0]);
+  });
+
+  it("reads hashtags as words: #painless_whitening is a promise", () => {
+    expect(codes("Whitening explained.\n\n#painless_whitening")).toContain("promise");
+  });
+
+  it("applies the clinic's country: Türkiye refuses steering to book, elsewhere it is a normal invitation", () => {
+    const text = "Diş taşı neden oluşur?\n\nRandevu alın, sizi bekliyoruz.";
+    expect(codes(text, { field: "instagram", country: "TR" })).toContain("booking");
+    expect(codes("Plaque explained. You are welcome to book a check-up with us.", { field: "instagram", country: "GB" })).toEqual([]);
+    // Türkiye's wider steering check (week.ts captionProblems): "kliniğimize" sends the viewer to the clinic.
+    expect(codes("Diş taşı hakkında bilgi. Sorularınız için kliniğimize gelin.", { field: "instagram", country: "TR" })).toContain("booking");
+  });
+
+  it("market packs: a German post addressed to children, a US specialist claim", () => {
+    expect(codes("Hallo Kinder, heute geht es ums Zähneputzen.", { field: "instagram", country: "DE" })).toContain("market");
+    expect(codes("Our implant specialists explain bone grafts.", { field: "instagram", country: "US" })).toContain("market");
+  });
+
+  it("Türkiye: the required sentence in our text must stay, word for word", () => {
+    const original = `Diş taşı hakkında.\n\n${TR_CAPTION_NOTICE}\n\n#dishekimi`;
+    expect(codes(original, { field: "instagram", country: "TR", original })).toEqual([]);
+    const without = "Diş taşı hakkında bilgi.\n\n#dishekimi";
+    const p = captionEditProblems(without, { field: "instagram", country: "TR", original });
+    expect(p.map((x) => x.code)).toEqual(["notice"]);
+    expect(p[0].notice).toBe(TR_CAPTION_NOTICE);
+    // Changed by one word is removed too.
+    expect(codes(original.replace("önerilir", "iyi olur"), { field: "instagram", country: "TR", original })).toContain("notice");
+  });
+
+  it("the Türkiye sentence is the worker's, word for word", () => {
+    const worker = fs.readFileSync(path.resolve(__dirname, "../../../../worker/src/dental/mandatory-notice.ts"), "utf8");
+    expect(worker).toContain(`"${TR_CAPTION_NOTICE}"`);
+  });
+
+  it("limits: 2,200 characters per text, 5 hashtags on Instagram (TikTok text has no tag cap here)", () => {
+    expect(codes("a".repeat(CAPTION_EDIT_MAX))).toEqual([]);
+    const long = captionEditProblems("a".repeat(CAPTION_EDIT_MAX + 1), { field: "instagram" });
+    expect(long).toEqual([{ code: "tooLong", n: 2201, max: 2200 }]);
+    const six = "Tips.\n\n#a1 #b #c #d #e #f";
+    expect(captionEditProblems(six, { field: "instagram" })).toEqual([{ code: "tooManyTags", n: 6, max: 5 }]);
+    expect(codes(six, { field: "short" })).toEqual([]);
+    expect(codes("   \n ")).toEqual(["empty"]);
+  });
+
+  it("counts hashtags as Instagram does: '#1' and 'C#' are not tags, '#zahnarzt_münchen' is one", () => {
+    expect(hashtagsIn("#1 C# #zahnarzt_münchen #歯医者 a#b")).toEqual(["#zahnarzt_münchen", "#歯医者"]);
+  });
+
+  it("the clinic's own name and city are not claims (our '📍' line names them)", () => {
+    const text = "Flossing explained.\n\n📍 Best Choice Dental · Leeds";
+    expect(codes(text, { field: "instagram", country: "GB", names: ["Best Choice Dental", "Leeds"] })).toEqual([]);
+    expect(codes(`${text}\n\nThe best clinic in town.`, { field: "instagram", country: "GB", names: ["Best Choice Dental", "Leeds"] })).toContain("best");
+  });
+
+  it("a phrase our own text carries may stay, as often as ours has it, but not be added", () => {
+    const original = "Call us today if a tooth is knocked out.";
+    // Our text already passed our review with it (the model's too): keeping it is not a new claim.
+    expect(codes("Call us today if a tooth is knocked out. Keep it in milk.", { field: "instagram", original })).toEqual([]);
+    const withBest = "The best way to floss is gently.";
+    expect(codes(withBest, { field: "instagram", original: withBest })).toEqual([]);
+    expect(codes(`${withBest} The best clinic too.`, { field: "instagram", original: withBest })).toContain("best");
+  });
+
+  it("cleanCaption: line ends and stray control characters", () => {
+    expect(cleanCaption("  a\r\nb\u0007\tc  ")).toBe("a\nb\tc");
+  });
+});
+
+describe("withCaptionEdit: the stored edit over our text", () => {
+  it("lays each edited field over ours and says which", () => {
+    const row = { instagram: "Mine.", short: null, base: captionBase(ours) };
+    expect(withCaptionEdit(ours, row)).toEqual({ texts: { instagram: "Mine.", short: ours.short }, edited: ["instagram"] });
+  });
+
+  it("an edit of an older version of our text (the video was remade) is ignored", () => {
+    const row = { instagram: "Mine.", short: "Mine too.", base: captionBase({ instagram: "old", short: "old" }) };
+    expect(withCaptionEdit(ours, row)).toEqual({ texts: ours, edited: [] });
+  });
+
+  it("nothing stored, or unusable values, leave ours", () => {
+    expect(withCaptionEdit(ours, null)).toEqual({ texts: ours, edited: [] });
+    expect(withCaptionEdit(ours, { instagram: 42, short: "   ", base: captionBase(ours) })).toEqual({ texts: ours, edited: [] });
+    expect(withCaptionEdit(ours, { instagram: "x".repeat(2201), base: captionBase(ours) }).edited).toEqual([]);
+  });
+
+  it("captionBase is short, stable and changes with either text", () => {
+    expect(captionBase(ours)).toMatch(/^[0-9a-f]{16}$/);
+    expect(captionBase(ours)).toBe(captionBase({ ...ours }));
+    expect(captionBase({ ...ours, short: `${ours.short}.` })).not.toBe(captionBase(ours));
+  });
+});
+
+describe("the clinic's sentences", () => {
+  it("every language has every sentence, filled without leftovers", () => {
+    const keys = Object.keys(CAPTION_EDIT_TEXT.en.problems) as CaptionProblemCode[];
+    for (const l of LOCALES) {
+      const t = CAPTION_EDIT_TEXT[l];
+      expect(Object.keys(t.problems).sort(), l).toEqual([...keys].sort());
+      for (const code of keys) {
+        const s = captionProblemText(t.problems, { code, phrase: "PHRASE", n: 9, max: 5, notice: "NOTICE" });
+        expect(s, `${l} ${code}`).not.toMatch(/\{\w+\}/);
+        if (t.problems[code].includes("{phrase}")) expect(s).toContain("PHRASE");
+        // Plain words: no em dash, no semicolon.
+        expect(s, `${l} ${code}`).not.toMatch(/[—;]/);
+      }
+      for (const v of [t.save, t.cancel, t.reset, t.saved, t.help, t.failed, t.unavailable]) expect(v.trim(), l).not.toBe("");
+    }
+  });
+
+  it("every rule that can stop a text has a sentence that names the phrase", () => {
+    for (const code of ["promise", "best", "price", "beforeAfter", "testimonial", "fear", "booking", "market"] as const)
+      for (const l of LOCALES) expect(CAPTION_EDIT_TEXT[l].problems[code], `${l} ${code}`).toContain("{phrase}");
+  });
+});

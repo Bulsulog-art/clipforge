@@ -564,3 +564,45 @@ describe("loadItems: one round trip less after sign-in", () => {
     expect(askedWhileSigning).toBe(true);
   });
 });
+
+describe("loadItems: the clinic's own caption text (0041)", () => {
+  const ours = { caption: "Floss once a day.", hashtags: ["dentist"], post: { instagram: "Floss once a day.\n\n#dentist", short: "Floss once a day. #dentist" } };
+
+  it("lays a saved edit over our text, says which field, and offers editing", async () => {
+    const { captionBase } = await import("./caption-edit");
+    const r = row(CURRENT, { copy: ours });
+    const plain = row(CURRENT, { copy: ours });
+    const { db } = fakeDb({
+      dentvid_items: [r, plain],
+      dentvid_caption_edits: [{ item_id: r.id, owner_id: OWNER, instagram: "Mine.\n\n#dentist", short: null, base: captionBase(ours.post) }],
+    });
+    const out = await loadItems(db, OWNER, { now: NOW });
+    const edited = out.items.find((i) => i.id === r.id)!;
+    expect(edited.post).toEqual({ instagram: "Mine.\n\n#dentist", short: ours.post.short });
+    expect(edited.postEdit).toEqual({ edited: ["instagram"] });
+    expect(out.items.find((i) => i.id === plain.id)!.postEdit).toEqual({ edited: [] });
+  });
+
+  it("never reads another owner's edit", async () => {
+    const { captionBase } = await import("./caption-edit");
+    const r = row(CURRENT, { copy: ours });
+    const { db } = fakeDb({ dentvid_items: [r], dentvid_caption_edits: [{ item_id: r.id, owner_id: "owner-b", instagram: "Theirs.", short: null, base: captionBase(ours.post) }] });
+    const out = await loadItems(db, OWNER, { now: NOW });
+    expect(out.items[0].post).toEqual(ours.post);
+  });
+
+  it("without 0041 (or when the read fails) our text shows and no 'Edit text' is offered; the library still loads", async () => {
+    const r = row(CURRENT, { copy: ours });
+    const { db } = fakeDb({ dentvid_items: [r] }, { fail: (c) => c.table === "dentvid_caption_edits" });
+    const out = await loadItems(db, OWNER, { now: NOW });
+    expect(out.items[0].post).toEqual(ours.post);
+    expect(out.items[0].postEdit).toBeUndefined();
+  });
+
+  it("a video without texts gets no editing", async () => {
+    const { db } = fakeDb({ dentvid_items: [row(CURRENT)] });
+    const out = await loadItems(db, OWNER, { now: NOW });
+    expect(out.items[0].post).toBeUndefined();
+    expect(out.items[0].postEdit).toBeUndefined();
+  });
+});

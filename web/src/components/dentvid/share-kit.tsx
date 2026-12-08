@@ -11,6 +11,8 @@ import { sharePayload, shareMethod, type PostTexts, type ShareMethod } from "@/l
 import { currentInAppBrowser, type InAppBrowser } from "@/lib/dentvid/in-app-browser";
 import { copyText } from "@/lib/dentvid/copy-text";
 import { IN_APP_NAMES, inAppText } from "@/content/dentvideo-in-app";
+import type { CaptionField } from "@/lib/dentvid/caption-limits";
+import { EditCaptionButton, LazyCaptionEditor, type CaptionSaved } from "./caption-edit-lazy";
 
 /**
  * "Save video + copy caption" in one tap, shared by the app's post step and
@@ -239,15 +241,41 @@ export function OpenInBrowser({ locale, inApp, className = "mt-2" }: { locale: L
   );
 }
 
-/** The Instagram caption and the short TikTok / Shorts line, each with its own copy button. */
-export function CaptionTabs({ texts, locale, onCopy }: { texts: PostTexts; locale: Locale; onCopy?: (which: "instagram" | "short") => void }) {
+/**
+ * The Instagram caption and the short TikTok / Shorts line, each with its own copy button.
+ *
+ * With `edit` (the app, once 0041 is applied), "Edit text" opens the clinic's own version of the
+ * shown text (caption-editor.tsx): it is saved only after it passes the same fixed checks as ours,
+ * and Copy then uses it. Without `edit` (the email's share page) the box stays read-only.
+ */
+export function CaptionTabs({
+  texts: given,
+  locale,
+  onCopy,
+  edit,
+}: {
+  texts: PostTexts;
+  locale: Locale;
+  onCopy?: (which: "instagram" | "short") => void;
+  edit?: { itemId: string; edited: CaptionField[]; onSaved?: (saved: CaptionSaved) => void };
+}) {
   const p = postingText(locale);
+  const notes = PANEL_NOTES[locale];
   const [tab, setTab] = useState<"instagram" | "short">("instagram");
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
   const id = useId();
   const tabs = ["instagram", "short"] as const;
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  // What a save returned, until the page's own data catches up (the library refreshes after it).
+  const [saved, setSaved] = useState<CaptionSaved | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  useEffect(() => {
+    setSaved(null);
+  }, [given.instagram, given.short]);
+  const texts = saved?.texts ?? given;
+  const editedFields = saved?.edited ?? edit?.edited ?? [];
   const text = texts[tab];
   // The caption box scrolls inside itself: while text is hidden below, a fade and an arrow say so.
   const panel = useRef<HTMLParagraphElement | null>(null);
@@ -282,7 +310,7 @@ export function CaptionTabs({ texts, locale, onCopy }: { texts: PostTexts; local
 
   return (
     <div className="mt-3 rounded-2xl bg-dv-sand/60 px-3 pb-3 pt-2 ring-1 ring-inset ring-dv-line">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div role="tablist" aria-label={p.copy} className="flex gap-1 rounded-full bg-white/70 p-0.5">
           {tabs.map((k, n) => (
             <button
@@ -300,6 +328,8 @@ export function CaptionTabs({ texts, locale, onCopy }: { texts: PostTexts; local
                 setTab(k);
                 setCopied(false);
                 setFailed(false);
+                setEditing(false);
+                setStatus(null);
               }}
               onKeyDown={(e) => {
                 const rtl = dirOf(locale) === "rtl";
@@ -316,16 +346,56 @@ export function CaptionTabs({ texts, locale, onCopy }: { texts: PostTexts; local
             </button>
           ))}
         </div>
-        <button type="button" onClick={copy} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-dv-teal hover:bg-white">
-          {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
-          <span aria-live="polite">{copied ? p.copied : p.copy}</span>
-        </button>
+        {!editing && (
+          <div className="flex shrink-0 items-center">
+            {edit && (
+              <EditCaptionButton
+                locale={locale}
+                onClick={() => {
+                  setEditing(true);
+                  setStatus(null);
+                }}
+              />
+            )}
+            <button type="button" onClick={copy} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-dv-teal hover:bg-white">
+              {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+              <span aria-live="polite">{copied ? p.copied : p.copy}</span>
+            </button>
+          </div>
+        )}
       </div>
+      {edit && editedFields.includes(tab) && (
+        <p data-caption-edited className="mt-1 text-xs font-semibold text-dv-teal">
+          {notes.captionEdited}
+        </p>
+      )}
+      {status && (
+        <p role="status" data-caption-saved className="mt-2 rounded-xl bg-dv-teal-50 px-3 py-2 text-sm text-dv-teal">
+          {status}
+        </p>
+      )}
       {failed && (
         <p role="alert" data-copy-failed className="mt-1 text-xs font-medium text-[#8a1f1f]">
           {p.copyFailed}
         </p>
       )}
+      {edit && editing ? (
+        <LazyCaptionEditor
+          key={`${tab}:${text}`}
+          locale={locale}
+          itemId={edit.itemId}
+          field={tab}
+          value={text}
+          edited={editedFields.includes(tab)}
+          onCancel={() => setEditing(false)}
+          onSaved={(s) => {
+            setSaved(s);
+            setEditing(false);
+            setStatus(s.message || null);
+            edit.onSaved?.(s);
+          }}
+        />
+      ) : (
       <div className="relative">
         <p ref={panel} onScroll={measure} id={`${id}-panel`} role="tabpanel" tabIndex={0} aria-labelledby={`${id}-${tab}`} dir="auto" className={`mt-1 max-h-40 select-text overflow-y-auto whitespace-pre-line text-sm leading-relaxed text-dv-body ${more ? "[mask-image:linear-gradient(to_bottom,black_calc(100%-2.75rem),transparent)]" : ""}`}>
           {text}
@@ -338,7 +408,8 @@ export function CaptionTabs({ texts, locale, onCopy }: { texts: PostTexts; local
           </div>
         )}
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-dv-muted" data-caption-edit>{PANEL_NOTES[locale].captionEdit}</p>
+      )}
+      <p className="mt-2 text-xs leading-relaxed text-dv-muted" data-caption-edit>{edit ? notes.captionEdit : notes.captionEditPasted}</p>
     </div>
   );
 }

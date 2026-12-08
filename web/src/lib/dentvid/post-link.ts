@@ -4,6 +4,7 @@ import { isMissingColumn, postTexts, slotLabel, weekSchedule, type PostTexts } f
 import { asLocale } from "./locale";
 import { downloadBase, filePlaces } from "./download-name";
 import type { Locale } from "@/content/dentvideo";
+import { withCaptionEdit, type CaptionEditRow } from "./caption-edit";
 
 /**
  * "Approve & share" for ONE video, straight from the Monday email, no login:
@@ -69,6 +70,8 @@ export interface PostLinkStore {
   /** Ticks an approved video as posted (or not); "missing" before 0012. */
   posted(clinicId: string, week: string, id: string, on: boolean): Promise<"ok" | "none" | "missing">;
   signed(paths: string[], ttlS: number): Promise<Map<string, string>>;
+  /** The clinic's own text for this video (0041), so the page copies what the clinic saved; null when none or not readable. */
+  captionEdit?(clinicId: string, id: string): Promise<CaptionEditRow | null>;
 }
 
 export type PostView =
@@ -119,6 +122,8 @@ export async function loadPostView(t: string | null | undefined, v: string | nul
   const videoUrl = urls.get(item.video_path);
   if (!videoUrl) return { state: "nothing", locale };
   const slot = weekSchedule(items, tok.week, { country: clinic.country, locale }).get(item.id);
+  const ours = postTexts(item.copy as never);
+  const edit = ours && deps.store.captionEdit ? await deps.store.captionEdit(tok.clinicId, item.id).catch(() => null) : null;
   return {
     state: "ready",
     locale,
@@ -129,7 +134,7 @@ export async function loadPostView(t: string | null | undefined, v: string | nul
       thumbUrl: item.thumb_path ? urls.get(item.thumb_path) : undefined,
       approval: item.approval as "pending" | "approved",
       posted: !!item.posted_at,
-      texts: postTexts(item.copy as never),
+      texts: ours ? withCaptionEdit(ours, edit).texts : null,
       ...subtitlesOf(item),
       // The week's generated videos, numbered as the library numbers them: the same file name from the email as from the app.
       file: downloadBase({ clinic: clinic.name, place: filePlaces(items).get(item.id), title: item.title, language: clinic.language, id: item.id }),
@@ -294,6 +299,10 @@ export function supabasePostLinkStore(db: Db, bucket: string): PostLinkStore {
         throw new Error(error.message);
       }
       return (data ?? []).length > 0 ? "ok" : "none";
+    },
+    async captionEdit(clinicId, id) {
+      const { data, error } = await db.from("dentvid_caption_edits").select("instagram, short, base").eq("item_id", id).eq("clinic_id", clinicId).maybeSingle();
+      return error ? null : ((data as CaptionEditRow | null) ?? null);
     },
     async signed(paths, ttlS) {
       const out = new Map<string, string>();

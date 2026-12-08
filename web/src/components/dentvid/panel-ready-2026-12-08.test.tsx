@@ -225,23 +225,35 @@ describe("what the panel says where a clinic hesitated", () => {
     expect(page.indexOf("data-own-account")).toBeLessThan(page.indexOf("onClick={() => void actions.tap()}"));
   });
 
-  it("the caption note says where the text is edited: in Instagram or TikTok, after pasting (the box here is read-only)", () => {
-    expect(PANEL_NOTES.en.captionEdit).toMatch(/^You can edit this text in Instagram or TikTok after you paste it\. Leave what it says about treatments and health as it is/);
+  it("the caption note says where the text is edited: here with a check, or (no editing here) in Instagram or TikTok after pasting", () => {
+    // Where the clinic can edit (the app, 0041): "Edit text" here, checked like ours; later edits in the apps are not.
+    expect(PANEL_NOTES.en.captionEdit).toMatch(/^You can change this text here with Edit text, and your version goes through the same checks as ours before it is saved\./);
+    const inApp: Record<string, RegExp> = { de: /Text bearbeiten/, es: /Editar texto/, tr: /Metni düzenle/, fr: /Modifier le texte/, ja: /文章を編集/, ar: /تعديل النص/, pl: /Edytuj tekst/ };
+    // Where it cannot (the email's share page, or before 0041): the old note, edited in the app after pasting.
+    expect(PANEL_NOTES.en.captionEditPasted).toMatch(/^You can edit this text in Instagram or TikTok after you paste it\. Leave what it says about treatments and health as it is/);
     const pasted: Record<string, RegExp> = { de: /nach dem Einfügen/, es: /después de pegarlo/, tr: /yapıştırdıktan sonra/, fr: /après l'avoir collé/, ja: /貼り付けたあと/, ar: /بعد لصقه/, pl: /po jego wklejeniu/ };
     for (const l of LOCALES) {
-      const note = PANEL_NOTES[l].captionEdit;
-      expect(note, l).toMatch(/Instagram|إنستغرام/);
-      expect(note, l).toMatch(/TikTok|تيك توك/);
-      if (l !== "en") expect(note, l).toMatch(pasted[l]);
-      // Plain sentences, no colon.
-      expect(note, l).not.toMatch(/[:：]/);
-      // Two sentences still: where it is edited, and what to leave as checked.
-      expect(note.split(/[.。]\s*/).filter((x) => x.trim()).length, l).toBeGreaterThanOrEqual(2);
+      for (const note of [PANEL_NOTES[l].captionEdit, PANEL_NOTES[l].captionEditPasted]) {
+        expect(note, l).toMatch(/Instagram|إنستغرام/);
+        expect(note, l).toMatch(/TikTok|تيك توك/);
+        // Plain sentences, no colon.
+        expect(note, l).not.toMatch(/[:：;]/);
+        expect(note.split(/[.。]\s*/).filter((x) => x.trim()).length, l).toBeGreaterThanOrEqual(2);
+      }
+      if (l !== "en") expect(PANEL_NOTES[l].captionEdit, l).toMatch(inApp[l]);
+      if (l !== "en") expect(PANEL_NOTES[l].captionEditPasted, l).toMatch(pasted[l]);
+      // The button's own label is the one the note names.
+      if (l !== "en") expect(PANEL_NOTES[l].captionEdit, l).toContain(PANEL_NOTES[l].editCaption);
     }
-    expect(Object.values(PANEL_NOTES).map((n) => n.captionEdit).join(" ")).not.toMatch(/before you post|vor dem Posten|antes de publicar|paylaşmadan önce|avant de publier|投稿前に|قبل النشر|przed publikacją/);
-    // The fact: the caption is a paragraph, not a field.
-    expect(here("share-kit.tsx")).toMatch(/<p ref=\{panel\}[^>]*role="tabpanel"/);
-    expect(here("share-kit.tsx")).not.toMatch(/contentEditable|<textarea/);
+    expect(Object.values(PANEL_NOTES).map((n) => n.captionEdit + n.captionEditPasted).join(" ")).not.toMatch(/before you post|vor dem Posten|antes de publicar|paylaşmadan önce|avant de publier|投稿前に|قبل النشر|przed publikacją/);
+    // The fact: the box shown is a paragraph; the editor (a textarea) opens only where `edit` is given, and is loaded on demand.
+    const kit = here("share-kit.tsx");
+    expect(kit).toMatch(/<p ref=\{panel\}[^>]*role="tabpanel"/);
+    expect(kit).not.toMatch(/contentEditable|<textarea/);
+    expect(kit).toMatch(/edit && editing \? \(\s*<LazyCaptionEditor/);
+    expect(kit).toMatch(/\{edit \? notes\.captionEdit : notes\.captionEditPasted\}/);
+    // The email's share page has no editing: no `edit` there.
+    expect(here("post-now.tsx")).toMatch(/<CaptionTabs texts=\{item\.texts\} locale=\{locale\} \/>/);
   });
 
   it("the caption: it can be edited, the health sentences stay; the box shows when it scrolls", () => {

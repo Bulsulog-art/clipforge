@@ -315,6 +315,12 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // (share-kit.tsx), the width asked for a flagged video's script (review-player.tsx: useWideScreen, scriptOpen),
     // the week's bars while videos are being made, the spacer row's rule (library.tsx), the shared logo chip
     // (lib/dentvid/logo-chip.ts, ~1 KB) and the longer caption note in eight languages. 1203.33 with all.
-    expect(kb(g.client)).toBeLessThan(1205);
+    // 1216 (2026-12-08, the clinic edits its caption): ~10.7 KB of source. "Edit text" and "Edited by you" and
+    // the new caption note in eight languages, the old note kept for the email's page (dentvideo-panel-notes.ts,
+    // ~5.5 KB), the button and the review's editable caption (caption-edit-lazy.tsx, ~3.5 KB), the edit state in
+    // the caption tabs (share-kit.tsx, ~1 KB) and the limits (lib/dentvid/caption-limits.ts). The editor, its
+    // words in every language and the ad rules are NOT here: a chunk fetched on the tap, and the checks run on
+    // the server. 1213.98 with all.
+    expect(kb(g.client)).toBeLessThan(1216);
   });
 });

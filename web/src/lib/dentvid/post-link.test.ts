@@ -283,3 +283,23 @@ describe("ready email: the week's videos", () => {
     expect(ar.html).toContain("اعتماد ومشاركة");
   });
 });
+
+describe("post link: the clinic's own caption text", () => {
+  it("the email's page copies the text the clinic saved, and ours when the edit is of an older version", async () => {
+    const { captionBase } = await import("./caption-edit");
+    const { store } = makeStore();
+    const ours = { instagram: "IG", short: "S" };
+    store.captionEdit = async (c, i) => (c === CLINIC && i === id(3) ? { instagram: "Mine", short: null, base: captionBase(ours) } : null);
+    const v = await loadPostView(tok(), id(3), { store, secret: SECRET, now: NOW });
+    expect(v.state === "ready" && v.item.texts).toEqual({ instagram: "Mine", short: "S" });
+    store.captionEdit = async () => ({ instagram: "Mine", short: null, base: captionBase({ instagram: "old", short: "old" }) });
+    const stale = await loadPostView(tok(), id(3), { store, secret: SECRET, now: NOW });
+    expect(stale.state === "ready" && stale.item.texts).toEqual(ours);
+    // A failed read never breaks the page.
+    store.captionEdit = async () => {
+      throw new Error("down");
+    };
+    const down = await loadPostView(tok(), id(3), { store, secret: SECRET, now: NOW });
+    expect(down.state === "ready" && down.item.texts).toEqual(ours);
+  });
+});
