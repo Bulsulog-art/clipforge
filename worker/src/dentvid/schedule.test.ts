@@ -188,13 +188,15 @@ describe("voiceSeedKey: one seed for a clinic's week, on every narration path", 
     expect(voiceSeedKey("c1", "next week")).toBeUndefined();
   });
 
-  it("the week render, the restyle and the change request all pass the video's original week", () => {
+  it("the week render, the restyle and the change request (rewritten or only re-voiced) all pass the video's original week", () => {
     const src = readFileSync(new URL("./jobs.ts", import.meta.url), "utf8");
     const calls = src.match(/clinicVoice\([^\n]*\)/g) ?? [];
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(4);
     expect(calls[0]).toContain("voiceSeedKey(clinicId, week)");
     expect(calls[1]).toContain("voiceSeedKey(clinicId, item.week_of");
     expect(calls[2]).toContain("voiceSeedKey(req.clinic_id, item.week_of)");
+    // A change with only "Other voice" / "Different photos" re-voices the stored script (revoiceChange).
+    expect(calls[3]).toContain("voiceSeedKey(req.clinic_id, item.week_of)");
     // Both later paths read the item's week_of from the database.
     expect(src.match(/select\([^)]*week_of/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
   });

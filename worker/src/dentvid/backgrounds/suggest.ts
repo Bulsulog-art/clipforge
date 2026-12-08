@@ -706,3 +706,21 @@ export function startingBackgrounds(input: SuggestInput, totalSeconds = 30, libr
   const relevant = matchingBackgrounds(input, lib);
   return defaultBackgrounds(suggestBackgrounds(input, undefined, lib).filter((id) => relevant.has(id)), totalSeconds, lib, opts);
 }
+
+/**
+ * "Different photos" on a change request (dentvid change presets): the photos
+ * a video shows instead of the ones it shows now (`current`, library ids),
+ * chosen exactly as a new video's are (startingBackgrounds: on-topic dental
+ * photos first, the topic's exclusions, at most one photo of a set, a photo
+ * that may open, no stock room last) from the library without `current`, so
+ * none of them comes back. `seed` (the video's id) rotates the any-topic
+ * photos as a week does. Deterministic and free: no model is asked. Empty
+ * when the library has nothing left that fits: the app then turns the choice
+ * off and says why. The web runs the same function on the stored video to
+ * decide that; the worker runs it on the version it makes.
+ */
+export function otherBackgrounds(input: SuggestInput, current: readonly string[], totalSeconds = 30, seed?: string, library: LibraryImage[] = BACKGROUND_LIBRARY): string[] {
+  const shown = new Set(current);
+  const lib = library.filter((img) => !shown.has(img.id));
+  return startingBackgrounds(input, totalSeconds, lib, { avoid: new Set(), seed: seed ?? "" }).filter((id) => !shown.has(id));
+}

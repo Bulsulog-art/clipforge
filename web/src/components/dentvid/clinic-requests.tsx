@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Captions, Lightbulb, Loader2, PencilLine, X } from "lucide-react";
 import type { Locale } from "@/content/dentvideo";
 import type { TopicChoiceView, TopicIdeaView } from "@/lib/dentvid/topic-prefs";
+import { CHANGE_PRESETS, type ChangePreset, type PresetAvailability } from "@/content/dentvideo-change-presets-list";
+import { presetOff } from "@/lib/dentvid/preset-off";
 import { CHANGE_NOTE_MAX, CHANGES_PER_WEEK, PENDING_TOPICS_MAX, TOPIC_MAX, fillRequests, requestsText, type ChangeReason, type ChangeStatus, type TopicRefusal } from "@/content/dentvideo-requests";
 import { dateLocale, weekLabelDate } from "@/lib/dentvid/app-ui";
 import { downloadBase } from "@/lib/dentvid/download-name";
@@ -52,6 +54,10 @@ export const OK = "rounded-xl bg-dv-teal-50 px-3 py-2 text-sm text-dv-teal";
 
 // The topic choice (who chooses, ideas, topics to leave out) is a chunk of its own, like the wizard
 // (onboarding-lazy.tsx): rendered on the server as before, its code loaded only where the card is shown.
+// The one-tap choices and their words in eight languages: a chunk loaded when the change form opens.
+const ChangePresets = dynamic(() => import("./change-presets").then((m) => m.ChangePresets), {
+  loading: () => null,
+});
 const TopicModeChoice = dynamic(() => import("./topic-choice").then((m) => m.TopicModeChoice));
 const TopicIdeas = dynamic(() => import("./topic-choice").then((m) => m.TopicIdeas));
 const TopicAvoid = dynamic(() => import("./topic-choice").then((m) => m.TopicAvoid));
@@ -243,9 +249,22 @@ export function clipChangeNote(text: string): string {
   return [...text.trim()].slice(0, CHANGE_NOTE_MAX).join("");
 }
 
+/**
+ * Can the change form be sent: a note of 3–300 characters, or at least one
+ * choice with the note left empty (a started note of one or two characters
+ * still has to be finished, so it is never sent cut short).
+ */
+export function canSendChange(note: string, presets: readonly ChangePreset[]): boolean {
+  const n = [...note.trim()].length;
+  return n === 0 ? presets.length > 0 : n >= 3 && n <= CHANGE_NOTE_MAX;
+}
+
+export { presetOff };
+
 export function ChangeRequest({
   locale,
   itemId,
+  presets: available,
   onQueued,
   initialNote = "",
   startOpen = false,
@@ -254,6 +273,8 @@ export function ChangeRequest({
 }: {
   locale: Locale;
   itemId: string;
+  /** Which one-tap choices can apply to this video (lib/dentvid/change-presets.ts); absent: all offered, the server decides. */
+  presets?: PresetAvailability;
   /** The change was accepted; `confirmation` is what this form shows for it ("Change requested. Changes left this week: 2 of 3"), and `left` how many changes the clinic has left this week (as the server said). */
   onQueued: (confirmation: string, left?: number) => void;
   /** The note the form starts with, e.g. what was typed in the decline form (cut to CHANGE_NOTE_MAX). */
@@ -270,6 +291,14 @@ export function ChangeRequest({
   const id = useId();
   const [open, setOpen] = useState(startOpen);
   const [note, setNote] = useState(() => clipChangeNote(initialNote));
+  const [chosen, setChosen] = useState<ChangePreset[]>([]);
+  const toggle = (preset: ChangePreset) => setChosen((c) => (c.includes(preset) ? c.filter((x) => x !== preset) : CHANGE_PRESETS.filter((x) => x === preset || c.includes(x))));
+  // What is sent: the choices this video can take (one turned off after it was tapped never goes).
+  const sending = chosen.filter((x) => !presetOff(x, available));
+  // Fetch the choices' chunk once the page has settled, so the form opens with them (and the note's label) in place.
+  useEffect(() => {
+    void import("./change-presets").catch(() => undefined);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -302,12 +331,13 @@ export function ChangeRequest({
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch(`/api/dentvideo/items/${itemId}/change`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ note }) });
+      const res = await fetch(`/api/dentvideo/items/${itemId}/change`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sending.length ? { note, presets: sending } : { note }) });
       const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string; left?: number };
       if (res.ok) {
         const text = `${t.status.queued}. ${fillRequests(t.left, { n: body.left ?? 0, max: CHANGES_PER_WEEK })}`;
         setOpen(false);
         setNote("");
+        setChosen([]);
         setMessage({ kind: "ok", text });
         focusSaid.current = true;
         onQueued(text, typeof body.left === "number" ? body.left : undefined);
@@ -338,9 +368,7 @@ export function ChangeRequest({
         <form onSubmit={send} className="mt-2 rounded-2xl bg-dv-sand/60 p-4 ring-1 ring-inset ring-dv-line">
           <p className="font-semibold text-dv-ink">{t.title}</p>
           <p className="mt-1 text-sm text-dv-body">{t.lead}</p>
-          <label htmlFor={`${id}-note`} className="mt-3 block text-sm font-medium text-dv-ink">
-            {t.label}
-          </label>
+          <ChangePresets locale={locale} id={id} chosen={chosen} available={available} busy={busy} onToggle={toggle} noteLabel={t.label} />
           <textarea ref={area} id={`${id}-note`} dir={fieldDir(note)} rows={3} maxLength={CHANGE_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t.placeholder} className="dv-field resize-none text-sm [@media(pointer:coarse)]:text-base" />
           <p className="mt-1 text-xs tabular-nums text-dv-muted">
             {[...note].length}/{CHANGE_NOTE_MAX}
@@ -356,7 +384,7 @@ export function ChangeRequest({
             >
               {t.cancel}
             </button>
-            <button type="submit" disabled={busy || [...note].length < 3} className="dv-btn dv-btn-primary flex-1 px-5 py-2.5 text-sm">
+            <button type="submit" disabled={busy || !canSendChange(note, sending)} className="dv-btn dv-btn-primary flex-1 px-5 py-2.5 text-sm">
               {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
               {busy ? t.sending : t.submit}
             </button>

@@ -53,7 +53,7 @@ export function ChangeRequestsTable({ rows, names, links }: { rows: AdminChangeR
               </Link>
             </th>
           )}
-          <td dir="auto" className="max-w-[22rem] break-words">{r.note}</td>
+          <td dir="auto" className="max-w-[22rem] break-words">{r.note || "(no note: one-tap choices only, see presets in Liman)"}</td>
           <td className="font-mono text-[0.6875rem]">{r.item_id.slice(0, 8)}</td>
           <td>
             <Badge tone={CHANGE_TONE[r.status] ?? "grey"}>{r.status}</Badge>

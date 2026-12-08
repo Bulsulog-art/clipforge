@@ -58,11 +58,12 @@ export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
  *   &topics=own|off shows "I choose" with a topic left out / the card before migration 0039 (library, settings)
  *   &country=MX puts the demo clinic in another country (e.g. a Spanish clinic in the Americas,
  *   whose voice cards play the Latin American samples)
+ *   &presets=off turns off the change form's "Other voice" and "Different photos" (each says why)
  *   &assistant=closed|open|start adds the in-app assistant (library, settings): the "Ask" button, the sheet with
  *   a canned conversation (no requests are made), or the sheet before the first message;
  *   &assistant=live is the real sheet (its requests go out: a browser test mocks them)
  */
-export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string; downgrade?: string; second?: string; email?: string; recording?: string; topics?: string; assistant?: string }> }) {
+export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string; downgrade?: string; second?: string; email?: string; recording?: string; topics?: string; assistant?: string; presets?: string }> }) {
   if (process.env.DENTVIDEO_DEV_PREVIEW !== "1") notFound();
   const sp = await searchParams;
   const locale = asLocale(sp.lang) ?? "en";
@@ -212,6 +213,8 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
   } else if (state === "updating") {
     items = all.map((i, n) => (n === 0 && i.photos ? { ...i, photos: { ...i.photos, status: "queued" as const } } : i));
   }
+  // &presets=off: the change form's "Other voice" and "Different photos" turned off, each with its reason.
+  if (sp.presets === "off") items = items.map((i) => (i.presets ? { ...i, presets: { voice: false, photos: false } } : i));
   const shown = plan ?? demoPlan(planState);
   // A plan that ended 30 days ago: the library's 90 days, and the date it goes.
   if (shown.plan === "cancelled") shown.retention = retentionDates("cancelled", new Date(Date.now() - 30 * 86_400_000).toISOString(), null);
@@ -393,6 +396,8 @@ function demoItems(locale: Locale, thisWeek: string, lastWeek: string): LibraryI
     reasons: [],
     ...media(n),
     photos: photos(n),
+    // The change form's one-tap choices (lib/dentvid/change-presets.ts): both apply to a narrated video.
+    presets: { voice: true, photos: true },
     subtitles: true,
   });
   return [
