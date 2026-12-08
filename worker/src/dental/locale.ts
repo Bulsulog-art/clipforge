@@ -284,7 +284,7 @@ export function marketRules(country: string | undefined): string {
   if (c === "TR")
     return [
       "Türkiye — Sağlık Hizmetlerinde Tanıtım ve Bilgilendirme Faaliyetleri Hakkında Yönetmelik (Resmî Gazete 12.11.2025, no. 33075): health services may not be advertised, only explained;",
-      "the video must be purely informative (bilgilendirme) and must not create demand or steer the viewer to this clinic or a treatment (no \"randevu alın/alabilirsiniz\", \"bize ulaşın\", \"bizimle iletişime geçin\", \"sizi bekliyoruz\", \"kaçırmayın\", no urgency, no exclamation marks; end on the concrete tip itself, never on a bare \"hekiminize sorun\" or \"size neyin uygun olduğunu hekiminiz söyler\" (the regulation's notice under the video already says to consult the doctor); refer the viewer to their own dentist only for a real warning sign, with its trigger, before the closing tip),",
+      "the video must be purely informative (bilgilendirme) and must not create demand or steer the viewer to this clinic or a treatment (no \"randevu alın/alabilirsiniz\", \"bize ulaşın\", \"bizimle iletişime geçin\", \"sizi bekliyoruz\", \"kaçırmayın\", no urgency, no exclamation marks; end on the concrete tip itself, never on a bare \"hekiminize sorun\" or \"size neyin uygun olduğunu hekiminiz söyler\" (the regulation's notice under the video already says to consult the doctor); refer the viewer to their dentist only for a real warning sign, with its trigger, before the closing tip),",
       "no price, ücret, indirim, kampanya, taksit, hediye or free offers, no superiority or firsts (en iyi, ilk ve tek, lider, bir numara) and no comparison with other clinics or doctors,",
       "no öncesi-sonrası (before/after) results, no patient thank-you, satisfaction or review content (hasta yorumları, teşekkür mesajları), no guarantee or certain result (garantili, kesin sonuç, ömür boyu, acısız),",
       "and nothing fear-inducing: never frighten the viewer into treatment; explain risks calmly and hedged;",
@@ -413,4 +413,21 @@ export function captionRules(country: string | undefined): string {
   if (c === "JP")
     return "If the video is about a self-pay (自由診療) treatment (implants, マウスピース矯正, ホワイトニング, セラミック etc.), end the caption with a short note: that it is 自由診療（保険適用外）, that the usual course and fees are explained at the clinic, and its main risks/side effects in one phrase. No prices.";
   return "";
+}
+
+/**
+ * Turkish over-hedges: "-ebilir" is a verb ending, so "hedge where outcomes
+ * vary" turned into "-ebilir" on nearly every verb. Facts that every dentist
+ * would state flatly sounded unsure, and the video read like a disclaimer.
+ * Plain still never means a promise: the compliance rules stay as they are.
+ */
+export function hedgingRule(language: string | undefined): string {
+  if ((language ?? "").toLowerCase().slice(0, 2) !== "tr") return "";
+  return [
+    `Turkish hedging: "-ebilir/-abilir", "olabilir", "genelde" go ONLY where the outcome really differs from person to person (how long sensitivity lasts, whether a side effect comes, how many sessions). At most one or two such sentences per video.`,
+    // KM-132: these were whole example sentences ("Beyazlatmadan sonraki ilk günlerde koyu renkli içecekleri
+    // sınırlayın.") and came back word for word, one in a video about sensitivity, where it has no place.
+    `What the treatment is, what is well established and what to do are said plainly: "çıkmaz", not "çıkmayabilir"; "sınırlayın", not "sınırlamak faydalı olabilir"; "bilinen bir yan etkisidir", not "görülebilir".`,
+    `Plain is not absolute: never "kesin", "garanti", "hiç ağrımaz", "tamamen zararsız", "kalıcı" or a promised result.`,
+  ].join(" ");
 }

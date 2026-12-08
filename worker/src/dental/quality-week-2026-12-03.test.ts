@@ -79,7 +79,7 @@ describe("KM-102: outside Türkiye the practice is the viewer's dentist", () => 
   it("the writers are told so outside Türkiye, and Türkiye keeps its own wording", async () => {
     const topic: Topic = { title: "Implant recovery", pillar: "aftercare", question: "What does implant recovery feel like?", hook: "The morning after your implant surgery…", service: "Dental implants" };
     expect(scriptBrief(US, topic)).toMatch(/Never "your own dentist" or "their own dentist": this clinic is the viewer's dentist/);
-    expect(scriptBrief({ ...US, country: "TR", language: "tr" }, topic)).toMatch(/looked at by their own dentist soon/);
+    expect(scriptBrief({ ...US, country: "TR", language: "tr" }, topic)).toMatch(/looked at by their dentist soon/);
   });
 });
 

@@ -40,7 +40,7 @@ type Rule = {
   context?: RegExp;
   /** Must NOT match anywhere in the script for the rule to apply (a reason that was never given). */
   absent?: RegExp;
-  /** Markets where the wording is right and the rule is skipped (Türkiye's "kendi hekiminiz"). */
+  /** Markets where the rule is skipped: Türkiye may only inform, so it refers the viewer to a dentist, said as "hekiminize" (never "kendi hekiminize": owner decision 2026-12-07, KM-191, repaired in tr-spoken.ts). */
   notCountries?: readonly string[];
   /**
    * Only a statement of the claim counts (KM-101, review round 1): not a
@@ -502,7 +502,7 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     // week 2026-12-03): KM-79's "your own dentist", written for Türkiye's
     // information-only rule, came back through the writer and narration briefs.
     // On a US practice's own post-surgery video it sends the patient to someone
-    // else. Türkiye keeps it ("kendi hekiminiz").
+    // else. Türkiye still refers the viewer to a dentist, as "hekiminize" (KM-191: never "kendi hekiminize").
     all: [
       re(
         "(?:your|their|his|her) own dentists?|(?:ihr|dein)\\p{L}* eigen\\p{L}* zahn(?:arzt|ärzt)\\p{L}*|(?:su|tu) propi[oa] dentista|(?:votre|ton|leur) propre dentiste|własn\\p{L}* (?:dentyst|stomatolog)\\p{L}*|(?:seu|teu) próprio dentista",
@@ -663,6 +663,56 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
 ];
 
 /**
+ * Soft rules: wording a Turkish dentist would not say, which must never cost
+ * the clinic a video (owner rule, second sample run of 2026-12-07). They are
+ * NOT in WORKER_KNOWN_RULES, so scanWorkerKnownMistakes (the hard gate of the
+ * script, the caption and the shoot card, and the golden set) never sees
+ * them. scanWorkerSoftMistakes reads them for the narrator's one extra pass
+ * (narrate.ts voiceSlips: the version with fewer slips is kept) and the first
+ * draft's wording note (week.ts softScriptProblems). KM-180 extends KM-127
+ * (tr_calque), KM-181 extends KM-155 (tr_hizli_yukleme).
+ */
+export const WORKER_SOFT_RULES: readonly Rule[] = [
+  {
+    id: "KM-180",
+    code: "tr_calque_soft",
+    languages: ["tr"],
+    where: ALL,
+    // The sample run on main e8548ee (2026-12-07): "Aralar geniş hissettirse de diş ipiyle temizlemeyi
+    // bırakmayın." (feels wide), "İlk 24 saat ağzınızı sakin tutun" (keep your mouth calm), "Günler sonra
+    // azalmıyorsa" (days later), "şiddetle çalkalamayın" (rinse vigorously), "Bu bekleme çoğu zaman birkaç ay
+    // sürer." (this wait), "Bölgede şişlik giderek artıyor" (in the area). English under Turkish words.
+    // What stays: "kendinizi iyi hissettirir" (a person feels), "ağzınızı temiz tutun", "birkaç gün sonra
+    // azalır" (a count), "implant bölgesini fırçalayın" and "ön bölgede" (a named place), "bu bekleme süresi".
+    all: [
+      re(
+        "(?:geniş|dar|farklı|tuhaf|garip|pürüzlü|kaba)\\s+hissettir\\p{L}*" +
+          "|(?:ağz|ağız|bölge)\\p{L}*\\s+sakin\\s+(?:tut|bırak)\\p{L}*" +
+          "|günler\\s+sonra\\s+(?:da\\s+|bile\\s+|hâlâ\\s+|hala\\s+)?(?:azal|art|geç|sür|devam)\\p{L}*" +
+          "|şiddetl[ei]\\s+çalkala\\p{L}*" +
+          // "This wait lasts…": the wait named with nothing waited for. "Bu bekleme, kemiğin implantı taşıması içindir." (published) stays.
+          "|bu\\s+bekleme(?=\\s+(?!süre)[^.,!?]*sür)",
+        "(?:^|[,:]\\s+)bölge(?:de|deki)(?!\\p{L})",
+      ),
+    ],
+    why: "reads as translated from English, not as spoken Turkish",
+    fix: "say it the way a Turkish dentist would: \"aralar geniş gelse de\", \"ağzınızı çalkalamayın, tükürmeyin\", \"birkaç gün geçtiği hâlde azalmıyorsa\", \"çalkalamayın\" (no \"şiddetle\"), name what is waited for (\"Kaynaşma çoğu zaman birkaç ay sürer.\"), \"o tarafta\" not \"bölgede\"",
+  },
+  {
+    id: "KM-181",
+    code: "tr_yuk_bindirmek",
+    languages: ["tr"],
+    where: ALL,
+    // Card "Erken yük bindirirseniz: Vida kemiğe tam tutunmadan oynayabilir.", shoot card "Dişi erken
+    // yüklerseniz…" (the same run): "load it early", and as if the patient decided when the tooth goes on.
+    // The noun ("erken yükleme") is KM-155 and stays a hard rule; "o tarafa yüklenmeyin" (lean on) is Turkish.
+    all: [re("yük\\s+bindir\\p{L}*|erken\\s+yükle(?!n|me)\\p{L}*")],
+    why: "\"yük bindirmek / erken yüklemek\" is the clinician's \"loading\" word for word, and when the tooth goes on is the dentist's decision, not the patient's",
+    fix: "say it as the dentist's own decision, in the patient's words: \"Dişi erken takarsak vida kemiğe tam tutunmadan oynayabilir.\"",
+  },
+];
+
+/**
  * Brand names a clinic may only use for what it offers (KM-77, US week review
  * 2026-12-01). A US family practice whose services say "Clear aligners" got a
  * video titled "Invisalign vs. clear aligners" with "Everyone calls them
@@ -777,6 +827,11 @@ function sentencesOf(text: string): string[] {
     .filter((s) => s.length > 1);
 }
 
+/** The soft rules' hits (WORKER_SOFT_RULES): wording for one edit, never a reason to send a draft back twice or to reject it. */
+export function scanWorkerSoftMistakes(parts: { hook?: string; screen?: readonly string[]; narration?: string; caption?: string }, language: string | undefined): KnownHit[] {
+  return scanRules(WORKER_SOFT_RULES, parts, language);
+}
+
 /** Same contract as known-mistakes.ts scanKnownMistakes, for the worker-only rules. */
 export function scanWorkerKnownMistakes(
   parts: { hook?: string; screen?: readonly string[]; narration?: string; caption?: string },
@@ -784,6 +839,16 @@ export function scanWorkerKnownMistakes(
   /** The whole script, when only a part is scanned (the caption is checked against the approved script's reasons). */
   script?: string,
   /** The clinic's market: a rule that is right wording there (notCountries) is skipped. */
+  country?: string,
+): KnownHit[] {
+  return scanRules(WORKER_KNOWN_RULES, parts, language, script, country);
+}
+
+function scanRules(
+  rules: readonly Rule[],
+  parts: { hook?: string; screen?: readonly string[]; narration?: string; caption?: string },
+  language: string | undefined,
+  script?: string,
   country?: string,
 ): KnownHit[] {
   const l = lang2(language);
@@ -796,7 +861,7 @@ export function scanWorkerKnownMistakes(
     ...sentencesOf(parts.caption ?? "").map((s) => ["caption", s] as [KnownWhere, string]),
   ];
   const out: KnownHit[] = [];
-  for (const rule of WORKER_KNOWN_RULES) {
+  for (const rule of rules) {
     if (rule.languages !== "*" && !rule.languages.includes(l)) continue;
     if (market && rule.notCountries?.includes(market)) continue;
     if (rule.context && !rule.context.test(whole)) continue;

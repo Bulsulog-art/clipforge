@@ -51,17 +51,20 @@ export function shootCardText(c: ShootCard): string {
 export const SHOOT_CARD_MODEL = clipforgeModel();
 
 /** The system prompt: the same for every clinic of a market (cacheable), no clinic name. */
-export function shootCardSystem(country: string): string {
-  const tr = country.toUpperCase() === "TR";
+export function shootCardSystem(country: string, language?: string): string {
+  const trMarket = country.toUpperCase() === "TR";
+  // The wording lines are about the Turkish language, so they follow the script's language (a Turkish script for
+  // a clinic in Germany gets them, an English one in Türkiye does not); the advertising rule follows the country.
+  const tr = language === undefined ? trMarket : language.toLowerCase().startsWith("tr");
   return `You turn an approved video script into a filming card for the dentist, who will record a short talking-to-camera version of the same video on a phone.
-Everything in the script's language. Plain, spoken sentences the dentist can say naturally, not a script to read word for word.
+Everything in the script's language${tr ? ', avoid and setup too (no English: "script")' : ""}. Plain, spoken sentences the dentist can say naturally, not a script to read word for word.
 - Use ONLY what the script says. No new facts, numbers, durations, medications, products, brands or claims; keep every hedge ("usually", "for most people") the script has.
-- opening: the first sentence to say, built on the script's hook.
+- opening: the first sentence to say${tr ? ': the script\'s hook or its moment, never an announcement ("birlikte açıklayalım")' : ", built on the script's hook"}.
 - points: 2-5 talking points in the script's order, each one idea from the script, each a whole sentence the dentist can say as it stands (with its verb and what it is about), never a clipped note or label.${
-    tr ? ` In Turkish: name what is chewed or eaten ("sert bir şey çiğnemeyin", never "sert çiğnemeyin"), and say "çiğnemeyin", never "çiğnemeyi denemeyin".` : ""
+    tr ? ` Keep the script's orders as orders. In Turkish: "koyun" not "koyabilirsiniz", "hekiminize" not "kendi hekiminize"; name what is chewed or eaten ("sert bir şey çiğnemeyin", never "sert çiğnemeyin"), and say "çiğnemeyin", never "çiğnemeyi denemeyin".` : ""
   }
 - closing: ${
-    tr
+    trMarket
       ? `the script's own closing idea, as one sentence: the concrete tip, never "randevu alın/planlayın", "bize yazın/ulaşın/sorun" or "kliniğimiz" (Türkiye, RG 33075: information only).`
       : "the script's own closing idea, as one calm sentence (no prices, offers, guarantees or urgency)."
   }${marketRules(country) ? `\n- ${marketRules(country)}` : ""}
@@ -86,7 +89,7 @@ export function shootCardBrief(profile: Pick<ClinicProfile, "language" | "tone" 
 export async function deriveShootCard(client: OpenAI, profile: ClinicProfile, topic: Topic, script: string, fixes: string[] = []): Promise<ShootCard> {
   return agentJson(client, {
     model: SHOOT_CARD_MODEL,
-    system: shootCardSystem(profile.country),
+    system: shootCardSystem(profile.country, profile.language),
     user: shootCardBrief(profile, topic, script, fixes),
     schema: shootCardSchema,
     temperature: 0.4,
@@ -136,6 +139,36 @@ function wordAround(text: string, re: RegExp): string | undefined {
   return m?.[0];
 }
 
+const lower = (t: string, language: string | undefined) => {
+  try {
+    return t.toLocaleLowerCase((language ?? "").slice(0, 2) || undefined);
+  } catch {
+    return t.toLowerCase();
+  }
+};
+
+/**
+ * KM-186: an opening that announces instead of opening ("Bunun nedenini
+ * birlikte açıklayalım.", "…bu soruyu birlikte açalım."). The first sentence
+ * on camera is the hook or the moment itself.
+ */
+const ANNOUNCES = /(?<!\p{L})birlikte\s+(?:\p{L}+\s+)?(?:açıkla|aç|incele|öğren|konuş)\p{L}*(?:l[ıi]m|ca[ğg][ıi]z|ece[ğg]iz)(?!\p{L})|(?<!\p{L})(?:bu videoda|bugün)\s+(?:size\s+)?(?:\p{L}+\s+){0,3}(?:anlataca[ğg]ım|açıklayaca[ğg]ım|anlataca[ğg]ız|konuşaca[ğg]ız)(?!\p{L})/iu;
+const isTr = (language: string | undefined) => (language ?? "").toLowerCase().slice(0, 2) === "tr";
+/** Turkish only (this was seen and reviewed in Turkish). "Aynaya birlikte bakalım: diş etiniz kanıyor mu?" is a hook, not an announcement. */
+export function announcingOpening(line: string, language: string | undefined): string | undefined {
+  return isTr(language) ? line.match(ANNOUNCES)?.[0] : undefined;
+}
+
+/**
+ * KM-188: an English working word in a Turkish card ('script "çoğu kişide"
+ * diyor'). Turkish only: "script" is a working word in French, Italian and
+ * German, and no other language's cards were reviewed for it.
+ */
+const ENGLISH_WORDS = /(?<![\p{L}-])(?:script|scripts|hook|caption|takeaway|voice-?over|storyboard|talking points?)(?![\p{L}-])/iu;
+export function englishWordIn(text: string, language: string | undefined): string | undefined {
+  return isTr(language) ? text.match(ENGLISH_WORDS)?.[0] : undefined;
+}
+
 /**
  * The deterministic net (KM-140), a cheap first filter before the accuracy
  * review: the card states no number, no number of a unit, and no medicine,
@@ -166,6 +199,17 @@ export function shootCardProblems(card: ShootCard, script: string, profile: Pick
   for (const h of [...scanHardRules(text), ...scanMarketRules(text, profile.country)]) out.push(`"${h.match}": ${h.why}`);
   for (const k of scanKnownMistakes({ caption: text }, profile.language)) out.push(knownMistakeFix(k));
   for (const k of scanWorkerKnownMistakes({ narration: text }, profile.language, script, profile.country)) out.push(knownMistakeFix(k));
+  // What the card writer adds on its own (KM-184, KM-186, KM-188), never what the approved script says: an opening
+  // that announces, an order softened to "-ebilirsiniz", an English working word. withSpokenCard repairs what it
+  // can for free; what is left costs the card its one retry, and a card that fails twice is left out (the video is not at risk).
+  const announced = announcingOpening(card.opening, profile.language);
+  if (announced && !announcingOpening(script, profile.language))
+    out.push(`opening "${card.opening}" announces instead of opening ("${announced}") — the first sentence is the script's hook or its moment, as it is`);
+  // KM-184 (an order softened to "-ebilirsiniz") is not checked or repaired in code: a card's "koyabilirsiniz" is
+  // as often a real permission ("İkinci günden sonra sıcak kompres koyabilirsiniz"), and no pattern tells the two
+  // apart. The prompt asks for it; the card never loses its retry over it.
+  const english = englishWordIn([text, ...card.avoid, ...card.setup].join("\n"), profile.language);
+  if (english && !englishWordIn(script, profile.language)) out.push(`"${english}" is English — every word of the card, the avoid and setup lists too, is in the script's language`);
   // The soft slips of tr-spoken.ts are not checked here: the card says what the approved script says, so a slip
   // the script kept would fail the card on both attempts and leave the clinic without one.
   if ((profile.country ?? "").toUpperCase() === "TR") {
@@ -176,17 +220,43 @@ export function shootCardProblems(card: ShootCard, script: string, profile: Pick
 }
 
 /**
- * The card's spoken lines with the Turkish wording code can put right
- * (KM-175, KM-176, KM-179: tr-spoken.ts). The small model clips a point to
- * "Sert çiğnemeyin"; sending that back costs the card its one retry, and a
- * card that fails twice is left out. A repair costs nothing.
+ * The card's lines with the wording code can put right, for free (KM-175,
+ * KM-176, KM-179, KM-180, KM-190, KM-191: tr-spoken.ts; KM-184, KM-186,
+ * KM-188 here). The small model clips a point to "Sert çiğnemeyin", adds "Bunun nedenini birlikte açıklayalım."
+ * to the opening and writes 'script "çoğu kişide" diyor' in the avoid list;
+ * sending that back costs the card its one retry, and a card that fails
+ * twice is left out. A repair costs nothing. With the approved `script`, a
+ * softened order gets the script's own form back.
  */
-export function withSpokenCard(card: ShootCard, language: string | undefined): ShootCard {
-  const fix = (t: string) => trSpokenRepair(t, language, { semicolon: true });
-  const next = { ...card, opening: fix(card.opening), points: card.points.map(fix), closing: fix(card.closing) };
+export function withSpokenCard(card: ShootCard, language: string | undefined, script?: string): ShootCard {
+  const turkish = (language ?? "").toLowerCase().startsWith("tr");
+  const fix = (t: string) => trSpokenRepair(t, language, { semicolon: "caption" });
+  // KM-186: the opening's last sentence, when it only announces and another sentence stands before it.
+  const opening = (t: string) => {
+    const parts = t.split(/(?<=[.!?…])\s+/u);
+    if (!announcingOpening(t, language) || (script && announcingOpening(script, language))) return t;
+    if (parts.length > 1 && !announcingOpening(parts.slice(0, -1).join(" "), language)) return parts.slice(0, -1).join(" ");
+    // One sentence that is all announcement ("…merak ediyorsanız, bu soruyu birlikte açalım."): the approved script's
+    // own hook (its first line) is the opening the card was asked for.
+    const hook = (script ?? "").split("\n")[0].trim();
+    return hook.length >= 3 && hook.length <= 140 ? hook : t;
+  };
+  // The lists are read, not said: no sentence is split, only the words are put right.
+  const listed = (t: string) => {
+    const r = trSpokenRepair(t, language);
+    if (!turkish || (script && englishWordIn(script, language))) return r;
+    // Word by word, so that an address or a file name keeps its "script" ("https://…/script.js").
+    return r
+      .split(/(\s+)/u)
+      .map((w) => (/[/@\\]|\.\p{L}|\p{L}\.\p{L}|^www\./iu.test(w) ? w : w.replace(/(?<![\p{L}-])script(?![\p{L}-])/gu, "metin").replace(/(?<![\p{L}-])Script(?![\p{L}-])/gu, "Metin")))
+      .join("");
+  };
+  const next = { ...card, opening: opening(fix(card.opening)), points: card.points.map(fix), closing: fix(card.closing), avoid: card.avoid.map(listed), setup: card.setup.map(listed) };
   // Never past the card's own limits (shootCardSchema): a longer line stays as it was, for the net.
-  const fits = next.opening.length <= 140 && next.closing.length <= 140 && next.points.every((p) => p.length <= 200);
-  return fits ? next : card;
+  const fits = next.opening.length <= 140 && next.closing.length <= 140 && next.points.every((p) => p.length <= 200) && [...next.avoid, ...next.setup].every((l) => l.length <= 140);
+  if (!fits) return card;
+  // The same object when nothing changed, as before.
+  return JSON.stringify(next) === JSON.stringify(card) ? card : next;
 }
 
 /**
@@ -290,7 +360,7 @@ export async function shootCardFromScript(
       log?.("shoot card failed", { topic: topic.title, attempt, error: e.message });
       return undefined;
     });
-    const card = derived && withSpokenCard(derived, profile.language);
+    const card = derived && withSpokenCard(derived, profile.language, script);
     if (!card) return undefined;
     fixes = shootCardProblems(card, script, profile);
     log?.("shoot card check", { topic: topic.title, attempt, problems: fixes });

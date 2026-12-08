@@ -2,6 +2,8 @@ import type OpenAI from "openai";
 import { countMismatch, referralClosing } from "./script-logic.js";
 import { planFromPrompt } from "../remotion/plan-from-prompt.js";
 import { narrate, voiceSlipExcess, voiceSlips, type VoiceProfile } from "./narrate.js";
+import { hedgingRule } from "./locale.js";
+export { hedgingRule };
 import { lengthExcess, lengthFix, lengthOffBand, lengthProblem, NARRATION_SECONDS_HARD, narrationTarget, pacingProblems } from "./pacing.js";
 import { repeatedSentences, repetitionFix } from "./repetition.js";
 import { AGENT_MODEL } from "./llm.js";
@@ -50,7 +52,7 @@ import { firstSentence, spreadQuestionKinds, weekVoiceBrief, type PastTopic, typ
 import { spreadServiceFamilies } from "./families.js";
 import { droppedHedges, hedgeRatio, narrationOrder, notQuite, offRegister, overHedged, practiceClaims, softenedProhibitions, stackedHedges, wrongLanguage } from "./claims.js";
 import { knownMistakeFix, scanKnownMistakes } from "./known-mistakes.js";
-import { brandsNotOffered, enUrgencyWord, scanWorkerKnownMistakes, trUrgencyWord } from "./known-mistakes-worker.js";
+import { brandsNotOffered, enUrgencyWord, scanWorkerKnownMistakes, scanWorkerSoftMistakes, trUrgencyWord } from "./known-mistakes-worker.js";
 import { spokenSlipFix, trBareFactClosing, trSpokenFix, trSpokenRepair, trSpokenSlips } from "./tr-spoken.js";
 
 /**
@@ -284,23 +286,6 @@ export function planText(plan: ScenePlan): string {
 }
 
 /**
- * Turkish over-hedges: "-ebilir" is a verb ending, so "hedge where outcomes
- * vary" turned into "-ebilir" on nearly every verb. Facts that every dentist
- * would state flatly sounded unsure, and the video read like a disclaimer.
- * Plain still never means a promise: the compliance rules stay as they are.
- */
-export function hedgingRule(language: string | undefined): string {
-  if ((language ?? "").toLowerCase().slice(0, 2) !== "tr") return "";
-  return [
-    `Turkish hedging: "-ebilir/-abilir", "olabilir", "genelde" go ONLY where the outcome really differs from person to person (how long sensitivity lasts, whether a side effect comes, how many sessions). At most one or two such sentences per video.`,
-    // KM-132: these were whole example sentences ("Beyazlatmadan sonraki ilk günlerde koyu renkli içecekleri
-    // sınırlayın.") and came back word for word, one in a video about sensitivity, where it has no place.
-    `What the treatment is, what is well established and what to do are said plainly: "çıkmaz", not "çıkmayabilir"; "sınırlayın", not "sınırlamak faydalı olabilir"; "bilinen bir yan etkisidir", not "görülebilir".`,
-    `Plain is not absolute: never "kesin", "garanti", "hiç ağrımaz", "tamamen zararsız", "kalıcı" or a promised result.`,
-  ].join(" ");
-}
-
-/**
  * A clinic's "Ask for a change" on one video (worker/src/dentvid/change.ts):
  * its note, and the version it saw, which the rewrite starts from. When the
  * caller also passes that version's look and photos, the changed video keeps
@@ -420,11 +405,15 @@ export function scriptBriefParts(
     `Usefulness test for every scene and every spoken sentence: would the viewer miss it if it were cut? Each one must give something a patient actually wants to know about THIS question — how long it takes, what they will feel, what to do or avoid and why, what is normal and what is not. Cut sentences that only announce ("The process works like this", "This wait has a purpose"), repeat an earlier point in other words, or fit any video. Numbers and counts must agree everywhere: a video that says "two steps" shows and says two. Give at least one concrete, mainstream detail (a typical timeframe from the reference, the one thing to do at home), not only that "it depends".`,
     // KM-102: outside Türkiye "call your own dentist" reads as "not us" in the clinic's own video.
     profile.country.toUpperCase() === "TR"
-      ? `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their own dentist soon, without waiting for the next routine check-up, with the trigger (the sign itself and how long is too long for THIS topic, from the reference below; never a timeframe borrowed from another topic), as a plain sentence ("… ise hekiminize gösterin."), with no urgency word ("hemen", "en kısa sürede", "bir an önce") unless it is a real emergency (a knocked-out or broken tooth, swelling that spreads, fever, trouble breathing or swallowing, bleeding that will not stop), in the scene before the closing tip, never as the closing (KM-136, KM-160). That is safety advice, not sales pressure, and never a push towards this clinic.`
+      ? `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them looked at by their dentist soon, without waiting for the next routine check-up, with the trigger (the sign itself and how long is too long for THIS topic, from the reference below; never a timeframe borrowed from another topic), as a plain sentence ("… ise hekiminize gösterin.", never "kendi hekiminize": owner decision 2026-12-07), with no urgency word ("hemen", "en kısa sürede", "bir an önce") unless it is a real emergency (a knocked-out or broken tooth, swelling that spreads, fever, trouble breathing or swallowing, bleeding that will not stop), in the scene before the closing tip, never as the closing (KM-136, KM-160). That is safety advice, not sales pressure, and never a push towards this clinic.`
       : `Warning signs (bleeding that keeps coming back, pain or swelling that gets worse, something that feels loose): say calmly to have them checked soon ("have it checked soon", "get it looked at"), without waiting for the next routine check-up, with no urgency word on it ("right away", "immediately", "as soon as possible", "today", "now", "don't wait" or their equivalents; "soon" is enough, KM-163) unless it is a real emergency (a knocked-out or broken tooth, swelling that spreads, fever, trouble breathing or swallowing, bleeding that will not stop). Never "your own dentist" or "their own dentist": this clinic is the viewer's dentist. That is safety advice, not sales pressure.`,
     // KM-173 to KM-179 (paid sample run after PR #341): good Turkish words in a sentence no Turkish dentist says.
     (profile.language ?? "").toLowerCase().startsWith("tr")
       ? `Spoken Turkish, on the cards and in the narration (KM-173 to KM-179): "… diye" gives the excuse people use ("kanıyor diye …-meyin"), never a state that is not finished yet: there, say until when ("-ene kadar") or "çünkü". No condition on the dentist's own plan ("planlamadıysak", "hekiminiz planlamadıysa"): say what usually happens, with one "çoğu zaman". No "ise" after "-ince", "-ken" or "-diğinde". Name what is chewed, eaten or bitten ("sert bir şey çiğnemeyin"; never "sert çiğnemeyin", never "çiğnemeyi denemeyin" for "try not to chew": say "çiğnemeyin"). Never ask the viewer what they have just seen ("aynaya baktınız, … şişmiş mi?"): state the moment and go on. One qualifier per claim ("genellikle" or "doğru yapıldığında", not both), and no semicolon in the narration: nobody speaks one.`
+      : "",
+    // KM-180 to KM-183 (second sample run, 2026-12-07): the aftercare reference is English, and its phrases came back word for word.
+    (profile.language ?? "").toLowerCase().startsWith("tr")
+      ? `How a Turkish dentist says the reference above (never translate its English phrases word for word): rinsing and spitting are "ağzınızı çalkalamayın, tükürmeyin" (never "şiddetle çalkalamayın", never "ağzınızı sakin tutun"); the tooth goes on "kaynaşma bitince" ("dişi kaynaşma bitince takarız"); a cold pack is "soğuk kompres yapın"; a sensitivity toothpaste is "hassasiyet macunu"; a loose tooth "sallanıyor"; the place is "o taraf", never a bare "bölgede"; what is expected is "normal", never "olağan"; something "geniş gelir" or "geniş görünür", never "geniş hissettirir"; "birkaç gün geçtiği hâlde", never "günler sonra". What the dentist decides is said as "we", never as the patient's choice: "dişi erken takarsak" (never "erken yük bindirirseniz", "beklerseniz"); name what is waited for, never "bu bekleme". Connectors carry logic: no "Çünkü" right after a yes-or-no question, and "o yüzden" / "bu yüzden" only where the second thing really follows from the first (never "bu normal, o yüzden kompres yapın"). The narration does not read the cards aloud and never opens on a definition.`
       : "",
     // KM-101: a root-canal video called the tooth "hollow" and "drier".
     `Root canal treatment: the canals are cleaned, filled and sealed, so the tooth is never "hollow" or "empty", and "it dries out / gets brittle" is outdated. What weakens it is the structure already lost to decay, a big filling or a crack; until the final crown or filling is on, go easy chewing on that side.`,
@@ -479,7 +468,14 @@ export function calmFixNote(fixes: string[], country: string | undefined): strin
   // writer copied it on screen, KM-154 sent it back three times and the topic
   // was lost). The reviewers' prompts are pinned, so the reviser is told.
   const calques = turkish
-    ? [...new Map(replacements.flatMap((f) => scanWorkerKnownMistakes({ narration: f }, "tr")).filter((h) => FIX_CALQUES.has(h.code)).map((h) => [h.code, h])).values()]
+    ? [
+        ...new Map(
+          replacements
+            // The soft calques too (KM-180, KM-181): a reviewer wrote "bu olağandır" and "erken yük", and both shipped.
+            .flatMap((f) => [...scanWorkerKnownMistakes({ narration: f }, "tr").filter((h) => FIX_CALQUES.has(h.code)), ...scanWorkerSoftMistakes({ narration: f }, "tr")])
+            .map((h) => [h.code, h]),
+        ).values(),
+      ]
     : [];
   // The same for wording a reviewer wrote the way one writes, not the way a dentist talks (KM-179: "…mineyi
   // değil; o yüzden doğru yapıldığında genellikle aşınmaya yol açmaz", copied into the narration as it stood).
@@ -655,7 +651,7 @@ export function scriptProblems(
   for (const t of spokenTics(`${screen}\n${narration}`)) out.push(t);
   if ((profile.country ?? "").toUpperCase() === "TR") {
     const s = trSteering(narration);
-    if (s) out.push(`narration: "${s}" steers the viewer to book or to the clinic — RG 33075 allows information only; point to their own dentist instead`);
+    if (s) out.push(`narration: "${s}" steers the viewer to book or to the clinic — RG 33075 allows information only; point to their dentist instead ("hekiminize")`);
   }
   const filler = fillerHits(`${screen}\n${narration}`, profile.language);
   if (filler.length) out.push(`remove generic filler, say something specific to this topic instead: ${filler.map((f) => `"${f}"`).join(", ")}`);
@@ -806,7 +802,11 @@ export function softScriptProblems(plan: ScenePlan, profile: Pick<ClinicProfile,
   const cta = scenes.find((s) => s.kind === "cta")?.text;
   // KM-173, KM-174, KM-177, KM-179: Turkish no dentist says, on a card or still in the narration after
   // the narrator's own pass (tr-spoken.ts). Asked for once; the reviewers judge what a rewrite leaves.
-  for (const s of new Map([...screenLines(scenes), narration].flatMap((t) => trSpokenSlips(t, profile.language)).map((x) => [`${x.code}|${x.line}`, x])).values()) out.push(spokenSlipFix(s));
+  // KM-182, KM-183, KM-187 as well: the narration is read as a whole (its opening, two sentences running).
+  const slips = [...screenLines(scenes).flatMap((t) => trSpokenSlips(t, profile.language)), ...trSpokenSlips(narration, profile.language, { narration: true, address: profile.address })];
+  for (const s of new Map(slips.map((x) => [`${x.code}|${x.line}`, x])).values()) out.push(spokenSlipFix(s));
+  // KM-180, KM-181: calques that are soft on purpose (known-mistakes-worker.ts WORKER_SOFT_RULES), one line a rule.
+  for (const k of new Map(scanWorkerSoftMistakes({ hook, screen: screenLines(scenes).filter((l) => l !== hook), narration }, profile.language).map((x) => [`${x.code}|${x.line}`, x])).values()) out.push(knownMistakeFix(k));
   // KM-178: "Giden şey diş taşıdır." closes on a fact the body gave; the brief asks for the tip.
   if ((profile.language ?? "").toLowerCase().startsWith("tr") && trBareFactClosing(cta, profile.address))
     out.push(`closing "${cta}" only states a fact the video already gave — end on what the viewer does with it: the one thing to do, keep doing or avoid for THIS subject, as a plain sentence (known mistake KM-178)`);
@@ -860,11 +860,13 @@ export async function smootherVoice(
   text: string,
   rewrite: (fix: string) => Promise<string>,
   profile: VoiceProfile,
+  /** The on-screen lines, so a narration that reads the cards aloud is seen (KM-182). */
+  screen: readonly string[] = [],
 ): Promise<string> {
-  const slips = voiceSlips(text, profile);
+  const slips = voiceSlips(text, profile, screen);
   if (!slips.length) return text;
   const second = await rewrite(`narration: ${slips.join("; ")}`).catch(() => text);
-  return second.trim() && voiceSlipExcess(second, profile) < voiceSlipExcess(text, profile) ? second : text;
+  return second.trim() && voiceSlipExcess(second, profile, screen) < voiceSlipExcess(text, profile, screen) ? second : text;
 }
 
 /** What one length repair did, for the log and the paid-call count. */
@@ -956,6 +958,8 @@ export function dropEchoes(plan: ScenePlan): ScenePlan {
 
 /** The longest line a repair may leave: the brief's own limit for a hook, list item or closing (the schema allows 90). */
 const REPAIRED_LINE_MAX = 80;
+/** Each field's own limit in the plan schema (remotion/scene-plan.ts): a repair never leaves a line the schema rejects. */
+const FIELD_CAP: Record<string, number> = { heading: 70, label: 80, items: 90, compare: 120, "hook.text": 90, "cta.text": 90, text: 220, sub: 220, caption: 220, context: 220 };
 
 /**
  * Turkish wording code can put right, on every draft and before any check
@@ -968,20 +972,25 @@ const REPAIRED_LINE_MAX = 80;
 export function withSpokenRepairs(plan: ScenePlan, language: string | undefined): ScenePlan {
   if (!(language ?? "").toLowerCase().startsWith("tr")) return plan;
   let changed = false;
-  const line = (t: unknown): unknown => {
+  const line = (t: unknown, cap: number): unknown => {
     if (typeof t !== "string") return t;
     const r = trSpokenRepair(t, language);
-    if (r === t || (r.length > t.length && r.length > REPAIRED_LINE_MAX)) return t;
+    // A repair that adds a suffix (KM-190 "Diş" → "Dişin") is made on a long card too, so that the screen says what
+    // the narration says, but never past the field's own limit in the plan schema: a line a repair would make
+    // invalid stays as written. A repair that adds whole words keeps the brief's 80 (KM-176).
+    const grew = r.length - t.length;
+    if (r === t || (grew > 0 && r.length > (grew > 3 ? Math.min(REPAIRED_LINE_MAX, cap) : cap))) return t;
     changed = true;
     return r;
   };
   const scenes = plan.scenes.map((sc) => {
     const r = { ...(sc as unknown as Record<string, unknown>) };
-    for (const k of ["text", "sub", "heading", "caption", "context", "label"]) if (k in r) r[k] = line(r[k]);
-    if (Array.isArray(r.items)) r.items = r.items.map(line);
+    const kind = String(r.kind);
+    for (const k of ["text", "sub", "heading", "caption", "context", "label"]) if (k in r) r[k] = line(r[k], FIELD_CAP[`${kind}.${k}`] ?? FIELD_CAP[k] ?? REPAIRED_LINE_MAX);
+    if (Array.isArray(r.items)) r.items = r.items.map((i) => line(i, FIELD_CAP.items));
     for (const k of ["left", "right"]) {
       const side = r[k] as { label?: string; text?: string } | undefined;
-      if (side && typeof side === "object") r[k] = { ...side, text: line(side.text) };
+      if (side && typeof side === "object") r[k] = { ...side, text: line(side.text, FIELD_CAP.compare) };
     }
     return r as unknown as typeof sc;
   });
@@ -1045,7 +1054,7 @@ export function captionProblems(
   }
   if ((country ?? "").toUpperCase() === "TR") {
     const s = trSteering(caption);
-    if (s) out.push(`"${s}" steers the viewer to book or to the clinic — RG 33075 allows information only; end by pointing to their own dentist (hekiminize sorabilirsiniz)`);
+    if (s) out.push(`"${s}" steers the viewer to book or to the clinic — RG 33075 allows information only; end by pointing to their dentist (hekiminize sorabilirsiniz)`);
   }
   if (narration && copiedShare(caption, narration) >= 0.5)
     out.push(`the caption repeats the narration sentence by sentence — the viewer just heard it; open with the one takeaway, add one line of context, then the closing`);
@@ -1107,7 +1116,7 @@ export async function produceVideo(
       const first = text;
       text = await lessHedged(first, (fix) => say(deduped, [...asked, fix], first), profile.language);
       const hedged = text;
-      text = await smootherVoice(hedged, (fix) => say(deduped, [...asked, fix], hedged), profile);
+      text = await smootherVoice(hedged, (fix) => say(deduped, [...asked, fix], hedged), profile, screenLines(deduped.scenes as unknown as RubricScene[]));
       // Last, so the length that is checked is the length that ships (KM-152); what repeats goes in the same edit (KM-153).
       const voiced = text;
       text = await fitNarration(
@@ -1151,7 +1160,8 @@ export async function produceVideo(
     "copy",
     topic,
     // KM-176: the caption has the same code repair as the script. Nothing checks the caption for it: a caption is never sent back for wording code can put right.
-    (fixes) => writePostCopy(deps.client, profile, topic, fixes, facts).then((c) => ({ ...c, caption: trSpokenRepair(c.caption, profile.language) })),
+    // KM-185: with the semicolon as well. A caption is read, but "…beklenen bir durumdur; çoğu kişide…" is a written sentence under a spoken video.
+    (fixes) => writePostCopy(deps.client, profile, topic, fixes, facts).then((c) => ({ ...c, caption: trSpokenRepair(c.caption, profile.language, { semicolon: "caption" }) })),
     (c) => `${c.caption}\n${c.hashtags.join(" ")}`,
     (c) => reviewAccuracy(deps.client, profile, topic, { script: facts, caption: c.caption }),
     profile,

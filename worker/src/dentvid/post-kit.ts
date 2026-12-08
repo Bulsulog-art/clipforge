@@ -95,7 +95,8 @@ const CTA_MORE: Partial<Record<Lang, { formal: string; informal: string }[]>> = 
   pl: [{ formal: "Jeśli to rodzi pytania, porozmawiajmy o tym przy następnej wizycie.", informal: "Jeśli to rodzi pytania, porozmawiajmy o tym przy następnej wizycie." }],
 };
 const CTA_TR_MORE = [
-  { formal: "Sizin için ne geçerli olduğunu en iyi kendi diş hekiminiz söyleyebilir.", informal: "Senin için ne geçerli olduğunu en iyi kendi diş hekimin söyleyebilir." },
+  // "Hekiminiz", never "kendi hekiminiz" (owner decision 2026-12-07, KM-191). Not "en iyi diş hekiminiz" either: without "kendi" that reads "your best dentist", a superlative the hard rules reject.
+  { formal: "Sizin için ne geçerli olduğunu hekiminiz söyleyebilir.", informal: "Senin için ne geçerli olduğunu hekimin söyleyebilir." },
   { formal: "Bu konuda aklınıza takılanı bir sonraki muayenenizde hekiminize danışabilirsiniz.", informal: "Bu konuda aklına takılanı bir sonraki muayenende hekimine danışabilirsin." },
 ];
 
