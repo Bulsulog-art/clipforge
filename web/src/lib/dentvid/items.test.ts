@@ -565,7 +565,7 @@ describe("loadItems: one round trip less after sign-in", () => {
   });
 });
 
-describe("loadItems: the clinic's own caption text (0041)", () => {
+describe("loadItems: the clinic's own caption text (0042)", () => {
   const ours = { caption: "Floss once a day.", hashtags: ["dentist"], post: { instagram: "Floss once a day.\n\n#dentist", short: "Floss once a day. #dentist" } };
 
   it("lays a saved edit over our text, says which field, and offers editing", async () => {
@@ -591,7 +591,7 @@ describe("loadItems: the clinic's own caption text (0041)", () => {
     expect(out.items[0].post).toEqual(ours.post);
   });
 
-  it("without 0041 (or when the read fails) our text shows and no 'Edit text' is offered; the library still loads", async () => {
+  it("without 0042 (or when the read fails) our text shows and no 'Edit text' is offered; the library still loads", async () => {
     const r = row(CURRENT, { copy: ours });
     const { db } = fakeDb({ dentvid_items: [r] }, { fail: (c) => c.table === "dentvid_caption_edits" });
     const out = await loadItems(db, OWNER, { now: NOW });

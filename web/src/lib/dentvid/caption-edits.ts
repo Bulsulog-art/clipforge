@@ -37,7 +37,7 @@ import {
  * row, never from the body. Each edited text must pass captionEditProblems
  * for the clinic's country; one that does not is refused (422) with one
  * sentence in the clinic's language naming the phrase, and nothing is saved.
- * Writes go through the service role (0041 has no write policy). Before 0041
+ * Writes go through the service role (0042 has no write policy). Before 0042
  * is applied the answer is 503 "not available yet". No model is called.
  */
 
@@ -54,7 +54,7 @@ export interface CaptionStore {
   /** The owner's own video; null when it is not theirs (or does not exist). */
   item(ownerId: string, itemId: string): Promise<CaptionItem | null>;
   clinic(ownerId: string): Promise<CaptionClinic | null>;
-  /** The stored edit; null when there is none; "missing" before 0041. */
+  /** The stored edit; null when there is none; "missing" before 0042. */
   edit(ownerId: string, itemId: string): Promise<CaptionEditRow | null | "missing">;
   /**
    * Writes ONLY the fields given (two tabs saving different fields never drop each other's edit), then
@@ -205,7 +205,7 @@ export function supabaseCaptionStore(db: SupabaseClient, admin: () => SupabaseCl
 
 /**
  * The library's view: each video's edit, by video id, for the ids given (the owner's own rows, RLS).
- * null when 0041 is not applied or the read failed: the library then shows our texts with no "Edit text".
+ * null when 0042 is not applied or the read failed: the library then shows our texts with no "Edit text".
  */
 export async function loadCaptionEdits(db: SupabaseClient, ownerId: string, itemIds: string[]): Promise<Map<string, CaptionEditRow> | null> {
   const out = new Map<string, CaptionEditRow>();

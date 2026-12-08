@@ -8,7 +8,7 @@ import type { Locale } from "./dentvideo-locales";
  *   is searched for the phrases the rules forbid before it is saved (fixed rules only, not the model review
  *   ours gets, so the note does not say "the same checks"). What it changes later in Instagram or TikTok
  *   is not checked.
- * - `captionEditPasted`: where the text cannot be edited here (the email's share page, or before 0041):
+ * - `captionEditPasted`: where the text cannot be edited here (the email's share page, or before 0042):
  *   it is edited in Instagram or TikTok after pasting, and our check covered it as written.
  * - `translationNote`: a change is made to the original video only (worker makeChange), the
  *   second-language version is made once and stays as it is.

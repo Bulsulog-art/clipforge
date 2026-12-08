@@ -1,12 +1,13 @@
 -- ============================================================
 -- DentVideo: the clinic edits a video's Instagram and TikTok / Shorts text
 -- in the panel (Liman). Additive only.
--- NOT applied automatically. Apply by hand after 0040 (Liman SQL editor or
+-- NOT applied automatically. Apply by hand after 0041 (Liman SQL editor or
 -- psql), then run the checks at the bottom. Idempotent; safe to run twice.
 --
--- NUMBER: 0041 was free on origin/main when this was written (0040 was the
--- last). Another branch in flight ("change presets") may also take 0041; the
--- one merged second must be renumbered to 0042 before it is applied.
+-- NUMBER: written as 0041; "change presets" (#348) merged first and took 0041,
+-- so this file is 0042. The two touch different things (this one only adds a
+-- new table), so either applies on its own, but apply 0041 first to keep the
+-- numbered order.
 --
 -- dentvid_caption_edits: at most one row per video.
 --   instagram / short  the clinic's text for that field, or null where it

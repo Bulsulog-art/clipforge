@@ -392,7 +392,7 @@ function demoItems(locale: Locale, thisWeek: string, lastWeek: string): LibraryI
     hashtags: c.tags,
     // The worker's post kit (Instagram + TikTok / Shorts texts); postedAt null = ticks are stored on the account (0012).
     post: samplePostTexts(locale),
-    // The clinic may write its own version of the texts (0041); none edited yet.
+    // The clinic may write its own version of the texts (0042); none edited yet.
     postEdit: { edited: [] },
     postedAt: null,
     reasons: [],

@@ -9,7 +9,7 @@ import { loadCaptionEdits } from "@/lib/dentvid/caption-edits";
 /**
  * PUT /api/dentvideo/items/[id]/caption end to end, through the real handler
  * and the real Supabase store code, against an in-memory Liman that enforces
- * row-level security like 0041 (a user's client reads only its own rows and
+ * row-level security like 0042 (a user's client reads only its own rows and
  * cannot write the edits table; the service role can). Signed out,
  * rate-limited, clinic A against clinic B's video, success, every refusal,
  * reset, and the table not applied yet. No model, no network.
@@ -44,7 +44,7 @@ function query(table: string, owner: string | null) {
     const rows = (db[table] ??= []);
     const hit = () => rows.filter((r) => visible(r) && filters.every((f) => f(r)));
     if (op === "upsert" || op === "delete") {
-      // 0041 has no write policy: only the service role writes.
+      // 0042 has no write policy: only the service role writes.
       if (owner !== null) return { data: null, error: { code: "42501", message: "row-level security" } };
       if (writeFails) return { data: null, error: { code: "XX000", message: "boom" } };
       if (op === "delete") {
@@ -220,7 +220,7 @@ describe("PUT /api/dentvideo/items/[id]/caption", () => {
     expect((await put(NO_TEXT_A, { instagram: mine })).status).toBe(409);
   });
 
-  it("before 0041 is applied: 503 'not available yet', nothing breaks", async () => {
+  it("before 0042 is applied: 503 'not available yet', nothing breaks", async () => {
     missing.add("dentvid_caption_edits");
     const r = await put(ITEM_A, { instagram: mine });
     expect(r.status).toBe(503);

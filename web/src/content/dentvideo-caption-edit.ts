@@ -30,7 +30,7 @@ export type CaptionEditText = {
   help: string;
   /** The save did not go through (network, server). */
   failed: string;
-  /** Before the database is ready for it (0041 not applied). */
+  /** Before the database is ready for it (0042 not applied). */
   unavailable: string;
   /** The text changed after the editor opened it (the video was remade, or another tab saved): nothing was saved. */
   stale: string;

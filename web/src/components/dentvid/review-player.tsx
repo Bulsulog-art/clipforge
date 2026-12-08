@@ -105,7 +105,7 @@ export function postTextsOf(item: Pick<LibraryItem, "caption" | "hashtags" | "po
   return postTexts({ caption: item.caption, hashtags: item.hashtags });
 }
 
-/** "Edit text" on the review's caption, when the clinic may edit it (0041, a video with texts). */
+/** "Edit text" on the review's caption, when the clinic may edit it (0042, a video with texts). */
 export function captionEditOf(item: Pick<LibraryItem, "id" | "postEdit">, onSaved?: () => void): { itemId?: string; edited?: boolean; onSaved?: () => void } {
   return item.postEdit ? { itemId: item.id, edited: item.postEdit.edited.includes("instagram"), onSaved } : {};
 }

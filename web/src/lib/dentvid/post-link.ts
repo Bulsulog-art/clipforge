@@ -70,7 +70,7 @@ export interface PostLinkStore {
   /** Ticks an approved video as posted (or not); "missing" before 0012. */
   posted(clinicId: string, week: string, id: string, on: boolean): Promise<"ok" | "none" | "missing">;
   signed(paths: string[], ttlS: number): Promise<Map<string, string>>;
-  /** The clinic's own text for this video (0041), so the page copies what the clinic saved; null when none or not readable. */
+  /** The clinic's own text for this video (0042), so the page copies what the clinic saved; null when none or not readable. */
   captionEdit?(clinicId: string, id: string): Promise<CaptionEditRow | null>;
 }
 

@@ -301,7 +301,7 @@ export async function loadItems(
   const generatedIds = rows.filter((r) => r.kind === "generated").map((r) => r.id);
   // The signed links and the change requests do not depend on each other: asked for together, so the
   // library costs one round trip to Liman less (the page after sign-in waited on each in turn).
-  // The clinic's own caption texts (0041): only for videos that have ours to edit. null: not available here.
+  // The clinic's own caption texts (0042): only for videos that have ours to edit. null: not available here.
   const withTexts = rows.filter((r) => postTexts(r.copy)).map((r) => r.id);
   const [urls, changes, edits] = await Promise.all([signPaths(db, paths), latestChanges(db, ownerId, generatedIds), loadCaptionEdits(db, ownerId, withTexts)]);
   let scripts = 0;
@@ -340,7 +340,7 @@ export async function loadItems(
   return { items, rows, hasEarlier, weeks, earlierWeeks, postedWeeks: await postedRead };
 }
 
-/** A video's texts with the clinic's edit over ours, and whether it may edit them (0041 read). */
+/** A video's texts with the clinic's edit over ours, and whether it may edit them (0042 read). */
 function postOf(r: Pick<Row, "id" | "copy">, edits: Map<string, Parameters<typeof effectivePost>[1]> | null): Pick<LibraryItem, "post" | "postEdit"> {
   const post = effectivePost(r.copy, edits?.get(r.id));
   if (!post) return { post: undefined };

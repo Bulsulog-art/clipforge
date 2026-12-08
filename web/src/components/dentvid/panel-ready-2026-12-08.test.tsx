@@ -226,12 +226,12 @@ describe("what the panel says where a clinic hesitated", () => {
   });
 
   it("the caption note says where the text is edited: here with a check, or (no editing here) in Instagram or TikTok after pasting", () => {
-    // Where the clinic can edit (the app, 0041): "Edit text" here, checked like ours; later edits in the apps are not.
+    // Where the clinic can edit (the app, 0042): "Edit text" here, checked like ours; later edits in the apps are not.
     expect(PANEL_NOTES.en.captionEdit).toMatch(/^You can change this text here with Edit text\. Before it is saved we look for the phrases health-advertising rules forbid, but what it says about treatments is yours to stand behind\./);
     // Honest (review of PR #349): an edit gets the fixed phrase rules, not our whole review, so no note says "the same checks".
     expect(Object.values(PANEL_NOTES).map((n) => n.captionEdit).join(" ")).not.toMatch(/same checks|dieselben Prüfungen|mismas revisiones|aynı kontroller|mêmes vérifications|同じ確認|الفحوص نفسها|te same kontrole/);
     const inApp: Record<string, RegExp> = { de: /Text bearbeiten/, es: /Editar texto/, tr: /Metni düzenle/, fr: /Modifier le texte/, ja: /文章を編集/, ar: /تعديل النص/, pl: /Edytuj tekst/ };
-    // Where it cannot (the email's share page, or before 0041): the old note, edited in the app after pasting.
+    // Where it cannot (the email's share page, or before 0042): the old note, edited in the app after pasting.
     expect(PANEL_NOTES.en.captionEditPasted).toMatch(/^You can edit this text in Instagram or TikTok after you paste it\. Leave what it says about treatments and health as it is/);
     const pasted: Record<string, RegExp> = { de: /nach dem Einfügen/, es: /después de pegarlo/, tr: /yapıştırdıktan sonra/, fr: /après l'avoir collé/, ja: /貼り付けたあと/, ar: /بعد لصقه/, pl: /po jego wklejeniu/ };
     for (const l of LOCALES) {

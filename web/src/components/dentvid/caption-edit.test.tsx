@@ -38,7 +38,7 @@ describe("editing the caption in the panel", () => {
     expect(renderToStaticMarkup(<EditableCaption locale="tr" text="x" itemId="i1" edited />)).toContain(PANEL_NOTES.tr.captionEdited);
   });
 
-  it("the review's caption before the decision: editable only when the library says so (0041 and a text)", () => {
+  it("the review's caption before the decision: editable only when the library says so (0042 and a text)", () => {
     expect(captionEditOf({ id: "i1", postEdit: { edited: ["instagram"] } })).toMatchObject({ itemId: "i1", edited: true });
     expect(captionEditOf({ id: "i1" })).toEqual({});
     expect(renderToStaticMarkup(<EditableCaption locale="en" text="Our caption" {...captionEditOf({ id: "i1" })} />)).not.toContain("data-caption-edit-open");
