@@ -392,10 +392,11 @@ export function suggestRewrite(match: string, rule: CheckerRuleId, lang: Rewrite
   const order: RewriteLang[] =
     script === "ar" || script === "ja" ? [script] : [...(LATIN as readonly RewriteLang[]).includes(lang) ? [lang] : [], ...LATIN.filter((l) => l !== lang)];
   for (const l of order) {
-    // JavaScript's /i does not fold İ to i or I to ı, so "GARANTİ" would miss
-    // /garanti/i and fall through to another language's pattern.
-    const text = l === "tr" ? trLower(match) : match;
-    for (const x of REWRITES[l]) if (x.rule === rule && x.re.test(text)) return x.fix;
+    // JavaScript's /i does not fold İ to i, so "GARANTİ" would miss /garanti/i
+    // and fall through to another language's pattern. Try the Turkish-lowered
+    // form as well as the original: "GARANTI" typed with a plain I must still match.
+    const texts = l === "tr" ? [trLower(match), match] : [match];
+    for (const x of REWRITES[l]) if (x.rule === rule && texts.some((t) => x.re.test(t))) return x.fix;
   }
   return null;
 }

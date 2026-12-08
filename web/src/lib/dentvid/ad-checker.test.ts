@@ -223,6 +223,12 @@ describe("ad checker: engine", () => {
     expect(suggestRewrite("GARANTİ", "guarantee", guessLanguage("SONUÇ GARANTİ"))).toBe("sonuçlar kişiden kişiye değişebilir");
     expect(suggestRewrite("İndirim", "price")).toBe("Merak ettiklerinizi kontrol randevunuzda sorabilirsiniz.");
     expect(suggestRewrite("AĞRISIZ", "absolute")).toBe("lokal anestezi altında, çoğu hasta için konforlu");
+    // Plain capital I (all caps typed on a non-Turkish keyboard) must keep working too.
+    expect(suggestRewrite("GARANTI", "guarantee")).toBe("sonuçlar kişiden kişiye değişebilir");
+    expect(suggestRewrite("KESIN", "absolute")).toBe("sonuçlar kişiden kişiye değişebilir");
+    expect(suggestRewrite("INDIRIM", "price")).toBe("Merak ettiklerinizi kontrol randevunuzda sorabilirsiniz.");
+    expect(suggestRewrite("TEDAVI", "cure")).toBe("tedavisine yardımcı olabilir");
+    expect(checkText("SONUÇ GARANTI", "TR").some((h) => h.rule === "guarantee")).toBe(true);
     expect(checkText("GARANTİ", "TR").find((h) => h.rule === "guarantee")?.fix).toBe("sonuçlar kişiden kişiye değişebilir");
     expect(suggestRewrite("بدون ألم", "absolute")).toMatch(/التخدير/);
     expect(suggestRewrite("無痛", "absolute")).toMatch(/局所麻酔/);
