@@ -201,9 +201,11 @@ export const HARD_RULES: Rule[] = [
     why: "Prices, discounts and promotions in health advertising are banned or restricted in many markets.",
     patterns: [
       w("discount(s|ed)?|\\d+\\s?% off|free (consultation|check-?up|whitening)|special offer|limited time"),
-      /[$€£₺¥￥]\s?\d/,
-      /\d\s?(usd|eur|gbp|tl|try|€|zł|pln|aed|sar|jpy)(?![\p{L}])/iu,
-      /[\d٠-٩]\s?(درهم|ريال|دينار|ر\.س|د\.إ)|(درهم|ريال) ?[\d٠-٩]/u,
+      // The whole amount, not one digit of it ("15.000 TL", not "0 TL"): a match starts at the
+      // leftmost place it can, so letting the number run on makes it start at its first digit.
+      /[$€£₺¥￥]\s?\d(?:[\d.,]*\d)?/,
+      /\d(?:[\d.,]*\d)?\s?(usd|eur|gbp|tl|try|€|zł|pln|aed|sar|jpy)(?![\p{L}])/iu,
+      /[\d٠-٩](?:[\d٠-٩.,٬]*[\d٠-٩])?\s?(درهم|ريال|دينار|ر\.س|د\.إ)|(درهم|ريال) ?[\d٠-٩](?:[\d٠-٩.,٬]*[\d٠-٩])?/u,
       /\d[\d,，]*\s?円/u,
       w("indirim\\p{L}*|kampanya\\p{L}*|ücretsiz muayene|fırsat\\p{L}*"),
       // RG 33075: no ücret, indirim, kampanya, taksit or gifts.
@@ -214,8 +216,10 @@ export const HARD_RULES: Rule[] = [
       w("descuento\\p{L}*|oferta especial|promoci[oó]n\\p{L}*|gratis"),
       // Spain and Mexico: draws, coupons and financing hooks ("meses sin intereses", "2x1").
       w("sorteo\\p{L}*|cup[oó]n\\p{L}*|meses sin intereses|2\\s?x\\s?1|precio especial|financiación (al )?0\\s?%|por tiempo limitado|(solo|sólo) (este|por este|durante este) mes"),
-      /\d\s?(mxn|pesos)(?![\p{L}])/iu,
-      w("réduction\\p{L}*|promo\\p{L}*|offre spéciale|gratuit\\p{L}*"),
+      /\d(?:[\d.,]*\d)?\s?(mxn|pesos)(?![\p{L}])/iu,
+      // French "promo" / "en promotion" / "nos promotions sur…". Not any word that starts with
+      // "promo": English "promote" and German "Promotion" (a doctorate) are not offers.
+      w("réduction\\p{L}*|promos?|(en|une|nos|vos|cette|des|les) promotions?|promotions? (sur|spéciale\\p{L}*|exceptionnelle\\p{L}*)|promotionnel\\p{L}*|offre spéciale|gratuit\\p{L}*"),
       w("desconto\\p{L}*|promoção|oferta especial|grátis"),
       w("scont\\p{L}*|offerta speciale|promozion\\p{L}*"),
       w("rabat\\p{L}*|zniżk\\p{L}*|promocj\\p{L}*|promocyjn\\p{L}*|gratis|za darmo|bezpłatn\\p{L}* (konsultacj|wizyt|przegląd|badani|wybielani)\\p{L}*|oferta specjalna"),
@@ -304,14 +308,57 @@ export const HARD_RULES: Rule[] = [
 
 export type HardHit = { rule: RuleId | MarketRuleId; match: string; why: string };
 
+/**
+ * Turkish capitals. The "i" flag folds "I" to "i" and leaves "İ" alone, so
+ * "GARANTİ", "İndirim", "AĞRISIZ" or "EN İYİ KLİNİK" passed every Turkish
+ * pattern (review of PR #349). Every scan therefore also reads a copy lowered
+ * the Turkish way (İ → i, I → ı), letter for letter, so offsets are the same.
+ */
+export function trLower(text: string): string {
+  return text.replace(/[\p{Lu}\p{Lt}]/gu, (c) => {
+    if (c === "İ") return "i";
+    if (c === "I") return "ı";
+    const l = c.toLowerCase();
+    return l.length === c.length ? l : c;
+  });
+}
+
+/**
+ * Every match of `re` in `text`, with the match as written in `text`. A match
+ * that only the Turkish-lowered copy shows counts only when it holds an "I" or
+ * an "İ": in that copy "If" reads "ıf", and a condition the rule looks for
+ * around its match ("If a tooth is knocked out, call us today") must not
+ * vanish and turn good advice into a hit.
+ */
+function matchesIn(text: string, re: RegExp, all: boolean): { start: number; match: string }[] {
+  const out: { start: number; match: string }[] = [];
+  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+  const seen = new Set<string>();
+  const lowered = trLower(text);
+  for (const view of lowered === text ? [text] : [text, lowered]) {
+    for (const m of view.matchAll(g)) {
+      if (!m[0]) continue;
+      const start = m.index ?? 0;
+      const match = text.slice(start, start + m[0].length);
+      if (view !== text && !/[İI]/.test(match)) continue;
+      const key = `${start}:${match.length}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ start, match });
+      if (!all) return out;
+    }
+  }
+  return out;
+}
+
 /** Deterministic scan. Pure, so it is tested directly. */
 export function scanHardRules(text: string): HardHit[] {
   const hits: HardHit[] = [];
   for (const rule of HARD_RULES) {
     for (const re of rule.patterns) {
-      const m = text.match(re);
+      const m = matchesIn(text, re, false)[0];
       if (m) {
-        hits.push({ rule: rule.id, match: m[0], why: rule.why });
+        hits.push({ rule: rule.id, match: m.match, why: rule.why });
         break; // one hit per rule is enough to report it
       }
     }
@@ -332,12 +379,7 @@ export function findHardSpans(text: string, rules: readonly Rule[] = HARD_RULES)
   const all: HardSpan[] = [];
   for (const rule of rules) {
     for (const re of rule.patterns) {
-      const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
-      for (const m of text.matchAll(g)) {
-        if (!m[0]) continue;
-        const start = m.index ?? 0;
-        all.push({ rule: rule.id, start, end: start + m[0].length, match: m[0] });
-      }
+      for (const m of matchesIn(text, re, true)) all.push({ rule: rule.id, start: m.start, end: m.start + m.match.length, match: m.match });
     }
   }
   all.sort((x, y) => x.start - y.start || y.end - x.end);
@@ -542,9 +584,9 @@ export function scanMarketRules(text: string, country: string | undefined): Hard
   const hits: HardHit[] = [];
   for (const rule of MARKET_HARD_RULES[marketCode(country)] ?? []) {
     for (const re of rule.patterns) {
-      const m = text.match(re);
+      const m = matchesIn(text, re, false)[0];
       if (m) {
-        hits.push({ rule: rule.id, match: m[0], why: rule.why });
+        hits.push({ rule: rule.id, match: m.match, why: rule.why });
         break;
       }
     }

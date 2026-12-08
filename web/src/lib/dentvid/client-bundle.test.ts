@@ -320,7 +320,9 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // ~5.5 KB), the button and the review's editable caption (caption-edit-lazy.tsx, ~3.5 KB), the edit state in
     // the caption tabs (share-kit.tsx, ~1 KB) and the limits (lib/dentvid/caption-limits.ts). The editor, its
     // words in every language and the ad rules are NOT here: a chunk fetched on the tap, and the checks run on
-    // the server. 1213.98 with all.
-    expect(kb(g.client)).toBeLessThan(1216);
+    // the server. 1213.98 with all. 1220 (its review): the caption note says plainly in eight languages that
+    // only the forbidden phrases are looked for and the meaning is the clinic's (~2.5 KB), and the review's
+    // caption shows new text from the server after a refresh (~0.3 KB). 1217.63 with all.
+    expect(kb(g.client)).toBeLessThan(1220);
   });
 });

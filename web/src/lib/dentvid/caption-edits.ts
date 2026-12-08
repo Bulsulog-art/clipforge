@@ -50,8 +50,26 @@ export interface CaptionStore {
   clinic(ownerId: string): Promise<CaptionClinic | null>;
   /** The stored edit; null when there is none; "missing" before 0041. */
   edit(ownerId: string, itemId: string): Promise<CaptionEditRow | null | "missing">;
-  /** Writes the row (both fields as given), or deletes it when both are null. */
-  save(row: { item_id: string; clinic_id: string; owner_id: string; base: string } & CaptionEdit): Promise<"ok" | "missing">;
+  /**
+   * Writes ONLY the fields given (two tabs saving different fields never drop each other's edit), then
+   * deletes the row if both of its fields are now null.
+   */
+  save(row: { item_id: string; clinic_id: string; owner_id: string; base: string } & Partial<CaptionEdit>): Promise<"ok" | "missing">;
+}
+
+/** Bigger than two full texts in any script (2 × 20,000 characters, up to 3 bytes each in UTF-8). */
+export const CAPTION_BODY_MAX = 128 * 1024;
+
+/** The request body as JSON, or "tooLarge" before it is parsed; null when it is not JSON. */
+export async function readCaptionBody(req: Request): Promise<unknown | "tooLarge"> {
+  if (Number(req.headers.get("content-length") ?? "0") > CAPTION_BODY_MAX) return "tooLarge";
+  const raw = await req.text().catch(() => "");
+  if (raw.length > CAPTION_BODY_MAX) return "tooLarge";
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return null;
+  }
 }
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status });
@@ -70,31 +88,36 @@ export async function saveCaptionEdit(actor: DvActor, store: CaptionStore, itemI
 
   const stored = await store.edit(actor.user.id, itemId);
   if (stored === "missing") return json({ error: t.unavailable, code: "unavailable" }, 503);
+  const base = captionBase(ours);
   const now = withCaptionEdit(ours, stored);
   const next: CaptionEdit = {
     instagram: now.edited.includes("instagram") ? now.texts.instagram : null,
     short: now.edited.includes("short") ? now.texts.short : null,
   };
+  // What is written: the fields sent, and, when the stored row was written against an older version of our
+  // text (the video was remade), the other field cleared too, so the old edit never comes back.
+  const write: Partial<CaptionEdit> = {};
+  if (stored && stored.base !== base) for (const f of CAPTION_FIELDS) write[f] = null;
   for (const f of CAPTION_FIELDS) {
     const sent = parsed.data[f];
     if (sent === undefined) continue;
     const text = sent === null ? "" : cleanCaption(sent);
     // Null, or our own text sent back, is "back to ours".
     if (sent === null || text === ours[f]) {
-      next[f] = null;
+      next[f] = write[f] = null;
       continue;
     }
-    const problems = captionEditProblems(sent, { field: f, country: clinic.country, original: ours[f], names: [clinic.name, clinic.city] });
+    const problems = captionEditProblems(sent, { field: f, country: clinic.country, language: clinic.language, original: ours[f], names: [clinic.name, clinic.city] });
     if (problems.length) {
       const p = problems[0];
       return json({ error: captionProblemText(t.problems, p), code: p.code, field: f, ...(p.phrase ? { phrase: p.phrase } : {}) }, 422);
     }
-    next[f] = text;
+    next[f] = write[f] = text;
   }
 
-  const saved = await store.save({ item_id: item.id, clinic_id: item.clinic_id, owner_id: actor.user.id, base: captionBase(ours), ...next });
+  const saved = await store.save({ item_id: item.id, clinic_id: item.clinic_id, owner_id: actor.user.id, base, ...write });
   if (saved === "missing") return json({ error: t.unavailable, code: "unavailable" }, 503);
-  const after = withCaptionEdit(ours, { ...next, base: captionBase(ours) });
+  const after = withCaptionEdit(ours, { ...next, base });
   const reset = CAPTION_FIELDS.every((f) => parsed.data[f] === undefined || next[f] === null);
   return json({ ok: true, texts: after.texts, edited: after.edited, message: reset ? t.resetDone : t.saved });
 }
@@ -129,15 +152,15 @@ export function supabaseCaptionStore(db: SupabaseClient, admin: () => SupabaseCl
     async save(row) {
       const a = admin();
       if (!a) throw new Error("DentVideo backend is not configured");
-      const q =
-        row.instagram === null && row.short === null
-          ? a.from("dentvid_caption_edits").delete().eq("item_id", row.item_id).eq("owner_id", row.owner_id)
-          : a.from("dentvid_caption_edits").upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: "item_id" });
-      const { error } = await q;
-      if (error) {
-        if (isMissing(error)) return "missing";
-        throw new Error(`caption edit: ${error.message}`);
+      // An upsert sets only the columns it is given, so the other field's edit is left as it is.
+      const up = await a.from("dentvid_caption_edits").upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: "item_id" });
+      if (up.error) {
+        if (isMissing(up.error)) return "missing";
+        throw new Error(`caption edit: ${up.error.message}`);
       }
+      // Nothing edited any more: no row.
+      const del = await a.from("dentvid_caption_edits").delete().eq("item_id", row.item_id).eq("owner_id", row.owner_id).is("instagram", null).is("short", null);
+      if (del.error) throw new Error(`caption edit: ${del.error.message}`);
       return "ok";
     },
   };

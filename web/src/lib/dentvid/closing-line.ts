@@ -10,11 +10,32 @@
  * refuse exactly what the worker would ignore. Pure and dependency-free
  * except for the hard rules, which are mirrored the same way.
  */
-import { scanHardRules, scanMarketRules } from "./hard-rules";
+import { scanHardRules, scanMarketRules, trLower } from "./hard-rules";
 
 const L = "[\\p{L}\\p{N}]";
 /** Word-bounded, case-insensitive, Unicode-aware (\b only knows ASCII). */
 const w = (s: string) => new RegExp(`(?<!${L})(?:${s})(?!${L})`, "iu");
+
+/**
+ * Every match of `re`, as written in `text`, also in Turkish capitals ("BİZE ULAŞIN",
+ * "KLİNİĞİMİZE": the "i" flag does not fold "İ"). As in hard-rules.ts, a match only the
+ * Turkish-lowered copy shows counts only when it holds an "I" or an "İ".
+ */
+function findAll(text: string, re: RegExp): string[] {
+  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+  const lowered = trLower(text);
+  const at = new Map<number, string>();
+  for (const view of lowered === text ? [text] : [text, lowered]) {
+    for (const m of view.matchAll(g)) {
+      const start = m.index ?? 0;
+      const match = text.slice(start, start + m[0].length);
+      if (!m[0] || at.has(start) || (view !== text && !/[İI]/.test(match))) continue;
+      at.set(start, match);
+    }
+  }
+  return [...at.entries()].sort((a, b) => a[0] - b[0]).map(([, m]) => m);
+}
+const find = (text: string, re: RegExp): string | undefined => findAll(text, re)[0];
 
 /** Urgency and pressure — banned in every market's rules and in good taste. */
 const PRESSURE = w(
@@ -26,14 +47,14 @@ const PRESSURE = w(
  * with a calm alternative, before it reaches the closing line).
  */
 export function urgencyPhrase(text: string): string | undefined {
-  return text.match(PRESSURE)?.[0];
+  return find(text, PRESSURE);
 }
 /** Generic, interchangeable closings that say nothing about this video. */
 const GENERIC_CTA = w(
   "for more information|contact us|daha fazla bilgi|bizimle iletişime geçin|bize ulaşın|für weitere informationen|kontaktieren sie uns|para más información|contáctanos|contáctenos|pour plus d'informations|contactez-nous|per maggiori informazioni|contattaci|para mais informações|contacte-nos|skontaktuj|لمزيد من المعلومات|お問い合わせください",
 );
 /** In Türkiye the close must not send the viewer to this clinic (RG 33075: informative only). */
-const TR_STEERING = w(
+export const TR_STEERING = w(
   // Booking verbs in every polite form ("randevu alın", "randevu planlayabilirsiniz",
   // "kontrol randevusu oluşturabilirsiniz", "muayene planlayabilirsiniz" — the last
   // two were seen live in captions), and sending the viewer to this clinic.
@@ -47,7 +68,12 @@ const TR_STEERING = w(
  * book" — so Turkish captions ended "kontrol randevusu planlayabilirsiniz".
  */
 export function trSteering(text: string): string | undefined {
-  return text.match(new RegExp(TR_STEERING.source, "giu"))?.[0];
+  return find(text, TR_STEERING);
+}
+
+/** Every steering phrase in a Turkish text, in reading order, as written (a clinic's own caption edit). */
+export function trSteeringAll(text: string): string[] {
+  return findAll(text, TR_STEERING);
 }
 
 export type CtaFinding = { code: "missing" | "pressure" | "exclamation" | "generic" | "steering"; detail: string };
@@ -55,14 +81,14 @@ export type CtaFinding = { code: "missing" | "pressure" | "exclamation" | "gener
 export function ctaProblems(cta: string | undefined, country: string | undefined): CtaFinding[] {
   if (!cta?.trim()) return [{ code: "missing", detail: "no closing call to action" }];
   const out: CtaFinding[] = [];
-  const m = cta.match(PRESSURE);
-  if (m) out.push({ code: "pressure", detail: `urgency in the CTA: "${m[0]}"` });
+  const m = find(cta, PRESSURE);
+  if (m) out.push({ code: "pressure", detail: `urgency in the CTA: "${m}"` });
   if (/[!！]/.test(cta)) out.push({ code: "exclamation", detail: "exclamation mark in the CTA reads as a sales push" });
-  const g = cta.match(GENERIC_CTA);
-  if (g) out.push({ code: "generic", detail: `generic closing: "${g[0]}"` });
+  const g = find(cta, GENERIC_CTA);
+  if (g) out.push({ code: "generic", detail: `generic closing: "${g}"` });
   if ((country ?? "").toUpperCase() === "TR") {
-    const s = cta.match(TR_STEERING);
-    if (s) out.push({ code: "steering", detail: `steers the viewer to the clinic ("${s[0]}") — RG 33075 allows information only` });
+    const s = find(cta, TR_STEERING);
+    if (s) out.push({ code: "steering", detail: `steers the viewer to the clinic ("${s}") — RG 33075 allows information only` });
   }
   return out;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, PencilLine } from "lucide-react";
 import type { Locale } from "@/content/dentvideo-locales";
 import { PANEL_NOTES } from "@/content/dentvideo-panel-notes";
@@ -52,6 +52,10 @@ export function EditableCaption({
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState<CaptionSaved | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  // New text from the server (the refresh after a save, or the video remade): show it, not the last save.
+  useEffect(() => {
+    setSaved(null);
+  }, [text, edited]);
   const shown = saved?.texts.instagram ?? text;
   const isEdited = saved ? saved.edited.includes("instagram") : edited;
   if (itemId && editing)

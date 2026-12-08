@@ -245,7 +245,7 @@ export function OpenInBrowser({ locale, inApp, className = "mt-2" }: { locale: L
  * The Instagram caption and the short TikTok / Shorts line, each with its own copy button.
  *
  * With `edit` (the app, once 0041 is applied), "Edit text" opens the clinic's own version of the
- * shown text (caption-editor.tsx): it is saved only after it passes the same fixed checks as ours,
+ * shown text (caption-editor.tsx): it is saved only after the fixed phrase rules find nothing in it,
  * and Copy then uses it. Without `edit` (the email's share page) the box stays read-only.
  */
 export function CaptionTabs({

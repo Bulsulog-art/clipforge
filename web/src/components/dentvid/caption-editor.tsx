@@ -28,7 +28,7 @@ export async function putCaption(itemId: string, field: CaptionField, value: str
 /**
  * The clinic's own version of one text (Instagram or TikTok / Shorts). Loaded on demand
  * (caption-edit-lazy.tsx), with its words in every language, only once "Edit text" is tapped. Save sends it to the server,
- * which runs the same fixed ad-rule checks as on ours (lib/dentvid/caption-edit.ts) and refuses a text
+ * which searches it for the phrases health-advertising rules forbid (lib/dentvid/caption-edit.ts) and refuses a text
  * that fails, with one sentence naming the phrase; the box keeps what was typed so it can be fixed.
  * Counts show the limits as the clinic types (2,200 characters; 5 hashtags on Instagram).
  */

@@ -18,7 +18,7 @@
 --                      a change request remakes the video and its text, the
 --                      old edit no longer matches and is ignored.
 --
--- Every saved text passed the same fixed ad-rule checks as ours (hard rules,
+-- Every saved text passed the fixed phrase rules ours is also held to (hard rules,
 -- the clinic's country rules, Türkiye's steering check and required notice,
 -- fear and pressure), in the API, before it is written. That is why the table
 -- is written ONLY by the API with the service role (owner_id and clinic_id
@@ -38,9 +38,10 @@ create table if not exists public.dentvid_caption_edits (
   short       text check (short is null or char_length(short) between 1 and 2200),
   base        text not null check (base ~ '^[0-9a-f]{16}$'),
   created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now(),
-  -- A row with nothing edited is deleted by the API, never kept.
-  constraint dentvid_caption_edits_something check (instagram is not null or short is not null)
+  updated_at  timestamptz not null default now()
+  -- No "at least one field" check: each save writes only its own field (so two tabs never drop each
+  -- other's edit), and the API then deletes a row whose two fields are both null. A row with both null
+  -- for a moment is harmless: it reads as "our text" everywhere.
 );
 
 create index if not exists dentvid_caption_edits_owner_idx on public.dentvid_caption_edits (owner_id);
@@ -67,8 +68,6 @@ comment on table public.dentvid_caption_edits is
 -- statement aborts a transaction, so each insert has its own savepoint and every one of them runs:
 --   begin;
 --   savepoint s;
---   insert into public.dentvid_caption_edits (item_id, clinic_id, owner_id, base) values ('<item>', '<clinic>', '<owner>', '0123456789abcdef');                 -- fails: nothing edited
---   rollback to savepoint s;
 --   insert into public.dentvid_caption_edits (item_id, clinic_id, owner_id, instagram, base) values ('<item>', '<clinic>', '<owner>', repeat('a', 2201), '0123456789abcdef');  -- fails: too long
 --   rollback to savepoint s;
 --   insert into public.dentvid_caption_edits (item_id, clinic_id, owner_id, instagram, base) values ('<item>', '<clinic>', '<owner>', 'Hi', 'not-a-hash');      -- fails: base

@@ -155,11 +155,130 @@ describe("the clinic's sentences", () => {
         expect(s, `${l} ${code}`).not.toMatch(/[—;]/);
       }
       for (const v of [t.save, t.cancel, t.reset, t.saved, t.help, t.failed, t.unavailable]) expect(v.trim(), l).not.toBe("");
+      // Honest (review of PR #349): an edit gets the fixed phrase rules, not our whole review.
+      for (const v of [t.saved, t.help]) expect(v, l).not.toMatch(/same checks|dieselben Prüfungen|mismas revisiones|aynı kontroller|mêmes vérifications|同じ確認|الفحوص نفسها|te same kontrole/);
     }
   });
 
   it("every rule that can stop a text has a sentence that names the phrase", () => {
     for (const code of ["promise", "best", "price", "beforeAfter", "testimonial", "fear", "booking", "market"] as const)
       for (const l of LOCALES) expect(CAPTION_EDIT_TEXT[l].problems[code], `${l} ${code}`).toContain("{phrase}");
+  });
+});
+
+/* ------------------------------------------------------------ review of PR #349 */
+
+const refused = (text: string, args: Parameters<typeof captionEditProblems>[1]) => captionEditProblems(text, args).length > 0;
+
+describe("review B1: a phrase in our text never pays for a different claim", () => {
+  it.each<[string, string, string]>([
+    ["GB", "Permanent teeth arrive around age six.", "Our whitening gives permanent results."],
+    ["TR", "Kalıcı dişler altı yaş civarında çıkar.", "Tedavimiz kalıcı beyazlık sağlar."],
+    ["GB", "Whitening results are not guaranteed.", "Whitening results are guaranteed."],
+    ["TR", "Hiçbir tedavi sonucu garanti etmez.", "Sonuç garanti."],
+    ["GB", "Rinse before and after meals.", "See our before and after photos."],
+    ["GB", "If a tooth is knocked out, call us today.", "Want whiter teeth? Call us today."],
+    ["GB", "A crown is cemented to secure it.", "A crown is our cure for cracked teeth."],
+    ["GB", "Don't miss out on healthy gums.", "Don't miss out on healthy gums. Book now before it's too late."],
+  ])("%s: ours %j, edit %j is refused", (country, original, edit) => {
+    expect(refused(edit, { field: "instagram", country, original }), edit).toBe(true);
+  });
+
+  it("our own sentence, kept unchanged, may stay; the same words in a new sentence may not", () => {
+    const original = "Don't miss out on healthy gums.\n\nFloss once a day.";
+    expect(codes("Don't miss out on healthy gums.\n\nFloss gently once a day.", { field: "instagram", original })).toEqual([]);
+    expect(codes("Floss once a day. Don't miss out on this offer.", { field: "instagram", original })).toContain("fear");
+  });
+});
+
+describe("review B2: Turkish capitals do not slip past the rules", () => {
+  it.each(["İndirim var.", "İlk ve tek klinik.", "İNDİRİM", "GARANTİ", "AĞRISIZ", "ACISIZ", "ÜCRETSİZ MUAYENE", "EN İYİ KLİNİK", "KALICI BEYAZLIK", "TAKSİT", "HEDİYE", "ÇEKİLİŞ", "BEĞENİN", "BİZE ULAŞIN", "KLİNİĞİMİZE GELİN"])("%j is refused in Türkiye", (text) => {
+    expect(refused(text, { field: "instagram", country: "TR" }), text).toBe(true);
+  });
+});
+
+describe("review S1: the scan reads what the reader sees", () => {
+  it.each([
+    "Pain free whitening.",
+    "The best\ndentist in town.",
+    "Pain​less whitening.",
+    "Pain­less whitening.",
+    "p a i n l e s s whitening",
+    "p.a.i.n.l.e.s.s whitening",
+    "ｇｕａｒａｎｔｅｅｄ results",
+  ])("%j is refused", (text) => {
+    expect(refused(text, { field: "instagram", country: "GB" }), text).toBe(true);
+  });
+
+  it("a word mixing Latin with Cyrillic or Greek letters is refused", () => {
+    // "painless" with a Cyrillic "а", and with a Greek "ο" in "guaranteed".
+    expect(codes("pаinless whitening", { field: "instagram", country: "GB" })).toContain("mixedScript");
+    expect(codes("guaranteοd smiles", { field: "instagram", country: "GB" })).toContain("mixedScript");
+    expect(codes("Зубная паста and toothpaste", { field: "instagram", country: "GB" })).toEqual([]);
+  });
+
+  it("Türkiye: words typed without Turkish letters are read too", () => {
+    for (const text of ["agrisiz implant", "acisiz tedavi", "ucretsiz muayene", "kesin sonuc"]) expect(refused(text, { field: "instagram", country: "TR" }), text).toBe(true);
+  });
+
+  it("stores the text as typed, without invisible format characters (but keeps emoji joins)", () => {
+    expect(cleanCaption("a‮b﻿c​d")).toBe("abcd");
+    expect(cleanCaption("👨‍⚕️ ok")).toBe("👨‍⚕️ ok");
+    expect(cleanCaption("Ｆｕｌｌ")).toBe("Ｆｕｌｌ");
+  });
+});
+
+describe("review S2: hashtags are read word by word, and run-together claims are caught", () => {
+  it.each(["#bestdentist", "#painlessdentistry", "#guaranteedresults", "#BestDentistColumbus", "#PainFree", "#indirimli", "#garantilisonuç", "#topclinic"])("%s is refused", (tag) => {
+    expect(refused(`Flossing explained.\n\n#dentist ${tag}`, { field: "instagram", country: "GB" }), tag).toBe(true);
+  });
+
+  it("ordinary tags pass", () => {
+    expect(codes("Flossing explained.\n\n#dentist #oralhealth #flossing #smile #teeth", { field: "instagram", country: "GB" })).toEqual([]);
+  });
+});
+
+describe("review S4: the clinic's name never neutralises a claim", () => {
+  it("a name is only left out on the 📍 line, and only when the name is not itself a claim", () => {
+    expect(codes("Painless whitening explained.", { field: "instagram", country: "GB", names: ["Painless"] })).toContain("promise");
+    expect(codes("Flossing.\n\n📍 Painless Dental · Leeds", { field: "instagram", country: "GB", names: ["Painless Dental", "Leeds"] })).toContain("promise");
+    expect(codes("Dent guarantees results.", { field: "instagram", country: "GB", names: ["Dent"] })).toContain("promise");
+    expect(codes("Free consultation at Free.", { field: "instagram", country: "GB", names: ["Free"] })).toContain("price");
+    // A short name is never left out: "Top" is not taken away from "Top Dentist".
+    expect(codes("Flossing.\n\n📍 Top Dentist · Leeds", { field: "instagram", country: "GB", names: ["Top", "Leeds"] })).toContain("best");
+    // A name that is a claim on its own stays one, even on the 📍 line.
+    expect(codes("Flossing.\n\n📍 Number One Dental · Leeds", { field: "instagram", country: "GB", names: ["Number One Dental", "Leeds"] })).toContain("best");
+  });
+
+  it("our own 📍 line, kept as it is, stays", () => {
+    const original = "Flossing.\n\n📍 Best Smiles Studio · Leeds";
+    expect(codes("Flossing gently.\n\n📍 Best Smiles Studio · Leeds", { field: "instagram", country: "GB", original })).toEqual([]);
+  });
+});
+
+describe("review S5: Türkiye's rules never fail open", () => {
+  const original = `Diş taşı hakkında.\n\n${TR_CAPTION_NOTICE}`;
+  it("the notice in our text must stay whatever the country field says", () => {
+    for (const country of [undefined, null, "", "GB", "Türkiye"]) expect(codes("Diş taşı hakkında.", { field: "instagram", country, original }), String(country)).toContain("notice");
+  });
+  it("a Turkish clinic without a country, or with 'Türkiye' / 'Turkey', gets Türkiye's rules", () => {
+    expect(codes("Randevu alın.", { field: "instagram", country: null, language: "tr" })).toContain("booking");
+    expect(codes("Randevu alın.", { field: "instagram", country: "Türkiye" })).toContain("booking");
+    expect(codes("Randevu alın.", { field: "instagram", country: "Turkey" })).toContain("booking");
+  });
+  it("the notice with different spacing still counts as kept", () => {
+    expect(codes(`Diş taşı hakkında.\n\n${TR_CAPTION_NOTICE.replace(". ", ".\n")}`, { field: "instagram", country: "TR", original })).toEqual([]);
+  });
+});
+
+describe("review S6: fewer false alarms, whole prices", () => {
+  it("English 'promote' and German 'Promotion' pass; French 'promo' does not", () => {
+    expect(codes("Fluoride helps promote strong enamel.", { field: "instagram", country: "GB" })).toEqual([]);
+    expect(codes("Nach seiner Promotion in Zahnmedizin.", { field: "instagram", country: "DE" })).toEqual([]);
+    expect(codes("Blanchiment en promo ce mois-ci.", { field: "instagram", country: "FR" })).toContain("price");
+  });
+  it("a price is named in full", () => {
+    const p = captionEditProblems("Implant 15.000 TL.", { field: "instagram", country: "TR" }).find((x) => x.code === "price");
+    expect(p?.phrase).toBe("15.000 TL");
   });
 });

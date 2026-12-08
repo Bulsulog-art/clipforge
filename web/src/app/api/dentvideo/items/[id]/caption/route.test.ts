@@ -28,6 +28,8 @@ let missing: Set<string>;
 let me: string | null;
 let limited: boolean;
 let writeFails: boolean;
+/** The edits read returns nothing (another tab saved after this request read). */
+let staleRead: boolean;
 
 function query(table: string, owner: string | null) {
   const filters: ((r: Row) => boolean)[] = [];
@@ -51,9 +53,11 @@ function query(table: string, owner: string | null) {
       }
       const old = rows.find((r) => r[conflict] === payload[conflict]);
       if (old) Object.assign(old, payload);
-      else rows.push({ ...payload });
+      // Columns left out of an insert take their default, as in Postgres (null for the two texts).
+      else rows.push(table === "dentvid_caption_edits" ? { instagram: null, short: null, ...payload } : { ...payload });
       return { data: null, error: null };
     }
+    if (staleRead && table === "dentvid_caption_edits" && owner !== null) return { data: single ? null : [], error: null };
     const m = hit();
     return { data: single ? (m[0] ? { ...m[0] } : null) : m.map((r) => ({ ...r })), error: null };
   };
@@ -62,6 +66,7 @@ function query(table: string, owner: string | null) {
     upsert: (row: Row, o?: { onConflict?: string }) => ((op = "upsert"), (payload = row), (conflict = o?.onConflict ?? "id"), q),
     delete: () => ((op = "delete"), q),
     eq: (k: string, v: unknown) => (filters.push((r) => r[k] === v), q),
+    is: (k: string, v: unknown) => (filters.push((r) => (r[k] ?? null) === v), q),
     in: (k: string, v: unknown[]) => (filters.push((r) => v.includes(r[k])), q),
     order: () => q,
     limit: () => q,
@@ -87,6 +92,7 @@ beforeEach(() => {
   me = A;
   limited = false;
   writeFails = false;
+  staleRead = false;
   missing = new Set();
   db = {
     dentvid_clinics: [
@@ -230,5 +236,51 @@ describe("PUT /api/dentvideo/items/[id]/caption", () => {
     const r = await (client(A).from("dentvid_caption_edits").upsert({ item_id: ITEM_A, owner_id: A, instagram: "Best dentist", base: captionBase(en) }) as unknown as Promise<{ error: unknown }>);
     expect(r.error).toBeTruthy();
     expect(db.dentvid_caption_edits).toEqual([]);
+  });
+});
+
+describe("PUT caption: review of PR #349", () => {
+  const short = "Flossing in one minute. Ask us at your next check-up.";
+
+  it("each save writes only its own field: a stale read in another tab never drops the other edit", async () => {
+    expect((await put(ITEM_A, { instagram: mine })).status).toBe(200);
+    // The second tab read the row before the first saved.
+    staleRead = true;
+    expect((await put(ITEM_A, { short })).status).toBe(200);
+    staleRead = false;
+    expect(db.dentvid_caption_edits).toHaveLength(1);
+    expect(db.dentvid_caption_edits[0]).toMatchObject({ instagram: mine, short });
+  });
+
+  it("putting one field back keeps the other; putting both back removes the row", async () => {
+    await put(ITEM_A, { instagram: mine, short });
+    expect((await put(ITEM_A, { instagram: null })).status).toBe(200);
+    expect(db.dentvid_caption_edits[0]).toMatchObject({ instagram: null, short });
+    expect((await put(ITEM_A, { short: null })).status).toBe(200);
+    expect(db.dentvid_caption_edits).toEqual([]);
+  });
+
+  it("an edit of an older version of our text is cleared, not kept beside the new one", async () => {
+    db.dentvid_caption_edits.push({ item_id: ITEM_A, clinic_id: CLINIC_A, owner_id: A, instagram: "Old edit.", short: null, base: "0000000000000000" });
+    expect((await put(ITEM_A, { short })).status).toBe(200);
+    expect(db.dentvid_caption_edits[0]).toMatchObject({ instagram: null, short, base: captionBase(en) });
+  });
+
+  it("a body over the size cap is refused before it is parsed", async () => {
+    const { PUT } = await import("./route");
+    const big = JSON.stringify({ instagram: "a".repeat(200_000) });
+    const res = await PUT(new Request(`https://dentvideo.com/api/dentvideo/items/${ITEM_A}/caption`, { method: "PUT", headers: { "content-type": "application/json" }, body: big }), {
+      params: Promise.resolve({ id: ITEM_A }),
+    });
+    expect(res.status).toBe(413);
+    expect(db.dentvid_caption_edits).toEqual([]);
+  });
+
+  it("a Turkish clinic whose country is not set still gets Türkiye's rules", async () => {
+    me = B;
+    (db.dentvid_clinics[1].profile as Record<string, unknown>).country = undefined;
+    const r = await put(ITEM_B, { instagram: `Diş taşı. BİZE ULAŞIN.\n\n${TR_CAPTION_NOTICE}` });
+    expect(r.status).toBe(422);
+    expect(r.body.code).toBe("booking");
   });
 });

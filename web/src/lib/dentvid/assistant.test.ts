@@ -18,7 +18,7 @@ const saveClinic = vi.fn(async (..._a: unknown[]): Promise<NextResponse> => Next
 vi.mock("./handlers/clinic-save", () => ({ saveClinic: (...a: unknown[]) => saveClinic(...a) }));
 
 import { runAssistant, toMessages } from "./assistant";
-import { ASSISTANT_TOOLS, FLAGGED_APPROVE, confirmAction, mergedProfile, type AssistantCtx } from "./assistant-tools";
+import { ASSISTANT_TOOLS, FLAGGED_APPROVE, confirmAction, mergedProfile, type AssistantCtx, type ReadTool } from "./assistant-tools";
 import { ASSISTANT_CAPS, ASSISTANT_MAX_ROUNDS, ASSISTANT_MAX_TOOL_RESULT_CHARS, ASSISTANT_MESSAGE_MAX_UNITS, ASSISTANT_MODEL, ASSISTANT_RESERVE_UNITS, assistantCaps, assistantEnabled, unitsOf, usdOf } from "./assistant-config";
 import { MemoryBudgetStore, beginTurn, budgetKeys, endTurn, reserveMessage, settleUnits, type BudgetStore } from "./assistant-budget";
 import { assistantSystemPrompt } from "./assistant-prompt";
@@ -640,5 +640,42 @@ describe("the switch and the caps", () => {
     expect(await reserveMessage(nan, "c1", now, caps)).toEqual({ ok: false, reason: "unavailable" });
     expect(await settleUnits(broken, "c1", 300, 10, now, caps)).toBe(false);
     expect(await settleUnits(null, "c1", 300, 10, now, caps)).toBe(false);
+  });
+});
+
+describe("get_video: the clinic's own post text (review of PR #349)", () => {
+  const post = { v: 1, instagram: "Our Instagram text.", short: "Our short text." };
+  function dbWith(edit: Row | null) {
+    const items = [{ ...rows()[0], copy: { caption: "c", hashtags: [], post } }];
+    const from = (table: string) => {
+      const filters: ((r: Row) => boolean)[] = [];
+      const data = table === "dentvid_items" ? items : table === "dentvid_caption_edits" && edit ? [edit] : [];
+      const run = () => data.filter((r) => filters.every((f) => f(r)));
+      const q: Record<string, unknown> = {
+        select: () => q,
+        eq: (k: string, v: unknown) => (filters.push((r) => r[k] === v), q),
+        in: (k: string, v: unknown[]) => (filters.push((r) => v.includes(r[k])), q),
+        maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
+        then: (ok: (v: { data: Row[]; error: null }) => unknown) => Promise.resolve({ data: run(), error: null }).then(ok),
+      };
+      return q;
+    };
+    return { from } as unknown as SupabaseClient;
+  }
+  const getVideo = ASSISTANT_TOOLS.find((t) => t.name === "get_video") as ReadTool;
+
+  it("tells the assistant what the clinic changed, and only that", async () => {
+    const { captionBase } = await import("./caption-edit");
+    const { ctx } = ctxFor();
+    ctx.db = dbWith({ item_id: MINE, owner_id: ME, instagram: "The clinic's own text.", short: null, base: captionBase({ instagram: post.instagram, short: post.short }) });
+    const r = (await getVideo.run(ctx, { video_id: MINE })) as { ok: true; data: { content: Record<string, unknown> } };
+    expect(r.data.content.clinic_edited_post_text).toEqual({ instagram: "The clinic's own text." });
+  });
+
+  it("null when the clinic changed nothing", async () => {
+    const { ctx } = ctxFor();
+    ctx.db = dbWith(null);
+    const r = (await getVideo.run(ctx, { video_id: MINE })) as { ok: true; data: { content: Record<string, unknown> } };
+    expect(r.data.content.clinic_edited_post_text).toBeNull();
   });
 });
