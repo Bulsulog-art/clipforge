@@ -14,7 +14,7 @@ import {
   META_CLICK_KEY,
   type MetaSignal,
 } from "./meta-ads";
-import { metaOptedOut, metaPrivacySignal, metaPromptRequired, readMetaNoPrompt, writeMetaNoPrompt, writeMetaOptOut } from "./meta-basis";
+import { metaOptedOut, metaPaidVisit, metaPrivacySignal, metaPromptRequired, readMetaNoPrompt, writeMetaNoPrompt, writeMetaOptOut } from "./meta-basis";
 import { fetchDvGeo, type DvGeo } from "./geo-client";
 import { isInternalBrowser } from "./internal-flag";
 
@@ -108,11 +108,14 @@ export type MetaStart = "loaded" | "prompt" | "off";
  * - Global Privacy Control / Do Not Track, an opt-out, a decline, an internal
  *   browser, a page the pixel may not run on: nothing, and no prompt.
  * - Accepted before: the pixel loads.
- * - A visit from a Meta ad (fbclid), or a later visit by a browser that came
- *   from one without a prompt: our server names the country (one request,
- *   shared with the price tags). Outside the prompt countries the pixel
- *   loads; in them, or when the country is unknown or the request failed, an
- *   ad visit is asked first and any other visit gets nothing.
+ * - A visit from Facebook or Instagram (fbclid), or a later visit by a
+ *   browser that came from one of our ads without a prompt: our server names
+ *   the country (one request, shared with the price tags). Outside the prompt
+ *   countries the pixel loads, but only for a visit from one of our ads
+ *   (fbclid AND utm_medium=paid_social) or that browser's later visits; a
+ *   bare fbclid (a post, a share) gets nothing there. In the prompt
+ *   countries, or when the country is unknown or the request failed, a visit
+ *   with fbclid is asked first and any other visit gets nothing.
  * Never throws.
  */
 export async function startMeta(geo: () => Promise<DvGeo | null> = fetchDvGeo): Promise<MetaStart> {
@@ -132,8 +135,11 @@ export async function startMeta(geo: () => Promise<DvGeo | null> = fetchDvGeo): 
     if (g?.country && !metaPromptRequired(g.country)) {
       // Asked again: the visitor may have opted out while the country was looked up.
       if (metaOptedOut() || readMetaConsent()) return "off";
+      // Not from one of our ads (fbclid alone is any link on Facebook / Instagram) and no earlier ad visit: nothing.
+      const paid = metaPaidVisit(window.location.search);
+      if (!paid && !readMetaNoPrompt()) return "off";
       noPrompt = true;
-      if (fbclid) writeMetaNoPrompt();
+      if (paid) writeMetaNoPrompt();
       return loadMetaPixel(pixel) ? "loaded" : "off";
     }
     return fbclid ? "prompt" : "off";

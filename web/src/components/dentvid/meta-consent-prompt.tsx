@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { writeMetaConsent } from "@/lib/dentvid/meta-ads";
+import { writeMetaOptOut } from "@/lib/dentvid/meta-basis";
 import { trackDv } from "@/lib/dentvid/events-client";
 import { CONSENT_BUTTON, consentBarClass, useConsentLayout } from "./consent-layout";
 
@@ -129,6 +130,9 @@ export function MetaConsentPrompt({ onAnswer }: { onAnswer: (yes: boolean) => vo
   }, [settled, layout, locale]);
   const answer = (yes: boolean) => {
     writeMetaConsent(yes ? "granted" : "denied");
+    // A decline also switches Meta measurement off in this browser (dv-meta-optout), as the privacy page's
+    // button does: it must not lapse with the 180-day answer and let the pixel load without a prompt later.
+    if (!yes) writeMetaOptOut();
     trackDv("meta_consent_answered", { locale, props: { answer: yes ? "accepted" : "declined", layout }, once: "meta-consent-answered" });
     onAnswer(yes);
   };

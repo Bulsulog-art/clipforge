@@ -7,11 +7,12 @@
  * Privacy rules (privacy policy §2–§5, §7, §8):
  * - the pixel is only considered for a visit from a Meta ad (fbclid in the
  *   URL). Where a prompt is needed (meta-basis.ts: the EU/EEA, the UK,
- *   Switzerland, Türkiye, an unknown country) nothing from Meta loads, no
- *   Meta cookie is set and no request goes to facebook.com /
+ *   Switzerland, Türkiye, Montenegro, an unknown country) nothing from Meta
+ *   loads, no Meta cookie is set and no request goes to facebook.com /
  *   connect.facebook.net until the visitor accepts it. Elsewhere the pixel
- *   loads without one, browser events only; never with Global Privacy
- *   Control, Do Not Track or the visitor's opt-out;
+ *   loads without one, only when the link also carries our ads'
+ *   utm_medium=paid_social, browser events only; never with Global Privacy
+ *   Control, Do Not Track, a decline or the visitor's opt-out;
  * - the answer is kept in this site's own storage (dv-meta-consent) and can be
  *   withdrawn on the privacy page; the click (fbclid) is kept only after
  *   Accept and for at most 90 days, as Google's click ids (ad-click.ts);

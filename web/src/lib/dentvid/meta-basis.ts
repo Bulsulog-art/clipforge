@@ -4,9 +4,12 @@
  * Browser-side and pure; loaded only with the pixel's own code (meta-client)
  * and the privacy page's control, never with the app.
  *
- * - In the EU/EEA, the UK, Switzerland and Türkiye, and when the country is
+ * - In the EU/EEA, the UK (with Gibraltar, Jersey, Guernsey and the Isle of
+ *   Man), Switzerland, Türkiye and Montenegro, and when the country is
  *   unknown, a visit from a Meta ad is asked first (metaPromptRequired).
- * - Elsewhere (e.g. the US) the pixel loads without a prompt (legitimate
+ * - Elsewhere (e.g. the US) the pixel loads without a prompt, and only for a
+ *   visit from one of our ads (metaPaidVisit: fbclid and
+ *   utm_medium=paid_social, which every ad of ours carries) (legitimate
  *   interests, as Google's click ids: ad-click.ts), browser events only: no
  *   Conversions API copy, no hashed email, nothing stored with the account.
  *   The browser remembers the ad visit, not the click id, for 90 days.
@@ -15,7 +18,7 @@
  */
 
 import { consentRequired } from "./ad-click";
-import { META_CLICK_TTL_MS } from "./meta-ads";
+import { META_CLICK_TTL_MS, fbclidFrom } from "./meta-ads";
 
 /** "1": the visitor switched Meta ad measurement off on the privacy page. No expiry. */
 export const META_OPTOUT_KEY = "dv-meta-optout";
@@ -26,13 +29,33 @@ export const META_NO_PROMPT_KEY = "dv-meta-li";
  * Countries that keep the prompt although the Google click-id rule
  * (ad-click.ts CONSENT_COUNTRIES) does not list them. Türkiye: the pixel
  * sets advertising cookies and sends data abroad, which the privacy policy
- * rests on explicit consent (KVKK md. 9).
+ * rests on explicit consent (KVKK md. 9). Montenegro: where the company is
+ * established and whose law the privacy policy applies. Gibraltar, Jersey,
+ * Guernsey and the Isle of Man: not "GB" in an IP database, with data
+ * protection and cookie rules modelled on the UK's.
  */
-export const META_PROMPT_EXTRA: ReadonlySet<string> = new Set(["TR"]);
+export const META_PROMPT_EXTRA: ReadonlySet<string> = new Set(["TR", "ME", "GI", "JE", "GG", "IM"]);
 
 /** Must a visitor from this country (ISO code; unknown = yes) accept the prompt before the pixel loads? */
 export function metaPromptRequired(country: string | null | undefined): boolean {
   return consentRequired(country) || META_PROMPT_EXTRA.has((country ?? "").trim().toUpperCase());
+}
+
+/** What every ad of ours carries in its link (docs/META_LAUNCH.md "URL parameters"). */
+export const META_PAID_MEDIUM = "paid_social";
+
+/**
+ * Is this landing URL a visit from one of OUR ads? Meta adds fbclid to every
+ * link clicked on Facebook or Instagram, also in posts and shares, so fbclid
+ * alone does not say "ad". Only this may start the pixel without a prompt
+ * (the privacy policy says: only for visitors who come from one of our ads).
+ */
+export function metaPaidVisit(search: string): boolean {
+  try {
+    return !!fbclidFrom(search) && new URLSearchParams(search).get("utm_medium")?.trim().toLowerCase() === META_PAID_MEDIUM;
+  } catch {
+    return false;
+  }
 }
 
 /**

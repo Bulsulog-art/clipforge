@@ -172,12 +172,14 @@ Events Manager: turn **off** "Automatic advanced matching" and "Track events aut
 
 Changed 2026-12-08: the prompt used to be shown in every country. Many US visitors never answered it, so Meta
 under-counted landing page views and could not optimise. The country rule is now the Google click id's (§3),
-plus Türkiye.
+plus Türkiye, Montenegro (where the company is established) and Gibraltar, Jersey, Guernsey and the Isle of
+Man (not "GB" in an IP database).
 
 - Organic visit (no `fbclid` in the URL, and the browser never came from a Meta ad): nothing — no prompt, no
   script, no request to Meta, and no country lookup for this.
-- Visit from a Meta ad (`fbclid`) from the **EU/EEA, the UK, Switzerland or Türkiye, or when the country is
-  unknown** (`meta-basis.ts metaPromptRequired`: `ad-click.ts CONSENT_COUNTRIES` + `TR`; unknown, a failed
+- Visit with `fbclid` from the **EU/EEA, the UK, Switzerland, Türkiye or Montenegro, or when the country is
+  unknown** (`meta-basis.ts metaPromptRequired`: `ad-click.ts CONSENT_COUNTRIES`, which includes the EU
+  territories with an ISO code of their own, + `META_PROMPT_EXTRA` = `TR`, `ME`, `GI`, `JE`, `GG`, `IM`; unknown, a failed
   `/api/dentvideo/geo` request or a country code we cannot read all count as "ask"): a small prompt in the
   page's language names Meta, the pixel, its cookies and the hashed email, with equal Accept / Decline and a
   link to privacy §3. Nothing from Meta loads before Accept. The pixel sets cookies, so PECR / ePrivacy needs
@@ -185,9 +187,13 @@ plus Türkiye.
   advertising cookies and sends data abroad, and the Turkish privacy text rests that transfer on explicit
   consent (KVKK md. 9). Moving Türkiye to "no prompt" is one line (`META_PROMPT_EXTRA`) but needs the owner's
   decision and a new Turkish privacy text first.
-- Visit from a Meta ad from **anywhere else** (e.g. the **US**): no prompt. The pixel loads at once on the
-  public pages (legitimate interests, privacy §3 and §4, as the Google click id). What this mode does and
-  does not do:
+- Visit from one of our ads from **anywhere else** (e.g. the **US**): no prompt. The pixel loads at once on the
+  public pages (legitimate interests, privacy §3 and §4, as the Google click id). "One of our ads" means
+  `fbclid` **and** `utm_medium=paid_social` in the landing URL (`meta-basis.ts metaPaidVisit`; every ad carries
+  it, `docs/META_LAUNCH.md` "URL parameters"). Meta adds `fbclid` to every link clicked on Facebook or
+  Instagram, also in posts and shares, and the privacy policy says the pixel is used only for visitors from
+  our ads: a bare `fbclid` there loads nothing, asks nothing and is not remembered. **An ad without
+  `utm_medium=paid_social` is not measured in these countries.** What this mode does and does not do:
   - browser events only, the same ones as after Accept (table below): PageView, ViewContent, Lead,
     CompleteRegistration with `{}`. `init` carries the pixel id only: no advanced matching, no user data;
   - **nothing through our server**: no Lead copy to `POST /api/dentvideo/meta`, no sign-up signal, so no
@@ -208,8 +214,10 @@ plus Türkiye.
   page load and before every event. Storage that cannot be read counts as opted out (an opt-out could not
   have been kept there), so the pixel stays off.
 - Accept → `localStorage["dv-meta-consent"] = {"v":"granted","at":…}` (180 days), the click in
-  `dv-meta-click` (90 days), and Meta's script loads. Decline → `{"v":"denied"}`; nothing loads; not asked
-  again for 180 days. A decline also holds if that browser later visits from a no-prompt country.
+  `dv-meta-click` (90 days), and Meta's script loads. Decline → `{"v":"denied"}` and the opt-out above
+  (`dv-meta-optout = "1"`, `meta-consent-prompt.tsx`); nothing loads and the browser is not asked again until
+  its site data is cleared (privacy §3 and §7 say so). Without the opt-out a decline would lapse after 180
+  days and the pixel could then load without a prompt from a no-prompt country.
 - Withdraw: the same privacy page §3 button (all 8 languages). Expires `_fbp` / `_fbc`, revokes the pixel,
   drops the click, sets the opt-out above, and reaches the account (security round 2026-12-02 M3b):
   - signed in: at once. `DELETE /api/dentvideo/meta` deletes the caller's own `dentvid_meta_consents`
@@ -280,7 +288,7 @@ as the answer (180 days), longer than any consent row (90 days).
 ### Verify end to end (once configured, with `META_TEST_EVENT_CODE`)
 
 Steps 1 to 6 are the prompt path: run them from a prompt country (or a VPN exit in one). From a no-prompt
-country (the US, Montenegro) use step 7.
+country (the US, or a VPN exit there; Montenegro is a prompt country) use step 7.
 
 1. Private window: `https://dentvideo.com/?fbclid=TESTFBCLID12345&utm_source=facebook&utm_medium=paid_social&utm_campaign=uk-test`.
    DevTools → Network: no request to `facebook.com` / `connect.facebook.net`, no `_fbp` cookie, before Accept.
@@ -298,7 +306,8 @@ country (the US, Montenegro) use step 7.
    Test events shows PageView; `localStorage["dv-meta-li"]` is set, `dv-meta-consent` and `dv-meta-click`
    are not. Choose a logo: one browser Lead, **no** request to `/api/dentvideo/meta`. Privacy §3 → "Don't
    use my visit for ad measurement": `_fbp` / `_fbc` gone, `dv-meta-optout = "1"`, no Meta request on reload
-   or on a new visit with `fbclid`. In a browser with Global Privacy Control on (Brave, Firefox with the
+   or on a new visit with `fbclid`. A fresh private window with `?fbclid=TESTFBCLID12345` alone (no
+   `utm_medium=paid_social`): no bar and no Meta request. In a browser with Global Privacy Control on (Brave, Firefox with the
    setting, DuckDuckGo): no request to Meta at all.
 
 ## 10. Campaign credit across tabs and devices (2026-12-03)

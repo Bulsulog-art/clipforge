@@ -31,8 +31,8 @@ yalnız tarayıcı kopyasını görür. Bu test açılış sayfası görüntüle
 engel değil. Kayıt ve ödeme kendi panelimizden (`/admin/funnel`, UTM ile) ölçülür. Kampanya asla
 CompleteRegistration, Purchase ya da Lead için optimize edilmez.
 
-**Bilinen ölçüm sınırı (2026-12-08'de değişti):** Onay çubuğu artık yalnız AB/AEA, Birleşik Krallık, İsviçre
-ve Türkiye'den gelenlere ve ülkesi belirlenemeyenlere çıkar. ABD'den gelen ziyaretçide çubuk çıkmaz, pixel
+**Bilinen ölçüm sınırı (2026-12-08'de değişti):** Onay çubuğu artık yalnız AB/AEA, Birleşik Krallık, İsviçre,
+Türkiye ve Karadağ'dan gelenlere ve ülkesi belirlenemeyenlere çıkar. ABD'den gelen ziyaretçide çubuk çıkmaz, pixel
 hemen yüklenir (`docs/ADS_TRACKING.md` §9). Yine de Meta'nın "Landing page views" sayısı gerçeğin biraz altında
 kalabilir: Global Privacy Control ya da Do Not Track açık tarayıcılarda, reklam engelleyicilerde ve gizlilik
 sayfasından ölçümü kapatanlarda pixel hiç yüklenmez. Gerçek sayı bizim `landing_view` olayımızdır (çerezsiz,
@@ -65,15 +65,20 @@ Her kapı için: doğrulama adımı, geçme koşulu, kalırsa ne yapılacağı. 
 
 ### K4. Pixel gerçekten PageView gönderiyor mu `[ZORUNLU]`
 Sahibin tarayıcısı büyük olasılıkla "iç tarayıcı" işaretli (`dv-internal`), o durumda pixel hiç yüklenmez.
-1. Yeni sekme: `https://dentvideo.com/?fbclid=PREFLIGHTTEST20261208&utm_source=internal&utm_medium=e2e&utm_campaign=internal-meta-preflight`
+1. Yeni sekme: `https://dentvideo.com/?fbclid=PREFLIGHTTEST20261208&utm_source=internal&utm_medium=paid_social&utm_campaign=internal-meta-preflight`
+   (`utm_medium=paid_social` şart: çubuksuz ülkelerde pixel yalnız `fbclid` **ve** `utm_medium=paid_social`
+   birlikteyse yüklenir. Reklamların hepsinde bu etiket vardır, §"URL parameters".)
 2. Konsolda `localStorage.getItem("dv-internal")` değerini oku ve not et. `"1"` ise
    `localStorage.removeItem("dv-internal")`. `localStorage.getItem("dv-meta-consent")` doluysa onu da sil. Sayfayı yenile.
    `localStorage.getItem("dv-meta-optout")` doluysa onu da sil ve yenile. Tarayıcıda Global Privacy Control ya da
    Do Not Track açıksa pixel hiç yüklenmez: bu kontrol için kapalı olmalı.
 3. Ülkeye göre iki yol var:
-   - **Karadağ, ABD ve diğer çubuksuz ülkeler:** onay çubuğu **çıkmaz**, pixel birkaç saniye içinde kendisi
-     yüklenir. 4. adımdaki üç kontrole geç ("Accept" yok).
-   - **AB/AEA, Birleşik Krallık, İsviçre, Türkiye ya da ülke belirlenemedi:** onay çubuğu çıkmalı. "Accept"ten
+   - **ABD (ya da ABD çıkışlı VPN) ve diğer çubuksuz ülkeler:** onay çubuğu **çıkmaz**, pixel birkaç saniye
+     içinde kendisi yüklenir. 4. adımdaki üç kontrole geç ("Accept" yok). Çubuksuz yolu sınamak için ABD'den
+     ya da ABD çıkışlı bir VPN'den bak.
+   - **AB/AEA, Birleşik Krallık, İsviçre, Türkiye, Karadağ ya da ülke belirlenemedi:** onay çubuğu çıkmalı
+     (Karadağ'dan bakıldığında beklenen budur). Burada "Decline"e basma: ölçümü o tarayıcıda kalıcı kapatır
+     (`dv-meta-optout`). "Accept"ten
      önce `typeof window.fbq` → `"undefined"` olmalı. Sonra **Accept**'e bas.
 4. Kontrol: `typeof window.fbq` → `"function"`, `document.cookie.includes("_fbp")` → `true`,
    sayfada `connect.facebook.net/en_US/fbevents.js` betiği var.

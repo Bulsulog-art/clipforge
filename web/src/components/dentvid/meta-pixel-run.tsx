@@ -14,9 +14,10 @@ import { hasDvSessionCookie } from "@/lib/dentvid/session-cookie";
  * What happens is decided by meta-client startMeta:
  * - Accepted before (dv-meta-consent): the pixel loads and counts page views,
  *   on allowed pages only (never the app, admin, approval or demo pages).
- * - A visit from a Meta ad (fbclid) outside the EU/EEA, the UK, Switzerland
- *   and Türkiye (country from /api/dentvideo/geo): the pixel loads without a
- *   prompt, and again on that browser's later visits for 90 days.
+ * - A visit from one of our ads (fbclid and utm_medium=paid_social) outside
+ *   the prompt countries (meta-basis.ts; country from /api/dentvideo/geo):
+ *   the pixel loads without a prompt, and again on that browser's later
+ *   visits for 90 days.
  * - A visit from a Meta ad in those countries, or when the country is
  *   unknown, with no answer yet: the consent prompt (meta-consent-prompt, a
  *   separate chunk) asks first; nothing from Meta loads unless the visitor

@@ -78,7 +78,9 @@ describe("which countries are asked first", () => {
   it("every Google click-id consent country, Türkiye and anything unknown; not the US", async () => {
     const { metaPromptRequired, META_PROMPT_EXTRA } = await rules();
     for (const c of CONSENT_COUNTRIES) expect(metaPromptRequired(c), c).toBe(true);
-    expect([...META_PROMPT_EXTRA]).toEqual(["TR"]);
+    // Türkiye; Montenegro (where the company is); Gibraltar, Jersey, Guernsey and the Isle of Man (not "GB" in an IP database).
+    expect([...META_PROMPT_EXTRA]).toEqual(["TR", "ME", "GI", "JE", "GG", "IM"]);
+    for (const c of ["ME", "me", "GI", "JE", "GG", "IM"]) expect(metaPromptRequired(c), c).toBe(true);
     for (const c of ["TR", "tr", "DE", "GB", "CH", "NO", "", " ", "XX", "T1", "USA", null, undefined]) expect(metaPromptRequired(c), String(c)).toBe(true);
     // EU territory with its own ISO code (Réunion, Guadeloupe, Martinique, French Guiana, Mayotte, Saint-Martin, Åland) and placeholders.
     for (const c of ["RE", "GP", "MQ", "GF", "YT", "MF", "AX", "EU", "AP", "ZZ"]) expect(metaPromptRequired(c), c).toBe(true);
@@ -150,6 +152,101 @@ describe("a visit from a Meta ad, by country", () => {
     expect(geo).not.toHaveBeenCalled();
     expect(b.appended).toEqual([]);
     expect(b.local.m.has(ads.META_NO_PROMPT_KEY)).toBe(false);
+  });
+
+  it("which landing URLs count as one of our ads: fbclid AND utm_medium=paid_social", async () => {
+    const { metaPaidVisit } = await rules();
+    expect(metaPaidVisit(AD)).toBe(true);
+    expect(metaPaidVisit(`?utm_medium=Paid_Social&fbclid=${FBCLID}`)).toBe(true);
+    for (const s of ["", `?fbclid=${FBCLID}`, `?fbclid=${FBCLID}&utm_medium=social`, `?fbclid=${FBCLID}&utm_source=paid_social`, "?utm_medium=paid_social", "?fbclid=x&utm_medium=paid_social", `?fbclid=${FBCLID}&utm_medium=paid_social_x`])
+      expect(metaPaidVisit(s), s).toBe(false);
+  });
+
+  it.each([`?fbclid=${FBCLID}`, `?fbclid=${FBCLID}&utm_source=facebook&utm_medium=social`])(
+    "US, a link from Facebook that is not one of our ads (%s): nothing loads, nothing is asked, nothing is remembered",
+    async (search) => {
+      const b = fakeBrowser("/", search);
+      const m = await import("./meta-client");
+      expect(await m.startMeta(geoOf("US"))).toBe("off");
+      expect(m.metaBasis()).toBeNull();
+      expect(m.loadMetaPixel()).toBe(false);
+      expect(m.metaTrack("PageView")).toBeNull();
+      expect(b.appended).toEqual([]);
+      expect(b.win.fbq).toBeUndefined();
+      expect(b.local.m.has((await rules()).META_NO_PROMPT_KEY)).toBe(false);
+    },
+  );
+
+  it("US, a bare fbclid in a browser that came from one of our ads before: the pixel runs, the 90 days are not restarted", async () => {
+    const b = fakeBrowser("/", `?fbclid=${FBCLID}`);
+    const ads = await rules();
+    const at = Date.now() - 30 * 86_400_000;
+    ads.writeMetaNoPrompt(undefined, at);
+    const m = await import("./meta-client");
+    expect(await m.startMeta(geoOf("US"))).toBe("loaded");
+    expect(b.appended).toEqual(SCRIPT);
+    expect(JSON.parse(b.local.m.get(ads.META_NO_PROMPT_KEY)!)).toEqual({ at });
+  });
+
+  it("Germany, a bare fbclid: still asked first (the prompt does not depend on the ad's tags)", async () => {
+    const b = fakeBrowser("/", `?fbclid=${FBCLID}`);
+    const m = await import("./meta-client");
+    expect(await m.startMeta(geoOf("DE"))).toBe("prompt");
+    expect(b.appended).toEqual([]);
+  });
+
+  it.each(["ME", "GI", "JE", "GG", "IM"])("%s: one of our ads is asked first, nothing loads; a later visit without the link gets nothing", async (country) => {
+    let b = fakeBrowser("/", AD);
+    let m = await import("./meta-client");
+    expect(await m.startMeta(geoOf(country))).toBe("prompt");
+    expect(m.metaBasis()).toBeNull();
+    expect(m.loadMetaPixel()).toBe(false);
+    expect(b.appended).toEqual([]);
+    expect(b.win.fbq).toBeUndefined();
+    expect(b.local.m.has((await rules()).META_NO_PROMPT_KEY)).toBe(false);
+
+    vi.resetModules();
+    b = fakeBrowser("/", "");
+    (await rules()).writeMetaNoPrompt();
+    m = await import("./meta-client");
+    expect(await m.startMeta(geoOf(country))).toBe("off");
+    expect(b.appended).toEqual([]);
+  });
+
+  it("Decline at the prompt switches measurement off for good: a later ad visit from the US loads nothing, even after the 180-day answer lapsed", async () => {
+    // What the prompt does on Decline (meta-consent-prompt.tsx): the answer, then the opt-out.
+    const src = readFileSync(path.join(__dirname, "../../components/dentvid/meta-consent-prompt.tsx"), "utf8");
+    const answer = src.slice(src.indexOf("const answer = (yes: boolean)"), src.indexOf("onAnswer(yes)"));
+    expect(answer).toMatch(/writeMetaConsent\(yes \? "granted" : "denied"\);[\s\S]*if \(!yes\) writeMetaOptOut\(\);/);
+
+    let b = fakeBrowser("/", AD);
+    let ads = await rules();
+    ads.writeMetaNoPrompt();
+    ads.writeMetaConsent("denied");
+    ads.writeMetaOptOut();
+    expect(b.local.m.get(ads.META_OPTOUT_KEY)).toBe("1");
+    expect(b.local.m.has(ads.META_NO_PROMPT_KEY)).toBe(false);
+    let m = await import("./meta-client");
+    let geo = geoOf("US");
+    expect(await m.startMeta(geo)).toBe("off");
+    expect(geo).not.toHaveBeenCalled();
+
+    // 181 days on the "denied" answer is gone; the opt-out is not.
+    vi.resetModules();
+    b = fakeBrowser("/", AD);
+    b.local.setItem("dv-meta-optout", "1");
+    ads = await rules();
+    expect(ads.readMetaConsent()).toBeNull();
+    m = await import("./meta-client");
+    geo = geoOf("US");
+    expect(await m.startMeta(geo)).toBe("off");
+    expect(geo).not.toHaveBeenCalled();
+    expect(m.metaBasis()).toBeNull();
+    expect(b.appended).toEqual([]);
+    expect(b.win.fbq).toBeUndefined();
+
+    // Accept does not write it.
+    expect(answer.match(/writeMetaOptOut/g)).toHaveLength(1);
   });
 
   it("an organic US visit (no ad link, never came from one): nothing, and no country request", async () => {
