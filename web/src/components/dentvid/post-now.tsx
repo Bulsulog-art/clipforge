@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CalendarClock, CircleCheck, Download, Loader2, Share2 } from "lucide-react";
 import { dirOf, type Locale } from "@/content/dentvideo-locales";
 import { postingText } from "@/content/dentvideo-posting";
+import { PANEL_NOTES } from "@/content/dentvideo-panel-notes";
 import { appText, fmt } from "@/content/dentvideo-app";
 import type { PostView } from "@/lib/dentvid/post-link";
 import { deviceKind } from "@/lib/dentvid/events-client";
@@ -177,6 +178,7 @@ function Ready({ view, token, appUrl, endpoint }: { view: Extract<PostView, { st
     <section>
       <h1 className="text-xl font-semibold leading-tight text-dv-ink">{p.page.title}</h1>
       <p className="mt-1 text-sm text-dv-body">{approval === "pending" ? p.page.pendingLead : p.page.approvedLead}</p>
+      <p className="mt-1 text-xs leading-relaxed text-dv-body" data-own-account>{PANEL_NOTES[locale].ownAccount}</p>
       <div className="mt-3 overflow-hidden rounded-2xl bg-black">
         <video src={item.videoUrl} poster={item.thumbUrl} controls playsInline preload="metadata" aria-label={item.title} className="mx-auto aspect-[9/16] max-h-[42dvh] w-auto object-contain" />
       </div>

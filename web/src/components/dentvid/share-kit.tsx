@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, ChevronDown, Copy, ExternalLink } from "lucide-react";
 import { dirOf, type Locale } from "@/content/dentvideo-locales";
 import { postingText } from "@/content/dentvideo-posting";
+import { PANEL_NOTES } from "@/content/dentvideo-panel-notes";
 import { trackDv } from "@/lib/dentvid/events-client";
 import { downloadBase } from "@/lib/dentvid/download-name";
 import { sharePayload, shareMethod, type PostTexts, type ShareMethod } from "@/lib/dentvid/posting";
@@ -248,6 +249,19 @@ export function CaptionTabs({ texts, locale, onCopy }: { texts: PostTexts; local
   const tabs = ["instagram", "short"] as const;
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const text = texts[tab];
+  // The caption box scrolls inside itself: while text is hidden below, a fade and an arrow say so.
+  const panel = useRef<HTMLParagraphElement | null>(null);
+  const [more, setMore] = useState(false);
+  const measure = () => {
+    const el = panel.current;
+    setMore(!!el && el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+  };
+  useEffect(() => {
+    if (panel.current) panel.current.scrollTop = 0;
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [text]);
 
   async function copy() {
     const ok = await copyText(text);
@@ -304,9 +318,19 @@ export function CaptionTabs({ texts, locale, onCopy }: { texts: PostTexts; local
           {p.copyFailed}
         </p>
       )}
-      <p id={`${id}-panel`} role="tabpanel" tabIndex={0} aria-labelledby={`${id}-${tab}`} dir="auto" className="mt-1 max-h-40 select-text overflow-y-auto whitespace-pre-line text-sm leading-relaxed text-dv-body">
-        {text}
-      </p>
+      <div className="relative">
+        <p ref={panel} onScroll={measure} id={`${id}-panel`} role="tabpanel" tabIndex={0} aria-labelledby={`${id}-${tab}`} dir="auto" className={`mt-1 max-h-40 select-text overflow-y-auto whitespace-pre-line text-sm leading-relaxed text-dv-body ${more ? "[mask-image:linear-gradient(to_bottom,black_calc(100%-2.75rem),transparent)]" : ""}`}>
+          {text}
+        </p>
+        {more && (
+          <div aria-hidden="true" data-caption-more className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center">
+            <span className="mb-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white text-dv-teal shadow-sm ring-1 ring-dv-line">
+              <ChevronDown className="h-4 w-4" />
+            </span>
+          </div>
+        )}
+      </div>
+      <p className="mt-2 text-xs leading-relaxed text-dv-muted" data-caption-edit>{PANEL_NOTES[locale].captionEdit}</p>
     </div>
   );
 }

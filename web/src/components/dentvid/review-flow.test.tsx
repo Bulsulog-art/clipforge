@@ -10,6 +10,7 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LOCALES, type Locale } from "@/content/dentvideo";
 import { LIBRARY_WEEKS_TEXT } from "@/content/dentvideo-library-weeks";
+import { PANEL_NOTES } from "@/content/dentvideo-panel-notes";
 import { APP_TEXT, countText, fmt } from "@/content/dentvideo-app";
 import { Library, NextStep, type LibraryItem } from "./library";
 import { CHANGE_INSTEAD_REASONS, DeclineForm, PostPanel, ReviewPanel, ReviewPlayer, askedHere, canAskChange, nextToDecide, postText, refreshOnClose } from "./review-player";
@@ -237,7 +238,9 @@ describe("a calm home: one status, one action", () => {
     );
     expect(h).toMatch(new RegExp(`<h1[^>]*>${esc(countText(home.reviewMany, 3, l))}</h1>`));
     expect(h).toContain("Sample Dental Practice");
-    expect(h).toContain(fmt(home.approvedOf, { n: 1, total: 5 }));
+    // Four can be watched (the player counts "1 / 4" through the same four); the fifth is said in words.
+    expect(h).toContain(fmt(home.approvedOf, { n: 1, total: 4 }));
+    expect(h).toContain(fmt(PANEL_NOTES[l].stillMaking, { n: 1 }));
     expect(h.match(/<h1/g)).toHaveLength(1);
     // One primary button in the hero; "approve all" is the quiet option.
     const hero = h.slice(0, h.indexOf("</section>"));

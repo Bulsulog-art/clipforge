@@ -34,7 +34,7 @@ export const LIBRARY_WEEKS_TEXT: Record<Locale, LibraryWeeksText> = {
   de: {
     showEarlier: "Frühere Wochen anzeigen",
     nextDelivery: "Ihre nächsten Videos kommen am Montag, {date}.",
-    approveReady: { one: "Das freigabebereite Video freigeben", two: "Die 2 freigabebereiten Videos freigeben", other: "Die {n} freigabebereiten Videos freigeben" },
+    approveReady: { one: "Fertiges Video freigeben", two: "2 fertige Videos freigeben", other: "{n} fertige Videos freigeben" },
   },
   es: {
     showEarlier: "Ver semanas anteriores",

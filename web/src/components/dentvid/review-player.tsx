@@ -10,6 +10,7 @@ import { useReveal } from "@/lib/dentvid/reveal";
 import { dirOf, type Locale } from "@/content/dentvideo-locales";
 import { appText, fmt, type AppText } from "@/content/dentvideo-app";
 import { postingText } from "@/content/dentvideo-posting";
+import { PANEL_NOTES } from "@/content/dentvideo-panel-notes";
 import { reviewText, type ReviewText } from "@/content/dentvideo-review";
 import { reasonText } from "@/content/dentvideo-reasons";
 import { requestsText } from "@/content/dentvideo-requests";
@@ -653,9 +654,10 @@ export function ReviewPanel({
         {deciding && !changing && <CheckedLine locale={locale} checked={item.checked} country={country} className="mt-3" />}
 
         {/* What is approved, readable before the decision: the script (tap a time to play from there) and the caption,
-            folded so the buttons stay in reach. A sentence our check marked opens it. */}
+            folded so the buttons stay in reach. A sentence our check marked opens it, and so does a video that needs
+            a look: the notice above says what to check, and the text it is about is then on the screen. */}
         {deciding && !declining && (item.caption || script) && (
-          <details open={marked || undefined} className="group/cap mt-3 rounded-xl bg-dv-sand/60 text-sm ring-1 ring-inset ring-dv-line">
+          <details open={marked || item.status === "flagged" || undefined} data-script-and-caption className="group/cap mt-3 rounded-xl bg-dv-sand/60 text-sm ring-1 ring-inset ring-dv-line">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 font-medium text-dv-ink [&::-webkit-details-marker]:hidden">
               {script ? (item.kind === "recording" ? ck.wordsAndCaption : ck.scriptAndCaption) : t.captionAndHashtags}
               <ChevronRight className="h-4 w-4 shrink-0 text-dv-muted transition-transform group-open/cap:rotate-90 rtl:-scale-x-100 rtl:group-open/cap:-rotate-90" aria-hidden="true" />
@@ -990,6 +992,8 @@ export function PostPanel({
   return (
     <div className="mt-3">
       <h3 className="sr-only lg:not-sr-only lg:font-dv-serif lg:font-normal lg:mb-3 lg:text-[1.75rem] lg:leading-tight">{p.title}</h3>
+      {/* Said before the button: sharing saves the file and copies the caption, the clinic posts it. */}
+      <p className="mb-2 text-xs leading-relaxed text-dv-body" data-own-account>{PANEL_NOTES[locale].ownAccount}</p>
 
       <div className="flex gap-2">
         <button type="button" disabled={share.busy || !item.videoUrl} onClick={() => void share.run()} className={`dv-btn flex-1 px-5 py-3 ${askPosted ? "dv-btn-secondary !text-dv-teal" : "dv-btn-primary"}`}>

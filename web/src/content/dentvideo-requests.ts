@@ -127,7 +127,7 @@ const en: RequestsText = {
       failed: "Not changed",
     },
     reasons: {
-      checks: "The changed version didn't pass our checks, so your current video stays as it is.",
+      checks: "The changed version didn't pass our checks, so your current video stays as it is. It counts as one of this week's changes. If you ask again, ask for it without a promise, a result or a comparison.",
       no_plan: "Changes need an active plan.",
       busy: "We couldn't make the change right now. Your current video stays, and we have been told.",
       technical: "Something went wrong on our side. Your current video stays, and we have been told.",
@@ -206,7 +206,7 @@ const de: RequestsText = {
       failed: "Nicht geändert",
     },
     reasons: {
-      checks: "Die geänderte Fassung hat unsere Prüfungen nicht bestanden, daher bleibt Ihr bisheriges Video unverändert.",
+      checks: "Die geänderte Fassung hat unsere Prüfungen nicht bestanden, daher bleibt Ihr bisheriges Video unverändert. Sie zählt als eine der Änderungen dieser Woche. Wenn Sie es noch einmal versuchen, formulieren Sie den Wunsch ohne Versprechen, Ergebnis oder Vergleich.",
       no_plan: "Für Änderungen braucht es einen aktiven Tarif.",
       busy: "Wir konnten die Änderung gerade nicht erstellen. Ihr bisheriges Video bleibt, und wir sind informiert.",
       technical: "Bei uns ist etwas schiefgegangen. Ihr bisheriges Video bleibt, und wir sind informiert.",
@@ -285,7 +285,7 @@ const es: RequestsText = {
       failed: "Sin cambios",
     },
     reasons: {
-      checks: "La versión cambiada no pasó nuestras revisiones, así que tu vídeo actual se queda como está.",
+      checks: "La versión cambiada no pasó nuestras revisiones, así que tu vídeo actual se queda como está. Cuenta como uno de los cambios de esta semana. Si lo pides de nuevo, pídelo sin promesas, resultados ni comparaciones.",
       no_plan: "Para pedir cambios necesitas un plan activo.",
       busy: "Ahora mismo no pudimos hacer el cambio. Tu vídeo actual se mantiene y ya estamos avisados.",
       technical: "Algo falló por nuestra parte. Tu vídeo actual se mantiene y ya estamos avisados.",
@@ -364,7 +364,7 @@ const tr: RequestsText = {
       failed: "Değiştirilmedi",
     },
     reasons: {
-      checks: "Değiştirilmiş sürüm kontrollerimizden geçmedi; bu yüzden mevcut videonuz olduğu gibi kalıyor.",
+      checks: "Değiştirilmiş sürüm kontrollerimizden geçmedi; bu yüzden mevcut videonuz olduğu gibi kalıyor. Bu istek, bu haftaki değişiklik hakkınızdan sayılır. Yeniden isterseniz vaat, sonuç ya da karşılaştırma içermeyecek şekilde yazın.",
       no_plan: "Değişiklik için aktif bir plan gerekir.",
       busy: "Değişikliği şu anda yapamadık. Mevcut videonuz duruyor ve bizim haberimiz var.",
       technical: "Bizim tarafımızda bir sorun oldu. Mevcut videonuz duruyor ve bizim haberimiz var.",
@@ -443,7 +443,7 @@ const fr: RequestsText = {
       failed: "Non modifiée",
     },
     reasons: {
-      checks: "La version modifiée n'a pas passé nos vérifications : votre vidéo actuelle reste telle quelle.",
+      checks: "La version modifiée n'a pas passé nos vérifications : votre vidéo actuelle reste telle quelle. Elle compte parmi les modifications de cette semaine. Si vous refaites une demande, formulez-la sans promesse, résultat ni comparaison.",
       no_plan: "Les modifications nécessitent une formule active.",
       busy: "Nous n'avons pas pu faire la modification pour l'instant. Votre vidéo actuelle reste, et nous sommes prévenus.",
       technical: "Un problème est survenu de notre côté. Votre vidéo actuelle reste, et nous sommes prévenus.",
@@ -522,7 +522,7 @@ const ja: RequestsText = {
       failed: "修正していません",
     },
     reasons: {
-      checks: "修正版がチェックを通らなかったため、現在の動画をそのまま残しています。",
+      checks: "修正版がチェックを通らなかったため、現在の動画をそのまま残しています。今週の変更回数には1回として数えられます。もう一度依頼される場合は、約束・結果・比較を含まない内容でお書きください。",
       no_plan: "修正の依頼には有効なプランが必要です。",
       busy: "現在、修正を作成できませんでした。現在の動画はそのまま残り、担当者にも連絡が届いています。",
       technical: "こちら側で問題が発生しました。現在の動画はそのまま残り、担当者にも連絡が届いています。",
@@ -601,7 +601,7 @@ const ar: RequestsText = {
       failed: "لم يُعدَّل",
     },
     reasons: {
-      checks: "لم تجتز النسخة المعدّلة مراجعاتنا، لذا يبقى الفيديو الحالي كما هو.",
+      checks: "لم تجتز النسخة المعدّلة مراجعاتنا، لذا يبقى الفيديو الحالي كما هو. وتُحتسب ضمن تعديلات هذا الأسبوع. إن طلبتم مرة أخرى، فاكتبوا الطلب من دون وعد أو نتيجة أو مقارنة.",
       no_plan: "تحتاج التعديلات إلى باقة فعّالة.",
       busy: "لم نتمكن من إجراء التعديل الآن. يبقى الفيديو الحالي، وقد أُبلغنا بالأمر.",
       technical: "حدث خطأ من جهتنا. يبقى الفيديو الحالي، وقد أُبلغنا بالأمر.",
@@ -680,7 +680,7 @@ const pl: RequestsText = {
       failed: "Bez zmian",
     },
     reasons: {
-      checks: "Zmieniona wersja nie przeszła naszych kontroli, dlatego obecny film zostaje bez zmian.",
+      checks: "Zmieniona wersja nie przeszła naszych kontroli, dlatego obecny film zostaje bez zmian. Liczy się ona jako jedna ze zmian w tym tygodniu. Przy kolejnej prośbie prosimy sformułować ją bez obietnic, wyników i porównań.",
       no_plan: "Zmiany wymagają aktywnego planu.",
       busy: "Nie udało się teraz wprowadzić zmiany. Obecny film zostaje, a my już o tym wiemy.",
       technical: "Po naszej stronie coś poszło nie tak. Obecny film zostaje, a my już o tym wiemy.",

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { Locale } from "@/content/dentvideo";
 import { PRACTICE_TEXT, secondLanguageName } from "@/content/dentvideo-practice";
+import { PANEL_NOTES } from "@/content/dentvideo-panel-notes";
 import { secondLanguageChoices } from "@/lib/dentvid/entitlements";
 
 /** Save the clinic's second language (api/dentvideo/second-language). Throws on failure. */
@@ -35,7 +36,8 @@ export function SecondLanguageOptions({ locale, primary, none }: { locale: Local
 
 /**
  * Settings → Second language (Practice): every weekly video is also made in it
- * (lib/dentvid/entitlements.ts). Saved on its own, so the clinic form never overwrites it.
+ * (lib/dentvid/entitlements.ts). Saved on its own, so the clinic form never overwrites it; with a
+ * "Save" above it already, the button here names what it saves ("Save second language").
  */
 export function SecondLanguageSettings({ locale, primary, initial }: { locale: Locale; primary: string; initial?: string | null }) {
   const t = PRACTICE_TEXT[locale];
@@ -71,7 +73,7 @@ export function SecondLanguageSettings({ locale, primary, initial }: { locale: L
         </label>
         <button type="button" onClick={save} disabled={state === "saving"} className="dv-btn dv-btn-secondary px-5 py-3 !text-dv-teal">
           {state === "saving" && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-          {state === "saving" ? t.saving : t.save}
+          {state === "saving" ? t.saving : PANEL_NOTES[locale].saveSecondLanguage}
         </button>
       </div>
       <p role="status" className={`mt-2 text-sm ${state === "failed" ? "text-[#8a1f1f]" : "text-dv-muted"}`}>

@@ -713,12 +713,19 @@ export function BrandFields({ draft, locale, showLogoPreview = false }: { draft:
   const { p, colors, logoUrl, logo } = draft;
   const swatches = colors && colors.swatches.length > 0 ? colors.swatches : PRESET_COLOURS;
   const fromLogo = !!colors && colors.swatches.length > 0;
+  // A white or pale logo is invisible on the white tile: it gets the dark plate the videos put behind it.
+  const logoFixed = draft.preview.logoFixed;
+  const onDark = !!logoUrl && (logoFixed?.treatment ?? colors?.treatment) === "dark";
   return (
     <div className="grid gap-5">
       <div className={label}>
         <label htmlFor="dv-logo">{t.logo}</label>
         <span className="mt-2 flex items-center gap-4">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white ring-1 ring-dv-line">
+          <span
+            className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl ring-1 ring-dv-line ${onDark ? "" : "bg-white"}`}
+            style={onDark ? { background: logoFixed?.plate ?? "#16262c" } : undefined}
+            data-logo-tile={onDark ? "dark" : "light"}
+          >
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- an object URL or a short-lived signed URL
               <img src={logoUrl} alt="" className="max-h-12 max-w-12 object-contain" />

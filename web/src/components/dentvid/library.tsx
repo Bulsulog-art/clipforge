@@ -13,6 +13,7 @@ import { appText, countText, fmt, type AppText } from "@/content/dentvideo-app";
 import { reasonText } from "@/content/dentvideo-reasons";
 import { versionLabel } from "@/content/dentvideo-practice";
 import { libraryWeeksText } from "@/content/dentvideo-library-weeks";
+import { PANEL_NOTES } from "@/content/dentvideo-panel-notes";
 import type { ClinicReason } from "@/lib/dentvid/reasons";
 import {
   approvableIds,
@@ -341,7 +342,9 @@ export function Library({
         const cards = (
           // With a card unfolded (caption, photo picker) the cards beside it keep their own height: stretched
           // to it, they were a screen of empty white with their buttons at the bottom.
-          <ul className="mt-4 grid gap-3 has-[details[open]]:items-start sm:gap-4 md:grid-cols-2 xl:grid-cols-3" data-video-cards>
+          // grid-cols-1 (minmax(0,1fr)), not a bare grid: an implicit track grows to its widest child, and the
+          // photo picker's strip of thumbnails made the card, and the page, wider than a phone.
+          <ul className="mt-4 grid grid-cols-1 gap-3 has-[details[open]]:items-start sm:gap-4 md:grid-cols-2 xl:grid-cols-3" data-video-cards>
             {g.items.map((item) => (
               <ItemCard
                 key={item.id}
@@ -575,7 +578,10 @@ export function NextStep({
     : nextLine;
 
   // This week's videos as one quiet bar and line ("2 of 5 approved"), instead of a pill per state.
-  const total = s.look + s.review + s.making + s.updating + s.approved;
+  // The total is the videos that exist to watch (the same list the player counts through, "1 / 5"), so the
+  // two never disagree; one still being made is said in words beside it, and a declined one stays in the count.
+  const total = reviewQueue(counted).length;
+  const pendingBars = Math.max(0, total - s.approved - s.look - s.review);
   const Title = level === 1 ? "h1" : "h2";
 
   return (
@@ -608,10 +614,18 @@ export function NextStep({
             <div className="mt-5 max-w-sm">
               <div aria-hidden="true" className="flex gap-1">
                 {Array.from({ length: total }, (_, n) => (
-                  <span key={n} className={`h-1.5 flex-1 rounded-full ${n < s.approved ? "bg-dv-teal" : n < s.approved + s.look + s.review ? "bg-dv-teal/25" : "bg-dv-sand-200"}`} />
+                  <span key={n} className={`h-1.5 flex-1 rounded-full ${n < s.approved ? "bg-dv-teal" : n < total - pendingBars ? "bg-dv-teal/25" : "bg-dv-sand-200"}`} />
                 ))}
               </div>
-              <p className="mt-2 text-xs font-medium tabular-nums text-dv-muted">{fmt(h.approvedOf, { n: s.approved, total })}</p>
+              <p className="mt-2 text-xs font-medium tabular-nums text-dv-muted" data-week-count>
+                {fmt(h.approvedOf, { n: s.approved, total })}
+                {s.making > 0 && (
+                  <>
+                    <span aria-hidden="true" className="mx-1.5">·</span>
+                    {fmt(PANEL_NOTES[locale].stillMaking, { n: s.making })}
+                  </>
+                )}
+              </p>
             </div>
           )}
         </div>
@@ -836,7 +850,7 @@ export function ItemCard({
 
   return (
     // overflow: clip, not hidden: inside a hidden box the photo picker's sticky Apply bar never reaches the screen's edge.
-    <li className="dv-card dv-lift flex flex-col overflow-hidden supports-[overflow:clip]:overflow-clip" data-video-card>
+    <li className="dv-card dv-lift flex min-w-0 flex-col overflow-hidden supports-[overflow:clip]:overflow-clip" data-video-card>
       <div className="flex gap-4 p-3 sm:p-4">
         {playable ? (
           <button
@@ -920,6 +934,12 @@ export function ItemCard({
               <li key={r}>{reasonText(locale, r)}</li>
             ))}
           </ul>
+          {state === "look" && (
+            <button type="button" onClick={onOpen} data-open-flagged className="dv-hit mt-2 flex min-h-11 w-fit items-center gap-1.5 text-start text-sm font-semibold text-[#7a4b00] underline decoration-[#7a4b00]/40 underline-offset-4 hover:decoration-[#7a4b00]">
+              <Play className="h-4 w-4 shrink-0 fill-current rtl:-scale-x-100" aria-hidden="true" />
+              {PANEL_NOTES[locale].openVideo}
+            </button>
+          )}
           <HelpLink locale={locale} id="needs-a-look" className="mt-1" />
         </div>
       )}
@@ -1017,6 +1037,15 @@ export function ItemCard({
               }}
             />
           )}
+          {/* A second-language version is made once: a change to the original does not reach it (worker makeChange). */}
+          {item.kind === "translation" && !declining && (
+            <p className="mt-2 flex min-h-11 items-center text-xs leading-snug text-dv-muted" data-translation-note>
+              {PANEL_NOTES[locale].translationNote}
+            </p>
+          )}
+          {/* Side by side (md and up), a card with no "ask for a change" row keeps that row's height, so the
+              buttons of one row of cards sit on one line. */}
+          {!(canChange || sentHere) && item.kind !== "translation" && !declining && <div aria-hidden="true" className="mt-2 hidden min-h-11 md:block" data-action-spacer />}
         </div>
       )}
 

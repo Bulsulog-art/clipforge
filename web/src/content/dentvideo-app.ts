@@ -442,7 +442,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       },
       declineForm: {
         title: "Why are you declining it?",
-        lead: "Your answer goes to our team and into planning your next topics.",
+        lead: "The video is set aside and is not replaced this week. Your answer goes to our team and into planning your next topics.",
         reasons: {
           wrong: "Something is wrong or unclear",
           notUs: "Not a topic for our clinic",
@@ -621,7 +621,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       recommended: "Recommended",
       choose: "Choose {tier}",
       opening: "Opening checkout…",
-      fineprint: "Prices in {currency}, excluding tax. Monthly, cancel anytime. Secure payment by Dodo Payments.",
+      fineprint: "Prices in {currency}, excluding tax. The exact total with tax for your country is shown at checkout, before you pay. Monthly, cancel anytime. Secure payment by Dodo Payments.",
       success: "Thank you! Your plan is being activated, which can take a minute.",
       cancelled: "Checkout was canceled. Nothing was charged.",
       paymentFailed: "Your payment didn't go through, so nothing was charged. You can try again or use another card.",
@@ -799,7 +799,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       },
       declineForm: {
         title: "Warum lehnen Sie es ab?",
-        lead: "Ihre Antwort geht an unser Team und fließt in die nächste Themenplanung ein.",
+        lead: "Das Video wird beiseitegelegt und diese Woche nicht ersetzt. Ihre Antwort geht an unser Team und fließt in die nächste Themenplanung ein.",
         reasons: {
           wrong: "Etwas ist falsch oder unklar",
           notUs: "Kein Thema für unsere Praxis",
@@ -905,7 +905,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       editDetails: "Leistungen und weitere Angaben bearbeiten",
       moreDetails: "Weitere Angaben (optional, jederzeit in den Einstellungen änderbar)",
       planTitle: "Wählen Sie Ihren Tarif",
-      planLead: "Ihre erste Woche Videos entsteht direkt nach der Zahlung, meist innerhalb einer Stunde (bei Practice etwas länger). Danach jeden Montag fünf neue, softwaregestützt geprüfte Videos (bei Practice sieben, jedes auch in Ihrer zweiten Sprache), die Sie freigeben. Monatlich, jederzeit kündbar.",
+      planLead: "Die Videos Ihrer ersten Woche entstehen direkt nach der Zahlung, meist innerhalb einer Stunde (bei Practice etwas länger). Danach jeden Montag fünf neue, softwaregestützt geprüfte Videos (bei Practice sieben, jedes auch in Ihrer zweiten Sprache), die Sie freigeben. Monatlich, jederzeit kündbar.",
       planRecap: "Ihre Vorschau",
       firstWeekTitle: "Ihre erste Woche wird erstellt",
       firstWeekLead: "Das dauert in der Regel höchstens eine Stunde (bei Practice etwas länger). Wir schicken Ihnen eine E-Mail, sobald Ihre Videos zur Freigabe bereitstehen. Sie können diese Seite schließen.",
@@ -974,14 +974,14 @@ export const APP_TEXT: Record<Locale, AppText> = {
       trialNote: "Sie haben noch keinen Tarif gewählt, daher werden noch keine Videos erstellt.",
       toPreview: "Zurück zu Ihrer Vorschau",
       chooseTitle: "Wählen Sie Ihren Tarif",
-      leadTrial: "Ihre erste Woche Videos entsteht direkt nach der Zahlung, meist innerhalb einer Stunde (bei Practice etwas länger). Danach kommen jeden Montag fünf neue, softwaregestützt geprüfte Videos zur Freigabe (bei Practice sieben, jedes auch in Ihrer zweiten Sprache).",
+      leadTrial: "Die Videos Ihrer ersten Woche entstehen direkt nach der Zahlung, meist innerhalb einer Stunde (bei Practice etwas länger). Danach kommen jeden Montag fünf neue, softwaregestützt geprüfte Videos zur Freigabe (bei Practice sieben, jedes auch in Ihrer zweiten Sprache).",
       leadPaused: "Ihre letzte Zahlung ist nicht durchgegangen, deshalb sind neue Videos pausiert. Wählen Sie einen Tarif, um weiterzumachen.",
       leadCancelled: "Ihr Tarif ist beendet. Wählen Sie einen Tarif, um die wöchentlichen Videos wieder zu starten.",
       perMonth: "/Monat",
       recommended: "Empfohlen",
       choose: "{tier} wählen",
       opening: "Checkout wird geöffnet …",
-      fineprint: "Preise in {currency} zzgl. Steuern. Monatlich, jederzeit kündbar. Sichere Zahlung über Dodo Payments.",
+      fineprint: "Preise in {currency} zzgl. Steuern. Den genauen Gesamtbetrag mit Steuern für Ihr Land sehen Sie an der Kasse, bevor Sie zahlen. Monatlich, jederzeit kündbar. Sichere Zahlung über Dodo Payments.",
       success: "Vielen Dank! Ihr Tarif wird aktiviert, das kann eine Minute dauern.",
       cancelled: "Der Checkout wurde abgebrochen. Es wurde nichts berechnet.",
       paymentFailed: "Die Zahlung ist nicht durchgegangen, es wurde nichts berechnet. Versuchen Sie es erneut oder mit einer anderen Karte.",
@@ -1159,7 +1159,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       },
       declineForm: {
         title: "¿Por qué lo rechazas?",
-        lead: "Tu respuesta llega a nuestro equipo y se tiene en cuenta al planificar tus próximos temas.",
+        lead: "El vídeo se aparta y no se sustituye esta semana. Tu respuesta llega a nuestro equipo y se tiene en cuenta al planificar tus próximos temas.",
         reasons: {
           wrong: "Algo es incorrecto o poco claro",
           notUs: "No es un tema para nuestra clínica",
@@ -1341,7 +1341,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       recommended: "Recomendado",
       choose: "Elegir {tier}",
       opening: "Abriendo el pago…",
-      fineprint: "Precios en {currency}, impuestos no incluidos. Mensual, cancela cuando quieras. Pago seguro con Dodo Payments.",
+      fineprint: "Precios en {currency}, impuestos no incluidos. El total exacto con impuestos para tu país se muestra en la página de pago, antes de pagar. Mensual, cancela cuando quieras. Pago seguro con Dodo Payments.",
       success: "¡Gracias! Estamos activando tu plan; puede tardar un minuto.",
       cancelled: "Has cancelado el pago. No se ha cobrado nada.",
       paymentFailed: "El pago no se ha completado, así que no se ha cobrado nada. Puedes intentarlo de nuevo o usar otra tarjeta.",
@@ -1519,7 +1519,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       },
       declineForm: {
         title: "Neden reddediyorsunuz?",
-        lead: "Yanıtınız ekibimize iletilir ve sonraki konularınız planlanırken dikkate alınır.",
+        lead: "Video kenara ayrılır; bu hafta yerine yenisi hazırlanmaz. Yanıtınız ekibimize iletilir ve sonraki konularınız planlanırken dikkate alınır.",
         reasons: {
           wrong: "Yanlış ya da belirsiz bir şey var",
           notUs: "Kliniğimize uygun bir konu değil",
@@ -1702,7 +1702,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       recommended: "Önerilen",
       choose: "{tier} planını seç",
       opening: "Ödeme sayfası açılıyor…",
-      fineprint: "Fiyatlar {currency} cinsindendir, vergiler hariçtir. Aylık, istediğiniz zaman iptal. Güvenli ödeme Dodo Payments ile; kartınızın internet ve yurt dışı alışverişlerine açık olması gerekir.",
+      fineprint: "Fiyatlar {currency} cinsindendir, vergiler hariçtir. Ülkeniz için vergiler dahil kesin toplamı, ödemeden önce ödeme sayfasında görürsünüz. Aylık, istediğiniz zaman iptal. Güvenli ödeme Dodo Payments ile; kartınızın internet ve yurt dışı alışverişlerine açık olması gerekir. Kapalıysa bankanızın uygulamasından açabilirsiniz.",
       success: "Teşekkürler! Planınız etkinleştiriliyor, bu bir dakika sürebilir.",
       cancelled: "Ödeme iptal edildi. Herhangi bir ücret alınmadı.",
       paymentFailed: "Ödemeniz gerçekleşmedi, hiçbir ücret alınmadı. Kartınızın internet ve yurt dışı alışverişlerine açık olduğunu bankanızın uygulamasından kontrol edip tekrar deneyebilir veya başka bir kart kullanabilirsiniz.",
@@ -1880,7 +1880,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       },
       declineForm: {
         title: "Pourquoi la refusez-vous ?",
-        lead: "Votre réponse est transmise à notre équipe et prise en compte pour vos prochains sujets.",
+        lead: "La vidéo est mise de côté et n'est pas remplacée cette semaine. Votre réponse est transmise à notre équipe et prise en compte pour vos prochains sujets.",
         reasons: {
           wrong: "Quelque chose est faux ou peu clair",
           notUs: "Pas un sujet pour notre cabinet",
@@ -2062,7 +2062,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       recommended: "Recommandée",
       choose: "Choisir {tier}",
       opening: "Ouverture du paiement…",
-      fineprint: "Prix en {currency}, hors taxes. Mensuel, résiliable à tout moment. Paiement sécurisé par Dodo Payments.",
+      fineprint: "Prix en {currency}, hors taxes. Le total exact, taxes de votre pays comprises, s'affiche sur la page de paiement, avant de payer. Mensuel, résiliable à tout moment. Paiement sécurisé par Dodo Payments.",
       success: "Merci ! Votre formule est en cours d'activation, cela peut prendre une minute.",
       cancelled: "Le paiement a été annulé. Rien n'a été débité.",
       paymentFailed: "Le paiement n'a pas abouti : rien n'a été débité. Vous pouvez réessayer ou utiliser une autre carte.",
@@ -2240,7 +2240,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       },
       declineForm: {
         title: "見送る理由を教えてください",
-        lead: "回答は担当チームに届き、今後のテーマ選びで考慮されます。",
+        lead: "この動画は取り下げられ、今週は代わりの動画は作成されません。回答は担当チームに届き、今後のテーマ選びで考慮されます。",
         reasons: {
           wrong: "誤り・分かりにくい点がある",
           notUs: "当院に合わないテーマ",
@@ -2419,7 +2419,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       recommended: "おすすめ",
       choose: "{tier}を選ぶ",
       opening: "お支払い画面を開いています…",
-      fineprint: "価格は{currency}建て・税別です。月単位の契約で、いつでも解約できます。お支払いはDodo Paymentsが安全に処理します。",
+      fineprint: "価格は{currency}建て・税別です。お住まいの国の税込みの合計金額は、お支払い前に決済画面でご確認いただけます。月単位の契約で、いつでも解約できます。お支払いはDodo Paymentsが安全に処理します。",
       success: "ありがとうございます。プランを有効にしています。1分ほどかかる場合があります。",
       cancelled: "お支払いは完了していません。料金は発生していません。",
       paymentFailed: "お支払いが完了しなかったため、料金は発生していません。もう一度お試しいただくか、別のカードをご利用ください。",
@@ -2598,7 +2598,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       },
       declineForm: {
         title: "لماذا ترفضونه؟",
-        lead: "تصل إجابتكم إلى فريقنا، وتُؤخذ في الحسبان عند اختيار مواضيعكم القادمة.",
+        lead: "يُوضع الفيديو جانبًا ولا يُستبدل هذا الأسبوع. تصل إجابتكم إلى فريقنا، وتُؤخذ في الحسبان عند اختيار مواضيعكم القادمة.",
         reasons: {
           wrong: "فيه خطأ أو أمر غير واضح",
           notUs: "موضوع لا يناسب عيادتنا",
@@ -2777,7 +2777,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       recommended: "موصى بها",
       choose: "اختيار {tier}",
       opening: "جارٍ فتح صفحة الدفع…",
-      fineprint: "الأسعار بعملة {currency} ولا تشمل الضرائب. اشتراك شهري يمكن إلغاؤه في أي وقت. الدفع الآمن عبر Dodo Payments.",
+      fineprint: "الأسعار بعملة {currency} ولا تشمل الضرائب. يظهر لكم المبلغ الإجمالي الدقيق شاملًا ضرائب بلدكم في صفحة الدفع، قبل أن تدفعوا. اشتراك شهري يمكن إلغاؤه في أي وقت. الدفع الآمن عبر Dodo Payments.",
       success: "شكراً لكم! نفعّل باقتكم الآن، وقد يستغرق ذلك دقيقة.",
       cancelled: "أُلغيت عملية الدفع ولم يُخصم أي مبلغ.",
       paymentFailed: "لم تتم عملية الدفع، ولم يُخصم أي مبلغ. يمكنكم المحاولة مرة أخرى أو استخدام بطاقة أخرى.",
@@ -2957,7 +2957,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       },
       declineForm: {
         title: "Dlaczego Państwo go odrzucają?",
-        lead: "Odpowiedź trafi do naszego zespołu i zostanie uwzględniona przy wyborze kolejnych tematów.",
+        lead: "Film zostaje odłożony i w tym tygodniu nie powstaje nowy w jego miejsce. Odpowiedź trafi do naszego zespołu i zostanie uwzględniona przy wyborze kolejnych tematów.",
         reasons: {
           wrong: "Coś jest błędne lub niejasne",
           notUs: "To nie temat dla naszego gabinetu",
@@ -3136,7 +3136,7 @@ export const APP_TEXT: Record<Locale, AppText> = {
       recommended: "Polecany",
       choose: "Wybierz {tier}",
       opening: "Otwieranie płatności…",
-      fineprint: "Ceny w {currency}, bez podatków. Rozliczenie miesięczne, rezygnacja w dowolnym momencie. Bezpieczna płatność przez Dodo Payments.",
+      fineprint: "Ceny w {currency}, bez podatków. Dokładną kwotę z podatkami dla Państwa kraju zobaczą Państwo na stronie płatności, przed zapłatą. Rozliczenie miesięczne, rezygnacja w dowolnym momencie. Bezpieczna płatność przez Dodo Payments.",
       success: "Dziękujemy! Aktywujemy plan; to może potrwać minutę.",
       cancelled: "Płatność została anulowana. Nic nie pobrano.",
       paymentFailed: "Płatność nie została zrealizowana, więc nic nie pobrano. Można spróbować ponownie lub użyć innej karty.",

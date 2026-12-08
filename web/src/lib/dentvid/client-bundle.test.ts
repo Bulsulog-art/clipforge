@@ -214,7 +214,10 @@ describe("DentVideo public pages: browser bundle", () => {
     // 411.79 with it.
     // 413 (2026-12-07, panel sweep): the app's tabs show a spinner while their screen loads (useLinkStatus in
     // chrome.tsx, the header every page shares; ~0.4 KB of source). 412.18 with it.
-    expect(kb(g.client)).toBeLessThan(413);
+    // 415 (2026-12-08, panel readiness): the plan's fine print says, in eight languages, that the exact total with
+    // tax is shown at checkout, and the decline form says the video is not replaced this week (both in
+    // dentvideo-app.ts, which this page carries; ~1.4 KB). 413.55 with it.
+    expect(kb(g.client)).toBeLessThan(415);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {
@@ -304,6 +307,10 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // and the topic removal as functions that never throw, where a topic note is shown, the save bar's "Saved",
     // fetchOrSay, one "that didn't work" line in eight languages (dentvideo-requests.ts) and "the video couldn't
     // be downloaded" in eight (dentvideo-posting.ts, ~1 KB). 1186.23 with all.
-    expect(kb(g.client)).toBeLessThan(1188);
+    // 1201 (2026-12-08, panel readiness): sentences where a clinic hesitated, in eight languages, ~12.9 KB of
+    // source: dentvideo-panel-notes.ts (own account, caption edit, translation note, "still being made", ~5 KB),
+    // the longer fine print, decline lead, refused-change reason and phone bullet (~5 KB), and the caption box's
+    // scroll cue, the flagged card's button and the logo tile's dark plate (~3 KB). 1199.12 with all.
+    expect(kb(g.client)).toBeLessThan(1201);
   });
 });
