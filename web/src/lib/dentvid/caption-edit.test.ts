@@ -185,8 +185,10 @@ describe("review B1: a phrase in our text never pays for a different claim", () 
   });
 
   it("our own sentence, kept unchanged, may stay; the same words in a new sentence may not", () => {
-    const original = "Don't miss out on healthy gums.\n\nFloss once a day.";
-    expect(codes("Don't miss out on healthy gums.\n\nFloss gently once a day.", { field: "instagram", original })).toEqual([]);
+    // Its neighbours stay too (second review: "Is whitening permanent? Yes, with us." kept our question).
+    const original = "Don't miss out on healthy gums.\n\nFloss once a day.\n\nRinse after meals.";
+    expect(codes("Don't miss out on healthy gums.\n\nFloss once a day.\n\nRinse well after meals.", { field: "instagram", original })).toEqual([]);
+    expect(codes("Don't miss out on healthy gums.\n\nFloss gently once a day.\n\nRinse after meals.", { field: "instagram", original })).toContain("fear");
     expect(codes("Floss once a day. Don't miss out on this offer.", { field: "instagram", original })).toContain("fear");
   });
 });
@@ -251,8 +253,8 @@ describe("review S4: the clinic's name never neutralises a claim", () => {
   });
 
   it("our own 📍 line, kept as it is, stays", () => {
-    const original = "Flossing.\n\n📍 Best Smiles Studio · Leeds";
-    expect(codes("Flossing gently.\n\n📍 Best Smiles Studio · Leeds", { field: "instagram", country: "GB", original })).toEqual([]);
+    const original = "Flossing.\n\nRinse.\n\n📍 Best Smiles Studio · Leeds";
+    expect(codes("Flossing gently.\n\nRinse.\n\n📍 Best Smiles Studio · Leeds", { field: "instagram", country: "GB", original })).toEqual([]);
   });
 });
 
@@ -280,5 +282,110 @@ describe("review S6: fewer false alarms, whole prices", () => {
   it("a price is named in full", () => {
     const p = captionEditProblems("Implant 15.000 TL.", { field: "instagram", country: "TR" }).find((x) => x.code === "price");
     expect(p?.phrase).toBe("15.000 TL");
+  });
+});
+
+/* ------------------------------------------------------- second review of PR #349 */
+
+const gb = (text: string, extra: Partial<Parameters<typeof captionEditProblems>[1]> = {}) => captionEditProblems(text, { field: "instagram", country: "GB", ...extra });
+const trq = (text: string, extra: Partial<Parameters<typeof captionEditProblems>[1]> = {}) => captionEditProblems(text, { field: "instagram", country: "TR", language: "tr", ...extra });
+
+// The reviewer's cases, with the clinic renamed (demo-names.test.ts retires the name they used).
+describe("review 2 B1: the 📍 line is scanned with the names in place", () => {
+  const names = ["Harbour Dental Clinic", "Bristol"];
+  it.each([
+    "📍 The best Harbour Dental Clinic in Bristol",
+    "📍 Best in Bristol",
+    "📍 Top Harbour Dental Clinic",
+    "📍 Leading Bristol Harbour Dental Clinic",
+    "📍 pain Bristol less",
+    "📍 award Harbour Dental winning",
+    "📍 pain Harbour Dental free",
+  ])("%j is refused", (text) => {
+    expect(gb(text, { names }).length, text).toBeGreaterThan(0);
+  });
+  it("a plain 📍 line with the name and city passes", () => {
+    expect(gb("Flossing.\n\n📍 Harbour Dental Clinic · Bristol", { names })).toEqual([]);
+  });
+});
+
+describe("review 2 S2: separators, look-alikes and spelled-out words", () => {
+  it.each([
+    "pain‑free", "pain–free", "pain—free", "pain/free", "pain·free", "risk‑free",
+    "The best‑dentist", "the best 🦷 dentist", "the \"best\" dentist", "the *best* dentist", "best⠀dentist", "bestㅤdentist",
+    "guaran͏teed", "guaránteed", "ɢᴜᴀʀᴀɴᴛᴇᴇᴅ", "🅶🆄🅰🆁🅰🅽🆃🅴🅴🅳", "Ⓖⓤⓐⓡⓐⓝⓣⓔⓔⓓ", "g̲u̲a̲r̲a̲n̲t̲e̲e̲d̲",
+    "gua ran teed", "guar-anteed", "pain less", "g-u-a-r-a-n-t-e-e-d", "g, u, a, r, a, n, t, e, e, d", "G/U/A/R/A/N/T/E/E/D", "p🦷a🦷i🦷n🦷l🦷e🦷s🦷s",
+    "gu4ranteed", "pa1nless", "b3st dentist", "1OO% safe", "💯% safe", "💯 safe",
+    "painfree", "booknow", "specialoffer", "beforeafter", "before-after", "before / after", "before → after", "100 percent safe", "pa!nless", "painle$$",
+    "#best-dentist", "#pain-less", "@bestdentistbristol", "bestdentist.com", "www.painless-dentistry.co.uk",
+  ])("%j is refused", (text) => {
+    expect(gb(text).length, text).toBeGreaterThan(0);
+  });
+
+  it("other languages without their accents, and German written with ue/oe/ae", () => {
+    for (const [c, t] of [
+      ["DE", "fuer immer"], ["DE", "fuehrende Praxis"], ["DE", "guenstigste Praxis"], ["DE", "Marktfuehrer"],
+      ["ES", "exito garantizado"], ["ES", "solucion definitiva"], ["ES", "promocion"], ["FR", "reduction de 20"], ["FR", "temoignages"], ["PL", "znizka"], ["PL", "na cale zycie"],
+    ] as const)
+      expect(captionEditProblems(t, { field: "instagram", country: c }).length, `${c} ${t}`).toBeGreaterThan(0);
+  });
+
+  it("Arabic with tatweel or harakat, Japanese with dots between the characters", () => {
+    expect(captionEditProblems("مضـمـون", { field: "instagram", country: "AE" }).length).toBeGreaterThan(0);
+    expect(captionEditProblems("بِدُونِ أَلَم", { field: "instagram", country: "AE" }).length).toBeGreaterThan(0);
+    for (const t of ["無・痛", "割/引", "完・治", "無 痛 治 療"]) expect(captionEditProblems(t, { field: "instagram", country: "JP" }).length, t).toBeGreaterThan(0);
+  });
+
+  it("ordinary text with dashes, slashes and emoji still passes", () => {
+    for (const t of [
+      "Brush twice a day — morning and night 🦷",
+      "Sugar-free gum after meals can help.",
+      "Brush before and after meals.",
+      "Brush before / after meals.",
+      "Whitening results are not guaranteed.",
+      "Children's permanent teeth arrive around age six.",
+      "Floss / brush / rinse: in that order.",
+      "Ask us at your next check-up 😊",
+    ])
+      expect(gb(t), t).toEqual([]);
+  });
+});
+
+describe("review 2 S3: Türkiye's wording", () => {
+  it.each([
+    "%100 başarı", "% 100 başarı", "yüzde yüz başarı",
+    "Öncesi-sonrası", "Öncesi/sonrası", "Öncesi & sonrası",
+    "Randevu için arayın.", "Randevu için DM.", "Randevu için: 0532 000 00 00", "Sizleri bekliyoruz.", "Muayeneye bekleriz.", "Bize mesaj atın.", "Online randevu",
+    "Profildeki linke tıklayın.", "randevu-alın", "Randevu aIın",
+    "1500 ₺", "1500 lira", "Muayene ücretsiz.", "ücretsiz ilk muayene", "Uygun fiyat",
+    "1 numara", "İzmir'in en iyisi", "eniyi klinik",
+    "ömürlük implant", "hayat boyu", "kesin çözüm", "Ağrı yok.",
+    "Hastamız çok memnun kaldı.", "Başkaları garanti vermez ama biz veririz.", "Garanti olmaz diyenlere inat.",
+    "Paylaşın!", "Kaydedin.", "Takip edin.", "Beğen.",
+  ])("%j is refused", (text) => {
+    expect(trq(text).length, text).toBeGreaterThan(0);
+  });
+});
+
+describe("review 2 S4: our sentence may stay only with its neighbours unchanged", () => {
+  it.each<[string, string]>([
+    ["Is whitening permanent? No, it fades over time.\n\nAsk us at your next check-up.", "Is whitening permanent? Yes, with us.\n\nAsk us at your next check-up."],
+    ["Many people ask:\nPainless?\nNot always, but numbing helps.", "Our implants:\nPainless?\nYes!"],
+    ["No filling is permanent\nResults vary.", "No filling is permanent\nOurs are though."],
+  ])("ours %j, edit %j is refused", (original, edit) => {
+    expect(gb(edit, { original }).length, edit).toBeGreaterThan(0);
+  });
+  it("our text kept whole still passes", () => {
+    const original = "Is whitening permanent? No, it fades over time.\n\nAsk us at your next check-up.";
+    expect(gb(`${original}\n\n#teeth`, { original })).toEqual([]);
+  });
+});
+
+describe("review 2 S5: a Turkish-language clinic gets Türkiye's rules whatever the country", () => {
+  it("adds Türkiye's rules to the country's", () => {
+    expect(codes("Randevu alın.", { field: "instagram", country: "DE", language: "tr" })).toContain("booking");
+    expect(codes("Randevu alın.", { field: "instagram", country: "CY", language: "tr" })).toContain("booking");
+    // The country's own rules still apply.
+    expect(codes("Hallo Kinder, heute geht es ums Zähneputzen.", { field: "instagram", country: "DE", language: "tr" })).toContain("market");
   });
 });

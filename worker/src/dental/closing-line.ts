@@ -8,7 +8,7 @@
  * refuse exactly what the worker would ignore. Pure and dependency-free
  * except for the hard rules, which are mirrored the same way.
  */
-import { scanHardRules, scanMarketRules, trLower } from "./hard-rules.js";
+import { scanHardRules, scanMarketRules, globalOf, trLower } from "./hard-rules.js";
 
 const L = "[\\p{L}\\p{N}]";
 /** Word-bounded, case-insensitive, Unicode-aware (\b only knows ASCII). */
@@ -20,7 +20,7 @@ const w = (s: string) => new RegExp(`(?<!${L})(?:${s})(?!${L})`, "iu");
  * Turkish-lowered copy shows counts only when it holds an "I" or an "İ".
  */
 function findAll(text: string, re: RegExp): string[] {
-  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+  const g = globalOf(re);
   const lowered = trLower(text);
   const at = new Map<number, string>();
   for (const view of lowered === text ? [text] : [text, lowered]) {

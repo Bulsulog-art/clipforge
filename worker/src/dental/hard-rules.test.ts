@@ -369,3 +369,66 @@ describe("hard rules: whole prices and French promos (review of PR #349)", () =>
     expect(scanHardRules("Profitez de nos promotions sur le blanchiment.").map((h) => h.rule)).toContain("price");
   });
 });
+
+describe("hard rules: promotions (second review of PR #349)", () => {
+  const price = (t: string) => scanHardRules(t).some((h) => h.rule === "price");
+  it.each(["Our promotion this month.", "A special promotion on whitening.", "Promotional price for implants.", "Promotion : blanchiment à 199.", "Promotion: blanchiment", "Promotions du mois", "Check our promos."])("%j is a price hit", (t) => {
+    expect(price(t), t).toBe(true);
+  });
+  it.each(["Fluoride helps promote strong enamel.", "Brushing promotes healthy gums.", "Sugar promoted decay.", "Promoting good habits early.", "Nach seiner Promotion in Zahnmedizin.", "Seit ihrer Promotion an der Universität Wien."])("%j is not", (t) => {
+    expect(price(t), t).toBe(false);
+  });
+});
+
+describe("hard rules: Türkiye's wording (second review of PR #349)", () => {
+  const tr = (t: string) => [...scanHardRules(t), ...scanMarketRules(t, "TR")].map((h) => h.rule);
+  it.each<[string, string]>([
+    ["%100 başarı", "absolute"],
+    ["% 100 memnuniyet", "absolute"],
+    ["Yüzde yüz başarı", "absolute"],
+    ["Öncesi-sonrası", "before_after"],
+    ["Öncesi/sonrası fotoğrafları", "before_after"],
+    ["Öncesi & sonrası", "before_after"],
+    ["Randevu için arayın.", "booking"],
+    ["Randevu için DM.", "booking"],
+    ["Randevu için: 0532 000 00 00", "booking"],
+    ["Sizleri bekliyoruz.", "booking"],
+    ["Muayeneye bekleriz.", "booking"],
+    ["Bize mesaj atın.", "booking"],
+    ["Online randevu", "booking"],
+    ["Profildeki linke tıklayın.", "booking"],
+    ["1500 ₺", "price"],
+    ["1.500 lira", "price"],
+    ["Muayene ücretsiz.", "price"],
+    ["Ücretsiz ilk muayene", "price"],
+    ["Uygun fiyat", "price"],
+    ["1 numara klinik", "superlative"],
+    ["İzmir'in en iyisi", "superlative"],
+    ["Eniyi klinik", "superlative"],
+    ["Ömürlük implant", "absolute"],
+    ["Hayat boyu gülüş", "absolute"],
+    ["Kesin çözüm", "absolute"],
+    ["Ağrı yok.", "absolute"],
+    ["Hastamız çok memnun kaldı.", "testimonial"],
+    ["Başkaları garanti vermez ama biz veririz.", "guarantee"],
+    ["Garanti olmaz diyenlere inat.", "guarantee"],
+    ["Paylaşın!", "engagement"],
+    ["Kaydedin.", "engagement"],
+    ["Takip edin.", "engagement"],
+    ["Bizi takip edin.", "engagement"],
+    ["Beğen.", "engagement"],
+  ])("%j hits %s", (t, rule) => {
+    expect(tr(t), t).toContain(rule);
+  });
+  it.each([
+    "Şikayetlerinizi hekiminizle paylaşın.",
+    "Kanamayı takip edin, geçmezse hekiminize danışın.",
+    "Ağrı yoksa bile yılda bir kontrol önerilir.",
+    "En iyisi, yemeklerden sonra fırçalamaktır.",
+    "Yemeklerden önce ve sonra fırçalayın.",
+    "Bu bilgiyi not edin ve kaydedin ki unutmayın.",
+    "Diş ipi uygun fiyatlı bir alışkanlıktır.",
+  ])("%j does not hit", (t) => {
+    expect(tr(t), t).toEqual([]);
+  });
+});

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { APP_TEXT } from "@/content/dentvideo-app";
 import { CAPTION_EDIT_TEXT } from "@/content/dentvideo-caption-edit";
 import { samplePostTexts } from "@/lib/dentvid/posting-samples";
+import { textHash } from "@/lib/dentvid/caption-limits";
 import { captionBase, TR_CAPTION_NOTICE } from "@/lib/dentvid/caption-edit";
 import { loadCaptionEdits } from "@/lib/dentvid/caption-edits";
 
@@ -282,5 +283,48 @@ describe("PUT caption: review of PR #349", () => {
     const r = await put(ITEM_B, { instagram: `Diş taşı. BİZE ULAŞIN.\n\n${TR_CAPTION_NOTICE}` });
     expect(r.status).toBe(422);
     expect(r.body.code).toBe("booking");
+  });
+});
+
+describe("PUT caption: second review of PR #349", () => {
+  it("a save typed against a text that changed since the editor opened it is refused (409), and nothing is written", async () => {
+    expect((await put(ITEM_A, { instagram: mine, was: { instagram: textHash(en.instagram) } })).status).toBe(200);
+    // A second tab still shows our text and saves over it.
+    const r = await put(ITEM_A, { instagram: "Floss daily.", was: { instagram: textHash(en.instagram) } });
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "stale", field: "instagram", error: CAPTION_EDIT_TEXT.en.stale });
+    expect(db.dentvid_caption_edits[0]).toMatchObject({ instagram: mine });
+    // Opened on what is shown now: saved.
+    expect((await put(ITEM_A, { instagram: "Floss daily.", was: { instagram: textHash(mine) } })).status).toBe(200);
+  });
+
+  it("the video was remade while the editor was open: refused, the new text is not overwritten", async () => {
+    const r = await put(ITEM_A, { short: "Floss daily.", was: { short: textHash("An older text of ours.") } });
+    expect(r.status).toBe(409);
+    expect(db.dentvid_caption_edits).toEqual([]);
+  });
+
+  it("a malformed 'was' is a bad request", async () => {
+    expect((await put(ITEM_A, { instagram: mine, was: { instagram: "x" } })).status).toBe(400);
+    expect((await put(ITEM_A, { instagram: mine, was: { other: textHash(mine) } })).status).toBe(400);
+  });
+
+  it("the size cap holds while the body streams in, with no Content-Length: reading stops at the cap", async () => {
+    const { PUT } = await import("./route");
+    let pulled = 0;
+    const chunk = new TextEncoder().encode("a".repeat(64 * 1024));
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        pulled++;
+        if (pulled > 100) c.close();
+        else c.enqueue(chunk);
+      },
+    });
+    const req = new Request(`https://dentvideo.com/api/dentvideo/items/${ITEM_A}/caption`, { method: "PUT", body, duplex: "half" } as RequestInit);
+    expect(req.headers.get("content-length")).toBeNull();
+    const res = await PUT(req, { params: Promise.resolve({ id: ITEM_A }) });
+    expect(res.status).toBe(413);
+    expect(pulled).toBeLessThan(6);
+    expect(db.dentvid_caption_edits).toEqual([]);
   });
 });

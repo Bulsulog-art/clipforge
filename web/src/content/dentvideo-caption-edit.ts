@@ -32,6 +32,8 @@ export type CaptionEditText = {
   failed: string;
   /** Before the database is ready for it (0041 not applied). */
   unavailable: string;
+  /** The text changed after the editor opened it (the video was remade, or another tab saved): nothing was saved. */
+  stale: string;
   problems: Record<CaptionProblemCode, string>;
 };
 
@@ -47,6 +49,7 @@ const en: CaptionEditText = {
   help: "When you save, we look for the phrases health-advertising rules forbid, as we do in ours. We do not judge what your text means, so what it says about treatments is yours to stand behind. Nothing is posted.",
   failed: "Your text was not saved. Please try again.",
   unavailable: "Editing this text is not available yet. Please try again later.",
+  stale: "This text changed after you opened it, so yours was not saved. Copy what you wrote, reload the page and try again.",
   problems: {
     empty: "The text is empty. Write something or go back to our text.",
     tooLong: "This text has {n} characters. The limit is {max}, so please shorten it.",
@@ -76,6 +79,7 @@ const de: CaptionEditText = {
   help: "Beim Speichern suchen wir wie in unserem Text nach den Formulierungen, die die Regeln für Gesundheitswerbung verbieten. Was Ihr Text inhaltlich sagt, beurteilen wir nicht, für Aussagen zu Behandlungen stehen Sie selbst ein. Es wird nichts gepostet.",
   failed: "Ihr Text wurde nicht gespeichert. Bitte versuchen Sie es noch einmal.",
   unavailable: "Das Bearbeiten dieses Textes ist noch nicht verfügbar. Bitte versuchen Sie es später noch einmal.",
+  stale: "Dieser Text hat sich geändert, nachdem Sie ihn geöffnet haben. Ihrer wurde daher nicht gespeichert. Kopieren Sie Ihren Text, laden Sie die Seite neu und versuchen Sie es noch einmal.",
   problems: {
     empty: "Der Text ist leer. Schreiben Sie etwas oder gehen Sie zurück zu unserem Text.",
     tooLong: "Dieser Text hat {n} Zeichen. Erlaubt sind {max}, bitte kürzen Sie ihn.",
@@ -105,6 +109,7 @@ const es: CaptionEditText = {
   help: "Al guardar buscamos, como en el nuestro, las frases que prohíben las normas de publicidad sanitaria. No juzgamos lo que tu texto quiere decir, así que lo que dice sobre tratamientos es responsabilidad tuya. No se publica nada.",
   failed: "Tu texto no se guardó. Inténtalo de nuevo.",
   unavailable: "Todavía no se puede editar este texto. Inténtalo más tarde.",
+  stale: "Este texto cambió después de que lo abrieras, así que el tuyo no se guardó. Copia lo que escribiste, recarga la página e inténtalo de nuevo.",
   problems: {
     empty: "El texto está vacío. Escribe algo o vuelve a nuestro texto.",
     tooLong: "Este texto tiene {n} caracteres. El límite es {max}, así que acórtalo.",
@@ -134,6 +139,7 @@ const tr: CaptionEditText = {
   help: "Kaydettiğinizde, bizim metinde olduğu gibi sağlık tanıtım kurallarının yasakladığı ifadeleri ararız. Metnin ne anlattığını değerlendirmeyiz, tedaviler hakkında söyledikleri sizin sorumluluğunuzdadır. Hiçbir şey paylaşılmaz.",
   failed: "Metniniz kaydedilmedi. Lütfen tekrar deneyin.",
   unavailable: "Bu metni düzenlemek henüz mümkün değil. Lütfen daha sonra tekrar deneyin.",
+  stale: "Bu metin siz açtıktan sonra değişti, bu yüzden sizinki kaydedilmedi. Yazdığınızı kopyalayın, sayfayı yenileyin ve tekrar deneyin.",
   problems: {
     empty: "Metin boş. Bir şey yazın ya da bizim metne dönün.",
     tooLong: "Bu metin {n} karakter. Sınır {max}, lütfen kısaltın.",
@@ -163,6 +169,7 @@ const fr: CaptionEditText = {
   help: "À l'enregistrement, nous cherchons, comme dans le nôtre, les formulations interdites par les règles de publicité en santé. Nous ne jugeons pas le sens de votre texte, ce qu'il dit des soins relève donc de votre responsabilité. Rien n'est publié.",
   failed: "Votre texte n'a pas été enregistré. Veuillez réessayer.",
   unavailable: "La modification de ce texte n'est pas encore disponible. Veuillez réessayer plus tard.",
+  stale: "Ce texte a changé après que vous l'avez ouvert : le vôtre n'a donc pas été enregistré. Copiez ce que vous avez écrit, rechargez la page et réessayez.",
   problems: {
     empty: "Le texte est vide. Écrivez quelque chose ou revenez à notre texte.",
     tooLong: "Ce texte compte {n} caractères. La limite est de {max}, veuillez le raccourcir.",
@@ -192,6 +199,7 @@ const ja: CaptionEditText = {
   help: "保存すると、私たちの文章と同じく、医療広告のルールで禁じられている表現がないか確認します。文章の意味までは判断しないため、治療についての内容はご自身の責任でご確認ください。投稿はされません。",
   failed: "保存できませんでした。もう一度お試しください。",
   unavailable: "この文章の編集はまだご利用いただけません。しばらくしてからもう一度お試しください。",
+  stale: "開いた後にこの文章が変更されたため、保存されませんでした。書いた内容をコピーし、ページを再読み込みしてからもう一度お試しください。",
   problems: {
     empty: "文章が空です。何か書くか、元の文章に戻してください。",
     tooLong: "この文章は{n}文字です。上限は{max}文字なので、短くしてください。",
@@ -221,6 +229,7 @@ const ar: CaptionEditText = {
   help: "عند الحفظ نبحث عن العبارات التي تمنعها قواعد الإعلان الصحي، كما نفعل في نصّنا. لا نحكم على معنى نصّكم، لذا فما يقوله عن العلاجات مسؤوليتكم. لا يُنشر أي شيء.",
   failed: "لم يُحفظ نصّكم. يُرجى المحاولة مرة أخرى.",
   unavailable: "تعديل هذا النص غير متاح بعد. يُرجى المحاولة لاحقًا.",
+  stale: "تغيّر هذا النص بعد أن فتحته، لذلك لم يُحفظ نصك. انسخ ما كتبته، وأعد تحميل الصفحة، ثم حاول مرة أخرى.",
   problems: {
     empty: "النص فارغ. اكتبوا شيئًا أو عودوا إلى نصّنا.",
     tooLong: "في هذا النص {n} حرفًا. الحد الأقصى {max}، لذا يُرجى اختصاره.",
@@ -250,6 +259,7 @@ const pl: CaptionEditText = {
   help: "Przy zapisie szukamy, tak jak w naszym tekście, sformułowań zakazanych przez zasady reklamy medycznej. Nie oceniamy, co tekst znaczy, więc za to, co mówi o leczeniu, odpowiadają Państwo. Nic nie zostanie opublikowane.",
   failed: "Tekst nie został zapisany. Prosimy spróbować ponownie.",
   unavailable: "Edycja tego tekstu nie jest jeszcze dostępna. Prosimy spróbować później.",
+  stale: "Ten tekst zmienił się po tym, jak go otworzono, więc Twój nie został zapisany. Skopiuj to, co napisano, odśwież stronę i spróbuj ponownie.",
   problems: {
     empty: "Tekst jest pusty. Prosimy coś wpisać albo wrócić do naszego tekstu.",
     tooLong: "Ten tekst ma {n} znaków. Limit to {max}, prosimy go skrócić.",

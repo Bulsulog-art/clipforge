@@ -8,6 +8,7 @@ import { postTexts, type PostTexts } from "./posting";
 import {
   CAPTION_FIELDS,
   captionBase,
+  textHash,
   captionEditProblems,
   captionProblemText,
   cleanCaption,
@@ -21,10 +22,14 @@ import {
  * PUT /api/dentvideo/items/[id]/caption: the clinic's own Instagram and / or
  * TikTok / Shorts text for one of its videos (lib/dentvid/caption-edit.ts).
  *
- *   { instagram?: string | null, short?: string | null }
+ *   { instagram?: string | null, short?: string | null, was?: { instagram?: string, short?: string } }
  *
  * A string is the clinic's text for that field; null (or our text, sent back
  * unchanged) puts our text back; a field left out keeps what is stored.
+ * `was` is textHash of the text the editor opened for that field: when the
+ * text shown now differs (the video was remade, or another tab saved), the
+ * save is refused (409 "stale") rather than written over a text the clinic
+ * never saw.
  *
  * Owner-scoped like every clinic request: the video is read through the
  * owner's own client (RLS, and owner_id = the session's user), so another
@@ -37,7 +42,8 @@ import {
  */
 
 const Field = z.union([z.string().max(20_000), z.null()]).optional();
-export const CaptionBody = z.object({ instagram: Field, short: Field }).strict();
+const Hash = z.string().regex(/^[0-9a-f]{16}$/).optional();
+export const CaptionBody = z.object({ instagram: Field, short: Field, was: z.object({ instagram: Hash, short: Hash }).strict().optional() }).strict();
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -60,13 +66,39 @@ export interface CaptionStore {
 /** Bigger than two full texts in any script (2 × 20,000 characters, up to 3 bytes each in UTF-8). */
 export const CAPTION_BODY_MAX = 128 * 1024;
 
-/** The request body as JSON, or "tooLarge" before it is parsed; null when it is not JSON. */
+/**
+ * The request body as JSON, or "tooLarge"; null when it is not JSON. The cap holds while the body
+ * streams in (a client can lie about, or leave out, Content-Length): reading stops at the first chunk
+ * past it, so a huge body is never held whole.
+ */
 export async function readCaptionBody(req: Request): Promise<unknown | "tooLarge"> {
   if (Number(req.headers.get("content-length") ?? "0") > CAPTION_BODY_MAX) return "tooLarge";
-  const raw = await req.text().catch(() => "");
-  if (raw.length > CAPTION_BODY_MAX) return "tooLarge";
+  if (!req.body) return null;
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
   try {
-    return JSON.parse(raw) as unknown;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > CAPTION_BODY_MAX) {
+        await reader.cancel().catch(() => {});
+        return "tooLarge";
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    bytes.set(c, at);
+    at += c.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
   } catch {
     return null;
   }
@@ -90,6 +122,11 @@ export async function saveCaptionEdit(actor: DvActor, store: CaptionStore, itemI
   if (stored === "missing") return json({ error: t.unavailable, code: "unavailable" }, 503);
   const base = captionBase(ours);
   const now = withCaptionEdit(ours, stored);
+  // Typed against a text that is no longer the one shown: nothing is saved.
+  for (const f of CAPTION_FIELDS) {
+    const was = parsed.data.was?.[f];
+    if (parsed.data[f] !== undefined && was && was !== textHash(now.texts[f])) return json({ error: t.stale, code: "stale", field: f }, 409);
+  }
   const next: CaptionEdit = {
     instagram: now.edited.includes("instagram") ? now.texts.instagram : null,
     short: now.edited.includes("short") ? now.texts.short : null,

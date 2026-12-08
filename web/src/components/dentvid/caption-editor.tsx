@@ -4,18 +4,27 @@ import { useId, useState } from "react";
 import { Loader2, RotateCcw } from "lucide-react";
 import type { Locale } from "@/content/dentvideo-locales";
 import { captionEditText } from "@/content/dentvideo-caption-edit";
-import { CAPTION_EDIT_MAX, CAPTION_EDIT_MAX_TAGS, hashtagsIn, type CaptionField } from "@/lib/dentvid/caption-limits";
+import { CAPTION_EDIT_MAX, CAPTION_EDIT_MAX_TAGS, hashtagsIn, textHash, type CaptionField } from "@/lib/dentvid/caption-limits";
 import type { PostTexts } from "@/lib/dentvid/posting";
 
 export type CaptionSaved = { texts: PostTexts; edited: CaptionField[]; message: string };
 
-/** PUT the clinic's text for one field (null: back to ours). Resolves to what the server says, never throws. */
-export async function putCaption(itemId: string, field: CaptionField, value: string | null, failed: string): Promise<{ ok: true; saved: CaptionSaved } | { ok: false; error: string }> {
+/**
+ * PUT the clinic's text for one field (null: back to ours). `opened` is the text the editor opened: the
+ * server refuses the save if the text shown has changed since. Resolves to what the server says, never throws.
+ */
+export async function putCaption(
+  itemId: string,
+  field: CaptionField,
+  value: string | null,
+  failed: string,
+  opened?: string,
+): Promise<{ ok: true; saved: CaptionSaved } | { ok: false; error: string }> {
   try {
     const res = await fetch(`/api/dentvideo/items/${encodeURIComponent(itemId)}/caption`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ [field]: value }),
+      body: JSON.stringify({ [field]: value, ...(opened !== undefined ? { was: { [field]: textHash(opened) } } : {}) }),
     });
     const body = (await res.json().catch(() => ({}))) as { ok?: boolean; texts?: PostTexts; edited?: CaptionField[]; message?: string; error?: string };
     if (res.ok && body.ok && body.texts) return { ok: true, saved: { texts: body.texts, edited: body.edited ?? [], message: body.message ?? "" } };
@@ -53,6 +62,8 @@ export function CaptionEditor({
   const t = captionEditText(locale);
   const id = useId();
   const [text, setText] = useState(value);
+  // The text as it was opened, for the server's "changed since" check (it stays put while the clinic types).
+  const [opened] = useState(value);
   const [busy, setBusy] = useState<"save" | "reset" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const chars = text.trim().length;
@@ -62,7 +73,7 @@ export function CaptionEditor({
   async function send(value: string | null, kind: "save" | "reset") {
     setBusy(kind);
     setError(null);
-    const r = await putCaption(itemId, field, value, t.failed);
+    const r = await putCaption(itemId, field, value, t.failed, opened);
     setBusy(null);
     if (r.ok) onSaved(r.saved);
     else setError(r.error);

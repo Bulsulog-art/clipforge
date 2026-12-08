@@ -625,7 +625,7 @@
    },
    {
     "rule": "absolute",
-    "match": "Ağrısız",
+    "match": "%100",
     "why": "Absolute claims (painless, 100%, permanent, forever) overpromise outcomes."
    },
    {
@@ -655,6 +655,12 @@
     "start": 0,
     "end": 7,
     "match": "Ağrısız"
+   },
+   {
+    "rule": "absolute",
+    "start": 26,
+    "end": 30,
+    "match": "%100"
    },
    {
     "rule": "guarantee",
@@ -705,6 +711,12 @@
     "start": 0,
     "end": 7,
     "match": "Ağrısız"
+   },
+   {
+    "rule": "absolute",
+    "start": 26,
+    "end": 30,
+    "match": "%100"
    },
    {
     "rule": "guarantee",

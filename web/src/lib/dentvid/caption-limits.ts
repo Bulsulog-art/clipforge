@@ -18,3 +18,19 @@ export const CAPTION_FIELDS: readonly CaptionField[] = ["instagram", "short"];
 export function hashtagsIn(text: string): string[] {
   return text.match(/(?<![\p{L}\p{N}_&#])#(?=[\p{L}\p{N}_]*\p{L})[\p{L}\p{N}_]+/gu) ?? [];
 }
+
+/**
+ * A short, stable fingerprint of a text (FNV-1a, 64 bits as two 32-bit halves), the same in the browser
+ * and on the server. The editor sends the one of the text it opened, and the server refuses a save typed
+ * against a text that has changed since (the video was remade, or another tab saved).
+ */
+export function textHash(s: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ c, 0x01000193 + 0x100) >>> 0;
+  }
+  return `${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+}

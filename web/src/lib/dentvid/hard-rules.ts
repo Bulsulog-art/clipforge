@@ -116,6 +116,8 @@ export const HARD_RULES: Rule[] = [
       // tr de fr pt it es; Turkish negates after the verb ("garanti etmez").
       w(`${NEGATED}(garanti\\p{L}*|garantía|garanzia|garantia)(?!\\s+(etmez|edilemez|vermez))|risksiz`),
       w("sin riesgos?|sans risque|sem risco|senza rischi|risikofrei"),
+      // "Others don't guarantee it, but we do": the negation is the setup, not a hedge.
+      w("(ama|fakat|ancak|oysa) biz(im)? (veririz|veriyoruz|garanti\\p{L}*|sağlarız)|diyenlere inat"),
       // Launch markets (locale.ts marketRules TR/DE/AT/CH/ES/MX): § 3 HWG
       // (success presented as certain), RD 1907/1996 and the Mexican
       // Reglamento de Publicidad (no guaranteed results).
@@ -132,6 +134,9 @@ export const HARD_RULES: Rule[] = [
     why: "Absolute claims (painless, 100%, permanent, forever) overpromise outcomes.",
     patterns: [
       /(100|１００|١٠٠)\s?[%％٪]/,
+      // Turkish writes the sign first ("%100", "% 100") or the words ("yüzde yüz").
+      /[%％٪]\s?(100|１００|١٠٠)(?![\d０-９٠-٩])/,
+      w("yüzde (yüz|100)|ömürlük|hayat boyu|kesin çözüm\\p{L}*|(ağrı|acı) (yok|olmaz|hissetmezsiniz)(?!\\s*(mu|mı|ise|diye|da|de)(?![\\p{L}]))(?!\\s?\\?)"),
       w("painless|pain[- ]free|acısız|ağrısız|schmerzfrei\\p{L}*|schmerzlos\\p{L}*|sin dolor|indoloro|sans douleur|indolore|sem dor|indolor|senza dolore"),
       // "Nicht dauerhaft empfindlich" (not permanently sensitive) is the honest hedge.
       w(`${NEGATED}${AFTER_TEETH}(permanent(ly)?|kalıcı|dauerhaft\\p{L}*|bleibend\\p{L}*|permanente[s]?)${NOT_TEETH}`),
@@ -180,7 +185,7 @@ export const HARD_RULES: Rule[] = [
       // "Leading" as a verb ("…, leading your dentist to recommend a root canal", "leading dentists to
       // warn parents") or about a problem ("the leading problem dentists see") is not a claim either.
       w(`award[- ]winning|voted (the )?(best|top|#\\s?1|number one)( (${CLINIC_NOUNS.en}))?|top (${CLINIC_PLACE_EN})|(the )?leading (?!(${NOT_A_CLINIC_WORD_EN})\\s)(\\p{L}+ )?(${CLINIC_PLACE_EN}|dental team)(?!\\s+to(?![\\p{L}]))`),
-      w(`en iyi (${CLINIC_NOUNS.tr})|bir numara|en ucuz`),
+      w(`en iyi (${CLINIC_NOUNS.tr})|(bir|1) numara|en ucuz|eniyi\\p{L}*|\\p{L}+['’]n?[ıiuü]n en iyisi|(şehrin|ilçenin|bölgenin|semtin) en iyisi`),
       // Tanıtım Yönetmeliği (RG 33075): superiority, firsts, comparison with
       // other clinics.
       w(`ilk ve tek|tek adres\\p{L}*|lider (klini\\p{L}*|diş\\p{L}*|kurum\\p{L}*|merkez\\p{L}*|marka\\p{L}*)|(türkiye|bölge|şehr|ilç)(\\p{L}|['’])*\\s+(lider\\p{L}*|bir numara\\p{L}*|en iyi\\p{L}*)|en uygun fiyat\\p{L}*|en kaliteli|diğer klinikler(den|e göre)|rakipsiz`),
@@ -206,10 +211,10 @@ export const HARD_RULES: Rule[] = [
       // The whole amount, not one digit of it ("15.000 TL", not "0 TL"): a match starts at the
       // leftmost place it can, so letting the number run on makes it start at its first digit.
       /[$€£₺¥￥]\s?\d(?:[\d.,]*\d)?/,
-      /\d(?:[\d.,]*\d)?\s?(usd|eur|gbp|tl|try|€|zł|pln|aed|sar|jpy)(?![\p{L}])/iu,
+      /\d(?:[\d.,]*\d)?\s?(usd|eur|gbp|tl|try|lira|€|₺|£|\$|zł|pln|aed|sar|jpy)(?![\p{L}])/iu,
       /[\d٠-٩](?:[\d٠-٩.,٬]*[\d٠-٩])?\s?(درهم|ريال|دينار|ر\.س|د\.إ)|(درهم|ريال) ?[\d٠-٩](?:[\d٠-٩.,٬]*[\d٠-٩])?/u,
       /\d[\d,，]*\s?円/u,
-      w("indirim\\p{L}*|kampanya\\p{L}*|ücretsiz muayene|fırsat\\p{L}*"),
+      w("indirim\\p{L}*|kampanya\\p{L}*|ücretsiz (ilk )?muayene\\p{L}*|muayene(miz)? (ücretsiz|bedava)\\p{L}*|uygun fiyat(?!lı bir alışkanlık)\\p{L}*|fırsat\\p{L}*"),
       // RG 33075: no ücret, indirim, kampanya, taksit or gifts.
       w("taksit\\p{L}*|hediye\\p{L}*|promosyon\\p{L}*|ücretsiz (kontrol|danışma|konsültasyon|beyazlatma|diş taşı)\\p{L}*|bedava|sınırlı süre\\p{L}*"),
       w("rabatt\\p{L}*|sonderangebot\\p{L}*|aktionspreis\\p{L}*|kostenlose (beratung|untersuchung|zahnreinigung)"),
@@ -219,9 +224,10 @@ export const HARD_RULES: Rule[] = [
       // Spain and Mexico: draws, coupons and financing hooks ("meses sin intereses", "2x1").
       w("sorteo\\p{L}*|cup[oó]n\\p{L}*|meses sin intereses|2\\s?x\\s?1|precio especial|financiación (al )?0\\s?%|por tiempo limitado|(solo|sólo) (este|por este|durante este) mes"),
       /\d(?:[\d.,]*\d)?\s?(mxn|pesos)(?![\p{L}])/iu,
-      // French "promo" / "en promotion" / "nos promotions sur…". Not any word that starts with
-      // "promo": English "promote" and German "Promotion" (a doctorate) are not offers.
-      w("réduction\\p{L}*|promos?|(en|une|nos|vos|cette|des|les) promotions?|promotions? (sur|spéciale\\p{L}*|exceptionnelle\\p{L}*)|promotionnel\\p{L}*|offre spéciale|gratuit\\p{L}*"),
+      // "Promo", "promotion(s)", "promotional", French "promotionnel(le)". Not the verb ("promote",
+      // "promotes", "promoted", "promoting" are other words), and not German "Promotion", the
+      // doctorate ("nach seiner Promotion", "Promotion in Zahnmedizin", "Promotion an der Uni").
+      w(`réduction\\p{L}*|promos?|(?<!(seiner|ihrer|meiner|seine|ihre|meine|der|die|zur|nach|vor|mit|abgeschlossene\\p{L}*)\\s)promotion(s|al|nel\\p{L}*)?(?!\\s+(in|im|an|am|zum|zur|über|bei|bei|summa|magna|cum)(?!${L}))|offre spéciale|gratuit\\p{L}*`),
       w("desconto\\p{L}*|promoção|oferta especial|grátis"),
       w("scont\\p{L}*|offerta speciale|promozion\\p{L}*"),
       w("rabat\\p{L}*|zniżk\\p{L}*|promocj\\p{L}*|promocyjn\\p{L}*|gratis|za darmo|bezpłatn\\p{L}* (konsultacj|wizyt|przegląd|badani|wybielani)\\p{L}*|oferta specjalna"),
@@ -237,7 +243,7 @@ export const HARD_RULES: Rule[] = [
       // time: "brush before and after meals" / "antes y después de comer"
       // was rejecting good aftercare advice.
       w("before (and|&) after(?!\\s+(meals?|eating|food|each|every|you|your|brushing|bed|sleep))|before/after"),
-      w("(?<!(yemek|yemekler|yemeklerden|fırçalama)\\s)öncesi (ve )?sonrası"),
+      w("(?<!(yemek|yemekler|yemeklerden|fırçalama)\\s)öncesi\\s?(ve |[-/&]\\s?)?sonrası"),
       // "Vorher-Nachher", "Vorher/Nachher-Bilder", "vorher & nachher" (§ 11 HWG);
       // "putzen Sie vorher und nachher gründlich" is an instruction, not a result.
       w("vorher\\s?[-/&]?\\s?nachher|vorher und nachher(?!\\s+(gründlich|sorgfältig|gut|putzen|reinigen|spülen|essen|trinken|jede\\p{L}*|de[mnr]|die|das|ihre|ihr|zähne|mund))"),
@@ -268,6 +274,8 @@ export const HARD_RULES: Rule[] = [
           "|(our|so many|thousands of|hundreds of|\\d[\\d.,]*\\+?) (happy|satisfied) patients|(happy|satisfied) patients (say|said|recommend|agree|love|trust|rate|choose)" +
           "|patients love (us|our|coming)|testimonials?",
       ),
+      // Türkiye: a patient's satisfaction as a claim (RG 33075 md. 5/1-e).
+      w("hasta(mız|larımız) (çok )?(memnun|mutlu)\\p{L}*|memnun (kalan )?hasta(mız|larımız)"),
       w("hastalarımız (diyor|anlatıyor)"),
       // RG 33075: patients' thank-you and satisfaction statements.
       w("hasta yorum\\p{L}*|hastalarımızın (yorum|teşekkür|deneyim)\\p{L}*|teşekkür mesaj\\p{L}*|memnun hasta\\p{L}*|hasta memnuniyet\\p{L}*"),
@@ -332,9 +340,20 @@ export function trLower(text: string): string {
  * around its match ("If a tooth is knocked out, call us today") must not
  * vanish and turn good advice into a hit.
  */
+const GLOBAL = new WeakMap<RegExp, RegExp>();
+/** The global copy of a rule's pattern, made once: matchAll needs "g", and building it on every call cost a regex compile per rule per text. */
+export function globalOf(re: RegExp): RegExp {
+  let g = GLOBAL.get(re);
+  if (!g) {
+    g = re.flags.includes("g") ? re : new RegExp(re.source, `${re.flags}g`);
+    GLOBAL.set(re, g);
+  }
+  return g;
+}
+
 function matchesIn(text: string, re: RegExp, all: boolean): { start: number; match: string }[] {
   const out: { start: number; match: string }[] = [];
-  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+  const g = globalOf(re);
   const seen = new Set<string>();
   const lowered = trLower(text);
   for (const view of lowered === text ? [text] : [text, lowered]) {
@@ -499,7 +518,11 @@ export const MARKET_HARD_RULES: Readonly<Record<string, readonly MarketRule[]>> 
     {
       id: "engagement",
       why: "Visual posts must not invite likes, comments or reshares; under RG 33075 md. 7/1-ğ they are to be closed on the post.",
-      patterns: [w("yorum(lara|larda|lar(ı|a)|unuzu|da)? (yaz\\p{L}*|bırak\\p{L}*|belirt\\p{L}*)|yorum yap\\p{L}*|beğen(meyi|in|ip|mek)\\p{L}*|(bu )?(videoyu|gönderiyi) (paylaş|kaydet)\\p{L}*|paylaşmayı unutma\\p{L}*")],
+      patterns: [w("yorum(lara|larda|lar(ı|a)|unuzu|da)? (yaz\\p{L}*|bırak\\p{L}*|belirt\\p{L}*)|yorum yap\\p{L}*|beğen(meyi|in|ip|mek)\\p{L}*|(bu )?(videoyu|gönderiyi) (paylaş|kaydet)\\p{L}*|paylaşmayı unutma\\p{L}*|(bizi|hesabımızı|sayfamızı|profilimizi) takip ed\\p{L}*"),
+        // A bare imperative standing as its own sentence ("Paylaşın!", "Kaydedin.", "Takip edin.",
+        // "Beğen."): "şikayetlerinizi hekiminizle paylaşın" and "kanamayı takip edin" are advice.
+        /(?<=^|[.!?…]\s*|\n\s*)(paylaş(ın|ınız)?|kaydet|kayded(in|iniz)|takip ed(in|iniz)|beğen(in|iniz)?)(?=\s*([.!?…,]|$))/imu,
+      ],
     },
     {
       id: "giveaway",
@@ -524,7 +547,11 @@ export const MARKET_HARD_RULES: Readonly<Record<string, readonly MarketRule[]>> 
             "bizi ara(yın|yabilirsiniz)|(hemen|şimdi|bugün) ara(yın|yabilirsiniz)",
             "bize (ulaş(ın|abilirsiniz)|yaz(ın|abilirsiniz)|danış(ın|abilirsiniz)|sor(un|abilirsiniz)|gel(in|ebilirsiniz))",
             "(bizimle|kliniğimizle|ekibimizle|merkezimizle) iletişime geç(in|ebilirsiniz)",
-            "sizi (kliniğimizde |kliniğimize |merkezimizde |muayenehanemizde )?bekliyoruz",
+            "siz(i|leri) (kliniğimizde |kliniğimize |merkezimizde |muayenehanemizde )?bekliyoruz",
+            "(siz(i|leri) )?(muayeneye|kontrole|kliniğimize|merkezimize) bekleriz|siz(i|leri) bekleriz",
+            "randevu (için|icin)\\s*(:|ara(yın|yınız|yabilirsiniz)|dm|whatsapp|mesaj|yaz(ın|abilirsiniz)|bize|bizi)",
+            "bize mesaj (at|gönder)(ın|abilirsiniz)|online randevu\\p{L}*",
+            "(profil|bio)\\p{L}* (link|bağlantı)\\p{L}*|linke tıkla\\p{L}*",
             "dm(['’]den)? (yaz|at)(ın|abilirsiniz)|whatsapp(['’]tan)? (yaz|ulaş)(ın|abilirsiniz)",
           ].join("|"),
         ),

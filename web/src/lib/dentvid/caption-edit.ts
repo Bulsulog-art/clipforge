@@ -13,11 +13,19 @@
  *
  * The text is read as the viewer sees it (NFKC, without invisible format
  * characters, whitespace as one space, letter-spaced words joined, hashtags
- * split into words, Turkish capitals, and for Türkiye also without Turkish
- * letters). A rule match that our own text carries may stay only where the
- * whole sentence around it is ours, unchanged, and no more often than ours
- * has it (review of PR #349: a substring count let "permanent teeth" pay for
- * "permanent results").
+ * split into words, Turkish capitals), and once more loosely (loose(): without
+ * accents or marks in any language, look-alike letters as letters, signs and
+ * emoji between letters as a space, leetspeak, pieces of a claim joined; the
+ * rules are read the same way). Claims glued into one token (a hashtag, a
+ * handle, an address, "pain‑free") are read as their letters run together.
+ * A rule match that our own text carries may stay only where the whole
+ * sentence around it is ours, unchanged, between the same neighbours, and no
+ * more often than ours has it (reviews of PR #349: a substring count let
+ * "permanent teeth" pay for "permanent results"; a kept question let a new
+ * answer through).
+ *
+ * Deterministic checks cannot catch every rewording. The clinic posts from its
+ * own account, and the save message says what the text claims is theirs.
  *
  * Limits (caption-limits.ts): 2,200 characters per text, at most 5 hashtags in the Instagram text.
  */
@@ -25,9 +33,9 @@ import type { CaptionProblemCode } from "@/content/dentvideo-caption-edit";
 import { FEAR_RULE, HARD_RULES, MARKET_HARD_RULES, findHardSpans, marketCode, trLower, type Rule } from "./hard-rules";
 import { TR_STEERING } from "./closing-line";
 import type { PostTexts } from "./posting";
-import { CAPTION_EDIT_MAX, CAPTION_EDIT_MAX_TAGS, CAPTION_FIELDS, hashtagsIn, type CaptionField } from "./caption-limits";
+import { CAPTION_EDIT_MAX, CAPTION_EDIT_MAX_TAGS, CAPTION_FIELDS, hashtagsIn, textHash, type CaptionField } from "./caption-limits";
 
-export { CAPTION_EDIT_MAX, CAPTION_EDIT_MAX_TAGS, CAPTION_FIELDS, hashtagsIn, type CaptionField };
+export { CAPTION_EDIT_MAX, CAPTION_EDIT_MAX_TAGS, CAPTION_FIELDS, hashtagsIn, textHash, type CaptionField };
 
 /**
  * Türkiye's required sentence (RG 33075 md. 7/1-k), as worker/src/dental/
@@ -129,28 +137,145 @@ function tagWords(text: string): string {
     .join("\n");
 }
 
-/** Türkiye: the text and the rules without Turkish letters, so "agrisiz" or "ucretsiz muayene" read as what they are. */
-const TR_FOLD: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u" };
-const fold = (s: string) => s.replace(/[çğıöşüâîû]/g, (c) => TR_FOLD[c]);
-const foldText = (s: string) => fold(trLower(s));
+/*
+ * The loose reading (second review of PR #349): what a phone shows as a word, whatever it is made
+ * of. Small capitals, circled and squared letters and flag letters as letters; accents, combining
+ * marks, Arabic tatweel and harakat dropped (and the rules read the same way, so "für" meets
+ * "fuer" and "réduction" meets "reduction"); blank-looking letters, emoji, dashes, slashes and
+ * dots between letters as one space; digits inside a word read as the letters they stand in for
+ * ("gu4ranteed"); "1OO%" and "💯" as 100%; separators between Japanese characters dropped;
+ * single letters ("g, u, a, r…") and short pieces of a claim ("gua ran teed") joined.
+ */
+const LOOK_ALIKE: Record<string, string> = Object.fromEntries(
+  Array.from("ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡʏᴢ").map((c, i) => [c, "abcdefghijklmnopqrstuvwyz"[i]]),
+);
+const LEET: Record<string, string> = { "4": "a", "3": "e", "0": "o", "1": "i" };
+const CJK = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー";
+const CJK_GAP = new RegExp(`(?<=[${CJK}])[^\\p{L}\\p{N}\\n]+(?=[${CJK}])`, "gu");
+const GERMAN = new Set(["DE", "AT", "CH"]);
+
+/** Letters without accents or marks, for a text and for a rule's source alike. */
+function bare(s: string, german: boolean): string {
+  const out = s
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/ـ/g, "")
+    .replace(/ı/g, "i")
+    .replace(/ł/g, "l")
+    .replace(/Ł/g, "L");
+  return german ? out.replace(/([aou])e/gi, "$1") : out;
+}
 
 /**
- * The clinic's name and city on a "📍" line (ours writes one) are not claims. They are left out of that
- * line only, only when 4 letters or longer, only as whole words, and only when the name is not a claim
- * on its own: "Painless Dental" stays a promise wherever it is written (review of PR #349).
+ * Hard terms a clinic might split into pieces ("gua ran teed", "pain less", "guar-anteed"), as one
+ * word, in the loose reading's letters. Pieces are joined only when together they are one of these.
  */
-function withoutNames(text: string, names: readonly (string | null | undefined)[], rules: readonly Rule[]): string {
-  const ok = names
-    .map((n) => n?.normalize("NFKC").replace(/\s+/g, " ").trim() ?? "")
-    .filter((n) => n.length >= 4 && findHardSpans(n, rules).length === 0 && !tagTerm(n.replace(/\s+/g, "")));
-  if (!ok.length) return text;
-  return text
+const PIECES =
+  /^(guaranteed?|guarantees|painless|painfree|riskfree|risikofrei|schmerzfrei|schmerzlos|garantiert|garantizad[oa]s?|garantie|garantili|agrisiz|acisiz|indoloro|indolore|permanent|discount|indirim|bedava|ucretsiz|rabatt|cheapest|beforeafter|vorhernachher|oncesisonrasi|testimonials?)$/;
+
+function joinPieces(line: string): string {
+  const words = line.split(" ");
+  const out: string[] = [];
+  for (let i = 0; i < words.length; ) {
+    let took = 1;
+    for (let k = 4; k >= 2; k--) {
+      const piece = words.slice(i, i + k);
+      if (piece.length < k || piece.some((p) => p.length > 7 || !/^\p{L}+$/u.test(p))) continue;
+      if (PIECES.test(piece.join(""))) {
+        out.push(piece.join(""));
+        took = k;
+        break;
+      }
+    }
+    if (took === 1) out.push(words[i]);
+    i += took;
+  }
+  return out.join(" ");
+}
+
+function loose(text: string, german: boolean): string {
+  const t = text
+    .replace(/💯/gu, "100%")
+    .replace(/[\u{1F150}-\u{1F169}]/gu, (c) => String.fromCharCode(65 + c.codePointAt(0)! - 0x1f150))
+    .replace(/[\u{1F170}-\u{1F189}]/gu, (c) => String.fromCharCode(65 + c.codePointAt(0)! - 0x1f170))
+    .replace(/[\u{1F1E6}-\u{1F1FF}]/gu, (c) => String.fromCharCode(65 + c.codePointAt(0)! - 0x1f1e6))
+    .replace(/[ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡʏᴢ]/gu, (c) => LOOK_ALIKE[c])
+    // A capital I written for an l inside a lower-case word ("aIın").
+    .replace(/(?<=\p{Ll})I(?=\p{Ll})/gu, "l")
+    // Blank letters that show as a space.
+    .replace(/[ㅤᅟᅠﾠ⠀]/g, " ");
+  const lowered = bare(trLower(t).toLowerCase(), german)
+    .replace(/(?<![\p{L}\p{N}])[\doO]*\d[\doO]*(?=\s?%)/gu, (m) => m.replace(/o/gi, "0"))
+    .replace(/(?<=\p{L})[4310](?=\p{L})/gu, (d) => LEET[d])
+    .replace(/(?<=\p{L})[!|](?=\p{L})/gu, "i")
+    .replace(/(?<=\p{L})\$+(?![\p{N}])/gu, (m) => "s".repeat(m.length))
+    .replace(CJK_GAP, "");
+  return lowered
     .split("\n")
     .map((line) => {
-      if (!line.trimStart().startsWith("📍")) return line;
-      let l = line;
-      for (const n of ok) l = l.replace(new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "giu"), " ");
-      return l;
+      const spaced = line
+        .replace(/[^\p{L}\p{N}\p{Sc}%]+/gu, (run) => (/[.!?。！？؟…]\s/.test(run) || /[.!?。！？؟…]$/.test(run) ? ". " : " "))
+        .trim();
+      return joinPieces(joinSpelled(spaced));
+    })
+    .join("\n");
+}
+
+/**
+ * Claims glued into one token: a hashtag, a handle, an address or a word with its pieces held
+ * together by dashes, dots or emoji ("#best-dentist", "@bestdentistbristol", "bestdentist.com",
+ * "pain‑free", "p🦷a🦷i🦷n🦷l🦷e🦷s🦷s"), read as its letters run together. A single plain word
+ * is left to the rules, except the few that are only ever claims ("painfree", "booknow").
+ */
+const GLUED_WORDS: [RegExp, CaptionProblemCode][] = [
+  [/painfree|riskfree|100percent|guaranteedresults?|omurboyu|hayatboyu/, "promise"],
+  [/(?:best|top|leading|cheapest|no1|number1|numberone)(?:dentist|dental|clinic|practice|doctor|orthodont|implant|smile)|eniyi(?:dis|klinik|hekim|doktor)/, "best"],
+  [/specialoffer|percentoff|freeconsult|freewhitening|freecheckup/, "price"],
+  [/beforeafter|beforeandafter|oncesisonrasi|vorhernachher/, "beforeAfter"],
+  [/booknow|booktoday|bookonline|callnow|callustoday|randevual/, "booking"],
+];
+function gluedTerm(token: string, german: boolean): CaptionProblemCode | null {
+  const runs = loose(token, german).match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (!runs.length) return null;
+  const glued = runs.join("");
+  const whole = runs.length > 1 || /^[#@]/.test(token) || /\.[a-z]{2,}/i.test(token);
+  if (whole) {
+    const code = tagTerm(glued);
+    if (code) return code;
+  }
+  for (const [re, code] of GLUED_WORDS) if (re.test(glued)) return code;
+  return null;
+}
+
+/** The clinic's name and city, when they are not claims on their own (review of PR #349: "Painless Dental" stays a promise). */
+function cleanNames(names: readonly (string | null | undefined)[], rules: readonly Rule[]): { name: string; i: number }[] {
+  return names
+    .map((n, i) => ({ name: n?.normalize("NFKC").replace(/\s+/g, " ").trim() ?? "", i }))
+    .filter(({ name }) => name.length >= 4 && findHardSpans(name, rules).length === 0 && !tagTerm(name.replace(/\s+/g, "")));
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const wholeWord = (s: string) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(s)}(?![\\p{L}\\p{N}])`, "giu");
+
+/**
+ * Our "📍" line names the clinic and its city, and they are not claims. But the line is read with
+ * the names in place, and twice more under it (second review of PR #349): with every word of the
+ * names taken out ("📍 pain Bristol less" reads "pain less") and with each name as what it is
+ * ("📍 Top Harbour Dental Clinic" reads "Top dental clinic", "📍 Best in Bristol" "Best in town").
+ * A match in the line itself may stay only if it lies wholly inside a name (inName).
+ */
+function withPinReadings(text: string, names: { name: string; i: number }[]): string {
+  if (!names.length) return text;
+  const words = [...new Set(names.flatMap(({ name }) => name.split(" ")).filter((w) => w.length >= 3))].sort((a, b) => b.length - a.length);
+  return text
+    .split("\n")
+    .flatMap((line) => {
+      if (!line.trimStart().startsWith("📍")) return [line];
+      let out = line;
+      for (const w of words) out = out.replace(wholeWord(w), " ");
+      let as = line;
+      for (const { name, i } of [...names].sort((a, b) => b.name.length - a.name.length)) as = as.replace(wholeWord(name), i === 0 ? "dental clinic" : "town");
+      return [line, out.replace(/ +/g, " ").trim(), as];
     })
     .join("\n");
 }
@@ -158,6 +283,20 @@ function withoutNames(text: string, names: readonly (string | null | undefined)[
 /* --------------------------------------------------------------------- the rules */
 
 const STEERING: Rule = { id: "steering" as Rule["id"], why: "", patterns: [TR_STEERING] };
+
+/**
+ * Edit-only wording: what the loose reading leaves of a claim once its signs are gone ("before /
+ * after" reads "before after", "100 percent"). Kept here, not in the worker's rules, because our
+ * own texts are written with the signs and the worker never reads them loosely.
+ */
+const LOOSE_EXTRA: Rule[] = [
+  { id: "absolute", why: "", patterns: [/(?<![\p{L}\p{N}])(100|hundred) ?percent(?![\p{L}])/iu] },
+  {
+    id: "before_after",
+    why: "",
+    patterns: [/(?<![\p{L}])before ?(\+|vs\.?|n|x|→|->)? ?after(?!\s+(meals?|eating|food|each|every|you|your|brushing|bed|sleep))(?![\p{L}])/iu],
+  },
+];
 
 const RULE_CODE: Record<string, CaptionProblemCode> = {
   guarantee: "promise",
@@ -172,19 +311,40 @@ const RULE_CODE: Record<string, CaptionProblemCode> = {
   steering: "booking",
 };
 
-function rulesFor(market: string): Rule[] {
-  const rules: Rule[] = [...HARD_RULES, FEAR_RULE, ...((MARKET_HARD_RULES[market] ?? []) as unknown as Rule[])];
-  if (market === "TR") rules.push(STEERING);
-  return rules;
+/**
+ * The markets whose rules a clinic's text is held to: its country's, and Türkiye's too for a
+ * clinic that writes in Turkish, wherever it is (second review of PR #349).
+ */
+export function captionMarkets(country?: string | null, language?: string | null): string[] {
+  const m = captionMarket(country, language);
+  const out = m ? [m] : [];
+  if (plain(language ?? "").startsWith("tr") && m !== "TR") out.push("TR");
+  return out;
 }
 
-const folded = new Map<string, Rule[]>();
-function foldedRules(market: string): Rule[] {
-  let r = folded.get(market);
-  if (!r) {
-    r = rulesFor(market).map((rule) => ({ ...rule, patterns: rule.patterns.map((re) => new RegExp(fold(re.source), re.flags)) }));
-    folded.set(market, r);
-  }
+const ruleCache = new Map<string, Rule[]>();
+function rulesFor(markets: readonly string[], loosely = false): Rule[] {
+  const key = `${markets.join(",")}|${loosely}`;
+  let r = ruleCache.get(key);
+  if (r) return r;
+  const base: Rule[] = [...HARD_RULES, FEAR_RULE];
+  for (const m of markets) base.push(...((MARKET_HARD_RULES[m] ?? []) as unknown as Rule[]));
+  if (markets.includes("TR")) base.push(STEERING);
+  if (loosely) base.push(...LOOSE_EXTRA);
+  const german = markets.some((m) => GERMAN.has(m));
+  r = loosely
+    ? base.map((rule) => ({
+        ...rule,
+        patterns: rule.patterns.map((re) => {
+          try {
+            return new RegExp(bare(re.source, german), re.flags);
+          } catch {
+            return re;
+          }
+        }),
+      }))
+    : base;
+  ruleCache.set(key, r);
   return r;
 }
 
@@ -215,25 +375,31 @@ function sentenceEnds(text: string): number[] {
   return ends;
 }
 const norm = (s: string) => trLower(s).toLowerCase().replace(/\s+/g, " ").trim();
+/** A sentence that is no neighbour: empty, or only hashtags (a clinic adds its own at the end). */
+const noNeighbour = (s: string) => !s || /^(#[\p{L}\p{N}_]+\s*)+$/u.test(s);
 
-function sentenceAt(text: string, ends: number[], start: number, end: number): string {
+/**
+ * The sentence a match sits in, with the sentence before and after it (second review of PR #349:
+ * "Is whitening permanent? Yes, with us." kept our question and changed its answer).
+ */
+function contextAt(text: string, ends: number[], start: number, end: number): string {
+  const segs: string[] = [];
   let a = 0;
-  let b = text.length;
-  for (const e of ends) {
-    if (e <= start) a = e;
-    if (e >= end) {
-      b = e;
+  let b = ends.length - 1;
+  for (let i = 1; i < ends.length; i++) {
+    if (ends[i] <= start) a = i;
+    if (ends[i] >= end) {
+      b = i;
       break;
     }
   }
-  return norm(text.slice(a, b));
-}
-
-function sentencesOf(text: string): Set<string> {
-  const ends = sentenceEnds(text);
-  const out = new Set<string>();
-  for (let i = 1; i < ends.length; i++) out.add(norm(text.slice(ends[i - 1], ends[i])));
-  return out;
+  for (let i = 1; i < ends.length; i++) segs.push(norm(text.slice(ends[i - 1], ends[i])));
+  const cur = norm(text.slice(ends[a], ends[b]));
+  let prev = "";
+  for (let i = a - 1; i >= 0 && !prev; i--) if (!noNeighbour(segs[i])) prev = segs[i];
+  let next = "";
+  for (let i = b; i < segs.length && !next; i++) if (!noNeighbour(segs[i])) next = segs[i];
+  return `${prev}\u0001${cur}\u0001${next}`;
 }
 
 /* ------------------------------------------------------------------- the check */
@@ -241,39 +407,37 @@ function sentencesOf(text: string): Set<string> {
 /** One way of reading a text: `scan` is matched; `seg` (same length) is where its sentences are cut. */
 type View = { scan: string; seg: string; rules: readonly Rule[] };
 
-function viewsOf(text: string, market: string): View[] {
-  const rules = rulesFor(market);
+function viewsOf(text: string, markets: readonly string[]): View[] {
+  const rules = rulesFor(markets);
+  const loose_ = rulesFor(markets, true);
+  const german = markets.some((m) => GERMAN.has(m));
   const lines = text;
   const flat = lines.replace(/\n/g, " ");
   const spelled = joinSpelled(lines);
   const tags = tagWords(lines);
-  const out: View[] = [
+  const looseLines = loose(lines, german);
+  const looseTags = loose(tags, german);
+  return [
     { scan: lines, seg: lines, rules },
     { scan: flat, seg: lines, rules },
     { scan: spelled, seg: spelled, rules },
     { scan: tags, seg: tags, rules },
+    { scan: looseLines, seg: looseLines, rules: loose_ },
+    { scan: looseLines.replace(/\n/g, " "), seg: looseLines, rules: loose_ },
+    { scan: looseTags, seg: looseTags, rules: loose_ },
   ];
-  if (market === "TR") {
-    const fr = foldedRules(market);
-    for (const v of out.slice(0, 4)) out.push({ scan: foldText(v.scan), seg: foldText(v.seg), rules: fr });
-  }
-  return out;
 }
 
-type Hit = { code: CaptionProblemCode; phrase: string; key: string; sentence: string; at: number };
+type Hit = { code: CaptionProblemCode; phrase: string; key: string; ctx: string; at: number };
 
 function hitsIn(view: View): Hit[] {
   const ends = sentenceEnds(view.seg);
   const out: Hit[] = [];
   for (const rule of view.rules) {
     for (const s of findHardSpans(view.scan, [rule])) {
-      out.push({
-        code: RULE_CODE[rule.id] ?? "market",
-        phrase: s.match.trim(),
-        key: `${rule.id}|${norm(s.match)}`,
-        sentence: sentenceAt(view.seg, ends, s.start, s.end),
-        at: s.start,
-      });
+      const key = `${rule.id}|${norm(s.match)}`;
+      const phrase = s.match.trim();
+      out.push({ code: RULE_CODE[rule.id] ?? "market", phrase: phrase.length > 60 ? `${phrase.slice(0, 59)}…` : phrase, key, ctx: `${key}\u0002${contextAt(view.seg, ends, s.start, s.end)}`, at: s.start });
     }
   }
   return out.sort((a, b) => a.at - b.at);
@@ -292,17 +456,17 @@ function mixedWords(text: string): string[] {
  * Everything that stops this text from being saved, in a stable order (the
  * clinic is shown the first). `original` is our text for the same field: a
  * required notice in it must stay, and a rule match it carries may stay only
- * inside the same, unchanged sentence.
+ * inside the same, unchanged sentence, between the same neighbours.
  */
 export function captionEditProblems(
   raw: string,
   args: {
     field: CaptionField;
     country?: string | null;
-    /** The clinic's language: a Turkish clinic with no country set is held to Türkiye's rules. */
+    /** The clinic's language: a Turkish-writing clinic is held to Türkiye's rules too (captionMarkets). */
     language?: string | null;
     original?: string | null;
-    /** The clinic's name and city, for our "📍" line (withoutNames). */
+    /** The clinic's name and city, for our "📍" line (withPinReadings). */
     names?: readonly (string | null | undefined)[];
   },
 ): CaptionProblem[] {
@@ -314,18 +478,25 @@ export function captionEditProblems(
   const tags = hashtagsIn(text).length;
   if (args.field === "instagram" && tags > CAPTION_EDIT_MAX_TAGS) out.push({ code: "tooManyTags", n: tags, max: CAPTION_EDIT_MAX_TAGS });
 
-  const market = captionMarket(args.country, args.language);
+  const markets = captionMarkets(args.country, args.language);
+  const german = markets.some((m) => GERMAN.has(m));
   const original = args.original ? cleanCaption(args.original) : "";
   // A notice our text carries cannot be edited away, whatever the clinic's country says.
   const flat = (s: string) => readable(s).replace(/\s+/g, " ");
   if (original && flat(original).includes(flat(TR_CAPTION_NOTICE)) && !flat(text).includes(flat(TR_CAPTION_NOTICE)))
     out.push({ code: "notice", notice: TR_CAPTION_NOTICE });
 
-  const rules = rulesFor(market);
-  const mine = withoutNames(readable(text), args.names ?? [], rules);
-  const ours = original ? withoutNames(readable(original), args.names ?? [], rules) : "";
+  const names = cleanNames(args.names ?? [], rulesFor(markets));
+  const mine = withPinReadings(readable(text), names);
+  const ours = original ? withPinReadings(readable(original), names) : "";
+  // A match wholly inside the clinic's name or city, on our "📍" line: the name is not a claim.
+  const looseNames = names.map(({ name }) => loose(name, german));
+  const inName = (h: Hit) => {
+    const p = loose(h.phrase, german);
+    return !!p && looseNames.some((n) => n.includes(p) && loose(h.ctx.split("\u0001")[1] ?? "", german).includes(n));
+  };
 
-  for (const word of mixedWords(mine)) out.push({ code: "mixedScript", phrase: word });
+  for (const word of mixedWords(readable(text))) out.push({ code: "mixedScript", phrase: word });
 
   const seen = new Set<string>();
   const add = (p: CaptionProblem) => {
@@ -335,22 +506,28 @@ export function captionEditProblems(
     out.push(p);
   };
 
-  const oursViews = ours ? viewsOf(ours, market) : [];
-  viewsOf(mine, market).forEach((view, i) => {
+  const oursViews = ours ? viewsOf(ours, markets) : [];
+  viewsOf(mine, markets).forEach((view, i) => {
     const hits = hitsIn(view);
     if (!hits.length) return;
-    const theirs = oursViews[i] ? hitsIn(oursViews[i]) : [];
-    const have = tally(hits.map((h) => h.key));
-    const allowed = tally(theirs.map((h) => h.key));
-    const ourSentences = oursViews[i] ? sentencesOf(oursViews[i].seg) : new Set<string>();
+    const have = tally(hits.map((h) => h.ctx));
+    const allowed = tally(oursViews[i] ? hitsIn(oursViews[i]).map((h) => h.ctx) : []);
     for (const h of hits) {
-      // Ours carries it, as often, in this very sentence: it passed our review there (the model's too).
-      if ((have.get(h.key) ?? 0) <= (allowed.get(h.key) ?? 0) && ourSentences.has(h.sentence)) continue;
+      // Ours carries it, as often, in this very sentence between the same neighbours: it passed our review there (the model's too).
+      if ((have.get(h.ctx) ?? 0) <= (allowed.get(h.ctx) ?? 0)) continue;
+      if (names.length && inName(h)) continue;
       add({ code: h.code, phrase: h.phrase });
     }
   });
 
-  // Claims run together in one hashtag.
+  // Claims glued into one token, and run together in one hashtag.
+  const tokens = (s: string) => s.split(/\s+/).filter(Boolean);
+  const ourTokens = tally(tokens(ours).map((t) => norm(t)));
+  const myTokens = tally(tokens(mine).map((t) => norm(t)));
+  for (const token of tokens(mine)) {
+    const code = gluedTerm(token, german);
+    if (code && (myTokens.get(norm(token)) ?? 0) > (ourTokens.get(norm(token)) ?? 0)) add({ code, phrase: token });
+  }
   const ourTags = tally(hashtagsIn(ours).map((t) => norm(t)));
   const myTags = tally(hashtagsIn(mine).map((t) => norm(t)));
   for (const tag of hashtagsIn(mine)) {
@@ -369,16 +546,7 @@ export type CaptionEdit = { instagram: string | null; short: string | null };
  * old text no longer applies: it is ignored, and our new text shows.
  */
 export function captionBase(texts: PostTexts): string {
-  // FNV-1a, 64 bits as two 32-bit halves: short, stable, the same in the browser and on the server.
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  const s = `${texts.instagram}\u0000${texts.short}`;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
-    h2 = Math.imul(h2 ^ c, 0x01000193 + 0x100) >>> 0;
-  }
-  return `${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+  return textHash(`${texts.instagram}\u0000${texts.short}`);
 }
 
 export type CaptionEditRow = { instagram?: unknown; short?: unknown; base?: unknown };
