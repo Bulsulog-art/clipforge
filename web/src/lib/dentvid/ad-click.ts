@@ -37,18 +37,23 @@ export const AD_DECLINED_KEY = "dv-ad-declined";
 
 /**
  * Countries where an ad click id is stored only with consent: the EU, the
- * rest of the EEA, the UK and Switzerland.
+ * rest of the EEA, the UK and Switzerland. The third line: parts of the EU
+ * that have an ISO code of their own, which is what the IP database returns
+ * for them (France's outermost regions and Finland's Åland), so "FR" / "FI"
+ * alone would let them through without a prompt.
  */
 export const CONSENT_COUNTRIES: ReadonlySet<string> = new Set([
   "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE",
   "IS", "LI", "NO",
+  "GP", "GF", "MQ", "RE", "YT", "MF", "AX",
   "GB", "CH",
 ]);
 
 /** Does a visitor from this country (ISO code; undefined = unknown) need to consent first? Unknown counts as yes. */
 export function consentRequired(country: string | null | undefined): boolean {
   const c = (country ?? "").trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(c) || c === "XX" || c === "T1") return true;
+  // XX / T1 / EU / AP / ZZ: "unknown", Tor and region placeholders some databases and CDNs return, not countries.
+  if (!/^[A-Z]{2}$/.test(c) || c === "XX" || c === "T1" || c === "EU" || c === "AP" || c === "ZZ") return true;
   return CONSENT_COUNTRIES.has(c);
 }
 
