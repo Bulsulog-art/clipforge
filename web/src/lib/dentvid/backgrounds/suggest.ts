@@ -706,3 +706,47 @@ export function startingBackgrounds(input: SuggestInput, totalSeconds = 30, libr
   const relevant = matchingBackgrounds(input, lib);
   return defaultBackgrounds(suggestBackgrounds(input, undefined, lib).filter((id) => relevant.has(id)), totalSeconds, lib, opts);
 }
+
+/**
+ * "Different photos" on a change request (dentvid change presets): the photos
+ * a video shows instead of the ones it shows now (`current`, library ids),
+ * chosen exactly as a new video's are (startingBackgrounds: on-topic dental
+ * photos first, the topic's exclusions, at most one photo of a set, a photo
+ * that may open, no stock room last) from the library without `current` and
+ * without the photos it showed before (`before`, kept on the video's plan as
+ * `shownPhotos`), so tapping the choice again never brings an earlier set
+ * back. When the library has nothing left that was not shown, it starts over
+ * without only `current` (photoHistory then restarts the list). `seed` (the
+ * video's id) rotates the any-topic photos as a week does. Deterministic and
+ * free: no model is asked. Empty when even that leaves nothing that fits: the
+ * app then turns the choice off and says why. The web runs the same function
+ * on the stored video to decide that; the worker runs it on the version it makes.
+ */
+export function otherBackgrounds(input: SuggestInput, current: readonly string[], totalSeconds = 30, seed?: string, library: LibraryImage[] = BACKGROUND_LIBRARY, before: readonly string[] = []): string[] {
+  const pick = (out: Set<string>) => startingBackgrounds(input, totalSeconds, library.filter((img) => !out.has(img.id)), { avoid: new Set(), seed: seed ?? "" }).filter((id) => !out.has(id));
+  if (before.length) {
+    const fresh = pick(new Set([...current, ...before]));
+    if (fresh.length) return fresh;
+  }
+  return pick(new Set(current));
+}
+
+/** The longest list of earlier photos a video keeps (plan.shownPhotos): far more than the library offers one topic. */
+export const SHOWN_PHOTOS_MAX = 200;
+
+/** A plan's earlier photos (`shownPhotos`, library ids); anything else reads as none. */
+export function shownPhotos(plan: unknown): string[] {
+  const list = plan && typeof plan === "object" ? (plan as { shownPhotos?: unknown }).shownPhotos : undefined;
+  return Array.isArray(list) ? list.filter((id): id is string => typeof id === "string" && id.length > 0 && id.length <= 64).slice(-SHOWN_PHOTOS_MAX) : [];
+}
+
+/**
+ * The earlier photos to keep on the plan once "Different photos" replaced
+ * `current` with `chosen`: the earlier ones and `current`, each once. When
+ * `chosen` had to reuse an earlier photo (the library ran out), the list
+ * starts over from `current`, so the next tap again avoids what was just shown.
+ */
+export function photoHistory(before: readonly string[], current: readonly string[], chosen: readonly string[]): string[] {
+  const reused = chosen.some((id) => before.includes(id));
+  return [...new Set(reused ? current : [...before, ...current])].slice(-SHOWN_PHOTOS_MAX);
+}

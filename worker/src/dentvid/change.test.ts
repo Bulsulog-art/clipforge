@@ -108,7 +108,8 @@ describe("a change request re-makes only that one video", () => {
     const [, profile, topic, , , change] = produceVideo.mock.calls[0];
     expect(profile).toMatchObject({ name: "Sample Dental Practice" });
     expect(topic).toMatchObject({ title: TOPIC.title });
-    expect(change).toEqual({ note: "Make it shorter and calmer", base: { scenes: [{ kind: "hook", text: "Old" }], voiceover: { text: "Old narration.", voice: "nova" } } });
+    // No one-tap choices on this request (0041): the note alone, the stored version to start from, the video's id for "photos".
+    expect(change).toEqual({ note: "Make it shorter and calmer", presets: [], photoSeed: "item-a", base: { scenes: [{ kind: "hook", text: "Old" }], voiceover: { text: "Old narration.", voice: "nova" } } });
     const row = item("item-a");
     expect(row.plan).toEqual({ scenes: [{ kind: "hook", text: "New" }] });
     expect(row.approval).toBe("pending");

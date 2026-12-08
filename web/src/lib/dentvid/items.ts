@@ -12,6 +12,7 @@ import type { ChangeView } from "@/components/dentvid/clinic-requests";
 import { addDays, clampWeeks, LIBRARY_WEEKS } from "./library-weeks";
 import { deliveryWeek, weekOf } from "./week";
 import { checkedOf, scriptOf } from "./item-checks";
+import { presetAvailability } from "./change-presets";
 
 type Row = {
   id: string;
@@ -326,6 +327,8 @@ export async function loadItems(
       thumbUrl: r.thumb_path ? urls.get(r.thumb_path) : undefined,
       photos: photosFor(r),
       change: changes.get(r.id),
+      // Which one-tap choices the change form can offer for this video (lib/dentvid/change-presets.ts).
+      ...(r.kind === "generated" && r.plan ? { presets: presetAvailability(r) } : {}),
       subtitles: storedCues(r.subtitles).length > 0,
       ...(checked ? { checked } : {}),
       ...(script ? { script } : {}),
