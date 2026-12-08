@@ -311,6 +311,10 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // source: dentvideo-panel-notes.ts (own account, caption edit, translation note, "still being made", ~5 KB),
     // the longer fine print, decline lead, refused-change reason and phone bullet (~5 KB), and the caption box's
     // scroll cue, the flagged card's button and the logo tile's dark plate (~3 KB). 1199.12 with all.
-    expect(kb(g.client)).toBeLessThan(1201);
+    // 1205 (2026-12-08, its review): ~4.2 KB of source. The caption box measured when it gets its size
+    // (share-kit.tsx), the width asked for a flagged video's script (review-player.tsx: useWideScreen, scriptOpen),
+    // the week's bars while videos are being made, the spacer row's rule (library.tsx), the shared logo chip
+    // (lib/dentvid/logo-chip.ts, ~1 KB) and the longer caption note in eight languages. 1203.33 with all.
+    expect(kb(g.client)).toBeLessThan(1205);
   });
 });

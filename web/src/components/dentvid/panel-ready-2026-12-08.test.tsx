@@ -1,4 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/dentvideo/app",
+  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {}, prefetch: () => {} }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 import fs from "node:fs";
 import path from "node:path";
 import { LOCALES } from "@/content/dentvideo-locales";
@@ -7,7 +14,36 @@ import { REQUESTS_TEXT } from "@/content/dentvideo-requests";
 import { PANEL_NOTES } from "@/content/dentvideo-panel-notes";
 import { LIBRARY_WEEKS_TEXT } from "@/content/dentvideo-library-weeks";
 import { reviewQueue, weekSummary } from "@/lib/dentvid/app-ui";
-import type { LibraryItem } from "./library";
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { fmt } from "@/content/dentvideo-app";
+import { APP_DARK_CHIP, logoChipBackground } from "@/lib/dentvid/logo-chip";
+import { Library, type LibraryItem } from "./library";
+import { ReviewPanel, WIDE_SCREEN, scriptOpen } from "./review-player";
+
+(globalThis as { React?: typeof React }).React = React;
+
+const WEEK = "2026-12-07";
+let seq = 0;
+const video = (over: Partial<LibraryItem> = {}): LibraryItem => ({
+  id: `p${++seq}`,
+  kind: "generated",
+  status: "ready",
+  approval: "pending",
+  title: "Bleeding gums",
+  week_of: WEEK,
+  caption: "Two minutes, twice a day.",
+  hashtags: ["dentist"],
+  reasons: [],
+  videoUrl: "/v.mp4",
+  thumbUrl: "/v.jpg",
+  ...over,
+});
+const making = () => video({ status: "working", videoUrl: undefined });
+const decode = (h: string) => h.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+const html = (el: React.ReactElement) => decode(renderToStaticMarkup(el));
+const weekCount = (h: string) => h.match(/<p[^>]*data-week-count[^>]*>(.*?)<\/p>/)?.[1].replace(/<[^>]+>/g, "") ?? null;
+const bars = (h: string) => (h.match(/h-1\.5 flex-1 rounded-full/g) ?? []).length;
 
 /**
  * Panel readiness audit, 2026-12-08: the defects a clinic would meet in its first week, and the
@@ -37,8 +73,76 @@ describe("the photo picker on a phone", () => {
 describe("a video that needs a look", () => {
   it("its notice on the card opens the player, and the player shows the text the notice is about", () => {
     expect(here("library.tsx")).toMatch(/state === "look" && \(\s*<button type="button" onClick=\{onOpen\} data-open-flagged/);
-    expect(here("review-player.tsx")).toContain('open={marked || item.status === "flagged" || undefined}');
+    expect(here("review-player.tsx")).toContain('open={scriptOpen({ marked, flagged: item.status === "flagged", wide }) || undefined}');
     for (const l of LOCALES) expect(PANEL_NOTES[l].openVideo.length).toBeGreaterThan(8);
+  });
+});
+
+describe("a video that needs a look, on a phone", () => {
+  it("its script stays folded below md, so Approve and Decline stay on the screen; from md up it is open", () => {
+    expect(WIDE_SCREEN).toBe("(min-width: 768px)");
+    expect(scriptOpen({ marked: false, flagged: true, wide: false })).toBe(false);
+    expect(scriptOpen({ marked: false, flagged: true, wide: true })).toBe(true);
+    expect(scriptOpen({ marked: false, flagged: false, wide: true })).toBe(false);
+    // A sentence our check marked opens it at any width, as before.
+    expect(scriptOpen({ marked: true, flagged: false, wide: false })).toBe(true);
+  });
+
+  it("rendered where the width is not known (the server, a phone before it is asked): folded, the buttons right under the notice", () => {
+    const f = video({ status: "flagged", reasons: ["wording"] });
+    const h = html(<ReviewPanel locale="en" item={f} queue={[f]} index={0} onIndex={() => {}} decide={async () => true} posted={false} onPosted={() => {}} />);
+    const fold = h.match(/<details[^>]*data-script-and-caption[^>]*>/)?.[0] ?? "";
+    expect(fold).not.toBe("");
+    expect(fold).not.toMatch(/\sopen(=|\s|>)/);
+    expect(h).toContain(APP_TEXT.en.library.approve);
+  });
+
+  it("the width is asked before the first paint and followed when the screen turns", () => {
+    const player = here("review-player.tsx");
+    expect(player).toMatch(/useLayoutEffect\(\(\) => \{\s*if \(typeof window\.matchMedia !== "function"\) return;\s*const mq = window\.matchMedia\(WIDE_SCREEN\);/);
+    expect(player).toContain('mq.addEventListener("change", on);');
+  });
+});
+
+describe("the progress line while the week is being made", () => {
+  it("none to watch yet: the line says how many are being made, with a bar each (never “0 of 0”)", () => {
+    for (const l of LOCALES) {
+      const h = html(<Library locale={l} items={[making(), making(), making(), making(), making()]} canStartWeek={false} currentWeek={WEEK} />);
+      expect(weekCount(h), l).toBe(fmt(PANEL_NOTES[l].stillMaking, { n: 5 }));
+      expect(bars(h), l).toBe(5);
+    }
+  });
+
+  it("one to watch, four being made: “0 of 1 approved · 4 still being made”, five bars", () => {
+    const h = html(<Library locale="en" items={[video(), making(), making(), making(), making()]} canStartWeek={false} currentWeek={WEEK} />);
+    expect(weekCount(h)).toBe(`${fmt(APP_TEXT.en.home.approvedOf, { n: 0, total: 1 })}·${fmt(PANEL_NOTES.en.stillMaking, { n: 4 })}`);
+    expect(bars(h)).toBe(5);
+  });
+
+  it("a single video with nothing being made has no line, as before; a full week has one bar per video to watch", () => {
+    expect(weekCount(html(<Library locale="en" items={[video()]} canStartWeek={false} currentWeek={WEEK} />))).toBeNull();
+    const h = html(<Library locale="en" items={[video(), video(), video({ approval: "approved" })]} canStartWeek={false} currentWeek={WEEK} />);
+    expect(weekCount(h)).toBe(fmt(APP_TEXT.en.home.approvedOf, { n: 1, total: 3 }));
+    expect(bars(h)).toBe(3);
+  });
+});
+
+describe("the empty row that lines up the cards' buttons", () => {
+  const spacers = (h: string) => (h.match(/data-action-spacer/g) ?? []).length;
+  const photos = { suggested: [], chosen: [] } as unknown as NonNullable<LibraryItem["photos"]>;
+
+  it("is not there when no card of the list offers a change", () => {
+    expect(spacers(html(<Library locale="en" items={[video(), video(), video()]} canStartWeek={false} currentWeek={WEEK} />))).toBe(0);
+  });
+
+  it("is on the cards without the row when a card beside them has it", () => {
+    const h = html(<Library locale="en" items={[video({ photos }), video(), video()]} canStartWeek={false} currentWeek={WEEK} />);
+    expect(spacers(h)).toBe(2);
+  });
+
+  it("is gone again with no plan: no card offers a change then", () => {
+    const h = html(<Library locale="en" locked items={[video({ photos }), video(), video()]} canStartWeek={false} currentWeek={WEEK} />);
+    expect(spacers(h)).toBe(0);
   });
 });
 
@@ -121,6 +225,25 @@ describe("what the panel says where a clinic hesitated", () => {
     expect(page.indexOf("data-own-account")).toBeLessThan(page.indexOf("onClick={() => void actions.tap()}"));
   });
 
+  it("the caption note says where the text is edited: in Instagram or TikTok, after pasting (the box here is read-only)", () => {
+    expect(PANEL_NOTES.en.captionEdit).toMatch(/^You can edit this text in Instagram or TikTok after you paste it\. Leave what it says about treatments and health as it is/);
+    const pasted: Record<string, RegExp> = { de: /nach dem Einfügen/, es: /después de pegarlo/, tr: /yapıştırdıktan sonra/, fr: /après l'avoir collé/, ja: /貼り付けたあと/, ar: /بعد لصقه/, pl: /po jego wklejeniu/ };
+    for (const l of LOCALES) {
+      const note = PANEL_NOTES[l].captionEdit;
+      expect(note, l).toMatch(/Instagram|إنستغرام/);
+      expect(note, l).toMatch(/TikTok|تيك توك/);
+      if (l !== "en") expect(note, l).toMatch(pasted[l]);
+      // Plain sentences, no colon.
+      expect(note, l).not.toMatch(/[:：]/);
+      // Two sentences still: where it is edited, and what to leave as checked.
+      expect(note.split(/[.。]\s*/).filter((x) => x.trim()).length, l).toBeGreaterThanOrEqual(2);
+    }
+    expect(Object.values(PANEL_NOTES).map((n) => n.captionEdit).join(" ")).not.toMatch(/before you post|vor dem Posten|antes de publicar|paylaşmadan önce|avant de publier|投稿前に|قبل النشر|przed publikacją/);
+    // The fact: the caption is a paragraph, not a field.
+    expect(here("share-kit.tsx")).toMatch(/<p ref=\{panel\}[^>]*role="tabpanel"/);
+    expect(here("share-kit.tsx")).not.toMatch(/contentEditable|<textarea/);
+  });
+
   it("the caption: it can be edited, the health sentences stay; the box shows when it scrolls", () => {
     const kit = here("share-kit.tsx");
     expect(kit).toContain("data-caption-edit");
@@ -161,10 +284,19 @@ describe("smaller defects", () => {
 
   it("a card without the change row keeps its height beside the others (md and up)", () => {
     expect(here("library.tsx")).toContain('className="mt-2 hidden min-h-11 md:block" data-action-spacer');
+    expect(here("library.tsx")).toContain("const changeRow = !(changesOver || locked) && g.items.some((i) => canAskChange(i));");
   });
 
   it("a light logo gets the dark plate in the Settings tile", () => {
-    expect(here("clinic-form.tsx")).toContain('(logoFixed?.treatment ?? colors?.treatment) === "dark"');
+    const form = here("clinic-form.tsx");
+    expect(form).toContain('const onDark = !!logoUrl && decision?.treatment === "dark";');
+    // The one rule every logo chip uses, not a second copy with its own colour.
+    expect(form).toContain("style={onDark ? { background: logoChipBackground(decision) } : undefined}");
+    expect(form).not.toContain("#16262c");
+    expect(logoChipBackground({ treatment: "dark" })).toBe(APP_DARK_CHIP);
+    expect(logoChipBackground({ treatment: "dark", plate: "#123456" })).toBe("#123456");
+    // A stored plate that is not a colour never reaches the style.
+    expect(logoChipBackground({ treatment: "dark", plate: "url(x)" })).toBe(APP_DARK_CHIP);
   });
 
   it("the error page has no empty band above its message", () => {

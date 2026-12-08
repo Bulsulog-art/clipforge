@@ -339,6 +339,9 @@ export function Library({
       {groups.map((g, n) => {
         const ago = weeksAgo(g.week, currentWeek);
         const label = ago === 0 ? text.home.thisWeek : ago === 1 ? text.home.lastWeek : fmt(text.home.weekOf, { date: weekLabelDate(g.week, locale, country) });
+        // The empty row that lines up the buttons (ItemCard) is kept only where a card beside it has the
+        // "ask for a change" row: with no plan, or the week's changes used, it was a blank band on every card.
+        const changeRow = !(changesOver || locked) && g.items.some((i) => canAskChange(i));
         const cards = (
           // With a card unfolded (caption, photo picker) the cards beside it keep their own height: stretched
           // to it, they were a screen of empty white with their buttons at the bottom.
@@ -360,6 +363,7 @@ export function Library({
                 country={country}
                 // No plan: the server refuses every change (no_plan), so no card offers one.
                 changesOver={changesOver || locked}
+                changeRow={changeRow}
                 onChangesOver={() => setChangesOver(true)}
               />
             ))}
@@ -582,6 +586,9 @@ export function NextStep({
   // two never disagree; one still being made is said in words beside it, and a declined one stays in the count.
   const total = reviewQueue(counted).length;
   const pendingBars = Math.max(0, total - s.approved - s.look - s.review);
+  // While videos are still being made the line stays ("0 of 1 approved · 4 still being made"), each of them
+  // a pale bar after the ones that can be watched; with none to watch yet, only the words ("5 still being made").
+  const bars = total + s.making;
   const Title = level === 1 ? "h1" : "h2";
 
   return (
@@ -610,18 +617,18 @@ export function NextStep({
           <Title className="dv-display dv-h-page mt-2 text-dv-ink">{title}</Title>
           <p className="mt-2 max-w-xl text-[0.9375rem] leading-relaxed text-dv-body">{delay ? (delay === "delayed" ? h.delayDelayed : h.delayRetrying) : lead}</p>
           <HelpLink locale={locale} id={heroHelp(shown, delay)} className="mt-1" />
-          {total > 1 && action !== "share" && (
+          {bars > 1 && action !== "share" && (
             <div className="mt-5 max-w-sm">
               <div aria-hidden="true" className="flex gap-1">
-                {Array.from({ length: total }, (_, n) => (
+                {Array.from({ length: bars }, (_, n) => (
                   <span key={n} className={`h-1.5 flex-1 rounded-full ${n < s.approved ? "bg-dv-teal" : n < total - pendingBars ? "bg-dv-teal/25" : "bg-dv-sand-200"}`} />
                 ))}
               </div>
               <p className="mt-2 text-xs font-medium tabular-nums text-dv-muted" data-week-count>
-                {fmt(h.approvedOf, { n: s.approved, total })}
+                {total > 0 && fmt(h.approvedOf, { n: s.approved, total })}
                 {s.making > 0 && (
                   <>
-                    <span aria-hidden="true" className="mx-1.5">·</span>
+                    {total > 0 && <span aria-hidden="true" className="mx-1.5">·</span>}
                     {fmt(PANEL_NOTES[locale].stillMaking, { n: s.making })}
                   </>
                 )}
@@ -786,6 +793,7 @@ export function ItemCard({
   locale,
   country = null,
   changesOver = false,
+  changeRow = false,
   onChangesOver,
 }: {
   item: LibraryItem;
@@ -795,6 +803,8 @@ export function ItemCard({
   country?: string | null;
   /** No change can be made this week, as another card heard: this one stops offering one too. */
   changesOver?: boolean;
+  /** A card of this list offers "ask for a change": one without that row keeps its height (md and up). */
+  changeRow?: boolean;
   /** This card heard that no change can be made this week (or used the week's last one). */
   onChangesOver?: () => void;
   /** Suggested posting day and time ("Tue 12:30"), this week's videos only. */
@@ -1044,8 +1054,8 @@ export function ItemCard({
             </p>
           )}
           {/* Side by side (md and up), a card with no "ask for a change" row keeps that row's height, so the
-              buttons of one row of cards sit on one line. */}
-          {!(canChange || sentHere) && item.kind !== "translation" && !declining && <div aria-hidden="true" className="mt-2 hidden min-h-11 md:block" data-action-spacer />}
+              buttons of one row of cards sit on one line. Only where a card of the list has that row (changeRow). */}
+          {changeRow && !(canChange || sentHere) && item.kind !== "translation" && !declining && <div aria-hidden="true" className="mt-2 hidden min-h-11 md:block" data-action-spacer />}
         </div>
       )}
 
