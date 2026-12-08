@@ -828,6 +828,10 @@ Checked and found safe (do not redo):
   (payment); never for internal traffic; `META_CAPI_TOKEN` is read only in `meta-capi.ts` (server, imports
   `node:crypto`), sent in the POST body (not the URL), masked in the refusal log; only
   `NEXT_PUBLIC_META_PIXEL_ID` is public. The Dodo webhook's Meta call never throws and has a 3 s timeout.
+  Since 2026-12-08 the browser pixel also runs without a prompt outside the EU/EEA, the UK, Switzerland
+  and Türkiye (`docs/ADS_TRACKING.md` §9). That changes the browser side only: the server still sends
+  nothing to Meta without a `granted` signal or a consent row, and a no-prompt visit produces neither
+  (`meta-client.ts metaSignal`, `metaLead`; tests in `meta-no-prompt.test.ts`).
 - **Prompt injection (#293)**: the translator sees only the already-reviewed plan texts and the 2-letter
   country; its output goes through the same deterministic checks, compliance and accuracy reviews.
 - **Owner emails** (`secondLanguageShort`, `ttsQuotaLow`): every value goes through `esc`.

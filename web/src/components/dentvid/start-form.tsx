@@ -230,6 +230,8 @@ export function StartForm({ locale, remember, legal = true, initialMode = "signu
         // No user data in the browser's event; the server sends its copy (hashed email) only once the address
         // is confirmed, with this same event id, so Meta keeps one of the two.
         if (meta && metaAds && !body.existing && typeof body.metaEventId === "string") meta.metaTrack("CompleteRegistration", {}, body.metaEventId);
+        // Measured without a prompt (outside the prompt countries): the browser's event only, no server copy.
+        else if (meta && !metaAds && !body.existing && meta.metaBasis() === "no_prompt") meta.metaTrack("CompleteRegistration");
         // A new account comes back already signed in (the server set the
         // session cookie). An address that already had an account: try its
         // password, else say plainly that the account exists.

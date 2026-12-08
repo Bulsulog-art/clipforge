@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { usePathname } from "next/navigation";
-import { fbclidFrom, metaAllowedPath, metaPixelId, metaWithdrawalPending, readMetaConsent, storeMetaClick } from "@/lib/dentvid/meta-ads";
-import { loadMetaPixel, metaTrack, syncMetaWithdrawal } from "@/lib/dentvid/meta-client";
+import { fbclidFrom, metaPixelId, metaWithdrawalPending, storeMetaClick } from "@/lib/dentvid/meta-ads";
+import { loadMetaPixel, metaTrack, startMeta, syncMetaWithdrawal } from "@/lib/dentvid/meta-client";
 import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
 import { hasDvSessionCookie } from "@/lib/dentvid/session-cookie";
 
@@ -11,12 +11,18 @@ import { hasDvSessionCookie } from "@/lib/dentvid/session-cookie";
  * Meta ad measurement (loaded by MetaPixel, meta-pixel.tsx, only when
  * NEXT_PUBLIC_META_PIXEL_ID was set at build: a separate chunk).
  *
+ * What happens is decided by meta-client startMeta:
  * - Accepted before (dv-meta-consent): the pixel loads and counts page views,
  *   on allowed pages only (never the app, admin, approval or demo pages).
- * - A visit from a Meta ad (fbclid) with no answer yet: the consent prompt
- *   (meta-consent-prompt, a separate chunk) asks first; nothing from Meta loads
- *   unless the visitor presses Accept.
- * - Otherwise (organic visit, declined, internal browser): nothing at all.
+ * - A visit from a Meta ad (fbclid) outside the EU/EEA, the UK, Switzerland
+ *   and Türkiye (country from /api/dentvideo/geo): the pixel loads without a
+ *   prompt, and again on that browser's later visits for 90 days.
+ * - A visit from a Meta ad in those countries, or when the country is
+ *   unknown, with no answer yet: the consent prompt (meta-consent-prompt, a
+ *   separate chunk) asks first; nothing from Meta loads unless the visitor
+ *   presses Accept.
+ * - Otherwise (organic visit, declined, opted out, Global Privacy Control or
+ *   Do Not Track, internal browser): nothing at all.
  * - A withdrawal made here that has not reached an account yet (its try at
  *   sign-in failed): tried again on a page load with a session.
  */
@@ -31,16 +37,15 @@ export function MetaPixelRun() {
       const pixel = metaPixelId();
       if (!pixel || isInternalBrowser()) return;
       if (metaWithdrawalPending() && hasDvSessionCookie(document.cookie)) void syncMetaWithdrawal();
-      const fbclid = fbclidFrom(window.location.search);
-      const consent = readMetaConsent();
-      if (consent?.v === "granted") {
-        if (fbclid) storeMetaClick({ fbclid, at: Date.now() });
-        loaded.current = loadMetaPixel(pixel);
+      void startMeta().then((r) => {
+        if (r === "prompt") {
+          import("./meta-consent-prompt").then((m) => setPrompt(() => m.MetaConsentPrompt)).catch(() => {});
+          return;
+        }
+        // "off" too: a later client-side move to an allowed page may load it (loadMetaPixel checks every rule again).
+        loaded.current = r === "loaded";
         lastPath.current = window.location.pathname;
-        return;
-      }
-      if (consent?.v === "denied" || !fbclid || !metaAllowedPath(window.location.pathname)) return;
-      import("./meta-consent-prompt").then((m) => setPrompt(() => m.MetaConsentPrompt)).catch(() => {});
+      });
     } catch {
       // never break the page
     }

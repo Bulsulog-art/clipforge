@@ -8,9 +8,11 @@ import { CONSENT_BUTTON, consentBarClass, useConsentLayout } from "./consent-lay
 /**
  * The Meta consent prompt. Loaded on demand by MetaPixel (meta-pixel.tsx)
  * only when the pixel is configured and the visit came from a Meta ad
- * (fbclid) with no answer yet. Shown in every country: Meta's pixel sets
- * cookies and sends data to Meta (PECR / ePrivacy, GDPR, KVKK explicit
- * consent for the transfer abroad). Equal Accept / Decline; nothing from Meta
+ * (fbclid) with no answer yet, in the EU/EEA, the UK, Switzerland and
+ * Türkiye or when the country is unknown (meta-client startMeta): Meta's
+ * pixel sets cookies and sends data to Meta (PECR / ePrivacy, GDPR, KVKK
+ * explicit consent for the transfer abroad). Elsewhere the pixel runs
+ * without it (docs/ADS_TRACKING.md §9). Equal Accept / Decline; nothing from Meta
  * loads before Accept. Same look as the Google Ads prompt (ad-consent-prompt).
  */
 

@@ -140,13 +140,15 @@ before browsing anonymously with ad tags.
 ## 8. Never
 
 No gtag / Google tag, no third-party analytics scripts. The one third-party script is Meta's pixel (§9),
-and only after the visitor accepts the Meta prompt; no ad cookie is set before that. No click ids in the
+only for a visit from a Meta ad: after the visitor accepts the Meta prompt where one is shown, without a
+prompt elsewhere, never with Global Privacy Control, Do Not Track or the opt-out. No ad cookie is set otherwise. No click ids in the
 generic funnel events (`events.ts` has no rule for them). No discounts, coupons or referral offers in ads.
 
 ## 9. Meta (Facebook / Instagram) ads
 
-Code: `web/src/lib/dentvid/meta-ads.ts` (consent and click rules, CSP hosts), `meta-client.ts` (pixel loader,
-browser events), `meta-capi.ts` (Conversions API), `meta-server.ts` (sign-up and payment events, the consent
+Code: `web/src/lib/dentvid/meta-ads.ts` (consent and click rules, CSP hosts), `meta-basis.ts` (which
+countries are asked first, Global Privacy Control / Do Not Track, the opt-out), `meta-client.ts` (the page-load
+decision `startMeta`, pixel loader, browser events), `meta-capi.ts` (Conversions API), `meta-server.ts` (sign-up and payment events, the consent
 row), `components/dentvid/meta-pixel*.tsx`, `meta-consent-prompt.tsx`, `meta-consent-settings.tsx` (privacy
 §3), `app/api/dentvideo/meta/route.ts`. Database: `supabase/liman/0029_dentvid_meta_consents.sql`.
 
@@ -168,16 +170,48 @@ Events Manager: turn **off** "Automatic advanced matching" and "Track events aut
 
 ### Consent (what the visitor sees)
 
-- Organic visit (no `fbclid` in the URL): nothing — no prompt, no script, no request to Meta.
-- Visit from a Meta ad (`fbclid`), **any country**: a small prompt in the page's language names Meta, the
-  pixel, its cookies and the hashed email, with equal Accept / Decline and a link to privacy §3. The pixel
-  sets cookies, so PECR / ePrivacy needs consent in the UK and EU, and KVKK needs explicit consent for the
-  transfer abroad in Türkiye: no country is exempt (unlike the Google click id, §3).
+Changed 2026-12-08: the prompt used to be shown in every country. Many US visitors never answered it, so Meta
+under-counted landing page views and could not optimise. The country rule is now the Google click id's (§3),
+plus Türkiye.
+
+- Organic visit (no `fbclid` in the URL, and the browser never came from a Meta ad): nothing — no prompt, no
+  script, no request to Meta, and no country lookup for this.
+- Visit from a Meta ad (`fbclid`) from the **EU/EEA, the UK, Switzerland or Türkiye, or when the country is
+  unknown** (`meta-basis.ts metaPromptRequired`: `ad-click.ts CONSENT_COUNTRIES` + `TR`; unknown, a failed
+  `/api/dentvideo/geo` request or a country code we cannot read all count as "ask"): a small prompt in the
+  page's language names Meta, the pixel, its cookies and the hashed email, with equal Accept / Decline and a
+  link to privacy §3. Nothing from Meta loads before Accept. The pixel sets cookies, so PECR / ePrivacy needs
+  consent in the UK and EU. Türkiye stays on the prompt, unlike the Google click id: the pixel sets
+  advertising cookies and sends data abroad, and the Turkish privacy text rests that transfer on explicit
+  consent (KVKK md. 9). Moving Türkiye to "no prompt" is one line (`META_PROMPT_EXTRA`) but needs the owner's
+  decision and a new Turkish privacy text first.
+- Visit from a Meta ad from **anywhere else** (e.g. the **US**): no prompt. The pixel loads at once on the
+  public pages (legitimate interests, privacy §3 and §4, as the Google click id). What this mode does and
+  does not do:
+  - browser events only, the same ones as after Accept (table below): PageView, ViewContent, Lead,
+    CompleteRegistration with `{}`. `init` carries the pixel id only: no advanced matching, no user data;
+  - **nothing through our server**: no Lead copy to `POST /api/dentvideo/meta`, no sign-up signal, so no
+    `dentvid_meta_consents` row, no Conversions API CompleteRegistration, no Purchase and **no hashed
+    email** for these visitors. Purchase from a no-prompt country is therefore not reported to Meta
+    (`/admin/funnel` has it by UTM);
+  - nothing is written as a consent: `dv-meta-consent` stays empty and the click id is not kept
+    (`dv-meta-click` only after Accept). The browser keeps `dv-meta-li = {"at":…}` (90 days from the last ad
+    visit), so the pixel also runs on that browser's later visits; the country is asked again on every
+    page load, and in a prompt country without an ad link nothing loads.
+- **Global Privacy Control** (`navigator.globalPrivacyControl === true`) or **Do Not Track**
+  (`doNotTrack` `"1"` / `"yes"`): the pixel never loads, in any country, no prompt is shown, and an earlier
+  Accept does not override the signal (`meta-basis.ts metaPrivacySignal`).
+- **Opt-out**: privacy page §3, the box under the Meta paragraphs, all 8 languages. With no answer in this
+  browser the button reads "Don't use my visit for ad measurement"; after Accept it reads "Withdraw consent".
+  Either sets `localStorage["dv-meta-optout"] = "1"` (no expiry: it lasts until the site data is cleared),
+  drops `dv-meta-li`, revokes the pixel and expires `_fbp` / `_fbc`. Checked before everything else on every
+  page load and before every event. Storage that cannot be read counts as opted out (an opt-out could not
+  have been kept there), so the pixel stays off.
 - Accept → `localStorage["dv-meta-consent"] = {"v":"granted","at":…}` (180 days), the click in
   `dv-meta-click` (90 days), and Meta's script loads. Decline → `{"v":"denied"}`; nothing loads; not asked
-  again for 180 days.
-- Withdraw: privacy page §3 button (all 8 languages). Expires `_fbp` / `_fbc`, revokes the pixel,
-  drops the click, and reaches the account (security round 2026-12-02 M3b):
+  again for 180 days. A decline also holds if that browser later visits from a no-prompt country.
+- Withdraw: the same privacy page §3 button (all 8 languages). Expires `_fbp` / `_fbc`, revokes the pixel,
+  drops the click, sets the opt-out above, and reaches the account (security round 2026-12-02 M3b):
   - signed in: at once. `DELETE /api/dentvideo/meta` deletes the caller's own `dentvid_meta_consents`
     row and records `app_metadata.meta_withdrawn_at` on the caller's own account (204; the session's id
     is the only input, so one clinic's withdrawal can never touch another's);
@@ -204,11 +238,11 @@ Events Manager: turn **off** "Automatic advanced matching" and "Track events aut
 
 | Event | Browser (pixel) | Server (Conversions API) | Dedup `event_id` | user_data |
 |---|---|---|---|---|
-| PageView | every allowed page after consent | no | n/a | |
+| PageView | every allowed page, after consent or in a no-prompt country | no | n/a | |
 | ViewContent | logo preview section seen (landing `#try`) | no | n/a | |
-| Lead | logo chosen in the landing preview (once per tab) | `POST /api/dentvideo/meta` (browser-asserted: reporting only, never an optimisation event, below) | random UUID, same in both | fbc, fbp, user agent |
-| CompleteRegistration | after a new account, **no user data** (`{}`, no advanced matching) | **only once the address is confirmed**: the 6-digit code (`handlers/verify-email.ts`) or a reset link that proved it (`exchangeRecovery`); never at sign-up | `dvreg-<sha256(account id)>`: the sign-up answers it as `metaEventId` and the browser uses it, so both match | **em (SHA-256)**, fbc, fbp, user agent stored at sign-up |
-| Purchase + Subscribe | no (never on `/app`) | Dodo webhook, first web payment only | `dvpay-<sha256(clinic id)>` (+`-sub`), stable across replays | em (SHA-256) only for a confirmed address (checkout requires one), fbc, fbp, user agent stored at sign-up |
+| Lead | logo chosen in the landing preview (once per tab) | `POST /api/dentvideo/meta`, **after Accept only** (browser-asserted: reporting only, never an optimisation event, below) | random UUID, same in both | fbc, fbp, user agent |
+| CompleteRegistration | after a new account, **no user data** (`{}`, no advanced matching) | **after Accept only, and only once the address is confirmed**: the 6-digit code (`handlers/verify-email.ts`) or a reset link that proved it (`exchangeRecovery`); never at sign-up | `dvreg-<sha256(account id)>`: the sign-up answers it as `metaEventId` and the browser uses it, so both match | **em (SHA-256)**, fbc, fbp, user agent stored at sign-up |
+| Purchase + Subscribe | no (never on `/app`) | Dodo webhook, first web payment only, **after Accept only** (it needs the consent row) | `dvpay-<sha256(clinic id)>` (+`-sub`), stable across replays | em (SHA-256) only for a confirmed address (checkout requires one), fbc, fbp, user agent stored at sign-up |
 
 Why CompleteRegistration waits (security round 2026-12-02 M3a): anyone can sign up with someone else's
 address. Sending its hash at sign-up would hand a stranger's address to Meta under our token. The sign-up
@@ -245,6 +279,9 @@ as the answer (180 days), longer than any consent row (90 days).
 
 ### Verify end to end (once configured, with `META_TEST_EVENT_CODE`)
 
+Steps 1 to 6 are the prompt path: run them from a prompt country (or a VPN exit in one). From a no-prompt
+country (the US, Montenegro) use step 7.
+
 1. Private window: `https://dentvideo.com/?fbclid=TESTFBCLID12345&utm_source=facebook&utm_medium=paid_social&utm_campaign=uk-test`.
    DevTools → Network: no request to `facebook.com` / `connect.facebook.net`, no `_fbp` cookie, before Accept.
 2. Accept → `fbevents.js` loads; Events Manager → Test events shows PageView. Scroll to the preview
@@ -257,6 +294,12 @@ as the answer (180 days), longer than any consent row (90 days).
 5. Signed-out withdrawal: sign up again (new throwaway, Accept), sign out, withdraw on the privacy page
    ("…the next time you sign in on this browser"), sign in: the row is deleted before the next screen.
 6. Delete the test accounts (their consent rows go with them).
+7. No-prompt country, private window, the same URL as step 1: no bar; `fbevents.js` loads at once and
+   Test events shows PageView; `localStorage["dv-meta-li"]` is set, `dv-meta-consent` and `dv-meta-click`
+   are not. Choose a logo: one browser Lead, **no** request to `/api/dentvideo/meta`. Privacy §3 → "Don't
+   use my visit for ad measurement": `_fbp` / `_fbc` gone, `dv-meta-optout = "1"`, no Meta request on reload
+   or on a new visit with `fbclid`. In a browser with Global Privacy Control on (Brave, Firefox with the
+   setting, DuckDuckGo): no request to Meta at all.
 
 ## 10. Campaign credit across tabs and devices (2026-12-03)
 

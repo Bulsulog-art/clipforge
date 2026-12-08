@@ -74,6 +74,49 @@ describe("privacy policy: Meta as a recipient, in all eight languages", () => {
     expect(c.donePending, l).not.toBe(c.done);
   });
 
+  // 2026-12-08: outside the EU/EEA, the UK, Switzerland and Türkiye the pixel runs without a prompt.
+  // Every language says where we ask, what Meta gets without a prompt, the two browser signals and the opt-out.
+  const QUOTE: Record<string, [string, string]> = { en: ["“", "”"], de: ["„", "“"], es: ["«", "»"], tr: ["“", "”"], fr: ["« ", " »"], ja: ["「", "」"], ar: ["«", "»"], pl: ["„", "”"] };
+  const TURKEY: Record<string, RegExp> = { en: /Türkiye/, de: /Türkei/, es: /Turquía/, tr: /Türkiye'de/, fr: /Turquie/, ja: /トルコ/, ar: /تركيا/, pl: /Turcji/ };
+  const USA: Record<string, RegExp> = { en: /United States/, de: /USA/, es: /Estados Unidos/, tr: /Amerika Birleşik Devletleri/, fr: /États-Unis/, ja: /米国/, ar: /الولايات المتحدة/, pl: /Stanach Zjednoczonych/ };
+  const LEGIT: Record<string, RegExp> = { en: /legitimate interests elsewhere, where only the pixel is used/, de: /sonst berechtigte Interessen, dort nur über das Pixel/, es: /interés legítimo en los demás países, donde solo se usa el píxel/, tr: /diğer ülkelerde meşru menfaate dayanır, yalnızca piksel kullanılır/, fr: /intérêt légitime ailleurs, où seul le pixel est utilisé/, ja: /それ以外の国では正当な利益に基づき、ピクセルのみを使用し/, ar: /المصلحة المشروعة في البلدان الأخرى، حيث يُستخدم البكسل وحده/, pl: /w pozostałych krajach prawnie uzasadniony interes, tam wyłącznie przez piksel/ };
+  const OLD: Record<string, RegExp> = {
+    en: /in every country; we ask first|only if you allow it:|only with your consent \(below\)/,
+    de: /in jedem Land; wir fragen vorher|nur mit Ihrer Einwilligung \(siehe unten\)/,
+    es: /en todos los países; te lo preguntamos antes|solo con tu consentimiento \(ver abajo\)/,
+    tr: /her ülkede açık rızanıza dayanır|yalnızca izninizle yüklenir/,
+    fr: /dans tous les pays ; nous vous le demandons d'abord|seulement avec votre consentement \(voir ci-dessous\)/,
+    ja: /すべての国で同意に基づき|同意いただいた場合に限り読み込みます/,
+    ar: /الموافقة في جميع البلدان؛ نسألكم أولاً|إلا بموافقتكم \(انظروا أدناه\)/,
+    pl: /w każdym kraju; pytamy wcześniej|tylko za Państwa zgodą \(poniżej\)/,
+  };
+
+  it.each(LOCALES)("%s: where we ask first, what runs without a prompt, Global Privacy Control / Do Not Track and the opt-out button by its name", (l) => {
+    const privacy = LEGAL[l].docs.privacy;
+    const all = JSON.stringify(privacy);
+    const s3 = JSON.stringify(privacy.sections[Number(META_CONSENT_PRIVACY_SECTION.slice(1)) - 1].blocks);
+    expect(s3, l).toMatch(TURKEY[l]);
+    expect(s3, l).toMatch(USA[l]);
+    expect(s3, l).toContain("Global Privacy Control");
+    expect(s3, l).toContain("Do Not Track");
+    // The button is named as the privacy page shows it, in the cookies section (above it) and in the rights section.
+    const [open, close] = QUOTE[l];
+    const named = `${open}${META_SETTINGS_COPY[l].optOut}${close}`;
+    expect(all.split(named).length - 1, l).toBe(2);
+    expect(s3, l).toContain(named);
+    expect(all, l).toMatch(LEGIT[l]);
+    expect(all, l).not.toMatch(OLD[l]);
+  });
+
+  it("English: without a prompt Meta gets the pixel's browser events only, nothing from our server and no email in any form", () => {
+    const t = JSON.stringify(LEGAL.en.docs.privacy);
+    expect(t).toContain("In every other country (for example the United States) Meta's script (from connect.facebook.net) loads without a prompt on our public pages, never in the clinic app");
+    expect(t).toContain("nothing from our server, and never your email address, not even hashed");
+    expect(t).toContain("Nothing is then sent from our server: no payment, and no email address in any form.");
+    expect(t).toContain("your browser remembers the ad visit for 90 days");
+    expect(t).toContain("that is how you object to this processing");
+  });
+
   it("Turkish: the transfer abroad rests on explicit consent (KVKK md. 9)", () => {
     const t = JSON.stringify(LEGAL.tr.docs.privacy);
     expect(t).toMatch(/KVKK md\. 9 uyarınca açık rızanıza dayanır/);
