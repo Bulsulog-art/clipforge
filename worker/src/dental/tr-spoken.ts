@@ -134,8 +134,9 @@ const SLIPS: readonly SlipRule[] = [
     // "Bu, ameliyata verilen olağan bir tepki, o yüzden yanağınıza dışarıdan soğuk kompres koyun." That a thing is
     // normal is no reason to do something about it. Only "it is normal/expected" directly before the connector:
     // "Diş eti iltihaplı, o yüzden kanıyor." and "…çok madde kaybı olur. Bu yüzden diş kırılabilir." are real results.
-    // Reassurance does follow from "it is normal": "…normal, o yüzden endişelenmeyin / paniğe kapılmayın / sabırlı olun."
-    re: new RegExp(`(?<!${L})(?:normal|olağan|beklenen|doğal)(?:d[ıi]r)?(?:\\s+bir\\s+(?:tepki|durum|şey|süreç)${L}*)?\\s*,?\\s+(?:o|bu)\\s+(?:yüzden|nedenle|sebeple)(?!${L})(?!\\s+(?:${L}+\\s+){0,2}(?:endişelen|kork|merak\\s+et|panik|paniğ|telaş|sabır|sabr|rahat\\s+ol))`, "iu"),
+    // Reassurance does follow from "it is normal": "…normal, o yüzden endişelenmeyin / paniğe kapılmayın / sabırlı olun /
+    // şaşırmayın / fırçalamayı bırakmayın / bir şey yapmanıza gerek yok."
+    re: new RegExp(`(?<!${L})(?:normal|olağan|beklenen|doğal)(?:d[ıi]r)?(?:\\s+bir\\s+(?:tepki|durum|şey|süreç)${L}*)?\\s*,?\\s+(?:o|bu)\\s+(?:yüzden|nedenle|sebeple)(?!${L})(?!\\s+(?:${L}+\\s+){0,4}(?:endişelen|kork|merak\\s+et|panik|paniğ|telaş|sabır|sabr|rahat\\s+ol|şaşır|üzül|kaygılan|bırakma|gerek\\s+yok|gerekmez))`, "iu"),
     why: '"o yüzden / bu yüzden" joins two things that do not follow from each other: that something is normal is not the reason for the advice after it',
     fix: 'say the two as they are, without the connector ("Bu normal. Yanağınıza dışarıdan soğuk kompres yapın."), or give the real reason with "çünkü"',
   },
@@ -376,7 +377,8 @@ const GENITIVE: Record<string, string> = { diş: "dişin", implant: "implantın"
  * zaman takacağınızı…" have the noun as the OBJECT of what the viewer does: a genitive there would be wrong
  * Turkish, so a second-person ending ("-eceğiniz-") never matches.
  */
-const SUBJECT_VERB = `(?:${L}*[ıiuü][ln]|(?<!${L})(?:geç|sür|çık|düş|in|iyileş|kapan))`;
+// "sil-", "bil-", "çiz-", "del-" end like a passive and are not one ("Protez nasıl sileceğini…": the object again).
+const SUBJECT_VERB = `(?:(?!(?:sil|bil|çiz|del)[ae]c[ae]ğ)${L}*[ıiuü][ln]|(?<!${L})(?:geç|sür|çık|düş|in|iyileş|kapan))`;
 const BARE_SUBJECT = new RegExp(`(?<!${L})(${Object.keys(GENITIVE).join("|")})(\\s+(?:ne zaman|ne kadar|nasıl|neden)\\s+(?:${L}+\\s+)?${SUBJECT_VERB}[ae]c[ae]ğ[ıi]n[ıiae](?!z)${L}*)`, "giu");
 const genitiveSubject = (sentence: string) =>
   sentence.replace(BARE_SUBJECT, (m, noun: string, rest: string) => {
@@ -395,7 +397,7 @@ const bySentence = (text: string, fn: (sentence: string) => string) =>
 const wordCount = (t: string) => (t.match(/[\p{L}\p{N}]+/gu) ?? []).length;
 /**
  * In a text that is read: a semicolon between two full clauses becomes a full stop. One inside
- * brackets ("(2-3 gün; bazen 4)") or between the items of a list ("Ağrı;
+ * brackets ("(2-3 gün; bazen 4)"), in a sentence with a colon before it or with two or more semicolons, or between the items of a list ("Ağrı;
  * şişlik; kızarıklık görülürse…": a side of fewer than three words) stays:
  * a full stop there would cut a sentence into pieces.
  */
@@ -414,6 +416,11 @@ function withoutSemicolons(text: string): string {
     }
     const left = text.slice(clauseStart, i);
     const rest = text.slice(i + 1);
+    // The sentence around it: a list after a colon ("…gösterin: artan ağrı; yayılan şişlik; geçmeyen ateş.") or
+    // one with two or more semicolons is a list, whatever the length of its items.
+    const before = text.slice(0, i).split(/[.!?…\n]/u).pop() ?? "";
+    const after = rest.split(/[.!?…\n]/u)[0];
+    const listed = before.includes(":") || before.includes(";") || after.includes(";");
     const right = rest.split(/[;.!?…\n]/u)[0];
     clauseStart = i + 1;
     if (!rest.trim()) {
@@ -421,7 +428,7 @@ function withoutSemicolons(text: string): string {
       i = text.length;
       continue;
     }
-    if (depth > 0 || wordCount(left) < 3 || wordCount(right) < 3) {
+    if (depth > 0 || listed || wordCount(left) < 3 || wordCount(right) < 3) {
       out += c;
       continue;
     }

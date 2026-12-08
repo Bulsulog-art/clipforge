@@ -51,17 +51,20 @@ export function shootCardText(c: ShootCard): string {
 export const SHOOT_CARD_MODEL = clipforgeModel();
 
 /** The system prompt: the same for every clinic of a market (cacheable), no clinic name. */
-export function shootCardSystem(country: string): string {
-  const tr = country.toUpperCase() === "TR";
+export function shootCardSystem(country: string, language?: string): string {
+  const trMarket = country.toUpperCase() === "TR";
+  // The wording lines are about the Turkish language, so they follow the script's language (a Turkish script for
+  // a clinic in Germany gets them, an English one in Türkiye does not); the advertising rule follows the country.
+  const tr = language === undefined ? trMarket : language.toLowerCase().startsWith("tr");
   return `You turn an approved video script into a filming card for the dentist, who will record a short talking-to-camera version of the same video on a phone.
 Everything in the script's language${tr ? ', avoid and setup too (no English: "script")' : ""}. Plain, spoken sentences the dentist can say naturally, not a script to read word for word.
 - Use ONLY what the script says. No new facts, numbers, durations, medications, products, brands or claims; keep every hedge ("usually", "for most people") the script has.
 - opening: the first sentence to say${tr ? ': the script\'s hook or its moment, never an announcement ("birlikte açıklayalım")' : ", built on the script's hook"}.
 - points: 2-5 talking points in the script's order, each one idea from the script, each a whole sentence the dentist can say as it stands (with its verb and what it is about), never a clipped note or label.${
-    tr ? ` Orders stay orders. In Turkish: "koyun" not "koyabilirsiniz", "hekiminize" not "kendi hekiminize"; name what is chewed or eaten ("sert bir şey çiğnemeyin", never "sert çiğnemeyin"), and say "çiğnemeyin", never "çiğnemeyi denemeyin".` : ""
+    tr ? ` Keep the script's orders as orders. In Turkish: "koyun" not "koyabilirsiniz", "hekiminize" not "kendi hekiminize"; name what is chewed or eaten ("sert bir şey çiğnemeyin", never "sert çiğnemeyin"), and say "çiğnemeyin", never "çiğnemeyi denemeyin".` : ""
   }
 - closing: ${
-    tr
+    trMarket
       ? `the script's own closing idea, as one sentence: the concrete tip, never "randevu alın/planlayın", "bize yazın/ulaşın/sorun" or "kliniğimiz" (Türkiye, RG 33075: information only).`
       : "the script's own closing idea, as one calm sentence (no prices, offers, guarantees or urgency)."
   }${marketRules(country) ? `\n- ${marketRules(country)}` : ""}
@@ -86,7 +89,7 @@ export function shootCardBrief(profile: Pick<ClinicProfile, "language" | "tone" 
 export async function deriveShootCard(client: OpenAI, profile: ClinicProfile, topic: Topic, script: string, fixes: string[] = []): Promise<ShootCard> {
   return agentJson(client, {
     model: SHOOT_CARD_MODEL,
-    system: shootCardSystem(profile.country),
+    system: shootCardSystem(profile.country, profile.language),
     user: shootCardBrief(profile, topic, script, fixes),
     schema: shootCardSchema,
     temperature: 0.4,
@@ -167,40 +170,6 @@ export function englishWordIn(text: string, language: string | undefined): strin
 }
 
 /**
- * KM-184: an order of the script softened to "-ebilirsiniz" on the card
- * ("soğuk kompres koyun" → "kompres koyabilirsiniz"). A repair must never
- * write wrong Turkish, so a softened verb counts only when the approved
- * script gives the order for the same verb WITH the same word right before
- * it ("kompres koyun" ↔ "kompres koyabilirsiniz"). Never:
- * - a word that only looks like an order ("Diş eti için" is not "içmek",
- *   "Bu bir sorun değil" is not "sormak", "kalın saplı" is not "kalmak");
- * - a permission the card means as one ("İsterseniz … kullanabilirsiniz",
- *   "… kompres de koyabilirsiniz").
- * Everything else stays as the card wrote it.
- */
-const ORDER_HOMOGRAPHS = new Set(["için", "sorun", "kalın", "yazın", "alın", "yakın", "gelin", "satın"]);
-const OPTIONAL = /(?<!\p{L})(?:isterseniz|dilerseniz|arzu ederseniz)(?!\p{L})/iu;
-const ALSO = /(?<!\p{L})d[ae](?!\p{L})/iu;
-const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export function softenedOrders(line: string, script: string, language: string | undefined): { soft: string; order: string }[] {
-  // Lower-cased the Turkish way: /i does not fold "İsterseniz".
-  if (!isTr(language) || OPTIONAL.test(lower(line, "tr"))) return [];
-  const said = lower(script, "tr");
-  const out: { soft: string; order: string }[] = [];
-  for (const sentence of line.split(/(?<=[.!?…])\s+/u)) {
-    if (ALSO.test(lower(sentence, "tr"))) continue;
-    for (const [, object, soft, stem] of sentence.matchAll(/(?<!\p{L})(\p{L}{2,})\s+((\p{L}{2,}?)[ae]bilirsiniz)(?!\p{L})/gu)) {
-      const [o, s] = [esc(lower(object, "tr")), esc(lower(stem, "tr"))];
-      if (new RegExp(`(?<!\\p{L})${s}[ae]bilirsiniz(?!\\p{L})`, "u").test(said)) continue;
-      const order = said.match(new RegExp(`(?<!\\p{L})${o}\\s+(${s}[ıiuü]n(?:[ıiuü]z)?)(?!\\p{L})`, "u"))?.[1];
-      if (!order || ORDER_HOMOGRAPHS.has(order.replace(/[ıiuü]z$/u, "")) || ORDER_HOMOGRAPHS.has(order)) continue;
-      out.push({ soft, order });
-    }
-  }
-  return out;
-}
-
-/**
  * The deterministic net (KM-140), a cheap first filter before the accuracy
  * review: the card states no number, no number of a unit, and no medicine,
  * ingredient, product, treatment, diagnosis or certainty the approved script
@@ -236,8 +205,9 @@ export function shootCardProblems(card: ShootCard, script: string, profile: Pick
   const announced = announcingOpening(card.opening, profile.language);
   if (announced && !announcingOpening(script, profile.language))
     out.push(`opening "${card.opening}" announces instead of opening ("${announced}") — the first sentence is the script's hook or its moment, as it is`);
-  for (const line of text.split("\n"))
-    for (const o of softenedOrders(line, script, profile.language)) out.push(`"${o.soft}" softens what the approved script says as an order ("${o.order}") — keep the order`);
+  // KM-184 (an order softened to "-ebilirsiniz") is not checked or repaired in code: a card's "koyabilirsiniz" is
+  // as often a real permission ("İkinci günden sonra sıcak kompres koyabilirsiniz"), and no pattern tells the two
+  // apart. The prompt asks for it; the card never loses its retry over it.
   const english = englishWordIn([text, ...card.avoid, ...card.setup].join("\n"), profile.language);
   if (english && !englishWordIn(script, profile.language)) out.push(`"${english}" is English — every word of the card, the avoid and setup lists too, is in the script's language`);
   // The soft slips of tr-spoken.ts are not checked here: the card says what the approved script says, so a slip
@@ -252,8 +222,7 @@ export function shootCardProblems(card: ShootCard, script: string, profile: Pick
 /**
  * The card's lines with the wording code can put right, for free (KM-175,
  * KM-176, KM-179, KM-180, KM-190, KM-191: tr-spoken.ts; KM-184, KM-186,
- * KM-188 here). The small model clips a point to "Sert çiğnemeyin", softens
- * "koyun" to "koyabilirsiniz", adds "Bunun nedenini birlikte açıklayalım."
+ * KM-188 here). The small model clips a point to "Sert çiğnemeyin", adds "Bunun nedenini birlikte açıklayalım."
  * to the opening and writes 'script "çoğu kişide" diyor' in the avoid list;
  * sending that back costs the card its one retry, and a card that fails
  * twice is left out. A repair costs nothing. With the approved `script`, a
@@ -261,8 +230,7 @@ export function shootCardProblems(card: ShootCard, script: string, profile: Pick
  */
 export function withSpokenCard(card: ShootCard, language: string | undefined, script?: string): ShootCard {
   const turkish = (language ?? "").toLowerCase().startsWith("tr");
-  const orders = (t: string) => (script ? softenedOrders(t, script, language).reduce((x, o) => x.replace(o.soft, o.order), t) : t);
-  const fix = (t: string) => orders(trSpokenRepair(t, language, { semicolon: "caption" }));
+  const fix = (t: string) => trSpokenRepair(t, language, { semicolon: "caption" });
   // KM-186: the opening's last sentence, when it only announces and another sentence stands before it.
   const opening = (t: string) => {
     const parts = t.split(/(?<=[.!?…])\s+/u);

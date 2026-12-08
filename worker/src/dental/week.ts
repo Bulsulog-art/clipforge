@@ -958,6 +958,8 @@ export function dropEchoes(plan: ScenePlan): ScenePlan {
 
 /** The longest line a repair may leave: the brief's own limit for a hook, list item or closing (the schema allows 90). */
 const REPAIRED_LINE_MAX = 80;
+/** Each field's own limit in the plan schema (remotion/scene-plan.ts): a repair never leaves a line the schema rejects. */
+const FIELD_CAP: Record<string, number> = { heading: 70, label: 80, items: 90, compare: 120, "hook.text": 90, "cta.text": 90, text: 220, sub: 220, caption: 220, context: 220 };
 
 /**
  * Turkish wording code can put right, on every draft and before any check
@@ -970,23 +972,25 @@ const REPAIRED_LINE_MAX = 80;
 export function withSpokenRepairs(plan: ScenePlan, language: string | undefined): ScenePlan {
   if (!(language ?? "").toLowerCase().startsWith("tr")) return plan;
   let changed = false;
-  const line = (t: unknown): unknown => {
+  const line = (t: unknown, cap: number): unknown => {
     if (typeof t !== "string") return t;
     const r = trSpokenRepair(t, language);
-    // A repair that adds a suffix (KM-190 "Diş" → "Dişin") is made on a long card too, up to the schema's 90:
-    // the narration gets it, and the screen must not say something else.
+    // A repair that adds a suffix (KM-190 "Diş" → "Dişin") is made on a long card too, so that the screen says what
+    // the narration says, but never past the field's own limit in the plan schema: a line a repair would make
+    // invalid stays as written. A repair that adds whole words keeps the brief's 80 (KM-176).
     const grew = r.length - t.length;
-    if (r === t || (grew > 0 && r.length > REPAIRED_LINE_MAX && (grew > 3 || r.length > 90))) return t;
+    if (r === t || (grew > 0 && r.length > (grew > 3 ? Math.min(REPAIRED_LINE_MAX, cap) : cap))) return t;
     changed = true;
     return r;
   };
   const scenes = plan.scenes.map((sc) => {
     const r = { ...(sc as unknown as Record<string, unknown>) };
-    for (const k of ["text", "sub", "heading", "caption", "context", "label"]) if (k in r) r[k] = line(r[k]);
-    if (Array.isArray(r.items)) r.items = r.items.map(line);
+    const kind = String(r.kind);
+    for (const k of ["text", "sub", "heading", "caption", "context", "label"]) if (k in r) r[k] = line(r[k], FIELD_CAP[`${kind}.${k}`] ?? FIELD_CAP[k] ?? REPAIRED_LINE_MAX);
+    if (Array.isArray(r.items)) r.items = r.items.map((i) => line(i, FIELD_CAP.items));
     for (const k of ["left", "right"]) {
       const side = r[k] as { label?: string; text?: string } | undefined;
-      if (side && typeof side === "object") r[k] = { ...side, text: line(side.text) };
+      if (side && typeof side === "object") r[k] = { ...side, text: line(side.text, FIELD_CAP.compare) };
     }
     return r as unknown as typeof sc;
   });

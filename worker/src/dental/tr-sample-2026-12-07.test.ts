@@ -22,11 +22,11 @@ import { cardsReadAloud, narrationBrief, READ_ALOUD_SHARE, SPOKEN_CUES, voiceSli
 import { fakeClaude, type Sent } from "./pipeline-fake.js";
 import type { ClinicProfile } from "./profile.js";
 import { screenLines, type RubricScene } from "./rubric.js";
-import { announcingOpening, englishWordIn, shootCardProblems, shootCardSystem, softenedOrders, withSpokenCard, type ShootCard } from "./shoot-card.js";
+import { announcingOpening, englishWordIn, shootCardProblems, shootCardSystem, withSpokenCard, type ShootCard } from "./shoot-card.js";
 import type { Topic } from "./strategist.js";
 import { trDefinitionOpening, trSpokenFix, trSpokenRepair, trSpokenSlips } from "./tr-spoken.js";
 import { calmFixNote, captionProblems, scriptBriefParts, scriptProblems, smootherVoice, softScriptProblems, withSpokenRepairs } from "./week.js";
-import type { ScenePlan } from "../remotion/scene-plan.js";
+import { sceneSchema, type ScenePlan } from "../remotion/scene-plan.js";
 
 const fixture = (name: string) => JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", name), "utf8")) as unknown;
 const VOICE = { language: "tr", address: "formal" as const };
@@ -525,24 +525,12 @@ describe("the shoot card (KM-184, KM-186, KM-188): repaired for free, the net be
     expect(shootCardProblems(scaling, script(SCALING), TR_CLINIC).join("\n")).not.toMatch(/announces/);
   });
 
-  it("KM-184: an order softened to '-ebilirsiniz' gets the script's order back", () => {
-    expect(softenedOrders(AFTERCARE.cardPoints[0], script(AFTERCARE), "tr")).toEqual([{ soft: "koyabilirsiniz", order: "koyun" }]);
-    const fixed = withSpokenCard(card({ points: AFTERCARE.cardPoints }), "tr", script(AFTERCARE));
-    expect(fixed.points[0]).toBe("Bu, ameliyata verilen normal bir tepkidir, bu yüzden yanağınıza dışarıdan soğuk kompres koyun.");
+  it("KM-184: '-ebilirsiniz' on a card is never rewritten or failed in code (it is as often a real permission); the other repairs still run", () => {
+    const c = card({ points: AFTERCARE.cardPoints });
+    const fixed = withSpokenCard(c, "tr", script(AFTERCARE));
+    expect(fixed.points[0]).toBe("Bu, ameliyata verilen normal bir tepkidir, bu yüzden yanağınıza dışarıdan soğuk kompres koyabilirsiniz.");
     expect(fixed.points[1]).toBe("Bunun için ilk 24 saat pıhtıyı oynatmamak için şiddetle çalkalamayın, tükürmeyin ve pipet kullanmayın.");
-    // Unrepaired, the net sees it.
-    expect(shootCardProblems(card({ points: AFTERCARE.cardPoints }), script(AFTERCARE), TR_CLINIC).join("\n")).toMatch(/"koyabilirsiniz" softens what the approved script says as an order \("koyun"\)/);
-    expect(shootCardProblems(fixed, script(AFTERCARE), TR_CLINIC).join("\n")).not.toMatch(/softens/);
-  });
-
-  it("KM-184: '-ebilirsiniz' the script says itself, or a verb the script gives no order for, stays", () => {
-    const s = "Sızı geçene kadar yumuşak bir fırça kullanabilirsiniz.\nHassasiyet macunu sürün.";
-    expect(softenedOrders("Yumuşak bir fırça kullanabilirsiniz.", s, "tr")).toEqual([]);
-    expect(softenedOrders("Soğuk bir şey içebilirsiniz.", s, "tr")).toEqual([]);
-    expect(softenedOrders("Macunu sürebilirsiniz.", s, "tr")).toEqual([{ soft: "sürebilirsiniz", order: "sürün" }]);
-    // A prohibition is not the order for the positive verb.
-    expect(softenedOrders("Pipet kullanabilirsiniz.", "Pipet kullanmayın.", "tr")).toEqual([]);
-    expect(softenedOrders("You can rinse.", "Rinse.", "en")).toEqual([]);
+    for (const x of [c, fixed]) expect(shootCardProblems(x, script(AFTERCARE), TR_CLINIC).join("\n")).not.toMatch(/soften|koyabilirsiniz/);
   });
 
   it("KM-188: 'script' in a Turkish card becomes 'metin', and what is left is seen", () => {
@@ -563,7 +551,7 @@ describe("the shoot card (KM-184, KM-186, KM-188): repaired for free, the net be
     expect(fixed.points[4]).toBe("Bölgede şişlik giderek artıyorsa ya da implant oynuyorsa, bunu diş hekiminize gösterin.");
     expect(fixed.avoid[0]).toMatch(/^Dişin ne zaman takılacağına/);
     expect(JSON.stringify(fixed)).not.toMatch(/kendi|birlikte açıkla/);
-    const mine = shootCardProblems(fixed, script(WAIT), TR_CLINIC).filter((p) => /announces|softens|is English/.test(p));
+    const mine = shootCardProblems(fixed, script(WAIT), TR_CLINIC).filter((p) => /announces|is English/.test(p));
     expect(mine).toEqual([]);
     const good = card({});
     expect(withSpokenCard(good, "tr", script(WHITENING))).toBe(good);
@@ -579,7 +567,7 @@ describe("the shoot card (KM-184, KM-186, KM-188): repaired for free, the net be
   it("the card writer is told, inside its budget, and other markets get the general lines only", () => {
     const tr = shootCardSystem("TR");
     expect(tr).toMatch(/the script's hook or its moment, never an announcement \("birlikte açıklayalım"\)/);
-    expect(tr).toMatch(/Orders stay orders\. In Turkish/);
+    expect(tr).toMatch(/Keep the script's orders as orders\. In Turkish/);
     expect(tr).toMatch(/"koyun" not "koyabilirsiniz"/);
     expect(tr).toMatch(/avoid and setup too \(no English: "script"\)/);
     expect(tr.length).toBeLessThanOrEqual(3300);
@@ -587,7 +575,7 @@ describe("the shoot card (KM-184, KM-186, KM-188): repaired for free, the net be
     // Another market's card prompt is what it was before this change.
     expect(us).toContain("Everything in the script's language. Plain, spoken sentences");
     expect(us).toContain("- opening: the first sentence to say, built on the script's hook.");
-    expect(us).not.toMatch(/birlikte|koyun|hekiminize|announcement|Orders stay|no English/);
+    expect(us).not.toMatch(/birlikte|koyun|hekiminize|announcement|orders as orders|no English/);
   });
 });
 
@@ -898,31 +886,46 @@ describe("review of PR #344: a repair never writes wrong Turkish", () => {
 
   it.each([
     ["Dilerseniz çay içebilirsiniz.", "Diş eti için yumuşak bir fırça kullanın."],
-    ["Sonra çay içebilirsiniz.", "Diş eti için yumuşak bir fırça kullanın.\nÇay için su kaynatın."],
-    ["Aklınıza takılanı hekiminize sorabilirsiniz.", "Bu bir sorun değil.\nHekiminize sorun değil, çözüm anlatın."],
-    ["O gün evde kalabilirsiniz.", "Kalın saplı bir fırça seçin.\nEvde kalın saplı fırça kullanın."],
+    ["Aklınıza takılanı hekiminize sorabilirsiniz.", "Bu bir sorun değil."],
+    ["O gün evde kalabilirsiniz.", "Kalın saplı bir fırça seçin."],
     ["İsterseniz florürlü gargara da kullanabilirsiniz.", "Florürlü gargara kullanın."],
-    ["İsterseniz florürlü gargara kullanabilirsiniz.", "Florürlü gargara kullanın."],
-    ["Dilerseniz soğuk kompres koyabilirsiniz.", "Yanağınıza soğuk kompres koyun."],
     ["Sonra ılık kompres de koyabilirsiniz.", "Yanağınıza soğuk kompres koyun."],
-    ["Ilık kompres de koyabilirsiniz.", "Kompres de koyun."],
-    ["DİLERSENİZ SOĞUK KOMPRES KOYABİLİRSİNİZ.", "Yanağınıza soğuk kompres koyun."],
-    // The script gives the order for another thing: not the same instruction.
-    ["Ağrı kesici kullanabilirsiniz.", "Yumuşak bir fırça kullanın."],
-    ["Yazın dondurma yiyebilirsiniz, notunuzu yazabilirsiniz.", "Yazın daha çok su için.\nNotunuzu yazın."],
-    ["Randevu alabilirsiniz.", "Alın bölgesine randevu alın yazısı düşmez."],
-  ])("softenedOrders leaves a permission alone: %s", (line, script) => {
-    expect(softenedOrders(line, script, "tr")).toEqual([]);
+    // Third review (0e8f6b6): the repair is gone, so these come out exactly as written too.
+    ["İkinci günden sonra sıcak kompres koyabilirsiniz.", "İlk gün yanağınıza soğuk kompres koyun."],
+    ["Yemekten sonra ağzınızı suyla çalkalayabilirsiniz.", "İlk gün ağzınızı suyla çalkalayın demeyin.\nErtesi gün suyla çalkalayın."],
+    ["Gerekirse kompres koyabilirsiniz.", "Yanağınıza soğuk kompres koyun."],
+    ["Süre kesebilirsiniz demeyin.", "Süre kesin değil.\nİpi süre kesin."],
+    ["Yanağınıza soğuk kompres koyabilirsiniz.", "Yanağınıza soğuk kompres koyun."],
+    ["Hassasiyet macunu sürebilirsiniz.", "Hassasiyet macunu sürün."],
+  ])("a card's '-ebilirsiniz' comes out exactly as written, and costs no retry: %s", (line, script) => {
     const c = card({ points: [line, "Hafif ve kısa süren bir sızı normaldir."] });
-    expect(withSpokenCard(c, "tr", script).points[0]).toBe(line);
-    expect(shootCardProblems(c, `${script}\n${c.opening}\n${c.points[1]}\n${c.closing}`, TR_CLINIC).join("\n")).not.toMatch(/softens/);
+    for (const p of [c.points, [c.points[1], line]]) {
+      const x = { ...c, points: p };
+      expect(withSpokenCard(x, "tr", script)).toBe(x);
+      expect(withSpokenCard({ ...x, closing: line }, "tr", script).closing).toBe(line);
+    }
+    expect(shootCardProblems(c, `${script}\n${c.opening}\n${c.points[1]}\n${c.closing}`, TR_CLINIC).join("\n")).not.toMatch(/soften|order/);
   });
 
-  it("softenedOrders still repairs the one case it was made for: the same word right before the order", () => {
-    const script = "Yanağınıza dışarıdan soğuk kompres koyun.\nHassasiyet macunu sürün.";
-    expect(softenedOrders("Yanağınıza dışarıdan soğuk kompres koyabilirsiniz.", script, "tr")).toEqual([{ soft: "koyabilirsiniz", order: "koyun" }]);
-    expect(withSpokenCard(card({ points: ["Yanağınıza soğuk kompres koyabilirsiniz.", "Hassasiyet macunu sürebilirsiniz."] }), "tr", script).points).toEqual(["Yanağınıza soğuk kompres koyun.", "Hassasiyet macunu sürün."]);
-    expect(softenedOrders("You can rinse.", "Rinse.", "en")).toEqual([]);
+  it("no code path knows softened orders any more: only the prompt asks", async () => {
+    const source = fs.readFileSync(path.join(__dirname, "shoot-card.ts"), "utf8");
+    expect(source).not.toMatch(/softenedOrders|softens what the approved script/);
+    expect(Object.keys(await import("./shoot-card.js"))).not.toContain("softenedOrders");
+    expect(shootCardSystem("TR", "tr")).toContain("Keep the script's orders as orders.");
+  });
+
+  it("the Turkish card lines follow the script's language, the advertising rule the country", () => {
+    const trInDe = shootCardSystem("DE", "tr");
+    expect(trInDe).toMatch(/"koyun" not "koyabilirsiniz"/);
+    expect(trInDe).toMatch(/never an announcement \("birlikte açıklayalım"\)/);
+    expect(trInDe).toMatch(/no English: "script"/);
+    expect(trInDe).not.toMatch(/RG 33075/);
+    const enInTr = shootCardSystem("TR", "en");
+    expect(enInTr).not.toMatch(/koyun|birlikte|no English|çiğne/);
+    expect(enInTr).toMatch(/RG 33075/);
+    expect(shootCardSystem("TR", "tr")).toBe(shootCardSystem("TR"));
+    expect(shootCardSystem("US", "en")).toBe(shootCardSystem("US"));
+    expect(shootCardSystem("TR", "tr").length).toBeLessThanOrEqual(3300);
   });
 
   it("hashtags: a whole tag from the list, or exactly as written", () => {
@@ -954,6 +957,10 @@ describe("review of PR #344: a repair never writes wrong Turkish", () => {
       "Tel ne zaman çıkaracağınızı sorun.",
       "Dolgu ne zaman yaptıracağınıza siz karar verin.",
       "Diş ne zaman çekileceğinizi söyleriz.",
+      "Protez nasıl sileceğini bilmeyen çok kişi var.",
+      "Diş ne kadar bileceğini sormayın.",
+      "Plak nasıl çizeceğini anlatmayın.",
+      "Dolgu nasıl deleceğini anlatmayın.",
     ])
       expect(spoken(ok), ok).toBe(ok);
   });
@@ -977,6 +984,33 @@ describe("review of PR #344: a repair never writes wrong Turkish", () => {
     const out = withSpokenRepairs(plan, "tr");
     expect(screenLines(out.scenes as unknown as RubricScene[])[1]).toBe(`Dişin${long.slice(3)}`);
     expect(out.voiceover?.text).toBe(`Dişin${long.slice(3)}`);
+    // Each field's own limit in the plan schema: a line a repair would make invalid stays as written.
+    const label = "Diş ne zaman takılacağına dair kesin bir tarih vermek doğru olmaz, bekleyeceğiz";
+    const heading = "Diş ne zaman takılacağına dair kesin bir tarih yok, kaynaşma bitmeli.";
+    const item = "Diş ne zaman takılacağına dair kesin bir tarih vermek doğru olmaz, önce kaynaşma bitmeli.";
+    const side = "Diş ne zaman takılacağına dair kesin bir tarih vermek doğru olmaz, önce kaynaşmanın bitmesini bekler, sonra ölçü alırız";
+    expect([label.length, heading.length, item.length, side.length]).toEqual([79, 69, 89, 119]);
+    const tight = {
+      title: "t",
+      aspect: "9:16",
+      scenes: [
+        { kind: "hook", text: item, seconds: 3 },
+        { kind: "stat", value: "3-6 ay", label, seconds: 4 },
+        { kind: "list", heading, items: [item, "Kaynaşma beklenir"], seconds: 5 },
+        { kind: "compare", left: { label: "Erken", text: side }, right: { label: "Zamanında", text: "Diş sağlam oturur." }, seconds: 5 },
+        { kind: "cta", text: item, seconds: 3 },
+      ],
+    } as unknown as ScenePlan;
+    const valid = (p: ScenePlan) => p.scenes.map((sc) => sceneSchema.safeParse(sc).error?.message ?? "ok");
+    expect(new Set(valid(tight))).toEqual(new Set(["ok"]));
+    const kept = withSpokenRepairs(tight, "tr");
+    expect(kept).toBe(tight);
+    // Two characters shorter, each fits its field after the repair, gets it, and is still a valid plan.
+    const roomy = JSON.parse(JSON.stringify(tight).replaceAll("kesin ", "tam ")) as ScenePlan;
+    const fixed = withSpokenRepairs(roomy, "tr");
+    expect(new Set(valid(fixed))).toEqual(new Set(["ok"]));
+    expect(JSON.stringify(fixed).match(/Dişin ne zaman takılacağına/g)).toHaveLength(6);
+    expect(JSON.stringify(fixed)).not.toMatch(/"Diş ne zaman/);
     // A repair that adds whole words to a long card is still left for the wording note (KM-176).
     const chew = { ...plan, scenes: [{ kind: "cta", text: "Kalıcı dolgunuz yapılana kadar, hekiminiz aksini söylemedikçe o tarafla sert çiğnemeyin.", seconds: 3 }], voiceover: undefined } as unknown as ScenePlan;
     expect(withSpokenRepairs(chew, "tr")).toBe(chew);
@@ -991,6 +1025,13 @@ describe("review of PR #344: a repair never writes wrong Turkish", () => {
       "Bu beklenen bir durum, bu yüzden korkmayın.",
       "Hafif kanama normaldir, o yüzden merak etmeyin.",
       "Bu normal, o yüzden içiniz rahat olsun.",
+      "Hafif kanama normal, o yüzden fırçalamayı bırakmayın.",
+      "Diş eti kanaması ilk günlerde normal, bu yüzden diş ipini bırakmayın.",
+      "Aralar geniş görünür, bu normal, o yüzden şaşırmayın.",
+      "Bu beklenen bir durum, o yüzden üzülmeyin.",
+      "Hafif sızı normal, bu yüzden kaygılanmayın.",
+      "Şişlik normal, o yüzden bir şey yapmanıza gerek yok.",
+      "Bu doğal bir süreç, bu yüzden ayrıca ilaç kullanmanız gerekmez.",
     ])
       expect(slips(ok), ok).toEqual([]);
     // What it was made for is still heard.
@@ -1040,15 +1081,24 @@ describe("review of PR #344: a repair never writes wrong Turkish", () => {
     expect(spoken("Genellikle aşındırmaz; mine korunur.")).toBe("Genellikle aşındırmaz. Mine korunur.");
     // The run's captions through the caption path.
     for (const c of [WAIT.caption, SCALING.caption, WHITENING.caption, AFTERCARE.caption]) expect(read(c)).not.toMatch(/;|kendi hekim/);
-    // Both in one caption: the list stays, the clause break goes.
-    expect(read("Ağrı; şişlik görülürse hekiminize gösterin; kontrolü beklemenize gerek yok.")).toBe("Ağrı; şişlik görülürse hekiminize gösterin. Kontrolü beklemenize gerek yok.");
+    // A sentence with a colon before the semicolon, or with two or more semicolons, is a list: every one stays.
+    for (const ok of [
+      "Şu durumlarda beklemeden hekiminize gösterin: giderek artan ağrı; yanağa yayılan şişlik; geçmeyen ateş.",
+      "Üç şey önemli: yumuşak bir fırça; florürlü bir macun; günde bir kez diş ipi.",
+      "Ağrı; şişlik görülürse hekiminize gösterin; kontrolü beklemenize gerek yok.",
+      "Şunu unutmayın: sızı çoğu kişide birkaç günde geçer; bu arada yumuşak bir fırça kullanın.",
+      "Sabah yumuşak bir fırça kullanın; öğlen ağzınızı suyla çalkalayın; akşam diş ipini unutmayın.",
+    ])
+      expect(read(ok), ok).toBe(ok);
+    // The next sentence is read on its own.
+    expect(read("Üç şey önemli: fırça; macun; ip. Sızı çoğu kişide birkaç günde geçer; bu arada yumuşak bir fırça kullanın.")).toBe("Üç şey önemli: fırça; macun; ip. Sızı çoğu kişide birkaç günde geçer. Bu arada yumuşak bir fırça kullanın.");
   });
 
   it("scope: only Turkish is read by the new checks", () => {
     const en = { ...TR_CLINIC, name: "Bright Dental", country: "US", language: "en" as const };
     const c = card({ opening: "Let's take a look at why teeth feel sensitive after whitening.", points: ["The gel briefly irritates the inner layer of the tooth.", "A short, mild twinge is normal."], closing: "Use a soft brush until it settles.", avoid: ["Do not read the script word for word"] });
     const script = "Teeth sensitive after whitening?\nThe gel briefly irritates the inner layer of the tooth.\nA short, mild twinge is normal.\nUse a soft brush until it settles.";
-    expect(shootCardProblems(c, script, en).join("\n")).not.toMatch(/announces|is English|softens/);
+    expect(shootCardProblems(c, script, en).join("\n")).not.toMatch(/announces|is English|soften/);
     expect(withSpokenCard(c, "en", script)).toBe(c);
     for (const l of ["en", "de", "es", "pt", "pl", "ar", "ja", "fr", "it"]) {
       expect(announcingOpening("In this video, we'll look at it. Bunu birlikte açıklayalım.", l), l).toBeUndefined();
