@@ -17,7 +17,7 @@ import { asLocale } from "./locale";
  *
  * Rules, each one enforced here and tested:
  *
- *   - One address per clinic, entered by the signed-in owner in Settings.
+ *   - One address per clinic, entered by the signed-in owner of a paying clinic in Settings.
  *   - The address gets NO Monday email until its holder confirmed it. Adding
  *     it sends one confirmation email with a signed link; the link opens a
  *     page with one button (GET changes nothing, so a mail scanner cannot
@@ -167,7 +167,8 @@ ${action}
 
 /* ------------------------------------------------------------------- the store */
 
-export type RecipientClinic = { id: string; name?: string; language?: string };
+/** plan: the clinic's plan column ("active" while it pays); only read for the owner's own clinic. */
+export type RecipientClinic = { id: string; name?: string; language?: string; plan?: string };
 
 export interface RecipientStore {
   /** The signed-in owner's clinic; null when it has none. */
@@ -207,6 +208,9 @@ export async function putRecipient(actor: DvActor, store: RecipientStore, body: 
   const clinic = await store.ownClinic(actor.user.id);
   const t = recipientText(clinic?.language).card;
   if (!clinic) return json({ error: t.errors.failed, code: "not_found" }, 404);
+  // Only a paying clinic has a Monday email to share. It also keeps this from being a way to make
+  // DentVideo send mail, with a clinic name of one's choosing in it, to any address for free.
+  if (clinic.plan !== "active") return json({ error: t.errors.unavailable, code: "no_plan" }, 403);
   const email = cleanRecipient((body as { email?: unknown } | null)?.email);
   if (!email) return json({ error: t.errors.invalid, code: "invalid" }, 400);
   // The owner already gets the email: a second copy to the same inbox is nothing anyone asked for.
@@ -321,14 +325,14 @@ export function supabaseRecipientStore(db: SupabaseClient, admin: () => Supabase
     if (!a) throw new Error("DentVideo backend is not configured");
     return a;
   };
-  const clinicOf = (data: { id?: unknown; profile?: unknown } | null): RecipientClinic | null => {
+  const clinicOf = (data: { id?: unknown; profile?: unknown; plan?: unknown } | null): RecipientClinic | null => {
     if (!data || typeof data.id !== "string") return null;
     const p = (data.profile ?? {}) as Record<string, unknown>;
-    return { id: data.id, name: str(p.name, 120), language: str(p.language, 8) };
+    return { id: data.id, name: str(p.name, 120), language: str(p.language, 8), plan: str(data.plan, 20) };
   };
   return {
     async ownClinic(ownerId) {
-      const { data } = await db.from("dentvid_clinics").select("id, profile").eq("owner_id", ownerId).maybeSingle();
+      const { data } = await db.from("dentvid_clinics").select("id, profile, plan").eq("owner_id", ownerId).maybeSingle();
       return clinicOf(data);
     },
     async clinic(clinicId) {

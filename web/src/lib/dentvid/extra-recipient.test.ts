@@ -35,8 +35,9 @@ const NOW = new Date("2026-12-09T10:00:00Z");
 /** Two clinics, each with its own owner, and the recipient rows in memory. */
 function world(opts: { missing?: boolean; rows?: RecipientRow[] } = {}) {
   const clinics = [
-    { id: A, owner: "owner-a", name: "Smile & Co", language: "en" },
-    { id: B, owner: "owner-b", name: "Zahnarztpraxis Nord", language: "de" },
+    { id: A, owner: "owner-a", name: "Smile & Co", language: "en", plan: "active" },
+    { id: B, owner: "owner-b", name: "Zahnarztpraxis Nord", language: "de", plan: "active" },
+    { id: "33333333-3333-4333-8333-333333333333", owner: "owner-trial", name: "Buy now at spam.example", language: "en", plan: "trial" },
   ];
   const rows = new Map<string, RecipientRow>((opts.rows ?? []).map((r) => [r.clinic_id, r]));
   const store: RecipientStore = {
@@ -177,6 +178,16 @@ describe("PUT: the owner adds an address", () => {
     expect((await putRecipient(actor("owner-a"), m.store, { email: SINK }, d2)).status).toBe(503);
     expect(d.send).not.toHaveBeenCalled();
     expect(d2.send).not.toHaveBeenCalled();
+  });
+
+  it("a clinic that is not paying cannot add one: nothing stored, no email with its name sent to anyone", async () => {
+    const w = world();
+    const d = deps();
+    const res = await putRecipient(actor("owner-trial"), w.store, { email: SINK }, d);
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("no_plan");
+    expect(w.rows.size).toBe(0);
+    expect(d.send).not.toHaveBeenCalled();
   });
 
   it("answers in the clinic's language", async () => {
