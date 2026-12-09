@@ -7,6 +7,7 @@ import type { DeliverResult, OpsStore, OwnerAlert } from "./ops-alert.js";
 import { clinicTimeZone, mondayMorning } from "./timezone.js";
 import { CAPACITY_ALERT_TTL_SEC, capacityAlert, capacityAlertKey, weekPace } from "./capacity.js";
 import { ownerAlertOnce } from "./ops.js";
+import { skippedClinicsOrNone } from "./skip-weeks.js";
 
 /**
  * Weekly delivery. The worker starts the coming week for each clinic that
@@ -215,7 +216,10 @@ export async function dispatchWeeks(
     throw new Error(`dispatch: ${e.message}`);
   });
   const week = deliveryWeek(now);
-  const batch = planBatch(clinics, week, now);
+  // Clinics that asked for no videos this week (skip-weeks.ts, 0044) get no job. An unreadable list is
+  // "nobody": the week job checks again before it spends, so the worst case is a job that makes nothing.
+  const skipped = await skippedClinicsOrNone(db, week);
+  const batch = planBatch(skipped.size ? clinics.filter((c) => !skipped.has(c.id)) : clinics, week, now);
   for (const b of batch) {
     const data: WeekJobData = { clinicId: b.clinicId, count: 5, week, batch: true };
     await queue.add("week", data, { jobId: weekJobId(b.clinicId, week), ...batchWeekJobOpts(b.hoursToDeadline) });
@@ -225,7 +229,7 @@ export async function dispatchWeeks(
   const late = projectedLate(batch, pace.minutes, now, workers);
   const w = waves(batch);
   if (store) await store.set(dispatchKey(week), JSON.stringify({ at: now.toISOString(), jobs: batch.length, waves: w.length, projectedLate: late.length }), 8 * 86_400).catch(() => {});
-  logger.info({ week, clinics: batch.length, waves: w, projectedLate: late.length, minutesPerWeek: pace.minutes, minutesSource: pace.source }, "dentvid: weekly dispatch");
+  logger.info({ week, clinics: batch.length, skippedWeek: skipped.size, waves: w, projectedLate: late.length, minutesPerWeek: pace.minutes, minutesSource: pace.source }, "dentvid: weekly dispatch");
   if (late.length) {
     logger.warn(
       { week, clinics: batch.length, projectedLate: late.length, minutesPerWeek: pace.minutes, minutesSource: pace.source, workers },

@@ -66,5 +66,13 @@ export const RESTYLE_JOB_OPTS = { attempts: 2, backoff: { type: "exponential" as
  */
 export const CHANGE_JOB_OPTS = { attempts: 1, priority: DENTVID_PRIORITY.restyle };
 
+/**
+ * A replacement for a declined video (worker/src/dentvid/replacement.ts): it
+ * waits a few minutes, so an "Undo" right after the decline costs nothing, and
+ * runs ONCE — a failure is never retried, so a replacement is never paid for twice.
+ */
+export const REPLACEMENT_DELAY_MS = 5 * 60_000;
+export const REPLACEMENT_JOB_OPTS = { attempts: 1, priority: DENTVID_PRIORITY.restyle, delay: REPLACEMENT_DELAY_MS };
+
 /** The data of a "week" job. `week` is the Monday it is for (YYYY-MM-DD); older jobs without it mean the week they run in. */
 export type WeekJobData = { clinicId: string; count: number; week?: string; batch?: boolean };

@@ -9,6 +9,8 @@ import { adminPausedMessage, loadClinicPlan } from "@/lib/dentvid/plan";
 import { USABLE_STATUSES, WEEK_VIDEOS, missingVideos, weekJobId, weekRunFor } from "@/lib/dentvid/week-job";
 import { weekVideosFor } from "@/lib/dentvid/entitlements";
 import { DENTVID_PRIORITY, FIRST_WEEK_JOB_OPTS } from "@/lib/dentvid/job-options";
+import { weekIsSkipped } from "@/lib/dentvid/skip-weeks";
+import { weekOptionsText } from "@/content/dentvideo-week-options";
 
 // Start this week's videos. One run per clinic per week: the job id is the
 // week, so pressing the button twice queues nothing new.
@@ -29,6 +31,10 @@ export async function POST() {
 
   // From Saturday evening, the coming Monday's week (the weekend batch's).
   const week = deliveryWeek();
+  // The clinic skipped this week (lib/dentvid/skip-weeks.ts): the worker would make nothing, so say so instead of "on its way".
+  if (await weekIsSkipped(db, clinic.id, week)) {
+    return NextResponse.json({ error: weekOptionsText((clinic.profile as { language?: string } | undefined)?.language).skip.notice, code: "week_skipped" }, { status: 409 });
+  }
   const jobId = weekJobId(clinic.id, week);
   // Videos this week the clinic can use: a week that ended with only rejected topics may be made again.
   const { count: usable } = await db

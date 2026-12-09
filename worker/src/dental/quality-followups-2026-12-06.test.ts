@@ -280,7 +280,7 @@ describe("KM-149: ElevenLabs bills 0.44 credits a character, not 1 (V1 manifest)
     expect(el.elevenSurchargePerVideoUsd({ DENTVID_ELEVEN_CREDITS_PER_CHAR: "0.1" })).toBeCloseTo(0.1215, 6);
     // The numbers main had before this change, as literals.
     const g = guardConfig({});
-    expect(g.costUsd).toEqual({ week: 2.21, restyle: 0.15, recording: 0.75, topup: 1.36, change: 0.52, practice: 2.89 });
+    expect(g.costUsd).toEqual({ week: 2.21, restyle: 0.15, recording: 0.75, topup: 1.36, change: 0.52, practice: 2.89, replacement: 0.62 });
     expect(g.dailyUsd).toBe(88.4);
     expect(g.monthlyUsd).toBe(300);
     expect(g.clinicDailyUsd).toBe(28.9);

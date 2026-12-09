@@ -8,6 +8,7 @@ import { recordEvent } from "@/lib/dentvid/events-server";
 import { isMissingColumn } from "@/lib/dentvid/posting";
 import { clinicRefFor, raiseOwnerAlert } from "@/lib/dentvid/ops-server";
 import { alerts, type DeclineReasonTag } from "@/lib/dentvid/ops-alert";
+import { afterDecision } from "@/lib/dentvid/replacement-server";
 
 // What a clinic changes on an item: its decision, and its own "posted" tick
 // (posted_at, 0012; approved videos only). Nothing is
@@ -89,7 +90,10 @@ export async function patchItem({ db, user }: DvActor, id: string, req: Request)
     void recordEvent("video_declined", { clinicId, props: reason ? { reason } : {} });
     void alertDeclined({ db, user }, clinicId, id, row?.title ?? null, reason, body.note ?? null);
   }
-  return NextResponse.json({ ok: true });
+  // A declined video of this week gets one replacement on a different topic; an undo takes back a
+  // request that has not started (lib/dentvid/replacement.ts). Never fails the decision.
+  const replacement = await afterDecision(db, user.id, id, body.approval);
+  return NextResponse.json({ ok: true, ...(replacement.queued ? { replacement: "queued" } : {}) });
 }
 
 const DECLINE_TAG = /^\s*\[(wrong|notUs|look|other)\]\s*/;

@@ -19,6 +19,7 @@ import { alerts, resendSender } from "./dentvid/ops-alert.js";
 import { dailyProviderCheck, dailyTtsQuotaCheck, preflight } from "./dentvid/provider-health.js";
 import { checkFirstWeeks, checkMondayDispatch, runDelayNotice, supabaseWatchDb } from "./dentvid/watchdog.js";
 import { runChangeNotice } from "./dentvid/change-notice.js";
+import { runDentvidReplacement } from "./dentvid/replacement.js";
 import { runDigest } from "./dentvid/digest.js";
 import { checkWeekDelivery, supabaseDeliveryDb } from "./dentvid/delivery.js";
 import { ensureSchedulers, schedulerPlan } from "./dentvid/schedulers.js";
@@ -154,6 +155,8 @@ const dentvidWorker = new Worker(
       if (job.name === "restyle") return await runDentvidRestyle(job.data);
       // "Ask for a change" on one video (dentvid/jobs.ts runDentvidChange): one attempt, within the spend guard.
       if (job.name === "change") return await runDentvidChange(job.data);
+      // A replacement for a declined video (dentvid/replacement.ts): one attempt, within the spend guard.
+      if (job.name === "replacement") return await runDentvidReplacement(job.data);
       // Projects the batch with the measured minutes per week and emails the owner once a week when a
       // Monday deadline would be missed (dentvid/capacity.ts).
       if (job.name === "dispatch") return await dispatchWeeks(dentvidDb(), dentvidQueue, new Date(), opsStore(), DENTVID_CONCURRENCY, { alertOnce: ownerAlertOnce });

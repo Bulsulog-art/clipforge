@@ -184,7 +184,7 @@ export const EN: LegalText = {
       description: "What personal data DentVideo processes, why, which providers receive it, how long it is kept and your rights.",
       intro: [
         "This policy explains what personal data {legalName} (\"we\", \"us\") handles when a clinic uses DentVideo or when someone visits dentvideo.com, why, who else receives it and how long we keep it.",
-        "DentVideo is built to work without patient data. Patients do not use DentVideo, and we ask clinics not to upload anything that identifies a patient without that patient's consent.",
+        "DentVideo is built to work without patient data. Patients have no account in DentVideo and are never asked for anything (a patient may watch a video through a link the clinic sends, see section 2), and we ask clinics not to upload anything that identifies a patient without that patient's consent.",
       ],
       sections: [
         {
@@ -211,6 +211,7 @@ export const EN: LegalText = {
                 "Ad clicks: if you reach dentvideo.com from one of our Google ads, the click identifier Google adds to the link (gclid, gbraid or wbraid) and the time of the click. If you then create an account, we store it with your account. In the EU/EEA, the UK and Switzerland we keep it only if you allow it in the prompt shown to these visitors.",
                 "Meta ad measurement, where we ask first (section 3) and you allow it: if you reach dentvideo.com from one of our ads on Facebook or Instagram, we first ask whether Meta's pixel may run. If you allow it, we keep the click identifier Meta adds to the link (fbclid) and Meta's browser identifier (the _fbp and _fbc cookies). If you then create an account, these identifiers and your browser's user agent are stored with your account, so that the new account can be reported once you confirm your email address, and the first payment too. Where Meta's pixel runs without a prompt (section 3), we ourselves keep only the time of that visit, in your browser, and store nothing from Meta with your account.",
                 "Technical data: your IP address and request details are processed to deliver pages, keep the service secure and limit abuse (short-lived rate-limit counters). To show prices in your currency and to know whether to ask before keeping an ad click, we look up only the country of your IP address in a database on our own server ({dbip}); for this the IP address is neither stored nor sent anywhere.",
+                "Waiting-room and patient links: a clinic can create a link to a page that plays its approved videos on a waiting-room screen, and a link to a single approved video to send to a patient. These pages show only the clinic's name, logo and videos. Whoever opens them is not asked for anything and is not identified: the pages set no cookies, run no analytics or advertising scripts and contain no forms. As on every page, the IP address is processed to deliver the page and for a short-lived rate-limit counter; it is not stored with the link. We do not know whom a clinic sends a link to. The clinic can switch a link off at any time, and it then stops working at once.",
               ],
             },
           ],

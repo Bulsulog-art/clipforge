@@ -47,8 +47,12 @@ import { llmProvider } from "../lib/text-llm.js";
  * two more videos and every video again in the clinic's second language —
  * money only, reserved by the same week run right after its "week" (jobs.ts),
  * so a Practice clinic's week is capped at what it really costs.
+ * replacement: ONE new video on a different topic for a video the dentist
+ * declined (replacement.ts) — money, and a count per clinic per DELIVERY week
+ * (DENTVID_MAX_REPLACEMENTS_PER_CLINIC_WEEK, default 2: the same cap the
+ * database holds, 0043 dentvid_replacements_week_slot).
  */
-export type SpendOp = "week" | "restyle" | "recording" | "topup" | "change" | "practice";
+export type SpendOp = "week" | "restyle" | "recording" | "topup" | "change" | "practice" | "replacement";
 
 export type GuardConfig = {
   paused: boolean;
@@ -59,6 +63,7 @@ export type GuardConfig = {
   maxRestylesPerClinicDay: number;
   maxRecordingsPerClinicWeek: number;
   maxChangesPerClinicWeek: number;
+  maxReplacementsPerClinicWeek: number;
   costUsd: Record<SpendOp, number>;
   /** Global daily ceiling grows by this per active clinic (Monday: every week runs on the same day). */
   dailyUsdPerActiveClinic: number;
@@ -80,10 +85,12 @@ export type GuardConfig = {
  *    ≈ $0.15 → $0.50.
  *  - change: one video written, reviewed and narrated again ≈ a fifth of a
  *    week plus a rewrite round ≈ $0.07 → $0.15.
+ *  - replacement: one video planned, written, reviewed and narrated, with up
+ *    to two spare topics when the reviewers turn one down ≈ $0.06–0.15 → $0.15.
  * Override with DENTVID_COST_WEEK_USD / _RESTYLE_USD / _RECORDING_USD when
  * models or prices change.
  */
-export const COST_DEFAULTS_OPENAI: Record<SpendOp, number> = { week: 0.5, restyle: 0.03, recording: 0.5, topup: 0.3, change: 0.15, practice: 0.5 };
+export const COST_DEFAULTS_OPENAI: Record<SpendOp, number> = { week: 0.5, restyle: 0.03, recording: 0.5, topup: 0.3, change: 0.15, practice: 0.5, replacement: 0.15 };
 
 /**
  * The same with text on Claude (the default), again about 2× what was
@@ -107,11 +114,21 @@ export const COST_DEFAULTS_OPENAI: Record<SpendOp, number> = { week: 0.5, restyl
  *    accuracy reviews of script and caption (about 6 calls, ≈ $0.06 at the
  *    measured $0.0097 a call, docs/CAPACITY.md) plus TTS $0.02 ≈ $0.08, 2× →
  *    $0.16 each, $1.12 for 7 → $1.76 in all, budgeted $1.80.
+ *  - replacement: one video for a declined one. The run plans its own topics
+ *    (the strategist and the hook editor, which a week shares over five
+ *    videos: ≈ $0.07) and makes one video (text ≈ $0.14, TTS $0.02): ≈ $0.23
+ *    when the first topic passes. The reviewers may turn a topic down; then
+ *    one of two spares is written (produceWeek count 1 plans three), so the
+ *    worst case is three scripts ≈ $0.07 + 3 × $0.14 + $0.02 = $0.51 →
+ *    budgeted $0.50: the worst case, about 2× the usual one.
  */
-export const COST_DEFAULTS_CLAUDE: Record<SpendOp, number> = { week: 1.6, restyle: 0.03, recording: 0.75, topup: 1.0, change: 0.4, practice: 1.8 };
+export const COST_DEFAULTS_CLAUDE: Record<SpendOp, number> = { week: 1.6, restyle: 0.03, recording: 0.75, topup: 1.0, change: 0.4, practice: 1.8, replacement: 0.5 };
 
 /** How many clinics' Monday weeks the default global daily cap covers. */
 export const DAILY_CAP_WEEKS = 40;
+
+/** Replacements for declined videos one clinic gets in one delivery week (web: lib/dentvid/replacement.ts REPLACEMENTS_PER_WEEK; 0043). */
+export const MAX_REPLACEMENTS_PER_WEEK = 2;
 
 /** The estimates for the text provider in use (lib/text-llm.ts). */
 export function costDefaults(env: Record<string, string | undefined> = process.env): Record<SpendOp, number> {
@@ -132,7 +149,7 @@ function num(v: string | undefined, fallback: number): number {
  * keeps the dentist's own voice. A Practice week adds 9 to its week's 5
  * (2 more videos, 7 second-language versions): 14 narrations in all.
  */
-export const TTS_VIDEOS_PER_OP: Record<SpendOp, number> = { week: 5, restyle: 1, recording: 0, topup: 3, change: 1, practice: 9 };
+export const TTS_VIDEOS_PER_OP: Record<SpendOp, number> = { week: 5, restyle: 1, recording: 0, topup: 3, change: 1, practice: 9, replacement: 1 };
 
 export function guardConfig(env: Record<string, string | undefined> = process.env): GuardConfig {
   // An ElevenLabs narration costs more than the narration price in the base
@@ -149,8 +166,11 @@ export function guardConfig(env: Record<string, string | undefined> = process.en
     topup: cost("topup", env.DENTVID_COST_TOPUP_USD),
     change: cost("change", env.DENTVID_COST_CHANGE_USD),
     practice: cost("practice", env.DENTVID_COST_PRACTICE_USD),
+    replacement: cost("replacement", env.DENTVID_COST_REPLACEMENT_USD),
   };
   const maxChanges = num(env.DENTVID_MAX_CHANGES_PER_CLINIC_WEEK, 3);
+  // Replacements for declined videos: two a delivery week per clinic. 0 turns the feature off.
+  const maxReplacements = num(env.DENTVID_MAX_REPLACEMENTS_PER_CLINIC_WEEK, MAX_REPLACEMENTS_PER_WEEK);
   return {
     paused: env.DENTVID_PAUSE_GENERATION === "1" || env.DENTVID_PAUSE_GENERATION === "true",
     // About 40 paying clinics' Monday weeks at the week estimate (ElevenLabs
@@ -174,6 +194,8 @@ export function guardConfig(env: Record<string, string | undefined> = process.en
     maxRecordingsPerClinicWeek: num(env.DENTVID_MAX_RECORDINGS_PER_CLINIC_WEEK, 5),
     // "Ask for a change": 3 a week per clinic (the web app refuses the 4th before it is queued).
     maxChangesPerClinicWeek: maxChanges,
+    // One replacement per declined video, two a delivery week per clinic (replacement.ts; 0043 holds the same cap).
+    maxReplacementsPerClinicWeek: maxReplacements,
     costUsd,
     // A clinic's Monday: its week (5 videos), one recording and a few restyles.
     // Defaults: 0.50 + 0.50 + 5 × 0.03 = $1.15.
@@ -225,7 +247,8 @@ export type RefusalReason =
   | "clinic_weekly_weeks"
   | "clinic_daily_restyles"
   | "clinic_weekly_recordings"
-  | "clinic_weekly_changes";
+  | "clinic_weekly_changes"
+  | "clinic_weekly_replacements";
 
 export type GuardDecision = { ok: true; usd: number } | { ok: false; reason: RefusalReason; detail: string };
 
@@ -279,6 +302,9 @@ export function countersFor(op: SpendOp, clinicId: string, cfg: GuardConfig, now
     counters.push({ key: `dv:spend:ops:recording:${clinicId}:${monday}`, by: 1, cap: cfg.maxRecordingsPerClinicWeek, ttlSec: 8 * DAY, reason: "clinic_weekly_recordings" });
   if (op === "change")
     counters.push({ key: `dv:spend:ops:change:${clinicId}:${monday}`, by: 1, cap: cfg.maxChangesPerClinicWeek, ttlSec: 8 * DAY, reason: "clinic_weekly_changes" });
+  // Counted against the Monday the declined video belongs to (as a week's runs are), not the day it is declined.
+  if (op === "replacement")
+    counters.push({ key: `dv:spend:ops:replacement:${clinicId}:${weekKey(week) ?? monday}`, by: 1, cap: cfg.maxReplacementsPerClinicWeek, ttlSec: WEEK_RUNS_TTL_SEC, reason: "clinic_weekly_replacements" });
   return counters;
 }
 
@@ -342,7 +368,7 @@ export class SpendGuard {
 
   /**
    * Reserve the budget for one operation, or say why not. Nothing is spent on a refusal.
-   * `week`: the Monday a week job delivers (countersFor); ignored for other operations.
+   * `week`: the Monday a week job delivers, or a replacement's video belongs to (countersFor); ignored for other operations.
    */
   async reserve(op: SpendOp, clinicId: string, opts: { dryRun?: boolean; now?: Date; week?: string } = {}): Promise<GuardDecision> {
     const base = this.cfg();
@@ -558,6 +584,7 @@ const REASON_TEXT: Record<RefusalReason, string> = {
   clinic_daily_restyles: "One clinic reached its daily restyle limit (DENTVID_MAX_RESTYLES_PER_CLINIC_DAY).",
   clinic_weekly_recordings: "One clinic reached its weekly recording limit (DENTVID_MAX_RECORDINGS_PER_CLINIC_WEEK).",
   clinic_weekly_changes: "One clinic reached its weekly change-request limit (DENTVID_MAX_CHANGES_PER_CLINIC_WEEK).",
+  clinic_weekly_replacements: "One clinic used both replacements for declined videos of one delivery week (DENTVID_MAX_REPLACEMENTS_PER_CLINIC_WEEK). Nothing more is made for that week's declines.",
 };
 
 /**

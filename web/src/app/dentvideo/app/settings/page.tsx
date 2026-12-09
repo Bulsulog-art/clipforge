@@ -15,6 +15,10 @@ import { dodoApiKey } from "@/lib/dentvid/dodo-account";
 import { supabaseRequestStore } from "@/lib/dentvid/clinic-requests";
 import { loadTopicPrefs, topicChoiceView } from "@/lib/dentvid/topic-prefs";
 import { loadEmailIssue, supabaseEmailIssueStore } from "@/lib/dentvid/email-issues";
+import { loadSkipWeeksView } from "@/lib/dentvid/skip-weeks";
+import { loadPlaylistLink } from "@/lib/dentvid/share-links";
+import { shareSecret, shareUrl } from "@/lib/dentvid/share-links-server";
+import { shareLinkText } from "@/content/dentvideo-share-pages";
 
 export const dynamic = "force-dynamic";
 
@@ -38,12 +42,16 @@ export default async function Settings() {
   const admin = await adminOrNull();
   // Asked for together (they depend only on the plan): cancelled but still paid for shows "ends on {date}"
   // instead of "renews on" (docs/RELIABILITY.md F9); the topic suggestions; the billing panel when not paying.
-  const [endsAt, topics, panel, emailIssue, topicPrefs] = await Promise.all([
+  const [endsAt, topics, panel, emailIssue, topicPrefs, skipWeeks, playlist] = await Promise.all([
     plan?.plan === "active" ? loadPlanEnd({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId }, admin) : undefined,
     plan?.canMake ? supabaseRequestStore(db, () => null).topics(user.id, 30).catch(() => null) : undefined,
     plan && !plan.canMake ? loadAppBillingPanel({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId, adminPaused: plan.adminPaused }, admin) : null,
     loadEmailIssue(admin ? supabaseEmailIssueStore(admin) : null, clinic.id, user.email),
     plan?.canMake ? loadTopicPrefs(db, user.id) : null,
+    // "Skip a week" (0044): for a clinic whose weeks are being made. Null before the migration.
+    plan?.canMake ? loadSkipWeeksView(db, user.id, locale) : null,
+    // The waiting-room link (0045): its address when there is one. Null before the migration.
+    loadPlaylistLink(db, user.id, shareSecret(), shareUrl),
   ]);
   if (plan && endsAt !== undefined) plan.endsAt = endsAt;
   return (
@@ -64,6 +72,8 @@ export default async function Settings() {
       topics={topics}
       topicChoice={topics ? topicChoiceView(locale, profile?.services, topicPrefs) : null}
       emailIssue={emailIssue && user.email ? { issue: emailIssue, email: user.email } : null}
+      skipWeeks={skipWeeks}
+      waitingRoom={playlist ? { text: shareLinkText(locale), url: playlist.url } : null}
     />
   );
 }
