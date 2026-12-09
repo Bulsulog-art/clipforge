@@ -43,8 +43,12 @@ xcrun simctl spawn "$UDID" defaults write com.apple.Preferences KeyboardContinuo
 xcrun simctl spawn "$UDID" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true || true
 
 mkdir -p build
+# The UI tests read the string catalog from the checkout; a simulator cannot read one under
+# ~/Documents (macOS privacy), so the runner also gets a copy outside it (Tests/UI/Support.swift).
+STRINGS_COPY=/tmp/dv-ui-strings.xcstrings
+cp App/Resources/Localizable.xcstrings "$STRINGS_COPY"
 set +e
-xcodebuild test -project DentVideo.xcodeproj -scheme DentVideo -configuration Debug \
+TEST_RUNNER_DV_STRINGS_PATH="$STRINGS_COPY" xcodebuild test -project DentVideo.xcodeproj -scheme DentVideo -configuration Debug \
   -destination "id=$UDID" -derivedDataPath build/DerivedDataTests \
   -resultBundlePath build/Tests.xcresult \
   -parallel-testing-enabled NO -retry-tests-on-failure -test-iterations 2 \

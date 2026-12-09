@@ -254,7 +254,9 @@ Design decisions an attacker would probe:
 - **Authentication**: only `Authorization: Bearer <Liman access token>` (`lib/dentvid/mobile-auth.ts`),
   verified by Liman (`auth.getUser`), never just decoded; not JWT-shaped or > 4 KB → refused before
   Liman is asked. Accounts of another app on the shared Liman (`isDentvideoUser` false) are refused,
-  and at sign-in their fresh session is revoked at once. The mobile routes **never read the dv-auth
+  and at sign-in their fresh session is revoked at once. Since 2026-12-09 (F4) that refusal is the
+  same 401 `invalid_credentials` as a wrong password: the earlier 403 `not_dentvideo` told a caller
+  that the password of another product's account was right. The mobile routes **never read the dv-auth
   cookie** (tested: a cookie-only request is 401), so CSRF cannot reach them; that is why the origin
   guard exempts exactly `/api/dentvideo/mobile/` (look-alike paths stay guarded, tested).
 - **Same rules as the web**: decisions, recordings, upload URLs, clinic saves and account deletion
@@ -1114,3 +1116,11 @@ Not fixed, noted:
 
 Owner actions (round 2026-12-07): none new. The assistant stays off until `DENTVID_ASSISTANT=1` is set;
 apply `supabase/liman/0039_dentvid_topic_prefs.sql` before expecting the topic-choice tool to offer a button.
+
+### iPhone app round (2026-12-09: mobile sign-in, cross-clinic through the bearer door)
+
+| # | Severity | Where | Finding | Status |
+|---|---|---|---|---|
+| F4 | Low | `mobile/v1/session` | Another product's login on the shared Liman answered 403 `not_dentvideo` while a wrong password answered 401: a password oracle for ClipForge/Studio accounts (within the sign-in rate limits). | **Fixed**: the identical 401 `invalid_credentials` body; the fresh session is still revoked (also when revoking fails). Tests `mobile.test.ts` "refuses another app's account with the wrong-password answer (401, F4) …", "… even when revoking its fresh session fails". The app shows the wrong-password sentence (it already says "a DentVideo account"). |
+| F5 | Info | `mobile/v1/topic-requests`, `topic-requests/{id}`, `items/{id}/change`, `items/{id}/subtitles` | Cross-clinic tests existed only for the web (cookie) door; the mobile door shares the handlers but was tested only for "no token → 401". | **Tested**: `mobile/v1/requests-mobile.test.ts` (real `withMobileSession`, RLS-like in-memory Liman): A's token never lists, creates, withdraws, queues or reads anything of B's; another product's token, a forged token and the cookie are 401 with nothing written. Mutation-checked: dropping the `isDentvideoUser` check in `mobile-auth.ts` fails it. |
+
