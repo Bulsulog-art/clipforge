@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import ffmpeg from "fluent-ffmpeg";
+import { sharpnessIssues, type SourceSize } from "../remotion/resolution.js";
 
 /**
  * The QA agent: measures a rendered video before anyone sees it.
@@ -20,6 +21,12 @@ export type QaExpect = {
   expectAudio: boolean;
   /** Longest acceptable stretch of silence, in seconds. */
   maxSilenceSec?: number;
+  /**
+   * The 2K rule (remotion/resolution.ts, KM-192): the frame must be at least
+   * 2K, and no picture the render drew (`sources`, from renderPlan) may be
+   * enlarged past MAX_SOURCE_UPSCALE. A DentVideo video is judged with it.
+   */
+  sharp?: { sources?: readonly SourceSize[] };
 };
 
 export type QaReport = {
@@ -85,6 +92,7 @@ export function judge(stats: QaReport["stats"], e: QaExpect): string[] {
       issues.push(`${stats.longestSilenceSec.toFixed(1)}s of silence (max ${maxSilence}s)`);
   }
   if (stats.blackSec > 0.5) issues.push(`${stats.blackSec.toFixed(1)}s of black frames`);
+  if (e.sharp) issues.push(...sharpnessIssues({ width: stats.width, height: stats.height }, { sources: e.sharp.sources }));
   return issues;
 }
 

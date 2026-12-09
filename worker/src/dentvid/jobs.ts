@@ -19,6 +19,16 @@ import { shownClipIds } from "../remotion/stock.js";
 import { prepareNarration, type Narration } from "../dental/narration-audio.js";
 import { clinicVoice, narratorOf, openaiVoiceFor } from "../dental/voice.js";
 import { renderConcurrency } from "../remotion/capacity.js";
+import { dentvidOutputScale } from "../remotion/resolution.js";
+import { PHOTOS_2K } from "../remotion/backgrounds.js";
+import { BACKGROUND_LIBRARY } from "./backgrounds/library.js";
+
+/**
+ * The photos a 2K video can show: the library photos that have a 2K file
+ * (remotion/backgrounds.ts PHOTOS_2K). Rendering skips any other photo rather
+ * than stretch it (KM-192), so photos are chosen from this subset only.
+ */
+export const PHOTO_LIBRARY_2K = BACKGROUND_LIBRARY.filter((img) => PHOTOS_2K.has(img.id));
 import { afterRerender, rowFromClip, rowFromPackage, storageKey, type ItemRow } from "./rows.js";
 import { reasonText } from "./reasons.js";
 import { withPostKit } from "./post-kit.js";
@@ -1107,6 +1117,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
           searches: (p) => patientSearches(p.services, p.language, p.country),
           // A topic the breaker skipped is not a render failure (the error-spike alert counts those).
           onVideoError: (e) => (isVoiceDownSkip(e) ? undefined : noteRenderFailure(e).catch(() => {})),
+          photoLibrary: PHOTO_LIBRARY_2K,
           render: async (plan, topic) => {
             // A script that got here without a model call (all of them caught) is not voiced either.
             if (voiceIsDown()) throw new VoiceDownError();
@@ -1121,6 +1132,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
               outputPath: path.join(dir, "video.mp4"),
               pexelsApiKey: process.env.PEXELS_API_KEY,
               concurrency: renderConcurrency(),
+              outputScale: dentvidOutputScale(),
               logoSrc: logoPath,
               logoStyle,
             });
@@ -1498,6 +1510,7 @@ async function makeTranslations(a: {
               outputPath: path.join(dir, "video.mp4"),
               pexelsApiKey: process.env.PEXELS_API_KEY,
               concurrency: renderConcurrency(),
+              outputScale: dentvidOutputScale(),
               logoSrc: a.renderWith.logoPath,
               logoStyle: a.renderWith.logoStyle,
             });
@@ -1717,6 +1730,7 @@ export async function runDentvidRestyle(job: RestyleJob): Promise<{ ok: boolean 
       outputPath: path.join(workDir, "video.mp4"),
       pexelsApiKey: process.env.PEXELS_API_KEY,
       concurrency: renderConcurrency(),
+      outputScale: dentvidOutputScale(),
       logoSrc: logoPath,
       logoStyle,
       onWarn: (m) => logger.warn({ itemId: item.id }, `dentvid: restyle ${m}`),
@@ -1910,6 +1924,7 @@ async function makeChange(job: ChangeJob, ran: { clinicId?: string }): Promise<C
         client: textClient(),
         log: (msg, extra) => logger.info({ clinicId: req.clinic_id, requestId: req.id, ...extra }, `dentvid: change ${msg}`),
         onVideoError: (e) => noteRenderFailure(e).catch(() => {}),
+        photoLibrary: PHOTO_LIBRARY_2K,
         render: async (plan, t) => {
           const dir = await fs.mkdtemp(path.join(workDir, "v-"));
           const voice = await prepareNarration(plan, dir, profile.language, {
@@ -1925,6 +1940,7 @@ async function makeChange(job: ChangeJob, ran: { clinicId?: string }): Promise<C
             outputPath: path.join(dir, "video.mp4"),
             pexelsApiKey: process.env.PEXELS_API_KEY,
             concurrency: renderConcurrency(),
+            outputScale: dentvidOutputScale(),
             logoSrc: logoPath,
             logoStyle,
           });
@@ -2070,7 +2086,7 @@ export function otherPhotos(plan: { backgrounds?: unknown; scenes?: unknown; voi
     topic: `${topic.title} . ${topic.question} . ${topic.hook}`,
     service: topic.service,
   };
-  return otherBackgrounds(input, currentPhotoIds(plan), seconds, seed, undefined, earlier).map(backgroundSrc);
+  return otherBackgrounds(input, currentPhotoIds(plan), seconds, seed, PHOTO_LIBRARY_2K, earlier).map(backgroundSrc);
 }
 
 /**
@@ -2122,6 +2138,7 @@ async function revoiceChange(
     outputPath: path.join(c.workDir, "video.mp4"),
     pexelsApiKey: process.env.PEXELS_API_KEY,
     concurrency: renderConcurrency(),
+    outputScale: dentvidOutputScale(),
     logoSrc: c.logoPath,
     logoStyle: c.logoStyle,
     onWarn: (m) => logger.warn({ requestId: req.id }, `dentvid: change ${m}`),
