@@ -34,10 +34,10 @@ Run the CI checks: GitHub → Actions → "iOS DentVideo" → Run workflow on th
 
 **Local run (not a substitute for the CI run in gate 1).** `ios/DentVideo/scripts/test.sh "<device>"
 <iOS version>` runs the unit and UI suites on one simulator of a Mac (a version like `26.3` picks
-that exact runtime). Last local run, 2026-12-09, commit `ee1bf039` (PR #351), Xcode 26.4.1: iPhone
+that exact runtime). Last local run, 2026-12-09, commit `c94210e5` (PR #351), Xcode 26.4.1: iPhone
 SE (3rd generation) on iOS 26.3: 62 unit + 74 UI tests, 0 failures, none retried; iPhone 17 Pro on
 iOS 26.4: 62 unit + 74 UI, 0 failures, one UI test (`testArabicIsRightToLeft`) passed only on its
-retry, its lost tap was then fixed and it passed 5 of 5 alone. Not run locally: iOS 18 (no iOS 18
+retry; its lost tap was then fixed (`ee1bf039`) and it passed 5 of 5 alone. Not run locally: iOS 18 (no iOS 18
 runtime on that Mac) and iPad.
 
 ---
