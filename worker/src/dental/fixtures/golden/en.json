@@ -19,9 +19,50 @@
         { "id": "strong-colors", "pattern": "strong colou?rs" }
       ],
       "reference": {
-        "from": "published:en/whitening-myths-debunked",
-        "provenance": "published sample on dentvideo.com/en, approved by the owner",
-        "reviewed": true
+        "provenance": "published sample on dentvideo.com/en, approved by the owner, with the review fixes of 2026-12-09: spoken hook KM-192 (\"Worried whitening might wear down enamel?\"), on-screen hook and card (docs/PREVIEW_RERENDER.md, thirteenth pass). The published file still speaks the old hook until it is re-voiced",
+        "reviewed": true,
+        "scenes": [
+          {
+            "kind": "hook",
+            "text": "Does whitening thin enamel?"
+          },
+          {
+            "kind": "statement",
+            "text": "Whitening done as directed usually doesn't thin enamel."
+          },
+          {
+            "kind": "statement",
+            "text": "It works on stains, not enamel."
+          },
+          {
+            "kind": "compare",
+            "left": {
+              "label": "Common",
+              "text": "Short-lived sensitivity"
+            },
+            "right": {
+              "label": "Not typical",
+              "text": "Enamel thinning"
+            }
+          },
+          {
+            "kind": "statement",
+            "text": "Sensitivity usually fades after whitening."
+          },
+          {
+            "kind": "list",
+            "heading": "After whitening",
+            "items": [
+              "Skip dark drinks",
+              "Follow your dentist's advice"
+            ]
+          },
+          {
+            "kind": "cta",
+            "text": "Ask your dentist which whitening plan fits your teeth."
+          }
+        ],
+        "narration": "Worried whitening might wear down enamel? Usually, when you use it the way your dentist tells you, it doesn’t thin enamel. It works on stains, not tooth structure. What you’re more likely to notice is some short-term sensitivity, and that usually fades. Afterward, skip dark drinks and follow your dentist’s advice to find the right plan for your teeth."
       },
       "bad": [
         { "from": "published:discarded/en-whitening-zippy", "expect": ["cover", "gate"] },

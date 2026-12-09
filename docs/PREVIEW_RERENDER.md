@@ -538,3 +538,50 @@ keep their photos.
   every photo is approved, titled by their own topic (`web/src/app/dentvideo/dev/app/demo-samples.ts`), and the flagged
   video that opens the card and review shots is always one of them. A text line cut in half by the bottom edge (the
   "Best time" hint) is left out of the review shot.
+
+## Thirteenth pass (09.12.2026): the English samples before the US Meta ad (KM-192 to KM-194)
+
+$0: no LLM, no TTS, no stock call. A review of the three EN samples (the US ad sends visitors to the EN landing) found
+a dark, caption-only scene in each (KM-193), cards up to 2.6 s off the voice (KM-194), a spoken whitening hook whose
+premise contradicts its answer (KM-192), and a weak aligner sign-off.
+
+- **Re-rendered, not yet published.** All three from their own published narration (`ffmpeg -i x.mp4 -vn`, the first
+  2048 samples trimmed and padded back as in the twelfth pass: measured 0.0 ms against the published audio), the same
+  photos, "Demo Dental Studio", brand #0F766E and the "DS" logo (regenerated as in round 3: a brand circle with white
+  DejaVu Sans Bold initials, 400x400). Plans: `worker/src/remotion/fixtures/en-samples-2026-12-09/*.render-plan.json`.
+  - every former footage scene is a statement card over the photo (the renderer does this since F17; the plans say it
+    outright), so no scene is darker than the video (`darkStretches`: none);
+  - every cut sits on the narration's word timings (local faster-whisper `small.en`, `narration-words.json`): each card
+    comes up 0 to 0.5 s before its line (`sceneDrift`); before, aligners ran 1.8-2.6 s late from 7 s, whitening 1.6-2.1 s
+    early, brushing's compare and list 1.6-2.0 s late;
+  - `en/whitening-myths-debunked`: hook "Does whitening thin enamel?" (was "Whitening your teeth? Not as harsh as you
+    think."), card "It works on stains, not enamel." (was "It lifts stains, not enamel.");
+  - `en/caring-for-clear-aligners`: sign-off "Ask us to check your aligner care routine." (was "Ask if your aligner care
+    routine needs a quick check."; the narration says "If you want, ask us to check your routine.");
+  - `en/proper-brushing-technique`: text unchanged, compare and list moved onto the voice.
+  - Compressed with `scripts/compress-dentvideo-sample.mts --poster`: aligners -14.3 LUFS / -1.7 dBTP, whitening -14.3 /
+    -3.2, brushing -14.0 / -2.4; frame counts as published (660, 750, 822). `scriptProblems` on each new plan with its
+    narration: none (whitening with the corrected hook below).
+- **Still spoken:** whitening's hook "Thinking about whitening because it might wear down enamel?" (KM-192). The fix,
+  "Worried whitening might wear down enamel?", needs a paid re-voice. The published voice was OpenAI `tts-1-hd` nova,
+  which the pipeline no longer has (`docs/TTS.md`), so the whole narration is voiced again on ElevenLabs (the EN default
+  narrator): 353 characters, about $0.11 at `DEFAULT_ELEVEN_USD_PER_1K` ($0.30). Not run: it needs the owner's approval
+  and `ELEVENLABS_API_KEY`.
+- **Meanwhile** the EN landing opens on `en/proper-brushing-technique` (`dentvideo-samples.ts`; hero loop
+  `skip [[6.8, 11.3]]` over the published file's dark scene); whitening moved to the third slot. No other language changed.
+
+To publish the three re-renders (after a look at them):
+
+1. Copy `<slug>.mp4` and `<slug>.jpg` from the render folder into `web/public/dentvideo/samples/en/`.
+2. `web/src/content/dentvideo-samples.ts`: brushing `hero: { start: 0.9, skip: [] }` (no dark scene any more);
+   whitening `name: "Does whitening thin enamel?"`. `dentvideo-examples.ts` `onScreen`: the whitening hook and card, the
+   aligner sign-off. `worker/src/dental/fixtures/published-samples.json`: the same three texts, and the scenes that were
+   `footage` become `statement`.
+3. Remove the three `en/…` files from `LIVE_DARK` (`worker/src/remotion/sample-checks.test.ts`), re-run
+   `scripts/dentvideo-backgrounds/sample-photos.py` (sha256 per file), then the release flow in `CLAUDE.md`.
+4. Check each published file: `cd worker && npx tsx ../scripts/check-dentvideo-sample.mts <file.mp4> --plan
+   <render-plan.json> --words <words.json>` (exit 0).
+
+After a re-voice: transcribe the new narration locally, retime the plan to it as above, render, check with the same
+script, then publish whitening as in steps 1-4 and put it back first in the EN week if every check is clean.
+

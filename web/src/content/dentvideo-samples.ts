@@ -39,10 +39,12 @@ export type SampleWeek = readonly [SampleVideo, SampleVideo, SampleVideo];
 
 export const SAMPLE_VIDEOS: Partial<Record<Locale, SampleWeek>> = {
   // Demo Dental Studio (US)
+  // Brushing opens the EN landing until the whitening narration's hook is re-voiced
+  // (KM-192, docs/KNOWN_MISTAKES.md); its hero loop skips the dark caption scene (KM-193).
   en: [
-    { slug: "whitening-myths-debunked", name: "Whitening your teeth? Not as harsh as you think.", seconds: 25, hero: { start: 0.9, skip: [[6.8, 9.9]] }, topic: "Whitening and enamel" },
+    { slug: "proper-brushing-technique", name: "Your toothbrush skips one spot every morning.", seconds: 27, hero: { start: 0.9, skip: [[6.8, 11.3]] }, topic: "Brushing technique" },
     { slug: "caring-for-clear-aligners", name: "Aligners smelling off by evening?", seconds: 22, topic: "Caring for clear aligners" },
-    { slug: "proper-brushing-technique", name: "Your toothbrush skips one spot every morning.", seconds: 27, topic: "Brushing technique" },
+    { slug: "whitening-myths-debunked", name: "Whitening your teeth? Not as harsh as you think.", seconds: 25, topic: "Whitening and enamel" },
   ],
   // Demo Zahnarztpraxis (DE), Sie
   de: [
