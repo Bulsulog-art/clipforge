@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
  *   /dentvideo/dev/email?lang=ar&kind=<one of SAMPLE_KINDS>[&format=text][&brand=0]
  *   kind=unsub-confirm|unsub-done|unsub-invalid|unsub-error   the unsubscribe page
  *   kind=approve-confirm|approve-done|approve-nothing|approve-invalid|approve-error   the one-tap approve page
+ *       (done and nothing list the videos still to post; &post=0 shows them without)
  */
 export async function GET(req: Request) {
   if (process.env.DENTVIDEO_DEV_PREVIEW !== "1") return new Response("Not found", { status: 404 });
@@ -25,7 +26,9 @@ export async function GET(req: Request) {
       { id: "1", title: "Proper brushing technique" },
       { id: "2", title: "Whitening myths" },
     ];
-    return html(approvePage({ language: lang, state: kind.slice(8) as ApproveState, items, count: items.length, appUrl: "/dentvideo/app", action: "/api/dentvideo/approve?t=dev" }));
+    // After approving (and with nothing left to approve): the approved videos still to post, each with its post page.
+    const post = items.map((i) => ({ title: i.title, href: `${new URL(req.url).origin}/dentvideo/dev/post?state=approved&lang=${encodeURIComponent(lang)}` }));
+    return html(approvePage({ language: lang, state: kind.slice(8) as ApproveState, items, count: items.length, appUrl: "/dentvideo/app", action: "/api/dentvideo/approve?t=dev", post: sp.get("post") === "0" ? [] : post }));
   }
   if (!(SAMPLE_KINDS as readonly string[]).includes(kind)) return new Response(`kind: ${SAMPLE_KINDS.join(", ")}`, { status: 400 });
   const m = sampleEmailFor(kind as SampleKind, lang, { brand: sp.get("brand") !== "0" });

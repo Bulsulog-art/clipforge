@@ -3,6 +3,7 @@ import { dvAdmin } from "@/lib/dentvid/supabase";
 import { sendEmail } from "@/lib/dentvid/email";
 import { workerAuthorised } from "@/lib/dentvid/internal-auth";
 import { lifecycleConfig, runNudges, runPaying, supabaseLifecycleStore } from "@/lib/dentvid/lifecycle";
+import { supabaseWeekVideos } from "@/lib/dentvid/nudge-videos";
 import { LIMITS } from "@/lib/rate-limit";
 import { limitChecks, rateLimited } from "@/lib/rate-limit-server";
 
@@ -22,7 +23,8 @@ export async function POST(req: Request) {
 
   const db = dvAdmin();
   const config = lifecycleConfig();
-  const store = supabaseLifecycleStore(db);
+  // The posting reminder lists each video still to post with its own one-tap link (nudge-videos.ts).
+  const store = { ...supabaseLifecycleStore(db), weekVideos: supabaseWeekVideos(db) };
   const allow = async () => (await limitChecks([{ key: "rl:lifecycle:global", rule: LIMITS.lifecycleGlobal }])).ok;
   const activation = await runNudges({ store, send: sendEmail, allow, config });
   const paying = activation.stopped === "hourly cap" ? null : await runPaying({ store, send: sendEmail, allow, config });

@@ -218,6 +218,8 @@ export type PastItemRow = {
   topic?: unknown;
   week_of?: unknown;
   status?: unknown;
+  /** "generated", "recording" or "translation" (0031); absent on rows read without it. */
+  kind?: unknown;
   approval?: unknown;
   approval_note?: unknown;
   posted_at?: unknown;
@@ -345,7 +347,8 @@ function backgroundsOf(v: unknown): string[] | undefined {
  * clinic (rejected, failed) are left out: they were not posted, so they do
  * not count as covered. Oldest first, as memoryBrief and clinicMemory
  * expect. The topic column is jsonb the agents wrote, so every field is
- * checked, never trusted.
+ * checked, never trusted. A Practice week's second-language versions are
+ * left out too: each repeats a video that is already in the list.
  *
  * The dentist's side comes along when the row has it: the decision
  * (approved / rejected; nothing while it waits), the reason tag and the
@@ -359,6 +362,10 @@ export function historyFromRows(rows: PastItemRow[]): PastTopic[] {
   for (const r of rows) {
     if (r.status === "rejected" || r.status === "failed") continue;
     const t = (r.topic && typeof r.topic === "object" && !Array.isArray(r.topic) ? r.topic : {}) as Record<string, unknown>;
+    // A second-language version (Practice; kind "translation", topic.translationOf) is the same
+    // topic said again, not another topic: counted, it doubled every service's "covered lately"
+    // count, filled half of the titles the strategist is shown and half of the 200 rows read.
+    if (r.kind === "translation" || (typeof t.translationOf === "string" && t.translationOf.trim() !== "")) continue;
     const title = str(r.title) ?? str(t.title);
     if (!title) continue;
     const weekOf = str(r.week_of, 40);

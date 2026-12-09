@@ -4,7 +4,7 @@ import { disputeClosedText } from "@/content/dentvideo-billing-dispute";
 import { appText } from "@/content/dentvideo-app";
 import { LOCALES, type Locale } from "@/content/dentvideo";
 import { operatorAddress } from "@/content/legal";
-import { CONTACT_EMAIL, COLORS, FONT, esc, helpCenterLink, renderEmail, type Brand, type Rendered } from "./email-layout";
+import { CONTACT_EMAIL, COLORS, FONT, esc, helpCenterLink, renderEmail, type Brand, type Rendered, type VideoRow } from "./email-layout";
 import { formatDvPrice, type DvCurrency } from "./pricing";
 import { deliveryWeek, weekOf } from "./week";
 import { weekLabelDate } from "./app-ui";
@@ -195,19 +195,32 @@ export function objectionsEmail(args: NudgeArgs & { from: DvMoney }): Rendered {
   });
 }
 
-/** Paying clinic, nothing shared or ticked as posted yet this week: a gentle nudge. */
-export function notPostedEmail(args: NudgeArgs & { approved: number; pending: number }): Rendered {
+/**
+ * Paying clinic, nothing shared or ticked as posted yet this week: a gentle nudge.
+ * `videos`: the week's videos still to post, each with its own signed link to the
+ * no-login post page (nudge-videos.ts), listed under the button so posting is one
+ * tap from the email. Without them the email is the short reminder it always was.
+ */
+export function notPostedEmail(args: NudgeArgs & { approved: number; pending: number; videos?: VideoRow[] }): Rendered {
   const { lang, copy: c } = lifecycleText(args.language);
   const clinic = clinicLabel(args.clinicName);
   const s = c.notPosted;
   const lines = [args.approved > 0 ? fill(s.approved, { n: args.approved }) : "", args.pending > 0 ? fill(s.pending, { n: args.pending }) : ""].filter(Boolean);
+  // Only absolute links can be opened from an email; a Practice week has seven videos at most.
+  const videos = (args.videos ?? []).filter((v) => /^https?:\/\//.test(v.href)).slice(0, 7);
   return renderEmail({
     lang,
     subject: s.subject,
     preheader: s.preheader,
     title: s.title,
     hello: tidy(fill(c.hello, { clinic })),
-    blocks: [{ kind: "p", text: s.lead }, { kind: "list", items: lines }, { kind: "p", text: fill(s.how, { post: appLabels(lang).post }) }, { kind: "p", text: s.gentle, muted: true }],
+    blocks: [
+      { kind: "p", text: s.lead },
+      { kind: "list", items: lines },
+      { kind: "p", text: fill(s.how, { post: appLabels(lang).post }) },
+      ...(videos.length ? [{ kind: "videos" as const, items: videos }] : []),
+      { kind: "p", text: s.gentle, muted: true },
+    ],
     button: { label: s.button, url: args.url },
     buttonAfter: 1,
     helpLink: helpCenterLink(lang, "share"),
