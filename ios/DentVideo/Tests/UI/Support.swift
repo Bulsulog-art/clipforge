@@ -115,6 +115,9 @@ class DVTestCase: XCTestCase {
         let target = self.card(id)
         if !target.isHittable { app.swipeUp() }
         target.tap()
+        // A tap that lands while the first load re-draws the list can be lost (seen once in
+        // Arabic on iOS 26.4): one more tap on the card, never a pass without the detail.
+        if !el("video.state").waitForExistence(timeout: 4), target.exists, target.isHittable { target.tap() }
         wait(el("video.state"), 8, "video detail")
     }
 
