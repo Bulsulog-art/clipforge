@@ -17,7 +17,7 @@ import {
   type Rendered,
   type DvMoney,
 } from "./lifecycle-email";
-import type { Brand } from "./email-layout";
+import type { Brand, VideoRow } from "./email-layout";
 import type { SendOptions } from "./email";
 import { clinicTimeZone, inSendWindow, localTime } from "./lifecycle-time";
 import { pickPreviews } from "./preview-library";
@@ -53,7 +53,9 @@ import { weekOf } from "./week";
  *                      (dentvid_items.posted_at, 0012), the week ready for at
  *                      least two days. Once per week. Both have to be read
  *                      as none: when either cannot be read, the run waits
- *                      for the next hour instead of guessing.
+ *                      for the next hour instead of guessing. It lists the
+ *                      videos still to post, each with its signed one-tap
+ *                      post page (nudge-videos.ts), like the Monday email.
  *   monthly_<yyyy_mm>  on one of the first four days of the month, a weekday,
  *                      last month's made / approved / posted (posted_at,
  *                      never more than approved). Skipped when nothing was
@@ -139,6 +141,11 @@ export interface LifecycleStore {
   /** A long-lived https URL for an image in the private bucket (the clinic's logo), or null. */
   imageUrl?(path: string): Promise<string | null>;
   weekStats?(clinicId: string, week: string): Promise<WeekStats>;
+  /**
+   * The week's videos still to post, each with its signed one-tap link (nudge-videos.ts), for the
+   * posting reminder. Optional: without it (or when it gives none) the reminder has its one button to the app.
+   */
+  weekVideos?(clinic: ClinicForMail, week: string, now: Date): Promise<VideoRow[]>;
   monthStats?(clinicId: string, from: Date, to: Date): Promise<MonthStats | null>;
 }
 
@@ -469,7 +476,9 @@ export async function runPaying(deps: RunDeps): Promise<RunResult> {
         }
         if (w.approved + w.pending === 0) continue;
         if (!w.firstReadyAt || now.getTime() - Date.parse(w.firstReadyAt) < POST_NUDGE_AFTER_H * H) continue;
-        render = (brand, unsub) => notPostedEmail({ ...base, unsubscribeUrl: unsub, brand, approved: w.approved, pending: w.pending });
+        // Each video still to post with its own no-login link: posting is one tap from the reminder. An extra, never a reason not to send.
+        const videos = store.weekVideos ? await store.weekVideos(clinic, due.week, now).catch(() => []) : [];
+        render = (brand, unsub) => notPostedEmail({ ...base, unsubscribeUrl: unsub, brand, approved: w.approved, pending: w.pending, videos });
       } else {
         const stats = await store.monthStats(clinic.id, new Date(Date.UTC(due.year, due.month - 1, 1)), new Date(Date.UTC(due.year, due.month, 1)));
         // Could not be read: the next hourly run, within the four-day window, tries again.
