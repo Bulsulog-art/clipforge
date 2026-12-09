@@ -208,10 +208,12 @@ final class AppModel {
         }
         do {
             let done = try await api.approveWeek(week)
-            // The server is the truth: anything it did not approve goes back.
+            // The server is the truth: what it approved is approved (also in a list a refresh
+            // brought meanwhile), anything else it did not approve goes back.
             let ok = Set(done)
-            for i in items.indices where !ok.contains(items[i].id) {
-                if let old = before[items[i].id] { items[i].approval = old }
+            for i in items.indices {
+                if ok.contains(items[i].id) { items[i].approval = .approved }
+                else if let old = before[items[i].id] { items[i].approval = old }
             }
             saveSnapshot()
             await Notifications.scheduleReminders(for: items)
