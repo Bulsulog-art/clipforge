@@ -1,6 +1,7 @@
 #!/bin/bash
 # Unit + end-to-end UI tests of the DentVideo app on one simulator.
-# Usage: ios/DentVideo/scripts/test.sh "<device name>" <iOS major>   e.g. "iPhone SE (3rd generation)" 17
+# Usage: ios/DentVideo/scripts/test.sh "<device name>" <iOS version>   e.g. "iPhone SE (3rd generation)" 18
+# (a major "26" takes the newest 26.x runtime; "26.3" takes exactly that one)
 # The simulator is created when the runner has the runtime but no such device. The UI tests run the
 # app in demo flow mode (in-process fake API; DEBUG only), see Tests/UI.
 set -euo pipefail
@@ -10,7 +11,8 @@ MAJOR=${2:?iOS major version}
 
 RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "
 import json,sys
-rts=[r for r in json.load(sys.stdin)['runtimes'] if r['platform']=='iOS' and r['isAvailable'] and r['version'].split('.')[0]=='$MAJOR']
+v='$MAJOR'
+rts=[r for r in json.load(sys.stdin)['runtimes'] if r['platform']=='iOS' and r['isAvailable'] and (r['version']==v or r['version'].startswith(v+'.'))]
 rts.sort(key=lambda r:[int(x) for x in r['version'].split('.')])
 print(rts[-1]['identifier'] if rts else '')")
 [ -n "$RUNTIME" ] || { echo "No iOS $MAJOR runtime on this runner"; xcrun simctl list runtimes; exit 1; }
