@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { heroSeek, heroSrc, type HeroLoop } from "@/lib/dentvid/hero-loop";
+import { adContentOfVisit, adHeroSlug } from "@/lib/dentvid/hero-ad-sample";
+import type { Locale } from "@/content/dentvideo-locales";
 
 /**
  * A device frame around real DentVideo output. Pure CSS, no image assets:
@@ -164,6 +166,38 @@ export function HeroVideo({
       </button>
     </>
   );
+}
+
+export type HeroPick = { slug: string; src: string; poster: string; title: string; loop?: HeroLoop };
+
+/**
+ * The hero video, matched to the ad that brought the visitor: the landing is
+ * prerendered with its first sample, and a visit whose utm_content names
+ * another sample of the same week (lib/dentvid/hero-ad-sample) shows that one
+ * instead, swapped before the browser paints after hydration. The box is the
+ * same size either way, so nothing moves. Without a tag, or with one nobody
+ * knows, the page is exactly as it was served.
+ */
+export function AdHeroVideo({ locale, first, others, labels }: { locale: Locale; first: HeroPick; others: readonly HeroPick[]; labels: { play: string; pause: string } }) {
+  const [pick, setPick] = useState(first);
+  useLayoutEffect(() => {
+    try {
+      let stored: string | null = null;
+      try {
+        stored = sessionStorage.getItem("dv-attr");
+      } catch {
+        // storage blocked: the address alone
+      }
+      const slug = adHeroSlug(locale, adContentOfVisit(window.location.search, stored));
+      const asked = slug ? others.find((o) => o.slug === slug) : undefined;
+      if (asked) setPick(asked);
+    } catch {
+      // the served video stays
+    }
+    // once, on arrival
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <HeroVideo key={pick.slug} src={pick.src} poster={pick.poster} title={pick.title} labels={labels} loop={pick.loop} />;
 }
 
 /**

@@ -191,8 +191,13 @@ utm_source=meta&utm_medium=paid_social&utm_campaign=us-meta-dentists-01&utm_cont
 
 - `utm_content` sabit yazılır (`{{ad.id}}` değil): makro dolmazsa süslü parantez süzgeçten geçmez ve etiket
   düşer. Sabit ad panelde de okunur. `{{placement}}` yalnız `utm_term`'dedir, dolmazsa yalnız o düşer.
-- **Başka parametre ekleme.** Site, izinli listede olmayan bir sorgu anahtarı görürse o sayfada pixeli kapatır
-  (`meta-ads.ts QUERY_OK`). `fbclid`'i Meta kendisi ekler.
+- **Başka parametre gerekmez.** `fbclid`'i Meta kendisi ekler. 2026-12-09'dan beri Meta'nın dinamik
+  parametreleri (`campaign_id`, `adset_id`, `ad_id`, `placement`, `site_source_name`) ve Instagram'ın eklediği
+  `igshid` pixeli kapatmaz; sitenin tanımadığı bir anahtar ise pixel yüklenmeden önce adresten çıkarılır, Meta'ya
+  gitmez (`meta-ads.ts metaQueryVerdict`). Yine de ölçüm yalnız `utm_*` ile yapılır, fazlasını ekleme.
+- **Ana sayfadaki video reklamla eşleşir.** `utm_content` içindeki son kelime (`whitening`, `brushing`,
+  `aligners`) İngilizce ana sayfanın üstündeki videoyu seçer (`web/src/lib/dentvid/hero-ad-sample.ts`). Yeni bir
+  reklamın etiketi bu üç kelimeden biriyle bitmeli; bitmezse sayfa varsayılan videoyla açılır.
 
 ---
 

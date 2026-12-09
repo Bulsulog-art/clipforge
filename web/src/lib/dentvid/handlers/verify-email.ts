@@ -34,6 +34,8 @@ const Body = z.discriminatedUnion("action", [
     action: z.literal("confirm"),
     code: z.string().max(40),
     attribution: z.record(z.string().max(80)).optional(),
+    /** The screen the code was entered on (components/dentvid/verify-email VerifyWhere): for the event only. An unknown value is dropped, never refused. */
+    where: z.enum(["signup", "plan", "app"]).optional().catch(undefined),
     /** This browser holds a Meta withdrawal not yet applied to the account (lib/dentvid/meta-ads metaWithdrawalPending). */
     metaWithdrawn: z.boolean().optional(),
   }),
@@ -103,7 +105,7 @@ export async function verifyEmail(user: User | null | undefined, req: Request): 
     if (!(await markEmailVerified(user.id, email, "code"))) return json({ error: v.failed }, 503);
     // Funnel: the address was confirmed (no address, no user id stored). The tab's tags and device;
     // without tags (another tab or device), the account's own first touch (lib/dentvid/first-touch).
-    void recordEvent("code_verified", { locale, props: body.attribution, geo: requestCountry(req.headers), internal: isInternalUser(user), firstTouch: firstTouchOf(user) });
+    void recordEvent("code_verified", { locale, props: { ...(body.attribution ?? {}), ...(body.where ? { where: body.where } : {}) }, geo: requestCountry(req.headers), internal: isInternalUser(user), firstTouch: firstTouchOf(user) });
     await metaAfterVerified(user, body.metaWithdrawn === true);
     return json({ ok: true, verified: true, email });
   }

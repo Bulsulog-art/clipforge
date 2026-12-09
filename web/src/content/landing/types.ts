@@ -60,6 +60,12 @@ export type LandingContent = {
     cta: string;
     /** Under the button: the logo preview needs no account. */
     ctaHint: string;
+    /**
+     * Phones (below md): the same button and hint, led by the clinic's name. Most dentists arriving from an
+     * ad in Instagram's browser have no logo file at hand; a name is enough to start the preview.
+     */
+    ctaPhone: string;
+    ctaHintPhone: string;
     /** The one text link beside the button: down to the sample videos. */
     samplesLink: string;
     /** After "From {price}/month": monthly, cancel anytime. */
@@ -76,9 +82,14 @@ export type LandingContent = {
     eyebrow: string;
     heading: string;
     text: string;
+    /** Phones (below md): the heading and text led by the clinic's name; the logo is named as optional. */
+    headingPhone: string;
+    textPhone: string;
     name: string;
     namePlaceholder: string;
     logo: string;
+    /** Phones: the logo field's label, "Logo (optional)". */
+    logoPhone: string;
     color: string;
     cta: string;
     note: string;
@@ -163,6 +174,7 @@ export type LandingContent = {
   faqHeading: string;
   faq: [Faq, Faq, Faq, Faq, Faq, Faq, Faq, Faq, Faq, Faq];
   /** §15 One last action. `small` holds a {price} slot (Starter's list price). */
-  final: { heading: string; text: string; cta: string; small: string };
+  /** `textPhone`: the text on phones, led by the clinic's name (the button there is hero.ctaPhone). */
+  final: { heading: string; text: string; textPhone: string; cta: string; small: string };
   guidesHeading: string;
 };

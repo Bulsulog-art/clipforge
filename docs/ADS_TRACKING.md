@@ -114,6 +114,10 @@ test gclids). Internal traffic is now marked where it starts (`web/src/lib/dentv
 - **Browsers.** `localStorage["dv-internal"] = "1"`. Set when an internal account or an admin is signed in
   (the wizard, the app, the admin panel), or by `?dv_internal=1` **while signed in as one** (the server checks;
   a bare link marks nobody). Stays after sign-out. `?dv_internal=0` removes it. The browser smoke test sets it.
+- **One browser check** (`internal-flag.ts isInternalClient`, 2026-12-09): flagged, or driven by automation
+  (`navigator.webdriver`). The funnel events, the sign-up's `internal: true`, the kept ad click, the demo view,
+  the share mark and the Meta pixel all use it. Before, the sign-up asked for the flag alone, so an account made
+  by a QA script without the flag counted as a clinic while its events were left out.
 - **Events.** Tagged `props.internal = true` by the browser (flagged, or driven by automation:
   `navigator.webdriver`) and by the server (internal account; a crawler, headless or automated browser or
   HTTP library by its user agent; a request with the header `x-dv-internal: 1`; a visit whose first touch is
@@ -236,11 +240,23 @@ Man (not "GB" in an IP database).
 - The pixel never loads on signed-in or per-clinic pages (`/app`, `/admin`, `/approve`, `/d/…`, `/post`,
   `/reset`, dev benches) nor in an internal browser (`dv-internal`), so no clinic URL, name or content can
   reach Meta. `autoConfig` is off and Meta's own pushState tracking is disabled; page views are sent by us.
-- The pixel sends the full page address and the referrer with every event, so it also stays off on a page
-  whose query has a key outside the ad/funnel list (`fbclid`, `utm_*`, `gclid`, `gbraid`, `wbraid`, `lang`,
-  `mode`, `step`, `next`, `plan`, `billing`, `payment`), e.g. a demo link's `/start?demo=<token>`, and when
-  the referrer is one of our own blocked pages or carries such a key (`meta-ads.ts metaAllowedUrl`, security
-  round 2026-12-02 M1). A new query key on a public page needs adding there, or the pixel is off on it.
+- The pixel sends the full page address and the referrer with every event, so every query key is judged
+  (`meta-ads.ts metaQueryVerdict`, security round 2026-12-02 M1, revised 2026-12-09):
+  - **Allowed, stays in the address:** the ad and funnel keys (`fbclid`, `utm_*`, `gclid`, `gbraid`, `wbraid`,
+    `lang`, `mode`, `step`, `next`, `plan`, `billing`, `payment`), the keys Meta's "URL parameters" field is
+    filled with from its dynamic values (`campaign_id`, `adset_id`, `ad_id`, `campaign_name`, `adset_name`,
+    `ad_name`, `placement`, `site_source_name`), `h_ad_id`, and the ids Instagram and Facebook add to a shared
+    link (`igshid`, `igsh`, `mibextid`).
+  - **Private, pixel off on that page:** a key that carries a token, a code or an address: a demo link's
+    `/start?demo=<token>`, `t`, `token`, `sig`, `code`, `email`, `id`… (`QUERY_PRIVATE`). Nothing is rewritten.
+  - **Anything else** (another tool's click id, a link shortener's tag): before 2026-12-09 it switched the pixel
+    off for the page, so one stray parameter on an ad link meant an unmeasured paid click. Now the browser takes
+    such keys out of the address (`history.replaceState`, `meta-client.ts cleanMetaAddress`) and then loads the
+    pixel: the key still never reaches Meta. Where the address cannot be rewritten, the pixel stays off.
+  - The referrer cannot be rewritten: one of our own pages that is blocked, or carries a private or unknown key,
+    keeps the pixel off, as before.
+  - A new query key read by a public page must be added to `QUERY_OK` or `QUERY_PRIVATE`
+    (`meta-ad-url.test.ts` reads the pages' `searchParams` and fails otherwise).
 
 ### Events
 
@@ -248,7 +264,7 @@ Man (not "GB" in an IP database).
 |---|---|---|---|---|
 | PageView | every allowed page, after consent or in a no-prompt country | no | n/a | |
 | ViewContent | logo preview section seen (landing `#try`) | no | n/a | |
-| Lead | logo chosen in the landing preview (once per tab) | `POST /api/dentvideo/meta`, **after Accept only** (browser-asserted: reporting only, never an optimisation event, below) | random UUID, same in both | fbc, fbp, user agent |
+| Lead | the landing preview was started: a logo chosen, or a clinic name of three letters or more typed (once per tab; the name itself is never sent) | `POST /api/dentvideo/meta`, **after Accept only** (browser-asserted: reporting only, never an optimisation event, below) | random UUID, same in both | fbc, fbp, user agent |
 | CompleteRegistration | after a new account, **no user data** (`{}`, no advanced matching) | **after Accept only, and only once the address is confirmed**: the 6-digit code (`handlers/verify-email.ts`) or a reset link that proved it (`exchangeRecovery`); never at sign-up | `dvreg-<sha256(account id)>`: the sign-up answers it as `metaEventId` and the browser uses it, so both match | **em (SHA-256)**, fbc, fbp, user agent stored at sign-up |
 | Purchase + Subscribe | no (never on `/app`) | Dodo webhook, first web payment only, **after Accept only** (it needs the consent row) | `dvpay-<sha256(clinic id)>` (+`-sub`), stable across replays | em (SHA-256) only for a confirmed address (checkout requires one), fbc, fbp, user agent stored at sign-up |
 
