@@ -17,7 +17,17 @@ type Props = {
   onVerified: (email: string) => void;
   /** Ask the server for a code on mount if none is waiting (accounts created before codes existed). */
   autoSend?: boolean;
+  /** Which screen the card is on: counted with code_verified (lib/dentvid/events), so the early card can be measured. */
+  where?: VerifyWhere;
+  /**
+   * The card right after sign-up (the clinic step). The code is not needed there, so the card says
+   * "now, or later" and has a button that puts it away; the plan step still asks before checkout.
+   */
+  onLater?: () => void;
 };
+
+/** "signup": the clinic step, right after the account was made. "plan": the plan step's gate. "app": Settings' plans. */
+export type VerifyWhere = "signup" | "plan" | "app";
 
 const DIGITS = 6;
 
@@ -44,7 +54,7 @@ async function post(body: Record<string, unknown>) {
  * from the message (autocomplete="one-time-code"), a resend button with a
  * 60-second cooldown and a way to correct a mistyped address.
  */
-export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCard({ locale, email: initialEmail, onVerified, autoSend = true }, ref) {
+export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCard({ locale, email: initialEmail, onVerified, autoSend = true, where = "plan", onLater }, ref) {
   const v = verifyText(locale);
   const ids = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -111,7 +121,7 @@ export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCar
     try {
       // The tab's first-touch source, so the confirmed step counts for the right campaign on /admin.
       // A Meta withdrawal this browser still holds reaches the account before Meta hears of the confirmed address.
-      const r = await post({ action: "confirm", code: digits, attribution: readAttribution(), ...(metaWithdrawalPending() ? { metaWithdrawn: true } : {}) });
+      const r = await post({ action: "confirm", code: digits, where, attribution: readAttribution(), ...(metaWithdrawalPending() ? { metaWithdrawn: true } : {}) });
       if (r.ok && r.verified) {
         onVerified(r.email ?? email);
         return;
@@ -177,12 +187,12 @@ export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCar
     }
   }
 
-  const leadParts = keepPrefix(v.lead).split("{email}");
+  const leadParts = keepPrefix(onLater ? v.leadEarly : v.lead).split("{email}");
   const errId = `${ids}-err`;
   const hintId = `${ids}-hint`;
 
   return (
-    <section ref={cardRef} aria-labelledby={`${ids}-title`} className="dv-card mx-auto max-w-[60rem] scroll-mt-24 p-5 ring-2 ring-dv-teal/30 sm:p-7">
+    <section ref={cardRef} aria-labelledby={`${ids}-title`} data-verify-card={where} className="dv-card mx-auto max-w-[60rem] scroll-mt-24 p-5 ring-2 ring-dv-teal/30 sm:p-7">
       <div className="flex items-start gap-4">
         <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-dv-teal-50 text-dv-teal">
           <MailCheck className="h-5 w-5" />
@@ -319,6 +329,11 @@ export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCar
           >
             {v.changeEmail}
           </button>
+          {onLater && (
+            <button type="button" onClick={onLater} disabled={busy !== null} data-verify-later className="ms-auto min-h-11 rounded-md font-medium text-dv-body underline-offset-4 hover:underline">
+              {v.later}
+            </button>
+          )}
         </div>
       )}
     </section>
@@ -329,11 +344,11 @@ export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCar
 /** A one-character prefix stays with its hyphen: no line ends in "e-" (e-mail, E-Mail, E-posta, 6-digit). */
 export const keepPrefix = (s: string) => s.replace(/(^|\s)([\p{L}\p{N}])-(?=[\p{L}\p{N}])/gu, "$1$2-\u2060");
 
-export function VerifiedNote({ locale }: { locale: Locale }) {
+export function VerifiedNote({ locale, early = false }: { locale: Locale; early?: boolean }) {
   return (
     <p role="status" className="mx-auto flex max-w-[60rem] items-center gap-2 rounded-xl bg-[#e6f2ef] px-4 py-3 text-sm font-medium text-[#0f5c5c]">
       <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-      {verifyText(locale).done}
+      {early ? verifyText(locale).doneEarly : verifyText(locale).done}
     </p>
   );
 }

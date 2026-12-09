@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, Mail, Minus, Plus } from "lucide-react";
 import { LANDING, LANDING_PATH, LANGUAGE_NAME, LOCALES, dirOf, guidePath, guidesFor, type Locale } from "@/content/dentvideo";
-import { landingSamples, sampleSrc } from "@/content/dentvideo-samples";
+import { landingSamples, sampleSrc, type SampleVideo as SampleClip } from "@/content/dentvideo-samples";
 import { EXAMPLES_PATH, EXAMPLES_UI, examplePath } from "@/content/dentvideo-examples";
 import { appText } from "@/content/dentvideo-app";
 import { GROUP_CONTACT, groupMailto } from "@/content/dentvideo-group";
@@ -16,7 +16,7 @@ import { LEGAL_KINDS } from "@/content/legal/types";
 import { landingJsonLd } from "@/lib/dentvid/seo";
 import { dvHref } from "@/lib/dentvid/host";
 import { typeset } from "@/lib/dentvid/typeset";
-import { HeroVideo, PhoneFrame } from "./phone";
+import { AdHeroVideo, PhoneFrame, type HeroPick } from "./phone";
 import { CurrencyNote, FromPrice, PriceRegion, TaxSuffix, TierPrice } from "./price";
 import { SampleVideo } from "./sample-video";
 import { Teaser } from "./teaser";
@@ -136,6 +136,11 @@ function Screen({ locale, name, alt, className = "" }: { locale: Locale; name: (
 /* §1 Hero                                                               */
 /* ------------------------------------------------------------------ */
 
+/** A sample as the hero phone plays it. One without a measured loop starts on the hook all the same. */
+function heroPick(locale: Locale, v: SampleClip): HeroPick {
+  return { slug: v.slug, src: sampleSrc(locale, v.slug, "mp4"), poster: sampleSrc(locale, v.slug, "jpg"), title: v.name, loop: v.hero ?? { start: 0.9, skip: [] } };
+}
+
 function Hero({ locale }: { locale: Locale }) {
   const c = LANDING[locale];
   const hero = landingSamples(locale)[0];
@@ -156,7 +161,9 @@ function Hero({ locale }: { locale: Locale }) {
           <div className="mt-6 flex flex-col gap-4 sm:mt-8 sm:flex-row sm:items-center sm:gap-6">
             {/* Down to the no-account logo preview right below the hero; the sign-up is the next step from there. */}
             <TryLink locale={locale} className="dv-btn dv-btn-primary text-balance px-7 py-4 text-base">
-              {c.hero.cta}
+              {/* Phones: the clinic's name leads (a logo file is rarely at hand in an in-app browser); from md, the logo. */}
+              <span className="md:hidden" data-cta-phone>{c.hero.ctaPhone}</span>
+              <span className="max-md:hidden">{c.hero.cta}</span>
               <ArrowRight className="dv-nudge h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
             </TryLink>
             <SamplesLink locale={locale} className="dv-link inline-flex min-h-11 items-center justify-center gap-1.5 font-semibold sm:justify-start">
@@ -165,7 +172,8 @@ function Hero({ locale }: { locale: Locale }) {
             </SamplesLink>
           </div>
           <p className="mt-4 text-[0.9375rem] leading-relaxed text-dv-muted">
-            <span className="font-medium text-dv-ink">{c.hero.ctaHint}</span>
+            <span className="font-medium text-dv-ink md:hidden">{c.hero.ctaHintPhone}</span>
+            <span className="font-medium text-dv-ink max-md:hidden">{c.hero.ctaHint}</span>
             <span aria-hidden="true"> · </span>
             <a href="#pricing" className="underline decoration-dv-line underline-offset-4 hover:decoration-dv-teal">
               <FromPrice locale={locale} template={c.pricing.from} /> <TaxSuffix locale={locale} />
@@ -202,7 +210,7 @@ function Hero({ locale }: { locale: Locale }) {
           </div>
           <PhoneFrame>
             {hero ? (
-              <HeroVideo src={sampleSrc(locale, hero.slug, "mp4")} poster={sampleSrc(locale, hero.slug, "jpg")} title={hero.name} labels={c.video} loop={hero.hero} />
+              <AdHeroVideo locale={locale} first={heroPick(locale, hero)} others={landingSamples(locale).slice(1).map((v) => heroPick(locale, v))} labels={c.video} />
             ) : null}
           </PhoneFrame>
           {/* The app's own words, beside the phone (from md up; on a phone the video speaks for itself). */}
@@ -937,9 +945,11 @@ function Final({ locale }: { locale: Locale }) {
       <div className="dv-on-dark dv-grain relative mx-auto max-w-6xl overflow-hidden rounded-[1.75rem] bg-dv-teal-900 px-6 py-14 text-center sm:px-10 sm:py-20">
         <div aria-hidden="true" className="pointer-events-none absolute -top-48 left-1/2 -z-10 h-96 w-[48rem] -translate-x-1/2 rounded-full bg-[#167269]/60 blur-3xl" />
         <H2 id="final-heading" className="mx-auto max-w-2xl !text-white">{f.heading}</H2>
-        <p className="mx-auto mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-[#d5e6e2]">{f.text}</p>
+        <p className="mx-auto mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-[#d5e6e2] md:hidden">{f.textPhone}</p>
+        <p className="mx-auto mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-[#d5e6e2] max-md:hidden">{f.text}</p>
         <TryLink locale={locale} where="final" className="dv-btn dv-btn-light mt-9 text-balance px-7 py-4 text-base">
-          {f.cta}
+          <span className="md:hidden">{LANDING[locale].hero.ctaPhone}</span>
+          <span className="max-md:hidden">{f.cta}</span>
           <ArrowRight className="dv-nudge h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
         </TryLink>
         <p className="mt-5 text-sm text-[#a9c7c1]">

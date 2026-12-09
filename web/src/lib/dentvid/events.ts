@@ -117,7 +117,8 @@ export const DV_EVENT_PROPS: Record<DvEventName, Record<string, Rule>> = {
   preview_started: { where: PREVIEW_WHERE },
   signup_started: {},
   signup_completed: {},
-  code_verified: {},
+  // where: the screen the code was entered on. "signup" is the card right after sign-up (the clinic step), "plan" the gate before checkout.
+  code_verified: { where: { kind: "enum", values: ["signup", "plan", "app"] } },
   clinic_saved: { country: { kind: "country" }, language: LANGUAGE, demo: DEMO },
   preview_step_viewed: {},
   preview_played: { where: PREVIEW_WHERE },

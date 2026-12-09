@@ -8,7 +8,7 @@ import { PANEL_NOTES } from "@/content/dentvideo-panel-notes";
 import { appText, fmt } from "@/content/dentvideo-app";
 import type { PostView } from "@/lib/dentvid/post-link";
 import { deviceKind } from "@/lib/dentvid/events-client";
-import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
+import { isInternalClient } from "@/lib/dentvid/internal-flag";
 import { CaptionTabs, OpenInBrowser, useSaveAndCopy, type ShareOutcome } from "./share-kit";
 import { PostingNotes } from "./posting-notes";
 import { SubtitlesFileButton } from "./clinic-requests";
@@ -170,7 +170,7 @@ function Ready({ view, token, appUrl, endpoint }: { view: Extract<PostView, { st
     run: share.run,
     call: postCaller(endpoint, token, item.id),
     device: () => deviceKind(),
-    internal: () => isInternalBrowser(),
+    internal: () => isInternalClient(),
     failed: p.page.approveFailed,
   });
 

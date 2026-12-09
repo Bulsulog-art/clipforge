@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import { usePathname } from "next/navigation";
 import { fbclidFrom, metaPixelId, metaWithdrawalPending, storeMetaClick } from "@/lib/dentvid/meta-ads";
 import { loadMetaPixel, metaTrack, startMeta, syncMetaWithdrawal } from "@/lib/dentvid/meta-client";
-import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
+import { isInternalClient } from "@/lib/dentvid/internal-flag";
 import { hasDvSessionCookie } from "@/lib/dentvid/session-cookie";
 
 /**
@@ -36,7 +36,7 @@ export function MetaPixelRun() {
   useEffect(() => {
     try {
       const pixel = metaPixelId();
-      if (!pixel || isInternalBrowser()) return;
+      if (!pixel || isInternalClient()) return;
       if (metaWithdrawalPending() && hasDvSessionCookie(document.cookie)) void syncMetaWithdrawal();
       void startMeta().then((r) => {
         if (r === "prompt") {

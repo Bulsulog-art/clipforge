@@ -70,7 +70,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("./chrome", () => ({ announceLocale: () => {} }));
 vi.mock("@/lib/dentvid/attribution", () => ({ captureFromLocation: () => {}, readAttribution: () => null }));
 vi.mock("@/lib/dentvid/events-client", () => ({ trackDv: () => {} }));
-vi.mock("@/lib/dentvid/internal-flag", () => ({ isInternalBrowser: () => false }));
+vi.mock("@/lib/dentvid/internal-flag", () => ({ isInternalBrowser: () => false, isInternalClient: () => false }));
 
 import * as React from "react";
 import { appText } from "@/content/dentvideo-app";

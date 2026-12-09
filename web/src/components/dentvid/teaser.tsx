@@ -108,13 +108,22 @@ export function revealPreview(box: HTMLElement | null, keep: HTMLElement | null)
   if (by > 0) window.scrollBy({ top: by, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
+/** A typed clinic name that starts the preview: three letters or digits, so one stray keystroke is no lead. */
+export function nameStartsPreview(value: string): boolean {
+  return [...value.replace(/[^\p{L}\p{N}]/gu, "")].length >= 3;
+}
+
 export type TeaserCopy = {
   eyebrow: string;
   heading: string;
   text: string;
+  /** Phones (below md): led by the clinic's name; the logo is optional. */
+  headingPhone: string;
+  textPhone: string;
   name: string;
   namePlaceholder: string;
   logo: string;
+  logoPhone: string;
   color: string;
   cta: string;
   note: string;
@@ -265,10 +274,14 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
           <div className="min-w-0 max-md:[grid-area:head]">
             <p className="dv-eyebrow">{copy.eyebrow}</p>
             <h2 id="try-heading" className="dv-display dv-h2 mt-4 text-balance text-dv-ink">
-              {copy.heading}
+              <span className="md:hidden" data-teaser-heading-phone>{copy.headingPhone}</span>
+              <span className="max-md:hidden">{copy.heading}</span>
             </h2>
           </div>
-          <p className="mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-dv-body max-md:mt-0 max-md:[grid-area:lead]">{copy.text}</p>
+          <p className="mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-dv-body max-md:mt-0 max-md:[grid-area:lead]">
+            <span className="md:hidden">{copy.textPhone}</span>
+            <span className="max-md:hidden">{copy.text}</span>
+          </p>
         </div>
 
         <div className="min-w-0 [grid-area:form] max-md:contents lg:self-start">
@@ -279,6 +292,9 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
               <input value={name} onChange={(e) => {
                   touch();
                   setName(e.target.value.slice(0, 80));
+                  // Meta Lead (consent only; meta-lazy, once per tab): a typed name starts the preview as a logo does.
+                  // Asked on each change until it went out: an Accept given after the first letters still counts.
+                  if (nameStartsPreview(e.target.value)) metaPreviewEvent("lead");
                   if (revealed.current.name) return;
                   revealed.current.name = true;
                   const field = e.currentTarget.closest("label");
@@ -287,7 +303,8 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
             </label>
             <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
               <label ref={logoField} className="block text-sm font-semibold text-dv-ink">
-                {copy.logo}
+                <span className="md:hidden">{copy.logoPhone}</span>
+                <span className="max-md:hidden">{copy.logo}</span>
                 <span className="mt-1.5 flex h-12 cursor-pointer items-center gap-3 rounded-[0.875rem] border border-dashed border-dv-edge bg-white px-3 transition hover:border-dv-teal">
                   <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-dv-sand">
                     {logoUrl ? (

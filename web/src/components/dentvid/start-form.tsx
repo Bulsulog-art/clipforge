@@ -15,7 +15,7 @@ import { ConsentLine } from "./consent-line";
 import { FieldError, ValidatingForm } from "./validating-form";
 import { trackDv } from "@/lib/dentvid/events-client";
 import { captureFromLocation, readAttribution } from "@/lib/dentvid/attribution";
-import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
+import { isInternalClient } from "@/lib/dentvid/internal-flag";
 import { passwordTooLong } from "@/lib/dentvid/password";
 import { appAfterSignIn, resetRequestOutcome, signedOutMode, stepAfterSignIn } from "@/lib/dentvid/start-mode";
 import { TEASER_KEY } from "@/lib/dentvid/onboarding";
@@ -193,8 +193,10 @@ export function StartForm({ locale, remember, legal = true, initialMode = "signu
       }
       if (mode === "signup") {
         if (passwordTooLong(password)) throw fail(a.passwordTooLong, null);
-        // Internal traffic (owner, QA, e2e): marked internal, no ad click sent (lib/dentvid/internal-flag).
-        const internal = isInternalBrowser();
+        // Internal traffic (owner, QA, e2e, any automated browser): marked internal, no ad click sent.
+        // The same check as the funnel events (lib/dentvid/internal-flag isInternalClient): an account
+        // made by a QA script must not count as a clinic while its events are left out.
+        const internal = isInternalClient();
         const rules = internal ? null : Promise.race([adClickRules(), wait(AD_CLICK_WAIT_MS).then(() => null)]);
         const metaMod = internal || !META_ON ? null : Promise.race([metaRules(), wait(AD_CLICK_WAIT_MS).then(() => null)]);
         // Password managers fill the form instantly; wait out the bot brake

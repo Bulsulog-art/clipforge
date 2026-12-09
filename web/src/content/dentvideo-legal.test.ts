@@ -219,6 +219,30 @@ describe("legal pages", () => {
     expect(LEGAL_UPDATED >= "2026-11-15").toBe(true);
   });
 
+  it("privacy: Meta Lead covers starting the preview with the clinic name too, in every language (2026-12-09)", () => {
+    // teaser.tsx fires Meta Lead on a typed clinic name as well as on a logo; the text must not say "logo only".
+    const name: Record<Locale, string> = {
+      en: "started it with your logo or your clinic's name",
+      de: "mit Ihrem Logo oder dem Namen Ihrer Praxis gestartet",
+      es: "con tu logo o el nombre de tu clínica",
+      fr: "avec votre logo ou le nom de votre cabinet",
+      pl: "dodając logo lub wpisując nazwę gabinetu",
+      tr: "logonuzla veya klinik adınızla başlattığınız",
+      ja: "医院名でプレビューを開始",
+      ar: "بدأتموها بشعاركم أو باسم عيادتكم",
+    };
+    for (const l of LOCALES) {
+      const t = text(page("privacy", l));
+      // Both the consented list and the no-prompt list.
+      expect(t.split(name[l]).length - 1, l).toBeGreaterThanOrEqual(2);
+    }
+    const en = text(page("privacy", "en"));
+    expect(en).not.toContain("made the logo preview");
+    // Only the event goes to Meta, never the typed name.
+    expect(en).toContain("We send no name, clinic name");
+    expect(LEGAL_UPDATED >= "2026-12-09").toBe(true);
+  });
+
   it("makes no certification claims", () => {
     for (const [l, k] of LEGAL_PAGES) {
       const t = text(page(k, l));
