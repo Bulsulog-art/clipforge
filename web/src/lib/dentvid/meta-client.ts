@@ -231,7 +231,7 @@ export function metaSignal(eventId = newEventId()): MetaSignal | null {
 }
 
 /**
- * Lead: a logo preview was made. Once per tab. The browser event, plus its
+ * Lead: the preview was started (a logo chosen or a clinic name typed). Once per tab. The browser event, plus its
  * server copy (same id) only after Accept: a visit measured without a prompt
  * sends nothing through our server.
  */
