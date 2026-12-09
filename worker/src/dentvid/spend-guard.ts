@@ -1,3 +1,4 @@
+import { inspectorReservePerVideoUsd } from "./inspect/config.js";
 import type IORedis from "ioredis";
 import { logger } from "../logger.js";
 import { ownerAlert } from "./ops.js";
@@ -140,8 +141,12 @@ export function guardConfig(env: Record<string, string | undefined> = process.en
   // counters cap ElevenLabs spend too. An explicit DENTVID_COST_*_USD is
   // taken as the whole estimate and left as it is.
   const extra = elevenSurchargePerVideoUsd(env);
+  // The video inspector (inspect/config.ts) looks at every narrated video an
+  // operation makes: one inspection each in shadow mode, up to its per-video
+  // cap (the repair worst case) when it is on, nothing when it is off.
+  const inspector = inspectorReservePerVideoUsd(env);
   const defaults = costDefaults(env);
-  const cost = (op: SpendOp, v: string | undefined) => num(v, Math.round((defaults[op] + extra * TTS_VIDEOS_PER_OP[op]) * 100) / 100);
+  const cost = (op: SpendOp, v: string | undefined) => num(v, Math.round((defaults[op] + (extra + inspector) * TTS_VIDEOS_PER_OP[op]) * 100) / 100);
   const costUsd: Record<SpendOp, number> = {
     week: cost("week", env.DENTVID_COST_WEEK_USD),
     restyle: cost("restyle", env.DENTVID_COST_RESTYLE_USD),

@@ -38,9 +38,11 @@ const COST: Record<string, number> = {
  * rewrite actually cost (token usage at the published price) and this monitor
  * adds the last 24 hours of that. For planning, on claude-sonnet-5-5 at
  * $2 / $10 per million tokens (https://platform.claude.com/docs/en/about-claude/pricing):
- * about $0.08 an inspection, $0.08 a clean video, at most $0.90 a video (the
- * cap, DENTVID_INSPECT_USD_CAP), about $0.42 a clinic-week of five clean
- * videos and about $3.95 if all five needed two repair rounds.
+ * about $0.08 an inspection with its ElevenLabs Scribe transcript, $0.08 a
+ * clean video, at most $0.90 a video (the cap, DENTVID_INSPECT_USD_CAP), about
+ * $0.45 a clinic-week of five clean videos (every week in shadow mode) and
+ * about $4.03 if all five needed two repair rounds. The transcript's cost is
+ * inside each metered inspection, so it is in this monitor's total.
  */
 export const INSPECTOR_ESTIMATE = inspectEstimate();
 

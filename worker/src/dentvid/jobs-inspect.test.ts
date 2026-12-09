@@ -346,6 +346,48 @@ describe("the inspector in a week run", () => {
     produceWeek.mockReset();
   });
 
+  it("shadow mode: a week with a bad video is delivered exactly as without the inspector, and the owner gets one digest", async () => {
+    inspectorOn({ DENTVID_INSPECT: "shadow" });
+    verdicts.c = [bad("none", "The clinic's logo is cut off in every frame")];
+    verdicts.d = [{ clean: false, usd: 0.08, findings: [{ category: "audio", severity: "blocker", problem: "The narration does not say the approved script", fix: { action: "revoice", instruction: "Make it again." }, source: "check" }] }];
+    produceWeek.mockImplementationOnce(tracked(["a", "b", "c", "d", "e"]));
+    const r = await runDentvidWeek({ clinicId: CLINIC, count: 5 }, { jobId: "w", attemptsMade: 0, attempts: 4 });
+    expect(r).toMatchObject({ ready: 5, toppedUp: 0 });
+    expect(videos()).toHaveLength(5);
+    expect(held()).toHaveLength(0);
+    // Nothing was repaired or re-voiced: one narration and one render per video, no top-up.
+    expect(produceWeek).toHaveBeenCalledTimes(1);
+    expect(prepareNarration).toHaveBeenCalledTimes(5);
+    expect(renderPlan).toHaveBeenCalledTimes(5);
+    expect(inspected.sort()).toEqual(["a", "b", "c", "d", "e"]);
+    // The files stored are the ones first rendered.
+    expect(renderPlan.mock.calls.every(([o]) => path.basename((o as { outputPath: string }).outputPath) === "video.mp4")).toBe(true);
+    expect(mails).toHaveLength(1);
+    expect(mails[0].subject).toMatch(/shadow mode/);
+    expect(mails[0].text).toMatch(/5 videos inspected .*3 clean, 2 would have been repaired or held, 0 could not be inspected/);
+    expect(mails[0].text).toContain("logo is cut off");
+    expect((await inspectSpendSince(ops, Date.now() - 60_000)).inspections).toBe(5);
+  });
+
+  it("shadow is the default when DENTVID_INSPECT is not set: findings never change a delivery", async () => {
+    inspectorOn({ DENTVID_INSPECT: undefined });
+    verdicts.a = [bad("none", "Watermark in a frame")];
+    produceWeek.mockImplementationOnce(tracked(["a", "b", "c", "d", "e"]));
+    const r = await runDentvidWeek({ clinicId: CLINIC, count: 5 }, { jobId: "w", attemptsMade: 0, attempts: 4 });
+    expect(r).toMatchObject({ ready: 5 });
+    expect(videos()).toHaveLength(5);
+    expect(held()).toHaveLength(0);
+  });
+
+  it("shadow mode with Claude down: the week is delivered all the same", async () => {
+    inspectorOn({ DENTVID_INSPECT: "shadow" }, true);
+    produceWeek.mockImplementationOnce(tracked(["a", "b", "c", "d", "e"]));
+    const r = await runDentvidWeek({ clinicId: CLINIC, count: 5 }, { jobId: "w", attemptsMade: 0, attempts: 4 });
+    expect(r).toMatchObject({ ready: 5 });
+    expect(videos()).toHaveLength(5);
+    expect(mails[0].text).toMatch(/5 could not be inspected/);
+  });
+
   it("switched off: renders are stored as before and nothing is inspected", async () => {
     __setInspectorForTests({ DENTVID_INSPECT: "off" });
     produceWeek.mockImplementationOnce(tracked(["a", "b", "c", "d", "e"]));

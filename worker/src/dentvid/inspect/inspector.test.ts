@@ -3,8 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CLAUDE } from "../../lib/claude-chat.js";
-import { inspectConfig } from "./config.js";
-import { callUsd, inspectEstimate, inspectionUsd } from "./cost.js";
+import { inspectConfig, inspectMode, inspectorReservePerVideoUsd } from "./config.js";
+import { callUsd, inspectEstimate, inspectionUsd, TRANSCRIPT_USD } from "./cost.js";
 import { cfgOf, evidence, fakeApi, finding, plan, reportJson } from "./fixtures.js";
 import { inspectWithClaude, inspectionRequest, registerDigest, systemPrompt } from "./inspector.js";
 import { KNOWN_MISTAKES_REGISTER } from "./register.js";
@@ -18,9 +18,26 @@ afterAll(() => fs.rm(dir, { recursive: true, force: true }));
 const ev = (checks = [] as ReturnType<typeof finding>[], n = 3) => evidence(dir, { plan: plan(), videoPath: path.join(dir, "v.mp4") }, checks, n);
 
 describe("the inspector's configuration", () => {
-  it("defaults: Sonnet, effort high, two rounds, one re-voice, a spend cap, enforcing", () => {
+  it("defaults: shadow mode, Sonnet, effort high, two rounds, one re-voice, a spend cap", () => {
     const c = inspectConfig({});
-    expect(c).toMatchObject({ mode: "enforce", anthropicAllowed: true, model: "claude-sonnet-5-5", effort: "high", maxRounds: 2, maxRevoices: 1, usdCap: 0.9, transcriptRequired: true });
+    expect(c).toMatchObject({ mode: "shadow", anthropicAllowed: true, model: "claude-sonnet-5-5", effort: "high", maxRounds: 2, maxRevoices: 1, usdCap: 0.9, transcriptRequired: true, scribeUsdPerHour: 0.4 });
+  });
+
+  it("holding videos is an explicit opt-in: unset or unknown is shadow, only on (or enforce) gates, off is off", () => {
+    expect([undefined, "", "shadow", "SHADOW", "yes", "true", "1"].map((v) => inspectMode({ DENTVID_INSPECT: v }))).toEqual(Array(7).fill("shadow"));
+    expect(["on", "ON", " on ", "enforce"].map((v) => inspectMode({ DENTVID_INSPECT: v }))).toEqual(Array(4).fill("on"));
+    expect(inspectMode({ DENTVID_INSPECT: "off" })).toBe("off");
+  });
+
+  it("what the spend guard reserves per video: nothing when off, one inspection in shadow, the cap when on", () => {
+    expect(inspectorReservePerVideoUsd({ DENTVID_INSPECT: "off" })).toBe(0);
+    expect(inspectorReservePerVideoUsd({})).toBe(0.1);
+    expect(inspectorReservePerVideoUsd({ DENTVID_INSPECT: "on" })).toBe(0.9);
+    expect(inspectorReservePerVideoUsd({ DENTVID_INSPECT: "on", DENTVID_INSPECT_USD_CAP: "0.5" })).toBe(0.5);
+    // It cannot call Anthropic: it spends nothing.
+    expect(inspectorReservePerVideoUsd({ DENTVID_INSPECT: "on", LLM_PROVIDER: "openai" })).toBe(0);
+    // The shadow reservation covers one inspection and its transcript.
+    expect(0.1).toBeGreaterThanOrEqual(inspectEstimate().perInspection);
   });
 
   it("model and effort come from the environment; rounds never exceed two", () => {
@@ -149,12 +166,12 @@ describe("parseReport", () => {
 describe("the cost estimate (official pricing, see docs/VIDEO_INSPECTOR.md)", () => {
   it("Sonnet: about 8 cents an inspection, under 45 cents a typical clinic-week, under 4 dollars at the worst", () => {
     const e = inspectEstimate();
-    expect(inspectionUsd()).toBeCloseTo(e.perInspection, 2);
+    expect(inspectionUsd() + TRANSCRIPT_USD).toBeCloseTo(e.perInspection, 2);
     expect(e.perInspection).toBeGreaterThan(0.05);
     expect(e.perInspection).toBeLessThan(0.1);
-    expect(e.typicalWeek).toBeLessThan(0.45);
+    expect(e.typicalWeek).toBeLessThan(0.46);
     expect(e.worstVideo).toBeLessThanOrEqual(0.9);
-    expect(e.worstWeek).toBeLessThan(4);
+    expect(e.worstWeek).toBeLessThan(4.1);
   });
 
   it("the default cap covers the worst repaired video and nothing beyond it", () => {

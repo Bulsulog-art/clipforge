@@ -6,6 +6,26 @@ inspector does: after the render, before the video is stored.
 
 Code: `worker/src/dentvid/inspect/` plus a small hook in `worker/src/dentvid/jobs.ts`.
 
+## Modes and rollout (`DENTVID_INSPECT`)
+
+| Value | What it does |
+|---|---|
+| `shadow` (**the default when the variable is unset**, and for any unknown value) | The full inspection runs on every video. Findings and spend are logged and the owner gets one short digest per run. **Nothing is held, repaired or re-voiced: deliveries are exactly as without the inspector.** An inspector failure costs no delivery either |
+| `on` (explicit opt-in; `enforce` is read the same) | Everything below: repair, re-voice, hold |
+| `off` | No inspection, no spend. The test setup uses this |
+
+Rollout: deploy with the variable unset (shadow), read the digests of real Monday videos for the
+false-positive rate, tune, and only then set `DENTVID_INSPECT=on`. The rest of this document
+describes `on` unless it says shadow.
+
+The shadow digest (`gate.ts shadowDigest`): one owner alert per week run ("Video inspector (shadow
+mode): report only, deliveries unchanged") with the number inspected, how many were clean, how
+many would have been repaired or held, how many could not be inspected, the spend, and one line per
+flagged video (category, severity, fix, problem). For the other render paths (a change request, a
+restyle, a second-language version) a digest is sent only when the video would not have passed.
+Digests go through the owner-alert channel, so its hourly budget applies on a busy Monday; every
+inspection is also in the worker log ("video inspected (shadow: delivery unchanged)").
+
 ## What happens to a render
 
 ```
@@ -18,7 +38,8 @@ render ─ evidence (free) ─ inspection (Claude) ─ clean ──────�
 
 1. **Evidence, free** (`evidence.ts`, `audio.ts`): frames at every card change (after the text has
    settled), every 1.5 s and the last frame, scaled to 540x960; the render plan; the subtitle cues;
-   a transcript of the finished audio from the local faster-whisper service; measurements (black
+   a transcript of the finished audio (ElevenLabs Scribe; see "Transcription" below: this is the one
+   paid part of the evidence, about a third of a cent); measurements (black
    frames, dark frames, aspect ratio, loudness, true peak, silences); and the deterministic checks:
    the KNOWN_MISTAKES scanners over the text as rendered, dark scenes, card changes inside a spoken
    sentence, and the narration checks below.
@@ -58,25 +79,46 @@ render ─ evidence (free) ─ inspection (Claude) ─ clean ──────�
 Limits, stated plainly:
 
 - **No ElevenLabs word timings exist in the pipeline.** `dental/elevenlabs.ts` calls the plain
-  text-to-speech endpoint, not `/with-timestamps`. The word comparison therefore rests on the local
-  transcript only. Switching the narration call to `/with-timestamps` (same price) would add a
-  second, independent source; it is a change to the narration path and is not in this PR.
-- **Transcription is local only.** `evidence.ts localTranscript` calls `WHISPER_LOCAL_URL` and
-  nothing else. The paid ElevenLabs Scribe fallback of `steps/transcribe.ts` is never used here.
+  text-to-speech endpoint, not `/with-timestamps`. The switch was considered on 2026-12-09 and
+  **not made, because its price could not be confirmed**: the API reference, the capabilities page
+  and <https://elevenlabs.io/pricing/api> do not state what `/with-timestamps` costs (text to
+  speech is priced per character and no surcharge is listed, but "not listed" is not "the same").
+  One narration through the dashboard's usage view would settle it. Note also that the alignment
+  describes the *input text*, not what was actually pronounced, so it would add timings but not a
+  second check of the words. The word comparison rests on the transcript.
+- **The transcript is asked for in the script's language** (Scribe's `language_code`), which gives
+  the best word accuracy. The price of that: a narration in the wrong language shows up as a large
+  word mismatch (still a blocking finding, still re-voiced or held) rather than as the dedicated
+  "wrong language" finding, which only a local whisper service reports.
 - An accent switch that the transcriber still hears as the right language is not caught by
   measurement; the model cannot hear audio either. The thresholds above are first values and have
   not been tuned on real renders.
 
+### Transcription
+
+`evidence.ts finalTranscript`: **ElevenLabs Scribe is the primary engine** (`transcribeEleven` of
+`steps/transcribe.ts`, the key production already has). The local faster-whisper service is used
+only where `WHISPER_LOCAL_URL` is set (production has none: the VPS has two shared cores), and
+Scribe takes over if it fails.
+
+Price: <https://elevenlabs.io/pricing/api> (read 2026-12-09) lists Speech to Text, Scribe v2, at
+**$0.20 per hour** of audio, so a 30-second video is $0.0017. The page does not list `scribe_v1`,
+the model id the code asks for by default, so the inspector counts **$0.40 per hour** ($0.0033 for
+30 s; `DENTVID_SCRIBE_USD_PER_HOUR` changes it). Each transcript is added to the video's spend
+before the cap is checked, lands in the same metered entry as its inspection, and so is in the
+daily cost monitor.
+
 ## Fail closed
 
-"Could not check" is never "clean":
+"Could not check" is never "clean" (in `on`; in shadow the same cases are counted in the digest as
+"could not be inspected" and the video is delivered as it would have been):
 
 - Claude unreachable, an API error, a refusal, a cut-off reply, a reply that is not JSON, does not
   match the schema, counts fewer frames than were sent, or says "clean" next to a blocking finding:
   **not inspected, held, owner alerted**.
 - No frames could be read: held.
-- No transcript of a narrated video (the local service is down or `WHISPER_LOCAL_URL` is unset):
-  held. `DENTVID_INSPECT_TRANSCRIPT=optional` turns this into a note; do not set it without the
+- No transcript of a narrated video (Scribe answers an error, the key is missing, the quota is
+  used up, or the transcript comes back empty): held. `DENTVID_INSPECT_TRANSCRIPT=optional` turns this into a note; do not set it without the
   owner's decision.
 - The inspector is Claude-only. With `LLM_PROVIDER=openai` it makes no Anthropic call and holds
   every video. There is no OpenAI fallback.
@@ -117,37 +159,60 @@ million input tokens, $10 per million output tokens, cache read $0.10 per millio
 / $0.50. An image costs about width x height / 784 tokens.
 
 One inspection: 24 frames at 540x960 (662 tokens each, 15.9k) + about 2.5k of plan, transcript and
-measurements + a 9k system prompt read from the cache + about 4k output tokens including thinking.
+measurements + a 9k system prompt read from the cache + about 4k output tokens including thinking,
+plus the Scribe transcript (counted at $0.005, above what 30 to 45 s cost at $0.40 an hour).
 
 | | Sonnet 5.5 (default) | Haiku 5.5 |
 |---|---|---|
-| One inspection | $0.078 | $0.004 |
-| Clean video (one inspection) | $0.08 | $0.004 |
-| Worst video the loop allows (3 inspections, 2 rewrites each with a new narration) | $0.78, capped at $0.90 | $0.56 |
-| Clinic-week, 5 clean videos | $0.42 | $0.02 |
-| Clinic-week, all 5 at the worst case | $3.95 (cap: $4.50) | $2.81 |
+| One inspection, transcript included | $0.083 | $0.009 |
+| Clean video, or any video in shadow mode (one inspection) | $0.08 | $0.01 |
+| Worst video the loop allows in `on` (3 inspections, 2 rewrites each with a new narration) | $0.80, capped at $0.90 | $0.58 |
+| Clinic-week, 5 clean videos (and every shadow week) | $0.45 | $0.05 |
+| Clinic-week, all 5 at the worst case (`on` only) | $4.03 (cap: $4.50) | $2.89 |
 
 These are estimates from token arithmetic; no paid call was made to measure them. The worst case is
 dominated by the rewrites ($0.14 of text and $0.135 of ElevenLabs narration each), not by the
-inspections. Against the plans: a typical month is about 4.3 weeks x $0.42 = **$1.80 a clinic**,
-3.7% of Starter ($49) and 2.3% of Practice ($79). A month in which every video of every week hit
+inspections. Against the plans: a typical month is about 4.3 weeks x $0.45 = **$1.95 a clinic**,
+4.0% of Starter ($49) and 2.5% of Practice ($79; a Practice week has more videos and versions, so
+its own figure is higher in proportion). A month in which every video of every week hit
 the worst case would be about $17, which the per-video cap bounds and the owner alerts make loud.
 
 **Cheaper split, if wanted (not built, one sentence to the owner first):** Haiku 5.5 looks at every
 video first ($0.004) and Sonnet only inspects the ones Haiku does not pass. At a typical week that
-saves about $0.40 a clinic-week; the risk is that Haiku misses a defect Sonnet would have seen, and
+saves about $0.38 a clinic-week; the risk is that Haiku misses a defect Sonnet would have seen, and
 the owner's priority is that none gets through. With the typical cost already under 4% of the
 cheapest plan, the recommendation is to stay on Sonnet for every video.
 
 What is actually spent is metered per call (token usage at the price above) into the ops store
 (`inspect/spend.ts`) and added to the daily cost monitor (`jobs/cost-monitor.ts`, field
-`inspector`). The spend guard's per-week estimate does not include the inspector yet.
+`inspector`).
+
+**Spend guard** (`spend-guard.ts`, `inspectorReservePerVideoUsd`): every estimate the guard reserves
+now includes the inspector, per narrated video of the operation: nothing when it is off (or text is
+on OpenAI, where it makes no call), **$0.10 in shadow** (one inspection and its transcript), and
+**the whole per-video cap, $0.90, in `on`**, because the cap is the worst case the repair loop can
+reach. The reserved amounts:
+
+| Operation | `off` | `shadow` (default) | `on` |
+|---|---|---|---|
+| Week (5 videos) | $2.21 | $2.71 | $6.71 |
+| Top-up (3) | $1.36 | $1.66 | $4.06 |
+| Change (1) | $0.52 | $0.62 | $1.42 |
+| Restyle (1) | $0.15 | $0.25 | $1.05 |
+| Practice extras (9 narrations) | $2.89 | $3.79 | $10.99 |
+
+The caps that are derived from the week estimate (the global daily cap of 40 weeks, each clinic's
+daily cap, the scaled per-clinic caps) grow with it, so a normal Monday is not parked. The base
+monthly cap (`DENTVID_MONTHLY_USD_CAP`, default $300) does not: **before switching to `on`, check
+it against the number of clinics**, because the guard then reserves about 2.5 times as much per
+week as it does in shadow, although what is actually spent on a clean week is the same $0.45.
 
 ## Switches (worker environment)
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DENTVID_INSPECT` | `enforce` | `off` stores renders unchecked, as before this change. The test setup uses `off`; production must not |
+| `DENTVID_INSPECT` | `shadow` | `shadow`: inspect and report, change nothing. `on`: repair and hold. `off`: no inspection (the test setup). Any other value is read as `shadow`, and `config-guard.ts` reports it |
+| `DENTVID_SCRIBE_USD_PER_HOUR` | `0.40` | What an hour of Scribe transcription is counted at |
 | `DENTVID_INSPECT_MODEL` | `claude-sonnet-5-5` | A Claude model id. Anything else, or a banned family, falls back to the default with a warning |
 | `DENTVID_INSPECT_EFFORT` | `high` | `low`, `medium`, `high`, `xhigh`, `max` |
 | `DENTVID_INSPECT_ROUNDS` | `2` | 0 to 2 repair rounds |
@@ -155,24 +220,28 @@ What is actually spent is metered per call (token usage at the price above) into
 | `DENTVID_INSPECT_FRAMES` | `24` | Most frames per inspection |
 | `DENTVID_INSPECT_FRAME_PX` | `960` | Long edge of a frame |
 | `DENTVID_INSPECT_TRANSCRIPT` | required | `optional`: a missing transcript is a note, not a hold |
+| `WHISPER_LOCAL_URL` | unset | Only where a local faster-whisper service exists: used before Scribe |
 
 ## Before the first deploy (nothing here has been deployed)
 
-1. **`WHISPER_LOCAL_URL` must be set and reachable on the production worker.** `docker-compose.yml`
-   sets it; confirm it in Coolify. Without it every narrated video is held.
-2. The inspector's strictness has only been exercised with mocked model replies. Before it gates
-   real weeks, run it on a handful of real renders with the owner's approval of that spend (about
-   $0.08 a video) and read what it holds. A too-strict prompt costs clinics videos; a too-lenient
-   one defeats the purpose.
-3. Tune the narration thresholds on the same renders (word error rate, click and silence lengths).
-4. It adds one model call and some ffmpeg work per video: roughly a minute per clean video, more
-   for a repaired one. Check the Monday run's duration on the 2-core worker.
+1. **Deploy in shadow**: leave `DENTVID_INSPECT` unset. Deliveries do not change. Needs only what
+   production already has (`ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`); no whisper service.
+2. Shadow spends real money: about $0.08 a video, $0.45 a clinic-week. The deploy is the owner's
+   approval of that spend.
+3. Read the digests of one or two real Mondays: what would have been held, and was it right? The
+   strictness has only been exercised with mocked model replies, and the narration thresholds
+   (word error rate, click and silence lengths) are first values. A too-strict inspector costs
+   clinics videos once it is `on`; a too-lenient one defeats the purpose.
+4. Check the Monday run's duration: one model call, one transcript and some ffmpeg work per video,
+   roughly a minute each on the 2-core worker.
+5. Only then set `DENTVID_INSPECT=on`, after checking `DENTVID_MONTHLY_USD_CAP` (see "Spend guard").
 
 ## Dry run (free)
 
 `cd worker && npx tsx scripts/inspect-dry-run.ts` runs seven scenarios end to end on files made by
 ffmpeg, with the model's replies mocked: clean, a fixable picture, a wrong narration made again, an
-unfixable finding, Claude unavailable, malformed output, the spend cap. No network, no key.
+unfixable finding, Claude unavailable, malformed output, the spend cap. No network, no key (the
+transcript is injected, so Scribe is not called).
 
 ## Tests
 

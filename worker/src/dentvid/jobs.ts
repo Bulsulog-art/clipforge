@@ -796,6 +796,7 @@ async function videoGate(db: SupabaseClient, clinicId: string, profile: ClinicPr
     ctx: { clinicName: profile.name, country: profile.country, language: profile.language, hasLogo: o.hasLogo, ...(profile.brandColor ? { brandColor: profile.brandColor } : {}) },
     record: (usd, info) => recordInspectSpend(opsStore(), { usd, clinic: clinicId, ...info }),
     alert: (onceKey, a) => ownerAlertOnce(onceKey, 7 * 86_400, a),
+    digest: (a) => ownerAlert(a),
     log: (msg, extra) => logger.info({ clinicId, ...extra }, `dentvid: ${msg}`),
     ...inspectDeps,
   });

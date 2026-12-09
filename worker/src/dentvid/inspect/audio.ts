@@ -190,9 +190,9 @@ export function audioFindings(m: AudioMeasurements, ctx: AudioContext): Finding[
     out.push(
       audio(
         ctx.transcriptRequired ? "blocker" : "minor",
-        `The narration could not be compared with the script: no transcript of the finished audio (${m.heardError ?? "the local transcription service is not configured"}).`,
+        `The narration could not be compared with the script: no transcript of the finished audio (${m.heardError ?? "no transcription service answered"}).`,
         "none",
-        "Bring the local transcription service (WHISPER_LOCAL_URL) back; the video is checked again on the next run.",
+        "Check ELEVENLABS_API_KEY and the ElevenLabs Speech-to-Text quota (or WHISPER_LOCAL_URL where a local service is used); the video is checked again on the next run.",
       ),
     );
   } else {

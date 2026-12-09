@@ -95,7 +95,8 @@ of record). Products: Starter `pdt_0NrVahwZsINvy3TNz2H35`, Practice `pdt_0NrVai0
   the worker without `DODO_ENVIRONMENT`). A new env var whose meaning depends on another one gets a
   rule in `worker/src/dentvid/config-guard.ts` (copied to `web/src/lib/dentvid/`) in the same change.
 - `docs/VIDEO_INSPECTOR.md`: the post-render inspection and repair of every customer video, what a
-  held video means for the week, its cost and its switches.
+  held video means for the week, its cost and its switches. It reports only (shadow mode) until the
+  owner sets `DENTVID_INSPECT=on`.
 - `docs/QUALITY.md`, `docs/PREVIEW_RERENDER.md`: how samples are rendered and judged.
 - `docs/SECURITY.md`: threat model, findings by round, owner checklist.
 - `docs/SITE_RESEARCH.md`: design system and the research behind it.

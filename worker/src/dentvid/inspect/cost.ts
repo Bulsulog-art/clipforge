@@ -51,6 +51,9 @@ export const REWRITE_USD = REWRITE_TEXT_USD + REVOICE_USD;
 /** Before a call: what the next inspection is assumed to cost when checking the cap. */
 export const NEXT_INSPECTION_USD = 0.1;
 
+/** The transcript of a 40-second video on ElevenLabs Scribe at the counted rate (config.ts DEFAULT_SCRIBE_USD_PER_HOUR). */
+export const TRANSCRIPT_USD = 0.005;
+
 export type InspectEstimate = { perInspection: number; typicalVideo: number; worstVideo: number; typicalWeek: number; worstWeek: number };
 
 /**
@@ -60,10 +63,10 @@ export type InspectEstimate = { perInspection: number; typicalVideo: number; wor
  * (DENTVID_INSPECT_USD_CAP) is the hard limit either way.
  */
 export function inspectEstimate(model: string = CLAUDE.sonnet, videos = 5): InspectEstimate {
-  const one = inspectionUsd(model);
+  const one = inspectionUsd(model) + TRANSCRIPT_USD;
   const typicalVideo = one;
   const worstVideo = 3 * one + 2 * REWRITE_USD;
-  const first = inspectionUsd(model, false) - one;
+  const first = inspectionUsd(model, false) - inspectionUsd(model);
   const r = (n: number) => Math.round(n * 1000) / 1000;
   return { perInspection: r(one), typicalVideo: r(typicalVideo), worstVideo: r(worstVideo), typicalWeek: r(videos * typicalVideo + first), worstWeek: r(videos * worstVideo + first) };
 }

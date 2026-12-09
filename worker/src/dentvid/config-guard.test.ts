@@ -100,6 +100,7 @@ const BREAKS: Break[] = [
   { rule: "anthropic-key", app: "worker", why: "no Claude key: no scripts", set: { ANTHROPIC_API_KEY: undefined }, vars: ["ANTHROPIC_API_KEY"] },
   { rule: "elevenlabs-key", app: "worker", why: "no ElevenLabs key: no narration", set: { ELEVENLABS_API_KEY: undefined }, vars: ["ELEVENLABS_API_KEY"] },
   { rule: "llm-provider", app: "worker", why: "the test seam in production", set: { LLM_PROVIDER: "openai" }, vars: ["LLM_PROVIDER"] },
+  { rule: "video-inspector", app: "worker", why: "a switch value nothing reads: looks on, holds nothing", set: { DENTVID_INSPECT: "true" }, vars: ["DENTVID_INSPECT"] },
   { rule: "assistant-key", app: "web", why: "the assistant switched on without a key", set: { ANTHROPIC_API_KEY: undefined }, vars: ["ANTHROPIC_API_KEY"] },
   { rule: "revenuecat-reconcile", app: "worker", why: "on without a key", set: { DENTVID_REVENUECAT_API_KEY: undefined }, vars: ["DENTVID_REVENUECAT_API_KEY"] },
   { rule: "revenuecat-reconcile", app: "worker", why: "a key without the switch looks on and is off", set: { DENTVID_REVENUECAT_RECONCILE: undefined }, vars: ["DENTVID_REVENUECAT_RECONCILE"] },

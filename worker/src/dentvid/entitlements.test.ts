@@ -72,13 +72,13 @@ describe("what each plan makes every week", () => {
 describe("spend guard: a Practice week's extras are budgeted", () => {
   it("the Practice op covers 9 more narrations (2 videos + 7 versions) and its cost is on top of the week's", () => {
     expect(TTS_VIDEOS_PER_OP.week + TTS_VIDEOS_PER_OP.practice).toBe(14);
-    const cfg = guardConfig({});
+    const cfg = guardConfig({ DENTVID_INSPECT: "off" });
     expect(cfg.costUsd.practice).toBeGreaterThan(0);
     // With the ElevenLabs surcharge at the default rate (0.30 / 1k, 450 chars): 1.80 + 9 × 0.12.
     expect(cfg.costUsd.practice).toBeCloseTo(1.8 + 9 * 0.45 * (0.3 - 0.03), 2);
     // A retrying Practice clinic is not parked on its own daily cap for the extras.
     expect(cfg.clinicDailyUsd).toBeGreaterThanOrEqual(4 * (cfg.costUsd.week + cfg.costUsd.topup + cfg.costUsd.practice));
-    expect(guardConfig({ DENTVID_COST_PRACTICE_USD: "2.5" }).costUsd.practice).toBe(2.5);
+    expect(guardConfig({ DENTVID_INSPECT: "off", DENTVID_COST_PRACTICE_USD: "2.5" }).costUsd.practice).toBe(2.5);
   });
 });
 

@@ -10,7 +10,7 @@ import { NEXT_INSPECTION_USD, REWRITE_USD } from "./cost.js";
 import { gatherEvidence, type Evidence, type EvidenceContext, type Subject } from "./evidence.js";
 import { inspectWithClaude, type Inspection } from "./inspector.js";
 import { inspectAndRepair, newBudget, type Budget, type Outcome, type Rendered, type Voice } from "./loop.js";
-import type { Finding } from "./schema.js";
+import { isBlocking, type Finding } from "./schema.js";
 
 /**
  * The gate between a render and the clinic (docs/VIDEO_INSPECTOR.md).
@@ -51,6 +51,8 @@ export type GateDeps = {
   record?: (usd: number, info: { topic: string; kind: "inspect" | "revoice" | "rewrite" }) => Promise<void> | void;
   /** The owner alert path (ops.ts ownerAlertOnce). */
   alert?: (onceKey: string, a: OwnerAlert) => Promise<unknown>;
+  /** Where a shadow digest goes (ops.ts ownerAlert); `alert` when not given. */
+  digest?: (a: OwnerAlert) => Promise<unknown>;
   log?: (msg: string, extra?: Record<string, unknown>) => void;
 };
 
@@ -89,7 +91,47 @@ export function videoHeldAlert(a: { clinic: ClinicRef; week?: string; title: str
   };
 }
 
+export type ShadowEntry = { title: string; where: string; verdict: "clean" | "not_clean" | "not_inspected"; findings: Finding[]; notes: number; usd: number; error?: string };
+
+/**
+ * Shadow mode's digest for the owner: how many videos were inspected, which
+ * would not have passed and why, and what it cost. Short on purpose: the full
+ * findings are in the worker log ("video inspected (shadow: delivery unchanged)").
+ */
+export function shadowDigest(a: { clinic: ClinicRef; week?: string; where: string; entries: ShadowEntry[]; n: number }): OwnerAlert {
+  const flagged = a.entries.filter((e) => e.verdict === "not_clean");
+  const unchecked = a.entries.filter((e) => e.verdict === "not_inspected");
+  const usd = a.entries.reduce((sum, e) => sum + e.usd, 0);
+  const total = a.entries.length;
+  const line = (e: ShadowEntry) =>
+    (e.verdict === "not_inspected"
+      ? `not inspected: ${e.error ?? "no reason"}`
+      : e.findings
+          .slice(0, 3)
+          .map((f) => `${f.category}/${f.severity}, fix ${f.fix.action}: ${f.problem}`)
+          .join(" | ")
+    ).slice(0, 420);
+  return {
+    key: `video_inspector_shadow:${a.clinic.id}:${a.week ?? "-"}:${a.where}:${a.n}`,
+    severity: flagged.length || unchecked.length ? "warning" : "good",
+    titleTr: "Video denetimi (gölge mod): yalnızca rapor, teslimat değişmedi",
+    titleEn: "Video inspector (shadow mode): report only, deliveries unchanged",
+    clinic: a.clinic,
+    what: [
+      `${total} video${total === 1 ? "" : "s"} inspected (${a.where}${a.week ? `, week of ${a.week}` : ""}): ${total - flagged.length - unchecked.length} clean, ${flagged.length} would have been repaired or held, ${unchecked.length} could not be inspected. Spend: $${usd.toFixed(2)}.`,
+    ],
+    facts: [...flagged, ...unchecked].slice(0, 8).map((e) => [e.title.slice(0, 60), line(e)] as [string, string]),
+    done: ["Nothing was held, repaired or re-voiced: every video was delivered exactly as it would have been without the inspector."],
+    todo:
+      flagged.length || unchecked.length
+        ? ["Watch the flagged videos. A real defect means the inspector is doing its job; a false alarm means the prompt or a threshold needs correcting before DENTVID_INSPECT=on."]
+        : [],
+  };
+}
+
 export class VideoGate {
+  private shadowLog: ShadowEntry[] = [];
+  private digests = 0;
   private budgets = new Map<string, Budget>();
   private verdicts = new Map<string, Outcome>();
   private apiClient: MessagesApi | undefined;
@@ -97,6 +139,61 @@ export class VideoGate {
 
   get enabled(): boolean {
     return this.d.cfg.mode !== "off";
+  }
+  /** Shadow: look and report, change nothing. */
+  get shadow(): boolean {
+    return this.d.cfg.mode === "shadow";
+  }
+
+  /**
+   * Shadow mode: one inspection, logged, and nothing else. No repair, no
+   * re-voice, no hold; the render the caller made is the one it keeps. Never
+   * throws: an inspector that fails must not cost a delivery either.
+   */
+  private async look(a: CheckArgs, where: string): Promise<void> {
+    const budget = this.budgetOf(a.topic.title);
+    const entry: ShadowEntry = { title: a.topic.title, where, verdict: "not_inspected", findings: [], notes: 0, usd: 0 };
+    try {
+      const res = await this.inspect({ plan: a.plan, videoPath: a.rendered.videoPath, voiceSeconds: a.voice.voiceSeconds, pauses: a.voice.pauses, loudness: a.rendered.loudness }, a);
+      budget.usd += res.usd;
+      budget.inspections++;
+      entry.usd = res.usd;
+      const blocking = res.findings.filter(isBlocking);
+      entry.findings = blocking;
+      entry.notes = res.findings.length - blocking.length;
+      if (res.error) entry.error = res.error;
+      entry.verdict = res.error ? "not_inspected" : res.clean && !blocking.length ? "clean" : "not_clean";
+      await Promise.resolve(this.d.record?.(res.usd, { topic: a.topic.title, kind: "inspect" })).catch(() => {});
+    } catch (e) {
+      entry.error = (e as Error).message.slice(0, 200);
+    }
+    this.shadowLog.push(entry);
+    try {
+      this.d.log?.("video inspected (shadow: delivery unchanged)", {
+        topic: a.topic.title,
+        where,
+        verdict: entry.verdict,
+        usd: Math.round(entry.usd * 1000) / 1000,
+        ...(entry.error ? { error: entry.error } : {}),
+        findings: entry.findings.map((f) => ({ category: f.category, severity: f.severity, action: f.fix.action, source: f.source, scene: f.scene ?? null, atSec: f.atSec ?? null, problem: f.problem.slice(0, 300) })),
+        notes: entry.notes,
+      });
+    } catch {
+      // a log line never costs a delivery
+    }
+  }
+
+  /** The owner's digest of what shadow mode saw since the last one. Never throws. */
+  async digest(where: string): Promise<void> {
+    const entries = this.shadowLog.splice(0);
+    if (!entries.length) return;
+    this.digests++;
+    try {
+      const a = shadowDigest({ clinic: this.d.clinic, week: this.d.week, where, entries, n: this.digests });
+      await (this.d.digest ? this.d.digest(a) : this.d.alert?.(a.key, a));
+    } catch {
+      // the digest is a report; a mail that fails changes nothing
+    }
   }
 
   budgetOf(title: string): Budget {
@@ -117,7 +214,9 @@ export class VideoGate {
       const e = await (this.d.evidence ?? gatherEvidence)(subject, ctx, cfg, dir);
       // No Anthropic client is made when Anthropic must not be called.
       const api = cfg.anthropicAllowed ? (this.apiClient ??= this.d.api()) : ({ messages: { create: () => Promise.reject(new Error("Anthropic is not allowed")) } } as MessagesApi);
-      return await (this.d.inspect ?? inspectWithClaude)(api, e, cfg);
+      const res = await (this.d.inspect ?? inspectWithClaude)(api, e, cfg);
+      // The paid transcription is part of what this inspection cost (and of the video's cap).
+      return e.transcriptUsd ? { ...res, usd: res.usd + e.transcriptUsd } : res;
     } finally {
       void fs.rm(dir, { recursive: true, force: true }).catch(() => {});
     }
@@ -126,7 +225,12 @@ export class VideoGate {
   /** Inspect one render and repair what can be repaired here. Never throws for a finding: the verdict says what happened. */
   async check(a: CheckArgs): Promise<Outcome> {
     const budget = this.budgetOf(a.topic.title);
-    if (!this.enabled) return { status: "clean", plan: a.plan, voice: a.voice, rendered: a.rendered, findings: [], notes: [], repairs: [], budget };
+    const untouched: Outcome = { status: "clean", plan: a.plan, voice: a.voice, rendered: a.rendered, findings: [], notes: [], repairs: [], budget };
+    if (!this.enabled) return untouched;
+    if (this.shadow) {
+      await this.look(a, "weekly video");
+      return untouched;
+    }
     const before = budget.usd;
     const out = await inspectAndRepair(
       { plan: a.plan, voice: a.voice, rendered: a.rendered, budget, originalSeconds: a.originalSeconds },
@@ -140,6 +244,13 @@ export class VideoGate {
 
   /** For a path with one video and no top-up (a change, a restyle, a second-language version): the clean render, or a throw. */
   async mustBeClean(a: CheckArgs, where: string): Promise<Outcome> {
+    if (this.shadow) {
+      await this.look(a, where);
+      // One video, no week to summarise: the owner hears about it only when it would not have passed.
+      if (this.shadowLog.some((e) => e.verdict !== "clean")) await this.digest(where);
+      else this.shadowLog.length = 0;
+      return { status: "clean", plan: a.plan, voice: a.voice, rendered: a.rendered, findings: [], notes: [], repairs: [], budget: this.budgetOf(a.topic.title) };
+    }
     const out = await this.check(a);
     if (out.status === "clean") return out;
     const reason = out.status === "needs_rewrite" ? `its text needs a rewrite (${out.rewriteNote ?? out.findings[0]?.problem ?? "no detail"})` : (out.reason ?? "not clean");
@@ -167,6 +278,11 @@ export class VideoGate {
    */
   async settle(pkgs: VideoPackage[], rewrite: (pkg: Extract<VideoPackage, { status: "ready" }>, note: string) => Promise<VideoPackage>): Promise<VideoPackage[]> {
     if (!this.enabled) return pkgs;
+    if (this.shadow) {
+      // Deliveries are exactly what they would be without the inspector; the owner gets the digest.
+      await this.digest("weekly videos");
+      return pkgs;
+    }
     const out: VideoPackage[] = [];
     for (const first of pkgs) {
       if (first.status !== "ready" || !first.videoPath) {

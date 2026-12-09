@@ -7,15 +7,16 @@ import { scanWorkerKnownMistakes } from "../../dental/known-mistakes-worker.js";
 import { subtitleCues, type Cue } from "../../dental/subtitles.js";
 import { ASPECTS, FPS, sceneOffsets, totalSeconds, type Scene, type ScenePlan } from "../../remotion/scene-plan.js";
 import { inspectVideo, type QaReport } from "../../steps/qa.js";
-import { transcribeLocal } from "../../steps/transcribe.js";
+import { transcribeEleven, transcribeLocal } from "../../steps/transcribe.js";
 import { audioFindings, type AudioMeasurements, type Heard } from "./audio.js";
 import type { InspectConfig } from "./config.js";
 import type { Finding } from "./schema.js";
 
 /**
  * Everything the inspector is shown about one rendered video, gathered
- * without a paid call: frames of the file, the narration as heard (local
- * whisper only, never a paid transcription), the plan it was rendered from,
+ * before the model call: frames of the file, the narration as heard (the
+ * local whisper service where one is configured, else ElevenLabs
+ * Speech-to-Text, which is paid and counted), the plan it was rendered from,
  * and the measurements and pattern checks the pipeline already has.
  */
 
@@ -52,6 +53,8 @@ export type Evidence = {
   heard: Heard | null;
   /** Findings of the deterministic checks (source "check"). */
   checks: Finding[];
+  /** What the transcription cost (0 on the local service). */
+  transcriptUsd?: number;
   /** Plain measurements, for the prompt. */
   facts: Record<string, string | number | boolean | null>;
 };
@@ -211,20 +214,41 @@ export function deterministicFindings(a: {
   return out;
 }
 
+export type TranscriptResult = { heard: Heard; engine: "local" | "scribe" | "test"; /** True when the call is billed (ElevenLabs Scribe). */ paid: boolean };
+
 export type EvidenceDeps = {
-  /** The local transcription (free). Returns null when there is no local service. Injected in tests. */
+  /** The transcription. Injected in tests and the dry run (free). */
   transcribe?: (audioPath: string, language: string) => Promise<Heard | null>;
   env?: Record<string, string | undefined>;
+  fetchImpl?: typeof fetch;
+  log?: (msg: string, extra?: Record<string, unknown>) => void;
 };
 
-/** The local whisper service only (WHISPER_LOCAL_URL): never the paid fallback of steps/transcribe.ts. */
-export async function localTranscript(audioPath: string, language: string, env: Record<string, string | undefined> = process.env): Promise<Heard | null> {
+/**
+ * The finished audio as heard. ElevenLabs Speech-to-Text (Scribe) is the
+ * engine: its key is on the production worker, which has no whisper service.
+ * The local faster-whisper service is used instead only where
+ * WHISPER_LOCAL_URL is set, and Scribe takes over if it fails. Throws when
+ * neither answers: the caller records "no transcript", which holds the video.
+ *
+ * Scribe is asked for the script's language (its best word accuracy). A
+ * narration spoken in another language then comes back as words that do not
+ * match the script, which is the word-mismatch finding; only the local
+ * service reports a detected language of its own.
+ */
+export async function finalTranscript(audioPath: string, language: string, env: Record<string, string | undefined> = process.env, fetchImpl: typeof fetch = fetch, log?: EvidenceDeps["log"]): Promise<TranscriptResult> {
   const url = (env.WHISPER_LOCAL_URL ?? "").trim();
-  if (!url) return null;
-  return transcribeLocal(url, audioPath, language);
+  if (url) {
+    try {
+      return { heard: await transcribeLocal(url, audioPath, language), engine: "local", paid: false };
+    } catch (e) {
+      log?.("inspector: the local transcription failed, using ElevenLabs Speech-to-Text", { err: (e as Error).message.slice(0, 160) });
+    }
+  }
+  return { heard: await transcribeEleven(audioPath, language, env, fetchImpl), engine: "scribe", paid: true };
 }
 
-/** Gather the evidence for one render. Free: ffmpeg and the local transcriber only. */
+/** Gather the evidence for one render: ffmpeg, and one transcription (paid on Scribe; `transcriptUsd` says what it cost). */
 export async function gatherEvidence(subject: Subject, ctx: EvidenceContext, cfg: InspectConfig, workDir: string, deps: EvidenceDeps = {}): Promise<Evidence> {
   const { plan, videoPath } = subject;
   const lang = plan.language ?? ctx.language;
@@ -238,12 +262,29 @@ export async function gatherEvidence(subject: Subject, ctx: EvidenceContext, cfg
   const loudness = subject.loudness ?? (narrated ? await measureLoudness(videoPath).catch(() => undefined) : undefined);
   let heard: Heard | null = null;
   let heardError: string | undefined;
+  let engine: TranscriptResult["engine"] | "none" = "none";
+  let transcriptUsd = 0;
   if (narrated) {
     try {
       const wav = path.join(workDir, "final-audio.wav");
       await ffmpeg(["-v", "error", "-y", "-i", videoPath, "-vn", "-ac", "1", "-ar", "16000", wav]);
-      heard = await (deps.transcribe ?? ((f, l) => localTranscript(f, l, deps.env)))(wav, (lang ?? "en").slice(0, 2));
-      if (!heard) heardError = "WHISPER_LOCAL_URL is not set";
+      const l2 = (lang ?? "en").slice(0, 2);
+      if (deps.transcribe) {
+        heard = await deps.transcribe(wav, l2);
+        engine = "test";
+        if (!heard) heardError = "no transcription service answered";
+      } else {
+        const t = await finalTranscript(wav, l2, deps.env, deps.fetchImpl, deps.log);
+        heard = t.heard;
+        engine = t.engine;
+        // Billed by the length of the audio, whatever came back.
+        if (t.paid) transcriptUsd = Math.round((durationSec / 3600) * cfg.scribeUsdPerHour * 10000) / 10000;
+        // A transcript with no words of a narrated video is no transcript.
+        if (!heard.text.trim() && !heard.words.length) {
+          heard = null;
+          heardError = "the transcription came back empty";
+        }
+      }
     } catch (e) {
       heardError = (e as Error).message.slice(0, 160);
     }
@@ -259,6 +300,7 @@ export async function gatherEvidence(subject: Subject, ctx: EvidenceContext, cfg
     cues,
     heard,
     checks,
+    transcriptUsd,
     facts: {
       durationSec: Math.round(durationSec * 10) / 10,
       loudnessLufs: loudness && Number.isFinite(loudness.I) ? loudness.I : null,
@@ -266,7 +308,7 @@ export async function gatherEvidence(subject: Subject, ctx: EvidenceContext, cfg
       blackSec: qa?.stats.blackSec ?? null,
       longestSilenceSec: qa?.stats.longestSilenceSec ?? null,
       darkestLuma: luma?.length ? Math.round(Math.min(...luma.map((s) => s.luma))) : null,
-      transcript: heard ? "local" : "none",
+      transcript: heard ? engine : "none",
     },
   };
 }

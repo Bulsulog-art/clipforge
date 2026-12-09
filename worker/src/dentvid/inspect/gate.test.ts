@@ -299,6 +299,101 @@ describe("switched off (DENTVID_INSPECT=off)", () => {
   });
 });
 
+describe("shadow mode (DENTVID_INSPECT unset or shadow): report only", () => {
+  const bad = (n = 3) => reportJson(n, [finding("repick_photo", "The photo shows braces, the video is about gums")]);
+
+  it("never holds, repairs or re-voices: a video with findings is delivered exactly as rendered", async () => {
+    const t = setup([bad()], { DENTVID_INSPECT: "shadow" }, [[audio("revoice", "The narration does not say the approved script")]]);
+    const a = t.args();
+    const out = await t.gate.check(a);
+    expect(out).toMatchObject({ status: "clean", repairs: [], findings: [] });
+    expect(out.rendered).toBe(a.rendered);
+    expect(out.plan).toBe(a.plan);
+    expect(out.voice).toBe(a.voice);
+    expect(t.calls).toHaveLength(1);
+    expect(t.renders).toHaveLength(0);
+    expect(t.revoices).toHaveLength(0);
+    const pkgs = [readyPackage(out.rendered.videoPath)];
+    expect(await t.gate.settle(pkgs, passThrough)).toBe(pkgs);
+  });
+
+  it("is the default when the variable is unset", async () => {
+    const t = setup([bad()], { DENTVID_INSPECT: undefined });
+    const pkgs = [readyPackage((await t.gate.check(t.args())).rendered.videoPath)];
+    expect(await t.gate.settle(pkgs, passThrough)).toBe(pkgs);
+    expect(t.renders).toHaveLength(0);
+    expect(t.calls).toHaveLength(1);
+  });
+
+  it("sends the owner one short digest per week round: counts, the flagged videos with their findings, the spend", async () => {
+    const t = setup([reportJson(3), bad(), reportJson(3), new Error("529 overloaded"), reportJson(3)], { DENTVID_INSPECT: "shadow" });
+    const pkgs: VideoPackage[] = [];
+    for (let i = 1; i <= 5; i++) pkgs.push(readyPackage((await t.gate.check(t.args({ topic: { title: `Topic ${i}` }, rendered: { videoPath: path.join(dir, `shadow-${i}.mp4`) } }))).rendered.videoPath, plan(), `Topic ${i}`));
+    expect(t.alerts).toHaveLength(0);
+    const settled = await t.gate.settle(pkgs, passThrough);
+    expect(settled.map((p) => p.status)).toEqual(Array(5).fill("ready"));
+    expect(t.alerts).toHaveLength(1);
+    const d = t.alerts[0];
+    expect(d.titleEn).toMatch(/shadow mode.*deliveries unchanged/);
+    expect(d.what[0]).toMatch(/5 videos inspected .*: 3 clean, 1 would have been repaired or held, 1 could not be inspected\. Spend: \$0\.36\./);
+    expect(d.facts?.map((f) => f[0])).toEqual(["Topic 2", "Topic 4"]);
+    expect(d.facts?.[0][1]).toMatch(/imagery\/major, fix repick_photo: The photo shows braces/);
+    expect(d.facts?.[1][1]).toMatch(/not inspected: .*529 overloaded/);
+    expect(d.done[0]).toMatch(/Nothing was held, repaired or re-voiced/);
+    // Nothing new, nothing sent.
+    await t.gate.settle(pkgs, passThrough);
+    expect(t.alerts).toHaveLength(1);
+  });
+
+  it("an all-clean week still gets its digest, marked good, with nothing to do", async () => {
+    const t = setup([reportJson(3)], { DENTVID_INSPECT: "shadow" });
+    const out = await t.gate.check(t.args());
+    await t.gate.settle([readyPackage(out.rendered.videoPath)], passThrough);
+    expect(t.alerts[0]).toMatchObject({ severity: "good", todo: [] });
+  });
+
+  it("the spend is metered like any inspection", async () => {
+    const t = setup([bad()], { DENTVID_INSPECT: "shadow" });
+    await t.gate.check(t.args());
+    expect(await inspectSpendSince(t.store, Date.now() - 60_000)).toMatchObject({ inspections: 1, revoices: 0, rewrites: 0 });
+  });
+
+  it("an inspector that cannot run costs no delivery: Claude down, Anthropic not allowed, evidence that throws", async () => {
+    for (const t of [setup([new Error("503")], { DENTVID_INSPECT: "shadow" }), setup([reportJson(3)], { DENTVID_INSPECT: "shadow", LLM_PROVIDER: "openai" })]) {
+      const a = t.args();
+      const out = await t.gate.check(a);
+      expect(out.status).toBe("clean");
+      expect(out.rendered).toBe(a.rendered);
+    }
+    const t = setup([reportJson(3)]);
+    const gate = new VideoGate({ cfg: cfgOf({ DENTVID_INSPECT: "shadow" }), api: () => fakeApi([reportJson(3)]).api, clinic: { id: "c" }, ctx: {}, evidence: async () => Promise.reject(new Error("ffmpeg: no such file")), alert: async () => Promise.reject(new Error("mail down")) });
+    const a = t.args();
+    expect((await gate.check(a)).rendered).toBe(a.rendered);
+    const pkgs = [readyPackage(a.rendered.videoPath)];
+    expect(await gate.settle(pkgs, passThrough)).toBe(pkgs);
+  });
+
+  it("mustBeClean (changes, restyles, second languages) never throws in shadow; the owner hears only about a video that would not have passed", async () => {
+    const t = setup([bad()], { DENTVID_INSPECT: "shadow" });
+    const a = t.args();
+    const out = await t.gate.mustBeClean(a, "change request");
+    expect(out.rendered).toBe(a.rendered);
+    expect(t.alerts).toHaveLength(1);
+    expect(t.alerts[0].what[0]).toMatch(/1 video inspected \(change request/);
+    const ok = setup([reportJson(3)], { DENTVID_INSPECT: "shadow" });
+    await ok.gate.mustBeClean(ok.args(), "restyle");
+    expect(ok.alerts).toHaveLength(0);
+  });
+
+  it("the paid transcription is part of what an inspection costs", async () => {
+    const { api } = fakeApi([reportJson(3)]);
+    const gate = new VideoGate({ cfg: cfgOf(), api: () => api, clinic: { id: "c" }, ctx: {}, evidence: async (subject) => ({ ...(await evidence(dir, subject)), transcriptUsd: 0.004 }) });
+    const t = setup([reportJson(3)]);
+    const out = await gate.check(t.args());
+    expect(out.budget.usd).toBeCloseTo(0.094, 4);
+  });
+});
+
 describe("a week of five", () => {
   it("four clean and one held: four are delivered, the fifth is rejected with a reason, one alert", async () => {
     const t = setup([reportJson(3), reportJson(3), reportJson(3, [finding("none", "A frame shows a watermark", { severity: "blocker" })]), reportJson(3), reportJson(3)]);
