@@ -45,6 +45,8 @@ xcrun simctl spawn "$UDID" defaults write com.apple.Preferences KeyboardContinuo
 xcrun simctl spawn "$UDID" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true || true
 
 mkdir -p build
+# xcodebuild refuses to overwrite a result bundle; a second local run would stop here.
+rm -rf build/Tests.xcresult
 # The UI tests read the string catalog from the checkout; a simulator cannot read one under
 # ~/Documents (macOS privacy), so the runner also gets a copy outside it (Tests/UI/Support.swift).
 STRINGS_COPY=/tmp/dv-ui-strings.xcstrings
