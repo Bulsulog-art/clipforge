@@ -90,7 +90,10 @@ const nextConfig: NextConfig = {
       // data: for the live preview's player, which unlocks its audio tags with a silent data: mp3.
       `media-src 'self' https://*.supabase.co https://cdn.clipforge.bulsulabs.com blob: data:${extra(liman, cf)}`,
       // AI providers and fal.ai are called server-side only, so they are not listed.
-      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.revenuecat.com${extra(liman, limanWs, cf, cfWs, turnstile, meta.connect)}`,
+      // blob: for the logo the visitor just picked: the live preview reads its bytes back from the
+      // page's own object URL (lib/dentvid/logo-prepare logoBlobOfUrl) to tell a camera photo from a
+      // drawn logo, as the worker does. Without it the read was refused and the preview skipped that.
+      `connect-src 'self' blob: https://*.supabase.co wss://*.supabase.co https://api.revenuecat.com${extra(liman, limanWs, cf, cfWs, turnstile, meta.connect)}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

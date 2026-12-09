@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { clinicSignature, formatHandle, libraryLanguage, personalisePlan, pickPreviews, previewControlsEdge, previewControlsSide, previewPlan, serviceCategory, CLINIC_NAME_MAX, NARRATION_HELD, PREVIEW_LANGUAGES, PREVIEW_LIBRARY } from "./preview-library";
+import { clinicSignature, formatHandle, libraryLanguage, personalisePlan, pickPreviews, PREVIEW_CONTROLS_EDGE, previewControlsSide, previewPlan, serviceCategory, CLINIC_NAME_MAX, NARRATION_HELD, PREVIEW_LANGUAGES, PREVIEW_LIBRARY } from "./preview-library";
 import { PREVIEW_MANIFEST } from "./preview-manifest";
 import { scanHardRules, scanMarketRules } from "./hard-rules";
 import { ctaProblems } from "./closing-line";
@@ -32,20 +32,19 @@ describe("preview player controls", () => {
   });
 
   // The name chip (remotion/Video.tsx ClinicName) may be 60% of the frame wide; from ~28
-  // characters it ran under the Pause button on a phone ("L…side Family…" at 38).
-  it("move to the bottom corner while the clinic's name chip is drawn, and stay at the top beside a logo", () => {
-    expect(previewControlsEdge({ logo: false, clinic: "Lakeside Family and Cosmetic Dentistry" })).toBe("bottom");
-    expect(previewControlsEdge({ logo: false, clinic: "A" })).toBe("bottom");
-    expect(previewControlsEdge({ logo: true, clinic: "Lakeside Family and Cosmetic Dentistry" })).toBe("top");
-    for (const clinic of [undefined, "", "   "]) expect(previewControlsEdge({ logo: false, clinic })).toBe("top");
+  // characters it ran under the Pause button on a phone ("L…side Family…" at 38). Beside a
+  // logo, "Turn sound on" + Pause reached over the logo in the 14.5rem phone preview.
+  it("sit in the bottom corner whatever the top corner holds (logo, name chip or placeholder)", () => {
+    expect(PREVIEW_CONTROLS_EDGE).toBe("bottom");
+    const src = fs.readFileSync(path.join(__dirname, "../../components/dentvid/live-preview-player.tsx"), "utf8");
+    expect(src).toMatch(/\$\{controlsSide === "left" \? "left-4" : "right-4"\} bottom-4 z-10 flex gap-2/);
+    expect(src).not.toMatch(/top-14/);
+    expect(src).toContain("data-controls-edge={PREVIEW_CONTROLS_EDGE}");
   });
 
-  it("take their edge from the helper, from the same logo the composition draws", () => {
+  it("the composition draws the same logo the preview analysed", () => {
     const src = fs.readFileSync(path.join(__dirname, "../../components/dentvid/live-preview-player.tsx"), "utf8");
-    expect(src).toMatch(/previewControlsEdge\(\{ logo: Boolean\(logo\?\.url === logoUrl && logo\?\.drawable\), clinic: name \}\)/);
     expect(src).toMatch(/logoSrc: logo\?\.url === logoUrl && logo\?\.drawable \? \(logo\.drawUrl \?\? logoUrl\) : undefined/);
-    expect(src).toMatch(/controlsEdge === "top" \? "top-14" : "bottom-4"/);
-    expect(src).toContain("data-controls-edge={controlsEdge}");
   });
 });
 

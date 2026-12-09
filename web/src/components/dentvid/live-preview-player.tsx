@@ -9,7 +9,7 @@ import { FPS, totalFrames, type ScenePlan } from "@/remotion/scene-plan";
 import { analyseLogoUrl, accentFor, type LogoColors } from "@/lib/dentvid/logo-colors";
 import { normaliseLogoUrl } from "@/lib/dentvid/logo-prepare";
 import type { LogoStyle } from "@/remotion/logo-style";
-import { libraryLanguage, pickPreviews, previewControlsEdge, previewControlsSide, previewPlan, servicesWithoutSample, type PreviewEntry } from "@/lib/dentvid/preview-library";
+import { libraryLanguage, pickPreviews, PREVIEW_CONTROLS_EDGE, previewControlsSide, previewPlan, servicesWithoutSample, type PreviewEntry } from "@/lib/dentvid/preview-library";
 import { fmt, type AppText } from "@/content/dentvideo-app";
 import { PhoneFrame } from "./phone";
 import { trackDv } from "@/lib/dentvid/events-client";
@@ -471,7 +471,6 @@ export default function LivePreviewPlayer({
   // Without a logo the clinic's name sits on a chip in the top corner, as wide as 60% of the
   // frame; the buttons then take the bottom corner so a long name is never under them.
   // Read from the name, not the loaded plan, so they do not jump once the plan arrives.
-  const controlsEdge = previewControlsEdge({ logo: Boolean(logo?.url === logoUrl && logo?.drawable), clinic: name });
   const retryText = (LOGO_TEXT[profile.language as keyof typeof LOGO_TEXT] ?? LOGO_TEXT.en).retry;
 
   return (
@@ -569,11 +568,11 @@ export default function LivePreviewPlayer({
           ) : null}
 
           {/* On the side the clinic's logo or name is not on (right; left in an Arabic video), never over it.
-              Top corner beside a logo; bottom corner while the name chip is drawn (preview-library.ts previewControlsEdge). */}
+              Always the bottom corner: the top one holds the logo or the name chip (preview-library.ts PREVIEW_CONTROLS_EDGE). */}
           <div
-            className={`absolute ${controlsSide === "left" ? "left-4" : "right-4"} ${controlsEdge === "top" ? "top-14" : "bottom-4"} z-10 flex gap-2`}
+            className={`absolute ${controlsSide === "left" ? "left-4" : "right-4"} bottom-4 z-10 flex gap-2`}
             data-controls-side={controlsSide}
-            data-controls-edge={controlsEdge}
+            data-controls-edge={PREVIEW_CONTROLS_EDGE}
           >
             {silent ? null : (
               <button

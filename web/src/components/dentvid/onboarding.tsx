@@ -11,6 +11,7 @@ import { PLAN_AFTER_CODE, funnelNote } from "@/content/dentvideo-funnel-notes";
 import type { ClinicProfile } from "@/lib/dentvid/profile";
 import { keepChoice, resumeAfterVerified, type CheckoutChoice, type CheckoutResume } from "@/lib/dentvid/checkout-resume";
 import { STEP_COOKIE, TEASER_KEY, type OnboardingStep } from "@/lib/dentvid/onboarding";
+import { clinicInitial, inkOn, teaserLogoFile } from "@/lib/dentvid/teaser-seed";
 import { voiceText } from "@/content/dentvideo-voice";
 import { BrandFields, ClinicDetailsFields, HandleField, LanguageField, NarratorVoiceField, useClinicDraft, type ClinicDraft } from "./clinic-form";
 import { PlanPanel, tierName, type PlanOption } from "./plan-panel";
@@ -122,12 +123,9 @@ export function Onboarding({ locale, step: initialStep, initial, logoUrl, canKee
       const seed = JSON.parse(raw) as { name?: string; brandColor?: string; logo?: string; logoName?: string };
       if (seed.name) draft.update("name", seed.name.slice(0, 80));
       if (seed.brandColor && /^#[0-9a-f]{6}$/i.test(seed.brandColor)) draft.update("brandColor", seed.brandColor.toLowerCase());
-      if (seed.logo?.startsWith("data:image/")) {
-        void fetch(seed.logo)
-          .then((r) => r.blob())
-          .then((b) => draft.chooseLogo(new File([b], seed.logoName || "logo.png", { type: b.type || "image/png" })))
-          .catch(() => {});
-      }
+      // Decoded in place: fetch(dataUrl) is refused by the CSP (no data: in connect-src).
+      const file = teaserLogoFile(seed.logo, seed.logoName);
+      if (file) void draft.chooseLogo(file);
     } catch {
       // ignore a malformed seed
     }
@@ -437,7 +435,12 @@ function PlanStep({
           {preview.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- object URL or signed URL
             <img src={preview.logoUrl} alt="" className="max-h-9 max-w-9 rounded object-contain p-0.5" style={{ background: logoChipBackground(preview.logoFixed) }} />
-          ) : null}
+          ) : (
+            // No logo: the clinic's initial, as the sign-up recap draws it, not an empty colour square.
+            <span aria-hidden="true" data-recap-initial className="text-lg font-semibold" style={{ color: inkOn(preview.brandColor ?? "") }}>
+              {clinicInitial(preview.name, locale)}
+            </span>
+          )}
         </span>
         <span className={`min-w-0 flex-1 ${stacked ? "max-sm:basis-[calc(100%-4rem)]" : "max-[359px]:basis-[calc(100%-4rem)]"}`}>
           <span className="block text-xs font-medium uppercase tracking-[0.08em] text-dv-muted">{t.planRecap}</span>
