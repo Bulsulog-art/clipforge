@@ -1,0 +1,63 @@
+{
+ "title": "Brushing the spots most people miss",
+ "aspect": "9:16",
+ "theme": "editorial",
+ "music": "none",
+ "language": "en",
+ "brandColor": "#0F766E",
+ "clinic": "Demo Dental Studio",
+ "backgrounds": [
+  "/dentvideo/backgrounds/hygiene-01.jpg",
+  "/dentvideo/backgrounds/hygiene-26.jpg",
+  "/dentvideo/backgrounds/hygiene-13.jpg"
+ ],
+ "scenes": [
+  {
+   "kind": "hook",
+   "text": "Your toothbrush skips one spot every morning.",
+   "seconds": 3.7
+  },
+  {
+   "kind": "statement",
+   "text": "Start at the gumline, not the center of the tooth.",
+   "seconds": 3.2333
+  },
+  {
+   "kind": "statement",
+   "text": "Angle the brush toward the gumline.",
+   "seconds": 2.4333
+  },
+  {
+   "kind": "compare",
+   "left": {
+    "label": "Too hard",
+    "text": "Scrubbing fast"
+   },
+   "right": {
+    "label": "Better",
+    "text": "Small gentle strokes"
+   },
+   "seconds": 4.6333
+  },
+  {
+   "kind": "list",
+   "heading": "Common misses",
+   "items": [
+    "Back molars",
+    "Inside fronts",
+    "Along the gums"
+   ],
+   "seconds": 5.6
+  },
+  {
+   "kind": "statement",
+   "text": "Two minutes gives each area enough attention.",
+   "seconds": 3.4
+  },
+  {
+   "kind": "cta",
+   "text": "Ask if your brushing angle looks right at your next checkup.",
+   "seconds": 4.4
+  }
+ ]
+}
