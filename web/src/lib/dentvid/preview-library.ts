@@ -81,18 +81,16 @@ export function previewControlsSide(language: string): "left" | "right" {
 }
 
 /**
- * Which edge of the phone the preview's buttons sit on. A clinic with no logo
- * is signed by its name on a chip in the logo's corner (remotion/Video.tsx
- * ClinicName), up to 60% of the frame wide: from about 28 characters on a
- * phone it reached under the Pause button in the opposite corner, and a
- * 38-character name showed as "L…side Family…". So while that chip is drawn
- * the buttons move to the bottom corner, which the composition keeps clear
- * (the bottom safe zone, theme.ts SAFE_ZONES, belongs to the platform's own UI).
- * A drawn logo is a small mark and leaves the top corner free.
+ * The preview's buttons sit in the bottom corner, always. The top corner holds
+ * the clinic's logo, or its name on a chip (remotion/Video.tsx ClinicName, up
+ * to 60% of the frame wide), or the "Your clinic" chip before a name is typed;
+ * the bottom safe zone (theme.ts SAFE_ZONES) is kept clear by the composition.
+ * Beside a logo the buttons used to stay at the top, but once the muted button
+ * said "Turn sound on" in words the row grew to ~200 px, and in the phone-width
+ * preview (14.5rem) the Pause button covered the logo the visitor had just added
+ * (dentvideo.com, 390 × 844, 2026-12-09); on desktop it touched it.
  */
-export function previewControlsEdge(drawn: { logo: boolean; clinic?: string }): "top" | "bottom" {
-  return !drawn.logo && Boolean(drawn.clinic?.trim()) ? "bottom" : "top";
-}
+export const PREVIEW_CONTROLS_EDGE = "bottom" as const;
 
 /**
  * The videos to show a clinic: one per service it offers, in the order it

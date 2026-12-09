@@ -46,6 +46,36 @@ describe("KM-46: bleeding that keeps coming back called normal", () => {
   });
 });
 
+describe("KM-192: a hook whose premise contradicts its answer", () => {
+  it("catches the spoken hook of the EN homepage hero (en/whitening-myths-debunked)", () => {
+    const narration =
+      "Thinking about whitening because it might wear down enamel? Usually, when you use it the way your dentist tells you, it doesn’t thin enamel.";
+    expect(ids({ narration }, "en")).toEqual(["KM-192"]);
+    expect(ids({ hook: "Thinking about whitening because it might wear down enamel?" }, "en")).toEqual(["KM-192"]);
+  });
+  it.each([
+    ["en", "Considering aligners because they could damage your teeth?"],
+    ["en", "Planning to get veneers because they may weaken your teeth?"],
+    ["de", "Überlegen Sie ein Bleaching, weil es den Zahnschmelz schädigen könnte?"],
+    ["es", "¿Pensando en blanquear porque podría desgastar el esmalte?"],
+    ["fr", "Vous pensez au blanchiment parce qu'il pourrait abîmer l'émail ?"],
+  ])("%s: %s", (lang, line) => {
+    expect(ids({ hook: line }, lang)).toEqual(["KM-192"]);
+  });
+  it.each([
+    ["en", "Worried whitening might wear down enamel?"], // the fix
+    ["en", "Skipping whitening because it might wear down enamel?"],
+    ["en", "Putting off whitening because it might hurt?"],
+    ["en", "Thinking about whitening? It might wear down enamel, so ask first."],
+    ["en", "Thinking about whitening because your teeth look yellow?"],
+    ["de", "Verzichten Sie auf Bleaching, weil es den Zahnschmelz schädigen könnte?"],
+    ["es", "¿Evitas blanquear porque podría desgastar el esmalte?"],
+    ["fr", "Vous hésitez à blanchir parce que cela pourrait abîmer l'émail ?"],
+  ])("passes %s: %s", (lang, line) => {
+    expect(ids({ hook: line }, lang)).toEqual([]);
+  });
+});
+
 describe("KM-53: \"strong colours\" in other languages", () => {
   it("catches the Arabic whitening sample's line", () => {
     expect(ids({ narration: "السبب بسيط: السطح يكون في هذه المرحلة أكثر حساسية للتصبغات، لذلك ننصح بتأجيل الألوان القوية لفترة قصيرة." }, "ar")).toEqual(["KM-53"]);

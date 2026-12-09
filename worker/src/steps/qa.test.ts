@@ -23,7 +23,7 @@ describe("QA judgement", () => {
   });
 });
 
-describe("QA judgement: the 2K rule (KM-192)", () => {
+describe("QA judgement: the 2K rule (KM-195)", () => {
   const sharp2k = { ...good, width: 1440, height: 2560 };
   const expect2k = { ...expectNarrated, width: 1440, height: 2560 };
   const photo = { kind: "photo" as const, name: "clinic-44", width: 1620, height: 2880, upscale: 0.996 };

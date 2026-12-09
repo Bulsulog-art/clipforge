@@ -26,7 +26,7 @@ import { BACKGROUND_LIBRARY } from "./backgrounds/library.js";
 /**
  * The photos a 2K video can show: the library photos that have a 2K file
  * (remotion/backgrounds.ts PHOTOS_2K). Rendering skips any other photo rather
- * than stretch it (KM-192), so photos are chosen from this subset only.
+ * than stretch it (KM-195), so photos are chosen from this subset only.
  */
 export const PHOTO_LIBRARY_2K = BACKGROUND_LIBRARY.filter((img) => PHOTOS_2K.has(img.id));
 import { afterRerender, rowFromClip, rowFromPackage, storageKey, type ItemRow } from "./rows.js";

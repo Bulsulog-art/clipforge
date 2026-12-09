@@ -152,7 +152,7 @@ export const MAX_RENDITION_SIDE = 3840;
  * within MAX_SOURCE_UPSCALE (resolution.ts). Largest first, up to UHD, so a
  * 2K video is made from a 4K file where Pexels has one (downscaled, the
  * sharpest picture the frame can hold) and from a 1440p file otherwise.
- * Empty when no file is large enough: that clip is never stretched (KM-192).
+ * Empty when no file is large enough: that clip is never stretched (KM-195).
  */
 export function sharpFiles(video: PexelsVideo, frame: { width: number; height: number }): PexelsVideoFile[] {
   return video.video_files
@@ -376,7 +376,7 @@ export async function resolveStockClip(
     return undefined;
   }
 
-  // A 2K render: only clips with a rendition large enough for the frame (KM-192).
+  // A 2K render: only clips with a rendition large enough for the frame (KM-195).
   const frame = opts.frame;
   if (frame) {
     const before = videos.length;

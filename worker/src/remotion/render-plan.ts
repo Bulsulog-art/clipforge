@@ -110,7 +110,7 @@ export type RenderPlanArgs = {
    * Render natively above the authored 1080-wide size (resolution.ts): every
    * authored px becomes `outputScale` device px (4/3: 1440x2560), frames
    * leave Chrome as PNG and are encoded at ENCODE.crf, and no clip, photo or
-   * logo is drawn larger than its pixels allow (KM-192). DentVideo passes
+   * logo is drawn larger than its pixels allow (KM-195). DentVideo passes
    * dentvidOutputScale(); absent (ClipForge), the render is exactly as before.
    */
   outputScale?: number;

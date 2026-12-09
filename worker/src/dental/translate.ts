@@ -284,7 +284,7 @@ export async function produceTranslation(
   // The same clips as the first-language video (its footageIds), so the two versions match.
   const videoPath = deps.render ? await deps.render(toRender, topic) : undefined;
   const stored = withShownClips(plan, takeFootage(videoPath));
-  // At least 2K, and no picture drawn larger than its pixels (remotion/resolution.ts, KM-192).
+  // At least 2K, and no picture drawn larger than its pixels (remotion/resolution.ts, KM-195).
   const qa = videoPath
     ? await inspectVideo(videoPath, { ...dentvidFrame(toRender), minSec: 8, maxSec: 90, expectAudio: true, sharp: { sources: takeSources(videoPath) } }).catch(() => undefined)
     : undefined;

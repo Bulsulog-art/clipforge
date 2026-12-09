@@ -1,0 +1,62 @@
+{
+ "title": "Does whitening thin your enamel?",
+ "aspect": "9:16",
+ "theme": "editorial",
+ "music": "none",
+ "language": "en",
+ "brandColor": "#0F766E",
+ "clinic": "Demo Dental Studio",
+ "backgrounds": [
+  "/dentvideo/backgrounds/whitening-24.jpg",
+  "/dentvideo/backgrounds/clinic-13.jpg",
+  "/dentvideo/backgrounds/hygiene-29.jpg"
+ ],
+ "scenes": [
+  {
+   "kind": "hook",
+   "text": "Does whitening thin enamel?",
+   "seconds": 3.7
+  },
+  {
+   "kind": "statement",
+   "text": "Whitening done as directed usually doesn't thin enamel.",
+   "seconds": 4.6667
+  },
+  {
+   "kind": "statement",
+   "text": "It works on stains, not enamel.",
+   "seconds": 3.4
+  },
+  {
+   "kind": "compare",
+   "left": {
+    "label": "Common",
+    "text": "Short-lived sensitivity"
+   },
+   "right": {
+    "label": "Not typical",
+    "text": "Enamel thinning"
+   },
+   "seconds": 3.9667
+  },
+  {
+   "kind": "statement",
+   "text": "Sensitivity usually fades after whitening.",
+   "seconds": 2.1667
+  },
+  {
+   "kind": "list",
+   "heading": "After whitening",
+   "items": [
+    "Skip dark drinks",
+    "Follow your dentist's advice"
+   ],
+   "seconds": 4.0333
+  },
+  {
+   "kind": "cta",
+   "text": "Ask your dentist which whitening plan fits your teeth.",
+   "seconds": 3.0667
+  }
+ ]
+}

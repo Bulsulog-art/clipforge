@@ -1290,7 +1290,7 @@ export async function produceVideo(
   const stored = withShownClips(safe, takeFootage(videoPath));
   // Measure the render before anyone sees it (silent narration, wrong size,
   // black frames…). A failing video is still delivered, marked with why.
-  // At least 2K, and no picture drawn larger than its pixels (remotion/resolution.ts, KM-192).
+  // At least 2K, and no picture drawn larger than its pixels (remotion/resolution.ts, KM-195).
   const qa = videoPath
     ? await inspectVideo(videoPath, { ...dentvidFrame(toRender), minSec: 8, maxSec: 90, expectAudio: true, sharp: { sources: takeSources(videoPath) } }).catch(() => undefined)
     : undefined;

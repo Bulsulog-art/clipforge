@@ -29,7 +29,7 @@ const CACHE_DIR = path.join(os.tmpdir(), "dentvid-backgrounds");
  * The library photos that have a 2K file (web/public/dentvideo/backgrounds/2k,
  * 1620x2880, scripts/dentvideo-backgrounds/build-2k.py): the real stock photos,
  * whose originals are 2400x3600. The generated stills were made at 1080x1920
- * and have no larger source, so a 2K render does not draw them (KM-192).
+ * and have no larger source, so a 2K render does not draw them (KM-195).
  * A test keeps this list equal to the folder's manifest.
  */
 export const PHOTOS_2K: ReadonlySet<string> = new Set([
@@ -98,7 +98,7 @@ export async function stageBackgrounds(
     /**
      * A 2K render's output frame (device pixels). Given, each photo is staged
      * from its 2K file, measured, and left out unless it covers the frame at
-     * the top of its zoom within MAX_SOURCE_UPSCALE (KM-192): a photo with no
+     * the top of its zoom within MAX_SOURCE_UPSCALE (KM-195): a photo with no
      * 2K file is never fetched, and never drawn stretched. Each photo staged is
      * reported to onSource.
      */

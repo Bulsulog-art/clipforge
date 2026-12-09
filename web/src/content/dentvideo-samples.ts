@@ -40,7 +40,7 @@ export type SampleWeek = readonly [SampleVideo, SampleVideo, SampleVideo];
 export const SAMPLE_VIDEOS: Partial<Record<Locale, SampleWeek>> = {
   // Demo Dental Studio (US)
   en: [
-    { slug: "whitening-myths-debunked", name: "Whitening your teeth? Not as harsh as you think.", seconds: 25, hero: { start: 0.9, skip: [[6.8, 9.9]] }, topic: "Whitening and enamel" },
+    { slug: "whitening-myths-debunked", name: "Does whitening thin enamel?", seconds: 25, hero: { start: 0.9, skip: [] }, topic: "Whitening and enamel" },
     { slug: "caring-for-clear-aligners", name: "Aligners smelling off by evening?", seconds: 22, topic: "Caring for clear aligners" },
     { slug: "proper-brushing-technique", name: "Your toothbrush skips one spot every morning.", seconds: 27, topic: "Brushing technique" },
   ],

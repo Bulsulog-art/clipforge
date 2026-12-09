@@ -23,7 +23,7 @@ import {
 import { png } from "./png-fixture.js";
 
 /**
- * The 2K rule (KM-192): a DentVideo video is at least 1440x2560, rendered
+ * The 2K rule (KM-195): a DentVideo video is at least 1440x2560, rendered
  * natively, and no picture in it is drawn larger than its own pixels allow.
  */
 

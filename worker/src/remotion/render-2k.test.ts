@@ -6,7 +6,7 @@ import type { PexelsVideo } from "./stock.js";
 import { png } from "./png-fixture.js";
 
 /**
- * renderPlan at 2K (KM-192): what it asks Remotion for, which clips, photos
+ * renderPlan at 2K (KM-195): what it asks Remotion for, which clips, photos
  * and logos it lets into the video, and what it reports for the QA step.
  * Remotion's bundler and renderer and the font check are stubs; the stock
  * lookup and the photo staging are the real ones against a stubbed Pexels

@@ -21,7 +21,7 @@ import { dimensions, type AspectId, type ScenePlan } from "./scene-plan.js";
  *    scene does without it; a photo without a 2K file is left out; a small
  *    logo is drawn smaller. What was drawn is reported (SourceSize) and the
  *    QA step (steps/qa.ts) fails a video whose output or any source breaks
- *    the rule (KM-192).
+ *    the rule (KM-195).
  */
 
 /** The smallest frame a customer video may have, per aspect: 2K. */

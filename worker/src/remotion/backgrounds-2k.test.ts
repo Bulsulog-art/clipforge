@@ -9,7 +9,7 @@ import { imageSize, type SourceSize } from "./resolution.js";
 import { BACKGROUND_LIBRARY } from "../dentvid/backgrounds/library.js";
 import { DENTAL_PHOTOS } from "../dentvid/backgrounds/suggest.js";
 
-/** The 2K photo files (KM-192): what exists, and how a 2K render stages them. */
+/** The 2K photo files (KM-195): what exists, and how a 2K render stages them. */
 
 const REPO = path.resolve(__dirname, "../../..");
 const DIR = path.join(REPO, "web/public/dentvideo/backgrounds");

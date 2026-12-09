@@ -22,7 +22,7 @@ export type QaExpect = {
   /** Longest acceptable stretch of silence, in seconds. */
   maxSilenceSec?: number;
   /**
-   * The 2K rule (remotion/resolution.ts, KM-192): the frame must be at least
+   * The 2K rule (remotion/resolution.ts, KM-195): the frame must be at least
    * 2K, and no picture the render drew (`sources`, from renderPlan) may be
    * enlarged past MAX_SOURCE_UPSCALE. A DentVideo video is judged with it.
    */
