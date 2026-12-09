@@ -1059,9 +1059,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
     // database without posted_at (0012) still reads the decisions (0001);
     // only if that fails too does it fall back to the bare columns: a week is
     // never planned without its history.
-    // Second-language versions (kind "translation") are not read: each repeats a video already in the
-    // list, and on Practice they took half of the 200 rows (dental/memory.ts historyFromRows skips them too).
-    const pastQuery = (cols: string) => db.from("dentvid_items").select(cols).eq("clinic_id", job.clinicId).neq("kind", "translation").order("week_of", { ascending: false }).limit(200);
+    const pastQuery = (cols: string) => db.from("dentvid_items").select(cols).eq("clinic_id", job.clinicId).order("week_of", { ascending: false }).limit(200);
     const DECIDED = "title, topic, week_of, status, approval, approval_note, updated_at, backgrounds:plan->backgrounds, footageIds:plan->footageIds";
     let read = await pastQuery(`${DECIDED}, posted_at`);
     if (read.error) {
