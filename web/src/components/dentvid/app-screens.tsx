@@ -2,6 +2,12 @@ import Link from "next/link";
 import type { LogoQuality } from "@/remotion/logo-normalise";
 import { dvHref } from "@/lib/dentvid/host";
 import { ArrowLeftRight, Mail } from "lucide-react";
+import { SkipWeeks } from "./skip-weeks";
+import { WaitingRoomLink } from "./share-links";
+import type { SkipWeeksView } from "@/lib/dentvid/skip-weeks";
+import { shareLinkText } from "@/content/dentvideo-share-pages";
+import { weekOptionsText } from "@/content/dentvideo-week-options";
+import type { ShareLinkText } from "./share-links";
 import { dirOf, type Locale } from "@/content/dentvideo";
 import { appText, fmt } from "@/content/dentvideo-app";
 import { accountText } from "@/content/dentvideo-account";
@@ -67,7 +73,10 @@ export function AppHomeView({
   postedWeeks,
   emailIssue = null,
   recordingFailure = null,
+  weekSkipped = null,
 }: {
+  /** The clinic skipped the week on show (lib/dentvid/skip-weeks.ts): said instead of "make this week's videos". */
+  weekSkipped?: { text: string; action: string } | null;
   /** Our email to the account address bounced / was marked as spam / is delayed (lib/dentvid/email-issues.ts). */
   emailIssue?: { issue: EmailIssueView; email: string } | null;
   /** The newest recording could not be turned into clips (lib/dentvid/recording-status.ts). */
@@ -120,6 +129,7 @@ export function AppHomeView({
 }) {
   const text = appText(locale);
   const t = text.home;
+  const libraryExtras = { replacement: weekOptionsText(locale).replacement, share: shareLinkText(locale) };
   const onlyFirstWeek = firstWeek && items.length === 0;
   // With a plan, "this week" (status + one action) is the page and its heading; without one, the plan comes first.
   const locked = !plan.canMake && !firstWeek;
@@ -153,6 +163,14 @@ export function AppHomeView({
       {downgrade && (
         <p role="status" data-testid="week-downgrade" className="mb-6 rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line">
           {downgrade}
+        </p>
+      )}
+      {weekSkipped && (
+        <p role="status" data-testid="week-skipped" className="mb-6 rounded-xl bg-dv-sand px-4 py-3 text-sm leading-relaxed text-dv-body ring-1 ring-inset ring-dv-line">
+          {weekSkipped.text}{" "}
+          <Link href={dvHref("/dentvideo/app/settings#dv-skip-weeks")} className="font-semibold text-dv-teal underline underline-offset-2">
+            {weekSkipped.action}
+          </Link>
         </p>
       )}
       {secondLanguageMissing && (
@@ -191,7 +209,8 @@ export function AppHomeView({
                 locale={locale}
                 items={items}
                 locked={!plan.canMake}
-                canStartWeek={plan.canMake && !firstWeek && !madeThisWeek}
+                canStartWeek={plan.canMake && !firstWeek && !madeThisWeek && !weekSkipped}
+                extras={libraryExtras}
                 currentWeek={currentWeek}
                 weekDelay={weekDelay}
                 country={country}
@@ -231,7 +250,13 @@ export function SettingsView({
   topics,
   topicChoice = null,
   emailIssue = null,
+  skipWeeks = null,
+  waitingRoom = null,
 }: {
+  /** "Skip a week" (lib/dentvid/skip-weeks.ts); null: not offered (not paying, or 0044 not applied). */
+  skipWeeks?: SkipWeeksView | null;
+  /** "Waiting-room screen" (lib/dentvid/share-links.ts): the texts and the live link's address; null: not offered. */
+  waitingRoom?: { text: ShareLinkText; url: string | null } | null;
   /** Our email to the account address bounced / was marked as spam / is delayed (lib/dentvid/email-issues.ts). */
   emailIssue?: { issue: EmailIssueView; email: string } | null;
   /** "Suggest a topic for next week" (0025): shown while videos are being made. */
@@ -285,6 +310,16 @@ export function SettingsView({
       {topics && (
         <div className="mt-14 border-t border-dv-line pt-10">
           <TopicRequests locale={locale} initial={topics} compact choice={topicChoice} />
+        </div>
+      )}
+      {skipWeeks && (
+        <div className="mt-14 border-t border-dv-line pt-10">
+          <SkipWeeks view={skipWeeks} />
+        </div>
+      )}
+      {waitingRoom && (
+        <div className="mt-14 border-t border-dv-line pt-10">
+          <WaitingRoomLink text={waitingRoom.text} initialUrl={waitingRoom.url} />
         </div>
       )}
       {plan && (

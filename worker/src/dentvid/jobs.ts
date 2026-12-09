@@ -44,6 +44,7 @@ import { probeDuration } from "../lib/media-input.js";
 import { subtitleCues, type Subtitles } from "../dental/subtitles.js";
 import { loadPendingRequests, requestOutcomes, saveOutcomes } from "./topic-requests.js";
 import { loadTopicPrefs, requestLimit } from "./topic-prefs.js";
+import { weekSkipped } from "./skip-weeks.js";
 import { downloadLogo, LogoMissingError, LogoMissingForNowError, logoMissingAlert, logoTooLargeAlert, logoUnusableAlert, LogoUnavailableError, logoUnavailableAlert, type LogoJob } from "./logo-fetch.js";
 import { topicSchema, type RequestRefusal, type Topic } from "../dental/strategist.js";
 import { secondLanguageIncluded, weeklyNarrations, STARTER_WEEK_VIDEOS, weekSecondLanguage, weekVideosFor } from "./entitlements.js";
@@ -942,6 +943,11 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
   const db = dentvidDb();
   const tier = await payingTier(db, job.clinicId, "week");
   if (tier === false) return { ready: 0, flagged: 0, rejected: 0 };
+  // A week the clinic asked us to skip (skip-weeks.ts, 0044): nothing is made and nothing is spent, however the job got here.
+  if (await weekSkipped(db, job.clinicId, week)) {
+    logger.info({ clinicId: job.clinicId, week }, "dentvid: skipped — the clinic asked for no videos this week");
+    return { ready: 0, flagged: 0, rejected: 0 };
+  }
   // The plan decides the week's size (entitlements.ts): read now, so a downgrade counts from the next week.
   let weekSize = weekVideosFor(tier);
   const already = await usableInWeek(db, job.clinicId, week);
@@ -2152,3 +2158,20 @@ async function revoiceChange(
   const old = [item.video_path, item.thumb_path].filter((p): p is string => ownedKey(p, c.ownerId));
   if (old.length) await db.storage.from(BUCKET).remove(old).catch(() => {});
 }
+
+/**
+ * What the replacement job (replacement.ts) shares with the week job: the same paying check,
+ * narration, storage and insert, the configured spend guard and the provider preflight, so a
+ * replacement video goes through exactly what a week's video goes through.
+ */
+export const replacementKit = {
+  payingTier,
+  narrateWeekVideo,
+  storeWithRetry,
+  insert,
+  discardUploads,
+  isLogoStop,
+  narrationSubtitles,
+  spend: () => spend,
+  preflight: () => preflightCheck().catch(() => ({ ok: true }) as Preflight),
+};

@@ -14,6 +14,7 @@ import { deliveryWeek, weekOf } from "./week";
 import { checkedOf, scriptOf } from "./item-checks";
 import { effectivePost, loadCaptionEdits } from "./caption-edits";
 import { presetAvailability } from "./change-presets";
+import { loadReplacements } from "./replacement";
 
 type Row = {
   id: string;
@@ -178,6 +179,8 @@ export async function loadItems(
     /** The clinic's name and language, for the download names ("sample-dental-2026-11-30-2-….mp4", download-name.ts). */
     clinicName?: string | null;
     language?: string | null;
+    /** The clinic's live patient links by video id (lib/dentvid/share-links.ts loadVideoLinks); null: not available. */
+    patientLinks?: () => Promise<Map<string, string> | null>;
   } = {},
 ): Promise<LoadedItems> {
   const weeks = clampWeeks(opts.weeks ?? LIBRARY_WEEKS);
@@ -303,7 +306,15 @@ export async function loadItems(
   // library costs one round trip to Liman less (the page after sign-in waited on each in turn).
   // The clinic's own caption texts (0042): only for videos that have ours to edit. null: not available here.
   const withTexts = rows.filter((r) => postTexts(r.copy)).map((r) => r.id);
-  const [urls, changes, edits] = await Promise.all([signPaths(db, paths), latestChanges(db, ownerId, generatedIds), loadCaptionEdits(db, ownerId, withTexts)]);
+  // Replacements for declined videos (0043) and patient links (0045): none on a database without the tables.
+  const oldestWeek = rows.length ? (day(rows[rows.length - 1].week_of) ?? "0000-00-00") : "9999-12-31";
+  const [urls, changes, edits, replacements, patientLinks] = await Promise.all([
+    signPaths(db, paths),
+    latestChanges(db, ownerId, generatedIds),
+    loadCaptionEdits(db, ownerId, withTexts),
+    loadReplacements(db, ownerId, oldestWeek),
+    opts.patientLinks ? opts.patientLinks().catch(() => null) : null,
+  ]);
   let scripts = 0;
   // Whole weeks are loaded (the cut above), so every video's number in its week is the one the share page and the subtitle download give it.
   const places = filePlaces(rows);
@@ -330,6 +341,11 @@ export async function loadItems(
       thumbUrl: r.thumb_path ? urls.get(r.thumb_path) : undefined,
       photos: photosFor(r),
       change: changes.get(r.id),
+      // A declined video's replacement (making / added / not made), and the mark on the replacement itself.
+      ...(r.approval === "rejected" && replacements.bySource.has(r.id) ? { replacement: replacements.bySource.get(r.id) } : {}),
+      ...(replacements.made.has(r.id) || (r.topic as { replacementOf?: unknown } | null | undefined)?.replacementOf ? { isReplacement: true } : {}),
+      // "Link for a patient": the live link's address, null when there is none; absent when links are not available here.
+      ...(patientLinks ? { patientLink: patientLinks.get(r.id) ?? null } : {}),
       // Which one-tap choices the change form can offer for this video (lib/dentvid/change-presets.ts).
       ...(r.kind === "generated" && r.plan ? { presets: presetAvailability(r) } : {}),
       subtitles: storedCues(r.subtitles).length > 0,

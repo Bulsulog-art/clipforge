@@ -42,6 +42,10 @@ import type { PresetAvailability } from "@/content/dentvideo-change-presets";
 import { reviewText } from "@/content/dentvideo-review";
 import { CheckedLine, type Checked, type ScriptLine } from "./video-checks";
 import { copyText } from "@/lib/dentvid/copy-text";
+import { PatientLink, type ShareLinkText } from "./share-links";
+
+/** Words for a replacement and the patient link, in the page's language (they stay on the server: the page passes them). */
+export type LibraryExtras = { replacement: { label: string; making: string; done: string; notMade: string }; share: ShareLinkText };
 
 export type LibraryItem = {
   id: string;
@@ -74,6 +78,12 @@ export type LibraryItem = {
   photos?: { suggested: string[]; chosen: string[]; status?: "queued" | "failed" };
   /** The latest "Ask for a change" on this video (0025), when there is one. */
   change?: ChangeView;
+  /** A declined video's replacement on a different topic (lib/dentvid/replacement.ts): being made, added, or not made. */
+  replacement?: { state: "making" | "done" | "notMade" };
+  /** This video is a replacement for one the dentist declined. */
+  isReplacement?: boolean;
+  /** "Link for a patient" (lib/dentvid/share-links.ts): the live link, null when there is none; absent: not offered. */
+  patientLink?: string | null;
   /** Which one-tap choices ("Other voice", "Different photos") can apply to it; absent: offered, the server decides. */
   presets?: PresetAvailability;
   /** A subtitle file can be downloaded for it (stored cues, 0025). */
@@ -153,7 +163,10 @@ export function Library({
   postedWeeks,
   firstWeek = false,
   planEndsAt = null,
+  extras,
 }: {
+  /** Replacement and patient-link words (absent: neither is shown). */
+  extras?: LibraryExtras;
   /** The clinic's topic suggestions (null: not available on this database; undefined: not shown). */
   topics?: TopicView[] | null;
   /** "Who chooses the topics?", the topic ideas and the topics to leave out (lib/dentvid/topic-prefs.ts). */
@@ -373,6 +386,7 @@ export function Library({
                 changesOver={changesOver || locked}
                 changeRow={changeRow}
                 onChangesOver={() => setChangesOver(true)}
+                extras={extras}
               />
             ))}
           </ul>
@@ -803,7 +817,9 @@ export function ItemCard({
   changesOver = false,
   changeRow = false,
   onChangesOver,
+  extras,
 }: {
+  extras?: LibraryExtras;
   item: LibraryItem;
   t: AppText["library"];
   posted: boolean;
@@ -914,6 +930,11 @@ export function ItemCard({
                 {t.review.postedBadge}
               </span>
             )}
+            {item.isReplacement && extras && (
+              <span data-replacement-label className="inline-flex items-center rounded-full bg-dv-sand px-2.5 py-1 text-xs font-semibold text-dv-ink ring-1 ring-inset ring-dv-line">
+                {extras.replacement.label}
+              </span>
+            )}
           </p>
           <h3 dir="auto" className="mt-2.5 text-start text-base font-semibold leading-snug text-dv-ink [overflow-wrap:anywhere]">{item.title}</h3>
           {item.kind === "recording" && <p className="mt-1 text-xs text-dv-muted">{t.fromRecording}</p>}
@@ -1002,10 +1023,17 @@ export function ItemCard({
               </div>
             )
           ) : state === "declined" ? (
-            <button type="button" disabled={busy} onClick={() => choose("pending")} className="-ms-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-dv-muted hover:text-dv-ink disabled:opacity-60">
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              {t.undoDecline}
-            </button>
+            <>
+              <button type="button" disabled={busy} onClick={() => choose("pending")} className="-ms-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-dv-muted hover:text-dv-ink disabled:opacity-60">
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                {t.undoDecline}
+              </button>
+              {item.replacement && extras && (
+                <p role="status" data-replacement={item.replacement.state} className="mt-1 text-sm leading-relaxed text-dv-muted">
+                  {extras.replacement[item.replacement.state]}
+                </p>
+              )}
+            </>
           ) : (
             <div className="flex gap-2">
               <button type="button" onClick={onOpen} className="dv-btn dv-btn-secondary flex-1 px-4 py-2.5 text-sm !text-dv-teal">
@@ -1055,6 +1083,10 @@ export function ItemCard({
                 if (handover.back(note)) setDeclining(true);
               }}
             />
+          )}
+          {/* An approved video can be sent to a patient by a link of its own (lib/dentvid/share-links.ts). */}
+          {state === "approved" && playable && item.patientLink !== undefined && extras && !declining && (
+            <PatientLink text={extras.share} itemId={item.id} initialUrl={item.patientLink} />
           )}
           {/* A second-language version is made once: a change to the original does not reach it (worker makeChange). */}
           {item.kind === "translation" && !declining && (

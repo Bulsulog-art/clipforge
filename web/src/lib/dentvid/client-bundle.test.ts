@@ -331,6 +331,16 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // the line's place in the form. 1210.04 with all.
     // 1228: both together (the caption edit merged with the change choices), plus textHash in caption-limits.ts
     // for the editor's "changed since you opened it" check (second review of the caption edit). 1226.14 with all.
-    expect(kb(g.client)).toBeLessThan(1228);
+    // 1241 (2026-12-09, replacement, skip a week, waiting-room and patient links): code only, ~13.2 KB of source.
+    // The "Skip a week" card (skip-weeks.tsx, ~3.5 KB), the two link cards (share-links.tsx, ~6.6 KB) and the
+    // library's replacement note, chip and patient-link row (~3 KB). Their words in eight languages
+    // (dentvideo-week-options.ts, dentvideo-share-pages.ts, ~29 KB) and the rules (lib/dentvid/skip-weeks.ts,
+    // share-links.ts, replacement.ts, ~41 KB) stay on the server: the page passes one language's lines.
+    // 1239.37 with all.
+    expect(kb(g.client)).toBeLessThan(1241);
+  });
+
+  it("the replacement, skip-week and share-link words and rules stay on the server", () => {
+    for (const f of ["content/dentvideo-week-options.ts", "content/dentvideo-share-pages.ts", "lib/dentvid/share-links.ts", "lib/dentvid/skip-weeks.ts", "lib/dentvid/replacement.ts"]) expect(files, f).not.toContain(f);
   });
 });

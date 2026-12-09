@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { logger } from "../logger.js";
 import { batchWeekJobOpts, DENTVID_PRIORITY, FIRST_WEEK_JOB_OPTS, type WeekJobData } from "./job-options.js";
 import { activeClinicRows, deliveryWeek, dispatchKey, getsWeeks, shouldRun, weekJobId, type ClinicRow } from "./schedule.js";
+import { skippedAmong, skippedClinics } from "./skip-weeks.js";
 import { alerts, thresholds, type ClinicRef, type DeliverResult, type OpsStore, type OwnerAlert } from "./ops-alert.js";
 import { notifyDelayChecked, queueDelayNoticeRetry, type DelayKind, type DelayNoticeJob, type NotifyOutcome } from "./notify.js";
 
@@ -53,6 +54,11 @@ export interface WatchDb {
    * unreadable week is never "not made" (that would re-queue and spend the once-a-week marker).
    */
   weekMade(clinicIds: string[], week: string): Promise<Set<string>>;
+  /**
+   * The clinics that asked for no videos that week (skip-weeks.ts, 0044): none is owed, so none is
+   * missing, late or re-queued. Optional (older fakes): without it nobody skipped.
+   */
+  skipped?(week: string): Promise<Set<string>>;
   isActive(clinicId: string): Promise<boolean>;
   clinic(clinicId: string): Promise<ClinicRef>;
 }
@@ -200,7 +206,9 @@ export async function checkMondayDispatch(deps: WatchDeps): Promise<DispatchChec
   const now = deps.now ?? new Date();
   // The week the dispatch queued: on Saturday evening, the coming Monday's.
   const week = deliveryWeek(now);
-  const active = await deps.db.activeClinicIds();
+  // A clinic that skipped this week is not expected to have a job (skip-weeks.ts).
+  const skipped = (await deps.db.skipped?.(week).catch(() => new Set<string>())) ?? new Set<string>();
+  const active = (await deps.db.activeClinicIds()).filter((id) => !skipped.has(id));
   const res: DispatchCheck = { week, active: active.length, jobs: 0, missing: [], requeued: 0, alerted: false };
   if (!active.length) return res;
 
@@ -431,8 +439,14 @@ export function supabaseWatchDb(db: SupabaseClient): WatchDb {
       // Before, any row but a failed placeholder counted, so such a week was "delivered" and never re-made.
       const { data, error } = await db.from("dentvid_items").select("clinic_id").in("clinic_id", clinicIds).eq("kind", "generated").eq("week_of", week).in("status", ["ready", "flagged"]);
       if (error) throw new Error(`week made: ${error.message}`);
-      return new Set((data ?? []).map((r) => r.clinic_id as string));
+      const made = new Set((data ?? []).map((r) => r.clinic_id as string));
+      // A week the clinic skipped (skip-weeks.ts, 0044) is settled too: nothing is owed for it, so the
+      // first-week watchdog, the delivery watchdog and a retried "running late" email all leave it alone.
+      // An unreadable list throws, like the read above: never "not skipped", which would re-queue the week.
+      for (const id of await skippedAmong(db, clinicIds, week)) made.add(id);
+      return made;
     },
+    skipped: (week) => skippedClinics(db, week),
     async isActive(clinicId) {
       // Paused by the owner counts as not active: no re-queue, no "first week late" alert.
       const { data } = await db.from("dentvid_clinics").select("*").eq("id", clinicId).maybeSingle();

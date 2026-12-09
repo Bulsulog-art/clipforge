@@ -12,6 +12,10 @@ import { clampWeeks } from "@/lib/dentvid/library-weeks";
 import { clinicLocale, dvLocale } from "@/lib/dentvid/locale-server";
 import { appText } from "@/content/dentvideo-app";
 import { AppHomeView } from "@/components/dentvid/app-screens";
+import { weekIsSkipped } from "@/lib/dentvid/skip-weeks";
+import { loadVideoLinks } from "@/lib/dentvid/share-links";
+import { shareSecret, shareUrl } from "@/lib/dentvid/share-links-server";
+import { weekOptionsText } from "@/content/dentvideo-week-options";
 import { loadClinicPlan } from "@/lib/dentvid/plan";
 import { appSendsToFunnel, billingReturn, paymentDeclined, showFirstWeek } from "@/lib/dentvid/onboarding";
 import { dvAvailablePlans } from "@/lib/dentvid/billing";
@@ -64,7 +68,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   // The library shows the newest 12 weeks; "Show earlier weeks" asks for 12 more each time (?weeks=24, 36, … up to 520),
   // or jumps past a pause. The posted weeks before them keep the posting streak whole.
   // Settled (see settle): a failed read is thrown when the page awaits it, never left unhandled meanwhile.
-  const itemsRead = settle(loadItems(db, user.id, { weeks: clampWeeks(sp.weeks), clinicId: clinic.id, streak: true, clinicName: profile.name, language: profile.language }));
+  const itemsRead = settle(loadItems(db, user.id, { weeks: clampWeeks(sp.weeks), clinicId: clinic.id, streak: true, clinicName: profile.name, language: profile.language, patientLinks: () => loadVideoLinks(db, user.id, shareSecret(), shareUrl) }));
   // "Suggest a topic for next week" (0025): read with the rest, shown only while videos are being made; null = not available yet.
   const topicsRead = supabaseRequestStore(db, () => null).topics(user.id, 30).catch(() => null);
   // "Who chooses the topics?" (0039) beside them; null = not applied yet (the card then offers the ideas only).
@@ -124,12 +128,14 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const firstWeek = !plan.adminPaused && showFirstWeek({ plan: plan.plan, billing, madeThisWeek, everMade: hasEarlier || generated.some((i) => i.status !== "failed"), paymentSeen: seen });
   // The first week's job, so a card that waits far longer than promised can offer "try again".
   // Things the clinic would otherwise never hear about: our email to it bounced (0037), its newest recording failed.
-  const [firstWeekJob, topicsLoaded, topicPrefs, emailIssue, recordingFailure] = await Promise.all([
+  const [firstWeekJob, topicsLoaded, topicPrefs, emailIssue, recordingFailure, skippedThisWeek] = await Promise.all([
     firstWeek && plan.plan === "active" ? readWeekJob(clinic.id, week) : undefined,
     topicsRead,
     topicPrefsRead,
     loadEmailIssue(admin ? supabaseEmailIssueStore(admin) : null, clinic.id, user.email),
     canRecord(plan.plan, plan.tier) ? recordingFailureOrNull(db, dentvidQueue as unknown as RecordingQueue, user.id, clinic.id) : null,
+    // The clinic skipped the week on show (0044): the library says so instead of offering to make it.
+    plan.canMake && !madeThisWeek ? weekIsSkipped(db, clinic.id, week) : false,
   ]);
   const topics = plan.canMake ? topicsLoaded : undefined;
   const topicChoice = topics ? topicChoiceView(locale, profile.services, topicPrefs) : null;
@@ -166,6 +172,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
         weekend={weekend}
         secondLanguageMissing={secondLanguageMissing}
         downgrade={downgrade}
+        weekSkipped={skippedThisWeek ? { text: weekOptionsText(locale).skip.notice, action: weekOptionsText(locale).skip.title } : null}
         notice={notice}
         plans={dvAvailablePlans()}
         billingIssue={panel && panel.kind !== "plans" ? panel : null}

@@ -56,6 +56,11 @@ export interface DeliveryDb {
   activations(since: Date): Promise<{ clinicId: string; paidAt: string }[]>;
   /** Of these clinics, the ones with generated items for the week (failed placeholders do not count). */
   weekMade(clinicIds: string[], week: string): Promise<Set<string>>;
+  /**
+   * The clinics that asked for no videos that week (skip-weeks.ts, 0044): not due, not late, not behind.
+   * Optional (older fakes): without it nobody skipped.
+   */
+  skipped?(week: string): Promise<Set<string>>;
   /** Last week with a usable generated video, per clinic, looking back to `sinceWeek`. */
   lastDelivered(clinicIds: string[], sinceWeek: string): Promise<Map<string, string>>;
   /** Usable generated videos per clinic for one week (the weekly coverage note's "short"). Optional: without it nobody is "short". */
@@ -130,10 +135,14 @@ export async function checkWeekDelivery(deps: DeliveryDeps): Promise<DeliveryRep
     if (Number.isFinite(t)) activatedAt.set(a.clinicId, Math.max(activatedAt.get(a.clinicId) ?? 0, t));
   }
 
+  // Weeks a clinic skipped are owed nothing. An unreadable list throws: the run fails and the cron retries,
+  // rather than calling a skipped week late (a re-queue, an owner alert and a "running late" email).
+  const skippedIn = async (week: string) => (deps.db.skipped ? await deps.db.skipped(week) : new Set<string>());
   for (const week of candidateWeeks(now)) {
+    const skipped = await skippedIn(week);
     const due = clinics
       .map((c) => ({ ...c, deadline: mondayMorning(week, c.tz) }))
-      .filter((c) => isDue(c.deadline, now) && !((activatedAt.get(c.id) ?? 0) > c.deadline.getTime() - LATE_GRACE_MS));
+      .filter((c) => !skipped.has(c.id) && isDue(c.deadline, now) && !((activatedAt.get(c.id) ?? 0) > c.deadline.getTime() - LATE_GRACE_MS));
     if (!due.length) continue;
     report.due += due.length;
     const made = await deps.db.weekMade(
@@ -163,13 +172,14 @@ export async function checkWeekDelivery(deps: DeliveryDeps): Promise<DeliveryRep
       })
     : new Map<string, string>();
   const thisMonday = weekOf(now);
+  const skippedNow = await skippedIn(thisMonday);
   for (const c of clinics) {
     const w = last.get(c.id) ?? null;
     report.lastDelivered[c.id] = w;
     // Owed this Monday's week: its deadline has passed and it was paying before then.
     const deadline = mondayMorning(thisMonday, c.tz);
     const owed = now.getTime() - deadline.getTime() >= LATE_GRACE_MS && !((activatedAt.get(c.id) ?? 0) > deadline.getTime() - LATE_GRACE_MS);
-    if (owed && (!w || w < thisMonday)) report.behind.push(c.id);
+    if (owed && !skippedNow.has(c.id) && (!w || w < thisMonday)) report.behind.push(c.id);
   }
   if (deps.queue.getJobs) {
     const paying = new Set(ids);
@@ -183,7 +193,7 @@ export async function checkWeekDelivery(deps: DeliveryDeps): Promise<DeliveryRep
     }
   }
 
-  report.coverage = (lastFailed ? null : await weeklyCoverage(deps, clinics, report, activatedAt, now).catch((e: Error) => {
+  report.coverage = (lastFailed ? null : await weeklyCoverage(deps, skippedNow.size ? clinics.filter((c) => !skippedNow.has(c.id)) : clinics, report, activatedAt, now).catch((e: Error) => {
     logger.error({ err: e.message }, "dentvid: weekly coverage note failed");
     return null;
   })) ?? undefined;
@@ -313,6 +323,7 @@ export function supabaseDeliveryDb(db: SupabaseClient): DeliveryDb {
     },
     activations: (since) => watch.firstPayments(since),
     weekMade: (ids, week) => watch.weekMade(ids, week),
+    skipped: (week) => watch.skipped!(week),
     async lastDelivered(ids, sinceWeek) {
       const out = new Map<string, string>();
       for (let i = 0; i < ids.length; i += LAST_CHUNK) {

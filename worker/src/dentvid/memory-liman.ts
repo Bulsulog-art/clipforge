@@ -1,7 +1,7 @@
 /**
  * An in-memory stand-in for the parts of supabase-js the DentVideo jobs use,
  * for tests: tables of plain rows with eq / neq / in / is / like / or filters,
- * select (with count), insert, update, delete, order, limit, and a storage
+ * select (with count), insert, update, delete, order, limit, range, and a storage
  * bucket with list / upload / download / remove. Never imported by
  * production code.
  *
@@ -75,6 +75,7 @@ export function memoryLiman(seed: Record<string, Row[]> = {}, opts: { missingTab
     let count = false;
     let order: { col: string; asc: boolean } | null = null;
     let limit = Infinity;
+    let offset = 0;
     let returning = false;
     let single: "one" | "maybe" | null = null;
 
@@ -96,7 +97,7 @@ export function memoryLiman(seed: Record<string, Row[]> = {}, opts: { missingTab
         tables.set(table, rows.filter((r) => !hit.includes(r)));
       }
       if (order) hit = [...hit].sort((a, b) => (order!.asc ? 1 : -1) * cmp(a[order!.col], b[order!.col]));
-      hit = hit.slice(0, limit);
+      hit = hit.slice(offset, offset + limit);
       const plain = cols.filter((c) => !jsonPath(c));
       const shape = (r: Row): Row => {
         const derived = Object.fromEntries(paths.map((p) => [p.alias, readPath(r, p)]));
@@ -176,6 +177,11 @@ export function memoryLiman(seed: Record<string, Row[]> = {}, opts: { missingTab
       },
       limit(n: number) {
         limit = n;
+        return q;
+      },
+      range(from: number, to: number) {
+        offset = from;
+        limit = to - from + 1;
         return q;
       },
       maybeSingle() {
