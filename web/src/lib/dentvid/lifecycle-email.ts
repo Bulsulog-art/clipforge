@@ -4,7 +4,9 @@ import { disputeClosedText } from "@/content/dentvideo-billing-dispute";
 import { appText } from "@/content/dentvideo-app";
 import { LOCALES, type Locale } from "@/content/dentvideo";
 import { operatorAddress } from "@/content/legal";
-import { CONTACT_EMAIL, COLORS, FONT, esc, helpCenterLink, renderEmail, type Brand, type Rendered, type VideoRow } from "./email-layout";
+import { CONTACT_EMAIL, COLORS, FONT, esc, helpCenterLink, renderEmail, type Block, type Brand, type Rendered, type VideoRow } from "./email-layout";
+import { fillText, retentionText } from "@/content/dentvideo-retention";
+import type { MonthResults } from "./post-results";
 import { formatDvPrice, type DvCurrency } from "./pricing";
 import { deliveryWeek, weekOf } from "./week";
 import { weekLabelDate } from "./app-ui";
@@ -235,7 +237,17 @@ export function notPostedEmail(args: NudgeArgs & { approved: number; pending: nu
  * rougher, signal. (A failed read sends no summary at all: monthStats
  * returns null and the next hourly run asks again.)
  */
-export type MonthStats = { made: number; approved: number; shared: number; posted?: number | null };
+export type MonthStats = {
+  made: number;
+  approved: number;
+  shared: number;
+  posted?: number | null;
+  /**
+   * The numbers the clinic typed in for the month's videos (post-results.ts), added up. Absent or
+   * null: not available or not read, and the summary says nothing about results.
+   */
+  results?: MonthResults | null;
+};
 
 /** "October 2026" in the reader's language (Arabic with Latin digits, like prices). */
 export function monthLabel(lang: string, year: number, month: number): string {
@@ -277,12 +289,41 @@ export function monthlyEmail(args: NudgeArgs & { year: number; month: number; st
       },
       ...(posted ? [{ kind: "p" as const, text: fill(s.postedLine, { n: nf.format(posted), total: nf.format(approved) }) }] : []),
       ...(line ? [{ kind: "p" as const, text: line }] : []),
+      ...resultsBlocks(lang, args.stats.results, posted),
     ],
     button: { label: s.button, url: args.url },
     // Under the numbers; the thank-you follows.
     buttonAfter: 1,
     ...marketing(lang, c, args, s.footer),
   });
+}
+
+/**
+ * The clinic's own numbers in the monthly summary: how many videos it typed results for, the views
+ * added up, the patient mentions when it entered any, and its most viewed video when one leads.
+ * Exactly what was typed: no estimate, no average, no comparison with anyone. With results
+ * available but none typed for a month in which videos were posted, one quiet line says where to
+ * add them; with nothing posted, or results not available, nothing is said.
+ */
+export function resultsBlocks(lang: string, results: MonthResults | null | undefined, posted: number | null): Block[] {
+  if (!results) return [];
+  const t = retentionText(lang).monthly;
+  if (results.videos <= 0) return posted && posted > 0 ? [{ kind: "p", text: t.invite, muted: true }] : [];
+  const nf = new Intl.NumberFormat(lang === "ar" ? "en-US" : lang);
+  const title = results.top ? results.top.title.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  return [
+    { kind: "p", text: t.heading },
+    {
+      kind: "list",
+      items: [
+        fillText(t.videos, { n: nf.format(results.videos) }),
+        fillText(t.views, { views: nf.format(results.views) }),
+        ...(results.mentions !== null ? [fillText(t.mentions, { mentions: nf.format(results.mentions) })] : []),
+        ...(results.top && title ? [fillText(t.top, { title, views: nf.format(results.top.views) })] : []),
+      ],
+    },
+    { kind: "p", text: t.note, muted: true },
+  ];
 }
 
 /**

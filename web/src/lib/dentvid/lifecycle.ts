@@ -26,6 +26,7 @@ import { unsubscribeSecret, unsubscribeToken } from "./unsubscribe-token";
 import { isEmailVerified } from "./verify-email";
 import { isMissingColumn } from "./posting";
 import { weekOf } from "./week";
+import { monthResults } from "./post-results";
 
 /**
  * Lifecycle email: who gets which email, when, and never twice.
@@ -58,7 +59,9 @@ import { weekOf } from "./week";
  *                      post page (nudge-videos.ts), like the Monday email.
  *   monthly_<yyyy_mm>  on one of the first four days of the month, a weekday,
  *                      last month's made / approved / posted (posted_at,
- *                      never more than approved). Skipped when nothing was
+ *                      never more than approved), and the clinic's own
+ *                      typed-in results when it entered any
+ *                      (post-results.ts). Skipped when nothing was
  *                      made, and for the hour when the numbers cannot be
  *                      read. Once per month.
  *
@@ -98,7 +101,8 @@ export type ClinicForMail = {
   logo_path?: string | null;
 };
 
-export type OwnerContact = { email: string; verified: boolean };
+/** optedOut: the account unsubscribed from reminders before it had a clinic (account-nudge.ts, 0045). */
+export type OwnerContact = { email: string; verified: boolean; optedOut?: boolean };
 
 export type LogRow = { clinic_id: string; kind: LifecycleKind; sent_at: string };
 
@@ -342,6 +346,8 @@ async function deliver(deps: RunDeps, res: RunResult, job: Job): Promise<"next" 
   if (isTestEmail(owner.email)) return skip("test account"), "next";
   // Not claimed: once the owner confirms the address, the email is still due.
   if (!owner.verified) return skip("unverified"), "next";
+  // Unsubscribed from reminders before the clinic existed: that answer still holds.
+  if (owner.optedOut) return skip("opted out"), "next";
   if (!(await deps.allow())) {
     res.stopped = "hourly cap";
     return "stop";
@@ -646,7 +652,15 @@ export function supabaseLifecycleStore(db: SupabaseClient): LifecycleStore {
     async owner(ownerId) {
       const { data, error } = await db.auth.admin.getUserById(ownerId);
       if (error || !data?.user?.email) return null;
-      return { email: data.user.email, verified: isEmailVerified(data.user) };
+      // Best effort: before 0045, or when the read fails, this is what it was (not opted out).
+      let optedOut = false;
+      try {
+        const r = await db.from("dentvid_account_email_log").select("kind").eq("user_id", ownerId).eq("kind", "opt_out").limit(1);
+        optedOut = !r.error && Array.isArray(r.data) && r.data.length > 0;
+      } catch {
+        /* not opted out */
+      }
+      return { email: data.user.email, verified: isEmailVerified(data.user), optedOut };
     },
     async optOut(clinicId, at) {
       const { data, error } = await db.from("dentvid_clinics").update({ email_opt_out_at: at.toISOString() }).eq("id", clinicId).select("id");
@@ -726,7 +740,9 @@ export function supabaseLifecycleStore(db: SupabaseClient): LifecycleStore {
       if (posted === "failed") return null;
       const approved = rows.filter((r) => r.approval === "approved").length;
       // Before 0012 there are no ticks to count: the summary shows two numbers instead of a guess.
-      return { made: rows.length, approved, posted: posted === "missing" ? null : Math.min(posted, approved), shared: evErr ? 0 : (count ?? 0) };
+      // The clinic's own typed-in numbers (0043): an extra. Unread or not available, the summary goes without them.
+      const results = await monthResults(db, clinicId, from, to).catch(() => null);
+      return { made: rows.length, approved, posted: posted === "missing" ? null : Math.min(posted, approved), shared: evErr ? 0 : (count ?? 0), ...(results ? { results } : {}) };
     },
   };
 }

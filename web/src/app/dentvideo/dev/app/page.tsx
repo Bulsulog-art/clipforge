@@ -63,7 +63,7 @@ export const generateMetadata = (): Metadata => devPreviewMeta("App preview");
  *   a canned conversation (no requests are made), or the sheet before the first message;
  *   &assistant=live is the real sheet (its requests go out: a browser test mocks them)
  */
-export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string; downgrade?: string; second?: string; email?: string; recording?: string; topics?: string; assistant?: string; presets?: string }> }) {
+export default async function AppPreview({ searchParams }: { searchParams: Promise<{ screen?: string; state?: string; lang?: string; billing?: string; dialog?: string; delay?: string; country?: string; logo?: string; downgrade?: string; second?: string; email?: string; recording?: string; topics?: string; assistant?: string; presets?: string; recipient?: string; results?: string }> }) {
   if (process.env.DENTVIDEO_DEV_PREVIEW !== "1") notFound();
   const sp = await searchParams;
   const locale = asLocale(sp.lang) ?? "en";
@@ -146,6 +146,8 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
         topics={planState === "active" ? demoTopics(locale) : undefined}
         topicChoice={planState === "active" ? demoTopicChoice(locale, sp.topics) : null}
         emailIssue={emailIssue}
+        // &recipient=none|pending|confirmed: the second recipient of the Monday email (0044); absent = card hidden.
+        extraRecipient={sp.recipient === "pending" || sp.recipient === "confirmed" ? { email: "team@smile-clinic.example", status: sp.recipient } : sp.recipient === "none" ? null : undefined}
       />
       {assistant}
       </>
@@ -195,7 +197,9 @@ export default async function AppPreview({ searchParams }: { searchParams: Promi
     // Everything this week decided and approved: the "post it" step with the week's checklist.
     items = all.filter((i) => i.status !== "working" && i.status !== "rejected").map((i) => (i.week_of === thisWeek ? { ...i, approval: "approved" as const, status: "ready" as const, reasons: [] } : i))
       // One already ticked as posted (stored on the account), so the week's progress shows.
-      .map((i) => (i.id === "t1" ? { ...i, postedAt: new Date().toISOString() } : i));
+      // One already ticked as posted (stored on the account), so the week's progress shows; it can take the
+      // clinic's own numbers (0043), and last week's approved, unposted videos are the "still worth posting" list.
+      .map((i) => (i.id === "t1" ? { ...i, postedAt: new Date().toISOString(), results: sp.results === "1" ? { views: 1240, mentions: 3 } : null } : i));
   } else if (state === "changing") {
     const at = new Date().toISOString();
     items = all.map((i) =>

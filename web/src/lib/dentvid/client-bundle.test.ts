@@ -331,6 +331,12 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // the line's place in the form. 1210.04 with all.
     // 1228: both together (the caption edit merged with the change choices), plus textHash in caption-limits.ts
     // for the editor's "changed since you opened it" check (second review of the caption edit). 1226.14 with all.
-    expect(kb(g.client)).toBeLessThan(1228);
+    // 1248 (2026-12-09, retention features): ~19.6 KB of source, code only. The calendar link in the week's
+    // checklist and the "still worth posting" list (library.tsx, backlog.tsx, ~5 KB), a posted video's own
+    // numbers (post-results.tsx, ~5.5 KB), the services hint (~1.5 KB), the second-recipient card in Settings
+    // (extra-recipient.tsx, ~4.5 KB) and the two small helpers (retention-text.tsx, lib/dentvid/fill-text.ts).
+    // Their words in eight languages (dentvideo-retention.ts ~23 KB, dentvideo-recipient.ts ~37 KB) stay on the
+    // server: the page hands over one language (RetentionTextProvider, the card's `text`). 1245.73 with all.
+    expect(kb(g.client)).toBeLessThan(1248);
   });
 });

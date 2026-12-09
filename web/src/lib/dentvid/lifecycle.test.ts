@@ -211,6 +211,18 @@ describe("runNudges: sending", () => {
     expect(mail.key).toBe(`dentvideo-nudge_preview-${id(1)}`);
   });
 
+  it("an owner who unsubscribed before the clinic existed (account-nudge.ts) gets no reminder for the clinic either", async () => {
+    const m = memoryStore([clinic(1), clinic(2)]);
+    const owner = m.store.owner;
+    m.store.owner = async (o) => ({ ...(await owner(o))!, optedOut: o === "owner-1" });
+    const { send, sent } = sender();
+    const r = await runNudges({ store: m.store, send, allow: allowAll, now: NOW, config: cfg() });
+    expect(r).toMatchObject({ sent: 1, skipped: { "opted out": 1 } });
+    expect(sent.map((x) => x.to)).toEqual(["owner-2@clinic.example"]);
+    // Nothing was claimed for the one skipped.
+    expect(m.log.map((l) => l.clinic_id)).toEqual([id(2)]);
+  });
+
   it("is idempotent: a second (or racing) run sends nothing more", async () => {
     const m = memoryStore([clinic(1), clinic(2)]);
     const { send, sent } = sender();

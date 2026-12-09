@@ -1,3 +1,4 @@
+import { recipientCopyFooter } from "./extra-recipient";
 import { PRACTICE_MISSING_TEXT } from "@/content/dentvideo-practice-missing";
 import { isInternalEmail } from "./internal-traffic";
 /**
@@ -305,6 +306,11 @@ export function readyEmail(args: {
    * "unfinished", which makes no claim about the checks.
    */
   missingReason?: ShortReason;
+  /**
+   * This is the copy for the clinic's confirmed second recipient (extra-recipient.ts): the footer
+   * says why this person gets it, and a link stops it. Everything else is the owner's email.
+   */
+  copyStopUrl?: string | null;
 }): Rendered | null {
   const total = args.counts.ready + args.counts.flagged;
   if (total === 0) return null;
@@ -376,7 +382,7 @@ export function readyEmail(args: {
     helpLink: helpCenterLink(lang, args.counts.ready > 0 ? "approve" : "needs-a-look"),
     // Signed like every other DentVideo email ("The DentVideo team", in the clinic's language).
     signoff: lifecycleText(lang).copy.signoff,
-    footer: c.footer,
+    ...(args.copyStopUrl ? recipientCopyFooter(lang, name, args.copyStopUrl) : { footer: c.footer }),
     brand: { ...args.brand, name },
   });
 }

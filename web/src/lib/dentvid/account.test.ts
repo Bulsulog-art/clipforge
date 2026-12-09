@@ -405,6 +405,8 @@ describe("export: billing, email and event records (GDPR art. 15)", () => {
       dentvid_email_log: [{ clinic_id: CLINIC_A, kind: "welcome", sent_at: "2026-11-01T00:00:00Z" }, { clinic_id: CLINIC_B, kind: "welcome" }],
       dentvid_email_sends: [{ clinic_id: CLINIC_A, kind: "ready", status: "sent" }, { clinic_id: CLINIC_B, kind: "ready", status: "sent" }],
       dentvid_events: [{ clinic_id: CLINIC_A, name: "clinic_saved", props: {} }, { clinic_id: CLINIC_B, name: "clinic_saved", props: {} }],
+      dentvid_post_results: [{ item_id: "i-a", clinic_id: CLINIC_A, views: 1200, mentions: 3 }, { item_id: "i-b", clinic_id: CLINIC_B, views: 9, mentions: null }],
+      dentvid_extra_recipients: [{ clinic_id: CLINIC_A, email: "delivered@resend.dev", status: "confirmed" }, { clinic_id: CLINIC_B, email: "delivered+b@resend.dev", status: "pending" }],
     };
     const asked: string[] = [];
     const from = (table: string) => {
@@ -447,7 +449,7 @@ describe("export: billing, email and event records (GDPR art. 15)", () => {
     expect(r.email_sends).toEqual([]);
     expect(r.subscriptions).toHaveLength(1);
     const none = serviceDb();
-    expect(await loadAccountRecords(none.db, null)).toEqual({ subscriptions: [], payments: [], emails: [], email_sends: [], events: [] });
+    expect(await loadAccountRecords(none.db, null)).toEqual({ subscriptions: [], payments: [], emails: [], email_sends: [], events: [], post_results: [], extra_recipient: [] });
     expect(none.asked).toEqual([]);
   });
 });

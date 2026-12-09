@@ -49,6 +49,9 @@ function fakeDb(opts: {
   versionsError?: boolean;
   /** The read of the clinic's plan tier answers with an error. */
   tierError?: boolean;
+  /** The clinic's second recipient (0044); recipientMissing: the table is not there yet. */
+  recipient?: { clinic_id: string; owner_id: string; email: string; status: string; requested_at: string; confirmed_at: string | null } | null;
+  recipientMissing?: boolean;
 }) {
   const counted: (Filter[] & { table?: string })[] = [];
   const query = (table: string) => {
@@ -60,6 +63,10 @@ function fakeDb(opts: {
     const match = (r: Record<string, unknown>) =>
       filters.every((f) => (f.op === "eq" ? r[f.col] === f.v : f.op === "in" ? (f.v as unknown[]).includes(r[f.col]) : String(r[f.col]) < String(f.v)));
     const run = () => {
+      if (table === "dentvid_extra_recipients") {
+        if (opts.recipientMissing) return { data: null, error: { code: "42P01", message: 'relation "public.dentvid_extra_recipients" does not exist' } };
+        return { data: opts.recipient && match(opts.recipient) ? opts.recipient : null, error: null };
+      }
       if (table === "dentvid_clinics") {
         if (opts.tierError && cols === "plan_tier") return { data: null, error: { message: "boom" } };
         const row = opts.noClinic ? null : { id: CLINIC, owner_id: "owner-1", profile: { name: "Smile & Co", language: "en", ...opts.profile }, logo_path: null, ...opts.clinic };
@@ -418,5 +425,97 @@ describe("parseWeekDowngrade", () => {
     expect(parseWeekDowngrade(ok)).toEqual(ok);
     expect(parseWeekDowngrade(JSON.stringify(ok))).toEqual(ok);
     for (const bad of [null, "nope", "{", { ...ok, made: 7 }, { ...ok, made: 1.5 }, { ...ok, promised: 0 }, { ...ok, secondLanguage: 3 }, { ...ok, secondLanguage: "x".repeat(17) }, { ...ok, reason: "x".repeat(81) }]) expect(parseWeekDowngrade(bad), JSON.stringify(bad)).toBeNull();
+  });
+});
+
+/**
+ * The Monday email's copy for the clinic's second recipient (extra-recipient.ts). Addresses here
+ * are Resend's sink; nothing is sent anyway (`send` is a spy).
+ */
+describe("sendReadyNotice: the copy for a confirmed second recipient", () => {
+  const SINK = "delivered@resend.dev";
+  const row = (over: Record<string, unknown> = {}) => ({ clinic_id: CLINIC, owner_id: "owner-1", email: SINK, status: "confirmed", requested_at: "2026-11-10T08:00:00Z", confirmed_at: "2026-11-10T09:00:00Z", ...over });
+  const items = () => [...week("2026-11-09", 5), ...week("2026-11-16", 4, 1)];
+  const run = (db: SupabaseClient, kind: "week" | "recording" = "week") => sendReadyNotice(db, CLINIC, kind, { ready: 4, flagged: 1 }, { send, recordFunnel: false });
+  type Call = [string, { subject: string; text: string; html: string }, { headers?: Record<string, string>; log: { kind: string; clinicId: string } }];
+  const calls = () => send.mock.calls as unknown as Call[];
+
+  it("success: the owner's email, then the same email to the confirmed address with its own footer, stop link and one-click header", async () => {
+    const { db } = fakeDb({ items: items(), recipient: row() });
+    expect(await run(db)).toEqual({ sent: true });
+    expect(calls().map((c) => [c[0], c[2].log.kind])).toEqual([
+      ["dr@klinik.example", "ready_week"],
+      [SINK, "ready_week_copy"],
+    ]);
+    const [owner, copy] = calls();
+    expect(copy[1].subject).toBe(owner[1].subject);
+    expect(copy[2].log.clinicId).toBe(CLINIC);
+    const stop = /https:\/\/[^\s>"]+\/api\/dentvideo\/recipient\/link\?t=[^\s>"&]+&a=stop/.exec(copy[1].text)?.[0];
+    expect(stop).toBeTruthy();
+    expect(copy[1].text).toContain("You get this email because Smile & Co added your address as a second recipient and you confirmed it.");
+    expect(copy[1].text).toContain("Stop these emails");
+    expect(copy[2].headers).toEqual({ "List-Unsubscribe": `<${stop}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
+    // The owner's own email says nothing about a second recipient and has no stop link.
+    expect(owner[1].text).not.toContain("second recipient");
+    expect(owner[1].text).not.toContain("/api/dentvideo/recipient/link");
+    expect(owner[2].headers).toBeUndefined();
+  });
+
+  it("failure: the copy cannot be sent → the owner's result stands", async () => {
+    const { db } = fakeDb({ items: items(), recipient: row() });
+    send.mockImplementation(async (to: string) => to !== SINK);
+    expect(await run(db)).toEqual({ sent: true });
+    expect(calls()).toHaveLength(2);
+  });
+
+  it("failure: the copy's send throws → the owner's result still stands", async () => {
+    const { db } = fakeDb({ items: items(), recipient: row() });
+    send.mockImplementation(async (to: string) => {
+      if (to === SINK) throw new Error("resend down");
+      return true;
+    });
+    expect(await run(db)).toEqual({ sent: true });
+  });
+
+  it("the owner's email failed → no copy either", async () => {
+    const { db } = fakeDb({ items: items(), recipient: row() });
+    send.mockResolvedValue(false);
+    expect(await run(db)).toEqual({ sent: false, reason: "send failed" });
+    expect(calls()).toHaveLength(1);
+  });
+
+  it("an address that has not confirmed gets nothing", async () => {
+    const { db } = fakeDb({ items: items(), recipient: row({ status: "pending", confirmed_at: null }) });
+    await run(db);
+    expect(calls().map((c) => c[0])).toEqual(["dr@klinik.example"]);
+  });
+
+  it("no row, a table that is not there yet (0044), or no signing secret: only the owner's email", async () => {
+    for (const o of [{}, { recipientMissing: true }]) {
+      send.mockClear();
+      const { db } = fakeDb({ items: items(), ...o });
+      expect(await run(db)).toEqual({ sent: true });
+      expect(calls()).toHaveLength(1);
+    }
+    send.mockClear();
+    vi.stubEnv("DENTVIDEO_UNSUBSCRIBE_SECRET", "");
+    vi.stubEnv("WORKER_INTERNAL_TOKEN", "");
+    const { db } = fakeDb({ items: items(), recipient: row() });
+    await run(db);
+    expect(calls()).toHaveLength(1);
+  });
+
+  it("another clinic's recipient is never used, a recording's notice has no copy, and the owner's own address is not mailed twice", async () => {
+    const other = fakeDb({ items: items(), recipient: row({ clinic_id: "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d" }) });
+    await run(other.db);
+    expect(calls()).toHaveLength(1);
+    send.mockClear();
+    const rec = fakeDb({ items: items(), recipient: row() });
+    await run(rec.db, "recording");
+    expect(calls().map((c) => c[2].log.kind)).toEqual(["ready_recording"]);
+    send.mockClear();
+    const same = fakeDb({ items: items(), email: SINK, recipient: row() });
+    await run(same.db);
+    expect(calls()).toHaveLength(1);
   });
 });

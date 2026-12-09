@@ -13,6 +13,7 @@ import { postingText } from "@/content/dentvideo-posting";
 import { WEEK_VIDEOS } from "./week-job";
 import type { WeekDowngrade } from "./week-downgrade";
 import { PRACTICE_WEEK_VIDEOS } from "./entitlements";
+import { confirmedRecipient, recipientStopHeaders } from "./extra-recipient";
 
 /**
  * "Your videos are ready" to a clinic's owner, in the clinic's language. Used
@@ -282,7 +283,7 @@ export async function sendReadyNotice(
     console.warn("[dentvideo] ready email extras unavailable", (e as Error).message);
   }
 
-  const msg = readyEmail({
+  const spec = {
     kind,
     counts,
     clinicName: profile.name ?? "",
@@ -304,8 +305,35 @@ export async function sendReadyNotice(
     secondLanguageMissing: kind === "week" && weekSize === PRACTICE_WEEK_VIDEOS && !(profile as { secondLanguage?: string | null }).secondLanguage,
     missingReason,
     versions,
-  });
+  };
+  const msg = readyEmail(spec);
   if (!msg) return { sent: false, reason: "nothing ready" };
-  const sent = await (opts.send ?? sendEmail)(email, msg, { log: { clinicId, kind: kind === "week" ? "ready_week" : "ready_recording", language: profile.language ?? null } });
+  const send = opts.send ?? sendEmail;
+  const sent = await send(email, msg, { log: { clinicId, kind: kind === "week" ? "ready_week" : "ready_recording", language: profile.language ?? null } });
+  // The week's email also goes to the clinic's confirmed second recipient. Only once the owner's went
+  // out, and whatever happens to the copy, the owner's result stands.
+  if (sent && kind === "week") await sendRecipientCopy(db, clinicId, email, spec, send).catch((e) => console.warn("[dentvideo] ready email copy failed", (e as Error).message));
   return sent ? { sent } : { sent, reason: "send failed" };
+}
+
+/**
+ * The Monday email's copy for the clinic's second recipient (extra-recipient.ts): the same email,
+ * with a footer saying why this person gets it and a link (and one-click header) that stops it.
+ * Only to an address that confirmed; never to a test address or the owner's own. Logged as
+ * "ready_week_copy". Returns whether a copy went out.
+ */
+export async function sendRecipientCopy(
+  db: SupabaseClient,
+  clinicId: string,
+  ownerEmail: string,
+  spec: Parameters<typeof readyEmail>[0],
+  send: typeof sendEmail = sendEmail,
+  /** The origin the /api routes answer on: the stop link lives there. */
+  base: string = lifecycleConfig().apiOrigin,
+): Promise<boolean> {
+  const to = await confirmedRecipient(db, clinicId, { secret: unsubscribeSecret(), base });
+  if (!to || isTestEmail(to.email) || to.email === ownerEmail.trim().toLowerCase()) return false;
+  const copy = readyEmail({ ...spec, copyStopUrl: to.stopUrl });
+  if (!copy) return false;
+  return send(to.email, copy, { headers: recipientStopHeaders(to.stopUrl), log: { clinicId, kind: "ready_week_copy", language: spec.language ?? null } });
 }

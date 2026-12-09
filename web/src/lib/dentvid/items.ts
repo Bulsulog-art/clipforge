@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadPostResults } from "./post-results";
 import { BUCKET } from "./supabase";
 import type { LibraryItem } from "@/components/dentvid/library";
 import { chosenPhotoIds, cleanPhotoIds, suggestBackgrounds, SUGGEST_MAX } from "./backgrounds";
@@ -303,7 +304,14 @@ export async function loadItems(
   // library costs one round trip to Liman less (the page after sign-in waited on each in turn).
   // The clinic's own caption texts (0042): only for videos that have ours to edit. null: not available here.
   const withTexts = rows.filter((r) => postTexts(r.copy)).map((r) => r.id);
-  const [urls, changes, edits] = await Promise.all([signPaths(db, paths), latestChanges(db, ownerId, generatedIds), loadCaptionEdits(db, ownerId, withTexts)]);
+  // The clinic's own typed-in results (0043), for videos it ticked as posted. null: not available here.
+  const postedIds = rows.filter((r) => "posted_at" in r && r.posted_at).map((r) => r.id);
+  const [urls, changes, edits, results] = await Promise.all([
+    signPaths(db, paths),
+    latestChanges(db, ownerId, generatedIds),
+    loadCaptionEdits(db, ownerId, withTexts),
+    loadPostResults(db, ownerId, postedIds),
+  ]);
   let scripts = 0;
   // Whole weeks are loaded (the cut above), so every video's number in its week is the one the share page and the subtitle download give it.
   const places = filePlaces(rows);
@@ -325,6 +333,8 @@ export async function loadItems(
       hashtags: Array.isArray(r.copy?.hashtags) ? capHashtags(r.copy.hashtags.filter((h): h is string => typeof h === "string")) : undefined,
       ...postOf(r, edits),
       postedAt: "posted_at" in r ? (r.posted_at ?? null) : undefined,
+      // Only where results can be stored (0043 read): null = none typed in yet.
+      ...(results ? { results: results.get(r.id) ?? null } : {}),
       reasons: clinicReasons(r.findings, r.status),
       videoUrl: r.video_path ? urls.get(r.video_path) : undefined,
       thumbUrl: r.thumb_path ? urls.get(r.thumb_path) : undefined,

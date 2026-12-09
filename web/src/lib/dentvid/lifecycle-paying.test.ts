@@ -466,7 +466,8 @@ describe("supabaseLifecycleStore before 0012, through supabase-js", () => {
     const { db } = postgrestWithout0012(rows);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const month = await supabaseLifecycleStore(db).monthStats!(C, new Date(Date.UTC(2026, 9, 1)), new Date(Date.UTC(2026, 10, 1)));
-    expect(month).toEqual({ made: 3, approved: 2, posted: null, shared: 0 });
+    // results: the clinic's typed-in numbers could be read (post-results.ts) and there are none this month.
+    expect(month).toEqual({ made: 3, approved: 2, posted: null, shared: 0, results: { videos: 0, views: 0, mentions: null, top: null } });
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
     const m = memory([clinic(1)], {}, month);
