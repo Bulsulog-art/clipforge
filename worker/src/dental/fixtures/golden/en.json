@@ -19,7 +19,7 @@
         { "id": "strong-colors", "pattern": "strong colou?rs" }
       ],
       "reference": {
-        "provenance": "published sample on dentvideo.com/en, approved by the owner, with the review fixes of 2026-12-09: spoken hook KM-192 (\"Worried whitening might wear down enamel?\"), on-screen hook and card (docs/PREVIEW_RERENDER.md, thirteenth pass). The published file still speaks the old hook until it is re-voiced",
+        "provenance": "published sample on dentvideo.com/en, approved by the owner, with the review fixes of 2026-12-09: spoken hook KM-192 (\"Worried whitening might wear down enamel?\"), on-screen hook and card (docs/PREVIEW_RERENDER.md, thirteenth pass).; the sample file in the repo was re-voiced with this hook on 2026-12-09",
         "reviewed": true,
         "scenes": [
           {

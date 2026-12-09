@@ -114,6 +114,21 @@ describe("KM-194: cards and captions off the narration by more than half a secon
     expect(d.find((x) => x.index === 6)!.voiceStart).toBe(22); // "to find the right plan for your teeth"
   });
 
+  it("the re-voiced whitening (new hook, ElevenLabs, 2026-12-09) is retimed to its own voice and has no dark stretch", () => {
+    const key = "whitening-myths-debunked.revoiced";
+    expect(WORDS[key].slice(0, 6).map((w) => w.w).join(" ")).toBe("Worried whitening might wear down enamel.");
+    const d = drift(read(`${key}.render-plan.json`), WORDS[key]);
+    expect(d).toHaveLength(6);
+    expect(driftProblems(d)).toEqual([]);
+    for (const x of d) {
+      expect(x.drift, x.text).toBeLessThanOrEqual(0);
+      expect(x.drift, x.text).toBeGreaterThanOrEqual(-0.5);
+    }
+    // The old plan's cuts on the new voice would not do: the narration is paced differently.
+    expect(driftProblems(drift(read("whitening-myths-debunked.render-plan.json"), WORDS[key])).length).toBeGreaterThan(0);
+    expect(darkStretches((LUMA as Record<string, { rerender: number[] }>)[key].rerender)).toEqual([]);
+  });
+
   it("a card nobody says is left out, not guessed", () => {
     const words: TimedWord[] = [
       { w: "Hello", s: 0, e: 0.4 },
@@ -161,9 +176,6 @@ const LIVE_DARK = [
   "ar/nazif-allitha.mp4",
   "ar/tafrish-qawi.mp4",
   "de/aligner-verfaerbung.mp4",
-  "en/caring-for-clear-aligners.mp4",
-  "en/proper-brushing-technique.mp4",
-  "en/whitening-myths-debunked.mp4",
   "es/limpieza-dental.mp4",
   "fr/gencives-qui-saignent.mp4",
   "ja/mouthpiece-shokuji.mp4",

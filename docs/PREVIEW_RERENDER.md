@@ -585,3 +585,16 @@ To publish the three re-renders (after a look at them):
 After a re-voice: transcribe the new narration locally, retime the plan to it as above, render, check with the same
 script, then publish whitening as in steps 1-4 and put it back first in the EN week if every check is clean.
 
+**Re-voiced the same day (whitening).** The narration with the fixed hook ("Worried whitening might wear down enamel?",
+otherwise word for word the published text) was generated in the main session on the owner's approval: ElevenLabs
+`eleven_multilingual_v2`, voice `Nhs7eitvQWFTQBsf0yiT` ("Sarah Explains"), default voice settings, one call, 22.88 s
+raw. No further paid call: the raw mp3 went through the pipeline's own `prepareNarration` with a fetch stub that
+returns those bytes (mastering to -14 LUFS and cut-snapping, no network): 23.15 s, -14.0 LUFS, -1.5 dBFS peak. Local
+faster-whisper `small.en` heard the text word for word; pauses only at sentence ends. The plan was retimed to the new
+word timings (`fixtures/en-samples-2026-12-09/whitening-myths-debunked.revoiced.render-plan.json`, words under
+`whitening-myths-debunked.revoiced` in `narration-words.json`): every card 0.08 to 0.41 s before its line, no dark
+stretch, 750 frames, -14.1 LUFS / -3.9 dBTP after compression. Steps 1-4 above are done in the repo for all three files
+(PR #353): whitening first again with `hero: { start: 0.9, skip: [] }`, the three EN files out of `LIVE_DARK`,
+`sample-photos.json` re-measured (same photos, new hashes). What is left is the release flow: merge, deploy web, check
+the live files' hashes.
+
