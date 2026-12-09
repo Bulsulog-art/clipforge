@@ -13,10 +13,10 @@ import type { Locale } from "./dentvideo-locales";
  * (clinic form: "Videos are only ever made about these").
  */
 export const NO_SAMPLE: Readonly<Record<Locale, string>> = {
-  en: "Your weekly videos are made about the services you list, {services} included. This preview has no sample on it in this language yet, so it shows other topics.",
+  en: "Your weekly videos cover every service you listed, {services} included. The preview has no sample of that in this language yet, so it shows other topics.",
   de: "Ihre wöchentlichen Videos entstehen zu den Leistungen, die Sie angeben, auch zu {services}. Diese Vorschau hat dazu in dieser Sprache noch kein Beispiel und zeigt daher andere Themen.",
   es: "Tus vídeos semanales tratan los servicios que indicas, también {services}. Esta vista previa aún no tiene un ejemplo sobre ello en este idioma, así que muestra otros temas.",
-  tr: "Haftalık videolarınız yazdığınız hizmetler hakkında hazırlanır, {services} de dahil. Bu önizlemede bu dilde henüz o konuda bir örnek yok, bu yüzden başka konular gösteriliyor.",
+  tr: "Haftalık videolarınız yazdığınız tüm hizmetleri kapsar, {services} dahil. Önizlemede bu dilde o konuya ait bir örnek henüz yok, bu yüzden başka konular gösteriliyor.",
   fr: "Vos vidéos de la semaine portent sur les soins que vous indiquez, {services} compris. Cet aperçu n'a pas encore d'exemple sur ce sujet dans cette langue : il montre donc d'autres sujets.",
   ja: "毎週の動画は、ご入力いただいた診療内容（{services}を含む）について作られます。このプレビューにはこの言語でのサンプルがまだないため、別のテーマを表示しています。",
   ar: "تُصنع فيديوهاتكم الأسبوعية عن الخدمات التي تذكرونها، ومنها {services}. لا تحتوي هذه المعاينة بعدُ على مثال عنها بهذه اللغة، لذلك تعرض مواضيع أخرى.",

@@ -51,6 +51,30 @@ export function readTeaserSeed(storage: Pick<Storage, "getItem"> | null | undefi
   }
 }
 
+/**
+ * The carried logo as a File for the wizard's logo picker, decoded here rather than with
+ * fetch(dataUrl): the site's CSP has no data: in connect-src, so that fetch was refused and
+ * the logo the visitor added on the landing silently never reached the clinic step (seen on
+ * dentvideo.com 2026-12-09: the recap showed the logo, the clinic step a bare colour dot).
+ * Null for anything that is not an image data URL the teaser could have written.
+ */
+export function teaserLogoFile(dataUrl: unknown, name?: unknown): File | null {
+  if (typeof dataUrl !== "string" || dataUrl.length > MAX_LOGO || !LOGO.test(dataUrl)) return null;
+  const comma = dataUrl.indexOf(",");
+  const type = dataUrl.slice(5, dataUrl.indexOf(";"));
+  let bin: string;
+  try {
+    bin = atob(dataUrl.slice(comma + 1));
+  } catch {
+    return null;
+  }
+  if (!bin.length) return null;
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const fileName = typeof name === "string" && name.trim() ? name.trim().slice(0, 120) : "logo.png";
+  return new File([bytes], fileName, { type });
+}
+
 /** The clinic's initial for the tile when there is no logo ("Örnek" → "Ö", "サンプル歯科" → "サ"). */
 export function clinicInitial(name: string | null, locale?: string): string {
   const first = Array.from((name ?? "").trim())[0] ?? "";
