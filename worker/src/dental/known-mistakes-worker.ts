@@ -660,6 +660,29 @@ export const WORKER_KNOWN_RULES: readonly Rule[] = [
     why: "reads as translated from English, not as spoken Turkish",
     fix: "say it the way a Turkish dentist would: \"Özellikle soğukta ve sıcakta sızlar.\", \"Diş eti birkaç günde toparlanır.\", \"Kemiğin implantı sarması için beklenir.\", \"Genelde ilk birkaç gün sürer.\"",
   },
+  {
+    id: "KM-192",
+    code: "premise_contradicts_answer",
+    languages: ["en", "de", "es", "fr"],
+    where: ALL,
+    // "Thinking about whitening because it might wear down enamel?" (spoken hook of
+    // en/whitening-myths-debunked, the EN homepage hero; review 2026-12-09). The worry
+    // is given as the reason to want the treatment, so the question makes no sense, and
+    // the answer ("…it doesn't thin enamel") answers a question nobody asked. Said as
+    // a worry it is right: "Worried whitening might wear down enamel?".
+    all: [
+      re(
+        "thinking (about|of)|considering|planning (on|to)|want(ing)? to (try|get|have|do|start)|looking into|interested in|tempted (by|to)|ready (for|to)|überlegen|denken sie (an|über)|planen sie|möchten sie|pensando en|piensas en|planeas|quieres (hacer|probar)|vous pensez (à|au|aux)|vous envisagez|envie de|vous songez à",
+      ),
+      re(
+        "because\\s[^.?!]{0,30}\\s(might|may|could|can|will|would)\\s(\\p{L}+\\s)?(wear|thin|damage|harm|hurt|weaken|ruin|crack|break|erode|stain|loosen|destroy|irritate)\\p{L}*|weil\\s[^.?!]{0,40}(schädig|schwäch|angreif|abtrag|beschädig)\\p{L}*|porque\\s[^.?!]{0,40}(dañ|desgast|debilit|perjudic)\\p{L}*|parce qu\\S*\\s?[^.?!]{0,40}(abîm|endommag|affaibl|fragilis|attaqu|user|usure)\\p{L}*",
+      ),
+    ],
+    // A worry or a reason NOT to go ahead makes the same clause logical.
+    none: [re("avoid\\p{L}*|skip\\p{L}*|putting (it )?off|put off|delay\\p{L}*|worried|afraid|scared|nervous|hesita\\p{L}*|not|never|vermeid\\p{L}*|verzicht\\p{L}*|zöger\\p{L}*|angst|sorge|nicht|evit\\p{L}*|miedo|no|évit\\p{L}*|peur|hésit\\p{L}*|renonc\\p{L}*|pas")],
+    why: "the question gives the worry as the reason to want the treatment, so its premise contradicts the answer that follows",
+    fix: "ask it as the worry the video answers (\"Worried whitening might wear down enamel?\"), then answer it",
+  },
 ];
 
 /**
