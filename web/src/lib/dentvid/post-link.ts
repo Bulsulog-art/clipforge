@@ -1,6 +1,6 @@
 import { approveToken, verifyApproveToken, APPROVE_TTL_DAYS } from "./approve-link";
 import { storedCues, toSrt } from "./subtitles";
-import { isMissingColumn, postTexts, slotLabel, weekSchedule, type PostTexts } from "./posting";
+import { byPostingTime, isMissingColumn, postTexts, slotLabel, weekSchedule, type PostTexts } from "./posting";
 import { asLocale } from "./locale";
 import { downloadBase, filePlaces } from "./download-name";
 import type { Locale } from "@/content/dentvideo";
@@ -31,6 +31,11 @@ import { withCaptionEdit, type CaptionEditRow } from "./caption-edit";
  *         owner's or QA's flagged browser, a monitor, a bot) is kept as an
  *         internal event without the clinic: it never counts as the
  *         clinic's share and never uses up the video's one count.
+ *
+ * The page also names the week's next video still to post (nextToPost): once
+ * this one is ticked as posted, "Post the next one" opens that video's page
+ * under the same token, so a dentist who came from the email can post the
+ * whole week without going back to the email or signing in.
  *
  * Nothing here publishes anything; the clinic posts the video itself.
  */
@@ -94,7 +99,27 @@ export type PostView =
         /** The download name without its extension, as the app's library gives it (download-name.ts). */
         file?: string;
       };
+      /** The week's next video still to post (nextToPost), for "Post the next one" once this one is ticked. */
+      next?: { id: string; title: string };
     };
+
+/**
+ * The week's next video to post after `current`: a video the page would show
+ * (shareable) that is not ticked as posted, in posting order (the week's
+ * schedule, posting.ts), starting after `current` and wrapping round to the
+ * week's first. null when this was the last one.
+ */
+export function nextToPost(items: PostItem[], current: string, week: string, place: { country?: string | null; locale: Locale }): { id: string; title: string } | null {
+  const order = byPostingTime(weekSchedule(items, week, place)).map(([id]) => id);
+  const at = order.indexOf(current);
+  const after = at < 0 ? order : [...order.slice(at + 1), ...order.slice(0, at)];
+  const byId = new Map(items.map((i) => [i.id, i]));
+  for (const id of after) {
+    const i = byId.get(id);
+    if (id !== current && shareable(i) && !i.posted_at) return { id: i.id, title: i.title ?? "" };
+  }
+  return null;
+}
 
 /** The share kit's subtitle file for a video, when it has stored cues. */
 function subtitlesOf(item: PostItem): { srt?: string } {
@@ -122,6 +147,7 @@ export async function loadPostView(t: string | null | undefined, v: string | nul
   const videoUrl = urls.get(item.video_path);
   if (!videoUrl) return { state: "nothing", locale };
   const slot = weekSchedule(items, tok.week, { country: clinic.country, locale }).get(item.id);
+  const next = nextToPost(items, item.id, tok.week, { country: clinic.country, locale });
   const ours = postTexts(item.copy as never);
   const edit = ours && deps.store.captionEdit ? await deps.store.captionEdit(tok.clinicId, item.id).catch(() => null) : null;
   return {
@@ -141,6 +167,7 @@ export async function loadPostView(t: string | null | undefined, v: string | nul
       // "Mon 7:00 PM" for an English clinic in the US, Canada, Australia or New Zealand; the slot's time already is the country's.
       slot: slot ? slotLabel(slot, locale, clinic.country) : undefined,
     },
+    ...(next ? { next } : {}),
   };
 }
 

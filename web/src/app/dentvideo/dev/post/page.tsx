@@ -19,7 +19,9 @@ export const generateMetadata = (): Metadata => devPreviewMeta("Post page previe
  * 404 unless DENTVIDEO_DEV_PREVIEW=1. Its buttons call a stub endpoint that
  * says yes, so the whole tap path can be walked.
  *
- *   /dentvideo/dev/post?lang=tr&state=pending|approved|invalid|nothing&country=US
+ *   /dentvideo/dev/post?lang=tr&state=pending|approved|posted|invalid|nothing&country=US
+ *
+ * state=posted: a video already ticked as posted, with "Post the next one" under it.
  *
  * `country` is the clinic's (profile.country): with lang=en, US shows "Tue 12:30 PM",
  * GB or none the 24-hour "Tue 12:30".
@@ -43,13 +45,15 @@ export default async function PostPreview({ searchParams }: { searchParams: Prom
             title: demo.title,
             videoUrl: demo.videoUrl,
             thumbUrl: demo.thumbUrl,
-            approval: state === "approved" ? "approved" : "pending",
-            posted: false,
+            approval: state === "approved" || state === "posted" ? "approved" : "pending",
+            posted: state === "posted",
             texts: demo.texts,
             slot: slotLabel(slot, locale, country),
             // The share kit's subtitle file, as the real page builds it from stored cues.
             srt: "1\n00:00:00,250 --> 00:00:02,900\n" + demo.title + "\n",
           },
+          // The week's next video still to post: shown once this one is ticked as posted.
+          next: { id: "00000000-0000-4000-8000-0000000000a2", title: demo.title },
         };
   // As on the real page: the header and footer speak the clinic's language.
   return (
