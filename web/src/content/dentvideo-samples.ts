@@ -40,10 +40,11 @@ export type SampleWeek = readonly [SampleVideo, SampleVideo, SampleVideo];
 export const SAMPLE_VIDEOS: Partial<Record<Locale, SampleWeek>> = {
   // Demo Dental Studio (US)
   en: [
-    { slug: "whitening-myths-debunked", name: "Whitening your teeth? Not as harsh as you think.", seconds: 25, hero: { start: 0.9, skip: [[6.8, 9.9]] }, topic: "Whitening and enamel" },
-    // These two can be the hero too, for a visitor from the ad that showed them (lib/dentvid/hero-ad-sample): their dark scene, measured as the first one's.
-    { slug: "caring-for-clear-aligners", name: "Aligners smelling off by evening?", seconds: 22, hero: { start: 0.9, skip: [[5.2, 8.9]] }, topic: "Caring for clear aligners" },
-    { slug: "proper-brushing-technique", name: "Your toothbrush skips one spot every morning.", seconds: 27, hero: { start: 0.9, skip: [[6.8, 11.1]] }, topic: "Brushing technique" },
+    { slug: "whitening-myths-debunked", name: "Does whitening thin enamel?", seconds: 25, hero: { start: 0.9, skip: [] }, topic: "Whitening and enamel" },
+    // These two can be the hero too, for a visitor from the ad that showed them (lib/dentvid/hero-ad-sample). The
+    // 2026-12-09 renders have no dark scene (worker/src/remotion/fixtures/en-samples-2026-12-09/luma-5fps.json).
+    { slug: "caring-for-clear-aligners", name: "Aligners smelling off by evening?", seconds: 22, hero: { start: 0.9, skip: [] }, topic: "Caring for clear aligners" },
+    { slug: "proper-brushing-technique", name: "Your toothbrush skips one spot every morning.", seconds: 27, hero: { start: 0.9, skip: [] }, topic: "Brushing technique" },
   ],
   // Demo Zahnarztpraxis (DE), Sie
   de: [
