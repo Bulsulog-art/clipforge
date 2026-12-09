@@ -339,6 +339,8 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // 1234 (2026-12-09, funnel QA): the email code is asked on the clinic step right after sign-up (EarlyVerify in
     // onboarding.tsx, three more lines of copy in eight languages in dentvideo-auth.ts, `where` on the confirm
     // call; ~3.5 KB), plus the pixel guard above. 1232.96 with all.
-    expect(kb(g.client)).toBeLessThan(1234);
+    // 1236: the same, merged with #354 (post-now.tsx posts the week from the email, ~1.1 KB of source) and the
+    // Lead docstring in meta-client.ts. 1234.04 with all.
+    expect(kb(g.client)).toBeLessThan(1236);
   });
 });
