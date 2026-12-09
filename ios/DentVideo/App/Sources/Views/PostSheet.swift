@@ -155,6 +155,8 @@ struct PostSheet: View {
 
     /// Download if needed, save to Photos, copy the text.
     private func prepare() async {
+        // A second tap before the button is gone would save the video to Photos twice.
+        guard step != .preparing else { return }
         error = nil
         step = .preparing
         do {

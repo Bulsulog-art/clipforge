@@ -103,6 +103,28 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(m.items.isEmpty)
     }
 
+    /// The token refresh works but the server still says 401 (the login lost DentVideo): the app
+    /// signs out and the tokens leave the Keychain, so the next launch does not come back signed in.
+    func testAGoneSessionForgetsTheTokens() async {
+        let store = TestStore(Fx.tokens)
+        let t = ScriptedTransport { r in
+            if r.url!.path.hasSuffix("session/refresh") {
+                return (200, ["accessToken": "a2", "refreshToken": "r2", "expiresAt": 4_000_000_000, "user": ["id": "u1", "email": "a@clinic.example"]])
+            }
+            return (401, ["code": "unauthorized"])
+        }
+        let m = AppModel(store: store, transport: t, uploads: UploadCenter(identifier: "test.\(UUID().uuidString)"))
+        m.phase = .signedIn
+        await m.refresh()
+        await waitUntil { m.phase == .signedOut }
+        XCTAssertEqual(m.phase, .signedOut)
+        await waitUntil { store.load() == nil }
+        XCTAssertNil(store.load(), "no session left on the phone")
+        let relaunch = AppModel(store: store, transport: t, uploads: UploadCenter(identifier: "test.\(UUID().uuidString)"))
+        await relaunch.bootstrap()
+        XCTAssertEqual(relaunch.phase, .signedOut)
+    }
+
     func testServerErrorShowsAMessage() async {
         let m = model(ScriptedTransport { _ in (500, Data()) })
         await m.refresh()
@@ -161,6 +183,52 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(n, 0)
         XCTAssertTrue(m.items.allSatisfy { $0.approval == .pending })
         XCTAssertEqual(m.notice?.text, L("error.offline"))
+    }
+
+    /// A pull-to-refresh lands while "Approve all" is out and brings a longer list in another
+    /// order. The rollback once indexed the old list by position: out of range, a crash.
+    func testApproveAllSurvivesTheListChangingMeanwhile() async {
+        let m = model(server { r in
+            if r.url!.path.hasSuffix("approve-week") {
+                Thread.sleep(forTimeInterval: 0.4)
+                return (200, ["ok": true, "approved": 1, "ids": ["a"]] as [String: Any])
+            }
+            return (200, ["ok": true] as [String: Any])
+        })
+        await m.refresh()
+        let task = Task { await m.approveAllReady(week: Fx.week) }
+        try? await Task.sleep(for: .milliseconds(150))
+        m.items = Self.decode([Fx.item("c", status: "flagged"), Fx.item("a"), Fx.item("x1"), Fx.item("x2"), Fx.item("b")])
+        let n = await task.value
+        XCTAssertEqual(n, 1)
+        XCTAssertEqual(m.items.map(\.id), ["c", "a", "x1", "x2", "b"], "the refreshed list is kept")
+        XCTAssertEqual(m.items.first { $0.id == "a" }?.approval, .approved)
+        XCTAssertEqual(m.items.first { $0.id == "b" }?.approval, .pending, "not approved by the server: back to undecided")
+        XCTAssertEqual(m.items.first { $0.id == "x1" }?.approval, .pending)
+    }
+
+    func testApproveAllFailureKeepsWhatARefreshBrought() async {
+        let m = model(server { r in
+            if r.url!.path.hasSuffix("approve-week") {
+                Thread.sleep(forTimeInterval: 0.4)
+                throw URLError(.timedOut)
+            }
+            return (200, ["ok": true] as [String: Any])
+        })
+        await m.refresh()
+        let task = Task { await m.approveAllReady(week: Fx.week) }
+        try? await Task.sleep(for: .milliseconds(150))
+        m.items = Self.decode([Fx.item("a"), Fx.item("b"), Fx.item("new")])
+        let n = await task.value
+        XCTAssertEqual(n, 0)
+        XCTAssertEqual(m.items.map(\.id), ["a", "b", "new"], "a failed bulk approve does not bring back the old list")
+        XCTAssertTrue(m.items.allSatisfy { $0.approval == .pending })
+        XCTAssertEqual(m.notice?.text, L("error.offline"))
+    }
+
+    static func decode(_ list: [[String: Any]]) -> [VideoItem] {
+        let data = try! JSONSerialization.data(withJSONObject: Fx.items(list))
+        return try! JSONDecoder().decode(ItemsResponse.self, from: data).items
     }
 
     func testPostedTick() async {
@@ -238,6 +306,15 @@ final class AppModelTests: XCTestCase {
             XCTAssertEqual(wrong.message(for: error), L("signin.error.credentials"))
             XCTAssertNotEqual(wrong.phase, .signedIn)
         }
+        // The server answers another product's login like a wrong password (401, F4)…
+        let sameAsWrong = model(ScriptedTransport { _ in (401, ["code": "invalid_credentials"]) }, tokens: nil)
+        do {
+            try await sameAsWrong.signIn(email: "other@b.c", password: "x")
+            XCTFail("should throw")
+        } catch {
+            XCTAssertEqual(sameAsWrong.message(for: error), L("signin.error.credentials"))
+        }
+        // …an older server's 403 is still a sentence, never a generic error.
         let other = model(ScriptedTransport { _ in (403, ["code": "not_dentvideo"]) }, tokens: nil)
         do {
             try await other.signIn(email: "a@b.c", password: "x")

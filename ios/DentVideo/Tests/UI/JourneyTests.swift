@@ -21,12 +21,14 @@ final class SessionJourneyTests: DVTestCase {
         XCTAssertFalse(el("card.d1").exists)
     }
 
+    /// Another product's login gets the wrong-password sentence (the server answers both alike).
     func testSignInWithAnotherProductsLogin() {
         launch(["SignedIn": "0"])
         type(wait(el("signin.email")), "other@clinic.example")
         type(el("signin.password"), "x")
         el("signin.submit").tap()
-        XCTAssertTrue(wait(el("signin.error")).label.contains(Strings.value("signin.error.notDentVideo")))
+        XCTAssertTrue(wait(el("signin.error")).label.contains(Strings.value("signin.error.credentials")))
+        XCTAssertFalse(el("card.d1").exists)
     }
 
     func testSignInButtonNeedsAnEmailAndPassword() {
@@ -44,6 +46,18 @@ final class SessionJourneyTests: DVTestCase {
         wait(text(Strings.value("forgot.sent")))
         text(Strings.value("common.done")).tap()
         wait(el("signin.email"))
+    }
+
+    /// The server could not send the link: the sheet says so and keeps the form (never "sent"),
+    /// and the dentist can try again.
+    func testForgotPasswordWhenTheMailCannotBeSent() {
+        launch(["SignedIn": "0", "ResetMail": "down"])
+        type(wait(el("signin.email")), "hello@sample.example")
+        text(Strings.value("signin.forgot")).tap()
+        wait(el("forgot.send")).tap()
+        wait(el("forgot.error"), 10, "the failure sentence")
+        XCTAssertFalse(text(Strings.value("forgot.sent")).exists, "never says the link is on its way")
+        XCTAssertTrue(el("forgot.send").isEnabled, "can try again")
     }
 
     func testExpiredSessionIsRefreshedWithoutTheDentistNoticing() {

@@ -301,6 +301,8 @@ enum DemoFlags {
     static var camera: String { str("DVCamera", "granted") }
     /// ok | fail | failonce | hold
     static var upload: String { str("DVUpload", "ok") }
+    /// The forgot-password mail: ok | down (the server cannot send it, 503)
+    static var resetMail: String { str("DVResetMail", "ok") }
     static var approveFail: Bool { str("DVApproveFail", "0") == "1" }
     static var clinicReject: Bool { str("DVClinicReject", "0") == "1" }
     /// Where a clinic without an active plan stands with the server (GET billing):
@@ -455,14 +457,20 @@ final class DemoServer: @unchecked Sendable {
         if path.hasSuffix("/session") {
             let email = (body["email"] as? String) ?? ""
             if (body["password"] as? String) == "wrong" { return (401, Self.json(["error": "x", "code": "invalid_credentials"]), [:]) }
-            if email.hasPrefix("other@") { return (403, Self.json(["code": "not_dentvideo"]), [:]) }
+            // Another product's login on the shared account server: the same answer as a wrong
+            // password (server security F4), so nothing tells that its password was right.
+            if email.hasPrefix("other@") { return (401, Self.json(["error": "x", "code": "invalid_credentials"]), [:]) }
             return (200, try enc.encode(tokens("fresh")), [:])
         }
         if path.hasSuffix("/session/refresh") {
             if DemoFlags.session == "revoked" { return (401, Data(), [:]) }
             return (200, try enc.encode(tokens("fresh")), [:])
         }
-        if path.hasSuffix("/password-reset") { return (200, Self.json(["ok": true]), [:]) }
+        if path.hasSuffix("/password-reset") {
+            // The server's mailer or auth API down: 503 with its sentence, never "sent".
+            if DemoFlags.resetMail == "down" { return (503, Self.json(["error": "Please try again in a few minutes."]), [:]) }
+            return (200, Self.json(["ok": true]), [:])
+        }
         // The preview library's plans: public files on the API's origin, no session.
         if path.hasPrefix("/dentvideo/preview/"), path.hasSuffix(".json") {
             let id = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent

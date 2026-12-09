@@ -10,7 +10,8 @@ import { rateLimited } from "@/lib/rate-limit-server";
  * POST /api/dentvideo/mobile/v1/session { email, password } — sign in from the iPhone app.
  * Answers the token set (the app keeps it in the Keychain); no cookie is set. Wrong password and
  * unknown address get the same answer. Accounts made by another app on the shared Liman are
- * refused (403 not_dentvideo) and their fresh session is revoked at once.
+ * refused with that same 401 answer (security F4: a distinct 403 told a caller that the password
+ * of another product's account was right), and their fresh session is revoked at once.
  */
 export const dynamic = "force-dynamic";
 
@@ -29,12 +30,13 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: err.signIn, code: "invalid_credentials" }, { status: 400, headers: NO_STORE });
 
   const { data, error } = await dvAnonClient().auth.signInWithPassword(parsed.data);
-  if (error || !data.session) return NextResponse.json({ error: err.signIn, code: "invalid_credentials" }, { status: 401, headers: NO_STORE });
+  const refused = () => NextResponse.json({ error: err.signIn, code: "invalid_credentials" }, { status: 401, headers: NO_STORE });
+  if (error || !data.session) return refused();
   if (!mayUseApp(data.user)) {
     await dvAdmin().auth.admin.signOut(data.session.access_token, "local").catch(() => {});
-    return NextResponse.json({ error: err.signIn, code: "not_dentvideo" }, { status: 403, headers: NO_STORE });
+    return refused();
   }
   const tokens = tokensOf(data.session, data.user);
-  if (!tokens) return NextResponse.json({ error: err.signIn, code: "invalid_credentials" }, { status: 401, headers: NO_STORE });
+  if (!tokens) return refused();
   return NextResponse.json(tokens, { headers: NO_STORE });
 }
