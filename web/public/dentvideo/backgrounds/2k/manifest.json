@@ -1,8 +1,35 @@
 {
  "width": 1620,
  "height": 2880,
- "note": "Built by build-2k.py from pexels.v3.json originals; same 9:16 window as the 1080 file.",
+ "note": "Built by build-2k.py from pexels.v3.json originals (same 9:16 window as the 1080 file) and pexels.v4.json originals (2K only).",
  "images": [
+  {
+   "id": "aligners-40",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 344938,
+   "sha256": "5536597526e352f5c98a4b13afad73a67f43a47afaef9daf4be3963e1773d667",
+   "from": "4128x6192",
+   "pexelsId": 28470229
+  },
+  {
+   "id": "aligners-41",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 559990,
+   "sha256": "61853465e9e8bbed1a3b000f34c80b1400f2164e358a4a4eccae3bf0f57ccdec",
+   "from": "4000x6000",
+   "pexelsId": 35000852
+  },
+  {
+   "id": "aligners-42",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 328330,
+   "sha256": "0899bf92c5c0321c6940fea5a988616b17a301feb411eb566860cce80ad86b90",
+   "from": "6240x4160",
+   "pexelsId": 28407748
+  },
   {
    "id": "cleaning-40",
    "width": 1620,
@@ -128,6 +155,105 @@
    "sha256": "dd7745653c528871b872a28b0efed93b1b981bba63fbfd64d91c997b5b8107b8",
    "from": "2400x3600",
    "pexelsId": 4465126
+  },
+  {
+   "id": "hygiene-47",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 743701,
+   "sha256": "a740667812c66136e86bc4bf5c11c9383fa122338b56cf16610c64e6f7d27c6a",
+   "from": "4000x6000",
+   "pexelsId": 9324383
+  },
+  {
+   "id": "hygiene-48",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 643082,
+   "sha256": "4bc889f19f73b2798fe0db83f8426f996147c5feb11a0087fe27c66b9e44f931",
+   "from": "5195x3468",
+   "pexelsId": 7220888
+  },
+  {
+   "id": "hygiene-49",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 494120,
+   "sha256": "99afb4e4c188aab74330218db057ca61f25d690428631e8ab625017f5a781cb2",
+   "from": "3657x5485",
+   "pexelsId": 6763078
+  },
+  {
+   "id": "implants-40",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 298884,
+   "sha256": "adc4ca489fd67a7f6a009f3ccd22a35b37490f5fa3d081a25fea2a254c35088a",
+   "from": "3952x5928",
+   "pexelsId": 6502306
+  },
+  {
+   "id": "implants-41",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 362731,
+   "sha256": "6ffe8d440308e921761e183f0eec18143b2eb4900aa4faa7ceaf814c8a524ff3",
+   "from": "6186x4124",
+   "pexelsId": 6502343
+  },
+  {
+   "id": "implants-42",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 396993,
+   "sha256": "28aa2cc936e2293ac34ee8aa019484a7c8546bbb2fba5424ce1fcf8047b996ab",
+   "from": "3489x5234",
+   "pexelsId": 6529219
+  },
+  {
+   "id": "implants-43",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 619326,
+   "sha256": "9130dab6cf1c61786e889d1d90b73b1ee46b63b1094e14825e4a34ad7f180391",
+   "from": "6000x4000",
+   "pexelsId": 5355730
+  },
+  {
+   "id": "whitening-40",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 580354,
+   "sha256": "02ed655599e33617cc71822daaa3a2e47d1b6db5a5069679ee24655acbce9a12",
+   "from": "5184x2920",
+   "pexelsId": 7298633
+  },
+  {
+   "id": "whitening-41",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 414611,
+   "sha256": "1e6c552b4a508a0e01dac7f09ba51e38d70cf1c927326dd718f58e913d693c1d",
+   "from": "6720x4480",
+   "pexelsId": 6627570
+  },
+  {
+   "id": "whitening-42",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 248615,
+   "sha256": "08240e4d441c57aa1d314009f6a0c9862b67c47df283d9c1732f957c1f88b5ee",
+   "from": "6000x4000",
+   "pexelsId": 5355899
+  },
+  {
+   "id": "whitening-43",
+   "width": 1620,
+   "height": 2880,
+   "bytes": 517824,
+   "sha256": "d9d4bb1f4e6ad071061560188618eca1355718d9f829f96d70b551861f21dbad",
+   "from": "6720x4480",
+   "pexelsId": 6627574
   }
  ]
 }

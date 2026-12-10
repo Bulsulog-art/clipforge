@@ -13,7 +13,8 @@ import type { Topic } from "./photos";
 const TOPIC_STEMS: [Topic, RegExp][] = [
   ["whitening", /whiten|bleach|beyaz|blanq|blanch|wybiel/i],
   ["aligners", /aligner|şeffaf plak|plak |schiene|alineador|aligneur|nakładk/i],
-  ["implant", /implant/i],
+  // Turkish capitalises the dotted i: "İmplant" (U+0130) is not matched by /implant/i.
+  ["implant", /[iİ]mplant/i],
   ["cleaning", /tartar|scaling|cleaning|diş taşı|temizli|zahnstein|zahnreinigung|sarro|limpieza|tartre|détartr|kamień/i],
   ["brushing", /brush|gumline|floss|fırça|diş ipi|putz|zahnseide|cepill|hilo dental|bross|fil dentaire|szczot|nić/i],
 ];

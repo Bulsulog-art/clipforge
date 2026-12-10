@@ -5,8 +5,10 @@ import type { ArchZone, DiagramId } from "./topic.js";
 
 /**
  * Code-drawn diagrams for the clinical look (spec section 7): a tooth arch with
- * zones, a brush at 45 degrees to the gumline, floss in a C around a tooth. Brand
- * coloured, no stock imagery. Each needs a dentist's one-time sign-off before a
+ * zones, a brush at 45 degrees to the gumline, floss in a C around a tooth. Drawn
+ * in brandInk, the brand darkened to 4.5:1 on white, never the raw brand: a yellow
+ * or pale clinic colour vanished on the white card (KM-203 for graphics, KM-210).
+ * Tints (the gum, the ridge) may stay light. No stock imagery. Each needs a dentist's one-time sign-off before a
  * clinic's video may carry it (topic.ts DIAGRAMS); until then only sample review
  * renders draw them.
  *
@@ -36,8 +38,8 @@ function pop(frame: number, at: number | undefined): number {
 
 const Badge: React.FC<{ x: number; y: number; n: number; roles: Roles; p: number }> = ({ x, y, n, roles, p }) => (
   <g transform={`translate(${x} ${y}) scale(${0.6 + 0.4 * p})`} opacity={p}>
-    <circle r={BADGE_R} fill={roles.brand} stroke="#FFFFFF" strokeWidth={6} />
-    <text textAnchor="middle" dy="0.36em" fontFamily='"Inter", sans-serif' fontWeight={800} fontSize={38} fill={roles.onBrand}>
+    <circle r={BADGE_R} fill={roles.brandInk} stroke="#FFFFFF" strokeWidth={6} />
+    <text textAnchor="middle" dy="0.36em" fontFamily='"Inter", sans-serif' fontWeight={800} fontSize={38} fill="#FFFFFF">
       {n}
     </text>
   </g>
@@ -127,9 +129,9 @@ const Arch: React.FC<DiagramProps> = ({ roles, frame, zones = [], at = [], width
       {/* The gum ridge the teeth stand in. */}
       <path d={archPath(0, 0, 1)} fill="none" stroke={roles.brandTint} strokeWidth={118} strokeLinecap="round" strokeLinejoin="round" />
       {/* Along the gums: the gingival margin on the outer (cheek and lip) side of every tooth. */}
-      {gum ? <path d={archPath(40, 0, 1)} fill="none" stroke={roles.brand} strokeWidth={9} strokeLinecap="round" opacity={gum.p} /> : null}
+      {gum ? <path d={archPath(40, 0, 1)} fill="none" stroke={roles.brandInk} strokeWidth={9} strokeLinecap="round" opacity={gum.p} /> : null}
       {/* Inside fronts: the lingual (tongue-side) surfaces of the six front teeth. */}
-      {lingual ? <path d={archPath(-30, 0, 0.36)} fill="none" stroke={roles.brand} strokeWidth={12} strokeLinecap="round" opacity={lingual.p} /> : null}
+      {lingual ? <path d={archPath(-30, 0, 0.36)} fill="none" stroke={roles.brandInk} strokeWidth={12} strokeLinecap="round" opacity={lingual.p} /> : null}
       {teeth.map((t, k) => {
         const hit = molars && isMolar(t);
         return (
@@ -140,8 +142,8 @@ const Arch: React.FC<DiagramProps> = ({ roles, frame, zones = [], at = [], width
               width={t.w}
               height={t.d}
               rx={Math.min(t.w, t.d) * 0.42}
-              fill={hit ? mixOpacity(roles.brand, molars!.p) : TOOTH}
-              stroke={hit ? roles.brand : TOOTH_EDGE}
+              fill={hit ? mixOpacity(roles.brandInk, molars!.p * 0.85) : TOOTH}
+              stroke={hit ? roles.brandInk : TOOTH_EDGE}
               strokeWidth={3}
             />
           </g>
@@ -187,7 +189,7 @@ const Brush45: React.FC<DiagramProps> = ({ roles, frame, at = [], width }) => {
       />
       {/* The gum over the root; its edge on the tooth is the gumline. */}
       <path d="M130 316 C 190 304, 226 292, 248 300 L 422 300 C 446 292, 490 302, 560 316 L 560 510 L 130 510 Z" fill={gum} />
-      <path d="M130 316 C 190 304, 226 292, 248 300 M 422 300 C 446 292, 490 302, 560 316" fill="none" stroke={roles.brand} strokeWidth={7} strokeLinecap="round" />
+      <path d="M130 316 C 190 304, 226 292, 248 300 M 422 300 C 446 292, 490 302, 560 316" fill="none" stroke={roles.brandInk} strokeWidth={7} strokeLinecap="round" />
       {/* The tooth's long axis, the reference for the angle. */}
       <line x1={P.x} y1={P.y - R - 6} x2={P.x} y2={P.y + 8} stroke={INK} strokeOpacity={0.4} strokeWidth={4} strokeDasharray="10 10" />
       <g opacity={p} transform={`translate(${(1 - p) * 40} ${(1 - p) * -40})`}>
@@ -197,7 +199,7 @@ const Brush45: React.FC<DiagramProps> = ({ roles, frame, at = [], width }) => {
           return <line key={k} x1={root.x} y1={root.y} x2={tip.x} y2={tip.y} stroke={INK} strokeOpacity={0.62} strokeWidth={8} strokeLinecap="round" />;
         })}
         {/* The brush head, seen end on (the handle runs along the teeth, out of the picture). */}
-        <rect x={head.x - 70} y={head.y - 36} width={140} height={72} rx={22} fill={roles.brand} transform={`rotate(45 ${head.x} ${head.y})`} />
+        <rect x={head.x - 70} y={head.y - 36} width={140} height={72} rx={22} fill={roles.brandInk} transform={`rotate(45 ${head.x} ${head.y})`} />
         {/* The bristle line extended, and the 45 degree arc from the long axis to it. */}
         <line x1={P.x} y1={P.y} x2={P.x + R * Math.SQRT1_2} y2={P.y - R * Math.SQRT1_2} stroke={roles.brandInk} strokeWidth={4} strokeDasharray="10 10" />
         <path d={`M ${P.x} ${P.y - R} A ${R} ${R} 0 0 1 ${P.x + R * Math.SQRT1_2} ${P.y - R * Math.SQRT1_2}`} fill="none" stroke={roles.brandInk} strokeWidth={6} strokeLinecap="round" />
@@ -220,12 +222,12 @@ const Floss: React.FC<DiagramProps> = ({ roles, frame, at = [], width }) => {
       <rect x={150} y={330} width={500} height={150} rx={30} fill={roles.brandTint} />
       <path d={crown(210)} fill={TOOTH} stroke={TOOTH_EDGE} strokeWidth={4} />
       <path d={crown(410)} fill={TOOTH} stroke={TOOTH_EDGE} strokeWidth={4} />
-      <path d="M150 330 C 300 318, 500 318, 650 330" fill="none" stroke={roles.brand} strokeWidth={6} />
+      <path d="M150 330 C 300 318, 500 318, 650 330" fill="none" stroke={roles.brandInk} strokeWidth={6} />
       {/* The floss hugs the side of the right tooth in a C, just under the gumline. */}
       <path
         d="M 400 40 L 404 300 C 406 352, 470 360, 520 350"
         fill="none"
-        stroke={roles.brand}
+        stroke={roles.brandInk}
         strokeWidth={9}
         strokeLinecap="round"
         strokeDasharray="700"

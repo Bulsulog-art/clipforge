@@ -4,7 +4,7 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { PHOTOS_2K, backgroundFile, backgroundPath2k, stageBackgrounds } from "./backgrounds.js";
+import { CLINICAL_PHOTOS_2K, PHOTOS_2K, backgroundFile, backgroundPath2k, stageBackgrounds } from "./backgrounds.js";
 import { imageSize, type SourceSize } from "./resolution.js";
 import { BACKGROUND_LIBRARY } from "../dentvid/backgrounds/library.js";
 import { DENTAL_PHOTOS } from "../dentvid/backgrounds/suggest.js";
@@ -19,14 +19,34 @@ const manifest = JSON.parse(fs.readFileSync(path.join(DIR, "2k/manifest.json"), 
 const FRAME = { width: 1440, height: 2560 };
 
 describe("the 2K photo set", () => {
-  it("PHOTOS_2K is exactly the folder's manifest, and every file is what the manifest says", () => {
-    expect([...PHOTOS_2K].sort()).toEqual(manifest.images.map((i) => i.id).sort());
+  it("PHOTOS_2K and CLINICAL_PHOTOS_2K are exactly the folder's manifest, and every file is what the manifest says", () => {
+    const all = [...PHOTOS_2K, ...CLINICAL_PHOTOS_2K].sort();
+    expect(new Set(all).size).toBe(all.length);
+    expect(all).toEqual(manifest.images.map((i) => i.id).sort());
     const files = fs.readdirSync(path.join(DIR, "2k")).filter((f) => f.endsWith(".jpg")).map((f) => f.slice(0, -4)).sort();
-    expect(files).toEqual([...PHOTOS_2K].sort());
+    expect(files).toEqual(all);
     for (const m of manifest.images) {
       const bytes = fs.readFileSync(path.join(DIR, "2k", `${m.id}.jpg`));
       expect(imageSize(bytes), m.id).toEqual({ width: 1620, height: 2880 });
       expect(crypto.createHash("sha256").update(bytes).digest("hex"), m.id).toBe(m.sha256);
+    }
+  });
+
+  it("every clinical-only photo has its source, photographer, page and licence on record (pexels.v4.json)", () => {
+    const v4 = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/dentvideo-backgrounds/pexels.v4.json"), "utf8")) as {
+      licence: string;
+      licenceUrl: string;
+      photos: { id: string; pexelsId: number; photographer: string; url: string; person: boolean }[];
+    };
+    expect(v4.licence).toBe("Pexels License");
+    expect(v4.licenceUrl).toBe("https://www.pexels.com/license/");
+    expect(v4.photos.map((p) => p.id).sort()).toEqual([...CLINICAL_PHOTOS_2K].sort());
+    for (const p of v4.photos) {
+      expect(p.url, p.id).toMatch(new RegExp(`^https://www\\.pexels\\.com/photo/[a-z0-9-]*-?${p.pexelsId}/$`));
+      expect(p.photographer, p.id).toBeTruthy();
+      expect(typeof p.person, p.id).toBe("boolean");
+      // Not in the planner's library: no 1080 file.
+      expect(PHOTOS_2K.has(p.id), p.id).toBe(false);
     }
   });
 
@@ -91,5 +111,13 @@ describe("staging photos for a 2K render", () => {
     expect(staged).toEqual(["r/cleaning-40.jpg"]);
     expect(imageSize(fs.readFileSync(path.join(assetDir, "cleaning-40.jpg")))).toEqual({ width: 1620, height: 2880 });
     expect(sources).toEqual([{ kind: "photo", name: "cleaning-40", width: 1620, height: 2880, upscale: 0.996 }]);
+  });
+
+  it("stages a clinical-only topic photo from its 2K file", async () => {
+    const assetDir = await fsp.mkdtemp(path.join(os.tmpdir(), "bg2k-stage-"));
+    const warnings: string[] = [];
+    const staged = await stageBackgrounds(["/dentvideo/backgrounds/aligners-40.jpg"], { assetDir, renderId: "r", dirs: [DIR], frame: FRAME, onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual([]);
+    expect(staged).toEqual(["r/aligners-40.jpg"]);
   });
 });

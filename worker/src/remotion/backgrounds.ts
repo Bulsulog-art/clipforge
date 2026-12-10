@@ -37,6 +37,22 @@ export const PHOTOS_2K: ReadonlySet<string> = new Set([
   "clinic-46", "hygiene-42", "hygiene-43", "hygiene-44", "hygiene-45", "hygiene-46",
 ]);
 
+/**
+ * Topic photos that only the clinical look draws (2026-12-10,
+ * scripts/dentvideo-backgrounds/pexels.v4.json): they have a 2K file and no
+ * 1080 one, and are not in the planner's library. clinical/photos.ts picks them
+ * by topic. The 2K manifest holds PHOTOS_2K and these.
+ */
+export const CLINICAL_PHOTOS_2K: ReadonlySet<string> = new Set([
+  "aligners-40", "aligners-41", "aligners-42", "hygiene-47", "hygiene-48", "hygiene-49",
+  "implants-40", "implants-41", "implants-42", "implants-43", "whitening-40", "whitening-41", "whitening-42", "whitening-43",
+]);
+
+/** Every photo with a 2K file. */
+export function has2k(id: string): boolean {
+  return PHOTOS_2K.has(id) || CLINICAL_PHOTOS_2K.has(id);
+}
+
 /** The 2K file of a library photo, as the web app serves it. */
 export function backgroundPath2k(webPath: string): string {
   return webPath.replace(/\/([a-z]+-\d{2}\.jpg)$/, "/2k/$1");
@@ -114,7 +130,7 @@ export async function stageBackgrounds(
       continue;
     }
     const id = path.basename(webPath, ".jpg");
-    if (opts.frame && !PHOTOS_2K.has(id)) {
+    if (opts.frame && !has2k(id)) {
       opts.onWarn?.(`background ${webPath} skipped: no 2K file (made at 1080x1920); not drawn stretched`);
       continue;
     }

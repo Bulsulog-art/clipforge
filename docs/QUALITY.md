@@ -517,3 +517,36 @@ API call): average frame brightness 201-219 of 255 (the live EN samples: 106-109
 sample is 1.3-1.9 s late from scene 3 on); no layout warning; every source at or under 1.0x.
 
 New checks: KM-196 to KM-204 in `docs/KNOWN_MISTAKES.md`; `scripts/check-dentvideo-sample.mts --light --poster`.
+
+### Video quality v3 (10.12.2026, same day): review fixes, layout and photos
+
+An independent review of the v2 renders and the owner's note ("the lower ~45 % of most frames is an empty
+light panel... it reads like a slide") led to a second pass. No API call; the existing narration and local
+Whisper word files were reused.
+
+- **Layout (KM-211, KM-212, KM-213).** No fixed panel any more. Split, diagram and end scenes are a full-bleed
+  photo with a white rounded sheet sized to its content (`layout.ts SHEET`, `sheetPlace`), placed top or bottom
+  where it hides less of the photo's subject (`pickSide`), inside the Reels/TikTok safe area. List and compare
+  rows still to come show as a faint preview (opacity 0.3) and brighten on their word. Boxes are solid within
+  4 frames (`MOTION.boxIn`); only the text staggers in. Text holds until the hard cut (KM-209).
+- **Photos (KM-207, KM-208).** 14 new Pexels photos at 2K (`scripts/dentvideo-backgrounds/pexels.v4.json`,
+  photographer and URL per photo, Pexels License). Each topic draws its own photos first (`TOPIC_PHOTOS`): the
+  four samples share no photo. The hook opens on a photo with one clear subject (`PhotoMeta.hook`). The end card
+  never puts the clinic's name over a person or a room (`endCardSafe`, `TOPIC_END`), because the Pexels licence
+  forbids implying that a person shown endorses a product. Turkish "İmplant" now reads as the implant topic.
+- **Graphics (KM-210).** Diagrams, number chips and compare marks are drawn on `brandInk` with white marks, so a
+  yellow or coral clinic colour stays visible on white (stills checked on #FF6F61 and #FFD400).
+- **Compare marks (KM-205).** Judged in either order ("Use / Skip" gets the check on "Use").
+- **Sample scripts.** Brushing hook is a question ("Ever feel your brush misses the same spot?"), "Fast
+  scrubbing" replaces "Too hard"; whitening says "It works on stains, not tooth structure."; the TR end card reads
+  "Hangi aşamada olduğunuzu kontrolde hekiminiz söyler." (voice unchanged) and the empty 6.7-9.0 s scene is a card.
+
+Measured on the four 1440x2560 renders, compressed with `scripts/compress-dentvideo-sample.mts` (H.264 CRF 19,
+capped at 6 Mbps): brushing 4.40 Mbps, aligners 3.83, whitening 3.67, TR implant 3.59 (the live EN samples were
+about 0.3); loudness -14.0 to -14.5 LUFS, true peak -1.9 to -3.1 dBTP; average brightness 166-187. One KM-193
+flag: brushing 20-23 s at 83 % of the median (mean luma 165, above the 140 light floor; a closer crop of the
+bearded hook photo), judged not dark. No layout warning in any render.
+
+Still unproven: no dentist has signed off the three diagrams (clinic renders still do not draw them); people in
+stock photos appear in the body of clinic videos, which the owner should confirm against the Pexels terms; with
+four staged photos, a 7-scene video shows each body photo twice (different crops).

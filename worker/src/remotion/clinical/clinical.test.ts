@@ -3,17 +3,21 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { contrastRatio } from "../theme.js";
-import { PHOTOS_2K } from "../backgrounds.js";
+import { CLINICAL_PHOTOS_2K, PHOTOS_2K } from "../backgrounds.js";
 import { MAX_SOURCE_UPSCALE, OUTPUT_SCALE as RENDER_SCALE } from "../resolution.js";
 import type { ScenePlan } from "../scene-plan.js";
 import { CLIPFORGE_THEMES, THEMES } from "../scene-plan.js";
 import { offeredTheme } from "../plan-from-prompt.js";
 import { DEFAULT_BRAND, INK, PAPER, roles, TEXT_MIN } from "./roles.js";
-import { EXCLUDED, frameIn, maxZoom, MAX_UPSCALE, metaOf, OUTPUT_SCALE, PHOTO_META, TOPIC_PHOTOS, upscaleOf } from "./photos.js";
+import { endCardSafe, EXCLUDED, frameIn, maxZoom, MAX_UPSCALE, metaOf, OUTPUT_SCALE, PHOTO_META, TOPIC_END, TOPIC_PHOTOS, upscaleOf } from "./photos.js";
 import { DIAGRAMS, diagramAllowed } from "./topic.js";
 import {
   clinicalBackgrounds,
   compareJudged,
+  compareMarks,
+  pickSide,
+  SHEET,
+  sheetPlace,
   estimateMeasure,
   FIRST_ITEM_MAX,
   FIT_FLOOR,
@@ -23,6 +27,7 @@ import {
   lineIn,
   MIN_TEXT,
   MOTION,
+  boxIn,
   outsideSafe,
   photoChangesOnlyOnCuts,
   planClinical,
@@ -53,8 +58,8 @@ describe("clinical roles: every brand colour stays readable", () => {
 });
 
 describe("clinical photos", () => {
-  it("are exactly the 2K library minus the excluded one", () => {
-    expect(PHOTO_META.map((m) => m.id).sort()).toEqual([...PHOTOS_2K].filter((id) => !EXCLUDED.has(id)).sort());
+  it("are exactly the 2K photos minus the excluded one", () => {
+    expect(PHOTO_META.map((m) => m.id).sort()).toEqual([...PHOTOS_2K, ...CLINICAL_PHOTOS_2K].filter((id) => !EXCLUDED.has(id)).sort());
   });
   it("share the render scale and the upscale cap with resolution.ts", () => {
     expect(OUTPUT_SCALE).toBe(RENDER_SCALE);
@@ -63,8 +68,12 @@ describe("clinical photos", () => {
   it("every topic pool names only known, non-excluded photos", () => {
     for (const ids of Object.values(TOPIC_PHOTOS)) for (const id of ids) expect(metaOf(`/dentvideo/backgrounds/${id}.jpg`), id).toBeDefined();
   });
-  it("the end card never uses a stock treatment room (KM-67)", () => {
-    for (const id of TOPIC_PHOTOS.end) expect(metaOf(`/x/${id}.jpg`)?.room, id).toBeFalsy();
+  it("the end card never uses a stock treatment room (KM-67) or a person (KM-208)", () => {
+    for (const id of [...TOPIC_PHOTOS.end, ...Object.values(TOPIC_END)]) {
+      expect(metaOf(`/x/${id}.jpg`)?.room, id).toBeFalsy();
+      expect(metaOf(`/x/${id}.jpg`)?.person, id).toBeFalsy();
+      expect(endCardSafe(id!), id).toBe(true);
+    }
   });
   it("no window, crop or push draws a source pixel above 1.1 device pixels (KM-195)", () => {
     const windows: [number, number][] = [
@@ -113,7 +122,7 @@ describe("planClinical", () => {
   it("stages at most four photos, the last an end-card photo", () => {
     expect(photos.length).toBeLessThanOrEqual(4);
     const last = photos[photos.length - 1].match(/([a-z]+-\d{2})\.jpg$/)![1];
-    expect(TOPIC_PHOTOS.end).toContain(last);
+    expect(endCardSafe(last)).toBe(true);
   });
 
   for (const seed of seeds) {
@@ -129,7 +138,9 @@ describe("planClinical", () => {
       const shots = cp.scenes.filter((s) => s.shot).map((s) => `${s.shot!.src}|${s.shot!.crop}`);
       expect(new Set(shots).size).toBe(shots.length);
       const endShot = cp.scenes[cp.scenes.length - 1].shot;
-      if (endShot) expect(metaOf(endShot.src)?.room).toBeFalsy();
+      if (endShot) expect(endCardSafe(endShot.src.match(/([a-z]+-\d{2})\.jpg$/)![1])).toBe(true);
+      // The hook opens on a photo with one clear subject (KM-208).
+      expect(metaOf(cp.scenes[0].shot!.src)?.hook).toBe(true);
     });
   }
 
@@ -200,6 +211,31 @@ describe("list items", () => {
   });
 });
 
+describe("KM-213 box entrance", () => {
+  it("a card or sheet is solid within a few frames, never a slow ghost box over the photo", () => {
+    expect(boxIn(0).opacity).toBe(0);
+    expect(boxIn(2).opacity).toBeGreaterThan(0.8);
+    expect(boxIn(MOTION.boxIn).opacity).toBe(1);
+    expect(MOTION.boxIn).toBeLessThanOrEqual(5);
+    const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "ClinicalVideo.tsx"), "utf8");
+    expect(src).not.toMatch(/const enter = lineIn\(/);
+    expect(src).not.toMatch(/opacity: a\(0\)\.opacity/);
+  });
+});
+
+describe("KM-212 pending rows", () => {
+  it("rows still to come show as a faint preview, never a blank reserved space", () => {
+    const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "ClinicalVideo.tsx"), "utf8");
+    const m = src.match(/export const GHOST = ([0-9.]+);/);
+    expect(m).not.toBeNull();
+    const ghost = Number(m![1]);
+    // Visible enough to fill the sheet, faint enough to read as "coming".
+    expect(ghost).toBeGreaterThanOrEqual(0.2);
+    expect(ghost).toBeLessThanOrEqual(0.45);
+    expect(src).toMatch(/Math\.max\(GHOST \* ghost\.opacity, own\.opacity\)/);
+  });
+});
+
 describe("text fitting", () => {
   it("never goes below the floor or the 38 px minimum, and says when it overflows", () => {
     for (const role of Object.values(T)) {
@@ -223,11 +259,12 @@ describe("text fitting", () => {
 });
 
 describe("motion", () => {
-  it("text leaves before the cut and the next text arrives after it (never two text sets at once)", () => {
+  it("KM-209: text holds, whole, up to the hard cut and the next text arrives after it", () => {
     const frames = 90;
-    expect(textOut(frames - 1, frames, false).opacity).toBe(0);
-    expect(textOut(frames - MOTION.out - 1, frames, false).opacity).toBe(1);
-    expect(textOut(frames - 1, frames, true).opacity).toBe(1);
+    for (let f = frames - 10; f < frames; f++) {
+      expect(textOut(f, frames, false)).toEqual({ opacity: 1, y: 0 });
+      expect(textOut(f, frames, true)).toEqual({ opacity: 1, y: 0 });
+    }
     // first line of the next scene starts invisible at the cut
     expect(lineIn(0, 0, 0).opacity).toBe(0);
     expect(lineIn(MOTION.lineIn + 1, 0, 0).opacity).toBe(1);
@@ -274,5 +311,76 @@ describe("KM-205 compare marks follow the labels, not the position", () => {
   it("the renderer asks compareJudged before drawing a mark", () => {
     const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "ClinicalVideo.tsx"), "utf8");
     expect(src).toMatch(/judged \? <Mark/);
+  });
+});
+
+describe("KM-205 marks in either order", () => {
+  const m = (l: string, r: string) => compareMarks({ label: l }, { label: r });
+  it("a check on the side to do, a cross on the side to skip, whichever comes first", () => {
+    expect(m("Use", "Skip")).toEqual(["good", "bad"]); // aligners: soft brush and cool water / toothpaste
+    expect(m("Skip", "Instead")).toEqual(["bad", "good"]); // brushing: fast scrubbing / gentle strokes
+    expect(m("Too hard", "Better")).toEqual(["bad", "good"]);
+    expect(m("Önce", "Ardından")).toBeUndefined(); // implant steps: neither is wrong
+    expect(m("You may notice", "Usually")).toBeUndefined();
+    expect(m("Common", "Not typical")).toBeUndefined();
+  });
+  it("the renderer takes the mark of each side from compareMarks", () => {
+    const src = fs.readFileSync(path.join(here, "ClinicalVideo.tsx"), "utf8");
+    expect(src).toMatch(/compareMarks\(compare\.left, compare\.right\)/);
+    expect(src).toMatch(/marks\?\.\[i\] === "good"/);
+  });
+});
+
+describe("KM-208 topic photos", () => {
+  const plan = (title: string, scenes: ScenePlan["scenes"]) => ({ title, scenes, backgrounds: ["/dentvideo/backgrounds/hygiene-45.jpg", "/dentvideo/backgrounds/clinic-44.jpg"] }) as unknown as ScenePlan;
+  const videos = {
+    aligners: plan("Keeping clear aligners fresh", [{ kind: "hook", text: "Aligners smelling off?", seconds: 3 }] as never),
+    whitening: plan("Does whitening thin your enamel?", [{ kind: "hook", text: "Does whitening thin enamel?", seconds: 3 }] as never),
+    implant: plan("İmplant Tedavisinin Aşamaları", [{ kind: "hook", text: "İmplant yapıldı.", seconds: 3 }] as never),
+    brushing: plan("Brushing the spots most people miss", [{ kind: "hook", text: "Brush at the gumline.", seconds: 3 }] as never),
+  };
+  const ids = (p: ScenePlan) => clinicalBackgrounds(p).map((src) => src.match(/([a-z]+-\d{2})\.jpg$/)![1]);
+  for (const [topic, p] of Object.entries(videos)) {
+    it(`${topic}: every staged photo is one of the topic's own, the first a hook photo, none a plan's off-topic pick`, () => {
+      const got = ids(p);
+      expect(got.length).toBeGreaterThanOrEqual(3);
+      for (const id of got) expect([...TOPIC_PHOTOS[topic as keyof typeof TOPIC_PHOTOS], TOPIC_END[topic as keyof typeof TOPIC_END]], id).toContain(id);
+      expect(metaOf(`/x/${got[0]}.jpg`)?.hook, got[0]).toBe(true);
+      expect(got).not.toContain("hygiene-45");
+      expect(got).not.toContain("clinic-44");
+    });
+  }
+  it("the four sample topics share no photo", () => {
+    const all = Object.values(videos).flatMap(ids);
+    expect(new Set(all).size).toBe(all.length);
+  });
+  it("KM-207: the brush with toothpaste on it is in no topic pool", () => {
+    for (const pool of Object.values(TOPIC_PHOTOS)) expect(pool).not.toContain("hygiene-45");
+  });
+  it("a card goes where it hides less of the subject", () => {
+    const low = { focal: { x: 0.5, y: 0.5 }, subject: { x0: 0, y0: 0.6, x1: 1, y1: 0.95 } };
+    const high = { focal: { x: 0.5, y: 0.5 }, subject: { x0: 0, y0: 0.05, x1: 1, y1: 0.4 } };
+    const top = { y0: 380, y1: 800 };
+    const bottom = { y0: 1074, y1: 1494 };
+    expect(pickSide(low, "wide", top, bottom)).toBe("top");
+    expect(pickSide(high, "wide", top, bottom)).toBe("bottom");
+  });
+});
+
+describe("KM-211 no empty panel", () => {
+  it("a sheet is its content plus padding, ends inside the safe area's foot, and never runs to the frame's bottom", () => {
+    for (const contentH of [120, 300, 600]) {
+      const p = sheetPlace(contentH, { topY: SAFE.y0 + 124, yMax: SAFE.y1 });
+      expect(p.h).toBe(SHEET.rule + 2 * SHEET.pad + contentH);
+      // content bottom (sheet bottom minus padding) inside the safe area, with room for descenders
+      expect(p.bottom + p.h - SHEET.pad).toBeLessThanOrEqual(SAFE.y1 - 10);
+      // the sheet ends well above the frame's foot: the photo shows below it
+      expect(p.bottom + p.h).toBeLessThan(1920 - 300);
+      expect(p.top).toBeGreaterThanOrEqual(SAFE.y0);
+    }
+  });
+  it("no layout paints a panel from its text to the bottom of the frame", () => {
+    const src = fs.readFileSync(path.join(here, "ClinicalVideo.tsx"), "utf8");
+    expect(src).not.toMatch(/top: panelTop, bottom: 0/);
   });
 });

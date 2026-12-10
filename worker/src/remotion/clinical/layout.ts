@@ -1,7 +1,7 @@
 import type { Scene, ScenePlan } from "../scene-plan.js";
 import { FPS } from "../scene-plan.js";
 import { layoutUnits } from "../script.js";
-import { metaOf, photoId, shotPool, subjectLow, TOPIC_PHOTOS, type Shot, type Topic } from "./photos.js";
+import { endCardSafe, frameIn, metaOf, photoId, shotPool, TOPIC_END, TOPIC_PHOTOS, type PhotoMeta, type Shot, type Topic } from "./photos.js";
 import { archZones, bare, detectTopic, diagramAllowed, diagramFor, eyebrowFor, keywordIndex, sceneText, caps, type ArchZone, type DiagramId } from "./topic.js";
 
 /**
@@ -140,6 +140,9 @@ export const MOTION = {
   rise: 24,
   lineIn: 9,
   stagger: 4,
+  /** A card or sheet is solid within this many frames: a slow fade read as the photo
+   *  showing through a ghost box for a third of a second after every cut (KM-213). */
+  boxIn: 4,
   /** Outgoing text fades and lifts this far over the last `out` frames before a cut. */
   lift: 16,
   out: 6,
@@ -154,18 +157,29 @@ export const MOTION = {
 } as const;
 
 /** Opacity and offset of line `i` of a block whose first line starts at `from`. */
+/** Opacity and lift of a card or sheet box entering at `from` (KM-213). */
+export function boxIn(frame: number, from = 0): { opacity: number; y: number } {
+  const t = Math.min(1, Math.max(0, (frame - from) / MOTION.boxIn));
+  const e = 1 - (1 - t) ** 3;
+  return { opacity: e, y: (1 - e) * MOTION.rise };
+}
+
 export function lineIn(frame: number, i: number, from: number): { opacity: number; y: number } {
   const t = Math.min(1, Math.max(0, (frame - from - i * MOTION.stagger) / MOTION.lineIn));
   const e = 1 - (1 - t) ** 3;
   return { opacity: e, y: (1 - e) * MOTION.rise };
 }
 
-/** Text opacity and lift for the scene's own exit: hard cut after it, never two text sets at once. */
-export function textOut(frame: number, duration: number, last: boolean): { opacity: number; y: number } {
-  if (last) return { opacity: 1, y: 0 };
-  // t reaches 1 on the scene's last frame: the text is gone before the cut.
-  const t = Math.min(1, Math.max(0, (frame - (duration - MOTION.out) + 1) / MOTION.out));
-  return { opacity: 1 - t, y: -MOTION.lift * t };
+/**
+ * Text opacity and lift for the scene's own exit. The text holds, fully there,
+ * up to the hard cut and leaves with its scene: never two text sets at once,
+ * and never a frame of photo and empty card before a cut. (Until 2026-12-10 it
+ * faded out over the last 6 frames, which left blank or half-faded frames
+ * before every cut: KM-209.) `frame`, `duration` and `last` stay in the
+ * signature so a later exit move has one place to go.
+ */
+export function textOut(_frame: number, _duration: number, _last: boolean): { opacity: number; y: number } {
+  return { opacity: 1, y: 0 };
 }
 
 // MARK: - The plan
@@ -177,7 +191,7 @@ export type ClinicalScene = {
   index: number;
   kind: Scene["kind"];
   layout: Layout;
-  /** Photo (staged src) and how it is framed; absent for diagram scenes and footage. */
+  /** Photo (staged src) and how it is framed; absent for footage (and when no photo could be staged). */
   shot?: { src: string; crop: Shot["crop"] };
   /** Card over photo: the card sits at the bottom of the text zone, or at its top when the subject is low. */
   cardAt?: "top" | "bottom";
@@ -233,6 +247,43 @@ export function mainLine(s: Scene): string | undefined {
 
 const MAX_DIAGRAM_SCENES = 2;
 
+/** Where a card's text sits on a full photo, in authored px: the bottom of the safe area, or its top. */
+export const CARD_ZONES = { bottom: { y0: 1000, y1: SAFE.y1 }, top: { y0: SAFE.y0 + 124, y1: SAFE.y0 + 124 + 494 } } as const;
+
+/** Share (0..1) of a zone's height that the photo's subject covers, as the shot frames it. */
+export function subjectOverlap(meta: Pick<PhotoMeta, "focal" | "subject">, crop: Shot["crop"], zone: { y0: number; y1: number }): number {
+  const f = frameIn(1080, 1920, meta, crop, 0.5);
+  const y0 = f.top + meta.subject.y0 * f.height;
+  const y1 = f.top + meta.subject.y1 * f.height;
+  return Math.max(0, Math.min(y1, zone.y1) - Math.max(y0, zone.y0)) / (zone.y1 - zone.y0);
+}
+
+/** The card goes where it covers less of the subject; the bottom when it is a tie (KM-208). */
+export function cardSide(meta: Pick<PhotoMeta, "focal" | "subject">, crop: Shot["crop"]): "top" | "bottom" {
+  return pickSide(meta, crop, CARD_ZONES.top, CARD_ZONES.bottom);
+}
+
+/** The wide white sheet of the sheet, diagram and end layouts (authored px). */
+export const SHEET = { x: 28, w: 1024, pad: 56, radius: 44, rule: 10 } as const;
+
+/**
+ * KM-211. Where a sheet holding `contentH` px of text may sit: its two candidate tops
+ * (foot of the safe area, or just under the logo pill) and its height. The sheet is
+ * exactly its content plus padding, so no panel ever runs empty to the frame's bottom;
+ * the content's last line keeps its descenders inside the safe area.
+ */
+export function sheetPlace(contentH: number, opts: { topY: number; yMax: number; rule?: number }): { h: number; top: number; bottom: number } {
+  const rule = opts.rule ?? SHEET.rule;
+  const h = rule + SHEET.pad + contentH + SHEET.pad;
+  return { h, bottom: Math.min(SAFE.y1, opts.yMax) - 14 + SHEET.pad - h, top: opts.topY - rule - SHEET.pad + 24 };
+}
+
+/** Of two places a text block could take on a full photo, the one that hides less of its subject (bottom on a tie). */
+export function pickSide(meta: Pick<PhotoMeta, "focal" | "subject">, crop: Shot["crop"], top: { y0: number; y1: number }, bottom: { y0: number; y1: number }): "top" | "bottom" {
+  const hidden = (z: { y0: number; y1: number }) => subjectOverlap(meta, crop, z) * (z.y1 - z.y0);
+  return hidden(top) + 40 < hidden(bottom) ? "top" : "bottom";
+}
+
 /**
  * Photos (library paths, at most 4) a clinical video should stage: the plan's
  * allowed ones first, then the topic's pool; the last one is an end-card photo
@@ -241,12 +292,19 @@ const MAX_DIAGRAM_SCENES = 2;
 export function clinicalBackgrounds(plan: Pick<ScenePlan, "title" | "scenes" | "backgrounds">, seed = 0): string[] {
   const topic = detectTopic(plan);
   const ids: string[] = [];
-  for (const s of shotPool(plan.backgrounds ?? [], topic)) if (!ids.includes(s.photo)) ids.push(s.photo);
-  const rot = seed % 2;
-  const body = ids.filter((id) => !TOPIC_PHOTOS.end.includes(id) || TOPIC_PHOTOS[topic].includes(id));
-  const picked = [...body.slice(rot), ...body.slice(0, rot)].slice(0, 3);
-  const end = TOPIC_PHOTOS.end.find((id) => !picked.includes(id)) ?? TOPIC_PHOTOS.end[0];
-  return [...picked, end].map((id) => `/dentvideo/backgrounds/${id}.jpg`);
+  // The topic's own photos first (aligners for an aligner video, KM-208), then the plan's.
+  for (const s of shotPool(plan.backgrounds ?? [], topic, true)) if (!ids.includes(s.photo)) ids.push(s.photo);
+  const endPick = [TOPIC_END[topic], ...TOPIC_PHOTOS.end].find((id): id is string => !!id && endCardSafe(id))!;
+  const body = ids.filter((id) => id !== endPick && (!TOPIC_PHOTOS.end.includes(id) || TOPIC_PHOTOS[topic].includes(id)));
+  // A topic photo that closes the video may also appear in its body: a topic
+  // photo twice beats a photo about something else (KM-208).
+  const topical = body.filter((id) => TOPIC_PHOTOS[topic].includes(id));
+  if (topic !== "general" && topical.length < 3 && TOPIC_PHOTOS[topic].includes(endPick)) body.splice(topical.length, 0, endPick);
+  // The hook photo stays first; the seed only rotates the photos after it.
+  const rot = body.length > 2 ? seed % 2 : 0;
+  const rest = body.slice(1);
+  const picked = [body[0], ...rest.slice(rot), ...rest.slice(0, rot)].filter(Boolean).slice(0, 3);
+  return [...picked, ...(picked.includes(endPick) ? [] : [endPick])].map((id) => `/dentvideo/backgrounds/${id}.jpg`);
 }
 
 export function planClinical(
@@ -260,8 +318,9 @@ export function planClinical(
 
   // Shots: every allowed photo staged, wide and tight; the end card gets an end photo.
   const staged = opts.photos.filter((src) => metaOf(src));
-  const endSrc = [...staged].reverse().find((src) => TOPIC_PHOTOS.end.includes(photoId(src)!) && !metaOf(src)!.room);
-  const bodySrcs = staged.filter((src) => src !== endSrc || staged.length === 1);
+  const endSrc = [...staged].reverse().find((src) => endCardSafe(photoId(src)!));
+  // The end photo stays out of the body, unless the body would have fewer than three photos.
+  const bodySrcs = staged.filter((src) => src !== endSrc || staged.length < 4);
   const shots = bodySrcs.flatMap((src, i) => {
     const pair = [
       { src, crop: "wide" as const },
@@ -275,13 +334,31 @@ export function planClinical(
   for (let k = 0; k < 2; k++) for (let i = 0; i < half; i++) order.push(shots[i * 2 + k]);
   const used = new Set<string>();
   let lastSrc: string | undefined;
-  const takeShot = (want: Shot["crop"]) => {
+  let hookSrc: string | undefined;
+  const takeShot = (want: Shot["crop"], hook = false, onlyFresh = false) => {
     const fresh = order.filter((s) => !used.has(`${s.src}|${s.crop}`));
+    if (onlyFresh && !fresh.length) return undefined;
+    // The first frame needs one clear subject: a hook photo when one is staged (KM-208).
+    const hookPick = hook ? fresh.find((s) => metaOf(s.src)?.hook && s.crop === want) ?? fresh.find((s) => metaOf(s.src)?.hook) : undefined;
+    // Every photo once before any comes back in its other crop: the hook photo
+    // reappearing two scenes later reads as a short library (2026-12-10 review).
+    const shownSrcs = new Set([...used].map((k) => k.split("|")[0]));
+    const unseen = fresh.filter((s) => !shownSrcs.has(s.src));
     const pick =
-      fresh.find((s) => s.crop === want && s.src !== lastSrc) ?? fresh.find((s) => s.src !== lastSrc) ?? fresh[0] ?? order[used.size % Math.max(1, order.length)];
+      hookPick ??
+      unseen.find((s) => s.crop === want) ??
+      unseen[0] ??
+      // A photo's second crop: never the hook photo's while another is left.
+      fresh.find((s) => s.crop === want && s.src !== lastSrc && s.src !== hookSrc) ??
+      fresh.find((s) => s.src !== lastSrc && s.src !== hookSrc) ??
+      fresh.find((s) => s.crop === want && s.src !== lastSrc) ??
+      fresh.find((s) => s.src !== lastSrc) ??
+      fresh[0] ??
+      order[used.size % Math.max(1, order.length)];
     if (!pick) return undefined;
     if (!fresh.length) notes.push("shot repeated: more photo scenes than distinct shots");
     used.add(`${pick.src}|${pick.crop}`);
+    if (hook) hookSrc = pick.src;
     lastSrc = pick.src;
     return pick;
   };
@@ -311,13 +388,27 @@ export function planClinical(
 
     const cs: ClinicalScene = { index, kind: scene.kind, layout, from, frames };
     if (layout === "card" || layout === "split") {
-      const s = takeShot(layout === "split" ? "tight" : "wide");
+      const s = takeShot(layout === "split" ? "tight" : "wide", index === 0);
       if (s) {
         cs.shot = s;
-        if (layout === "card") cs.cardAt = index === 0 || !subjectLow(metaOf(s.src)!) ? "bottom" : "top";
+        if (layout === "card") cs.cardAt = cardSide(metaOf(s.src)!, s.crop);
       }
     }
-    if (layout === "end" && endSrc) cs.shot = { src: endSrc, crop: (seed >>> 3) % 2 ? "tight" : "wide" };
+    // A diagram sits on a white sheet over a photo, like the other scenes (KM-211).
+    // With no shot left, a diagram goes on the tinted panel rather than repeat a shot.
+    if (layout === "diagram") {
+      // Only when the photo scenes still to come keep a fresh shot each.
+      const photoScenesLeft = plan.scenes.filter((x, j) => j > index && x.kind !== "cta" && !(x.kind === "footage" && opts.footage?.[String(j)])).length;
+      const freshLeft = order.filter((o) => !used.has(`${o.src}|${o.crop}`)).length;
+      const s = freshLeft > photoScenesLeft ? takeShot("tight", false, true) : undefined;
+      if (s) cs.shot = s;
+    }
+    if (layout === "end" && endSrc) {
+      const pref: Shot["crop"] = (seed >>> 3) % 2 ? "tight" : "wide";
+      const other: Shot["crop"] = pref === "tight" ? "wide" : "tight";
+      // The crop the body has not shown, when the end photo was in the body too.
+      cs.shot = { src: endSrc, crop: used.has(`${endSrc}|${pref}`) && !used.has(`${endSrc}|${other}`) ? other : pref };
+    }
     if (layout === "diagram") {
       cs.diagram = wanted;
       if (wanted === "arch" && scene.kind === "list") cs.zones = archZones(scene.items);
@@ -423,7 +514,21 @@ export function photoChangesOnlyOnCuts(cp: ClinicalPlan, frameSrc: (frame: numbe
 const AVOID_LABEL =
   /^(too\b|avoid|don'?t\b|do not\b|skip\b|wrong|myth|never\b|instead of\b|not\b|yanlış|kaçının|yapmayın|efsane|zu\b|vermeiden|nicht\b|falsch|mythos|evita|evitar|no\b|mito|incorrect|à éviter|évite|mythe|faux|trop\b|unikaj|źle|nie\b)/iu;
 const BETTER_LABEL =
-  /^(better|do\b|try\b|instead\b|fact\b|right\b|doğru|daha iyi|bunun yerine|gerçek|besser|richtig|stattdessen|fakt|mejor|correcto|en su lugar|mieux|plutôt|vrai|lepiej|zamiast|prawda)/iu;
+  /^(better|do\b|try\b|use\b|instead\b|fact\b|right\b|doğru|daha iyi|bunun yerine|gerçek|kullanın|besser|richtig|stattdessen|fakt|mejor|correcto|en su lugar|mieux|plutôt|vrai|lepiej|zamiast|prawda)/iu;
+
+export type CompareMark = "good" | "bad";
+
+/**
+ * The marks of a compare card, side by side: a check on the side whose label says
+ * do / better / use, a cross on the side whose label says avoid / skip, in either
+ * order ("Use / Skip" is as clear as "Too hard / Better"). Both undefined when the
+ * labels do not say so: the card is drawn neutral.
+ */
+export function compareMarks(left: { label: string }, right: { label: string }): [CompareMark, CompareMark] | undefined {
+  if (compareJudged(left, right)) return ["bad", "good"];
+  if (compareJudged(right, left)) return ["good", "bad"];
+  return undefined;
+}
 
 export function compareJudged(left: { label: string }, right: { label: string }): boolean {
   const l = left.label.trim();

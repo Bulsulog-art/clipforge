@@ -14,10 +14,14 @@ import {
   SAFE,
   T,
   blockHeight,
-  compareJudged,
+  compareMarks,
   fitLines,
+  pickSide,
+  SHEET,
+  sheetPlace,
   inkBox,
   lineIn,
+  boxIn,
   mainLine,
   outsideSafe,
   planClinical,
@@ -335,7 +339,12 @@ const CardScene: React.FC<SceneArgs> = ({ cs, scene, r, highlight, last, topY, y
   const rows = items ? itemRows(items, tw, scene.kind === "compare") : undefined;
   const bodyH = main ? blockHeight(main.lines.length, main.size, mainRole(scene).lh) : rows!.height;
   const h = PAD + eyebrowH + bodyH + PAD;
-  const top = cs.cardAt === "top" ? topY : Math.min(SAFE.y1, yMax) - h;
+  const bottomTop = Math.min(SAFE.y1, yMax) - h;
+  // The card goes where it hides less of the photo's subject (KM-208).
+  const side = cs.shot ? pickSide(metaOf(cs.shot.src)!, cs.shot.crop, { y0: topY, y1: topY + h }, { y0: bottomTop, y1: bottomTop + h }) : cs.cardAt ?? "bottom";
+  const top = side === "top" ? topY : bottomTop;
+  // The card arrives with its first line, never as an empty white box (KM-206).
+  const enter = still ? { opacity: 1, y: 0 } : boxIn(frame);
   const rects: Rect[] = [];
   if (eyebrow) rects.push(inkBox(tx, top + PAD, eyebrow.widths, eyebrow.size, T.eyebrow.lh, "eyebrow"));
   if (main) rects.push(inkBox(tx, top + PAD + eyebrowH, main.widths, main.size, mainRole(scene).lh, "headline"));
@@ -348,7 +357,8 @@ const CardScene: React.FC<SceneArgs> = ({ cs, scene, r, highlight, last, topY, y
           style={{
             position: "absolute",
             left: SAFE.x0,
-            top,
+            top: top + enter.y,
+            opacity: enter.opacity,
             width: W,
             height: h,
             background: PAPER,
@@ -386,6 +396,8 @@ const CardScene: React.FC<SceneArgs> = ({ cs, scene, r, highlight, last, topY, y
 type RowSet = { fits: Fitted[]; heights: number[]; height: number; compare: boolean; width: number };
 const CHIP = T.chip.size;
 const ROW_GAP = 24;
+/** Opacity of a list or compare row before its word is spoken (KM-212). */
+export const GHOST = 0.3;
 
 /** List rows (number chip + item) or compare rows (label line + text), measured. */
 function itemRows(items: string[], width: number, compare: boolean): RowSet {
@@ -407,13 +419,18 @@ const Rows: React.FC<{ rows: RowSet; x: number; y: number; r: Roles; at: number[
         const top = cy;
         cy += rows.heights[i] + ROW_GAP * (rows.compare ? 1.4 : 1);
         const t = at[i] ?? 8 + i * 10;
-        const a = lineIn(frame, 0, t);
+        // Rows still to come wait as a faint preview, entering with the first row, and
+        // brighten on their word: the sheet never shows a blank reserved space (KM-212).
+        const own = lineIn(frame, 0, t);
+        const ghost = lineIn(frame, 0, at[0] ?? 8);
+        const a = i === 0 ? own : { opacity: Math.max(GHOST * ghost.opacity, own.opacity), y: ghost.y };
         const textH = blockHeight(f.lines.length, f.size, T.item.lh);
         if (compare) {
           const side = i === 0 ? compare.left : compare.right;
-          // KM-205: a cross and a check only when the labels themselves say avoid / better.
-          const judged = compareJudged(compare.left, compare.right);
-          const good = i === 1;
+          // KM-205: a cross and a check only when the labels themselves say avoid / better (either order).
+          const marks = compareMarks(compare.left, compare.right);
+          const judged = !!marks;
+          const good = marks?.[i] === "good";
           const label = side.label.toLocaleUpperCase((language ?? "en").slice(0, 2));
           return (
             <div key={i} style={{ position: "absolute", left: x, top: top + a.y, width: rows.width, opacity: a.opacity }}>
@@ -437,8 +454,9 @@ const Rows: React.FC<{ rows: RowSet; x: number; y: number; r: Roles; at: number[
                 width: CHIP,
                 height: CHIP,
                 borderRadius: CHIP / 2,
-                background: r.brand,
-                color: r.onBrand,
+                // A graphic on white: the brand darkened to 4.5:1, white digit (KM-210).
+                background: r.brandInk,
+                color: PAPER,
                 fontFamily: BODY_FONT,
                 fontWeight: 800,
                 fontSize: T.chip.digit,
@@ -457,33 +475,42 @@ const Rows: React.FC<{ rows: RowSet; x: number; y: number; r: Roles; at: number[
   );
 };
 
-/** A compare side's mark: a check on the brand for the better side, a cross on grey for the other. Drawn, not typed. */
-const Mark: React.FC<{ good: boolean; r: Roles }> = ({ good, r }) => (
+/**
+ * A compare side's mark: a check on brandInk (the brand darkened to 4.5:1 on white,
+ * KM-210) for the better side, a cross on grey for the other. Drawn, not typed.
+ */
+export const Mark: React.FC<{ good: boolean; r: Roles }> = ({ good, r }) => (
   <svg width={52} height={52} viewBox="0 0 52 52">
-    <circle cx={26} cy={26} r={26} fill={good ? r.brand : "#E2E8E6"} />
+    <circle cx={26} cy={26} r={26} fill={good ? r.brandInk : "#E2E8E6"} />
     {good ? (
-      <path d="M15 27 L23 35 L38 18" fill="none" stroke={r.onBrand} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M15 27 L23 35 L38 18" fill="none" stroke={PAPER} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
     ) : (
       <path d="M18 18 L34 34 M34 18 L18 34" fill="none" stroke={INK_MUTED} strokeWidth={6} strokeLinecap="round" />
     )}
   </svg>
 );
 
-// B. Split: photo window on top, off-white panel with the text.
-const SplitScene: React.FC<SceneArgs> = ({ cs, scene, r, highlight, last, yMax, asStatic, language }) => {
+// B. Sheet ("split" in the plan): the photo full frame, and a wide white sheet sized to
+// its content, at the foot of the safe area or at its top, wherever it hides less of the
+// subject. Until 2026-12-10 this was a photo window over a panel that ran to the bottom
+// of the frame, and the lower ~45 % of most frames was empty panel (KM-211).
+const SplitScene: React.FC<SceneArgs> = ({ cs, scene, r, highlight, last, topY, yMax, asStatic, language }) => {
   const frame = useCurrentFrame();
   const out = useOut(cs.frames, last);
   const W = SAFE.x1 - SAFE.x0;
-  const PAD = 60;
+  const PAD = SHEET.pad;
   const eyebrow = cs.eyebrow ? fitLines(cs.eyebrow, T.eyebrow, W, (t, s, w, f) => measureTracked(t, s, w, f, T.eyebrow.tracking)) : undefined;
   const eyebrowH = eyebrow ? T.eyebrow.size * T.eyebrow.lh + 26 : 0;
   const items = scene.kind === "list" ? scene.items : scene.kind === "compare" ? [scene.left.text, scene.right.text] : undefined;
   const rows = items ? itemRows(items, W, scene.kind === "compare") : undefined;
   const main = items ? undefined : fitLines(mainLine(scene) ?? "", T.statement, W, measureText);
   const bodyH = main ? blockHeight(main.lines.length, main.size, T.statement.lh) : rows!.height;
-  // The panel starts at y 952 and rises only as far as its content needs to end inside the safe area.
-  const contentTop = Math.min(952 + PAD, yMax - bodyH - eyebrowH);
-  const panelTop = Math.max(560, contentTop - PAD);
+  const contentH = eyebrowH + bodyH;
+  const { h: sheetH, bottom: bottomTop, top: topTop } = sheetPlace(contentH, { topY, yMax });
+  const side = cs.shot ? pickSide(metaOf(cs.shot.src)!, cs.shot.crop, { y0: topTop, y1: topTop + sheetH }, { y0: bottomTop, y1: bottomTop + sheetH }) : "bottom";
+  const sheetTop = side === "top" ? topTop : bottomTop;
+  const enter = boxIn(frame);
+  const contentTop = sheetTop + SHEET.rule + PAD;
   const rects: Rect[] = [];
   if (eyebrow) rects.push(inkBox(SAFE.x0, contentTop, eyebrow.widths, eyebrow.size, T.eyebrow.lh, "eyebrow"));
   if (main) rects.push(inkBox(SAFE.x0, contentTop + eyebrowH, main.widths, main.size, T.statement.lh, "headline"));
@@ -491,9 +518,24 @@ const SplitScene: React.FC<SceneArgs> = ({ cs, scene, r, highlight, last, yMax, 
   checkSafe(cs, rects, [eyebrow, main, ...(rows?.fits ?? [])].filter(Boolean) as Fitted[]);
   return (
     <AbsoluteFill style={{ background: PANEL }}>
-      {cs.shot ? <Photo src={cs.shot.src} crop={cs.shot.crop} w={1080} h={panelTop + 48} progress={frame / cs.frames} asStatic={asStatic} /> : null}
-      <div style={{ position: "absolute", left: 0, right: 0, top: panelTop, bottom: 0, background: PANEL, borderTopLeftRadius: 48, borderTopRightRadius: 48 }} />
+      {cs.shot ? <Photo src={cs.shot.src} crop={cs.shot.crop} w={1080} h={1920} progress={frame / cs.frames} asStatic={asStatic} /> : null}
       <div style={{ position: "absolute", inset: 0, opacity: out.opacity, transform: `translateY(${out.y}px)` }}>
+        <div
+          style={{
+            position: "absolute",
+            left: SHEET.x,
+            top: sheetTop + enter.y,
+            opacity: enter.opacity,
+            width: SHEET.w,
+            height: sheetH,
+            background: PAPER,
+            borderRadius: SHEET.radius,
+            boxShadow: "0 18px 50px rgba(14,26,26,0.2), 0 2px 6px rgba(14,26,26,0.08)",
+            overflow: "hidden",
+          }}
+        >
+          <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: SHEET.rule, background: r.brand }} />
+        </div>
         {eyebrow ? <Lines fit={eyebrow} role={T.eyebrow} x={SAFE.x0} y={contentTop} width={W} color={r.brandInk} from={0} r={r} tracking={T.eyebrow.tracking} /> : null}
         {main ? (
           <Lines fit={main} role={T.statement} x={SAFE.x0} y={contentTop + eyebrowH} width={W} color={INK} from={0} firstLine={1} keyword={keywordOf(scene, cs)} highlightAt={cs.highlightAt} highlight={highlight} r={r} />
@@ -504,8 +546,10 @@ const SplitScene: React.FC<SceneArgs> = ({ cs, scene, r, highlight, last, yMax, 
   );
 };
 
-// C. Diagram only: no photo; a white card holding the diagram on a brand-tinted panel.
-const DiagramScene: React.FC<SceneArgs> = ({ cs, scene, r, highlight, last, topY, yMax, language }) => {
+// C. Diagram: a white sheet holding the eyebrow, the line and the code-drawn diagram (and a
+// list's rows), over the scene's photo like every other scene, placed where it hides less
+// of the subject. With no photo staged, the same block centred on a brand-tinted panel.
+const DiagramScene: React.FC<SceneArgs> = ({ cs, scene, r, highlight, last, topY, yMax, language, asStatic }) => {
   const frame = useCurrentFrame();
   const out = useOut(cs.frames, last);
   const W = SAFE.x1 - SAFE.x0;
@@ -513,72 +557,104 @@ const DiagramScene: React.FC<SceneArgs> = ({ cs, scene, r, highlight, last, topY
   const eyebrowH = eyebrow ? T.eyebrow.size * T.eyebrow.lh + 24 : 0;
   const items = scene.kind === "list" ? scene.items : scene.kind === "compare" ? [scene.left.text, scene.right.text] : undefined;
   const rows = items ? itemRows(items, W, scene.kind === "compare") : undefined;
-  const main = items ? undefined : fitLines(mainLine(scene) ?? "", { ...T.statement, size: 88, maxLines: 3 }, W, measureText);
-  const mainH = main ? blockHeight(main.lines.length, main.size, T.statement.lh) + 36 : 0;
-  const rowsH = rows ? rows.height + 36 : 0;
+  const main = items ? undefined : fitLines(mainLine(scene) ?? "", { ...T.statement, maxLines: 3 }, W, measureText);
+  const mainH = main ? blockHeight(main.lines.length, main.size, T.statement.lh) + 28 : 0;
+  const rowsH = rows ? rows.height + 28 : 0;
   const ratio = cs.diagram === "brush45" ? 470 / 800 : cs.diagram === "floss" ? 480 / 800 : 440 / 800;
-  const CARD_W = 936;
-  const CARD_PAD = 40;
-  const room = yMax - topY - eyebrowH - mainH - rowsH - CARD_PAD * 2;
-  const dw = Math.max(420, Math.min(CARD_W - CARD_PAD * 2, room / ratio));
-  const cardH = dw * ratio + CARD_PAD * 2;
-  const cardTop = topY + eyebrowH + mainH;
+  const PAD = SHEET.pad;
+  const photo = !!cs.shot;
+  // On a photo the diagram is smaller, so the photo keeps the top of the frame.
+  const dwMax = photo ? 700 : SHEET.w - 2 * PAD;
+  const room = yMax - topY - eyebrowH - mainH - rowsH - (photo ? 2 * PAD + SHEET.rule : 0);
+  const dw = Math.max(420, Math.min(dwMax, room / ratio));
+  const dh = dw * ratio;
+  const blockH = eyebrowH + mainH + dh + (rows ? 28 + rows.height : 0);
+  const { h: sheetH, bottom: bottomTop, top: topTop } = sheetPlace(blockH, { topY, yMax });
+  const side = photo ? pickSide(metaOf(cs.shot!.src)!, cs.shot!.crop, { y0: topTop, y1: topTop + sheetH }, { y0: bottomTop, y1: bottomTop + sheetH }) : "bottom";
+  const sheetTop = side === "top" ? topTop : bottomTop;
+  const y0 = photo ? sheetTop + SHEET.rule + PAD : topY + Math.max(0, (yMax - topY - blockH) / 2);
+  const diagramTop = y0 + eyebrowH + mainH;
+  const rowsTop = diagramTop + dh + 28;
   const at = cs.itemsAt ?? [cs.highlightAt ?? 14];
+  const enter = boxIn(frame);
   const rects: Rect[] = [];
-  if (eyebrow) rects.push(inkBox(SAFE.x0, topY, eyebrow.widths, eyebrow.size, T.eyebrow.lh, "eyebrow"));
-  if (main) rects.push(inkBox(SAFE.x0, topY + eyebrowH, main.widths, main.size, T.statement.lh, "headline"));
-  if (rows) rects.push({ x0: SAFE.x0, y0: cardTop + cardH + 36, x1: SAFE.x1, y1: cardTop + cardH + 36 + rows.height, what: "rows" });
+  if (eyebrow) rects.push(inkBox(SAFE.x0, y0, eyebrow.widths, eyebrow.size, T.eyebrow.lh, "eyebrow"));
+  if (main) rects.push(inkBox(SAFE.x0, y0 + eyebrowH, main.widths, main.size, T.statement.lh, "headline"));
+  if (rows) rects.push({ x0: SAFE.x0, y0: rowsTop, x1: SAFE.x1, y1: rowsTop + rows.height, what: "rows" });
   checkSafe(cs, rects, [eyebrow, main, ...(rows?.fits ?? [])].filter(Boolean) as Fitted[]);
   return (
     <AbsoluteFill style={{ background: tintedPanel(r) }}>
+      {photo ? <Photo src={cs.shot!.src} crop={cs.shot!.crop} w={1080} h={1920} progress={frame / cs.frames} asStatic={asStatic} /> : null}
       <div style={{ position: "absolute", inset: 0, opacity: out.opacity, transform: `translateY(${out.y}px)` }}>
-        {eyebrow ? <Lines fit={eyebrow} role={T.eyebrow} x={SAFE.x0} y={topY} width={W} color={r.brandInk} from={0} r={r} tracking={T.eyebrow.tracking} /> : null}
+        {photo ? (
+          <div
+            style={{
+              position: "absolute",
+              left: SHEET.x,
+              top: sheetTop + enter.y,
+              opacity: enter.opacity,
+              width: SHEET.w,
+              height: sheetH,
+              background: PAPER,
+              borderRadius: SHEET.radius,
+              boxShadow: "0 18px 50px rgba(14,26,26,0.2), 0 2px 6px rgba(14,26,26,0.08)",
+              overflow: "hidden",
+            }}
+          >
+            <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: SHEET.rule, background: r.brand }} />
+          </div>
+        ) : null}
+        {eyebrow ? <Lines fit={eyebrow} role={T.eyebrow} x={SAFE.x0} y={y0} width={W} color={r.brandInk} from={0} r={r} tracking={T.eyebrow.tracking} /> : null}
         {main ? (
-          <Lines fit={main} role={T.statement} x={SAFE.x0} y={topY + eyebrowH} width={W} color={INK} from={0} firstLine={1} keyword={keywordOf(scene, cs)} highlightAt={cs.highlightAt} highlight={highlight} r={r} />
+          <Lines fit={main} role={T.statement} x={SAFE.x0} y={y0 + eyebrowH} width={W} color={INK} from={0} firstLine={1} keyword={keywordOf(scene, cs)} highlightAt={cs.highlightAt} highlight={highlight} r={r} />
         ) : null}
         <div
           style={{
             position: "absolute",
-            left: (1080 - CARD_W) / 2,
-            top: cardTop,
-            width: CARD_W,
-            height: cardH,
-            background: PAPER,
-            borderRadius: 40,
-            boxShadow: "0 14px 40px rgba(14,26,26,0.12)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
+            left: 540 - dw / 2,
+            top: diagramTop,
+            width: dw,
+            height: dh,
+            background: photo ? undefined : PAPER,
+            borderRadius: 32,
             opacity: lineIn(frame, 1, 0).opacity,
           }}
         >
           <Diagram id={cs.diagram!} roles={r} frame={frame} zones={cs.zones} at={at} width={dw} />
         </div>
-        {rows ? <Rows rows={rows} x={SAFE.x0} y={cardTop + cardH + 36} r={r} at={cs.itemsAt ?? []} compare={scene.kind === "compare" ? scene : undefined} language={language} /> : null}
+        {rows ? <Rows rows={rows} x={SAFE.x0} y={rowsTop} r={r} at={cs.itemsAt ?? []} compare={scene.kind === "compare" ? scene : undefined} language={language} /> : null}
       </div>
     </AbsoluteFill>
   );
 };
 
-// D. End card: bright photo on top, white panel, logo disc on the edge, name, rule, the reviewed CTA line.
+// D. End card: the topic's object photo full frame (never a room or a person, KM-67, KM-208),
+// and a white card sized to its content at the foot of the safe area: logo disc on its top
+// edge, clinic name, brand rule, the reviewed CTA line, and a button or contact row only
+// when the script or the clinic provides one. (Until 2026-12-10 a panel ran from the card
+// to the bottom of the frame, mostly empty: KM-211.)
 const EndScene: React.FC<SceneArgs> = ({ cs, scene, r, yMax, clinic, logo, logoStyle, asStatic }) => {
   const frame = useCurrentFrame();
   const cta = scene.kind === "cta" ? scene : undefined;
   const W = SAFE.x1 - SAFE.x0;
   const DISC = 196;
   const RING = 10;
+  const PAD = SHEET.pad;
   const name = clinic ? fitLines(clinic, T.name, W, measureText) : undefined;
   const line = cta ? fitLines(cta.text, T.cta, W, measureText) : undefined;
   const button = cta?.button ? fitLines(cta.button, T.button, W - 120, measureText) : undefined;
   const contact = cta?.contact?.length ? fitLines(cta.contact.join("  ·  "), T.contact, W, measureText) : undefined;
   const nameH = name ? blockHeight(name.lines.length, name.size, T.name.lh) : 0;
   const lineH = line ? blockHeight(line.lines.length, line.size, T.cta.lh) : 0;
-  const discH = logo ? DISC / 2 + 34 : 64;
+  const discH = logo ? DISC / 2 + 30 : PAD;
   const contentH = discH + nameH + (name ? 26 + 8 + 30 : 0) + lineH + (button ? 36 + T.button.size * 1.1 + 56 : 0) + (contact ? 28 + T.contact.size * T.contact.lh : 0);
-  // A short end card (no button, no contact row) sits lower so its block is not
-  // marooned at the top of a half-empty panel; the photo above grows instead.
-  const panelTop = Math.max(520, Math.min(900, yMax - contentH - 160));
-  let y = panelTop + discH;
+  const cardH = contentH + PAD;
+  // At the foot of the safe area, or at its top when that hides less of the photo's subject.
+  const bottomTop = Math.min(SAFE.y1, yMax) + PAD - 16 - cardH;
+  const topTop = SAFE.y0 + DISC / 2 + 24;
+  const side = cs.shot ? pickSide(metaOf(cs.shot.src)!, cs.shot.crop, { y0: topTop - DISC / 2, y1: topTop + cardH }, { y0: bottomTop - DISC / 2, y1: bottomTop + cardH }) : "bottom";
+  const cardTop = side === "top" ? topTop : bottomTop;
+  let y = cardTop + discH;
   const nameY = y;
   y += nameH;
   const ruleY = y + 26;
@@ -596,31 +672,43 @@ const EndScene: React.FC<SceneArgs> = ({ cs, scene, r, yMax, clinic, logo, logoS
   checkSafe(cs, rects, [name, line, button, contact].filter(Boolean) as Fitted[]);
   const a = (k: number) => lineIn(frame, k, 2);
   return (
-    <AbsoluteFill style={{ background: PAPER }}>
-      {cs.shot ? <Photo src={cs.shot.src} crop={cs.shot.crop} w={1080} h={panelTop + 48} progress={frame / cs.frames} asStatic={asStatic} /> : null}
-      <div style={{ position: "absolute", left: 0, right: 0, top: panelTop, bottom: 0, background: PAPER, borderTopLeftRadius: 48, borderTopRightRadius: 48 }} />
+    <AbsoluteFill style={{ background: PANEL }}>
+      {cs.shot ? <Photo src={cs.shot.src} crop={cs.shot.crop} w={1080} h={1920} progress={frame / cs.frames} asStatic={asStatic} /> : null}
+      <div
+        style={{
+          position: "absolute",
+          left: SHEET.x,
+          top: cardTop + boxIn(frame, 2).y,
+          opacity: boxIn(frame, 2).opacity,
+          width: SHEET.w,
+          height: cardH,
+          background: PAPER,
+          borderRadius: SHEET.radius,
+          boxShadow: "0 18px 50px rgba(14,26,26,0.2), 0 2px 6px rgba(14,26,26,0.08)",
+        }}
+      />
       {logo ? (
         <div
           style={{
             position: "absolute",
             left: 540 - DISC / 2,
-            top: panelTop - DISC / 2,
+            top: cardTop - DISC / 2,
             width: DISC,
             height: DISC,
             borderRadius: DISC / 2,
             background: PAPER,
             boxShadow: "0 10px 30px rgba(14,26,26,0.18)",
             padding: RING,
-            opacity: a(0).opacity,
-            transform: `translateY(${a(0).y}px)`,
+            opacity: boxIn(frame, 2).opacity,
+            transform: `translateY(${boxIn(frame, 2).y}px)`,
           }}
         >
           <LogoTile src={logo} style={logoStyle} size={DISC - RING * 2} round r={r} />
         </div>
       ) : null}
-      {name ? <Lines fit={name} role={T.name} x={SAFE.x0} y={nameY} width={W} color={INK} from={2} firstLine={1} align="center" r={r} /> : null}
-      {name ? <div style={{ position: "absolute", left: 540 - 60, top: ruleY, width: 120, height: 8, borderRadius: 4, background: r.brand, opacity: a(2).opacity }} /> : null}
-      {line ? <Lines fit={line} role={T.cta} x={SAFE.x0} y={lineY} width={W} color={INK_MUTED} from={2} firstLine={3} align="center" r={r} /> : null}
+      {name ? <Lines fit={name} role={T.name} x={SAFE.x0} y={nameY} width={W} color={INK} from={2} firstLine={0} align="center" r={r} /> : null}
+      {name ? <div style={{ position: "absolute", left: 540 - 60, top: ruleY, width: 120, height: 8, borderRadius: 4, background: r.brand, opacity: a(1).opacity }} /> : null}
+      {line ? <Lines fit={line} role={T.cta} x={SAFE.x0} y={lineY} width={W} color={INK_MUTED} from={2} firstLine={1} align="center" r={r} /> : null}
       {button ? (
         <div
           style={{
