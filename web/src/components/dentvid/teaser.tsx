@@ -13,6 +13,7 @@ import { onceInView } from "@/lib/dentvid/seen";
 import { metaPreviewEvent } from "@/lib/dentvid/meta-lazy";
 import { exampleServices } from "@/lib/dentvid/service-hints";
 import { PreviewPlaceholder } from "./phone";
+import { HERO_NAME_EVENT } from "./hero-name";
 
 // Loaded near the preview, not with the page.
 const LogoStatus = dynamic(() => import("./logo-status").then((m) => m.TeaserLogoStatus), { ssr: false });
@@ -172,6 +173,24 @@ export function Teaser({ locale, copy, href }: { locale: Locale; copy: TeaserCop
     started.current = true;
     trackDv("preview_started", { locale, props: { where: "landing" }, once: "preview:landing" });
   };
+
+  // A name typed in the first screen's field (paid social visits, hero-name.tsx): into this preview, as if typed here.
+  useEffect(() => {
+    const fromHero = (e: Event) => {
+      const v = (e as CustomEvent<unknown>).detail;
+      if (typeof v !== "string" || !v.trim()) return;
+      touch();
+      setName(v.slice(0, 80));
+      // Meta Lead (consent only; meta-lazy, once per tab), as for a name typed here.
+      if (nameStartsPreview(v)) metaPreviewEvent("lead");
+      // The hero already brings the preview into view.
+      revealed.current.name = true;
+    };
+    window.addEventListener(HERO_NAME_EVENT, fromHero);
+    return () => window.removeEventListener(HERO_NAME_EVENT, fromHero);
+    // touch only reads a ref
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => () => {
     if (logoUrl) URL.revokeObjectURL(logoUrl);

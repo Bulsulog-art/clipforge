@@ -152,8 +152,8 @@ describe("mobile site pass 2026-12-03", () => {
     // Was pt-8 / mt-4 / mt-5 + 17px lead / mt-8 on phones; sm and up unchanged.
     expect(hero).toMatch(/px-4 pb-16 pt-4 [^"]*sm:pt-14/);
     expect(hero).toMatch(/dv-h1 mt-3 [^"]*sm:mt-4/);
-    expect(hero).toMatch(/className="mt-3 max-w-\[36rem\] text-base [^"]*sm:mt-5 sm:text-lg"/);
-    expect(hero).toMatch(/className="mt-6 flex flex-col gap-4 sm:mt-8 /);
+    expect(hero).toMatch(/className="(?:dv-hero-lead )?mt-3 max-w-\[36rem\] text-base [^"]*sm:mt-5 sm:text-lg"/);
+    expect(hero).toMatch(/className="(?:dv-organic-only )?mt-6 flex flex-col gap-4 sm:mt-8 /);
   });
 
   it("phones: the pricing lead reads from one edge (a ten-line centred paragraph before); centred from sm up", () => {

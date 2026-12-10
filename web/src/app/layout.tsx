@@ -7,6 +7,7 @@ import { SITE_URL } from "@/lib/site";
 import { CHUNK_RELOAD_SCRIPT } from "@/lib/chunk-reload";
 import { PRICE_BOOT_SCRIPT } from "@/lib/dentvid/price-boot";
 import { LANG_HINT_BOOT_SCRIPT } from "@/lib/dentvid/lang-hint";
+import { PAID_BOOT_SCRIPT } from "@/lib/dentvid/paid-landing";
 import { HtmlRoot } from "@/components/html-root";
 import { GUIDES } from "@/content/dentvideo";
 import { SOLUTIONS } from "@/content/solutions";
@@ -80,6 +81,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script id="dv-price-boot" dangerouslySetInnerHTML={{ __html: PRICE_BOOT_SCRIPT }} />
         {/* DentVideo's English landing: which language line to show, before the first paint (lib/dentvid/lang-hint). */}
         <script id="dv-lang-hint" dangerouslySetInnerHTML={{ __html: LANG_HINT_BOOT_SCRIPT }} />
+        {/* DentVideo's landing from a paid social ad: the sample video and the name field first, before the first paint (lib/dentvid/paid-landing). */}
+        <script id="dv-paid" dangerouslySetInnerHTML={{ __html: PAID_BOOT_SCRIPT }} />
       </head>
       <body className={`${inter.variable} font-sans`}>
         {/* Captures UTM params + referrer at first landing and POSTs
