@@ -40,11 +40,11 @@ export type SampleWeek = readonly [SampleVideo, SampleVideo, SampleVideo];
 export const SAMPLE_VIDEOS: Partial<Record<Locale, SampleWeek>> = {
   // Demo Dental Studio (US)
   en: [
-    { slug: "whitening-myths-debunked", name: "Does whitening thin enamel?", seconds: 25, hero: { start: 0.9, skip: [] }, topic: "Whitening and enamel" },
+    { slug: "whitening-myths-debunked", name: "Worried whitening might wear down enamel?", seconds: 25, hero: { start: 0.9, skip: [] }, topic: "Whitening and enamel" },
     // These two can be the hero too, for a visitor from the ad that showed them (lib/dentvid/hero-ad-sample). The
     // 2026-12-09 renders have no dark scene (worker/src/remotion/fixtures/en-samples-2026-12-09/luma-5fps.json).
-    { slug: "caring-for-clear-aligners", name: "Aligners smelling off by evening?", seconds: 22, hero: { start: 0.9, skip: [] }, topic: "Caring for clear aligners" },
-    { slug: "proper-brushing-technique", name: "Your toothbrush skips one spot every morning.", seconds: 27, hero: { start: 0.9, skip: [] }, topic: "Brushing technique" },
+    { slug: "caring-for-clear-aligners", name: "Do your aligners start smelling off by evening?", seconds: 22, hero: { start: 0.9, skip: [] }, topic: "Caring for clear aligners" },
+    { slug: "proper-brushing-technique", name: "Ever feel your brush misses the same spot?", seconds: 27, hero: { start: 0.9, skip: [] }, topic: "Brushing technique" },
   ],
   // Demo Zahnarztpraxis (DE), Sie
   de: [
@@ -60,7 +60,7 @@ export const SAMPLE_VIDEOS: Partial<Record<Locale, SampleWeek>> = {
   ],
   // Demo Diş Kliniği (TR), siz
   tr: [
-    { slug: "implant-asamalari", name: "İmplant yapıldı ama diş daha hazır değil.", seconds: 30, hero: { start: 0.9, skip: [] }, topic: "İmplant aşamaları" },
+    { slug: "implant-asamalari", name: "İmplant yapıldı ama diş hemen hazır olmaz.", seconds: 30, hero: { start: 0.9, skip: [] }, topic: "İmplant aşamaları" },
     { slug: "dis-tasi-temizligi", name: "Diş eti kanaması bazen diş taşıyla başlar.", seconds: 26, topic: "Diş taşı temizliği" },
     { slug: "beyazlatma-hassasiyet", name: "Beyazlatmadan sonra gelen o diş sızısı…", seconds: 24, topic: "Beyazlatma ve hassasiyet" },
   ],
