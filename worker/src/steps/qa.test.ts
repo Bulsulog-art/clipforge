@@ -23,6 +23,28 @@ describe("QA judgement", () => {
   });
 });
 
+describe("QA judgement: the 2K rule (KM-195)", () => {
+  const sharp2k = { ...good, width: 1440, height: 2560 };
+  const expect2k = { ...expectNarrated, width: 1440, height: 2560 };
+  const photo = { kind: "photo" as const, name: "clinic-44", width: 1620, height: 2880, upscale: 0.996 };
+
+  it("passes a 1440x2560 video whose pictures all cover the frame", () => {
+    expect(judge(sharp2k, { ...expect2k, sharp: { sources: [photo] } })).toEqual([]);
+    expect(judge(sharp2k, { ...expect2k, sharp: {} })).toEqual([]);
+  });
+  it("fails a 1080x1920 video, even one that was expected at 1080 (the floor is the rule, not the request)", () => {
+    expect(judge(good, { ...expectNarrated, sharp: {} })).toEqual(["resolution 1080x1920 is below 2K (1440x2560)"]);
+    expect(judge(good, { ...expect2k, sharp: {} })).toEqual(["resolution 1080x1920, expected 1440x2560", "resolution 1080x1920 is below 2K (1440x2560)"]);
+  });
+  it("fails a video that drew a stretched picture", () => {
+    const stretched = { kind: "photo" as const, name: "clinic-01", width: 1080, height: 1920, upscale: 1.493 };
+    expect(judge(sharp2k, { ...expect2k, sharp: { sources: [photo, stretched] } })).toEqual(["photo clinic-01 (1080x1920) drawn 1.49x its size (max 1.1x)"]);
+  });
+  it("without the rule (ClipForge, recordings), 1080 stays a pass", () => {
+    expect(judge(good, expectNarrated)).toEqual([]);
+  });
+});
+
 describe("ffmpeg output parsing", () => {
   it("reads silences, including one that runs to the end", () => {
     const err = "[silencedetect] silence_start: 1.2\n[silencedetect] silence_end: 3.4 | silence_duration: 2.2\n[silencedetect] silence_start: 20\n";

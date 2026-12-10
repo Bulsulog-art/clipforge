@@ -4,6 +4,11 @@
  *   cd worker && npx tsx src/bench/week-bench.ts [--lang en] [--videos 5]
  *        [--concurrency N] [--preset veryfast] [--no-footage] [--nice 10] [--out DIR]
  *        [--entry PATH]   bundle another copy of the compositions (before/after a change)
+ *        [--scale 1.3333] render as a 2K week does (resolution.ts; 1 = the old 1080 render)
+ *        [--footage-size 2160x3840] the stand-in clip's size (default: the frame's)
+ *        [--ids a,b] these preview plans instead of the first N   [--logo PATH] a clinic logo (PNG)
+ *        [--crf N] [--image-format png|jpeg] [--jpeg-quality N]   override ENCODE for a 2K render
+ *        [--keep]   keep the rendered files (in --out)
  *
  *   # the production box has 2 cores: pin the benchmark to two
  *   taskset -c 0,1 npx tsx src/bench/week-bench.ts
@@ -37,8 +42,28 @@ import { renderConcurrency, renderTuning } from "../remotion/capacity.js";
 import { BACKGROUND_LIBRARY } from "../dentvid/backgrounds/library.js";
 import { backgroundSrc } from "../dentvid/backgrounds/suggest.js";
 import { withNicedChildren } from "../dentvid/nice.js";
+import { PHOTOS_2K } from "../remotion/backgrounds.js";
+import { outputSize } from "../remotion/resolution.js";
+import { dimensions } from "../remotion/scene-plan.js";
 
-type Args = { lang: string; videos: number; concurrency: number; preset?: string; footage: boolean; out?: string; nice: number; entry: string };
+type Args = {
+  lang: string;
+  videos: number;
+  concurrency: number;
+  preset?: string;
+  footage: boolean;
+  out?: string;
+  nice: number;
+  entry: string;
+  scale: number;
+  footageSize?: string;
+  ids?: string[];
+  logo?: string;
+  crf?: number;
+  imageFormat?: "png" | "jpeg";
+  jpegQuality?: number;
+  keep: boolean;
+};
 
 function parseArgs(argv: string[]): Args {
   const get = (name: string) => {
@@ -56,6 +81,14 @@ function parseArgs(argv: string[]): Args {
     nice: Number(get("nice") ?? 0),
     // Another copy of the compositions (e.g. main's, via git archive) to compare against.
     entry: path.resolve(get("entry") ?? "src/remotion/index.ts"),
+    scale: Number(get("scale") ?? 1),
+    footageSize: get("footage-size"),
+    ids: get("ids")?.split(","),
+    logo: get("logo") ? path.resolve(get("logo")!) : undefined,
+    crf: get("crf") ? Number(get("crf")) : undefined,
+    imageFormat: get("image-format") as Args["imageFormat"],
+    jpegQuality: get("jpeg-quality") ? Number(get("jpeg-quality")) : undefined,
+    keep: argv.includes("--keep"),
   };
 }
 
@@ -149,19 +182,24 @@ const ROOT = path.resolve(process.cwd(), "..");
 const SAMPLE_NAME = "Sample Dental Practice";
 const SAMPLE_HANDLE = "@sampledentalpractice";
 
-function samplePlans(lang: string, n: number): { id: string; plan: ScenePlan; mp3: string }[] {
+function samplePlans(lang: string, n: number, only?: string[]): { id: string; plan: ScenePlan; mp3: string }[] {
   const dir = path.join(ROOT, "web/public/dentvideo/preview", lang);
   if (!existsSync(dir)) throw new Error(`no preview library for "${lang}" at ${dir}`);
-  const ids = readdirSync(dir)
-    .filter((f) => f.endsWith(".json"))
-    .map((f) => f.slice(0, -5))
-    .sort();
+  const ids = only?.length
+    ? only
+    : readdirSync(dir)
+        .filter((f) => f.endsWith(".json"))
+        .map((f) => f.slice(0, -5))
+        .sort();
   const out = [];
   for (let i = 0; i < n; i++) {
     const id = ids[i % ids.length];
     const raw = readFileSync(path.join(dir, `${id}.json`), "utf8").replaceAll("{handle}", SAMPLE_HANDLE).replaceAll("{name}", SAMPLE_NAME);
     const category = id.split("-")[0];
-    const photos = BACKGROUND_LIBRARY.filter((b) => b.category === category).slice(0, 3);
+    // Photos that have a 2K file, so a 1080 and a 2K run draw the same pictures.
+    const twoK = BACKGROUND_LIBRARY.filter((b) => PHOTOS_2K.has(b.id));
+    const own = twoK.filter((b) => b.category === category);
+    const photos = (own.length >= 3 ? own : [...own, ...twoK.filter((b) => !own.includes(b) && !b.id.startsWith("clinic-4"))]).slice(0, 3);
     const plan = parseScenePlan({
       ...JSON.parse(raw),
       language: lang,
@@ -173,10 +211,15 @@ function samplePlans(lang: string, n: number): { id: string; plan: ScenePlan; mp
   return out;
 }
 
-/** A stand-in for a Pexels clip: 1080×1920 H.264, 8 s, busy enough that decoding is real work. */
-function footageClip(dir: string): string {
-  const file = path.join(dir, "stock-standin.mp4");
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1080x1920:d=8:r=30", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", file]);
+/**
+ * A stand-in for a Pexels clip, busy enough that decoding is real work: 8 s
+ * at 30 fps, the size a render of that kind fetches (1080x1920 for a 1080
+ * render; for a 2K one the largest rendition up to UHD, 2160x3840 where Pexels
+ * has it, or 1440x2560), at a camera-like bitrate.
+ */
+function footageClip(dir: string, size: string): string {
+  const file = path.join(dir, `stock-standin-${size}.mp4`);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `testsrc2=s=${size}:d=8:r=30`, "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", file]);
   return file;
 }
 
@@ -203,11 +246,19 @@ async function main() {
   const bundleSec = (Date.now() - t0) / 1000;
   console.log(`bundle: ${bundleSec.toFixed(1)} s (once per worker process)`);
 
-  const clip = args.footage ? footageClip(work) : undefined;
-  const videos: { id: string; seconds: number; frames: number; wallSec: number; cpuSec: number; bytes: number }[] = [];
+  const sample = samplePlans(args.lang, args.videos, args.ids);
+  const frame = outputSize(dimensions(sample[0].plan), args.scale);
+  const clip = args.footage ? footageClip(work, args.footageSize ?? `${frame.width}x${frame.height}`) : undefined;
+  const encode = {
+    ...(args.crf !== undefined ? { crf: args.crf } : {}),
+    ...(args.imageFormat ? { imageFormat: args.imageFormat } : {}),
+    ...(args.jpegQuality !== undefined ? { jpegQuality: args.jpegQuality } : {}),
+  };
+  console.log(`output: ${frame.width}x${frame.height} (scale ${args.scale.toFixed(4)})${Object.keys(encode).length ? `, encode ${JSON.stringify(encode)}` : ""}`);
+  const videos: { id: string; seconds: number; frames: number; wallSec: number; cpuSec: number; bytes: number; width: number; height: number; sources?: unknown }[] = [];
   const weekStart = Date.now();
   const cpuStart = cpuSeconds();
-  for (const [i, v] of samplePlans(args.lang, args.videos).entries()) {
+  for (const [i, v] of sample.entries()) {
     const dir = await fs.mkdtemp(path.join(work, `v${i}-`));
     const plan = clip ? withStandInFootage(v.plan) : v.plan;
     const started = Date.now();
@@ -222,15 +273,21 @@ async function main() {
         concurrency: args.concurrency,
         tuning,
         entryPoint: args.entry,
-        // The narration lives in the preview library, outside the job's work dir.
-        assetRoots: [path.dirname(v.mp3)],
+        // The narration (and a --logo) live outside the job's work dir.
+        assetRoots: [path.dirname(v.mp3), ...(args.logo ? [path.dirname(args.logo)] : [])],
+        ...(args.logo ? { logoSrc: args.logo } : {}),
+        ...(args.scale > 1 ? { outputScale: args.scale, encode } : {}),
         onWarn: (m) => console.warn(`  warn: ${m}`),
       }),
     );
     const wallSec = (Date.now() - started) / 1000;
     const frames = totalFrames(plan);
     const bytes = (await fs.stat(res.outputPath)).size;
-    videos.push({ id: v.id, seconds: res.durationSec, frames, wallSec, cpuSec: cpuSeconds() - cpuBefore, bytes });
+    videos.push({ id: v.id, seconds: res.durationSec, frames, wallSec, cpuSec: cpuSeconds() - cpuBefore, bytes, width: res.width, height: res.height, ...(res.sources ? { sources: res.sources } : {}) });
+    if (args.keep && args.out) {
+      await fs.mkdir(args.out, { recursive: true });
+      await fs.copyFile(res.outputPath, path.join(args.out, `${v.id}.mp4`));
+    }
     console.log(
       `  ${String(i + 1).padStart(2)}. ${v.id.slice(0, 48).padEnd(48)} ${res.durationSec.toFixed(1).padStart(5)} s video  ${wallSec.toFixed(1).padStart(6)} s wall  ${(frames / wallSec).toFixed(1).padStart(5)} fps  ${(bytes / 1024 / 1024).toFixed(1)} MB`,
     );
@@ -246,7 +303,10 @@ async function main() {
     concurrency: args.concurrency,
     nice: args.nice,
     tuning,
-    footage: !!clip,
+    footage: clip ? path.basename(clip) : false,
+    scale: args.scale,
+    output: frame,
+    encode,
     bundleSec: +bundleSec.toFixed(1),
     weekWallSec: +weekSec.toFixed(1),
     weekCpuSec: +weekCpu.toFixed(1),

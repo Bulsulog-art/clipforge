@@ -9,6 +9,8 @@ import { captionNotice, withCaptionNotice, withoutNotice } from "./mandatory-not
 import { captionProblems, narrationProblems, planText, reviewed, scriptProblems, withSpokenRepairs, type VideoPackage, type WeekDeps } from "./week.js";
 import { inspectVideo } from "../steps/qa.js";
 import { takeFootage, withShownClips, type FootageFields } from "../remotion/stock.js";
+import { dentvidFrame } from "../remotion/resolution.js";
+import { takeSources } from "../remotion/sources.js";
 import { LIMITS, parseScenePlan, type Scene, type ScenePlan } from "../remotion/scene-plan.js";
 import type { Topic } from "./strategist.js";
 import { trSpokenRepair } from "./tr-spoken.js";
@@ -282,7 +284,10 @@ export async function produceTranslation(
   // The same clips as the first-language video (its footageIds), so the two versions match.
   const videoPath = deps.render ? await deps.render(toRender, topic) : undefined;
   const stored = withShownClips(plan, takeFootage(videoPath));
-  const qa = videoPath ? await inspectVideo(videoPath, { width: 1080, height: 1920, minSec: 8, maxSec: 90, expectAudio: true }).catch(() => undefined) : undefined;
+  // At least 2K, and no picture drawn larger than its pixels (remotion/resolution.ts, KM-195).
+  const qa = videoPath
+    ? await inspectVideo(videoPath, { ...dentvidFrame(toRender), minSec: 8, maxSec: 90, expectAudio: true, sharp: { sources: takeSources(videoPath) } }).catch(() => undefined)
+    : undefined;
   return {
     status: "ready",
     approval: "pending",

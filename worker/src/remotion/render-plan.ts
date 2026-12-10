@@ -9,9 +9,11 @@ import { LIMITS, dimensions, sceneOffsets, stockQueries, totalSeconds } from "./
 import type { ScenePlan } from "./scene-plan.js";
 import { footageChoice, noteFootage, resolveStockClips, withoutFootageFields, type ShownClip } from "./stock.js";
 import { stageBackgrounds } from "./backgrounds.js";
-import type { LogoStyle } from "./logo-style.js";
+import { CTA_LOGO, LOGO_MAX_UPSCALE, VIDEO_CORNER_LOGO, logoBox, type LogoStyle } from "./logo-style.js";
+import { ENCODE, fullFrameUpscale, imageSize, logoPixelsForScale, outputSize, type SourceSize } from "./resolution.js";
 import { renderTuning, type RenderTuning } from "./capacity.js";
 import { enforceLoudness, type LoudnessGuardResult } from "./loudness-guard.js";
+import { noteSources } from "./sources.js";
 import { isInside, mediaRoots } from "../lib/media-input.js";
 import { assertRenderFonts } from "./render-fonts.js";
 
@@ -104,6 +106,16 @@ export type RenderPlanArgs = {
   concurrency?: number;
   /** Encoder / decoder flags; default renderTuning() for this box (capacity.ts). */
   tuning?: RenderTuning;
+  /**
+   * Render natively above the authored 1080-wide size (resolution.ts): every
+   * authored px becomes `outputScale` device px (4/3: 1440x2560), frames
+   * leave Chrome as PNG and are encoded at ENCODE.crf, and no clip, photo or
+   * logo is drawn larger than its pixels allow (KM-195). DentVideo passes
+   * dentvidOutputScale(); absent (ClipForge), the render is exactly as before.
+   */
+  outputScale?: number;
+  /** With outputScale: other encode settings than ENCODE (the bench compares them; jobs never pass it). */
+  encode?: Partial<typeof ENCODE>;
   onProgress?: (fraction: number) => void;
   onWarn?: (message: string) => void;
   entryPoint?: string;
@@ -128,6 +140,8 @@ export type RenderPlanResult = {
   footageIds: number[];
   /** The finished file's loudness (and whether its audio was corrected); absent for a render without sound. */
   loudness?: LoudnessGuardResult;
+  /** A render with outputScale: every clip, photo and logo it drew, with how much each was enlarged (steps/qa.ts judges them). */
+  sources?: SourceSize[];
 };
 
 /**
@@ -184,6 +198,8 @@ function toRenderableSrc(localPath: string, renderId: string): string {
 }
 
 type FootageOptions = {
+  /** A 2K render's output frame: only clips with a rendition that covers it (stock.ts sharpFiles). */
+  frame?: { width: number; height: number };
   workDir: string;
   userAssets: string[];
   /** Names the staging subdirectory, which is also the staticFile() prefix. */
@@ -215,7 +231,7 @@ export async function resolveFootage(plan: ScenePlan, opts: FootageOptions): Pro
 export async function resolveFootageClips(
   plan: ScenePlan,
   opts: FootageOptions,
-): Promise<{ footage: Record<string, string>; clipIds: number[]; shown: ShownClip[] }> {
+): Promise<{ footage: Record<string, string>; clipIds: number[]; shown: ShownClip[]; sizes: Record<string, { id: number; width: number; height: number }> }> {
   const { width } = dimensions(plan);
   const { rotation, keep } = footageChoice(plan);
   const renderId = opts.renderId ?? path.basename(opts.workDir);
@@ -241,18 +257,21 @@ export async function resolveFootageClips(
         onWarn: opts.onWarn,
         ...(rotation ? { rotation } : {}),
         ...(keep ? { keep } : {}),
+        ...(opts.frame ? { frame: opts.frame } : {}),
       })
     : new Map();
 
   const footage: Record<string, string> = {};
   const clipIds: number[] = [];
   const shown: ShownClip[] = [];
+  const sizes: Record<string, { id: number; width: number; height: number }> = {};
   plan.scenes.forEach((scene, index) => {
     if (scene.kind !== "footage") return;
     if (scene.source.type === "stock") {
       const clip = stock.get(scene.source.query);
       if (clip) {
         footage[String(index)] = toRenderableSrc(clip.path, renderId);
+        sizes[String(index)] = { id: clip.id, width: clip.width, height: clip.height };
         if (!clipIds.includes(clip.id)) clipIds.push(clip.id);
         if (!shown.some((c) => c.query === clip.query)) shown.push({ query: clip.query, id: clip.id });
       }
@@ -268,7 +287,7 @@ export async function resolveFootageClips(
     }
   });
 
-  return { footage, clipIds, shown };
+  return { footage, clipIds, shown, sizes };
 }
 
 export async function renderPlan(args: RenderPlanArgs): Promise<RenderPlanResult> {
@@ -333,13 +352,19 @@ async function renderStaged(
   const stagedMusic = await stageLocalAsset(musicSrc, { assetDir, renderId, roots, onWarn, what: "music" });
   const stagedLogo = await stageLocalAsset(logoSrc, { assetDir, renderId, roots, onWarn, what: "logo" });
 
-  const { footage, clipIds, shown: shownClips } = await resolveFootageClips(plan, {
+  // A 2K render (resolution.ts): the frame every picture is measured against, in device pixels.
+  const outputScale = args.outputScale;
+  const frame = outputScale ? outputSize(dimensions(plan), outputScale) : undefined;
+  const sources: SourceSize[] = [];
+
+  const { footage, clipIds, shown: shownClips, sizes: clipSizes } = await resolveFootageClips(plan, {
     workDir: assetDir,
     renderId,
     userAssets: stagedUserAssets,
     pexelsApiKey,
     fetchImpl: args.fetchImpl,
     onWarn,
+    ...(frame ? { frame } : {}),
   });
 
   const footageScenes = plan.scenes.filter((s) => s.kind === "footage").length;
@@ -351,7 +376,28 @@ async function renderStaged(
   // Library photos behind the text (plan.backgrounds), staged like everything
   // else. If none could be had, the plan goes out without them: a plain
   // theme background beats a render that waits on an image that 404s.
-  const backgroundSrcs = await stageBackgrounds(plan.backgrounds, { assetDir, renderId, onWarn });
+  const backgroundSrcs = await stageBackgrounds(plan.backgrounds, {
+    assetDir,
+    renderId,
+    onWarn,
+    ...(frame ? { frame, onSource: (src: SourceSize) => sources.push(src) } : {}),
+  });
+
+  if (frame && outputScale) {
+    // The clips the video plays (after empty scenes were folded), each once.
+    for (const [index, size] of Object.entries(clipSizes)) {
+      if (!Object.values(filled.footage).includes(footage[index]) || sources.some((x) => x.kind === "footage" && x.name === `pexels-${size.id}`)) continue;
+      sources.push({ kind: "footage", name: `pexels-${size.id}`, width: size.width, height: size.height, upscale: +fullFrameUpscale("footage", size, frame).toFixed(3) });
+    }
+    // A clinic's own clip (a ClipForge path; a DentVideo week has none) is measured the same way when it can be.
+    for (const asset of stagedUserAssets.filter(Boolean)) {
+      const probed = await probeVideoSize(asset).catch(() => undefined);
+      if (probed) sources.push({ kind: "footage", name: path.basename(asset), ...probed, upscale: +fullFrameUpscale("footage", probed, frame).toFixed(3) });
+    }
+  }
+  const logo = frame && outputScale && stagedLogo ? await sharpLogo(path.join(assetDir, path.basename(logoSrc!)), logoStyle, outputScale) : undefined;
+  if (logo) sources.push(logo.source);
+  const drawnLogoStyle = logo?.style ?? logoStyle;
 
   // The footage fields only chose the clips; the composition draws nothing from them.
   const shown = withoutFootageFields(filled.plan);
@@ -363,7 +409,7 @@ async function renderStaged(
     musicSrc: stagedMusic,
     watermark,
     logoSrc: stagedLogo,
-    ...(stagedLogo && logoStyle ? { logoStyle } : {}),
+    ...(stagedLogo && drawnLogoStyle ? { logoStyle: drawnLogoStyle } : {}),
   };
 
   // Use a specific browser binary when one is configured (a dev box with a
@@ -391,7 +437,12 @@ async function renderStaged(
     concurrency,
     // Short-form is watched on a phone over cellular; a visually lossless
     // encode at a sane bitrate beats a pristine file nobody waits for.
-    crf: 23,
+    // A 2K render (resolution.ts) is drawn at outputScale device pixels per
+    // authored pixel, captured lossless and encoded at ENCODE.crf: Instagram
+    // and TikTok recompress whatever they get, so they get a clean source.
+    ...(outputScale
+      ? encodeOptions(outputScale, { ...ENCODE, ...args.encode })
+      : { crf: 23 }),
     x264Preset: tuning.x264Preset,
     offthreadVideoCacheSizeInBytes: tuning.offthreadVideoCacheSizeInBytes,
     offthreadVideoThreads: tuning.offthreadVideoThreads,
@@ -418,16 +469,65 @@ async function renderStaged(
 
   // For the week (week.ts takeFootage): its render callback returns only this file's path.
   noteFootage(outputPath, shownClips);
+  if (outputScale) noteSources(outputPath, sources);
 
+  const out = outputScale ? outputSize(composition, outputScale) : { width: composition.width, height: composition.height };
   return {
     outputPath,
     durationSec: totalSeconds(plan),
-    width: composition.width,
-    height: composition.height,
+    width: out.width,
+    height: out.height,
     missingFootage,
     footageIds: clipIds,
     ...(loudness ? { loudness } : {}),
+    ...(outputScale ? { sources } : {}),
   };
+}
+
+/** The renderMedia options of a 2K render (JPEG capture only when a bench asks for it, at its quality). */
+function encodeOptions(scale: number, e: typeof ENCODE & { jpegQuality?: number }) {
+  return {
+    scale,
+    crf: e.crf,
+    imageFormat: e.imageFormat,
+    ...(e.imageFormat === "jpeg" ? { jpegQuality: e.jpegQuality ?? 95 } : {}),
+    pixelFormat: e.pixelFormat,
+    audioBitrate: e.audioBitrate,
+  };
+}
+
+/**
+ * The logo of a 2K render: its visible pixels (the style's, else the PNG's
+ * own size inside its crop), the style the composition is given (its pixels
+ * reduced so the existing cap, LOGO_MAX_UPSCALE in authored px, lands at
+ * MAX_SOURCE_UPSCALE in device px: a small logo is drawn smaller and sharp
+ * rather than enlarged), and what was drawn at its largest (the sign-off).
+ */
+async function sharpLogo(file: string, style: LogoStyle | undefined, scale: number): Promise<{ style?: LogoStyle; source: SourceSize } | undefined> {
+  const png = imageSize(await fs.readFile(file).catch(() => Buffer.alloc(0)));
+  const visible =
+    style?.pixels ??
+    (png ? { width: Math.max(1, Math.round(png.width * (style?.crop?.w ?? 1))), height: Math.max(1, Math.round(png.height * (style?.crop?.h ?? 1))) } : undefined);
+  if (!visible) return undefined;
+  if (!style) {
+    // No style: LogoMark draws it within 80 % x 75 % of the sign-off box, object-fit contain, no cap.
+    const fit = Math.min((CTA_LOGO.maxWidth * 0.8) / visible.width, (CTA_LOGO.maxHeight * 0.75) / visible.height);
+    return { source: { kind: "logo", name: "logo", ...visible, upscale: +(fit * scale).toFixed(3) } };
+  }
+  const pixels = logoPixelsForScale(visible, scale, LOGO_MAX_UPSCALE);
+  const sharp: LogoStyle = { ...style, pixels };
+  const drawn = Math.max(logoBox(style.aspect, CTA_LOGO, pixels).width, logoBox(style.aspect, VIDEO_CORNER_LOGO, pixels).width);
+  return { style: sharp, source: { kind: "logo", name: "logo", ...visible, upscale: +((drawn * scale) / visible.width).toFixed(3) } };
+}
+
+/** Width and height of a local video file's first video stream (ffprobe). */
+async function probeVideoSize(file: string): Promise<{ width: number; height: number } | undefined> {
+  const { execFile } = await import("node:child_process");
+  const out = await new Promise<string>((resolve, reject) =>
+    execFile("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", file], { timeout: 20_000 }, (e, stdout) => (e ? reject(e) : resolve(stdout))),
+  );
+  const m = /^(\d+)x(\d+)/.exec(out.trim());
+  return m ? { width: Number(m[1]), height: Number(m[2]) } : undefined;
 }
 
 /** Exported for the job layer: where each scene begins, for progress reporting. */
