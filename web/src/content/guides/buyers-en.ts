@@ -32,228 +32,6 @@ const ADA_CODE_PAGE = { label: "American Dental Association: Code of Ethics over
 
 const DATE = "2026-11-23";
 
-const AGENCY_VS_SOFTWARE: Guide = {
-  locale: "en",
-  slug: "dental-marketing-agency-vs-patient-education-video-software",
-  category: "tools",
-  published: DATE,
-  updated: DATE,
-  reviewed: DATE,
-  title: "Dental marketing agency vs patient education video software: cost and effort compared",
-  seoTitle: "Dental agency vs video software: cost and effort",
-  seoDescription: "What a dental marketing agency and patient education video software each cost a practice in fees, staff time and approval effort, and who each one suits.",
-  description: "Dental marketing agency or patient education video software: what each fee pays for, who does which weekly task, the hidden costs, how to compare quotes and when each is worth it.",
-  h1: "Dental marketing agency vs patient education video software: cost and effort compared",
-  intro:
-    "A dental marketing agency sells people's time, so it usually costs more and can do more: strategy, filming, ads, posting and replies. Patient education video software sells a finished output, so it usually costs less and covers one job: a steady supply of checked educational videos. For most practices the real difference is the dentist's time each week.",
-  takeaways: [
-    "An agency fee pays for people's hours; a software subscription pays for a fixed weekly output. Compare what arrives ready to post, not the size of the package.",
-    "The cost both options hide is the dentist's approval time. Ask how long sign-off takes and who checks advertising wording and clinical accuracy first.",
-    "Software covers the weekly educational videos only. Ads, comment replies and filming in the practice still need a person, in-house or at an agency.",
-    "In the US, avoid any marketing deal paid as a share of patient fees: the ADA Code treats it as fee splitting.",
-  ],
-  sections: [
-    {
-      heading: "What are you actually paying for?",
-      paragraphs: [
-        "An agency invoice pays for people: an account manager, a strategist, a writer or editor, sometimes a videographer and an ads specialist. Their hours are the product, which is why agencies can take on almost any job and why their fees sit at the top of the range. A retainer usually buys a set number of hours or deliverables a month, plus meetings and reports.",
-        "Software pays for an output. Patient education video software produces a fixed number of finished videos on a fixed schedule, and the subscription covers that and little else. It is cheaper because no one is billing hours, and narrower for the same reason.",
-        "Neither price on its own tells you much. What matters is the cost of each video you actually post, once you add the time your own team spends briefing, reviewing, correcting and posting.",
-      ],
-      table: {
-        caption: "Dental marketing agency vs patient education video software at a glance",
-        columns: ["Question", "Dental marketing agency", "Patient education video software"],
-        rows: [
-          ["How you pay", "A monthly retainer or a project fee for people's time", "A monthly subscription for a set output"],
-          ["What the fee covers", "Whatever the contract lists: strategy, content, filming, ads, posting, replies, reports", "A fixed number of finished videos a week, with captions"],
-          ["Your time each week", "Briefings, feedback rounds and sign-off", "Watching and approving finished videos, then posting them"],
-          ["Who checks ad wording and clinical accuracy", "Depends on the agency: ask before you sign", "Depends on the tool: some check every script, many do not"],
-          ["What it does not do", "Rarely anything, if you pay for it", "Ads, comment replies, filming in the practice, campaign planning"],
-          ["Contract", "Often a minimum term and a notice period: read both", "Often monthly; check the terms"],
-        ],
-        note: "Typical set-ups, not any one provider. Agencies and tools differ, and their offers change.",
-      },
-    },
-    {
-      heading: "Who does each weekly task?",
-      paragraphs: [
-        "“Doing video” is really eight or nine separate jobs. Listing them shows where your own team's time goes under each option, which is usually the part a proposal leaves out.",
-      ],
-      table: {
-        caption: "Who does each weekly video task, by option",
-        columns: ["Task", "With an agency", "With patient education video software"],
-        rows: [
-          ["Choosing topics", "The agency proposes, you agree", "The software plans them, ideally only from treatments you offer"],
-          ["Writing scripts", "The agency", "The software"],
-          ["Filming", "The agency, on site, or you on your phone", "Not needed for narrated videos; some tools also cut your own recordings"],
-          ["Editing, captions and branding", "The agency", "The software"],
-          ["Checking advertising wording and clinical accuracy", "Ask who, and how", "Ask whether the tool checks every script, and against which rules"],
-          ["Final approval", "The dentist", "The dentist"],
-          ["Posting", "Often the agency", "You"],
-          ["Replies to comments and messages", "The agency, if contracted", "You"],
-          ["Paid ads and reports", "The agency, if contracted", "Not included"],
-        ],
-      },
-      after: [
-        "Two rows never move: the dentist approves, and the practice answers for what is published. Our guide on [agency, freelancer, in-house or software](guide:dental-video-marketing-agency-or-software) covers the wider choice, including freelancers and in-house staff.",
-      ],
-    },
-    {
-      heading: "What are the hidden costs?",
-      paragraphs: [
-        "With an agency, the hidden cost is rarely on the invoice. It is the meetings, the feedback rounds, and the drafts that come back with wording a dental regulator would object to: a discount, a giveaway, a carousel of reviews. Each rewrite is the dentist's time. Templates shared across many clients can also make your practice sound like every other one, and if the agency owns the social accounts or the raw footage, leaving gets expensive.",
-        "With software, the hidden cost is everything it does not do. Someone still posts, answers comments and decides what to say in a message. A general video app that checks nothing moves the whole compliance job back to you, so a cheap tool can cost more in dentist time than a dearer one that checks every script before you see it.",
-        "In the United States there is one more trap. The ADA Code of Ethics, in its advisory opinion on split fees in advertising and marketing services, says that paying a marketing vendor a specific amount or percentage of the fees collected from patients is fee splitting, and the Code prohibits it. It names social media coupons and influencers as examples. Prefer flat fees, and check your state board's rules too.",
-      ],
-    },
-    {
-      heading: "How do you compare quotes fairly?",
-      paragraphs: ["Packages are hard to compare line by line. Put every option through the same steps instead:"],
-      ordered: true,
-      list: [
-        "Write down what you need each week: how many educational videos, on which channels, and whether you also want ads or comment replies.",
-        "Ask each provider how many finished, ready-to-post videos arrive per month, not how many “pieces of content” or “touchpoints”.",
-        "Ask who checks each script against your market's advertising rules and for clinical accuracy, before the dentist sees it.",
-        "Test the option for a few weeks and time the dentist's approval. If every video needs rewriting, the cheap option is the expensive one.",
-        "Read the contract for minimum term, notice period and who owns the accounts, footage and finished videos if you leave.",
-        "Divide the monthly fee plus your team's time by the number of videos you actually posted. That is the number to compare.",
-      ],
-    },
-    {
-      heading: "When is an agency worth the extra cost?",
-      paragraphs: [
-        "An agency earns its fee when you want one partner for several jobs at once: a launch or rebrand, paid ads, filming the team on site, replies to comments, a multi-location brand or detailed reporting. It also suits a practice where no one has the time or interest to approve content weekly and the agency can be trusted to know the rules.",
-        "Before signing, ask the questions in our [agency or software guide](guide:dental-video-marketing-agency-or-software), and check its ideas against the [dental social media advertising rules](guide:dental-social-media-advertising-rules) for your country.",
-      ],
-    },
-    {
-      heading: "When is software enough?",
-      paragraphs: [
-        "Software is enough when the job is a steady flow of educational videos and you already have someone who can post and answer messages. That describes many single-site and small practices: they want to show up every week, answer the questions patients ask, and keep the wording safe, without a marketing department.",
-        "Many practices end up with a mix: software for the weekly videos, the dentist on camera once a month, and an agency or freelancer only for a campaign or ads. Our guides on [dental video marketing for small practices](guide:dental-video-marketing-for-small-practices) and [the ways to get patient education videos](guide:best-way-to-get-patient-education-videos) set out that mix in more detail.",
-      ],
-    },
-    {
-      heading: "What does DentVideo cost and include?",
-      paragraphs: [
-        "[DentVideo](landing:) is patient education video software with two monthly plans, Starter and Practice, listed with their prices on the homepage. There is no minimum term, no setup fee and no discount. Starter delivers five finished, narrated and captioned vertical videos every Monday, Practice seven, in your colors and logo, with a ready caption and hashtags, on treatments you offer. Every script is software-checked for advertising rules and clinical accuracy before you see it, and nothing goes out until the dentist approves it. Practice also makes every video in a second language the clinic chooses, narrated and captioned in that language, and adds captioned clips cut from your own phone recordings.",
-        "It does not post for you, answer comments, run ads or film in your practice. For a side-by-side with agencies that quotes their own published prices with dates, see [DentVideo vs a dental marketing agency](video:dentvideo-vs-dental-marketing-agency), and for design apps and chatbots too, [DentVideo vs an agency, Canva or ChatGPT](video:dentvideo-vs-agency-canva-chatgpt). Before choosing a plan, you can [see a free preview of your own videos](start:).",
-      ],
-    },
-  ],
-  faq: [
-    { q: "Is patient education video software cheaper than a dental marketing agency?", a: "Usually, because you pay for a fixed output rather than people's hours. Compare the cost of each video you actually post, including the time your team spends briefing, reviewing and posting." },
-    { q: "Can software replace a dental marketing agency?", a: "For the weekly educational videos, often yes. It does not run ads, film in your practice, answer comments or plan campaigns. Many practices keep a person for those jobs and use software for the steady content." },
-    { q: "How much of the dentist's time does each option take?", a: "With an agency: briefings, feedback rounds and sign-off. With software that delivers finished videos: watching and approving them, then posting. Test each for a few weeks and time it to know for your practice." },
-    { q: "Can a US agency be paid a share of new patients' fees?", a: "The ADA Code of Ethics treats paying a marketing vendor a specific amount or percentage of fees collected from patients as fee splitting, which it prohibits. State rules may also apply. Prefer a flat fee." },
-    { q: "Who is responsible if a video breaks advertising rules?", a: "The practice that publishes it, whoever made it. Approve every video yourself, and keep a written rule that nothing is posted without that approval." },
-  ],
-  sources: [ADA_CODE_PDF],
-};
-
-const BEST_WAY: Guide = {
-  locale: "en",
-  slug: "best-way-to-get-patient-education-videos",
-  category: "tools",
-  sample: "proper-brushing-technique",
-  published: DATE,
-  updated: DATE,
-  reviewed: DATE,
-  title: "How to get patient education videos for a dental practice: filming, a library, an agency or a weekly tool",
-  seoTitle: "Patient education videos for a dental practice: 4 options",
-  seoDescription: "Four ways to get patient education videos for a dental practice: film them, a stock video library, an agency or a weekly done-for-you tool, compared.",
-  description: "The four practical ways to get patient education videos for a dental practice, compared on effort, who checks the wording, where the videos can be used and which practice each suits.",
-  h1: "Four ways to get patient education videos for a dental practice, compared",
-  intro:
-    "There are four practical ways to get patient education videos for a dental practice: film them yourself, license a stock video library, hire an agency, or use a weekly done-for-you tool. Filming is the most personal, a library suits chairside explanations, an agency does the most, and a weekly tool usually takes the least of your time.",
-  takeaways: [
-    "Start from where the videos will be watched: chairside and on your website, or on social media every week. That decides most of the choice.",
-    "Filming yourself builds the most trust but costs hours each week in scripting, editing, captions and checking.",
-    "A stock library is quick for explaining treatments, but it is generic, may not carry your brand and may not be licensed for social media.",
-    "A weekly done-for-you tool suits practices that want to post regularly without filming; the dentist still approves every video.",
-  ],
-  sections: [
-    {
-      heading: "Which option fits which practice?",
-      paragraphs: [
-        "Each option solves a different part of the job. The table compares them on what practices usually ask first. Our [patient education videos guide](guide:patient-education-videos) explains where these videos help most once you have them.",
-      ],
-      table: {
-        caption: "Four ways to get patient education videos for a dental practice",
-        columns: ["Option", "What you get", "Your effort each week", "Who checks wording and accuracy", "Fits a practice that"],
-        rows: [
-          ["Film them yourself", "Videos of your own team, in your own words", "Hours: topics, script, filming, editing, captions", "You", "has a dentist who enjoys the camera and someone who can edit"],
-          ["Stock video library", "Ready-made explanations of common treatments", "Minutes to choose and play", "The publisher wrote them; whether they fit your country's ad rules is yours to check", "wants chairside, website or waiting room explanations"],
-          ["Dental marketing agency", "Whatever the contract covers, often filming, posting and ads too", "Briefings, feedback and sign-off", "Depends on the agency: ask", "wants one partner to run everything"],
-          ["Weekly done-for-you tool", "A set number of finished videos every week in your branding", "Minutes to watch, approve and post", "Depends on the tool: ask whether it checks every script", "wants to post every week without filming"],
-        ],
-        note: "Typical set-ups, not any one provider. Offers and license terms differ and change.",
-      },
-    },
-    {
-      heading: "What does filming them yourself involve?",
-      paragraphs: [
-        "A phone held vertically by a window, a quiet room and one question per video is enough equipment. Patients trust the person who will treat them, so a short answer from your own dentist or hygienist is hard to beat. Our guide to [Instagram videos for dentists](guide:instagram-videos-for-dentists) shows how to record one useful clip in five minutes.",
-        "The cost is time, and it repeats every week. Someone has to pick the topic, write a few lines, film, edit, add captions and a logo, write the caption, check the wording against your advertising rules, and post. Practices that keep it up usually batch the work: one recording session that is cut into several clips. If no one wants to appear on screen, [narrated and hands-only formats](guide:dental-videos-without-being-on-camera) work too.",
-      ],
-    },
-    {
-      heading: "What is a stock video library good for, and where does it fall short?",
-      paragraphs: [
-        "A stock or ready-made library gives you professionally made explanations of common treatments: what a crown is, how an implant is placed, what happens in a root canal. They are useful chairside, on a treatment page of your website and on a [waiting room screen](guide:dental-waiting-room-tv-videos), and they take minutes to use.",
-        "The limits are the reverse of the strengths. The videos are the same for every practice that buys them, they rarely carry your logo, colors or voice, and they are not a weekly social media feed. Check three things before you buy:",
-      ],
-      list: [
-        "License: can you post the videos on Instagram, TikTok or YouTube, or only show them in the practice and on your website? What happens to them if you cancel?",
-        "Language and market: are they in your patients' language, and does their wording fit your country's advertising rules?",
-        "Treatments: do they match what you actually offer, or will patients ask about treatments you do not provide?",
-      ],
-    },
-    {
-      heading: "When does an agency make sense?",
-      paragraphs: [
-        "An agency makes sense when you want more than videos: a strategy, filming your team on site, paid ads, replies to comments and monthly reports. You pay for people's time, so it usually costs the most of the four. Ask who checks each script against your country's rules before you see it, and who owns the footage and accounts if you leave.",
-        "Our [agency vs software cost and effort comparison](guide:dental-marketing-agency-vs-patient-education-video-software) walks through the fees, the weekly tasks and the hidden costs side by side.",
-      ],
-    },
-    {
-      heading: "What does a weekly done-for-you tool do?",
-      paragraphs: [
-        "A done-for-you tool makes finished videos for you on a schedule, so the only regular work left is watching, approving and posting. The good ones plan topics only from treatments you offer, brand every video and check the script before you see it.",
-        "[DentVideo](landing:) is one: every Monday it delivers five narrated, captioned vertical videos in your colors and logo, in your language, with a ready caption and hashtags. Every script is software-checked for advertising rules and clinical accuracy, and nothing is published until the dentist approves it. On the Practice plan it also turns your own phone recordings into captioned clips. The sample above is a real DentVideo video made for a demo clinic. It does not post for you, run ads or replace a chairside animation library.",
-      ],
-    },
-    {
-      heading: "How do you choose? Five questions",
-      paragraphs: [],
-      ordered: true,
-      list: [
-        "Where will patients watch: in the chair and on your website, or on social media every week?",
-        "Is anyone on your team happy to be on camera regularly?",
-        "Who will check every script for advertising rules and clinical accuracy before it goes out?",
-        "Is your scarcer resource money or the dentist's time?",
-        "Do you need more than videos, such as ads or replies to comments?",
-      ],
-      after: [
-        "If the answers are “social media”, “not really”, “we have no one”, “time” and “no”, a weekly tool usually fits. If they are “in the chair”, a library does that job. If someone loves filming, start there and fill the gaps with one of the others.",
-      ],
-    },
-    {
-      heading: "Can you combine the options?",
-      paragraphs: [
-        "Yes, and many practices do. A common mix is a weekly tool for social media, a library for chairside explanations, and the dentist on camera once a month for the topics where a familiar face matters most. Whatever you combine, keep one person responsible for approval, and plan topics from a list such as our [52-week dental content calendar](guide:dental-social-media-content-calendar).",
-        "To see what a weekly tool would make for your own practice, [see a free preview of your own videos](start:) with your logo and colors before you choose a plan. For a version of this comparison that quotes other providers' published prices with dates, see [five ways to make patient education videos](video:ways-to-make-dental-patient-education-videos) and [DentVideo vs an agency, Canva or ChatGPT](video:dentvideo-vs-agency-canva-chatgpt).",
-      ],
-    },
-  ],
-  faq: [
-    { q: "What is the quickest way to get patient education videos?", a: "A stock library is quickest for a single explanation you can play today. For a steady weekly supply for social media, a done-for-you tool takes the least time: you watch, approve and post." },
-    { q: "Can I post stock library videos on Instagram or TikTok?", a: "Only if the license allows it. Some libraries are licensed for chairside, website or waiting room use only. Check the terms for social media posting, adding your logo, and what happens to the videos if you cancel." },
-    { q: "Do patient education videos need the dentist on camera?", a: "No. Narrated explainers, hands-only demonstrations and text-led videos answer patients' questions well. A familiar face builds trust faster, so many practices mix both." },
-    { q: "Who is responsible for what the videos say?", a: "The practice that shows or posts them, whoever made them. Approve every video, and check it against your country's advertising rules before it goes out." },
-  ],
-};
-
 const SMALL_PRACTICES: Guide = {
   locale: "en",
   slug: "dental-video-marketing-for-small-practices",
@@ -354,7 +132,7 @@ const SMALL_PRACTICES: Guide = {
     {
       heading: "Should you do it yourself, hire help or use software?",
       paragraphs: [
-        "Do it yourself if someone on the team enjoys filming and has protected time for it. Hire an agency if you also want ads, comment replies and on-site filming handled. Use software if the job is a steady supply of educational videos and time is what you lack. Our comparisons of [the four ways to get patient education videos](guide:best-way-to-get-patient-education-videos) and of [agency vs software cost and effort](guide:dental-marketing-agency-vs-patient-education-video-software) go through each in detail.",
+        "Do it yourself if someone on the team enjoys filming and has protected time for it. Hire an agency if you also want ads, comment replies and on-site filming handled. Use software if the job is a steady supply of educational videos and time is what you lack. Our comparisons of [the five ways to get patient education videos](video:ways-to-make-dental-patient-education-videos) and of [agency or software, with the cost and effort of each](guide:dental-video-marketing-agency-or-software) go through each in detail.",
         "[DentVideo](landing:) is built for small practices in that last group. Every Monday it delivers five finished, narrated and captioned videos in your colors and logo, on treatments you offer, with every script software-checked for clinical accuracy and advertising rules. The dentist approves each one and posts it. The sample above is a real DentVideo video for a demo clinic, and you can [see a free preview of your own videos](start:) before choosing a plan.",
       ],
     },
@@ -476,7 +254,7 @@ const UK_PRACTICES: Guide = {
       heading: "How does DentVideo handle the UK rules?",
       paragraphs: [
         "[DentVideo](landing:) writes each week's five patient education videos with the GDC guidance and the CAP Code in mind, then software-checks every script and caption for commonly restricted claims and for clinical accuracy before you see it. It uses no patients and needs no patient data. The dentist approves every video and posts it, so adding a GDC number or a practice-specific line stays in your hands.",
-        "For how this compares with filming yourself, a library or an agency, see [the four ways to get patient education videos](guide:best-way-to-get-patient-education-videos). You can [see a free preview of your own videos](start:) before choosing a plan. More UK and US guides are on the [guides page](guides:).",
+        "For how this compares with filming yourself, a library or an agency, see [the five ways to get patient education videos](video:ways-to-make-dental-patient-education-videos). You can [see a free preview of your own videos](start:) before choosing a plan. More UK and US guides are on the [guides page](guides:).",
       ],
     },
   ],
@@ -601,7 +379,7 @@ const US_PRACTICES: Guide = {
       heading: "How does DentVideo fit the US rules?",
       paragraphs: [
         "[DentVideo](landing:) never asks for patient information, so the videos it makes contain no protected health information. Each week's five patient education videos are written with the ADA Code and FTC rules in mind, and every script and caption is software-checked for commonly restricted claims and clinical accuracy before you see it. The dentist approves every video and posts it, and the site says plainly that scripts are written by software and narrated by a synthetic voice, which keeps authorship honest.",
-        "For how this compares with filming yourself, a library or an agency, see [the four ways to get patient education videos](guide:best-way-to-get-patient-education-videos) and [dental video marketing for small practices](guide:dental-video-marketing-for-small-practices). You can [see a free preview of your own videos](start:) before choosing a plan.",
+        "For how this compares with filming yourself, a library or an agency, see [the five ways to get patient education videos](video:ways-to-make-dental-patient-education-videos) and [dental video marketing for small practices](guide:dental-video-marketing-for-small-practices). You can [see a free preview of your own videos](start:) before choosing a plan.",
       ],
     },
   ],
@@ -616,4 +394,4 @@ const US_PRACTICES: Guide = {
 };
 
 /** In hub order: the two decision guides, the small-practice guide, then the UK and US rules pages. */
-export const BUYERS_EN: Guide[] = [AGENCY_VS_SOFTWARE, BEST_WAY, SMALL_PRACTICES, UK_PRACTICES, US_PRACTICES];
+export const BUYERS_EN: Guide[] = [SMALL_PRACTICES, UK_PRACTICES, US_PRACTICES];
