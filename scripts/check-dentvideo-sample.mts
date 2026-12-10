@@ -17,7 +17,7 @@
  * Prints every finding and exits 1 when there is one, 0 when the video is clean.
  */
 import fs from "node:fs";
-import { averageLuma, darkStretches, driftProblems, LIGHT, measureFrameLuma, probeFile, sampleFileProblems, sceneDrift, sceneStarts, sceneText, type TimedWord } from "../worker/src/remotion/sample-checks.ts";
+import { averageLuma, darkStretches, driftProblems, LIGHT, measureFrames, probeFile, sampleFileProblems, sceneDrift, sceneStarts, sceneText, type TimedWord } from "../worker/src/remotion/sample-checks.ts";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -39,8 +39,9 @@ if (!video || Boolean(planFile) !== Boolean(wordsFile)) {
 }
 
 let findings = 0;
-const luma = await measureFrameLuma(video);
-const dark = darkStretches(luma);
+const frames = await measureFrames(video);
+const luma = frames.luma;
+const dark = darkStretches(luma, undefined, {}, frames.white);
 for (const d of dark) {
   findings++;
   console.log(`KM-193 dark stretch ${d.from}-${d.to} s (${d.seconds} s at ${Math.round(d.meanRatio * 100)} % of the video's median brightness)`);

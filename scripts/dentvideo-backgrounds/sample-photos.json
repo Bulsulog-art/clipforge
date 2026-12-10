@@ -70,37 +70,35 @@
    "poster": "kids-01"
   },
   "en/caring-for-clear-aligners": {
-   "mp4": "b8ddf5ef9e2f6f887b896fb79db706686900eac407185acc5af3e69dd04779e5",
-   "jpg": "4f914210eace59da4ee19a427bf2abd10151a2d795030125acd7d8be914fe6f6",
+   "mp4": "b204d884e74fb66acf563fa5de3854818fb381fa9bb4cec4cd38548ebc05a6f7",
+   "jpg": "9aa0eac9b8199be88603e9a343db82316455fb1623eef0764d8a2e2b0d0a039a",
    "photos": [
-    "aligners-02",
-    "aligners-03",
-    "hygiene-17"
+    "aligners-41",
+    "aligners-40"
    ],
    "posterIsFrame": true,
-   "poster": "aligners-02"
+   "poster": "aligners-41"
   },
   "en/proper-brushing-technique": {
-   "mp4": "b035de7ee3e28a9a958358c0fd6d88b3d501d7e6eec0a28f3b9f48e91c587d75",
-   "jpg": "e492bb9d05fa42126a6583d54c156e4d9aa568f9bf6f34b4ac290454b2895fc1",
+   "mp4": "7b81d16b231b6468d0651ac7e4d8f8f7f9e1004cd6f2b0513bf905f2a8f63c7e",
+   "jpg": "0a50568d0bacef2c0f64aad0c05494b9d92462225554e4a6dd51092a4a6dd8da",
    "photos": [
-    "hygiene-01",
-    "hygiene-26",
-    "hygiene-13"
+    "hygiene-48",
+    "hygiene-47",
+    "hygiene-43"
    ],
    "posterIsFrame": true,
-   "poster": "hygiene-01"
+   "poster": "hygiene-48"
   },
   "en/whitening-myths-debunked": {
-   "mp4": "dc1e94365c1322ced8df4dd9966fcd1649c17f7a67bb1b673d109f7478d1723e",
-   "jpg": "22aa5b09f285791f369a4246fb19e2bab7a715c0cfde72fdd034468320fa8943",
+   "mp4": "898630e01b53e2cf104d03e65edb5c703b1985b5f3d9d3999b48410e6b9eee51",
+   "jpg": "e5927b85737d2846ab4926a7c6618e544a9cc19caa9e76ad13304a92888c0d47",
    "photos": [
-    "whitening-24",
-    "clinic-13",
-    "hygiene-29"
+    "whitening-40",
+    "whitening-41"
    ],
    "posterIsFrame": true,
-   "poster": "whitening-24"
+   "poster": "whitening-40"
   },
   "es/cuidado-encias": {
    "mp4": "da1ab1fda98279256a694a74120419b99d4a07a9f881e512ad85da8e0ba1455a",
@@ -257,15 +255,14 @@
    "poster": "cleaning-40"
   },
   "tr/implant-asamalari": {
-   "mp4": "77dc341461e9531b80c034c59c2b458fa9c701a139b35ce4650fcf1a67e834a8",
-   "jpg": "0eba6dd17f3857fd8e3ad3f8d23c00d663105c430452d4ecf26190db57b071ee",
+   "mp4": "f4392321d595629ae49f5847e73289d6cc42fd768ed87f8148dff76ead3ed6e8",
+   "jpg": "ccfa343c0a79e01868b6dfb80b94f51cb702548091405df6df23ddfbd04cc6f1",
    "photos": [
-    "clinic-01",
-    "clinic-44",
-    "clinic-46"
+    "implants-43",
+    "implants-42"
    ],
    "posterIsFrame": true,
-   "poster": "clinic-01"
+   "poster": "implants-43"
   }
  }
 }

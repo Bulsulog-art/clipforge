@@ -33,10 +33,17 @@ export const DARK = {
   floor: 32,
   /** A dark run longer than this is a finding (crossfades and photo changes dip for 0.2-0.6 s). */
   maxSeconds: 1.0,
+  /**
+   * A frame where at least this share of pixels is near white (>= 235) shows a
+   * text card, so it is not the dimmed caption-only scene, however dark its
+   * photo. Measured 2026-12-10: dimmed scenes on the live samples peak at 0.8%,
+   * the v3 brushing sample's darker photo behind its white card is 1.2-19%.
+   */
+  card: 0.05,
 } as const;
 
-/** Mean luma (0-255) of each sampled frame, at DARK.fps, from a downscaled grey decode. */
-export function measureFrameLuma(file: string, fps: number = DARK.fps): Promise<number[]> {
+/** Mean luma (0-255) and near-white pixel share (0-1) of each sampled frame, at DARK.fps, from a downscaled grey decode. */
+export function measureFrames(file: string, fps: number = DARK.fps): Promise<{ luma: number[]; white: number[] }> {
   const w = 54;
   const h = 96;
   return new Promise((resolve, reject) => {
@@ -47,16 +54,27 @@ export function measureFrameLuma(file: string, fps: number = DARK.fps): Promise<
       (err, stdout) => {
         if (err) return reject(err);
         const px = w * h;
-        const out: number[] = [];
+        const luma: number[] = [];
+        const white: number[] = [];
         for (let o = 0; o + px <= stdout.length; o += px) {
           let sum = 0;
-          for (let i = o; i < o + px; i++) sum += stdout[i];
-          out.push(sum / px);
+          let bright = 0;
+          for (let i = o; i < o + px; i++) {
+            sum += stdout[i];
+            if (stdout[i] >= 235) bright++;
+          }
+          luma.push(sum / px);
+          white.push(bright / px);
         }
-        resolve(out);
+        resolve({ luma, white });
       },
     );
   });
+}
+
+/** Mean luma (0-255) of each sampled frame, at DARK.fps. */
+export async function measureFrameLuma(file: string, fps: number = DARK.fps): Promise<number[]> {
+  return (await measureFrames(file, fps)).luma;
 }
 
 function median(xs: readonly number[]): number {
@@ -71,12 +89,19 @@ function median(xs: readonly number[]): number {
  * DARK.floor) lasting more than DARK.maxSeconds. Relative to the video, not
  * absolute: a calm, darker clinic photo throughout is a look, not a mistake.
  * An empty or unmeasurable trace is reported as one finding (fail closed).
+ * With `white` (near-white share per frame, measureFrames), a frame showing a
+ * text card (share >= DARK.card) never counts as dark.
  */
-export function darkStretches(luma: readonly number[], fps: number = DARK.fps, opts: Partial<typeof DARK> = {}): DarkStretch[] {
+export function darkStretches(
+  luma: readonly number[],
+  fps: number = DARK.fps,
+  opts: Partial<typeof DARK> = {},
+  white?: readonly number[],
+): DarkStretch[] {
   const o = { ...DARK, ...opts };
   if (!luma.length || luma.some((x) => !Number.isFinite(x))) return [{ from: 0, to: 0, seconds: 0, meanRatio: NaN }];
   const med = median(luma);
-  const dark = luma.map((x) => x < Math.max(o.floor, med * o.ratio) || x < o.floor);
+  const dark = luma.map((x, i) => (x < Math.max(o.floor, med * o.ratio) || x < o.floor) && !(white && white[i] >= o.card));
   const out: DarkStretch[] = [];
   for (let i = 0; i < dark.length; ) {
     if (!dark[i]) {
