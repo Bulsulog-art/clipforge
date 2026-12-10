@@ -36,7 +36,8 @@ describe("English copy: patient-education videos, and the clinic approves and po
 
   it("the hero says both steps that are the clinic's", () => {
     expect(LANDING.en.hero.h1).toMatch(/patient-education videos/);
-    expect(LANDING.en.hero.h1).toMatch(/You\sapprove\.\sYou\spost\./);
+    // Home redesign 2026-12-10: a one-sentence H1 (as every other language's); the two steps close the lead.
+    expect(LANDING.en.hero.lead).toMatch(/You approve, then post from your own accounts\.$/);
   });
 
   it("the patterns catch what they are meant to, and only that", () => {

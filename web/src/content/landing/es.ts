@@ -53,6 +53,7 @@ export const es: LandingContent = {
     heading: "Tres vídeos hechos por DentVideo",
     text: "Hechos por DentVideo para una clínica de demostración: con voz, subtítulos y revisión por software. Elegimos estos tres como ejemplos y escogimos nosotros sus fotos de fondo. Los tuyos se hacen en tu idioma, con tus colores y tu tono, sobre tus tratamientos.",
     badge: "Clínica de demostración",
+    specs: ["1080 × 1920 para Reels, TikTok y WhatsApp", "Subtítulos integrados en el vídeo", "Con voz en tu idioma", "Diez idiomas de vídeo"],
   },
   value: {
     heading: "Qué cambia para tu clínica",
@@ -73,6 +74,7 @@ export const es: LandingContent = {
       { title: "Revisa, aprueba, comparte.", text: "Aprueba la semana entera con un toque, o vídeo a vídeo. En el móvil, un vídeo aprobado abre el menú de compartir con el texto ya copiado." },
     ],
     shots: ["La pantalla de configuración de la clínica en la app de DentVideo", "Una semana de vídeos en la app de DentVideo, lista para revisar", "Revisar un vídeo en la app de DentVideo: aprobar o rechazar"],
+    trust: "No se publica nada sin tu aprobación. Un software revisa cada guion dos veces antes de que lo veas: una por las normas de publicidad sanitaria y otra por la exactitud clínica. Es una revisión automática, no asesoramiento legal.",
   },
   control: {
     heading: "No sale nada sin ti",

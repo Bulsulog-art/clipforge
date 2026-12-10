@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { dvUrl as absoluteUrl } from "@/lib/dentvid/host";
 import { LANDING, LANDING_PATH, LOCALES, HREFLANG, type Locale } from "@/content/dentvideo";
 import { sampleSrc, samplesFor } from "@/content/dentvideo-samples";
+import { homeFaq } from "@/content/landing/home";
 import { dentvideoSitemapEntries } from "./seo-guides";
 
 /** hreflang map for the landings: every locale plus x-default (English). */
@@ -55,7 +56,8 @@ export function landingJsonLd(locale: Locale) {
       // The same product node as the About pages and guides (one @id, one description, one set of offers),
       // so an answer engine reads the same facts about DentVideo wherever it lands.
       softwareNode(locale),
-      ...(c.faq.length ? [{ ...faqPage(c.faq), inLanguage: locale }] : []),
+      // The six questions the home page shows (content/landing/home.ts), no more: the FAQPage matches the visible FAQ.
+      ...[{ ...faqPage(homeFaq(c)), inLanguage: locale }],
       // The sample week shown on this landing, in this landing's language.
       ...(samplesFor(locale) ?? []).map((v) => ({
         "@type": "VideoObject",

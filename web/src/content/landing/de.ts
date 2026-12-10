@@ -53,6 +53,7 @@ export const de: LandingContent = {
     heading: "Drei Videos von DentVideo",
     text: "Von DentVideo für eine Demo-Praxis erstellt: vertont, untertitelt und softwaregestützt geprüft. Diese drei haben wir als Beispiele ausgewählt, die Hintergrundfotos haben wir selbst ausgesucht. Ihre Videos entstehen in Ihrer Sprache, Ihren Farben und Ihrem Ton, zu Ihren Leistungen.",
     badge: "Demo-Praxis",
+    specs: ["1080 × 1920 für Reels, TikTok und WhatsApp", "Untertitel fest im Video", "Vertont in Ihrer Sprache", "Zehn Videosprachen"],
   },
   value: {
     heading: "Was sich für Ihre Praxis ändert",
@@ -73,6 +74,7 @@ export const de: LandingContent = {
       { title: "Ansehen, freigeben, teilen.", text: "Die ganze Woche mit einem Klick freigeben oder jedes Video einzeln. Auf dem Smartphone öffnet ein freigegebenes Video das Teilen-Menü, der Beitragstext ist schon kopiert." },
     ],
     shots: ["Die Praxis-Einstellungen in der DentVideo-App", "Eine Woche Videos in der DentVideo-App, bereit zur Prüfung", "Ein Video in der DentVideo-App prüfen: freigeben oder ablehnen"],
+    trust: "Nichts wird ohne Ihre Freigabe geteilt. Jedes Skript wird vorab zweimal softwaregestützt geprüft: einmal auf das Werberecht, einmal auf fachliche Richtigkeit. Das ist eine automatische Prüfung, keine Rechtsberatung.",
   },
   control: {
     heading: "Ohne Sie geht nichts hinaus",

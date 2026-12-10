@@ -16,8 +16,8 @@ import { APP_TEXT, countText } from "@/content/dentvideo-app";
  * (scripts/dentvideo-landing-shots.mjs) from the dev harness's five-video week. Pinned on the source and the files.
  */
 const src = readFileSync(new URL("./landing.tsx", import.meta.url), "utf8");
-const how = src.slice(src.indexOf("function How("), src.indexOf("/* §7"));
-const shot = src.slice(src.indexOf("function StepShot("), src.indexOf("function Screen("));
+const how = src.slice(src.indexOf("function How("), src.indexOf("function Pricing("));
+const shot = src.slice(src.indexOf("function StepShot("), src.indexOf("function heroPick("));
 const PUBLIC = path.resolve(__dirname, "../../../public/dentvideo/landing");
 const SHOTS = ["setup", "week", "card"] as const;
 

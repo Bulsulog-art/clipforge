@@ -15,6 +15,8 @@ import { landingJsonLd } from "@/lib/dentvid/seo";
 import { aboutJsonLd } from "@/lib/dentvid/seo-guides";
 import { LLMS_UPDATED, llmsTxt } from "@/lib/dentvid/llms";
 import { typeset } from "@/lib/dentvid/typeset";
+import { AboutPage } from "@/components/dentvid/about";
+import { aboutFaq, homeFaq } from "./landing/home";
 
 /**
  * GEO round 2026-11-20: one quotable definition of DentVideo, the same words on
@@ -44,10 +46,12 @@ describe("the DentVideo definition", () => {
     }
   });
 
-  it.each(LOCALES)("%s: the homepage shows it under the hero facts, before the hero video", (l) => {
+  it.each(LOCALES)("%s: the homepage shows it under the hero's action, before the hero video", (l) => {
     const page = renderToStaticMarkup(createElement(DentVideoLanding, { locale: l }));
     const at = page.indexOf("data-definition");
-    expect(at).toBeGreaterThan(page.indexOf("data-hero-points"));
+    // The hero facts (data-hero-points) left the home page in the redesign of 2026-12-10; the definition stayed.
+    expect(page.indexOf('data-cta="hero"')).toBeGreaterThan(-1);
+    expect(at).toBeGreaterThan(page.indexOf('data-cta="hero"'));
     expect(at).toBeLessThan(page.indexOf("<video"));
     // The same words; on the page with the language's no-break spaces (lib/dentvid/typeset: Polish one-letter words).
     const escaped = renderToStaticMarkup(createElement("p", null, typeset(l, ENTITY[l].definition))).slice(3, -4);
@@ -67,7 +71,24 @@ describe("structured data: one product node", () => {
 
   it.each(LOCALES)("%s: the homepage FAQPage holds exactly the questions the page shows", (l) => {
     const faq = graph(landingJsonLd(l)).find((n) => n["@type"] === "FAQPage") as unknown as { mainEntity: { name: string }[] };
-    expect(faq.mainEntity.map((q) => q.name)).toEqual(LANDING[l].faq.map((f) => f.q));
+    const shown = homeFaq(LANDING[l]).map((f) => f.q);
+    expect(shown).toHaveLength(6);
+    expect(faq.mainEntity.map((q) => q.name)).toEqual(shown);
+    const page = renderToStaticMarkup(createElement(DentVideoLanding, { locale: l }));
+    const summaries = [...page.matchAll(/<summary[^>]*>([^<]*)</g)].map((m) => m[1].replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
+    expect(summaries).toEqual(shown);
+  });
+
+  it.each(LOCALES)("%s: the About FAQPage holds its own questions and the four the home page moved there, as shown", (l) => {
+    const faq = graph(aboutJsonLd(l)).find((n) => n["@type"] === "FAQPage") as unknown as { mainEntity: { name: string }[] };
+    const shown = aboutFaq(l).map((f) => f.q);
+    expect(shown).toHaveLength(ENTITY[l].faq.length + 4);
+    expect(faq.mainEntity.map((q) => q.name)).toEqual(shown);
+    // Every one of the landing's ten questions is on the home page or the About page.
+    for (const f of LANDING[l].faq) expect([...homeFaq(LANDING[l]), ...aboutFaq(l)].map((x) => x.q)).toContain(f.q);
+    const page = renderToStaticMarkup(createElement(AboutPage, { locale: l }));
+    const summaries = [...page.matchAll(/<summary[^>]*>([^<]*)</g)].map((m) => m[1].replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
+    for (const q of shown) expect(summaries).toContain(q);
   });
 
   it.each(LOCALES)("%s: no em dash anywhere in the homepage or About structured data", (l) => {

@@ -291,20 +291,22 @@ describe("paid social first screen", () => {
     expect(head).toContain("PAID_BOOT_SCRIPT");
   });
 
-  it("every landing has the name field (hidden unless paid) and keeps the organic links; the copy is the page's own", async () => {
+  // Home redesign 2026-12-10: the clinic-name field is now the one hero action for every visitor (the organic links are
+  // gone); a paid visit keeps its own order (video first on phones) and the clinic plate over the video.
+  it("every landing has the name field as its one hero action; the copy is the page's own", async () => {
     const { DentVideoLanding } = await import("./landing");
     for (const l of LOCALES) {
       const html = renderToStaticMarkup(<DentVideoLanding locale={l} />);
       const c = LANDING[l];
       const form = html.slice(html.indexOf("<form"), html.indexOf("</form>"));
-      expect(form, l).toContain('class="dv-paid-only');
+      expect(form, l).not.toContain("dv-paid-only");
       expect(form, l).toContain('action="#try"');
       expect(form, l).toContain(`placeholder="${c.teaser.namePlaceholder.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`);
       expect(form, l).toMatch(/autocomplete="organization"/i);
       expect(form, l).toContain(">" + c.teaser.name.replace(/&/g, "&amp;") + "</label>");
-      expect(html, l).toContain('class="dv-organic-only');
+      expect(html, l).not.toContain("dv-organic-only");
       // One hero: the video is still the sample player (poster first, nothing fetched before play).
-      const hero = html.slice(0, html.indexOf('id="try"'));
+      const hero = html.slice(0, html.indexOf('id="samples"'));
       expect(hero, l).toMatch(/<video[^>]*preload="none"/);
       expect(hero, l).toMatch(/<video[^>]*poster="\/dentvideo\/samples\//);
       expect(hero, l).toMatch(/<video[^>]*playsinline/i);

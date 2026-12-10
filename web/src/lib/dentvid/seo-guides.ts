@@ -12,6 +12,7 @@ import { GUIDE_SAMPLE_UI } from "@/content/guides/ui-sample";
 import { DV_SELF_SERVE_TIERS } from "./billing";
 import { DV_LIST_PRICES, type DvCurrency } from "./pricing";
 import { LANDING } from "@/content/dentvideo";
+import { aboutFaq } from "@/content/landing/home";
 import { LEGAL, LEGAL_KINDS, LEGAL_UPDATED, legalPath, type LegalKind } from "@/content/legal";
 import { CHECKER, CHECKER_PATH, CHECKER_UPDATED } from "@/content/dentvideo-checker";
 import { CHECKER_MARKETS, OTHER_MARKET } from "@/lib/dentvid/checker-markets";
@@ -62,8 +63,8 @@ export const SITE_UPDATED = "2026-11-08";
  * content/guides/entity.ts). Move these when that copy changes, not for a
  * footer link or a style tweak, so search engines can keep trusting lastmod.
  */
-export const LANDING_UPDATED = "2026-11-22"; // definition names the weekly delivery (five videos every Monday); pricing intro defines the product; the one-sentence definition under the hero facts; TR rules-guide links (#200); first-week time (#192)
-export const ABOUT_UPDATED = "2026-12-03"; // publisher fact names the company, city and contact; Brand and WebSite nodes (#seo-brand-dec03); definition names the weekly delivery; Instagram sameAs; definition reworded without dashes; agency/Canva and voice FAQs (#167)
+export const LANDING_UPDATED = "2026-12-10"; // home redesign: five sections, six FAQs (the rest moved to About); definition names the weekly delivery (five videos every Monday); pricing intro defines the product; the one-sentence definition under the hero facts; TR rules-guide links (#200); first-week time (#192)
+export const ABOUT_UPDATED = "2026-12-10"; // the home page's former detail sections and four of its FAQs moved here; publisher fact names the company, city and contact; Brand and WebSite nodes (#seo-brand-dec03); definition names the weekly delivery; Instagram sameAs; definition reworded without dashes; agency/Canva and voice FAQs (#167)
 
 // Stable node ids, so every page's graph describes the same organisation and product.
 export const ORG_ID = `${PUBLISHER_URL}/#organization`;
@@ -481,7 +482,8 @@ export function aboutJsonLd(locale: Locale) {
       websiteNode(locale),
       organizationNode(),
       softwareNode(locale),
-      ...faqNodes(e.faq, locale),
+      // The questions the page shows: its own and the four the home page moved here (content/landing/home.ts).
+      ...faqNodes(aboutFaq(locale), locale),
       breadcrumb([
         { name: "DentVideo", path: LANDING_PATH[locale] },
         { name: GUIDE_UI[locale].about, path: ABOUT_PATH[locale] },

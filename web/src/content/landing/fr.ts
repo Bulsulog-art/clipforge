@@ -53,6 +53,7 @@ export const fr: LandingContent = {
     heading: "Trois vidéos réalisées par DentVideo",
     text: "Réalisées par DentVideo pour un cabinet de démonstration : avec voix off et sous-titres, vérifiées par logiciel. Nous avons choisi ces trois vidéos comme exemples et sélectionné nous-mêmes leurs photos d'arrière-plan. Les vôtres sont faites dans votre langue, vos couleurs et votre ton, sur vos soins.",
     badge: "Cabinet de démonstration",
+    specs: ["1080 × 1920 pour Reels, TikTok et WhatsApp", "Sous-titres incrustés", "Voix off dans votre langue", "Dix langues de vidéo"],
   },
   value: {
     heading: "Ce qui change pour votre cabinet",
@@ -73,6 +74,7 @@ export const fr: LandingContent = {
       { title: "Regarder, valider, partager.", text: "Validez toute la semaine d'un geste, ou une vidéo après l'autre. Sur votre téléphone, une vidéo validée ouvre le menu de partage, texte déjà copié." },
     ],
     shots: ["L'écran de configuration du cabinet dans l'application DentVideo", "Une semaine de vidéos dans l'application DentVideo, prête à être vérifiée", "Vérifier une vidéo dans l'application DentVideo : valider ou refuser"],
+    trust: "Rien n'est publié sans votre validation. Chaque script est vérifié deux fois par logiciel avant de vous parvenir : une fois pour les règles de communication en santé, une fois pour l'exactitude clinique. C'est une vérification automatique, pas un conseil juridique.",
   },
   control: {
     heading: "Rien ne part sans vous",

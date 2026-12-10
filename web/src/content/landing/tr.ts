@@ -53,6 +53,7 @@ export const tr: LandingContent = {
     heading: "Üç örnek video",
     text: "DentVideo'nun bir demo klinik için hazırladığı videolar. Seslendirildi, altyazı eklendi, yazılımla kontrol edildi. Bu üçünü örnek olarak biz seçtik, arka plan fotoğraflarını da biz belirledik.",
     badge: "Demo klinik",
+    specs: ["Reels, TikTok ve WhatsApp için 1080 × 1920", "Videoya gömülü altyazı", "Sizin dilinizde seslendirme", "On video dili"],
   },
   value: {
     heading: "Kliniğinizde ne değişir?",
@@ -73,6 +74,7 @@ export const tr: LandingContent = {
       { title: "İzleyin, onaylayın, paylaşın.", text: "Haftanın tamamını tek dokunuşla ya da videoları tek tek onaylarsınız. Telefonda onayladığınız videonun açıklama metni kopyalanır ve paylaşım menüsü açılır." },
     ],
     shots: ["DentVideo uygulamasında klinik ayarları ekranı", "DentVideo uygulamasında onay bekleyen bir haftalık videolar", "DentVideo uygulamasında bir videoyu inceleme: onayla ya da reddet"],
+    trust: "Onayınız olmadan hiçbir şey paylaşılmaz. Her senaryo size gelmeden önce yazılımla iki kez kontrol edilir: bir kez tanıtım kuralları, bir kez klinik doğruluk için. Bu otomatik bir kontroldür, hukuki tavsiye değildir.",
   },
   control: {
     heading: "Siz onaylamadan hiçbir şey yayımlanmaz",

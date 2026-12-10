@@ -148,31 +148,35 @@ describe("mobile site pass 2026-12-03", () => {
 
   it("phones: the hero runs a tighter rhythm above its button, so Meta's consent bar does not cover it in Instagram's browser", () => {
     const src = read("landing.tsx");
-    const hero = src.slice(src.indexOf("function Hero("), src.indexOf("function Monday("));
-    // Was pt-8 / mt-4 / mt-5 + 17px lead / mt-8 on phones; sm and up unchanged.
-    expect(hero).toMatch(/px-4 pb-16 pt-4 [^"]*sm:pt-14/);
-    expect(hero).toMatch(/dv-h1 mt-3 [^"]*sm:mt-4/);
-    expect(hero).toMatch(/className="(?:dv-hero-lead )?mt-3 max-w-\[36rem\] text-base [^"]*sm:mt-5 sm:text-lg"/);
-    expect(hero).toMatch(/className="(?:dv-organic-only )?mt-6 flex flex-col gap-4 sm:mt-8 /);
+    const hero = src.slice(src.indexOf("function Hero("), src.indexOf("function Samples("));
+    // Was pt-8 / mt-4 / mt-5 + 17px lead / mt-8 on phones; sm and up unchanged. Since the redesign of 2026-12-10 there is
+    // no eyebrow above the H1 (its 1.5rem and more go to a little more air at the top) and the action is the name field.
+    expect(hero).toMatch(/px-4 pb-14 pt-6 [^"]*sm:pt-14/);
+    expect(hero).toMatch(/className="dv-display dv-h1 text-balance text-dv-ink"/);
+    expect(hero).not.toContain("<Eyebrow");
+    expect(hero).toMatch(/className="dv-hero-lead mt-4 max-w-\[36rem\] text-base [^"]*sm:mt-5 sm:text-lg"/);
+    expect(hero).toMatch(/<HeroNameForm [^>]*className="mt-6 max-w-\[34rem\] sm:mt-8"/);
   });
 
-  it("phones: the pricing lead reads from one edge (a ten-line centred paragraph before); centred from sm up", () => {
+  it("phones: the pricing heading reads from one edge; centred from sm up (its long lead moved to the About page, 2026-12-10)", () => {
     const src = read("landing.tsx");
-    expect(src).toContain('<div className="mx-auto max-w-3xl sm:text-center">');
+    expect(src).toContain('<H2 id="pricing-heading" className="mx-auto max-w-3xl sm:text-center">');
   });
 
   it("short headings, FAQ questions and buttons wrap evenly instead of leaving one word on a line", () => {
     const src = read("landing.tsx");
     const faq = src.slice(src.indexOf("function Faq("), src.indexOf("function Final("));
     expect(faq).toMatch(/<summary className="[^"]*\btext-balance\b/);
-    const value = src.slice(src.indexOf("function Value("), src.indexOf("function How("));
+    // Value and Fit moved to the About page with the home redesign (2026-12-10): landing-details.tsx.
+    const details = read("landing-details.tsx");
+    const value = details.slice(details.indexOf("function Value("), details.indexOf("function Control("));
     expect(value).toMatch(/<h3 className="[^"]*\btext-balance\b/);
-    const how = src.slice(src.indexOf("function How("), src.indexOf("function Control("));
+    const how = src.slice(src.indexOf("function How("), src.indexOf("function Pricing("));
     expect(how).toMatch(/<h3 className="[^"]*\btext-balance\b/);
     // "Who it is for / not for": the long Polish and French headings left "szukają" / "cherchez" alone (360-412 px).
-    const fit = src.slice(src.indexOf("function Fit("), src.indexOf("function TwoPrices("));
+    const fit = details.slice(details.indexOf("function Fit("), details.indexOf("function TwoPrices("));
     expect(fit.match(/<h3 className="text-balance /g)).toHaveLength(2);
-    const pricing = src.slice(src.indexOf("function Pricing("), src.indexOf("function GroupCard("));
+    const pricing = src.slice(src.indexOf("function Pricing("), src.indexOf("function GroupRow("));
     expect(pricing).toMatch(/dv-btn w-full text-balance/);
     expect(read("teaser.tsx")).toMatch(/dv-btn dv-btn-primary w-full text-balance/);
   });
@@ -186,10 +190,10 @@ describe("mobile site pass 2026-12-03", () => {
   });
 
   it("links to other pages do not prefetch on sight: the landing, the footer and the phone menu (31 pages, 683 KB on one scroll before)", () => {
-    const landing = read("landing.tsx");
-    // Every next/link on the landing (TrackedLink and TryLink, the sign-up path, are their own components).
-    const links = [...landing.matchAll(/<Link\b[^>]*>/g)].map((m) => m[0]);
-    expect(links.length).toBeGreaterThanOrEqual(8);
+    // Every next/link on the landing and in the detail it moved to the About page (2026-12-10). TrackedLink and
+    // TryLink, the sign-up path, are their own components.
+    const links = ["landing.tsx", "landing-details.tsx"].flatMap((f) => [...read(f).matchAll(/<Link\b[^>]*>/g)].map((m) => m[0]));
+    expect(links.length).toBeGreaterThanOrEqual(7);
     for (const l of links) expect(l, l).toContain("prefetch={false}");
     const chrome = read("chrome.tsx");
     const footer = chrome.slice(chrome.indexOf("export function DvFooter("), chrome.indexOf("export function RememberLocale("));
@@ -358,8 +362,10 @@ describe("Meta ad visitors on a phone: consent bar, preview, funnel events", () 
     expect(read("sample-video.tsx")).toMatch(/onPlay=\{\(\) => \{[\s\S]*?trackDv\("sample_played", \{ locale, props: \{ where: "landing", video: slug \}, once: `sample:\$\{locale\}:\$\{slug\}` \}\)/);
     expect(read("landing.tsx")).toMatch(/<SampleVideo [^>]*locale=\{locale\} slug=\{slug\} \/>/);
     const landing = read("landing.tsx");
-    const hero = landing.slice(landing.indexOf("function Hero("), landing.indexOf("function Monday("));
-    expect(hero).toMatch(/<SamplesLink locale=\{locale\}/);
+    const hero = landing.slice(landing.indexOf("function Hero("), landing.indexOf("function Samples("));
+    // Since the home redesign (2026-12-10) the hero has one action (the clinic's name) and no samples link: the samples
+    // are the very next section. The link component stays counted wherever it is used.
+    expect(hero).not.toContain("<SamplesLink");
     expect(hero).not.toContain('<a href="#samples"');
     // A plain anchor (works before the page's JavaScript runs); the tap is counted, the jump is the browser's.
     const link = SamplesLink({ locale: "de", className: "x", children: "Beispiele" }) as React.ReactElement<{ href: string; onClick: () => void }>;

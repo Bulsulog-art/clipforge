@@ -53,6 +53,7 @@ export const pl: LandingContent = {
     heading: "Trzy filmy przygotowane przez DentVideo",
     text: "Przygotowane przez DentVideo dla gabinetu demonstracyjnego: z lektorem, napisami i po kontroli oprogramowania. Te trzy wybraliśmy jako przykłady i sami dobraliśmy do nich zdjęcia w tle. Filmy dla Państwa gabinetu powstają w wybranym języku, kolorach i tonie, o zabiegach, które Państwo wykonują.",
     badge: "Gabinet demonstracyjny",
+    specs: ["1080 × 1920 na Reels, TikTok i WhatsApp", "Napisy wtopione w film", "Lektor w wybranym języku", "Dziesięć języków filmów"],
   },
   value: {
     heading: "Co się zmienia dla Państwa gabinetu",
@@ -73,6 +74,7 @@ export const pl: LandingContent = {
       { title: "Obejrzeć, zatwierdzić, udostępnić.", text: "Cały tydzień jednym dotknięciem albo film po filmie. Na telefonie zatwierdzony film otwiera menu udostępniania z opisem już skopiowanym." },
     ],
     shots: ["Ekran ustawień gabinetu w aplikacji DentVideo", "Tydzień filmów w aplikacji DentVideo, gotowy do przejrzenia", "Przeglądanie filmu w aplikacji DentVideo: zatwierdzić lub odrzucić"],
+    trust: "Nic nie zostaje opublikowane bez Państwa akceptacji. Każdy scenariusz jest dwukrotnie sprawdzany przez oprogramowanie, zanim go Państwo zobaczą: raz pod kątem zasad reklamy usług medycznych, raz pod kątem poprawności klinicznej. To automatyczna kontrola, a nie porada prawna.",
   },
   control: {
     heading: "Bez Państwa nic nie wychodzi",

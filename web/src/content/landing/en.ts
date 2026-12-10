@@ -10,11 +10,11 @@ export const en: LandingContent = {
   },
   hero: {
     eyebrow: "For dental clinics · Patient education, not advertising",
-    // The outcome in one line. "patient-education", never "patient videos" (US readers hear testimonials), and
-    // "You approve. You post." (the clinic posts from its own accounts; "You just approve." was not true).
-    // No-break spaces keep "You approve." and "You post." whole on a phone (no "You" left at a line end).
-    h1: "Dental patient-education videos, every Monday. You\u00a0approve. You\u00a0post.",
-    lead: "Five finished videos a week, narrated and captioned, with your logo and colors. Every script is software-checked for health-advertising rules and clinical accuracy before you see it.",
+    // The outcome in one line (home redesign 2026-12-10: one sentence, as every other language's). "patient-education",
+    // never "patient videos" (US readers hear testimonials). "You approve, then post" moved to the lead (the clinic
+    // posts from its own accounts; "You just approve." was not true).
+    h1: "Dental patient-education videos, every Monday.",
+    lead: "Five finished videos a week, narrated and captioned, with your logo and colors. Every script is software-checked for health-advertising rules and clinical accuracy before you see it. You approve, then post from your own accounts.",
     cta: "See it with your clinic's name",
     ctaHint: "Preview with your clinic's name, no sign-up needed to see it",
     samplesLink: "Watch three sample videos",
@@ -56,6 +56,7 @@ export const en: LandingContent = {
     heading: "Three videos made by DentVideo",
     text: "Made by DentVideo for a demo clinic: narrated, captioned and software-checked. We chose these three as examples and picked their background photos ourselves. Yours are made in your language, colors and tone, about your treatments.",
     badge: "Demo clinic",
+    specs: ["1080 × 1920 for Reels, TikTok and WhatsApp", "Captions burned in", "Narrated in your language", "Ten video languages"],
   },
   value: {
     heading: "What changes for your clinic",
@@ -76,6 +77,7 @@ export const en: LandingContent = {
       { title: "Review, approve, share.", text: "Approve the whole week in one tap, or one by one. On your phone, an approved video opens the share menu with the caption already copied." },
     ],
     shots: ["The clinic setup screen in the DentVideo app", "A week of videos in the DentVideo app, ready for review", "Reviewing a video in the DentVideo app, with approve and decline"],
+    trust: "Nothing is posted without your approval. Every script is software-checked twice before you see it: once for advertising rules, once for clinical accuracy. It is an automated check, not legal advice.",
   },
   control: {
     heading: "Nothing goes out without you",
