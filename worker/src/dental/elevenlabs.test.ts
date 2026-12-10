@@ -255,7 +255,8 @@ describe("metering", () => {
   });
 
   it("raises the spend guard's estimates (and the clinic's daily cap) by the ElevenLabs narration cost", () => {
-    const on = guardConfig(ON);
+    // The video inspector's own reserve is pinned in spend-guard-claude.test.ts; here only ElevenLabs.
+    const on = guardConfig({ ...ON, DENTVID_INSPECT: "off" });
     const per = el.elevenSurchargePerVideoUsd(ON);
     expect(per).toBeCloseTo(0.1215, 4);
     expect(on.costUsd.week).toBeCloseTo(COST_DEFAULTS.week + 5 * per, 2);
