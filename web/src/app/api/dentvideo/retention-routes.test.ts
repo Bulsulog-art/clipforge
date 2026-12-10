@@ -9,11 +9,11 @@ import { deliveryWeek, weekOf } from "@/lib/dentvid/week";
  * handlers and the real Supabase store code, against an in-memory Liman that
  * enforces row-level security like the real policies (a user's client sees
  * only rows with owner_id = that user and cannot write the new tables; the
- * service role sees all) and the unique constraints of 0043 and 0045.
+ * service role sees all) and the unique constraints of 0046 and 0048.
  *
- *   PATCH /api/dentvideo/items/[id]   a decline asks for one replacement (0043)
- *   GET/PUT /api/dentvideo/skip-weeks "Skip a week" (0044)
- *   GET/POST/DELETE /api/dentvideo/share-links, GET /tv/<token>, GET /watch/<token> (0045)
+ *   PATCH /api/dentvideo/items/[id]   a decline asks for one replacement (0046)
+ *   GET/PUT /api/dentvideo/skip-weeks "Skip a week" (0047)
+ *   GET/POST/DELETE /api/dentvideo/share-links, GET /tv/<token>, GET /watch/<token> (0048)
  *
  * Every route: signed out, clinic A against clinic B's rows, success, and each
  * failure a clinic can hit.
@@ -281,7 +281,7 @@ describe("PATCH /api/dentvideo/items/[id]: a decline asks for one replacement", 
     expect(db.dentvid_replacements).toHaveLength(0);
   });
 
-  it("before 0043 is applied the decision works as before", async () => {
+  it("before 0046 is applied the decision works as before", async () => {
     missing.add("dentvid_replacements");
     expect(await decide(A1, "rejected")).toEqual({ status: 200, body: { ok: true } });
     expect(await decide(A1, "pending")).toEqual({ status: 200, body: { ok: true } });
@@ -370,7 +370,7 @@ describe("/api/dentvideo/skip-weeks", () => {
     expect(db.dentvid_skip_weeks).toHaveLength(0);
   });
 
-  it("before 0044 is applied: says so, stores nothing; rate limited: 429", async () => {
+  it("before 0047 is applied: says so, stores nothing; rate limited: 429", async () => {
     missing.add("dentvid_skip_weeks");
     expect((await json(await skip.GET())).body).toMatchObject({ available: false, weeks: [] });
     expect((await put({ week: weeks[0], skip: true })).status).toBe(503);
@@ -563,7 +563,7 @@ describe("/api/dentvideo/share-links and the public pages", () => {
     expect(tvHtml.match(/<\/script>/g)).toHaveLength(1);
   });
 
-  it("before 0045, without a secret, or over the limit: nothing is made and nothing of a clinic is shown", async () => {
+  it("before 0048, without a secret, or over the limit: nothing is made and nothing of a clinic is shown", async () => {
     const live = await post({ kind: "playlist" });
     missing.add("dentvid_share_links");
     expect((await get("kind=playlist")).body).toEqual({ url: null, available: false });

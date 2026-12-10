@@ -4,7 +4,7 @@ import { skippedAmong, skippedClinics, skippedClinicsOrNone, weekSkipped } from 
 import { dispatchWeeks, deliveryWeek } from "./schedule.js";
 
 /**
- * Skip a week (0044_dentvid_skip_weeks.sql): a clinic that asked for no videos
+ * Skip a week (0047_dentvid_skip_weeks.sql): a clinic that asked for no videos
  * in a week gets no job, the watchdog and the delivery check do not count it
  * as late, and a database without the table behaves as before.
  */
@@ -38,7 +38,7 @@ describe("reading the skipped weeks", () => {
     expect((await skippedAmong(liman as never, [B], WEEK)).size).toBe(0);
   });
 
-  it("a database without the table (0044 not applied) skips nobody", async () => {
+  it("a database without the table (0047 not applied) skips nobody", async () => {
     const missing = failing('relation "public.dentvid_skip_weeks" does not exist', "42P01");
     expect(await weekSkipped(missing, A, WEEK)).toBe(false);
     expect((await skippedClinics(missing, WEEK)).size).toBe(0);

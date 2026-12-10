@@ -4,7 +4,7 @@ import { TransientWeekError } from "./retry.js";
 
 /**
  * Weeks a clinic asked us not to make videos for (web: lib/dentvid/skip-weeks.ts,
- * table dentvid_skip_weeks, migration 0044): the clinic is closed that week.
+ * table dentvid_skip_weeks, migration 0047): the clinic is closed that week.
  *
  * For a skipped week nothing is made and nothing is spent:
  *   - the Saturday dispatch queues no job for the clinic (schedule.ts);
@@ -18,7 +18,7 @@ import { TransientWeekError } from "./retry.js";
  * It is not a billing pause: the subscription keeps running (the web says so
  * where the clinic skips a week).
  *
- * A database without 0044 has no skipped weeks: every week is made as before.
+ * A database without 0047 has no skipped weeks: every week is made as before.
  * A read that fails for another reason is never "not skipped" where money is
  * at stake: weekSkipped throws (transient), so the job is retried instead of
  * making a week the clinic asked us not to make.
@@ -29,7 +29,7 @@ const TABLE = "dentvid_skip_weeks";
 export const isMissingTable = (e: { code?: string; message?: string } | null | undefined): boolean =>
   !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|could not find the table/i.test(e.message ?? ""));
 
-/** Did the clinic skip this week? Throws (transient) when it cannot be read; false before 0044. */
+/** Did the clinic skip this week? Throws (transient) when it cannot be read; false before 0047. */
 export async function weekSkipped(db: Pick<SupabaseClient, "from">, clinicId: string, week: string): Promise<boolean> {
   const { data, error } = await db.from(TABLE).select("week_of").eq("clinic_id", clinicId).eq("week_of", week).limit(1);
   if (error) {
@@ -42,7 +42,7 @@ export async function weekSkipped(db: Pick<SupabaseClient, "from">, clinicId: st
 /** Rows per request, as schedule.ts ACTIVE_PAGE: PostgREST caps a response. */
 const PAGE = 1000;
 
-/** The clinics that skipped this week. Empty before 0044. Throws when it cannot be read. */
+/** The clinics that skipped this week. Empty before 0047. Throws when it cannot be read. */
 export async function skippedClinics(db: Pick<SupabaseClient, "from">, week: string): Promise<Set<string>> {
   const out = new Set<string>();
   for (let from = 0; from < 200_000; from += PAGE) {
@@ -58,7 +58,7 @@ export async function skippedClinics(db: Pick<SupabaseClient, "from">, week: str
   return out;
 }
 
-/** Of these clinics, the ones that skipped this week. Empty before 0044. Throws when it cannot be read. */
+/** Of these clinics, the ones that skipped this week. Empty before 0047. Throws when it cannot be read. */
 export async function skippedAmong(db: Pick<SupabaseClient, "from">, clinicIds: string[], week: string): Promise<Set<string>> {
   if (!clinicIds.length) return new Set();
   const { data, error } = await db.from(TABLE).select("clinic_id").in("clinic_id", clinicIds).eq("week_of", week);

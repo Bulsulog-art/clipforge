@@ -4,7 +4,7 @@ import { isMissing, type OwnClinic } from "./clinic-requests";
 import { deliveryWeek, weekOf } from "./week";
 
 /**
- * A replacement for a declined video (migration 0043, table dentvid_replacements).
+ * A replacement for a declined video (migration 0046, table dentvid_replacements).
  *
  * When a dentist declines one of this week's videos, the worker makes ONE new
  * video on a different topic, so the week still has its videos to post
@@ -49,7 +49,7 @@ export interface ReplacementStore {
   /** Is this video recorded as some request's replacement? */
   isReplacement(itemId: string): Promise<boolean>;
   weekSkipped(clinicId: string, week: string): Promise<boolean>;
-  /** "exists": this video already has a request. "taken": the slot is used. "missing": 0043 is not applied. */
+  /** "exists": this video already has a request. "taken": the slot is used. "missing": 0046 is not applied. */
   insert(row: { source_item_id: string; clinic_id: string; owner_id: string; week_of: string; slot: number }): Promise<"ok" | "exists" | "taken" | "missing">;
   /** Remove the video's request if it has not started; true when one was removed. */
   removeQueued(sourceItemId: string, ownerId: string): Promise<boolean>;
@@ -147,7 +147,7 @@ export function supabaseReplacementStore(db: SupabaseClient, admin: SupabaseClie
   };
 }
 
-/** The replacement state per declined video, and which videos are replacements. A database without 0043 has none. */
+/** The replacement state per declined video, and which videos are replacements. A database without 0046 has none. */
 export async function loadReplacements(db: SupabaseClient, ownerId: string, sinceWeek: string): Promise<{ bySource: Map<string, ReplacementView>; made: Set<string> }> {
   const bySource = new Map<string, ReplacementView>();
   const made = new Set<string>();

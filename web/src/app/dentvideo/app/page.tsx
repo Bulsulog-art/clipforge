@@ -134,7 +134,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
     topicPrefsRead,
     loadEmailIssue(admin ? supabaseEmailIssueStore(admin) : null, clinic.id, user.email),
     canRecord(plan.plan, plan.tier) ? recordingFailureOrNull(db, dentvidQueue as unknown as RecordingQueue, user.id, clinic.id) : null,
-    // The clinic skipped the week on show (0044): the library says so instead of offering to make it.
+    // The clinic skipped the week on show (0047): the library says so instead of offering to make it.
     plan.canMake && !madeThisWeek ? weekIsSkipped(db, clinic.id, week) : false,
   ]);
   const topics = plan.canMake ? topicsLoaded : undefined;

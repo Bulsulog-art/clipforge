@@ -216,7 +216,7 @@ export async function dispatchWeeks(
     throw new Error(`dispatch: ${e.message}`);
   });
   const week = deliveryWeek(now);
-  // Clinics that asked for no videos this week (skip-weeks.ts, 0044) get no job. An unreadable list is
+  // Clinics that asked for no videos this week (skip-weeks.ts, 0047) get no job. An unreadable list is
   // "nobody": the week job checks again before it spends, so the worst case is a job that makes nothing.
   const skipped = await skippedClinicsOrNone(db, week);
   const batch = planBatch(skipped.size ? clinics.filter((c) => !skipped.has(c.id)) : clinics, week, now);

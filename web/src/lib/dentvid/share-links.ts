@@ -5,7 +5,7 @@ import { sharePagesText, type SharePagesText } from "@/content/dentvideo-share-p
 import { isMissing, type DvActor } from "./clinic-requests";
 
 /**
- * Share links (migration 0045, table dentvid_share_links): a second use for a
+ * Share links (migration 0048, table dentvid_share_links): a second use for a
  * clinic's approved videos, beyond social.
  *
  *   playlist  one link per clinic to a page that loops its approved videos,
@@ -27,7 +27,7 @@ import { isMissing, type DvActor } from "./clinic-requests";
  *
  * Privacy: the pages set no cookie, load nothing from a third party, have no
  * analytics, no pixel and no form, and the server stores nothing about a
- * visit (no view count, no IP: 0045 has no such column). The only data on
+ * visit (no view count, no IP: 0048 has no such column). The only data on
  * them is the clinic's logo and name and the videos with their titles.
  */
 
@@ -67,7 +67,7 @@ export interface ShareStore {
   clinic(ownerId: string): Promise<{ id: string; language?: string } | null>;
   /** The owner's own video, if it may be shared: approved and finished. Null for anyone else's id. */
   shareableItem(ownerId: string, itemId: string): Promise<{ id: string; clinic_id: string } | null>;
-  /** The owner's live link of this kind (and video); "missing" when 0045 is not applied. */
+  /** The owner's live link of this kind (and video); "missing" when 0048 is not applied. */
   live(ownerId: string, kind: ShareKind, itemId: string | null): Promise<{ id: string } | null | "missing">;
   create(row: { clinic_id: string; owner_id: string; kind: ShareKind; item_id: string | null }): Promise<{ id: string } | "missing">;
   revoke(ownerId: string, kind: ShareKind, itemId: string | null): Promise<"ok" | "missing">;
@@ -188,7 +188,7 @@ export function supabaseShareStore(db: SupabaseClient, admin: () => SupabaseClie
   };
 }
 
-/** The waiting-room link for the Settings page: its address when there is one; null when 0045 is not applied or no secret is set. */
+/** The waiting-room link for the Settings page: its address when there is one; null when 0048 is not applied or no secret is set. */
 export async function loadPlaylistLink(db: SupabaseClient, ownerId: string, secret: string | null, url: ShareDeps["url"]): Promise<{ url: string | null } | null> {
   if (!secret) return null;
   try {
@@ -200,7 +200,7 @@ export async function loadPlaylistLink(db: SupabaseClient, ownerId: string, secr
   }
 }
 
-/** Which of these videos have a live patient link (for the cards). Empty when 0045 is not applied. */
+/** Which of these videos have a live patient link (for the cards). Empty when 0048 is not applied. */
 export async function loadVideoLinks(db: SupabaseClient, ownerId: string, secret: string | null, url: ShareDeps["url"]): Promise<Map<string, string> | null> {
   if (!secret) return null;
   const out = new Map<string, string>();

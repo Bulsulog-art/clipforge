@@ -253,7 +253,7 @@ export function SettingsView({
   skipWeeks = null,
   waitingRoom = null,
 }: {
-  /** "Skip a week" (lib/dentvid/skip-weeks.ts); null: not offered (not paying, or 0044 not applied). */
+  /** "Skip a week" (lib/dentvid/skip-weeks.ts); null: not offered (not paying, or 0047 not applied). */
   skipWeeks?: SkipWeeksView | null;
   /** "Waiting-room screen" (lib/dentvid/share-links.ts): the texts and the live link's address; null: not offered. */
   waitingRoom?: { text: ShareLinkText; url: string | null } | null;

@@ -23,7 +23,7 @@ import { cleanError, type OwnerAlert } from "./ops-alert.js";
 import { gatedClient, isVoiceDownSkip, VoiceDownError, voiceDown, type VoiceTally } from "./voice-down.js";
 
 /**
- * A replacement for a declined video (0043_dentvid_replacements.sql).
+ * A replacement for a declined video (0046_dentvid_replacements.sql).
  *
  * The dentist declined one of this week's videos; the web stored a request
  * (one per declined video, at most two a clinic-week: the table's unique

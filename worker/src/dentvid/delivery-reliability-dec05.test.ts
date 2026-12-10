@@ -26,7 +26,7 @@ describe("B1: a week of rejected rows is not 'made'", () => {
   /** dentvid_items as Liman holds it, with the filters supabaseWatchDb.weekMade actually sends applied. */
   function itemsDb(rows: { clinic_id: string; kind: string; week_of: string; status: string }[]) {
     const from = (table: string) => {
-      // Only dentvid_items has rows here: nobody skipped the week (dentvid_skip_weeks, 0044).
+      // Only dentvid_items has rows here: nobody skipped the week (dentvid_skip_weeks, 0047).
       const filters: ((r: Record<string, unknown>) => boolean)[] = table === "dentvid_items" ? [] : [() => false];
       const q: Record<string, unknown> = {};
       q.select = () => q;

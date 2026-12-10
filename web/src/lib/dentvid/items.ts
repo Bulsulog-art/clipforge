@@ -306,7 +306,7 @@ export async function loadItems(
   // library costs one round trip to Liman less (the page after sign-in waited on each in turn).
   // The clinic's own caption texts (0042): only for videos that have ours to edit. null: not available here.
   const withTexts = rows.filter((r) => postTexts(r.copy)).map((r) => r.id);
-  // Replacements for declined videos (0043) and patient links (0045): none on a database without the tables.
+  // Replacements for declined videos (0046) and patient links (0048): none on a database without the tables.
   const oldestWeek = rows.length ? (day(rows[rows.length - 1].week_of) ?? "0000-00-00") : "9999-12-31";
   const [urls, changes, edits, replacements, patientLinks] = await Promise.all([
     signPaths(db, paths),

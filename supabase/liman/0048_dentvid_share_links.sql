@@ -1,9 +1,9 @@
 -- ============================================================
 -- DentVideo: links for the waiting-room screen and for one video sent to a
 -- patient (Liman). Additive only.
--- NOT applied automatically. Apply by hand after 0044 (Liman SQL editor or
+-- NOT applied automatically. Apply by hand after 0047 (Liman SQL editor or
 -- psql), then run the checks at the bottom. Idempotent; safe to run twice.
--- It does not depend on 0043 or 0044.
+-- It does not depend on 0046 or 0047.
 --
 -- dentvid_share_links: a link the clinic made in the app.
 --   kind 'playlist'  one per clinic: a page that plays the clinic's APPROVED

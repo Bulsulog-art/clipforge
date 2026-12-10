@@ -73,7 +73,7 @@ describe("Saturday 19:30 dispatch watchdog", () => {
     expect(raised).toEqual([]);
   });
 
-  it("a clinic that skipped the week (0044) is not missing a job and is not re-queued", async () => {
+  it("a clinic that skipped the week (0047) is not missing a job and is not re-queued", async () => {
     await store.set(dispatchKey("2026-11-16"), JSON.stringify({ jobs: 1 }), 1);
     const { q, added } = fakeQueue({ "week:a:2026-11-16": "completed" });
     const r = await checkMondayDispatch({ db: fakeDb({ activeClinicIds: async () => ["a", "b"], skipped: async (week) => new Set(week === "2026-11-16" ? ["b"] : []) }), queue: q, store, alert, now: SAT_1930 });

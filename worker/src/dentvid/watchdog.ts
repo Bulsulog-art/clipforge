@@ -55,7 +55,7 @@ export interface WatchDb {
    */
   weekMade(clinicIds: string[], week: string): Promise<Set<string>>;
   /**
-   * The clinics that asked for no videos that week (skip-weeks.ts, 0044): none is owed, so none is
+   * The clinics that asked for no videos that week (skip-weeks.ts, 0047): none is owed, so none is
    * missing, late or re-queued. Optional (older fakes): without it nobody skipped.
    */
   skipped?(week: string): Promise<Set<string>>;
@@ -440,7 +440,7 @@ export function supabaseWatchDb(db: SupabaseClient): WatchDb {
       const { data, error } = await db.from("dentvid_items").select("clinic_id").in("clinic_id", clinicIds).eq("kind", "generated").eq("week_of", week).in("status", ["ready", "flagged"]);
       if (error) throw new Error(`week made: ${error.message}`);
       const made = new Set((data ?? []).map((r) => r.clinic_id as string));
-      // A week the clinic skipped (skip-weeks.ts, 0044) is settled too: nothing is owed for it, so the
+      // A week the clinic skipped (skip-weeks.ts, 0047) is settled too: nothing is owed for it, so the
       // first-week watchdog, the delivery watchdog and a retried "running late" email all leave it alone.
       // An unreadable list throws, like the read above: never "not skipped", which would re-queue the week.
       for (const id of await skippedAmong(db, clinicIds, week)) made.add(id);

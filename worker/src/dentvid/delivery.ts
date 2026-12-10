@@ -57,7 +57,7 @@ export interface DeliveryDb {
   /** Of these clinics, the ones with generated items for the week (failed placeholders do not count). */
   weekMade(clinicIds: string[], week: string): Promise<Set<string>>;
   /**
-   * The clinics that asked for no videos that week (skip-weeks.ts, 0044): not due, not late, not behind.
+   * The clinics that asked for no videos that week (skip-weeks.ts, 0047): not due, not late, not behind.
    * Optional (older fakes): without it nobody skipped.
    */
   skipped?(week: string): Promise<Set<string>>;

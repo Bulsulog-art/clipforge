@@ -1,8 +1,8 @@
 -- ============================================================
 -- DentVideo: skip an upcoming week (Liman). Additive only.
--- NOT applied automatically. Apply by hand after 0043 (Liman SQL editor or
+-- NOT applied automatically. Apply by hand after 0046 (Liman SQL editor or
 -- psql), then run the checks at the bottom. Idempotent; safe to run twice.
--- It does not depend on 0043: either applies on its own.
+-- It does not depend on 0046: either applies on its own.
 --
 -- dentvid_skip_weeks: one row per clinic and Monday the clinic asked us not
 -- to make videos for (the clinic is closed, on holiday). For such a week the

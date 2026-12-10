@@ -5,7 +5,7 @@ import { isMissing, type DvActor, type OwnClinic } from "./clinic-requests";
 import { deliveryWeek } from "./week";
 
 /**
- * "Skip a week" (migration 0044, table dentvid_skip_weeks): the clinic picks
+ * "Skip a week" (migration 0047, table dentvid_skip_weeks): the clinic picks
  * upcoming weeks it wants no videos for (closed, on holiday).
  *
  * What it means, and all it means: the weekly batch queues no job for a
@@ -25,7 +25,7 @@ import { deliveryWeek } from "./week";
  *
  * Owner-scoped like every request: the clinic comes from the session's user,
  * never from the body; reads go through the user's client (RLS), writes through
- * the service role (0044 has no write policy).
+ * the service role (0047 has no write policy).
  */
 
 export const SKIP_AHEAD_WEEKS = 6;
@@ -53,7 +53,7 @@ export function skipWeekRows(skipped: readonly string[], now = new Date()): Skip
 
 export interface SkipStore {
   clinic(ownerId: string): Promise<OwnClinic | null>;
-  /** The owner's skipped weeks from `fromWeek` on; "missing" when 0044 is not applied. */
+  /** The owner's skipped weeks from `fromWeek` on; "missing" when 0047 is not applied. */
   skipped(ownerId: string, fromWeek: string): Promise<string[] | "missing">;
   add(row: { clinic_id: string; owner_id: string; week_of: string }): Promise<"ok" | "missing">;
   remove(clinicId: string, week: string): Promise<"ok" | "missing">;
@@ -144,7 +144,7 @@ export function supabaseSkipStore(db: SupabaseClient, admin: () => SupabaseClien
   };
 }
 
-/** Did the clinic skip this week? False when 0044 is not applied or the read fails (the worker checks again before it spends). */
+/** Did the clinic skip this week? False when 0047 is not applied or the read fails (the worker checks again before it spends). */
 export async function weekIsSkipped(db: SupabaseClient, clinicId: string, week: string): Promise<boolean> {
   try {
     const { data, error } = await db.from(TABLE).select("week_of").eq("clinic_id", clinicId).eq("week_of", week).limit(1);
@@ -159,7 +159,7 @@ export async function weekIsSkipped(db: SupabaseClient, clinicId: string, week: 
 /** Everything the "Skip a week" card shows, in one language (it is a client component: this arrives as props). */
 export type SkipWeeksView = { text: WeekOptionsText["skip"]; weeks: SkipWeekView[]; limits: typeof limits; locale: string };
 
-/** The card's data for a page; null when 0044 is not applied (the card is then not shown). */
+/** The card's data for a page; null when 0047 is not applied (the card is then not shown). */
 export async function loadSkipWeeksView(db: SupabaseClient, ownerId: string, locale: string, now = new Date()): Promise<SkipWeeksView | null> {
   try {
     const skipped = await supabaseSkipStore(db, () => null).skipped(ownerId, deliveryWeek(now));

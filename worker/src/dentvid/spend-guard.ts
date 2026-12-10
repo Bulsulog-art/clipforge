@@ -50,7 +50,7 @@ import { llmProvider } from "../lib/text-llm.js";
  * replacement: ONE new video on a different topic for a video the dentist
  * declined (replacement.ts) — money, and a count per clinic per DELIVERY week
  * (DENTVID_MAX_REPLACEMENTS_PER_CLINIC_WEEK, default 2: the same cap the
- * database holds, 0043 dentvid_replacements_week_slot).
+ * database holds, 0046 dentvid_replacements_week_slot).
  */
 export type SpendOp = "week" | "restyle" | "recording" | "topup" | "change" | "practice" | "replacement";
 
@@ -127,7 +127,7 @@ export const COST_DEFAULTS_CLAUDE: Record<SpendOp, number> = { week: 1.6, restyl
 /** How many clinics' Monday weeks the default global daily cap covers. */
 export const DAILY_CAP_WEEKS = 40;
 
-/** Replacements for declined videos one clinic gets in one delivery week (web: lib/dentvid/replacement.ts REPLACEMENTS_PER_WEEK; 0043). */
+/** Replacements for declined videos one clinic gets in one delivery week (web: lib/dentvid/replacement.ts REPLACEMENTS_PER_WEEK; 0046). */
 export const MAX_REPLACEMENTS_PER_WEEK = 2;
 
 /** The estimates for the text provider in use (lib/text-llm.ts). */
@@ -194,7 +194,7 @@ export function guardConfig(env: Record<string, string | undefined> = process.en
     maxRecordingsPerClinicWeek: num(env.DENTVID_MAX_RECORDINGS_PER_CLINIC_WEEK, 5),
     // "Ask for a change": 3 a week per clinic (the web app refuses the 4th before it is queued).
     maxChangesPerClinicWeek: maxChanges,
-    // One replacement per declined video, two a delivery week per clinic (replacement.ts; 0043 holds the same cap).
+    // One replacement per declined video, two a delivery week per clinic (replacement.ts; 0046 holds the same cap).
     maxReplacementsPerClinicWeek: maxReplacements,
     costUsd,
     // A clinic's Monday: its week (5 videos), one recording and a few restyles.

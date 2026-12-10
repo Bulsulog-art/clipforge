@@ -943,7 +943,7 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
   const db = dentvidDb();
   const tier = await payingTier(db, job.clinicId, "week");
   if (tier === false) return { ready: 0, flagged: 0, rejected: 0 };
-  // A week the clinic asked us to skip (skip-weeks.ts, 0044): nothing is made and nothing is spent, however the job got here.
+  // A week the clinic asked us to skip (skip-weeks.ts, 0047): nothing is made and nothing is spent, however the job got here.
   if (await weekSkipped(db, job.clinicId, week)) {
     logger.info({ clinicId: job.clinicId, week }, "dentvid: skipped — the clinic asked for no videos this week");
     return { ready: 0, flagged: 0, rejected: 0 };

@@ -281,7 +281,7 @@ describe("a declined video gets one replacement on a different topic", () => {
   });
 });
 
-describe("a skipped week (0044) is not made", () => {
+describe("a skipped week (0047) is not made", () => {
   it("the week job returns before the budget: no script, no narration, no reservation", async () => {
     liman.tables.set("dentvid_items", []);
     liman.rows("dentvid_skip_weeks").push({ clinic_id: A.clinic, owner_id: A.owner, week_of: WEEK });

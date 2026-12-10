@@ -109,7 +109,7 @@ describe("delivery watchdog: one calm 'running late' email per clinic and week",
     expect(told).toEqual([]);
   });
 
-  it("a week the clinic skipped (0044) is not late: no re-queue, no email, no owner alert, not 'behind'", async () => {
+  it("a week the clinic skipped (0047) is not late: no re-queue, no email, no owner alert, not 'behind'", async () => {
     const two = db({ payingClinics: async () => ["a", "b"].map((id) => ({ id, tz: "Europe/Istanbul" })), skipped: async (week) => new Set(week === WEEK ? ["a"] : []) });
     const r = await checkWeekDelivery({ db: two, queue: queue(), store, alert, notifyClinic, now: MON_0541 });
     expect(r.late.map((l) => l.clinicId)).toEqual(["b"]);

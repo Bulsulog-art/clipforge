@@ -48,9 +48,9 @@ export default async function Settings() {
     plan && !plan.canMake ? loadAppBillingPanel({ id: clinic.id, plan: plan.plan, dodo_subscription_id: plan.subscriptionId, adminPaused: plan.adminPaused }, admin) : null,
     loadEmailIssue(admin ? supabaseEmailIssueStore(admin) : null, clinic.id, user.email),
     plan?.canMake ? loadTopicPrefs(db, user.id) : null,
-    // "Skip a week" (0044): for a clinic whose weeks are being made. Null before the migration.
+    // "Skip a week" (0047): for a clinic whose weeks are being made. Null before the migration.
     plan?.canMake ? loadSkipWeeksView(db, user.id, locale) : null,
-    // The waiting-room link (0045): its address when there is one. Null before the migration.
+    // The waiting-room link (0048): its address when there is one. Null before the migration.
     loadPlaylistLink(db, user.id, shareSecret(), shareUrl),
   ]);
   if (plan && endsAt !== undefined) plan.endsAt = endsAt;

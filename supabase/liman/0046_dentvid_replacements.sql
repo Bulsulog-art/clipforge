@@ -2,6 +2,7 @@
 -- DentVideo: one replacement for a declined video (Liman). Additive only.
 -- NOT applied automatically. Apply by hand after 0042 (Liman SQL editor or
 -- psql), then run the checks at the bottom. Idempotent; safe to run twice.
+-- Numbered 0046 because PR #356 holds 0043-0045; it does not depend on them.
 --
 -- dentvid_replacements: when a dentist declines one of this week's videos,
 -- the worker makes ONE new video on a different topic for the same week, so
