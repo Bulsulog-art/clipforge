@@ -99,7 +99,7 @@ export const SOLUTIONS_ES: SolutionPage[] = [
     anchor: "cómo se compara DentVideo con una agencia, Canva y ChatGPT",
     blurb: "Una comparación justa: qué aporta cada opción a una clínica dental, cuánto tiempo te pide y quién revisa la publicidad sanitaria.",
     queries: ["agencia marketing para dentistas", "marketing digital para dentistas", "marketing dental", "ia para dentistas", "marketing para dentistas instagram"],
-    seoTitle: "DentVideo, agencia, Canva o ChatGPT",
+    seoTitle: "DentVideo, agencia, Canva o ChatGPT para vídeos dentales",
     seoDescription:
       "Comparación honesta para clínicas dentales: qué ofrecen una agencia, Canva, ChatGPT y DentVideo, cuánto tiempo piden y quién revisa la publicidad.",
     h1: "DentVideo, una agencia, Canva o ChatGPT: ¿qué encaja con los vídeos de tu clínica?",

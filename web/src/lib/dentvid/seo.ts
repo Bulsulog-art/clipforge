@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { dvUrl as absoluteUrl } from "@/lib/dentvid/host";
+import { withShareCard } from "./site-share";
 import { LANDING, LANDING_PATH, LOCALES, HREFLANG, type Locale } from "@/content/dentvideo";
 import { sampleSrc, samplesFor } from "@/content/dentvideo-samples";
 import { dentvideoSitemapEntries } from "./seo-guides";
@@ -17,7 +18,7 @@ import { OG_ALTERNATE_LOCALES, OG_LOCALE, ORG_ID, SAMPLE_UPLOAD_DATE, organizati
 export function landingMetadata(locale: Locale): Metadata {
   const c = LANDING[locale];
   const url = absoluteUrl(LANDING_PATH[locale]);
-  return {
+  return withShareCard({
     title: { absolute: c.meta.title },
     description: c.meta.description,
     alternates: { canonical: url, languages: landingAlternates() },
@@ -32,7 +33,7 @@ export function landingMetadata(locale: Locale): Metadata {
     },
     // Otherwise the layout's English X card text would apply to every language.
     twitter: { card: "summary_large_image", title: c.meta.title, description: c.meta.ogDescription },
-  };
+  }, LANDING_PATH[locale]);
 }
 
 // The same organisation, product and site nodes (stable @ids) as the About pages, guides and commercial pages.
