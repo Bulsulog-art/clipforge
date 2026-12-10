@@ -83,7 +83,7 @@ export const ANSWERS_EN: SolutionPage[] = [
         heading: "When is a ready-made video library the right choice?",
         paragraphs: [
           `Libraries are made to explain treatments in the chair and on the website. ${c("optio-library")}. For explaining a procedure to the patient in front of you, a library like this does a job DentVideo does not try to do.`,
-          "They are not a weekly social media feed in your clinic's colors, and their languages are limited: check that the library covers your patients' language before you buy. Four libraries are set side by side, from their own pages and dated, in [dental patient education video libraries compared](video:dental-patient-education-video-libraries-compared).",
+          "They are not a weekly social media feed in your clinic's colors, and their languages are limited: check that the library covers your patients' language before you buy. Six libraries are set side by side, from their own pages and dated, in [dental patient education video libraries compared](video:dental-patient-education-video-libraries-compared).",
         ],
       },
       {
@@ -93,6 +93,12 @@ export const ANSWERS_EN: SolutionPage[] = [
           "License: can you post the videos on Instagram, TikTok or YouTube, or only show them in the practice and on your website? What happens to them if you cancel?",
           "Language and market: are they in your patients' language, and does their wording fit your country's advertising rules?",
           "Treatments: do they match what you actually offer, or will patients ask about treatments you do not provide?",
+        ],
+      },
+      {
+        heading: "What should a dental clinic post on social media?",
+        paragraphs: [
+          "Short videos that answer one patient question each, such as how long a filling lasts, what to do after an extraction or when a child should first see a dentist, posted two to five times a week. Keep them educational: no discounts, guarantees, before-and-after promises or patient testimonials, which many countries restrict. A year of topics is in [dental social media post ideas](guide:dental-social-media-post-ideas).",
         ],
       },
       {
@@ -221,8 +227,8 @@ export const ANSWERS_EN: SolutionPage[] = [
     slug: "dental-patient-education-video-libraries-compared",
     kind: "vs-library",
     nav: "Video libraries compared",
-    anchor: "dental patient education video libraries compared: Toothflix, Spear, ViewMedica and Optio",
-    blurb: "Four ready-made libraries side by side, from each company's own page and dated, and when weekly social videos are the different job.",
+    anchor: "dental patient education video libraries compared: Toothflix, Spear, ViewMedica, Optio, O360 and Dear Doctor",
+    blurb: "Six ready-made libraries, from each company's own page and dated, and when weekly social videos are the different job.",
     queries: [
       "spear patient education videos",
       "american dental association patient education videos",
@@ -230,15 +236,19 @@ export const ANSWERS_EN: SolutionPage[] = [
       "viewmedica videos",
       "optio dentistry",
       "patient education videos dental",
+      "dental patient education videos",
+      "dear doctor dental videos",
+      "toothflix dental clinic",
+      "dental implant patient education video",
     ],
-    seoTitle: "Toothflix, Spear, ViewMedica or Optio?",
+    seoTitle: "Dental Patient Education Video Libraries",
     seoDescription:
-      "Four dental patient education video libraries compared from their own pages, dated: how each is sold, where it plays, languages, and who each one suits.",
-    h1: "Dental patient education video libraries compared: Toothflix, Spear, ViewMedica and Optio",
+      "Six dental patient education video libraries compared from their own pages, dated: how each is sold, where it plays, languages, and who each one suits.",
+    h1: "Dental patient education video libraries compared: Toothflix, Spear, ViewMedica, Optio, O360 and Dear Doctor",
     intro:
-      "A patient education video library gives a practice ready-made explanations of conditions and treatments to play chairside, in the lobby, by email or on its website. Toothflix (ADA) is a one-time purchase, Spear comes with most Spear memberships, Optio is a monthly subscription and ViewMedica sells its library as a service. DentVideo is not a library: it makes new short videos for social media each week in the clinic's own colors and logo.",
+      "Dental patient education videos are short explanations of conditions and treatments that a practice shows chairside, in the lobby, by email, online or on social media. Libraries such as Toothflix (ADA), Spear, ViewMedica, Optio, O360 and Dear Doctor sell finished videos. DentVideo is not a library: it makes five new short videos a week in the clinic's colors and logo.",
     table: {
-      caption: "Four dental video libraries and DentVideo, as each describes itself on its own page",
+      caption: "Four dental video libraries and DentVideo, as each describes itself on its own page (O360 and Dear Doctor follow below the table)",
       columns: ["DentVideo", "Toothflix (ADA)", "Spear", "ViewMedica", "Optio Dentistry"],
       rows: [
         {
@@ -295,6 +305,7 @@ export const ANSWERS_EN: SolutionPage[] = [
         paragraphs: [
           `${c("toothflix-terms")}.`,
           `${c("toothflix-series")}.`,
+          `${c("toothflix-en-es")}.`,
           "It suits a US practice that wants a stable set of explanations with an ADA name behind them, paid once. It is a series to buy once rather than a weekly social feed.",
         ],
       },
@@ -316,6 +327,20 @@ export const ANSWERS_EN: SolutionPage[] = [
         ],
       },
       {
+        heading: "O360 and Dear Doctor: libraries for the practice website",
+        paragraphs: [
+          `${c("o360-library")}. ${c("o360-social")}.`,
+          `${c("deardoctor-library")}.`,
+          "Both are built around the practice website: a player on treatment pages that patients browse before booking. They suit a practice that is rebuilding its website or wants explanations on every treatment page, with the set-up done for it. Ask each one which videos you may also post on your own social media accounts, and in which languages.",
+        ],
+      },
+      {
+        heading: "Where can a practice get patient education videos about dental implants?",
+        paragraphs: [
+          "Implant explanations are a staple of the ready-made libraries above, for showing chairside or on an implant page of your website. For social media, short videos that each answer one implant question, such as how long healing takes or how to clean around an implant, fit better than a long animation. Our guide to [dental implant patient education videos](guide:dental-implant-patient-education-videos) lists topics and the claims to avoid.",
+        ],
+      },
+      {
         heading: "When is a video library the better choice?",
         paragraphs: ["A library is the better choice when:"],
         list: [
@@ -325,7 +350,7 @@ export const ANSWERS_EN: SolutionPage[] = [
           "you want content that does not change and does not need anyone to approve it each week.",
         ],
         after: [
-          "A library is a weaker fit when the goal is a steady social media presence: the same videos are offered to every practice that buys them, so ask the publisher what can carry your name, and many run longer than short-video feeds usually favor. Posting someone else's video may also need permission beyond the license; read the terms, and see [free dental patient education videos](guide:free-dental-patient-education-videos) for what reposting allows.",
+          "A library is a weaker fit when the goal is a steady social media presence: the same videos are offered to every practice that buys them, so ask the publisher what can carry your name, and many run longer than short-video feeds usually favor. Posting someone else's video may also need permission beyond the license; read the terms, and see [which patient education videos a practice may share](guide:free-dental-patient-education-videos) for what reposting allows.",
         ],
       },
       {
@@ -345,6 +370,7 @@ export const ANSWERS_EN: SolutionPage[] = [
     ],
     guides: ["patient-education-videos", "free-dental-patient-education-videos", "dental-waiting-room-tv-videos", "dental-video-marketing-agency-or-software"],
     published: "2026-12-05",
-    reviewed: "2026-12-05",
+    updated: "2026-12-10",
+    reviewed: "2026-12-10",
   },
 ];

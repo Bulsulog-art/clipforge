@@ -26,12 +26,14 @@ import type { SectionExtras } from "../guides/types";
  * "vs-agency": DentVideo or a dental marketing agency;
  * "vs-canva": DentVideo or Canva;
  * "vs-library": the ready-made patient-education video libraries (Toothflix, Spear,
- * ViewMedica, Optio) side by side, and when DentVideo is the other job.
+ * ViewMedica, Optio, O360, Dear Doctor) side by side, and when DentVideo is the other job;
+ * "vs-avatar": DentVideo or an AI avatar video tool (HeyGen, Synthesia), in every site
+ * language, since those tools are sold worldwide.
  */
-export type SolutionKind = "product" | "compare" | "options" | "vs-agency" | "vs-canva" | "vs-library";
+export type SolutionKind = "product" | "compare" | "options" | "vs-agency" | "vs-canva" | "vs-library" | "vs-avatar";
 
 /** The answer pages: they quote other companies only through claims.ts. */
-export const ANSWER_KINDS: readonly SolutionKind[] = ["options", "vs-agency", "vs-canva", "vs-library"];
+export const ANSWER_KINDS: readonly SolutionKind[] = ["options", "vs-agency", "vs-canva", "vs-library", "vs-avatar"];
 
 /**
  * Answer kinds that exist in English only, on purpose: the libraries compared
