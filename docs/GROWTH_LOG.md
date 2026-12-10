@@ -48,6 +48,13 @@ questions ("agency or software?", "how do I get patient-education videos?"), and
   removed on 2026-12-02 (`/samples/fr/visites-dentiste.*`, `/samples/tr/dis-beyazlatma.*`), which answer 410 on
   purpose (GSC files 410 under "Not found (404)").
 
+**Deployed and pinged (2026-12-10)**
+
+- PR #360, squash merge `6151deb3`, Coolify web deployment `mb03vfjtvqcgvuk2lln12txd` (worker not redeployed,
+  running:healthy). Live: the four old URLs answer 301 with the query kept, sitemap 201 URLs and valid XML,
+  llms.txt / llms-full.txt / sitemap.xml identical by SHA-256 to the local build, terms/privacy noindex.
+- `node scripts/indexnow.mjs` (once, after the deploy): **HTTP 200 for 201 URLs**.
+
 **Watch**
 
 - GSC Pages: "Crawled, currently not indexed" count weekly; the 32 legal URLs move to "Excluded by noindex".
