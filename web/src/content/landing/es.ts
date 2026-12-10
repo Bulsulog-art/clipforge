@@ -5,12 +5,12 @@ export const es: LandingContent = {
   meta: {
     title: "DentVideo: vídeos educativos para clínicas dentales",
     description:
-      "Cada lunes, cinco vídeos educativos terminados, con tu logo y tus colores, revisados por software en publicidad sanitaria y exactitud. Tú apruebas.",
+      "Cada lunes, cinco vídeos educativos para tu clínica dental, con tu logo, revisados por software en publicidad sanitaria y exactitud clínica. Tú apruebas.",
     ogDescription: "Cinco vídeos terminados para pacientes cada lunes. Tú apruebas.",
   },
   hero: {
     eyebrow: "Para clínicas dentales · Información, no publicidad",
-    h1: "Cinco vídeos educativos para tu clínica, cada lunes.",
+    h1: "Cinco vídeos educativos para tu clínica dental, cada lunes.",
     lead: "Terminados, con voz y subtítulos, con tu logo y tus colores. Un software revisa cada guion según las normas de publicidad sanitaria y la exactitud clínica antes de que lo veas. Tú apruebas y lo compartes desde tu propia cuenta.",
     cta: "Verlo con tu logo",
     ctaHint: "Vista previa con tu logo · sin crear cuenta",

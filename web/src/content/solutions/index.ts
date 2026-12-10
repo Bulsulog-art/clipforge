@@ -61,7 +61,8 @@ export function solutionTranslations(p: SolutionPage): SolutionPage[] {
  * about choosing an agency or a tool (where it exists), else the product page.
  */
 export function commercialPageForGuide(g: { locale: Locale; category?: string }): SolutionPage | undefined {
-  if (g.category === "tools") return solutionOf(g.locale, "compare") ?? solutionOf(g.locale, "product");
+  // English has no "compare" page since 2026-12-10: it was merged into the options page (lib/dentvid/merged-pages).
+  if (g.category === "tools") return solutionOf(g.locale, "compare") ?? solutionOf(g.locale, "options") ?? solutionOf(g.locale, "product");
   return solutionOf(g.locale, "product");
 }
 

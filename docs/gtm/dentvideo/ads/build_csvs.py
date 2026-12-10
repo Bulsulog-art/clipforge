@@ -415,7 +415,7 @@ SITELINKS = {
     "us-search-test": [
         ("Example Videos", "/examples", "Made for demo clinics", "Unedited except compression"),
         ("Free Ad Checker", "/ad-checker", "Paste a caption or web text", "See risky claims flagged"),
-        ("DentVideo vs. an Agency", "/videos/dentvideo-vs-dental-marketing-agency", "What an agency does on top", "Sourced and dated"),
+        ("Agency or Software?", "/guides/dental-video-marketing-agency-or-software", "What an agency does on top", "Cost, effort, questions"),
         ("5 Ways to Make Videos", "/videos/ways-to-make-dental-patient-education-videos", "Film, agency, apps, software", "Time, cost and ad-rule checks"),
         ("Guides for Clinics", "/guides", "Ad rules, post ideas, filming", "Practical and sourced"),
         ("Help Center", "/help", "Approval, posting, settings", "Billing, invoices, account"),

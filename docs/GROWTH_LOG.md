@@ -2,6 +2,60 @@
 
 One entry per growth change: what shipped, why, what to watch. Newest first.
 
+## 2026-12-10: Fewer, stronger pages (six into two), legal pages out of the index, "dental" in every H1
+
+**Why.** Search Console (URL-prefix property, read by the owner 2026-12-10): sitemap read OK (237 discovered),
+215 indexed, 175 not indexed, of which 141 "Crawled, currently not indexed", 11 "Discovered, not indexed",
+16 redirects, 4 "Not found (404)", 3 blocked by robots.txt. 28 days: 11 clicks, 933 impressions, average position
+37.2. Google knows the site; it is choosing not to index much of it. Six English pages answered the same two
+questions ("agency or software?", "how do I get patient-education videos?"), and llms.txt gave both "four" and
+"five" ways for the same fact.
+
+**What shipped** (branch `claude/seo-geo-fixes`)
+
+- Six English pages became two (`web/src/lib/dentvid/merged-pages.ts`); the other four answer **301**:
+  - `/guides/dental-marketing-agency-vs-patient-education-video-software` and `/videos/dentvideo-vs-dental-marketing-agency`
+    → `/guides/dental-video-marketing-agency-or-software` (now holds the cost-at-a-glance and weekly-task tables, the
+    hidden costs, the ADA fee-splitting point with the ADA Code PDF as source, how to compare quotes).
+  - `/guides/best-way-to-get-patient-education-videos` and `/videos/dentvideo-vs-agency-canva-chatgpt`
+    → `/videos/ways-to-make-dental-patient-education-videos` (now also has the library license checks, where ChatGPT
+    fits, and the five choosing questions; the sourced, dated price claims stay).
+  - English has no "compare" or "vs-agency" page any more; the DE/TR/ES ones keep their hreflang groups, with
+    x-default on the group's first page where there is no English one.
+- llms.txt: one count (five ways), every quick answer points at a page that exists; `LLMS_UPDATED` 2026-12-10.
+- Terms, privacy, refunds and DPA (8 languages, 32 URLs): `noindex, follow` and out of the sitemap. Still linked
+  from every footer and llms.txt. The imprint stays indexed (company facts). Sitemap: 237 → 201 URLs.
+- Homepage H1 and meta description name the dental clinic in all 8 languages (EN "Dental patient-education videos,
+  every Monday. You approve. You post."). The site-wide default description and the share cards no longer
+  describe the old "five-minute phone recording" product.
+- Guide H1s matched to the queries they already get impressions for: "Dental patient education videos: topics, uses
+  and accuracy", "Dental social media post ideas: a year of safe topics".
+- Entity: the Brand node inside the Organization now carries the same definition as llms.txt, the
+  SoftwareApplication node and the homepage. `sameAs` stays Instagram only, with commented slots for LinkedIn and
+  Crunchbase (`web/src/content/guides/entity.ts`).
+- Bing: the `msvalidate.01` meta already renders from `DENTVIDEO_BING_SITE_VERIFICATION` (no token in code); now tested.
+- Tests: `web/src/lib/dentvid/seo-geo-2026-12-10.test.ts` (redirects through the middleware, no link or sitemap entry
+  to an old address, dental in title/H1/description per language, one definition, noindex legal pages, Bing meta).
+
+**Measured before shipping**
+
+- Live crawl of all 237 sitemap URLs: every page 200, 253 internal link targets, none redirecting or 404. After this
+  deploy the four merged URLs would have been linked from the footer and hubs; those links are gone with the pages.
+- Near-duplicate check (5-word shingles, same language): highest overlap 11 % (two Turkish example pages). The
+  "crawled, not indexed" pages are not textual copies; the likely causes are a young domain with no links and many
+  short pages (legal documents, ~140 to 370-word example and imprint pages).
+- The four GSC 404s are not identifiable without the URL list. The only known candidates are the four sample files
+  removed on 2026-12-02 (`/samples/fr/visites-dentiste.*`, `/samples/tr/dis-beyazlatma.*`), which answer 410 on
+  purpose (GSC files 410 under "Not found (404)").
+
+**Watch**
+
+- GSC Pages: "Crawled, currently not indexed" count weekly; the 32 legal URLs move to "Excluded by noindex".
+- GSC Performance for "dental patient education videos", "dental social media", "patient education dental implants",
+  "dental video marketing" on the two merged pages.
+- Owner: export the 404 and "crawled, not indexed" URL lists from GSC (Pages → each reason → Export) so the next round
+  can act on named URLs instead of inference.
+
 ## 2026-11-23: English buyer-intent guides and GEO hardening of every English guide
 
 **Why.** The English guides covered "how to post"; nothing answered the questions people ask just before buying

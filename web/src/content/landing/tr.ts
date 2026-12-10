@@ -5,12 +5,12 @@ export const tr: LandingContent = {
   meta: {
     title: "DentVideo: diş klinikleri için hasta bilgilendirme videoları",
     description:
-      "Her pazartesi logonuz ve renklerinizle beş hazır bilgilendirme videosu. Tanıtım kuralları gözetilerek yazılır, yazılımla kontrol edilir. Onay sizde.",
+      "Her pazartesi diş kliniğiniz için logonuzla beş hazır bilgilendirme videosu. Tanıtım kuralları gözetilerek yazılır, yazılımla kontrol edilir. Onay sizde.",
     ogDescription: "Her pazartesi beş hazır bilgilendirme videosu. Onay sizde.",
   },
   hero: {
     eyebrow: "Diş klinikleri için · Tanıtım değil, bilgilendirme",
-    h1: "Kliniğiniz için her pazartesi beş hasta bilgilendirme videosu.",
+    h1: "Diş kliniğiniz için her pazartesi beş hasta bilgilendirme videosu.",
     lead: "Seslendirilmiş, altyazılı videolar logonuz ve renklerinizle hazır gelir. Senaryolar Türkiye'deki sağlık tanıtım kuralları gözetilerek yazılır, size gelmeden önce klinik doğruluk açısından da kontrol edilir. Siz yalnızca onaylar ve kendi hesabınızdan paylaşırsınız.",
     cta: "Logonuzla görün",
     ctaHint: "Ücretsiz logo önizlemesi · hesap gerekmez",

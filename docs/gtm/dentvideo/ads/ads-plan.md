@@ -591,7 +591,7 @@ What this changes:
 - Six sitelinks per campaign, every URL 200 (validate.py):
   - **TR:** Örnek Videolar `/tr/examples` · Ücretsiz Reklam Kontrolü `/tr/ad-checker` · Ajans mı, DentVideo mu? `/videos/dentvideo-mu-ajans-mi` · Şablon mu, Hazır mı? `/videos/dentvideo-mu-canva-mi` · Video Hazırlamanın 5 Yolu `/videos/dis-klinigi-hasta-bilgilendirme-videosu-hazirlama-yollari` · Yardım Merkezi `/tr/help`
   - **DE:** Beispielvideos `/de/examples` · Kostenloser Werbe-Check `/de/ad-checker` · DentVideo oder Agentur? `/videos/dentvideo-oder-zahnarzt-marketing-agentur` · Vorlage oder fertig? `/videos/dentvideo-oder-canva-zahnarztpraxis` · Fünf Wege zum Video `/videos/zahnarzt-aufklaerungsvideos-erstellen-wege` · Hilfe-Center `/de/help`
-  - **US (gated):** Example Videos · Free Ad Checker · DentVideo vs. an Agency `/videos/dentvideo-vs-dental-marketing-agency` · 5 Ways to Make Videos `/videos/ways-to-make-dental-patient-education-videos` · Guides for Clinics · Help Center `/help`
+  - **US (gated):** Example Videos · Free Ad Checker · Agency or Software? `/guides/dental-video-marketing-agency-or-software` (the vs-agency page was merged into it, 301, 2026-12-10) · 5 Ways to Make Videos `/videos/ways-to-make-dental-patient-education-videos` · Guides for Clinics · Help Center `/help`
 - No sitelink text names Canva or ChatGPT (red team M1 still applies); the Canva pages are labelled "template or ready-made".
 - RSA final URLs are unchanged (TR-4 → `/tr`, DE-4 → `/de`). Moving them to the comparison pages is a month-2 test, not a launch change.
 

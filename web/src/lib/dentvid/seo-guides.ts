@@ -83,6 +83,8 @@ export function brandNode() {
     name: "DentVideo",
     alternateName: [...ALTERNATE_NAMES],
     url: absoluteUrl(LANDING_PATH.en),
+    // The one definition (content/guides/entity.ts), word for word as in llms.txt, the SoftwareApplication node and the homepage.
+    description: ENTITY.en.definition,
     logo: absoluteUrl("/dentvideo/icon-512.png"),
     ...(SAME_AS.length ? { sameAs: [...SAME_AS] } : {}),
   };
@@ -496,12 +498,25 @@ export function legalAlternates(kind: LegalKind): Record<string, string> {
   return absolute(perLocaleAltPaths(legalPaths(kind)));
 }
 
+/**
+ * Legal documents kept out of search results (2026-12-10): terms, privacy,
+ * refunds and the DPA, in all eight languages (32 pages). Search Console showed
+ * 141 sitemap pages "Crawled, currently not indexed" on a young domain; these
+ * documents answer no search a clinic makes, so they no longer ask to be
+ * indexed and are not in the sitemap. They stay linked from every footer and
+ * in llms.txt, and "follow" keeps their links counted. The imprint stays
+ * indexed: it states the company facts the About page and the structured data
+ * repeat (who makes DentVideo, where, how to reach it).
+ */
+export const NOINDEX_LEGAL_KINDS: readonly LegalKind[] = ["terms", "privacy", "refunds", "dpa"];
+
 export function legalMetadata(kind: LegalKind, locale: Locale): Metadata {
   const doc = LEGAL[locale].docs[kind];
   const url = absoluteUrl(legalPath(kind, locale));
   const title = `${doc.title}${BRAND_SUFFIX}`;
   return {
     title: { absolute: title },
+    ...(NOINDEX_LEGAL_KINDS.includes(kind) ? { robots: { index: false, follow: true } } : {}),
     description: doc.description,
     alternates: { canonical: url, languages: legalAlternates(kind) },
     openGraph: { title, description: doc.description, url, type: "website", siteName: "DentVideo", locale: OG_LOCALE[locale] },
@@ -724,7 +739,7 @@ export function dentvideoSitemapEntries(): SitemapEntry[] {
     ...EXAMPLES.map((e) => ({ path: examplePath(e), lastmod: EXAMPLES_UPDATED, priority: "0.7", alternates: exampleAltPaths(e) })),
     ...GUIDES.map((g) => ({ path: guidePath(g), lastmod: dateOf(g), priority: "0.7", alternates: guideAltPaths(g) })),
     ...SOLUTIONS.map((p) => ({ path: solutionPath(p), lastmod: p.updated ?? p.published, priority: "0.8", alternates: solutionAltPaths(p) })),
-    ...LEGAL_KINDS.flatMap((k) => LOCALES.map((l) => ({ path: legalPath(k, l), lastmod: LEGAL_UPDATED, priority: "0.3", alternates: perLocaleAltPaths(legalPaths(k)) }))),
+    ...LEGAL_KINDS.filter((k) => !NOINDEX_LEGAL_KINDS.includes(k)).flatMap((k) => LOCALES.map((l) => ({ path: legalPath(k, l), lastmod: LEGAL_UPDATED, priority: "0.3", alternates: perLocaleAltPaths(legalPaths(k)) }))),
   ];
 }
 
@@ -741,8 +756,8 @@ export function solutionAltPaths(p: SolutionPage): Record<string, string> | unde
   if (group.length < 2) return undefined;
   const languages: Record<string, string> = {};
   for (const o of group) languages[HREFLANG[o.locale]] = solutionPath(o);
-  const en = group.find((o) => o.locale === "en");
-  if (en) languages["x-default"] = solutionPath(en);
+  // English where it exists; a group whose English page was merged away (lib/dentvid/merged-pages) falls back to its first page.
+  languages["x-default"] = solutionPath(group.find((o) => o.locale === "en") ?? group[0]);
   return languages;
 }
 
