@@ -25,6 +25,7 @@ export function PhoneFrame({
    */
   tightShadow?: boolean;
 }) {
+  // dv-pf-*: hooks only (no style of their own), for a smaller hero phone on a paid social visit (dentvideo.css).
   // Layered: a contact shadow, a mid shadow and a long soft ambient one, all tinted with the brand's deep teal.
   const shadow = tightShadow
     ? "shadow-[0_14px_22px_-14px_rgba(8,46,45,0.55)] sm:shadow-[0_2px_4px_rgba(8,46,45,0.12),0_24px_48px_-20px_rgba(8,46,45,0.4),0_60px_100px_-40px_rgba(8,46,45,0.45)]"
@@ -46,13 +47,13 @@ export function PhoneFrame({
       <span aria-hidden="true" className="absolute -left-[2px] top-[27%] h-[10%] w-[2px] rounded-l bg-[#5d6866]" />
       <span aria-hidden="true" className="absolute -right-[2px] top-[24%] h-[13%] w-[2px] rounded-r bg-[#5d6866]" />
       {/* titanium rim: a light edge catching the light at the top, darker at the waist */}
-      <div className={`${r.outer} bg-[linear-gradient(160deg,#8a9694_0%,#3b4745_18%,#1c2624_55%,#4a5654_100%)] p-[2px] ${shadow}`}>
-        <div className={`${r.mid} bg-[#070b0a] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]`}>
-          <div className={`relative aspect-[9/16] overflow-hidden ${r.screen} bg-[#0b3f3e]`}>
+      <div className={`dv-pf-outer ${r.outer} bg-[linear-gradient(160deg,#8a9694_0%,#3b4745_18%,#1c2624_55%,#4a5654_100%)] p-[2px] ${shadow}`}>
+        <div className={`dv-pf-mid ${r.mid} bg-[#070b0a] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]`}>
+          <div className={`dv-pf-screen relative aspect-[9/16] overflow-hidden ${r.screen} bg-[#0b3f3e]`}>
             {children}
-            <span aria-hidden="true" className={`absolute left-1/2 ${r.island} w-[29%] -translate-x-1/2 rounded-full bg-black`} />
+            <span aria-hidden="true" className={`dv-pf-island absolute left-1/2 ${r.island} w-[29%] -translate-x-1/2 rounded-full bg-black`} />
             {/* glass sheen and a hairline where the glass meets the bezel */}
-            <span aria-hidden="true" className={`pointer-events-none absolute inset-0 ${r.screen} bg-[linear-gradient(115deg,rgba(255,255,255,0.09)_0%,rgba(255,255,255,0)_30%)] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]`} />
+            <span aria-hidden="true" className={`dv-pf-screen pointer-events-none absolute inset-0 ${r.screen} bg-[linear-gradient(115deg,rgba(255,255,255,0.09)_0%,rgba(255,255,255,0)_30%)] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]`} />
           </div>
         </div>
       </div>

@@ -179,7 +179,11 @@ describe("DentVideo public pages: browser bundle", () => {
       // unknown parameter and cleans the address instead of switching off (meta-ads.ts, meta-client.ts, ~3 KB), the
       // hero opens with the sample the clicked ad showed (hero-ad-sample.ts and AdHeroVideo in phone.tsx, ~2 KB),
       // the teaser's phone wording and the Lead on a typed name (~0.6 KB), isInternalClient (~0.3 KB). 189.01 with all.
-      expect(kb(g.client)).toBeLessThan(190);
+      // 202 (2026-12-10, paid social landing): landing_engaged (time in view and scroll depth, components/dentvid/engagement.tsx,
+      // ~3 KB), the first screen's clinic-name field for a paid social visit (hero-name.tsx, ~2.5 KB) and the preview
+      // taking that name (~0.8 KB), the event's buckets in the shared allow-list (~0.6 KB), and the plate over the hero video
+      // showing the typed name in place of the demo clinic's (~1.4 KB). 200.6 with all.
+      expect(kb(g.client)).toBeLessThan(202);
     });
   }
 

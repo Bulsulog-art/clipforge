@@ -18,7 +18,7 @@ const CLINIC = "0b8a3c6e-1d2f-4a5b-9c8d-7e6f5a4b3c2d";
 describe("event allow-list", () => {
   it("knows exactly the funnel events", () => {
     // 30: the Meta consent prompt (shown, answered), preview failures, sample plays and the hero's samples link (2026-12-03).
-    expect(DV_EVENTS).toHaveLength(30);
+    expect(DV_EVENTS).toHaveLength(31);
     expect(isDvEvent("landing_view")).toBe(true);
     expect(isDvEvent("payment_succeeded")).toBe(true);
     for (const bad of ["pageview", "", "LANDING_VIEW", "landing_view ", null, 3, {}]) expect(isDvEvent(bad)).toBe(false);

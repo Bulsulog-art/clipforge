@@ -40,12 +40,10 @@ const html = (el: React.ReactElement) => decode(renderToStaticMarkup(el));
 describe("phones lead with the clinic's name; the logo is optional", () => {
   const landing = Object.fromEntries(LOCALES.map((l) => [l, html(<DentVideoLanding locale={l} />)])) as Record<Locale, string>;
 
-  it.each(LOCALES)("%s: the hero button, its hint, the preview's heading, text and logo label have a phone version beside the wide one", (l) => {
+  it.each(LOCALES)("%s: the preview's heading, text and logo label have a phone version beside the wide one", (l) => {
     const c = LANDING[l];
     const h = landing[l];
     for (const [phone, wide] of [
-      [c.hero.ctaPhone, c.hero.cta],
-      [c.hero.ctaHintPhone, c.hero.ctaHint],
       [c.teaser.headingPhone, c.teaser.heading],
       [c.teaser.textPhone, c.teaser.text],
       [c.teaser.logoPhone, c.teaser.logo],
@@ -57,8 +55,9 @@ describe("phones lead with the clinic's name; the logo is optional", () => {
       expect(h, phone).toMatch(new RegExp(`<(span|p) class="[^"]*\\bmd:hidden\\b[^"]*"[^>]*>${escape(phone)}</`));
       expect(h, wide).toMatch(new RegExp(`<(span|p) class="[^"]*\\bmax-md:hidden\\b[^"]*"[^>]*>${escape(wide)}</`));
     }
-    // The hero's and the closing section's buttons carry the same phone words.
-    expect(h.split(`>${c.hero.ctaPhone}</span>`).length - 1).toBe(2);
+    // 2026-12-10: one label for the step into the preview on every width (hero, closing section, header): the name-led one.
+    expect(c.final.cta).toBe(c.hero.cta);
+    expect(h).toContain(`${c.hero.cta}<svg`);
   });
 
   it("the phone's words name the clinic's name, not the logo, as the way in (and never call the logo required)", () => {
@@ -66,8 +65,8 @@ describe("phones lead with the clinic's name; the logo is optional", () => {
     const logoWord = /logo|ロゴ|شعار/i;
     for (const l of LOCALES) {
       const c = LANDING[l];
-      expect(c.hero.ctaPhone, l).toMatch(nameWord[l]);
-      expect(c.hero.ctaPhone, l).not.toMatch(logoWord);
+      expect(c.hero.cta, l).toMatch(nameWord[l]);
+      expect(c.hero.cta, l).not.toMatch(logoWord);
       expect(c.teaser.headingPhone, l).toMatch(nameWord[l]);
       expect(c.teaser.headingPhone, l).not.toMatch(logoWord);
       // The logo is still offered, as optional.
