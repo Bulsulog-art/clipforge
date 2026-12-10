@@ -341,7 +341,7 @@ describe("produceWeek: photos, look and closings across a real week", () => {
     expect(maxPerWeek(photos)).toBeLessThanOrEqual(2);
 
     // One look, whatever the planner returned ("midnight", "candy").
-    expect(HOUSE_THEME).toBe("editorial");
+    expect(HOUSE_THEME).toBe("clinical");
     for (const p of [...plans, ...rendered]) expect(p.theme).toBe(HOUSE_THEME);
     for (const u of planner) expect(u).toContain(`theme must be "${HOUSE_THEME}"`);
 

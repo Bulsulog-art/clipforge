@@ -551,6 +551,17 @@ describe("a voice that could not be made never reaches the dentist as a silent v
   /** Every uploaded key (videos and thumbnails) that a stored row points to. */
   const onRows = () => new Set(inserted.flatMap((row) => [row.video_path, row.thumb_path]).filter(Boolean));
 
+  it("a week is rendered at 2K and its photos are chosen only from photos that have a 2K file (KM-195)", async () => {
+    produceWeek.mockImplementationOnce(renderedWeek(["a", "b", "c", "d", "e"]));
+    await runDentvidWeek({ clinicId: CLINIC, count: 5, week }, { jobId: "w", attemptsMade: 0, attempts: 4 });
+    expect(renderPlan).toHaveBeenCalledTimes(5);
+    expect(renderPlan.mock.calls.every(([o]) => (o as { outputScale?: number }).outputScale === 4 / 3)).toBe(true);
+    const { PHOTOS_2K } = await import("../remotion/backgrounds.js");
+    const library = (produceWeek.mock.calls[0][0] as { photoLibrary?: { id: string }[] }).photoLibrary;
+    expect(library?.length).toBe(PHOTOS_2K.size);
+    expect(library?.every((img) => PHOTOS_2K.has(img.id))).toBe(true);
+  });
+
   it("TTS failing for one video: it is never rendered or uploaded, the owner can read why, and the week is topped up to five", async () => {
     // Video c: both narration tries of its first attempt fail, and both of its re-attempt.
     // (No spare topics in this round, so the top-up has to make the fifth.)

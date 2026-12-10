@@ -8,8 +8,10 @@ import { TOLERANCE_LU, type Loudness } from "./loudness-guard.js";
  * The website samples' compression (web/public/dentvideo/samples, docs/PREVIEW_RERENDER.md),
  * with the loudness guard built in.
  *
- * The samples are a render squeezed to about 1 MB: H.264 at ~240 kbps and AAC at
- * 96 kbps. That second AAC encode used to be a bare ffmpeg command with no limiter.
+ * The samples were a render squeezed to about 1 MB: H.264 at ~240 kbps and AAC at
+ * 96 kbps, which threw away most of what the 2K render holds (KM-199). Since
+ * video quality v2 (2026-12-10) the video is H.264 CRF 19 at the render's own
+ * 1440x2560, capped at 6 Mbps (about 3-6 Mbps for a sample), audio AAC 96 kbps. That second AAC encode used to be a bare ffmpeg command with no limiter.
  * A low-bitrate AAC encode rebuilds the waveform with overshoots, so a render that
  * left the guard at -1.5 dBTP came out of it at up to 0.0 dBTP (KM-57: five
  * published samples between -0.6 and 0.0). So the compression is not finished
@@ -26,8 +28,8 @@ import { TOLERANCE_LU, type Loudness } from "./loudness-guard.js";
  *  5. no margin works: throw. A hot file is never written to `output`.
  */
 
-/** The samples' size budget: the published files are 0.8–1.5 MB for 20–30 s. */
-export const SAMPLE_VIDEO = { kbps: 240, maxKbps: 300, bufKbps: 600 } as const;
+/** The samples' encode: constant quality (CRF 18-20 band), capped so a busy scene cannot balloon the file. About 8-20 MB for 20-30 s. */
+export const SAMPLE_VIDEO = { crf: 19, maxKbps: 6000, bufKbps: 12000 } as const;
 export const SAMPLE_AUDIO_KBPS = 96;
 
 /** Limiter ceilings tried, in dB under the target's true-peak ceiling. 96 kbps AAC overshoots by up to ~1.5 dB. */
@@ -84,7 +86,10 @@ export function sampleArgs(a: {
 }): string[] {
   const video =
     a.video === "encode"
-      ? ["-c:v", "libx264", "-b:v", `${SAMPLE_VIDEO.kbps}k`, "-maxrate", `${SAMPLE_VIDEO.maxKbps}k`, "-bufsize", `${SAMPLE_VIDEO.bufKbps}k`]
+      ? [
+          "-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-pix_fmt", "yuv420p",
+          "-crf", String(SAMPLE_VIDEO.crf), "-maxrate", `${SAMPLE_VIDEO.maxKbps}k`, "-bufsize", `${SAMPLE_VIDEO.bufKbps}k`,
+        ]
       : ["-c:v", "copy"];
   return [
     "-y",

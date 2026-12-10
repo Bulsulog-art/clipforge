@@ -477,3 +477,76 @@ narration by 2048 samples (42.7 ms) against the frames, in production renders as
 narration is pre-trimmed to compensate, `docs/PREVIEW_RERENDER.md`). Not user-visible: EBU R37 allows sound up to 60 ms
 late. A fix belongs with an impulse regression test (a click on a known frame, measured in the output) so it cannot
 drift back.
+
+## Video quality v2 (10.12.2026): the clinical look
+
+Owner goal: "Ürün çok daha kaliteli olmalı." A design jury compared three directions and chose "clean clinical
+light" with grafts from the other two. It is the `clinical` theme (`worker/src/remotion/clinical/`, mirrored to
+the web preview) and the new `HOUSE_THEME` (`dental/week.ts`). A changed video keeps the look it was made in.
+ClipForge never gets it (`CLIPFORGE_THEMES`, `plan-from-prompt.ts offeredTheme`): it draws dental photos.
+
+What changed on screen:
+
+- **Text only on opaque panels, in ink #0E1A1A.** No scrim, no tint over photos, no text over a photo. Four
+  layouts: a card over the photo (875 wide, 16 px brand bar), a split (photo above, pale panel below), a diagram
+  card (at most two per video) and the end card (logo disc straddling the panel, clinic name, a 120x8 brand rule,
+  the reviewed CTA; a button and a contact row only when the reviewed script or the clinic's own fields give
+  them). No two scenes in a row share a layout; the choice is seeded per video.
+- **Typography roles** (Inter Display / Inter): hook 104, statement 92, list 76, eyebrow 44 caps, CTA 58; nothing
+  under 38 px. Line breaks are measured in Chromium and balanced; text shrinks at most to 80 % and otherwise the
+  render warns (`layout:`) and the line goes back to review.
+- **One keyword per scene** in the clinic's colour with an underline or tint wiping in when the narrator says it
+  (word timings), else after a fixed delay. Production renders do not pass word timings yet, so they use the
+  fallback until the transcript is wired through.
+- **Brand colour roles** (`clinical/roles.ts`): `brandInk` darkens the brand in OKLCH until 4.5:1 on white;
+  `onBrand` is white or ink, whichever passes; tested on teal, coral, yellow, neon blue, pale pink and near-black.
+- **Photos:** only the 13 2K library photos (cleaning-42 excluded), untinted, framed on a focal point, wide or
+  tight, a 1.00 to 1.06 push, never above 1.1 device px per source px, changing only on a cut; a neutral levels
+  lift only when the shown area is darker than 150/255. The end card never shows a stock treatment room (KM-67).
+- **Diagrams** (tooth arch with numbered zones, brush at 45 degrees, floss in a C) are drawn in code in the
+  clinic's colour. **None is signed off by a dentist yet**, so clinic videos do not draw them; only sample review
+  renders do (`allowUnsignedDiagrams`).
+- **Motion:** hard cuts; outgoing text fades and lifts 16 px over its last 6 frames; lines rise 24 px over 9
+  frames, 4 apart; frame 0 shows the whole hook with no entrance.
+- **Samples:** H.264 CRF 19 at 1440x2560 (2-3 Mbps measured on the four renders below, was 0.3), posters
+  1440x2560 (were 540x960).
+
+Measured on the local re-renders (EN brushing, aligners, whitening; TR implant stages; existing narration, no
+API call): average frame brightness 201-219 of 255 (the live EN samples: 106-109, KM-198); no dark stretch
+(KM-193); every scene on the narration (KM-194; the TR plan was re-timed to its own narration, the published TR
+sample is 1.3-1.9 s late from scene 3 on); no layout warning; every source at or under 1.0x.
+
+New checks: KM-196 to KM-204 in `docs/KNOWN_MISTAKES.md`; `scripts/check-dentvideo-sample.mts --light --poster`.
+
+### Video quality v3 (10.12.2026, same day): review fixes, layout and photos
+
+An independent review of the v2 renders and the owner's note ("the lower ~45 % of most frames is an empty
+light panel... it reads like a slide") led to a second pass. No API call; the existing narration and local
+Whisper word files were reused.
+
+- **Layout (KM-211, KM-212, KM-213).** No fixed panel any more. Split, diagram and end scenes are a full-bleed
+  photo with a white rounded sheet sized to its content (`layout.ts SHEET`, `sheetPlace`), placed top or bottom
+  where it hides less of the photo's subject (`pickSide`), inside the Reels/TikTok safe area. List and compare
+  rows still to come show as a faint preview (opacity 0.3) and brighten on their word. Boxes are solid within
+  4 frames (`MOTION.boxIn`); only the text staggers in. Text holds until the hard cut (KM-209).
+- **Photos (KM-207, KM-208).** 14 new Pexels photos at 2K (`scripts/dentvideo-backgrounds/pexels.v4.json`,
+  photographer and URL per photo, Pexels License). Each topic draws its own photos first (`TOPIC_PHOTOS`): the
+  four samples share no photo. The hook opens on a photo with one clear subject (`PhotoMeta.hook`). The end card
+  never puts the clinic's name over a person or a room (`endCardSafe`, `TOPIC_END`), because the Pexels licence
+  forbids implying that a person shown endorses a product. Turkish "İmplant" now reads as the implant topic.
+- **Graphics (KM-210).** Diagrams, number chips and compare marks are drawn on `brandInk` with white marks, so a
+  yellow or coral clinic colour stays visible on white (stills checked on #FF6F61 and #FFD400).
+- **Compare marks (KM-205).** Judged in either order ("Use / Skip" gets the check on "Use").
+- **Sample scripts.** Brushing hook is a question ("Ever feel your brush misses the same spot?"), "Fast
+  scrubbing" replaces "Too hard"; whitening says "It works on stains, not tooth structure."; the TR end card reads
+  "Hangi aşamada olduğunuzu kontrolde hekiminiz söyler." (voice unchanged) and the empty 6.7-9.0 s scene is a card.
+
+Measured on the four 1440x2560 renders, compressed with `scripts/compress-dentvideo-sample.mts` (H.264 CRF 19,
+capped at 6 Mbps): brushing 4.40 Mbps, aligners 3.83, whitening 3.67, TR implant 3.59 (the live EN samples were
+about 0.3); loudness -14.0 to -14.5 LUFS, true peak -1.9 to -3.1 dBTP; average brightness 166-187. One KM-193
+flag: brushing 20-23 s at 83 % of the median (mean luma 165, above the 140 light floor; a closer crop of the
+bearded hook photo), judged not dark. No layout warning in any render.
+
+Still unproven: no dentist has signed off the three diagrams (clinic renders still do not draw them); people in
+stock photos appear in the body of clinic videos, which the owner should confirm against the Pexels terms; with
+four staged photos, a 7-scene video shows each body photo twice (different crops).

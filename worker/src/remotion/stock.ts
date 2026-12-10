@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { AspectId, ScenePlan } from "./scene-plan.js";
+import { coversFrame } from "./resolution.js";
 
 /**
  * Resolves a plan's stock queries to local video files.
@@ -140,6 +141,25 @@ export function pickFile(video: PexelsVideo, targetWidth: number): PexelsVideoFi
   // Nothing reaches the target — take the largest available and let it upscale
   // rather than dropping a shot we already found.
   return usable.sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
+}
+
+/** The longest side worth fetching: UHD. Past it a clip costs decode time and bytes for pixels a 2K frame cannot show. */
+export const MAX_RENDITION_SIDE = 3840;
+
+/**
+ * The renditions of a clip that may fill `frame` (the output frame, in device
+ * pixels): mp4 files whose own pixels cover it, the footage zoom included,
+ * within MAX_SOURCE_UPSCALE (resolution.ts). Largest first, up to UHD, so a
+ * 2K video is made from a 4K file where Pexels has one (downscaled, the
+ * sharpest picture the frame can hold) and from a 1440p file otherwise.
+ * Empty when no file is large enough: that clip is never stretched (KM-195).
+ */
+export function sharpFiles(video: PexelsVideo, frame: { width: number; height: number }): PexelsVideoFile[] {
+  return video.video_files
+    .filter((f) => f.file_type === "video/mp4" && (f.width ?? 0) > 0 && (f.height ?? 0) > 0)
+    .filter((f) => Math.max(f.width!, f.height!) <= MAX_RENDITION_SIDE)
+    .filter((f) => coversFrame("footage", { width: f.width!, height: f.height! }, frame))
+    .sort((a, b) => b.width! * b.height! - a.width! * a.height!);
 }
 
 /**
@@ -291,6 +311,14 @@ export type StockResolverOptions = {
   rotation?: ClipRotation;
   /** Pexels ids a stored video already showed (plan.footageIds): a re-render keeps them while the search returns them. */
   keep?: ReadonlySet<number>;
+  /**
+   * The output frame in device pixels (a 2K render: resolution.ts). Given, only
+   * clips with a rendition that covers it are candidates, the largest such
+   * rendition up to UHD is fetched, and a clip with none is not shown: the
+   * scene does without footage rather than show it stretched. Absent: the old
+   * rule (pickFile, targetWidth), for ClipForge.
+   */
+  frame?: { width: number; height: number };
 };
 
 /**
@@ -348,34 +376,54 @@ export async function resolveStockClip(
     return undefined;
   }
 
+  // A 2K render: only clips with a rendition large enough for the frame (KM-195).
+  const frame = opts.frame;
+  if (frame) {
+    const before = videos.length;
+    videos = videos.filter((v) => sharpFiles(v, frame).length > 0);
+    if (videos.length === 0) {
+      warn(`stock search for "${query}": none of its ${before} clips has a file of at least ${frame.width}x${frame.height}; the scene goes without footage rather than show one stretched`);
+      return undefined;
+    }
+  }
+
   const portrait = orientationFor(aspect) === "portrait";
   const best = chooseVideo(videos, query, wantedSeconds, portrait, { rotation: opts.rotation, keep: opts.keep, targetWidth })!;
 
-  const file = pickFile(best, targetWidth);
-  if (!file) {
+  const files = frame ? sharpFiles(best, frame) : [pickFile(best, targetWidth)].filter((f): f is PexelsVideoFile => !!f);
+  if (!files.length) {
     warn(`stock result for "${query}" had no usable mp4`);
     return undefined;
   }
 
   const dest = path.join(workDir, `stock-${best.id}.mp4`);
-  try {
-    const res = await doFetch(file.link, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
-    if (!res.ok) {
-      warn(`stock download for "${query}" returned ${res.status}`);
+  // Largest first; a file over MAX_BYTES gives way to the next one that still covers the frame.
+  for (const file of files) {
+    try {
+      const res = await doFetch(file.link, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+      if (!res.ok) {
+        warn(`stock download for "${query}" returned ${res.status}`);
+        return undefined;
+      }
+      const announced = Number(res.headers?.get?.("content-length") ?? NaN);
+      if (Number.isFinite(announced) && announced > MAX_BYTES) {
+        await res.body?.cancel().catch(() => {});
+        warn(`stock clip for "${query}" at ${file.width}x${file.height} is ${Math.round(announced / 1e6)}MB, ${files.length > 1 ? "trying a smaller file" : "skipping"}`);
+        continue;
+      }
+      const buffer = Buffer.from(await res.arrayBuffer());
+      if (buffer.byteLength > MAX_BYTES) {
+        warn(`stock clip for "${query}" at ${file.width}x${file.height} is ${Math.round(buffer.byteLength / 1e6)}MB, ${files.length > 1 ? "trying a smaller file" : "skipping"}`);
+        continue;
+      }
+      await fs.writeFile(dest, buffer);
+      return { query, path: dest, width: file.width ?? best.width, height: file.height ?? best.height, id: best.id };
+    } catch (e) {
+      warn(`stock download for "${query}" failed: ${(e as Error).message}`);
       return undefined;
     }
-    const buffer = Buffer.from(await res.arrayBuffer());
-    if (buffer.byteLength > MAX_BYTES) {
-      warn(`stock clip for "${query}" is ${Math.round(buffer.byteLength / 1e6)}MB, skipping`);
-      return undefined;
-    }
-    await fs.writeFile(dest, buffer);
-  } catch (e) {
-    warn(`stock download for "${query}" failed: ${(e as Error).message}`);
-    return undefined;
   }
-
-  return { query, path: dest, width: file.width ?? best.width, height: file.height ?? best.height, id: best.id };
+  return undefined;
 }
 
 /**

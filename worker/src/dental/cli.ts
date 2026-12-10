@@ -41,6 +41,7 @@ import { clinicVoice } from "./voice.js";
 import { ttsCostUsd } from "./elevenlabs.js";
 import { readyLogo, logoStyleOf } from "./logo.js";
 import { meterClient, spendCap, usageCost, type Usage } from "./eval.js";
+import { dentvidOutputScale } from "../remotion/resolution.js";
 
 // Node's built-in fetch, not the SDK's bundled node-fetch: the built-in one
 // honours HTTPS_PROXY (with NODE_USE_ENV_PROXY=1), so the CLI runs behind a
@@ -141,6 +142,7 @@ async function main() {
               logoSrc,
               logoStyle,
               assetRoots: [outDir],
+              outputScale: dentvidOutputScale(),
               onWarn: (m) => console.warn(`  ! ${m}`),
             });
             return res.outputPath;

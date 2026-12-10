@@ -16,6 +16,7 @@ import {
   darkStretches,
   driftProblems,
   measureFrameLuma,
+  measureFrames,
   sceneDrift,
   sceneStarts,
   sceneText,
@@ -66,6 +67,18 @@ describe("KM-193: a dark, near-empty stretch longer than a second", () => {
     const flat = new Array(50).fill(110);
     expect(darkStretches([...flat, ...new Array(6).fill(10), ...flat])).toEqual([{ from: 10, to: 11.2, seconds: 1.2, meanRatio: 0.09 }]);
     expect(darkStretches([...flat, ...new Array(5).fill(10), ...flat])).toEqual([]);
+  });
+
+  it("a darker photo behind a white text card is not the dimmed scene (v3 brushing sample, 2026-12-10)", () => {
+    // 20-23 s of en/proper-brushing-technique v3: luma 154 against a median of 182 (ratio 0.85),
+    // but a white card covers 12-19% of the frame. The dimmed caption-only scene has at most 0.8%.
+    const luma = [...new Array(50).fill(182), ...new Array(15).fill(154), ...new Array(50).fill(182)];
+    const card = [...new Array(50).fill(0.2), ...new Array(15).fill(0.15), ...new Array(50).fill(0.2)];
+    const dimmed = [...new Array(50).fill(0.2), ...new Array(15).fill(0.008), ...new Array(50).fill(0.2)];
+    expect(darkStretches(luma, DARK.fps, {}, card)).toEqual([]);
+    expect(darkStretches(luma, DARK.fps, {}, dimmed)).toHaveLength(1);
+    // Without the white trace the old luma-only rule still applies.
+    expect(darkStretches(luma)).toHaveLength(1);
   });
 
   it("fails closed: an empty or broken measurement is a finding", () => {
@@ -191,7 +204,10 @@ describe.skipIf(!hasFfmpeg || sampleFiles.length === 0)("published samples (KM-1
     const queue = [...sampleFiles];
     await Promise.all(
       Array.from({ length: 4 }, async () => {
-        for (let f = queue.shift(); f; f = queue.shift()) found.set(f, darkStretches(await measureFrameLuma(path.join(samplesDir, f), DARK.fps)).length);
+        for (let f = queue.shift(); f; f = queue.shift()) {
+          const m = await measureFrames(path.join(samplesDir, f), DARK.fps);
+          found.set(f, darkStretches(m.luma, DARK.fps, {}, m.white).length);
+        }
       }),
     );
   }, 300_000);
