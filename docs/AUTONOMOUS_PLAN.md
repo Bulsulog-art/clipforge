@@ -293,6 +293,12 @@ ANTHROPIC_API_KEY=… NODE_USE_ENV_PROXY=1 npx tsx src/dental/eval.ts --per 4 --
 ```
 Ship if, over the 64 videos, against config (d) of the 2026-12-01 comparison (hook 3.79, voice 3.34, ready 94%, first pass 69%): **voice ≥ 3.55** (+0.2, beyond the 0.5 run-to-run swing only if both runs clear 3.45), **hook ≥ 3.79**, **ready ≥ 94%**, **first pass ≥ 69%**, no language's voice down by more than 0.25, and $/ready video ≤ $0.16. If voice rises but first pass falls, read the rejection notes first: a reviewer stiffening speech would show up as style fixes, which the new reviewer lines forbid.
 
+**Blind A/B in session (2026-12-10, no API credit):** Sonnet as writer and narrator on the old and new prompts, 8 languages × 3 topics, blind Opus judges. New won tr, es, pl 2-1 each (voice 3.33 → 3.67), en and de 2-1 (voice equal), fr 1-2, and lost ja 0-3 (voice 4.00 → 3.33) and ar 0-3 (3.67 → 3.00). Causes found and fixed (KM-198, KM-199):
+- Japanese: both references opened on a plain-form sentence and Sonnet copied it ("冷たい水がしみて、あれっと思った。"); the English "pronoun on the third mention" advice does not fit Japanese, which repeated 「骨とくっつく」 instead. References rewritten in です・ます, the ja guide says です・ます from the first sentence and what to do instead of a third repeat, `japanesePlainForm` feeds the smoothing pass. "歯の表面が出る" (the root surface is what is bared) did not come from a reference; `clinicalFlags` now catches it.
+- Arabic: the guide said "start with a short verbal sentence that states the idea", so the narration opened on the answer or an order; the reference opened "لحظة، قبل فنجان القهوة." The guide now opens on the viewer's moment, pronouns only where they point to one noun (`rhythmFor`), no Latin letters; `latinLetterInArabic` catches "حرف سي" and a "C" on a card.
+- Every language: the priorities line asks for what the viewer does at home or watches for when the topic has it (the judge preferred the old ja scripts for their aftercare and warning signs).
+The A/B is to be rerun on ja, ar, tr and es before the paid eval.
+
 ## Model choice (2026-11-08, OpenAI)
 
 **Question from the owner:** are the agents and the voice on the best models?

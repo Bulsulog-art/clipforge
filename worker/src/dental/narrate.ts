@@ -4,8 +4,8 @@ import { agentJson, REVIEW_EFFORT, REVIEW_MODEL } from "./llm.js";
 import { addressRule, type ClinicProfile } from "./profile.js";
 import { AVOID_WORDS } from "./compliance.js";
 import { examplesFor, narratorExamplesBlock, referenceClash } from "./examples.js";
-import { RHYTHM, voiceGuide } from "./voice-guide.js";
-import { rhythmFixes } from "./rhythm.js";
+import { rhythmFor, voiceGuide } from "./voice-guide.js";
+import { japanesePlainForm, rhythmFixes } from "./rhythm.js";
 import { weekVoiceBrief, type WeekVoice } from "./memory.js";
 import { marketRules, variantRule } from "./locale.js";
 import type { Topic } from "./strategist.js";
@@ -16,7 +16,7 @@ import { spokenFormProblems } from "./speech-text.js";
 import { spokenSlipFix, trSpokenSlips } from "./tr-spoken.js";
 import { knownMistakeFix } from "./known-mistakes.js";
 import { scanWorkerSoftMistakes } from "./known-mistakes-worker.js";
-import { overlap } from "./style.js";
+import { latinLetterInArabic, overlap } from "./style.js";
 
 /**
  * The narrator.
@@ -106,11 +106,20 @@ export function cardsReadAloud(narration: string, screen: readonly string[]): { 
   return { copied: said.filter((s) => lines.some((l) => overlap(s, l) >= READ_ALOUD_OVERLAP)), sentences: said.length };
 }
 
+const lang2Of = (l: string | undefined) => (l ?? "").toLowerCase().slice(0, 2);
+
 function slipCounts(text: string, profile: VoiceProfile, screen: readonly string[] = []): { fix: string; excess: number }[] {
   const lang = (profile.language ?? "").toLowerCase().slice(0, 2);
   const out: { fix: string; excess: number }[] = [];
   // 2026-12-10 (rhythm.ts): sentences all of one length, the same opener again and again.
   for (const fix of rhythmFixes(text, lang)) out.push({ excess: 1, fix });
+  // KM-199 (A/B 2026-12-10): a plain-form sentence in a Japanese voice-over sounds like talking to oneself.
+  const plain = japanesePlainForm(text, lang);
+  if (plain.length)
+    out.push({ excess: plain.length, fix: `${plain.map((p) => `「${p}」`).join("")} ends in plain form — a dentist speaking to a patient says it with です・ます (「〜ますよね」「〜ですよ」) (known mistake KM-199)` });
+  // KM-198 (A/B 2026-12-10): "على شكل حرف سي" — the voice reads a Latin letter's name.
+  const letter = latinLetterInArabic(text, lang);
+  if (letter) out.push({ excess: 1, fix: `"${letter}" names a shape by a Latin letter — describe the shape in Arabic words ("لفّوه حول السن كنصف دائرة") (known mistake KM-198)` });
   const brackets = (text.match(/[(（]/gu) ?? []).length;
   if (brackets) out.push({ excess: brackets, fix: `a voice reads this: no brackets — say what is in them as part of a normal sentence, or leave it out` });
   // KM-129: "Süreç genelde böyle ilerler: muayene ve planlama, yerleştirme, iyileşme ve üst yapı."
@@ -266,14 +275,14 @@ export async function narrate(
     system: `You are the dentist at a dental clinic (named in the brief), recording the voice-over for a short educational video. You speak native, everyday ${profile.language}.
 What good sounds like (read this first; the rules after it are guard rails, not the goal):
 ${voiceGuide(profile.language)}
-${RHYTHM}
+${rhythmFor(profile.language)}
 ${narratorExamplesBlock(examples)}
 How it must sound:
 - One person talking to one patient across the chair. Tone: ${profile.tone}. ${addressRule(profile)} Formal address can still be warm: everyday words, not brochure language.
 - ${SPOKEN_CUES[profile.language] ?? SPOKEN_CUES.en}
 - Open by saying the hook in your own spoken words, in the first sentence (it must land in the first two seconds) — as a question or a moment the viewer recognises, not as a headline. Do not repeat the on-screen hook word for word, and do not say it twice: the viewer already reads the hook, so your first sentence puts them in the moment or reacts to it ("You bite down, and there it is."). Never open with a stock filler phrase.
 - ${sentenceRule(profile.language)} — a voice reads this: long sentences lose the listener, and a row of very short ones sounds like a list read out. Vary the rhythm so it flows like speech, not a row of equally short statements: join related points with the spoken links people use ("and", "so", "because", "but" in your language). Never "firstly/secondly", and never read a list as a list, even when the screen shows one.
-- Each sentence adds something new. Do not repeat an idea you already said, and do not restate the takeaway at the end. Saying the key noun again once is natural; use a pronoun on the third mention.
+- Each sentence adds something new. Do not repeat an idea you already said, and do not restate the takeaway at the end. Saying the key noun again once is natural${lang2Of(profile.language) === "ja" ? "; the third time, say what it leads to, not the same phrase" : lang2Of(profile.language) === "ar" ? "; use a pronoun only where it can point to one noun" : "; use a pronoun on the third mention"}.
 - No tag questions bolted onto statements ("…, right?", "…, değil mi?", "…, oder?") and never a bare "No." — say "not quite" / "usually not" in your language and why.
 - Never say the clinic's name; say "we" / "us" if you need to.${variantRule(profile) ? `\n- ${variantRule(profile)}` : ""}
 - Do not read the screen out: say each point differently from how it is written on screen. You do not have to voice every card: the viewer reads them. Tell the cards as one thread, in their order, the way you would explain it, not card by card.

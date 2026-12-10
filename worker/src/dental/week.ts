@@ -28,6 +28,7 @@ import {
   BLOCKING_CTA,
   BLOCKING_HOOK,
   clinicalFlags,
+  latinLetterInArabic,
   copiedShare,
   ctaTemplates,
   namesClinic,
@@ -410,7 +411,7 @@ export function scriptBriefParts(
   const clinic = [
     `An educational ${profile.language} video for the dental clinic "${profile.name}".`,
     // 2026-12-10: the rules below are many; this says which win when they pull apart.
-    `Priorities, in this order: (1) clinically accurate and inside this market's advertising rules; (2) one takeaway, which the scene after the hook starts answering; (3) it sounds like this clinic's dentist talking to one patient, in the references' rhythm; (4) the detailed rules below. When two rules seem to conflict, the higher one wins.`,
+    `Priorities, in this order: (1) clinically accurate and inside this market's advertising rules; (2) one takeaway, which the scene after the hook starts answering, with what the viewer does at home or watches for when the topic has it; (3) it sounds like this clinic's dentist talking to one patient, in the references' rhythm; (4) the detailed rules below. When two rules seem to conflict, the higher one wins.`,
     // KM-72: a cold-sensitivity topic came back as a hot-tea video; KM-73: the question's "my tooth" reached a card that says "your dentist".
     `Stay on the title's own situation and trigger: a topic about cold stays about cold in the hook, the cards and the narration, never swapped for heat or a hot drink (and the reverse). The patient question is in the patient's own words; the video never speaks as the patient ("my tooth", "my pain") — every card and sentence speaks to the viewer, in one form of address.`,
     `Include narration exactly in this shape: "voiceover": { "text": "<the full narration, every sentence>", "voice": "nova" } (voice may be "nova" or "onyx"). The text is natural spoken ${profile.language}, same form of address, covering the same points as the screen. It should sound like a friendly dentist talking to one patient: varied sentences, contractions where the language uses them, every sentence adding something new, no word or idea repeated, never list items read out. About ${speechRate(profile.language).perSecond} ${speechRate(profile.language).unit === "characters" ? "Japanese characters" : "words"} per second of video.`,
@@ -693,6 +694,10 @@ export function scriptProblems(
       out.push(`the narration states numbers that are not on screen (${added.join(", ")}): say only what the screen says — if a reviewer asked for the number, put it on screen as well`);
   }
   for (const c of clinicalFlags(`${screen}\n${narration}`)) out.push(`clinical: ${c}`);
+  {
+    const letter = latinLetterInArabic(`${screen}\n${narration}`, profile.language);
+    if (letter) out.push(`"${letter}" names a shape by a Latin letter, which the voice reads out ("سي") — describe the shape in Arabic words ("لفّوه حول السن كنصف دائرة") (known mistake KM-198)`);
+  }
   for (const c of practiceClaims(`${screen}\n${narration}`, profile.language, knownFacts(profile)))
     out.push(`"${c}" states something about this practice that it never told us (an amenity, a perk, equipment, hours, a phone line) — say what dentists generally do, or leave it out`);
   // The hook is allowed to provoke (the body answers it); the claims are the rest.

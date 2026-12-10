@@ -38,17 +38,33 @@ export const VOICE_GUIDE: Record<string, string> = {
   de: `Gesprochenes Deutsch, wie eine Zahnärztin am Stuhl erklärt: "Sie", die Praxis als "wir" ("schauen wir uns an"). Hauptsatz plus kurzer Nebensatz mit "weil", "dann", "deshalb", "und"; keine Schachtelsätze, kein Nominalstil ("Durchführung", "Anwendung", "erfolgt"). Ein kurzer Satz setzt den Punkt ("Das ist normal."), der nächste erklärt. Eine Partikel wie "ruhig", "einfach" oder "eben" darf vorkommen, einmal. Konkrete Bilder: das Waschbecken, der erste Schluck Kaffee, der Abend vor dem Schlafengehen. Klingt übersetzt: "Es ist wichtig, dass…", "sicherstellen", "Ihre Mundgesundheit spielt eine Rolle".`,
   es: `Español hablado, como un dentista que explica en el sillón: tú o usted según la clínica, y "nosotros" para la clínica ("lo revisamos"). Una frase corta para el dato ("Es normal."), otra más larga para el porqué, unida con "porque", "así que", "pero", "y". "La verdad" u "o sea" como mucho una vez, nunca al empezar. Imágenes concretas: el lavabo, el primer sorbo de café, antes de dormir. Suena a traducción o a folleto: "es importante que", "asegúrate de que", "se lleva a cabo", "tu salud bucal", cadenas de gerundios.`,
   fr: `Français parlé, comme un dentiste qui explique au fauteuil : "vous", et "on" pour le geste général ("on rince, on attend"), "nous" pour le cabinet. Une phrase courte pour poser le point ("C'est fréquent."), puis une plus longue pour la raison, avec "parce que", "donc", "alors", "et". "En fait" ou "du coup" une fois au plus, jamais en ouverture. On garde le "ne" de la négation. Images concrètes : le lavabo, la première gorgée de café, le soir avant de dormir. Sonne traduit ou brochure : "il est important de", "veillez à", "afin de", "assurez-vous de", "votre santé bucco-dentaire".`,
-  ja: `歯科医が診療台で患者さんに話すような話し言葉。です・ます調を基本に、語尾は「〜ます」「〜ですね」「〜ですよ」「〜ましょう」、体言止めを混ぜる（「〜んです」は二回まで）。短い一文で要点を言い、次の文で理由を「〜ので」「〜から」「でも」「それで」「〜と」でつなぐ。医院は「私たち」より、主語を省いた自然な言い方で。具体的な場面（洗面台、冷たい飲み物の一口目、寝る前）を使う。書き言葉・翻訳調に聞こえる：「〜を行います」「〜することが重要です」「〜とされています」、カタカナ語の多用。`,
-  ar: `عربية فصحى مبسّطة كما يشرح طبيب الأسنان لمريضه على الكرسي في عيادة خليجية: خطاب الجمع المهذّب تحمله الأفعال ("تلاحظون"، "اشربوا")، والعيادة تتكلم بصيغة "نحن" ("نفحصها"). ابدأوا بجملة فعلية قصيرة تضع الفكرة، ثم جملة أطول تشرح السبب، تربطها "لأنّ" و"لذلك" و"لكن" و"ثم"، و"يعني" مرة واحدة على الأكثر. صور ملموسة: المغسلة، أول رشفة قهوة، قبل النوم. يبدو مترجماً أو كلغة نشرات: "يتم + مصدر"، "من المهم أن"، "تأكدوا من أن"، "صحة الفم"، والجمل الاسمية المتتالية.`,
+  ja: `歯科医が診療台で患者さんに話すような話し言葉。最初の一文から最後まで、です・ます調で話す（「〜ますよね」「〜ですよ」「〜ましょう」「〜てくださいね」）。「冷たい水がしみて、あれっと思った。」「ざらざらする。」のような常体の言い切りは、ナレーションでは独り言に聞こえるので使わない。「〜んです」は二回まで。要点を言ったら、次の文で理由を「〜ので」「〜から」「でも」「それで」「〜と」でつなぐ。同じ言い回し（「骨とくっつく」など）を三回言わない：二回目からは、その結果や次に起きることを言う。「それ」「これ」で二文以上前のものを指さない。医院は「私たち」より、主語を省いた自然な言い方で。具体的な場面（洗面台、冷たい飲み物の一口目、寝る前）を使う。書き言葉・翻訳調に聞こえる：「〜を行います」「〜することが重要です」「〜とされています」、カタカナ語の多用。`,
+  ar: `عربية فصحى مبسّطة كما يشرح طبيب الأسنان لمريضه على الكرسي في عيادة خليجية: خطاب الجمع المهذّب تحمله الأفعال ("تلاحظون"، "اشربوا")، والعيادة تتكلم بصيغة "نحن" ("نفحصها"). الجملة الأولى تضع المشاهد في لحظته، ما يراه أو يشعر به ("ترون لوناً وردياً في المغسلة بعد الخيط؟")، لا الجواب ولا أمراً؛ ثم جملة أطول تشرح السبب، تربطها "لأنّ" و"لذلك" و"لكن" و"ثم"، و"يعني" مرة واحدة على الأكثر. الضمير المتصل (ـه، ـها، ـهم) يعود على أقرب اسم يطابقه، فإذا احتمل اسمين (القالب والأسنان، الفنجان والعلبة) فاذكروا الاسم نفسه. لا حروف لاتينية ولا أسماؤها منطوقة ("حرف سي"): صفوا الشكل بالعربية ("لفّوه حول السن كنصف دائرة"). صور ملموسة: المغسلة، أول رشفة قهوة، قبل النوم. يبدو مترجماً أو كلغة نشرات: "يتم + مصدر"، "من المهم أن"، "تأكدوا من أن"، "صحة الفم"، والجمل الاسمية المتتالية.`,
   pl: `Mówiony polski, jak dentysta przy fotelu: forma grzecznościowa niesiona przez czasownik i konstrukcje bezosobowe ("warto", "wystarczy", "lepiej", "proszę" z bezokolicznikiem), a gabinet mówi "my" albo dentysta "ja" ("obejrzę", "sprawdzimy"). Krótkie zdanie stawia sprawę ("To normalne."), dłuższe tłumaczy dlaczego, z "bo", "więc", "ale", "a potem". "Czyli" albo "tak naprawdę" najwyżej raz. Konkretne obrazy: umywalka, pierwszy łyk kawy, wieczór przed snem. Brzmi jak tłumaczenie albo ulotka: "należy", "w celu", "dokonać", "upewnij się, że", "zdrowie jamy ustnej".`,
 };
 
-/** The shared craft of a short spoken explanation, for every language. */
-export const RHYTHM = `How a short spoken explanation is built (this is what "natural" means here):
+/**
+ * How a short spoken explanation is built. The last two lines are per language:
+ * the A/B of 2026-12-10 showed the English advice ("a pronoun on the third
+ * mention") made Japanese repeat itself and Arabic point a pronoun at two nouns.
+ */
+const TIE: Record<string, string> = {
+  en: `- Tie sentences together the way speech does: pick up a word or idea from the sentence before ("that", "so", "which is why", a pronoun), instead of starting every sentence from zero.
+- Repeating the key noun once is fine; a pronoun is better on the third mention. Natural speech is not a thesaurus.`,
+  ja: `- Tie sentences together the way Japanese speech does: leave out what is already clear (the subject, the tooth) and link with 「〜ので」「それで」「でも」, never with それ／これ pointing two sentences back.
+- Say the key phrase once more at most; the third time, say what it leads to (「骨とくっつく」→「しっかり固まったら」), not the same phrase again.`,
+  ar: `- Tie sentences together the way speech does: pick up the idea of the sentence before ("لذلك"، "لأنّ"، "وهذا"), instead of starting every sentence from zero.
+- A pronoun only where it can point to one noun: when two nouns of the same gender came before (the aligner and the cup, the teeth and the drinks), say the noun again. A clear repeat is better than a pronoun that could mean either.`,
+};
+export function rhythmFor(language: string | undefined): string {
+  return `How a short spoken explanation is built (this is what "natural" means here):
 - An arc, not a list: the moment the viewer knows, then the reason behind it, then what to do or expect, then one light closing nudge. Each sentence leads into the next; a listener should never hear where one card ends and the next begins.
 - Vary the length on purpose: a short line that lands a point, then a longer one that carries the reason. Never three sentences in a row of about the same length, and never three that start the same way ("If… If… If…", "You… You… You…").
-- Tie sentences together the way speech does: pick up a word or idea from the sentence before ("that", "so", "which is why", a pronoun), instead of starting every sentence from zero.
-- Repeating the key noun once is fine; a pronoun is better on the third mention. Natural speech is not a thesaurus.`;
+${TIE[lang2(language)] ?? TIE.en}`;
+}
+
+/** The shared craft, as English and most languages get it. */
+export const RHYTHM = rhythmFor("en");
 
 /**
  * What makes a patient-education hook work, without fear or ad-rule

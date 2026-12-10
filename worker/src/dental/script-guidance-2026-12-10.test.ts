@@ -2,9 +2,9 @@ import type OpenAI from "openai";
 import { describe, expect, it } from "vitest";
 import { EXAMPLES, examplesBlock, examplesFor, narratorExamplesBlock, referenceClash } from "./examples.js";
 import { narrate, voiceSlips } from "./narrate.js";
-import { evenSentences, hookReadBack, repeatedOpeners, rhythmFixes } from "./rhythm.js";
-import { clinicalFlags, medicationAdvice } from "./style.js";
-import { HOOK_CRAFT, hookCraft, RHYTHM, VOICE_GUIDE, voiceGuide } from "./voice-guide.js";
+import { evenSentences, hookReadBack, japanesePlainForm, repeatedOpeners, rhythmFixes } from "./rhythm.js";
+import { clinicalFlags, latinLetterInArabic, medicationAdvice } from "./style.js";
+import { HOOK_CRAFT, hookCraft, RHYTHM, rhythmFor, VOICE_GUIDE, voiceGuide } from "./voice-guide.js";
 import { scriptBriefParts, smootherVoice } from "./week.js";
 import { sharpenHooks, type Topic } from "./strategist.js";
 import type { ClinicProfile } from "./profile.js";
@@ -182,7 +182,10 @@ describe("the prompts the narrator and the hook editor really send", () => {
       await narrate(client, profile, topic, plan);
       const sys = calls[0].system;
       expect(sys, l).toContain(VOICE_GUIDE[l]);
-      expect(sys, l).toContain(RHYTHM);
+      expect(sys, l).toContain(rhythmFor(l));
+      // Japanese and Arabic do not get the English pronoun advice (A/B 2026-12-10).
+      if (l === "ja" || l === "ar") expect(sys, l).not.toMatch(/use a pronoun on the third mention|a pronoun is better on the third mention/);
+      else expect(sys, l).toContain(RHYTHM);
       expect(sys.match(/On-screen hook:/g)?.length, l).toBe(2);
       expect(sys.indexOf(VOICE_GUIDE[l]), l).toBeLessThan(sys.indexOf("Content rules"));
       // The contradiction that made it list-like is gone: it may join points, and need not voice every card.
@@ -213,5 +216,49 @@ describe("the prompts the narrator and the hook editor really send", () => {
     for (const l of LANGS) expect(VOICE_GUIDE[l], l).toBeTruthy();
     expect(voiceGuide("it")).toBe(VOICE_GUIDE.en);
     expect(voiceGuide("tr-TR")).toBe(VOICE_GUIDE.tr);
+  });
+});
+
+describe("ja and ar after the blind A/B (2026-12-10): KM-198, KM-199", () => {
+  const ja = { language: "ja", address: "formal" as const };
+  const ar = { language: "ar", address: "formal" as const };
+
+  it("KM-199: a plain-form sentence in a Japanese voice-over is a slip; polite and noun endings are not", () => {
+    // The new arm's opener in the A/B, and the openers both references used to have.
+    expect(japanesePlainForm("冷たい水がしみて、あれっと思った。クリーニングのあとは、そういうことがあります。", "ja")).toEqual(["冷たい水がしみて、あれっと思った。"]);
+    expect(japanesePlainForm("下の前歯の裏を舌でさわると、ざらざらする。そんなことはありませんか。", "ja")).toEqual(["下の前歯の裏を舌でさわると、ざらざらする。"]);
+    expect(japanesePlainForm("冷たい水が急にしみると、びっくりしますよね。たいてい数日でおさまりますよ。やわらかい歯ブラシで磨いてください。知覚過敏用の歯みがき粉もあります。", "ja")).toEqual([]);
+    expect(japanesePlainForm("少し味が残っても大丈夫。気にしなくて大丈夫ですよ。", "ja")).toEqual([]);
+    expect(japanesePlainForm("It went.", "en")).toEqual([]);
+    expect(voiceSlips("冷たい水がしみて、あれっと思った。たいてい数日でおさまりますよ。", ja).join(" ")).toMatch(/KM-199/);
+  });
+
+  it("KM-198: a Latin letter or its name in Arabic is caught, on the card and in the voice", () => {
+    expect(latinLetterInArabic("بين السنين وحول كل سن على شكل حرف سي.", "ar")).toBe("حرف سي");
+    expect(latinLetterInArabic("ثنيه حول السن على شكل C", "ar")).toBe("C");
+    expect(latinLetterInArabic("لفّوه حول السن كنصف دائرة، وفيتامين د مهم.", "ar")).toBeUndefined();
+    // Elsewhere a letter shape is ordinary speech ("a C shape", 「Cの字」).
+    expect(latinLetterInArabic("Curve it into a C shape.", "en")).toBeUndefined();
+    expect(latinLetterInArabic("Cの字に沿わせます。", "ja")).toBeUndefined();
+    expect(voiceSlips("استخدموه بلطف حول كل سن على شكل حرف سي.", ar).join(" ")).toMatch(/KM-198/);
+  });
+
+  it("KM-199: the bared tooth surface in Japanese is a clinical flag; the root surface is not", () => {
+    expect(clinicalFlags("歯石が取れると歯の表面が出るので、しみやすくなります。").join(" ")).toMatch(/根もと/);
+    expect(clinicalFlags("歯石を取ったあとは、歯の根もとが出て、一時的にしみることがあります。")).toEqual([]);
+    expect(clinicalFlags("フッ素は、歯の表面に残っているほど働きやすくなります。")).toEqual([]);
+  });
+
+  it("no reference trips them, and the guides say it the native way", () => {
+    for (const e of EXAMPLES) {
+      expect(japanesePlainForm(e.narration, e.language), e.id).toEqual([]);
+      expect(latinLetterInArabic(`${e.narration}\n${JSON.stringify(e.scenes)}`, e.language), e.id).toBeUndefined();
+    }
+    expect(VOICE_GUIDE.ja).toMatch(/最初の一文から最後まで、です・ます調/);
+    expect(VOICE_GUIDE.ar).toMatch(/لا حروف لاتينية/);
+    expect(VOICE_GUIDE.ar).not.toMatch(/ابدأوا بجملة فعلية قصيرة تضع الفكرة/);
+    expect(rhythmFor("ar")).toMatch(/only where it can point to one noun/);
+    expect(rhythmFor("ja")).toMatch(/leave out what is already clear/);
+    expect(rhythmFor("tr")).toBe(RHYTHM);
   });
 });

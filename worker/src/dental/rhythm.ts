@@ -112,3 +112,23 @@ export function rhythmFixes(narration: string, language: string | undefined): st
     );
   return out;
 }
+
+/**
+ * KM-199 (A/B 2026-12-10, ja): a Japanese narration sentence in plain form
+ * ("冷たい水がしみて、あれっと思った。", "ざらざらする。"): on a dentist's
+ * voice-over it sounds like talking to oneself. Polite endings (ます, です,
+ * ください, ね, よ, か…) and noun endings (体言止め) pass; what is caught is a
+ * sentence that ends on a plain verb or adjective.
+ */
+const JA_POLITE_END = /(?:ます|ました|ません|ましょう|です|でした|でしょう|ください|ね|よ|か|な|の|けど|から|ので|て|って)$/u;
+const JA_PLAIN_END = /(?:[たださくぐすつぬぶむるう]|[^くさ]い)$/u;
+export function japanesePlainForm(narration: string, language: string | undefined): string[] {
+  if (lang2(language) !== "ja") return [];
+  return narration
+    .split(/(?<=[。！？!?])/u)
+    .map((s) => s.trim())
+    .filter((s) => {
+      const bare = s.replace(/[。！？!?、」』）)\s]+$/u, "");
+      return bare.length > 0 && !JA_POLITE_END.test(bare) && JA_PLAIN_END.test(bare);
+    });
+}

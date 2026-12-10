@@ -443,6 +443,9 @@ export function medicationAdvice(sentence: string): boolean {
 
 export function clinicalFlags(text: string): string[] {
   const out: string[] = [];
+  // KM-199 (A/B 2026-12-10, ja): "歯石が取れると歯の表面が出る" — after scaling or with receding gums it is the root surface that is bared.
+  const bared = text.match(JA_SURFACE_BARED);
+  if (bared) out.push(`"${bared[0]}": what is bared after tartar removal or with receding gums is the root surface (歯の根もと), not the tooth's surface`);
   if (SALT.test(text) && ROOT_CANAL.test(text) && !EXTRACTION.test(text)) out.push("salt-water rinse in a root-canal script (extraction/implant aftercare)");
   for (const sentence of text.split(/(?<=[.!?])\s+|(?<=[。？！])\s*|\n/u)) {
     if (medicationAdvice(sentence) && !DEFER.test(sentence)) out.push(`medication advice without "as your dentist advises": ${sentence.trim().slice(0, 80)}`);
@@ -450,6 +453,21 @@ export function clinicalFlags(text: string): string[] {
   const p = text.match(PERCENT);
   if (p) out.push(`a percentage statistic ("${p[0]}") — invented numbers are not allowed`);
   return out;
+}
+
+const JA_SURFACE_BARED = /歯の表面が(?:出|むき出し|露出|見え)/u;
+
+/**
+ * KM-198 (A/B 2026-12-10, ar): "على شكل حرف سي" — a Latin letter read aloud
+ * in Arabic (floss "in a C shape"), on a card as "C". Arabic speakers do not
+ * name the shape by a Latin letter; the voice reads "سي". Japanese is left
+ * alone: 「Cの字」 is how Japanese dentists say it.
+ */
+const AR_LETTER_NAME = /حرف\s+(?:سي|بي|دي|إي|اي|إف|جي|إتش|آي|جاي|كي|إل|إم|إن|أو|كيو|آر|إس|تي|يو|في|دبليو|إكس|واي|زد|زي)(?![\p{L}])/u;
+const LATIN_LETTER = /(?<![\p{L}\p{N}])[A-Za-z](?![\p{L}\p{N}])/u;
+export function latinLetterInArabic(text: string, language: string | undefined): string | undefined {
+  if ((language ?? "").toLowerCase().slice(0, 2) !== "ar") return undefined;
+  return (text.match(AR_LETTER_NAME) ?? text.match(LATIN_LETTER))?.[0];
 }
 
 /** Digits (and digit ranges) in a text, for "the narration may not add numbers". */
