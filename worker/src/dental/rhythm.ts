@@ -122,13 +122,18 @@ export function rhythmFixes(narration: string, language: string | undefined): st
  */
 const JA_POLITE_END = /(?:ます|ました|ません|ましょう|です|でした|でしょう|ください|ね|よ|か|な|の|けど|から|ので|て|って)$/u;
 const JA_PLAIN_END = /(?:[たださくぐすつぬぶむるう]|[^くさ]い)$/u;
+// The scene set in plain form and handed to the listener at once ("何回もゆすぐ。よくありますよね。",
+// "ざらざらする。そんなことはありませんか。") is ordinary spoken Japanese: the next sentence checks with the listener.
+const JA_CHECKS_WITH_LISTENER = /(?:よね|ませんか|でしょう|ですよね)[。！？!?]?$/u;
 export function japanesePlainForm(narration: string, language: string | undefined): string[] {
   if (lang2(language) !== "ja") return [];
-  return narration
+  const sentences = narration
     .split(/(?<=[。！？!?])/u)
     .map((s) => s.trim())
-    .filter((s) => {
-      const bare = s.replace(/[。！？!?、」』）)\s]+$/u, "");
-      return bare.length > 0 && !JA_POLITE_END.test(bare) && JA_PLAIN_END.test(bare);
-    });
+    .filter(Boolean);
+  return sentences.filter((s, i) => {
+    const bare = s.replace(/[。！？!?、」』）)\s]+$/u, "");
+    if (!bare.length || JA_POLITE_END.test(bare) || !JA_PLAIN_END.test(bare)) return false;
+    return !JA_CHECKS_WITH_LISTENER.test(sentences[i + 1] ?? "");
+  });
 }

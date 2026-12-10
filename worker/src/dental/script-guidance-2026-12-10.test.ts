@@ -4,7 +4,7 @@ import { EXAMPLES, examplesBlock, examplesFor, narratorExamplesBlock, referenceC
 import { narrate, voiceSlips } from "./narrate.js";
 import { evenSentences, hookReadBack, japanesePlainForm, repeatedOpeners, rhythmFixes } from "./rhythm.js";
 import { clinicalFlags, latinLetterInArabic, medicationAdvice } from "./style.js";
-import { HOOK_CRAFT, hookCraft, RHYTHM, rhythmFor, VOICE_GUIDE, voiceGuide } from "./voice-guide.js";
+import { GUIDED_LANGUAGES, guided, HOOK_CRAFT, hookCraft, RHYTHM, VOICE_GUIDE, voiceGuide } from "./voice-guide.js";
 import { scriptBriefParts, smootherVoice } from "./week.js";
 import { sharpenHooks, type Topic } from "./strategist.js";
 import type { ClinicProfile } from "./profile.js";
@@ -13,14 +13,20 @@ import { reviewCompliance } from "./compliance.js";
 import type { ScenePlan } from "../remotion/scene-plan.js";
 
 /**
- * Script guidance (2026-12-10): the writers and the narrator on Sonnet are
- * shown what good sounds like (voice-guide.ts, two native references per
- * language), the reviewers are kept from stiffening natural speech, the
- * Turkish painkiller false positive is fixed, and three rhythm slips are
- * caught by code (rhythm.ts). docs/AUTONOMOUS_PLAN.md "Script guidance".
+ * Script guidance (2026-12-10): for the guided languages (tr, pl) the writers,
+ * the narrator and the hook editor on Sonnet are shown what good sounds like
+ * (voice-guide.ts, two native references); every other language keeps the
+ * 2026-12-09 prompts byte for byte. For every language: the reviewers are kept
+ * from stiffening natural speech, the Turkish painkiller false positive is
+ * fixed, and the rhythm, Japanese plain-form, Arabic letter-name and
+ * root-surface slips are caught by code. docs/AUTONOMOUS_PLAN.md "Script guidance".
  */
 
 const LANGS = ["en", "tr", "de", "es", "fr", "ja", "ar", "pl"] as const;
+const GUIDED = ["tr", "pl"] as const;
+const UNGUIDED = ["en", "de", "es", "fr", "ja", "ar"] as const;
+/** The references the guided prompts show (the others are shown, unchanged, by the 2026-12-09 prompts). */
+const SHOWN = EXAMPLES.filter((e) => (GUIDED as readonly string[]).includes(e.language));
 
 function capture(reply: unknown) {
   const calls: { system: string; user: string }[] = [];
@@ -100,7 +106,7 @@ describe("rhythm checks (rhythm.ts)", () => {
   });
 
   it("no reference in the prompts reads its own hook back (KM-196); the output is not rewritten for it", () => {
-    for (const e of EXAMPLES) expect(hookReadBack(e.narration, e.hook, e.language), e.id).toBe(false);
+    for (const e of SHOWN) expect(hookReadBack(e.narration, e.hook, e.language), e.id).toBe(false);
     // Reviewed golden references do open on their hook (tr-aligner-drinks): a repair would rewrite approved speech.
     expect(rhythmFixes("Rinsing after you brush? Not so fast. The fluoride needs time on the teeth, so spit and leave it. Water can come later.", "en")).toEqual([]);
   });
@@ -121,38 +127,50 @@ describe("rhythm checks (rhythm.ts)", () => {
   });
 });
 
+describe("the language gate (voice-guide.ts GUIDED_LANGUAGES)", () => {
+  it("pins the list: Turkish and Polish only, decided on two blind A/B rounds", () => {
+    // Changing this list changes what clinics get: add a language only with an A/B or a paid eval that shows it winning.
+    expect([...GUIDED_LANGUAGES]).toEqual(["tr", "pl"]);
+    for (const l of GUIDED) expect(guided(l), l).toBe(true);
+    for (const l of UNGUIDED) expect(guided(l), l).toBe(false);
+    expect(guided("tr-TR")).toBe(true);
+    expect(guided(undefined)).toBe(false);
+    expect(Object.keys(VOICE_GUIDE).sort()).toEqual(["pl", "tr"]);
+    expect(voiceGuide("en")).toBe("");
+  });
+});
+
 describe("references (examples.ts)", () => {
-  it("every eval language has at least two, written for the eval panel's market", () => {
-    for (const l of LANGS) {
+  it("every guided language has two, written for the eval panel's market", () => {
+    for (const l of GUIDED) {
       const panel = PANEL.find((p) => p.language === l)!;
       const pair = examplesFor(panel);
       expect(pair, l).toHaveLength(2);
       expect(pair.every((e) => e.language === l), l).toBe(true);
     }
-    for (const l of ["en", "fr", "ar"]) expect(EXAMPLES.filter((e) => e.language === l && e.country === PANEL.find((p) => p.language === l)!.country).length, l).toBeGreaterThanOrEqual(3);
   });
 
   it("keeps the pair fixed for the clinic (prompt cache), and names a reference on the video's own service in the uncached part", () => {
-    const de = PANEL.find((p) => p.language === "de")!;
-    const pair = examplesFor(de);
-    expect(examplesFor({ ...de })).toEqual(pair);
-    expect(referenceClash(pair, { service: "Kieferorthopädie" })).toBe("");
+    const tr = PANEL.find((p) => p.language === "tr")!;
+    const pair = examplesFor(tr);
+    expect(examplesFor({ ...tr })).toEqual(pair);
+    expect(referenceClash(pair, { service: "Ortodonti" })).toBe("");
     expect(referenceClash(pair, {})).toBe("");
     const own = pair[1].service;
     expect(referenceClash(pair, { service: own })).toMatch(/^Reference 2 is on this video's own service/);
     const topicOf = (service: string): Topic => ({ title: "t", pillar: "education", question: "q?", hook: "h", service });
-    const a = scriptBriefParts(de, topicOf("Implantate"));
-    const b = scriptBriefParts(de, topicOf(own));
+    const a = scriptBriefParts(tr, topicOf("İmplant"));
+    const b = scriptBriefParts(tr, topicOf(own));
     expect(a.clinic).toBe(b.clinic);
     expect(b.video).toMatch(/Reference 2 is on this video's own service/);
     expect(a.video).not.toMatch(/own service/);
   });
 
   it("the writer gets both in the cached clinic part, the narrator gets hook and narration", () => {
-    const en = PANEL.find((p) => p.language === "en")!;
-    const topic: Topic = { title: "t", pillar: "education", question: "q?", hook: "h", service: "Dental implants" };
-    const { clinic, video } = scriptBriefParts(en, topic);
-    const pair = examplesFor(en);
+    const pl = PANEL.find((p) => p.language === "pl")!;
+    const topic: Topic = { title: "t", pillar: "education", question: "q?", hook: "h", service: "Implanty" };
+    const { clinic, video } = scriptBriefParts(pl, topic);
+    const pair = examplesFor(pl);
     for (const e of pair) {
       expect(clinic).toContain(e.narration);
       expect(video).not.toContain(e.narration);
@@ -160,6 +178,15 @@ describe("references (examples.ts)", () => {
     expect(clinic).toMatch(/Priorities, in this order/);
     expect(examplesBlock(pair)).toMatch(/Reference 2\./);
     expect(narratorExamplesBlock(pair)).toContain(`On-screen hook: ${pair[0].hook}`);
+  });
+
+  it("an unguided language's brief is the 2026-12-09 one: one reference in the video part, no priorities line", () => {
+    const es = PANEL.find((p) => p.language === "es")!;
+    const { clinic, video } = scriptBriefParts(es, { title: "t", pillar: "education", question: "q?", hook: "h", service: "Implantes" });
+    expect(clinic).not.toMatch(/Priorities, in this order/);
+    expect(clinic).not.toMatch(/REFERENCE/);
+    expect(video).toMatch(/REFERENCE — the standard to match \(a different subject/);
+    expect(video).not.toMatch(/own service/);
   });
 });
 
@@ -174,18 +201,18 @@ describe("the prompts the narrator and the hook editor really send", () => {
     voiceover: { text: "x", voice: "nova" },
   } as unknown as ScenePlan;
   const topic: Topic = { title: "Bleeding gums", pillar: "myth", question: "Should I stop brushing if my gums bleed?", hook: "Bleeding when you brush?", service: "Cleanings" };
+  async function narratorSystem(l: string) {
+    const profile = PANEL.find((p) => p.language === l)! as ClinicProfile;
+    const { client, calls } = capture({ text: "A narration long enough to pass the schema." });
+    await narrate(client, profile, topic, plan);
+    return calls[0].system;
+  }
 
-  it("narrator: the language's voice guide, the rhythm craft and two references come before the guard rails, for all 8 languages", async () => {
-    for (const l of LANGS) {
-      const profile = PANEL.find((p) => p.language === l)! as ClinicProfile;
-      const { client, calls } = capture({ text: "A narration long enough to pass the schema." });
-      await narrate(client, profile, topic, plan);
-      const sys = calls[0].system;
+  it("guided arm (tr, pl): the voice guide, the rhythm craft and two references come before the guard rails", async () => {
+    for (const l of GUIDED) {
+      const sys = await narratorSystem(l);
       expect(sys, l).toContain(VOICE_GUIDE[l]);
-      expect(sys, l).toContain(rhythmFor(l));
-      // Japanese and Arabic do not get the English pronoun advice (A/B 2026-12-10).
-      if (l === "ja" || l === "ar") expect(sys, l).not.toMatch(/use a pronoun on the third mention|a pronoun is better on the third mention/);
-      else expect(sys, l).toContain(RHYTHM);
+      expect(sys, l).toContain(RHYTHM);
       expect(sys.match(/On-screen hook:/g)?.length, l).toBe(2);
       expect(sys.indexOf(VOICE_GUIDE[l]), l).toBeLessThan(sys.indexOf("Content rules"));
       // The contradiction that made it list-like is gone: it may join points, and need not voice every card.
@@ -194,39 +221,53 @@ describe("the prompts the narrator and the hook editor really send", () => {
     }
   });
 
-  it("hook editor: the hook craft and the market's own rule", async () => {
+  it("old arm (en, de, es, fr, ja, ar): the narrator prompt has none of the guidance and keeps the 2026-12-09 rules", async () => {
+    for (const l of UNGUIDED) {
+      const sys = await narratorSystem(l);
+      expect(sys, l).not.toMatch(/What good sounds like/);
+      expect(sys, l).not.toContain(RHYTHM);
+      expect(sys, l).not.toMatch(/On-screen hook:/);
+      expect(sys, l).not.toMatch(/You do not have to voice every card/);
+      for (const g of Object.values(VOICE_GUIDE)) expect(sys, l).not.toContain(g);
+      expect(sys, l).toMatch(/Say ONLY what is on screen, in your own words\./);
+      expect(sys, l).toMatch(/Do not repeat a word or idea you already said/);
+    }
+  });
+
+  it("hook editor: the hook craft and the market's own rule for a guided language, nothing new for the others", async () => {
+    const tr = PANEL.find((p) => p.language === "tr")!;
     const de = PANEL.find((p) => p.language === "de")!;
-    const { client, calls } = capture({ hooks: [] });
-    await sharpenHooks(client, de, [topic]);
-    expect(calls[0].system).toContain(HOOK_CRAFT);
-    expect(calls[0].system).toMatch(/HWG § 11/);
+    const a = capture({ hooks: [] });
+    await sharpenHooks(a.client, tr, [topic]);
+    expect(a.calls[0].system).toContain(HOOK_CRAFT);
+    expect(a.calls[0].system).toMatch(/RG 33075/);
+    const b = capture({ hooks: [] });
+    await sharpenHooks(b.client, de, [topic]);
+    expect(b.calls[0].system).not.toContain(HOOK_CRAFT);
     expect(hookCraft("AE")).toMatch(/Gulf/);
     expect(hookCraft("XX")).toBe(HOOK_CRAFT);
   });
 
-  it("compliance: style is not its job, and a fix keeps the sentence's spoken shape", async () => {
+  it("compliance (every language): style is not its job, and a fix keeps the sentence's spoken shape", async () => {
     const { client, calls } = capture({ verdict: "pass", issues: [] });
     await reviewCompliance(client, { country: "TR", language: "tr" }, "Ağrı kesici sadece sinyali kısar.");
     expect(calls[0].system).toMatch(/Style is not your job/);
     expect(calls[0].system).toMatch(/about as long as the one it replaces/);
     expect(calls[0].system).toMatch(/Only naming a medicine/);
   });
-
-  it("every voice guide is the language's own, and English is the fallback", () => {
-    for (const l of LANGS) expect(VOICE_GUIDE[l], l).toBeTruthy();
-    expect(voiceGuide("it")).toBe(VOICE_GUIDE.en);
-    expect(voiceGuide("tr-TR")).toBe(VOICE_GUIDE.tr);
-  });
 });
 
-describe("ja and ar after the blind A/B (2026-12-10): KM-198, KM-199", () => {
+describe("ja and ar after the blind A/B (2026-12-10): KM-198, KM-199 (deterministic, every language)", () => {
   const ja = { language: "ja", address: "formal" as const };
   const ar = { language: "ar", address: "formal" as const };
 
   it("KM-199: a plain-form sentence in a Japanese voice-over is a slip; polite and noun endings are not", () => {
     // The new arm's opener in the A/B, and the openers both references used to have.
     expect(japanesePlainForm("冷たい水がしみて、あれっと思った。クリーニングのあとは、そういうことがあります。", "ja")).toEqual(["冷たい水がしみて、あれっと思った。"]);
-    expect(japanesePlainForm("下の前歯の裏を舌でさわると、ざらざらする。そんなことはありませんか。", "ja")).toEqual(["下の前歯の裏を舌でさわると、ざらざらする。"]);
+    // A plain-form scene that the next sentence hands to the listener is ordinary speech (the 2026-12-09 ja reference opens so).
+    expect(japanesePlainForm("下の前歯の裏を舌でさわると、ざらざらする。そんなことはありませんか。", "ja")).toEqual([]);
+    expect(japanesePlainForm("すっきりするまで何回もゆすぐ。よくありますよね。でも、少しもったいないんです。", "ja")).toEqual([]);
+    expect(japanesePlainForm("下の前歯の裏を舌でさわると、ざらざらする。それは歯石かもしれません。", "ja")).toEqual(["下の前歯の裏を舌でさわると、ざらざらする。"]);
     expect(japanesePlainForm("冷たい水が急にしみると、びっくりしますよね。たいてい数日でおさまりますよ。やわらかい歯ブラシで磨いてください。知覚過敏用の歯みがき粉もあります。", "ja")).toEqual([]);
     expect(japanesePlainForm("少し味が残っても大丈夫。気にしなくて大丈夫ですよ。", "ja")).toEqual([]);
     expect(japanesePlainForm("It went.", "en")).toEqual([]);
@@ -249,16 +290,10 @@ describe("ja and ar after the blind A/B (2026-12-10): KM-198, KM-199", () => {
     expect(clinicalFlags("フッ素は、歯の表面に残っているほど働きやすくなります。")).toEqual([]);
   });
 
-  it("no reference trips them, and the guides say it the native way", () => {
-    for (const e of EXAMPLES) {
+  it("no reference a guided prompt shows trips them", () => {
+    for (const e of SHOWN) {
       expect(japanesePlainForm(e.narration, e.language), e.id).toEqual([]);
       expect(latinLetterInArabic(`${e.narration}\n${JSON.stringify(e.scenes)}`, e.language), e.id).toBeUndefined();
     }
-    expect(VOICE_GUIDE.ja).toMatch(/最初の一文から最後まで、です・ます調/);
-    expect(VOICE_GUIDE.ar).toMatch(/لا حروف لاتينية/);
-    expect(VOICE_GUIDE.ar).not.toMatch(/ابدأوا بجملة فعلية قصيرة تضع الفكرة/);
-    expect(rhythmFor("ar")).toMatch(/only where it can point to one noun/);
-    expect(rhythmFor("ja")).toMatch(/leave out what is already clear/);
-    expect(rhythmFor("tr")).toBe(RHYTHM);
   });
 });

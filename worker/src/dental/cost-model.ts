@@ -57,11 +57,12 @@ export function agentOf(system: string): Agent | undefined {
  * thinking (about 0.5k at effort medium, 0.6-0.8k at high on these prompts).
  */
 export const AGENT_TOKENS: Record<Agent, { cached: number; fresh: number; out: number }> = {
-  // 2026-12-10 (script guidance): +600 cached on the planner (two references moved into the
-  // clinic's cached brief, the priorities line) and +850 on the narrator (the language's voice
-  // guide, the rhythm craft, a second reference with its hook), measured on the rendered prompts
-  // of all 8 eval languages (2,000-3,200 characters more on the narrator); +350 fresh on the hook
-  // editor (the hook craft and the market's own rule), once a week.
+  // 2026-12-10 (script guidance): sized for a guided language (voice-guide.ts GUIDED_LANGUAGES:
+  // tr, pl), the dearer case; every other language sends the 2026-12-09 prompts and costs less.
+  // +600 cached on the planner (two references in the clinic's cached brief, the priorities line)
+  // and +850 on the narrator (the voice guide, the rhythm craft, two references with their hooks),
+  // measured on the rendered Turkish and Polish prompts (about +2,700-2,800 characters on the
+  // narrator); +350 fresh on the hook editor (the hook craft and the market's rule), once a week.
   planner: { cached: 5100, fresh: 1500, out: 1700 },
   narrator: { cached: 3350, fresh: 900, out: 1150 },
   compliance: { cached: 1500, fresh: 900, out: 1000 },

@@ -262,7 +262,7 @@ Same eval slice (en, de, es, fr, tr, ja, ar, pl; 32 videos per run), baseline pr
 
 ## Script guidance (2026-12-10): Sonnet writes, guided
 
-**Owner's goal:** production text stays on claude-sonnet-5-5 (profitability), but every clinic gets scripts at the level of a top patient-education writer in all 8 languages. No paid credit was used for this change: the guidance was written in-session, and the measurement is prepared, not run.
+**Owner's goal:** production text stays on claude-sonnet-5-5 (profitability), but every clinic gets scripts at the level of a top patient-education writer in all 8 languages. No paid credit was used for this change: the guidance was written in-session and measured by two blind A/B rounds in session; a paid eval is prepared, not run.
 
 **Diagnosis** (the prompts read as Sonnet reads them; the judge's notes in "Text on Claude"):
 - **The narrator was shown almost nothing to do and told twenty things not to do.** Some twenty rules, nearly all "never", plus a per-language cue that is mostly a ban list (Turkish: about 450 words of prohibitions), and one reference narration, none at all for en, fr and ar. A careful model writes the safest thing: one short, complete statement per card. That is the judge's "short, even sentences", "slightly list-like".
@@ -273,31 +273,49 @@ Same eval slice (en, de, es, fr, tr, ja, ar, pl; 32 videos per run), baseline pr
 - **The planner brief** is some 25 dense rules with no order of importance, and its reference sat in the uncached part of the prompt.
 - **A false positive and a blind spot** in the medication rule (`style.ts clinicalFlags`): any line naming a painkiller was "advice" (the Turkish run-6 rejection), and Japanese never matched at all.
 
-**What changed:**
-- `worker/src/dental/voice-guide.ts` (new): a voice guide per language (en, tr, de, es, fr, ja, ar, pl: register and address, rhythm, spoken connectors, what sounds translated), `RHYTHM` (how a short spoken explanation is built: arc, varied length, sentences that pick up the last one) and `HOOK_CRAFT` with each market's own hook limits (`hookCraft(country)`).
-- `examples.ts`: 12 new reference scripts written natively (en ×3 US, fr ×3, ar ×3 AE, de, ja, pl; every eval language now has 2-3), 16 new native hooks; `examplesFor` picks two per clinic (by country and address), the same for every video, so the pair sits in the prompt cache; when one is on the video's own service, `referenceClash` says so in the uncached part (take its rhythm, none of its sentences or facts). Every reference passes every check a video goes through (rubric 5/5, hard rules, length and pacing gates, known mistakes, the rhythm checks) and none reads its own hook back (KM-196); the Polish one did and was rewritten.
-- Narrator (`narrate.ts`): the target first (voice guide, rhythm, two references with their on-screen hooks), the guard rails after; the three-way contradiction resolved ("every fact is on screen; you add only the spoken glue"; "you do not have to voice every card, tell them as one thread in their order"); repeating a key noun once is allowed.
-- Planner brief (`week.ts`): a priorities line (accuracy and market rules, then one takeaway, then voice, then the details) and the two references moved into the cached clinic part.
-- Hook editor (`strategist.ts sharpenHooks`): the hook craft and the market's rule.
-- Compliance reviewer (`compliance.ts`): style is not its job; a fix keeps the sentence's length and its links; naming a medicine is not advice. The accuracy reviewer's prompt is unchanged: it is pinned byte for byte and changes only with a bench run (`accuracy-sources.test.ts`).
-- Code checks (`rhythm.ts`, KM-195, KM-196): sentences all of one length (5+ sentences, coefficient of variation under 0.06) and the same opener on 3+ sentences feed the existing one smoothing pass, which keeps whichever narration has fewer slips: they can only help and never cost a video. The threshold is calibrated on the reviewed golden references and published samples (0.07-0.38): a first draft at 0.2 fired on most of them, which would have rewritten approved speech. For the same reason "the first sentence reads the hook back" guards only the references in the prompts, not the output: two golden Turkish references open on their hook.
-- Medication rule (KM-197): flagged only when a medicine is named AND the line tells the viewer to take or use it (or recommends it), in 8 languages; Japanese matched without word boundaries. Tests both ways.
+**Decision: guided per language, behind a list in code** (`voice-guide.ts GUIDED_LANGUAGES = ["tr", "pl"]`, pinned by `script-guidance-2026-12-10.test.ts`). The guidance ships for Turkish and Polish only. English, German, Spanish, French, Japanese and Arabic keep the 2026-12-09 prompt text byte for byte: the rendered planner, hook-editor and narrator prompts of those six languages were compared with origin/main and are identical. Measured by two blind A/B rounds in session (no API credit): Sonnet as writer and narrator on the old (origin/main) and new prompts, the eval panel's clinics, 3 topics a language, blind Opus judges scoring hook, voice, accuracy and compliance in random A/B order.
 
-**Cost** (Sonnet $2 / $10 per million, cache read 0.1x; the cost model counts cached input at 0.5x): measured on the rendered prompts of all 8 languages, the narrator's system prompt grows by 2,000-3,200 characters (about 850 tokens), the planner's cached brief by 850-2,500 (about 600 tokens), the hook editor by about 1,400 characters once a week. That is **+$0.0006 a video at the real cache-read price, +$0.0026 under the cost model's 0.5x (+1.8% of $0.146)**. If the new rhythm checks add the one smoothing pass to a quarter of the videos that had none, that is at most +$0.004 more (+2.9%). Worst case **under +5%**; the modelled happy path stays inside the $0.14 budget (`cost-model.ts`, AGENT_TOKENS updated).
+| Language | Round 1 (new-old) | Round 2 (new-old, after the ja/ar fixes) | Voice old → new | Decision |
+|---|---|---|---|---|
+| tr | 2-1 (3.33 → 3.67) | 3-0 | 3.00 → 4.00 (round 2) | guided |
+| pl | 2-1 (3.33 → 3.67) | not rerun | | guided |
+| es | 2-1 (3.33 → 3.67) | 1-2 | 4.00 → 3.67 (round 2) | old prompts |
+| en | 2-1 | not rerun | 4.00 = 4.00 | old prompts |
+| de | 2-1 | not rerun | 3.67 = 3.67 | old prompts |
+| fr | 1-2 | not rerun | 3.67 = 3.67 | old prompts |
+| ja | 0-3 | 0-3 | 4.00 → 3.33, then 4.00 → 3.67 | old prompts |
+| ar | 0-3 | 0-3 | 3.67 → 3.00, then 4.00 → 3.33 | old prompts |
 
-**Measuring it (owner's credit, not run):** two runs, 8 languages, about $5.5 each including the judge (the 2026-12-01 round: 32 videos a run):
+Hooks were the same in both arms (the topic's hook), so the hook craft is not measured by these rounds. Three topics a language is a small sample: a language joins the list only with an A/B or a paid eval that shows it winning.
+
+Why the six stay on the old text: level or worse means the extra prompt is cost and risk without a measured gain. What the A/B showed for ja and ar (round 1) and what was fixed for round 2:
+- Japanese: both references opened on a plain-form sentence and Sonnet copied it ("冷たい水がしみて、あれっと思った。"), and the English "a pronoun on the third mention" advice made it repeat 「骨とくっつく」. Rewritten for round 2 (です・ます openers, a ja-specific rhythm line); it still lost 0-3.
+- Arabic: the guide said "start with a short verbal sentence that states the idea", so the narration opened on the answer or an order; pronouns pointed at two nouns. Rewritten for round 2; it still lost 0-3, the judge flagging "وليكن الفنجان وعلبته", "السن لم يظهر بعد", and "افحصوه قريباً" read as "check it yourselves".
+The ja, ar, en, de, es and fr guides and references written for this were removed with the gate (they are in commit 89a77445 for a later round); the Japanese reference the old prompt shows is the 2026-12-09 one, unchanged.
+
+**What ships for tr and pl** (voice-guide.ts `guided()`):
+- The language's voice guide, `RHYTHM` (an arc, varied length, sentences that pick up the last one) and two native references with their on-screen hooks, first in the narrator's system prompt; the guard rails after.
+- The narrator's three-way contradiction resolved ("every fact is on screen; you add only the spoken glue"; "you do not have to voice every card, tell them as one thread in their order"); repeating a key noun once is allowed. Kept for tr and pl only: it was not measured apart from the rest, and the old-prompt languages stay byte-identical.
+- Planner brief (`week.ts`): a priorities line (accuracy and market rules; one takeaway with what the viewer does or watches for; voice; the details) and the two references in the cached clinic part (`examplesFor`, the same pair for every video of a clinic); a reference on the video's own service is named in the uncached part (`referenceClash`).
+- Hook editor (`strategist.ts sharpenHooks`): `HOOK_CRAFT` and the market's rule (`hookCraft(country)`); two more native hooks each for tr and pl.
+- `examples.ts`: a second Polish reference (pl-root-canal-after); the Polish brushing reference no longer reads its hook back (KM-196).
+
+**What ships for every language** (fixes, not style):
+- Medication rule (KM-197): flagged only when a medicine is named AND the line tells the viewer to take or use it (or recommends it), in 8 languages; Japanese matched without word boundaries.
+- `latinLetterInArabic` (KM-198): "حرف سي" or a Latin "C" on an Arabic card or in the voice; in the script check and the narrator's smoothing pass.
+- `japanesePlainForm` (KM-199): a plain-form sentence in a Japanese voice-over ("あれっと思った。"), to the smoothing pass; a plain-form scene the next sentence hands to the listener ("…ゆすぐ。よくありますよね。", how the 2026-12-09 reference opens) is ordinary speech and passes; `clinicalFlags`: "歯の表面が出る" (it is the root surface that is bared).
+- Rhythm (`rhythm.ts`, KM-195): five or more sentences all of one length (coefficient of variation under 0.06) or the same first word on 3+ distinct sentences, to the existing one smoothing pass, which keeps whichever narration has fewer slips: it can only help and never costs a video. Calibrated not to fire on any reviewed golden reference or published sample (0.07-0.38), so it is harmless for the old-prompt languages. "The first sentence reads the hook back" (KM-196) guards only the references, not the output: two golden Turkish references open on their hook.
+- Compliance reviewer (`compliance.ts`, language-neutral): style is not its job; a fix keeps the sentence's length and its links; naming a medicine is not advice. The accuracy reviewer's prompt is unchanged (pinned byte for byte, `accuracy-sources.test.ts`).
+
+**Cost** (Sonnet $2 / $10 per million, cache read 0.1x; the cost model counts cached input at 0.5x): for a guided language the narrator's system prompt grows by about 2,700-2,800 characters (about 850 tokens), the planner's cached brief by about 600 tokens, the hook editor by about 1,400 characters once a week: **+$0.0006 a video at the real cache-read price, +$0.0026 under the cost model's 0.5x (+1.8%)**, worst case under +5% with an extra smoothing pass. `cost-model.ts` AGENT_TOKENS is sized for that dearer case. The six old-prompt languages cost what they did, plus at most the rare smoothing pass.
+
+**Measuring it with a paid eval (owner's credit, not run):** about $1.5 a run for the two guided languages (8 videos), or the full panel to confirm the old-prompt languages are unchanged:
 ```bash
 cd worker
+ANTHROPIC_API_KEY=… NODE_USE_ENV_PROXY=1 npx tsx src/dental/eval.ts --per 4 --only tr,pl --max-usd 3 --out eval-script-guidance-trpl-1
 ANTHROPIC_API_KEY=… NODE_USE_ENV_PROXY=1 npx tsx src/dental/eval.ts --per 4 --only en,tr,de,es,fr,ja,ar,pl --max-usd 7 --out eval-script-guidance-1
-ANTHROPIC_API_KEY=… NODE_USE_ENV_PROXY=1 npx tsx src/dental/eval.ts --per 4 --only en,tr,de,es,fr,ja,ar,pl --max-usd 7 --out eval-script-guidance-2
 ```
-Ship if, over the 64 videos, against config (d) of the 2026-12-01 comparison (hook 3.79, voice 3.34, ready 94%, first pass 69%): **voice ≥ 3.55** (+0.2, beyond the 0.5 run-to-run swing only if both runs clear 3.45), **hook ≥ 3.79**, **ready ≥ 94%**, **first pass ≥ 69%**, no language's voice down by more than 0.25, and $/ready video ≤ $0.16. If voice rises but first pass falls, read the rejection notes first: a reviewer stiffening speech would show up as style fixes, which the new reviewer lines forbid.
-
-**Blind A/B in session (2026-12-10, no API credit):** Sonnet as writer and narrator on the old and new prompts, 8 languages × 3 topics, blind Opus judges. New won tr, es, pl 2-1 each (voice 3.33 → 3.67), en and de 2-1 (voice equal), fr 1-2, and lost ja 0-3 (voice 4.00 → 3.33) and ar 0-3 (3.67 → 3.00). Causes found and fixed (KM-198, KM-199):
-- Japanese: both references opened on a plain-form sentence and Sonnet copied it ("冷たい水がしみて、あれっと思った。"); the English "pronoun on the third mention" advice does not fit Japanese, which repeated 「骨とくっつく」 instead. References rewritten in です・ます, the ja guide says です・ます from the first sentence and what to do instead of a third repeat, `japanesePlainForm` feeds the smoothing pass. "歯の表面が出る" (the root surface is what is bared) did not come from a reference; `clinicalFlags` now catches it.
-- Arabic: the guide said "start with a short verbal sentence that states the idea", so the narration opened on the answer or an order; the reference opened "لحظة، قبل فنجان القهوة." The guide now opens on the viewer's moment, pronouns only where they point to one noun (`rhythmFor`), no Latin letters; `latinLetterInArabic` catches "حرف سي" and a "C" on a card.
-- Every language: the priorities line asks for what the viewer does at home or watches for when the topic has it (the judge preferred the old ja scripts for their aftercare and warning signs).
-The A/B is to be rerun on ja, ar, tr and es before the paid eval.
+Keep a language on the list if, against config (d) of the 2026-12-01 comparison, its voice rises by 0.2 or more in both runs with ready and first pass not lower; take it off if its voice drops by more than 0.25.
 
 ## Model choice (2026-11-08, OpenAI)
 

@@ -246,302 +246,18 @@ export const EXAMPLES: ScriptExample[] = [
       { kind: "cta", text: "合う歯みがき粉は、次の検診で聞いてくださいね。" },
     ],
     narration:
-      "すっきりするまで、何回もゆすぎたくなりますよね。" +
+      "歯みがきが終わって、すっきりするまで何回もゆすぐ。よくありますよね。" +
       "でも実は、そこが少しもったいないところなんです。" +
       "歯みがき粉に入っているフッ素は、歯の表面に残っているほど働きやすくなります。" +
       "何回もゆすぐと、そのぶん流れてしまいます。" +
       "うがいは少なめの水で1回、それで十分です。少し味が残っても、気にしなくて大丈夫ですよ。" +
       "どの歯みがき粉が合うかは、次の検診のときに聞いてくださいね。",
   },
-  // 2026-12-10 (script guidance): English, French and Arabic had no
-  // reference at all, and every language now has at least two, so the
-  // writers see two shapes (a moment and a myth or mistake) instead of one.
-  // Written natively, not translated. Clinical content is mainstream
-  // guidance: short-lived sensitivity after whitening or scaling; a
-  // rice-grain smear of fluoride toothpaste under 3 and a pea-sized amount
-  // from 3 to 6 (ADA/AAP); aligners worn 20 to 22 hours, water only while in;
-  // gums around an implant can become inflamed and are cleaned like a tooth's
-  // (peri-implant mucositis); tartar cannot be brushed off; tenderness for a
-  // few days after a root canal and a temporary filling that is not for hard
-  // chewing; parents brushing after children until they write fluently (the
-  // German "Nachputzen" rule of thumb, DGZMK/DGKiZ).
-  {
-    id: "en-whitening-sensitivity",
-    language: "en",
-    country: "US",
-    address: "informal",
-    service: "Teeth whitening",
-    pillar: "aftercare",
-    title: "Sensitive teeth after whitening",
-    question: "Is it normal for my teeth to hurt after whitening?",
-    takeaway: "Some sensitivity after whitening is common and usually fades within a few days.",
-    hook: "Whitening done, and now ice water stings?",
-    scenes: [
-      { kind: "hook", text: "Whitening done, and now ice water stings?" },
-      { kind: "statement", text: "Some sensitivity after whitening is common, and it usually fades within a few days." },
-      { kind: "list", heading: "While it settles", items: ["Lukewarm drinks, not icy", "Toothpaste for sensitive teeth", "Easy on coffee and red wine"] },
-      { kind: "statement", text: "Still sensitive after a few days? Have it checked soon." },
-      { kind: "cta", text: "Whitening this week? Keep sensitive-teeth toothpaste by the sink." },
-    ],
-    narration:
-      "One sip of ice water, and there's that sharp little zing. " +
-      "It's common after whitening, and for most people it fades within a few days. " +
-      "While it settles, go for lukewarm drinks and brush with a toothpaste for sensitive teeth. " +
-      "Teeth also pick up stains more easily right after whitening, so go easy on coffee and red wine for now. " +
-      "If it's still sensitive after a few days, have it checked soon. " +
-      "And keep that toothpaste by the sink this week.",
-  },
-  {
-    id: "en-toddler-toothpaste",
-    language: "en",
-    country: "US",
-    address: "informal",
-    service: "Children's dentistry",
-    pillar: "prevention",
-    title: "How much toothpaste for a toddler",
-    question: "How much toothpaste should my toddler use?",
-    takeaway: "Under 3, a smear of fluoride toothpaste the size of a grain of rice is enough.",
-    hook: "A full stripe of toothpaste on a toddler's brush?",
-    scenes: [
-      { kind: "hook", text: "A full stripe of toothpaste on a toddler's brush?" },
-      { kind: "statement", text: "Little kids swallow some of it, so the amount stays small." },
-      { kind: "compare", left: { label: "Under 3", text: "A smear the size of a grain of rice" }, right: { label: "From 3 to 6", text: "A pea-sized amount" } },
-      { kind: "statement", text: "Fluoride still helps protect new teeth: less paste, not no paste." },
-      { kind: "cta", text: "Tonight, try the rice-grain amount and do the brushing for them." },
-    ],
-    narration:
-      "A full stripe of toothpaste on that tiny brush? " +
-      "That's more than a toddler needs, because little kids tend to swallow some of it. " +
-      "Under 3, a smear about the size of a grain of rice is plenty, and from 3 to 6, a pea-sized amount. " +
-      "But fluoride still helps protect those new teeth, so it's less paste, not no paste. " +
-      "Tonight, try the rice-grain amount and do the brushing for them.",
-  },
-  {
-    id: "en-aligners-coffee",
-    language: "en",
-    country: "US",
-    address: "informal",
-    service: "Clear aligners",
-    pillar: "education",
-    title: "Coffee with aligners in",
-    question: "Can I drink coffee with my aligners in?",
-    takeaway: "Aligners in, water only: take them out for anything else.",
-    hook: "Sipping a latte with your aligners in?",
-    scenes: [
-      { kind: "hook", text: "Sipping a latte with your aligners in?" },
-      { kind: "statement", text: "Drinks can pool inside the trays, right against your teeth." },
-      { kind: "list", heading: "With aligners in", items: ["Plain water anytime", "Out for coffee, tea or soda", "Rinse before they go back in"] },
-      { kind: "statement", text: "Most plans ask for 20 to 22 hours a day, so keep breaks short." },
-      { kind: "cta", text: "Coffee habit? Plan your sips around your aligner breaks." },
-    ],
-    narration:
-      "Video call, aligners in, latte in hand. Feels harmless. " +
-      "The catch is that drinks can pool inside the trays and sit right against your teeth, sugar and acid included. " +
-      "Coffee can stain the plastic too. " +
-      "Plain water is fine anytime. " +
-      "For coffee, tea or soda, take them out first, then rinse your mouth and the trays before they go back in. " +
-      "Most plans ask for 20 to 22 hours a day, so plan your sips around those short breaks.",
-  },
-  {
-    id: "fr-scaling-sensitivity",
-    language: "fr",
-    country: "FR",
-    address: "formal",
-    service: "Détartrage",
-    pillar: "aftercare",
-    title: "Dents sensibles après un détartrage",
-    question: "Pourquoi mes dents sont sensibles après le détartrage ?",
-    takeaway: "Une sensibilité après un détartrage passe en général en quelques jours.",
-    hook: "Un détartrage, et maintenant le froid pique ?",
-    scenes: [
-      { kind: "hook", text: "Un détartrage, et maintenant le froid pique ?" },
-      { kind: "statement", text: "Le tartre couvrait la dent près de la gencive. Sans lui, elle réagit plus au froid." },
-      { kind: "list", heading: "Les jours suivants", items: ["Boissons tièdes plutôt que glacées", "Brosse souple, sans appuyer", "Dentifrice pour dents sensibles"] },
-      { kind: "statement", text: "En général, ça passe en quelques jours. Après une semaine, on regarde." },
-      { kind: "cta", text: "Ce soir, brossez en douceur, même là où c'est sensible." },
-    ],
-    narration:
-      "Vous sortez du détartrage, vous buvez un verre d'eau fraîche, et ça pique. " +
-      "Le tartre couvrait la dent près de la gencive, et sans lui, cette zone réagit davantage au froid. " +
-      "Les jours suivants, préférez les boissons tièdes, une brosse souple sans appuyer, et un dentifrice pour dents sensibles. " +
-      "En général, ça passe en quelques jours. Si c'est toujours là après une semaine, on regarde ensemble. " +
-      "Et ce soir, brossez en douceur, même là où c'est sensible.",
-  },
-  {
-    id: "fr-implant-gums",
-    language: "fr",
-    country: "FR",
-    address: "formal",
-    service: "Implants",
-    pillar: "prevention",
-    title: "Nettoyer autour d'un implant",
-    question: "Un implant, ça se nettoie comme une dent ?",
-    takeaway: "Un implant se brosse comme une dent, avec des brossettes entre les dents chaque jour.",
-    hook: "Un implant, ça se nettoie aussi ?",
-    scenes: [
-      { kind: "hook", text: "Un implant, ça se nettoie aussi ?" },
-      { kind: "statement", text: "Autour d'un implant, la gencive peut s'enflammer, comme autour d'une dent." },
-      { kind: "list", heading: "Chaque jour", items: ["Brosse souple au ras de la gencive", "Brossettes entre les dents", "Saignements répétés ? À faire vérifier"] },
-      { kind: "cta", text: "Ce soir, passez une brossette de chaque côté de l'implant." },
-    ],
-    narration:
-      "Un implant ne fait pas de carie, c'est vrai. Mais la gencive autour, elle, peut s'enflammer, comme autour d'une dent naturelle. " +
-      "On le nettoie donc avec le même soin. Une brosse souple au ras de la gencive, et chaque jour, des brossettes entre les dents. " +
-      "Si la gencive saigne régulièrement autour de l'implant, faites-la vérifier bientôt, sans attendre le contrôle annuel. " +
-      "Et ce soir, essayez une brossette de chaque côté.",
-  },
-  {
-    id: "fr-aligners-coffee",
-    language: "fr",
-    country: "FR",
-    address: "formal",
-    service: "Aligneurs",
-    pillar: "education",
-    title: "Un café avec ses aligneurs",
-    question: "Est-ce que je peux boire un café avec mes aligneurs ?",
-    takeaway: "Aligneurs en bouche, seulement de l'eau. Pour le reste, on les retire.",
-    hook: "Un café au bureau, aligneurs en bouche ?",
-    scenes: [
-      { kind: "hook", text: "Un café au bureau, aligneurs en bouche ?" },
-      { kind: "statement", text: "La boisson peut rester piégée sous les gouttières, contre les dents." },
-      { kind: "list", heading: "Aligneurs en bouche", items: ["L'eau, sans problème", "Café, thé, soda : on les retire", "On rince avant de les remettre"] },
-      { kind: "statement", text: "En général, on les porte 20 à 22 heures par jour." },
-      { kind: "cta", text: "Un café au bureau ? Gardez l'étui des aligneurs dans votre sac." },
-    ],
-    narration:
-      "Un café au bureau, sans enlever vos aligneurs ? C'est tentant. " +
-      "Le souci, c'est que la boisson se glisse sous les gouttières et reste contre les dents, avec son sucre et son acidité. " +
-      "Le café peut aussi les tacher. L'eau, aucun problème. " +
-      "Pour le reste, on les retire, puis on rince la bouche et les gouttières avant de les remettre. " +
-      "On les porte en général 20 à 22 heures par jour, donc gardez l'étui dans votre sac.",
-  },
-  {
-    id: "ar-whitening-coffee",
-    language: "ar",
-    country: "AE",
-    address: "formal",
-    service: "تبييض الأسنان",
-    pillar: "aftercare",
-    title: "القهوة بعد التبييض",
-    question: "متى أستطيع شرب القهوة بعد تبييض الأسنان؟",
-    takeaway: "في اليومين الأولين بعد التبييض، خففوا القهوة والمشروبات الداكنة.",
-    hook: "أنهيتم جلسة التبييض، وفنجان القهوة ينتظر؟",
-    scenes: [
-      { kind: "hook", text: "أنهيتم جلسة التبييض، وفنجان القهوة ينتظر؟" },
-      { kind: "statement", text: "بعد التبييض مباشرة، قد تلتقط الأسنان الألوان بسهولة أكبر." },
-      { kind: "list", heading: "في أول يومين", items: ["الماء والحليب بدل القهوة", "شفاطة للمشروبات الملونة", "حساسية خفيفة أمر شائع"] },
-      { kind: "statement", text: "إذا استمرت الحساسية أكثر من بضعة أيام، افحصوها قريباً." },
-      { kind: "cta", text: "بعد الجلسة اليوم، اجعلوا الماء مشروبكم الأول." },
-    ],
-    narration:
-      "رائحة القهوة بعد الجلسة مغرية، أعرف. " +
-      "لكن في الأيام الأولى قد تلتقط الأسنان الألوان بسهولة أكبر، لذلك خففوا القهوة والشاي والمشروبات الداكنة لمدة يومين تقريباً. " +
-      "الماء والحليب يناسبانكم الآن، وإذا شربتم شيئاً ملوناً فاستخدموا الشفاطة. " +
-      "وقد تشعرون بحساسية خفيفة، وهذا أمر شائع يزول عادةً. " +
-      "أما إذا استمرت أكثر من بضعة أيام، فافحصوها قريباً. " +
-      "واليوم، اجعلوا الماء مشروبكم الأول.",
-  },
-  {
-    id: "ar-tartar-brush",
-    language: "ar",
-    country: "AE",
-    address: "formal",
-    service: "تنظيف الأسنان",
-    pillar: "education",
-    title: "الجير لا يزول بالفرشاة",
-    question: "هل يمكن إزالة الجير بالفرشاة في البيت؟",
-    takeaway: "الجير المتصلب لا تزيله الفرشاة، ويزال بالتنظيف في العيادة.",
-    hook: "بقعة صفراء خلف الأسنان لا تزول بالفرشاة؟",
-    scenes: [
-      { kind: "hook", text: "بقعة صفراء خلف الأسنان لا تزول بالفرشاة؟" },
-      { kind: "statement", text: "غالباً هذا جير: بلاك بقي على السن حتى تصلب." },
-      { kind: "compare", left: { label: "البلاك الطري", text: "تزيله الفرشاة والخيط يومياً." }, right: { label: "الجير المتصلب", text: "يزال بأدوات خاصة في العيادة." } },
-      { kind: "statement", text: "كشطه بقوة في البيت قد يجرح اللثة." },
-      { kind: "cta", text: "من اليوم، نظفوا خلف الأسنان الأمامية السفلية بعناية." },
-    ],
-    narration:
-      "تفركون تلك البقعة الصفراء خلف الأسنان الأمامية، وهي لا تتحرك؟ " +
-      "غالباً هذا جير، يعني طبقة بلاك بقيت على السن حتى تصلبت. " +
-      "البلاك الطري تزيله الفرشاة والخيط كل يوم، أما الجير فيلتصق بالسن بقوة ويحتاج إلى أدوات خاصة في العيادة. " +
-      "ولا تحاولوا كشطه بقوة في البيت، لأن ذلك قد يجرح اللثة. " +
-      "ما يساعد فعلاً هو تنظيف ما خلف الأسنان الأمامية السفلية بعناية كل يوم.",
-  },
-  {
-    id: "ar-root-canal-after",
-    language: "ar",
-    country: "AE",
-    address: "formal",
-    service: "علاج العصب",
-    pillar: "aftercare",
-    title: "الأيام الأولى بعد علاج العصب",
-    question: "هل الألم بعد علاج العصب طبيعي؟",
-    takeaway: "حتى الحشوة النهائية أو التاج، لا تمضغوا الأشياء الصلبة على ذلك الجانب.",
-    hook: "انتهى علاج العصب، والعض ما زال يؤلم؟",
-    scenes: [
-      { kind: "hook", text: "انتهى علاج العصب، والعض ما زال يؤلم؟" },
-      { kind: "statement", text: "ألم خفيف عند العض لبضعة أيام أمر شائع، ويخف عادةً." },
-      { kind: "list", heading: "حتى الحشوة النهائية", items: ["لا أشياء صلبة على ذلك الجانب", "تجنبوا العلكة", "تورم أو ألم يزداد؟ افحصوه قريباً"] },
-      { kind: "cta", text: "في هذه الأيام، امضغوا على الجانب الآخر." },
-    ],
-    narration:
-      "انتهى علاج العصب، لكن السن ما زالت تؤلمكم قليلاً عند العض؟ " +
-      "هذا شائع في الأيام الأولى، ويخف عادةً من يوم إلى آخر. " +
-      "فوق السن غالباً حشوة مؤقتة لا تتحمل المضغ القوي، لذلك لا تمضغوا الأشياء الصلبة على ذلك الجانب. " +
-      "وتجنبوا العلكة أيضاً، لأنها قد تسحب الحشوة. " +
-      "أما إذا ظهر تورم أو صار الألم يزداد بدل أن يخف، فافحصوه قريباً. " +
-      "وحتى الحشوة النهائية، امضغوا على الجانب الآخر.",
-  },
-  {
-    id: "de-kids-brushing-after",
-    language: "de",
-    country: "DE",
-    address: "formal",
-    service: "Kinderzahnheilkunde",
-    pillar: "prevention",
-    title: "Nachputzen bei Kindern",
-    question: "Ab wann kann mein Kind allein Zähne putzen?",
-    takeaway: "Putzen Sie nach, bis Ihr Kind flüssig schreiben kann.",
-    hook: "Ihr Kind putzt allein, nach zwanzig Sekunden fertig?",
-    scenes: [
-      { kind: "hook", text: "Ihr Kind putzt allein, nach zwanzig Sekunden fertig?" },
-      { kind: "statement", text: "Für gründliches Putzen fehlt Kindern lange die Feinmotorik." },
-      { kind: "compare", left: { label: "Allein putzen", text: "Die Backenzähne kommen oft zu kurz." }, right: { label: "Nachputzen", text: "Auch hinten wird es sauber." } },
-      { kind: "statement", text: "Faustregel: nachputzen, bis Ihr Kind flüssig schreiben kann." },
-      { kind: "cta", text: "Heute Abend erst Ihr Kind, dann Sie, ganz in Ruhe." },
-    ],
-    narration:
-      "Ihr Kind putzt stolz allein und ist nach zwanzig Sekunden fertig. " +
-      "Das ist gut für die Selbstständigkeit, aber für gründliches Putzen fehlt Kindern lange die Feinmotorik. " +
-      "Vor allem die Backenzähne kommen dann oft zu kurz, und gerade dort sammeln sich gern Beläge. " +
-      "Deshalb lohnt es sich, nachzuputzen. " +
-      "Eine einfache Faustregel ist, so lange nachzuputzen, bis Ihr Kind flüssig schreiben kann. " +
-      "Heute Abend also erst Ihr Kind, dann Sie, ganz in Ruhe.",
-  },
-  {
-    id: "ja-tartar-brush",
-    language: "ja",
-    country: "JP",
-    address: "formal",
-    service: "歯のクリーニング",
-    pillar: "education",
-    title: "歯石は歯みがきで取れる？",
-    question: "歯石は自分で取れますか？",
-    takeaway: "固まった歯石は歯みがきでは取れないので、検診で取ってもらう。",
-    hook: "下の前歯の裏、ざらざらしていませんか？",
-    scenes: [
-      { kind: "hook", text: "下の前歯の裏、ざらざらしていませんか？" },
-      { kind: "statement", text: "それは歯石かもしれません。プラークが固まったものです。" },
-      { kind: "compare", left: { label: "やわらかいプラーク", text: "歯みがきで落とせる" }, right: { label: "固まった歯石", text: "歯科医院で取る" } },
-      { kind: "statement", text: "つまようじで削ると、歯ぐきを傷つけることがあります。" },
-      { kind: "cta", text: "下の前歯の裏は、今夜から少していねいに。" },
-    ],
-    narration:
-      "下の前歯の裏を舌でさわると、ざらっとすることはありませんか。" +
-      "それは歯石かもしれません。歯みがきで落としきれなかったプラークが、固まったものです。" +
-      "固まってしまうと、歯ブラシではもう取れないんですね。" +
-      "つまようじなどで削ると歯ぐきを傷つけることもあるので、検診のときに取ってもらいましょう。" +
-      "毎日の歯みがきでは、下の前歯の裏を少していねいにみがいてくださいね。",
-  },
+  // 2026-12-10 (script guidance, Polish): a second Polish reference, so the
+  // guided writer sees two shapes. Mainstream aftercare: tenderness for a few
+  // days after a root canal, a temporary filling that is not for hard chewing.
+  // References for en, fr, ar, de, ja and es were written too and lost or tied
+  // the blind A/B; they are in commit 89a77445 for a later round.
   {
     id: "pl-root-canal-after",
     language: "pl",
@@ -575,15 +291,15 @@ export const EXAMPLES: ScriptExample[] = [
  */
 export const HOOK_BANK: Record<string, string[]> = {
   tr: ["Fırçaladıktan sonra ağzınızı suyla çalkalıyor musunuz?", "Kanal bitti ama diş daha hazır değil.", "Soğuk bir şey içince gelen o sızı…", "Diş fırçanız sandığınızdan önce yoruluyor.", "Beyazlatmadan sonraki ilk kahve…", "Çocuğunuz dişini tek başına mı fırçalıyor?"],
-  de: ["Zahnfleischbluten? Bloß nicht die Stelle auslassen.", "Morgens Mundgeruch, obwohl Sie gründlich putzen?", "Dieses Ziehen beim ersten Schluck Eiswasser…", "Härter putzen heißt nicht sauberer.", "Nach dem Bleaching der erste Kaffee…", "Aligner drin, Kaffee in der Hand?"],
-  es: ["¿Zumo de naranja y directo al cepillo?", "¿Amanece con la mandíbula cansada?", "Ese pinchazo al morder un helado…", "Cepillar más fuerte no limpia más.", "¿Café con los alineadores puestos?", "Después del blanqueamiento, el primer café…"],
-  en: ["Rinsing after you brush? Not so fast.", "That zing when you sip something cold…", "Brushing harder doesn't clean better.", "Your floss isn't the problem. The angle is.", "Aligners in, coffee in hand?", "That first coffee after whitening…"],
-  fr: ["Vous rincez après le brossage ? Pas si vite.", "Ce petit pincement quand vous buvez froid…", "Brosser plus fort ne nettoie pas mieux.", "Le premier café après un blanchiment…", "Votre brosse à dents ressemble à un balai ?"],
+  de: ["Zahnfleischbluten? Bloß nicht die Stelle auslassen.", "Morgens Mundgeruch, obwohl Sie gründlich putzen?", "Dieses Ziehen beim ersten Schluck Eiswasser…", "Härter putzen heißt nicht sauberer."],
+  es: ["¿Zumo de naranja y directo al cepillo?", "¿Amanece con la mandíbula cansada?", "Ese pinchazo al morder un helado…", "Cepillar más fuerte no limpia más."],
+  en: ["Rinsing after you brush? Not so fast.", "That zing when you sip something cold…", "Brushing harder doesn't clean better.", "Your floss isn't the problem. The angle is."],
+  fr: ["Vous rincez après le brossage ? Pas si vite.", "Ce petit pincement quand vous buvez froid…", "Brosser plus fort ne nettoie pas mieux."],
   it: ["Si sciacqua la bocca dopo lo spazzolino? Aspetti un attimo.", "Quella fitta quando beve qualcosa di freddo…", "Spazzolare più forte non pulisce di più."],
   pt: ["Bochechas depois de escovar? Espera aí.", "Aquela pontada quando bebes algo gelado…", "Escovar com mais força não limpa mais."],
   pl: ["Płuczą Państwo usta po myciu zębów? Chwileczkę.", "To ukłucie przy pierwszym łyku zimnej wody…", "Mocniejsze szczotkowanie nie znaczy czystsze.", "Pierwsza kawa po wybielaniu…", "Nakładki na zębach, kawa w ręce?"],
-  ar: ["هل تشطفون أفواهكم مباشرة بعد التفريش؟ لحظة.", "تلك الوخزة عند شرب شيء بارد…", "التفريش بقوة لا يعني تنظيفاً أفضل.", "أول فنجان قهوة بعد التبييض…", "فرشاة أسنانكم صارت مثل المكنسة؟"],
-  ja: ["歯みがきの後、すぐうがいしていませんか？", "冷たい物で、歯がキーンとしませんか？", "強くみがくほど、きれいとは限りません。", "ホワイトニングの後、最初のコーヒー…", "下の前歯の裏、ざらざらしませんか？"],
+  ar: ["هل تشطفون أفواهكم مباشرة بعد التفريش؟ لحظة.", "تلك الوخزة عند شرب شيء بارد…", "التفريش بقوة لا يعني تنظيفاً أفضل."],
+  ja: ["歯みがきの後、すぐうがいしていませんか？", "冷たい物で、歯がキーンとしませんか？", "強くみがくほど、きれいとは限りません。"],
 };
 
 const lang2 = (l: string | undefined) => (l ?? "").toLowerCase().slice(0, 2);
@@ -646,7 +362,7 @@ export function referenceClash(examples: readonly ScriptExample[], topic: { serv
 }
 
 /** One example's screen, scene by scene, as the writers see it. */
-function screenOf(e: ScriptExample): string {
+function screenOf(e: ScriptExample, listSep = " | "): string {
   return e.scenes
     .map((s) => {
       switch (s.kind) {
@@ -655,7 +371,7 @@ function screenOf(e: ScriptExample): string {
         case "cta":
           return `  ${s.kind}: ${s.text}`;
         case "list":
-          return `  list: ${s.heading} | ${s.items.join(" / ")}`;
+          return `  list: ${s.heading}${listSep}${s.items.join(" / ")}`;
         case "compare":
           return `  compare: ${s.left.label}: ${s.left.text} | ${s.right.label}: ${s.right.text}`;
       }
@@ -668,7 +384,7 @@ export function exampleBlock(e: ScriptExample): string {
   return [
     `REFERENCE — the standard to match (a different subject: never reuse its subject, hook, sentences or closing line; copy only how it sounds and how it is built):`,
     `One takeaway: ${e.takeaway}`,
-    `Screen:\n${screenOf(e)}`,
+    `Screen:\n${screenOf(e, " — ")}`,
     `Narration: ${e.narration}`,
   ].join("\n");
 }
