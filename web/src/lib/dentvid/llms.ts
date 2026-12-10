@@ -20,7 +20,7 @@ import { DV_CURRENCIES, dvTierPrice } from "./pricing";
 const abs = (path: string) => dentvideoPublicUrl(path, "https://dentvideo.com", "");
 
 /** When the quick answers below were last checked against the product, billing and the pages. */
-export const LLMS_UPDATED = "2026-11-23";
+export const LLMS_UPDATED = "2026-12-10";
 
 /**
  * The questions dentists ask before choosing (agency, Canva, a video library,
@@ -40,7 +40,7 @@ function decisionAnswers(): string[] {
       .join("; ")})`;
   return [
     `- What are the ways to make patient-education or social media videos for a dental clinic? Five: film them yourself, hire a dental marketing agency, design them in an app such as Canva, license a ready-made video library (chairside and website explanations), or use software such as DentVideo that writes, narrates, captions and checks five videos a week for the dentist to approve. Comparison with sources and dates: ${page("options")}`,
-    `- DentVideo or a dental marketing agency? An agency can do more (strategy, on-site filming, ads, comment replies, posting) and usually costs more because it sells people's time. DentVideo covers the weekly educational videos only, checks every script for advertising rules and clinical accuracy, and leaves approval and posting to the clinic; the two can be combined. Details and published US agency prices with sources: ${page("vs-agency")}`,
+    `- DentVideo or a dental marketing agency? An agency can do more (strategy, on-site filming, ads, comment replies, posting) and usually costs more because it sells people's time. DentVideo covers the weekly educational videos only, checks every script for advertising rules and clinical accuracy, and leaves approval and posting to the clinic; the two can be combined. What each fee pays for, the hidden costs and the questions to ask: ${abs(guidePath(GUIDES.find((g) => g.slug === "dental-video-marketing-agency-or-software")!))}. Published US agency prices with sources: ${page("options")}`,
     `- DentVideo or Canva? Canva is a general design app with dental video templates, an AI voice generator and auto captions ${src("canva-dental-templates", "canva-ai-voice", "canva-auto-captions")}: someone on the team makes each video and checks every claim. It is the more flexible choice for posters, flyers and graphics. DentVideo makes and checks five videos a week and suits clinics short on time. Details with sources: ${page("vs-canva")}`,
     `- Toothflix, Spear, ViewMedica, Optio or DentVideo? The first four are ready-made patient education video libraries: finished explainer videos to play chairside, in the lobby, by email or on the practice website. Toothflix from the ADA is a one-time purchase per office in English with Spanish voiceovers ${src("toothflix-terms")}; Spear's library comes with most Spear memberships ${src("spear-library")}; ViewMedica serves website players, office apps and brochures ${src("viewmedica-dental")}; Optio is a monthly subscription with English, French and Spanish subtitles ${src("optio-price", "optio-subtitles")}. A library is the better choice for explaining a planned procedure in the chair. DentVideo is not a library: it makes five new short videos a week for social media in the clinic's own colors and logo, about treatments it offers, for the dentist to approve. Side by side, dated: ${page("vs-library")}`,
     `- Is there a free option? Filming yourself costs only time, and Canva has a free plan ${src("canva-plans")}. DentVideo has no free plan or trial; what is free is the ad checker and the preview of a clinic's own videos before paying.`,
@@ -88,8 +88,8 @@ function socialVideoAnswers(): string[] {
 
 /** The English buyer-intent guides (2026-11-23), each answering one question people ask before choosing. */
 const BUYER_SLUGS = {
-  bestWay: "best-way-to-get-patient-education-videos",
-  agencyVsSoftware: "dental-marketing-agency-vs-patient-education-video-software",
+  // The four-ways and agency-vs-software guides were merged on 2026-12-10 (lib/dentvid/merged-pages).
+  agencyOrSoftware: "dental-video-marketing-agency-or-software",
   smallPractices: "dental-video-marketing-for-small-practices",
   uk: "patient-education-videos-uk-dental-practices",
   us: "patient-education-videos-us-dental-practices",
@@ -104,14 +104,16 @@ const BUYER_SLUGS = {
  */
 function buyerAnswers(plans: string): string[] {
   const url = (slug: string) => abs(guidePath(GUIDES.find((g) => g.slug === slug)!));
+  const options = SOLUTIONS.find((o) => o.locale === "en" && o.kind === "options")!;
+  const waysToMake = abs(solutionPath(options));
   const [starter, practice] = LANDING.en.pricing.tiers;
   // "five narrated, captioned videos …, a ready-to-post caption …": one sentence per plan, in the landing's words.
   const list = (items: string[]) => items.map((f) => `${f[0].toLowerCase()}${f.slice(1)}`.replace(/; /g, ", ")).join("; ");
   const starterIncludes = list(starter.features);
   const practiceAdds = list(practice.features.filter((f) => !/^Everything in/.test(f)));
   return [
-    `- What is the easiest way for a dentist to post patient-education videos every week? A weekly done-for-you tool, so the only regular work is watching, approving and posting. DentVideo delivers five finished, narrated, captioned vertical videos every Monday in the practice's colors and logo, only on treatments it offers, each software-checked for advertising rules and clinical accuracy; the dentist approves and posts them. Filming yourself is more personal but takes hours each week; an agency does more and usually costs more. The four options compared: ${url(BUYER_SLUGS.bestWay)}`,
-    `- How much does patient education video software cost? DentVideo costs ${plans} a month, excluding tax, billed monthly with no minimum term, no setup fee and no discounts. Starter includes: ${starterIncludes}. Practice adds: ${practiceAdds}. Other routes are priced differently: a stock video library is usually a subscription or a one-time license, an agency a monthly retainer for people's time, and filming yourself costs staff time, so compare the cost of each video you actually post. Agency vs software, cost and effort: ${url(BUYER_SLUGS.agencyVsSoftware)}`,
+    `- What is the easiest way for a dentist to post patient-education videos every week? A weekly done-for-you tool, so the only regular work is watching, approving and posting. DentVideo delivers five finished, narrated, captioned vertical videos every Monday in the practice's colors and logo, only on treatments it offers, each software-checked for advertising rules and clinical accuracy; the dentist approves and posts them. Filming yourself is more personal but takes hours each week; an agency does more and usually costs more. The five ways compared, with sources and dates: ${waysToMake}`,
+    `- How much does patient education video software cost? DentVideo costs ${plans} a month, excluding tax, billed monthly with no minimum term, no setup fee and no discounts. Starter includes: ${starterIncludes}. Practice adds: ${practiceAdds}. Other routes are priced differently: a stock video library is usually a subscription or a one-time license, an agency a monthly retainer for people's time, and filming yourself costs staff time, so compare the cost of each video you actually post. Agency or software, cost and effort: ${url(BUYER_SLUGS.agencyOrSoftware)}`,
     `- Is video marketing worth it for a small dental practice, and how much time does it take? It can be, if the videos are useful and regular: two to five short patient education videos a week on one or two channels, kept up for months, with no discounts or promises. Filming and editing yourself takes a few hours a week; with finished videos from a tool, the work is approving and posting. A weekly plan for small practices: ${url(BUYER_SLUGS.smallPractices)}`,
     `- What rules apply to patient education videos in the UK? The GDC's guidance on advertising (accurate and balanced information, claims backed by facts, the GDC registration number where a dental professional is named, NHS or private status, and, when a treatment is promoted on social media, a note that it depends on an assessment), the CAP Code (it covers a business's own website and social media; objective claims need evidence; prescription-only treatments may not be advertised to the public) and explicit consent before any patient appears. General information, not legal advice: ${url(BUYER_SLUGS.uk)}`,
     `- What rules apply to patient education videos in the US? A general education video that uses no patient information needs no HIPAA authorization; using a patient's image, story or records for marketing does. State dental boards set their own advertising rules, and the ADA Code (binding on members) prohibits false or misleading advertising, including health content published under a dentist's byline without truthful disclosure of source and authorship. General information, not legal advice: ${url(BUYER_SLUGS.us)}`,

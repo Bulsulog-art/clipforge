@@ -238,7 +238,7 @@
   "status": "published",
   "language": "en",
   "country": "US",
-  "source": "fu/r/out-en-two/keeping-clear-aligners-fresh",
+  "source": "fu/r/out-en-two/keeping-clear-aligners-fresh (re-rendered 2026-12-09, docs/PREVIEW_RERENDER.md thirteenth pass: existing narration)",
   "scenes": [
    {
     "kind": "hook",
@@ -249,8 +249,8 @@
     "text": "Rinse them every time you take them out."
    },
    {
-    "kind": "footage",
-    "caption": "Rinse, then store them clean."
+    "kind": "statement",
+    "text": "Rinse, then store them clean."
    },
    {
     "kind": "compare",
@@ -273,7 +273,7 @@
    },
    {
     "kind": "cta",
-    "text": "Ask if your aligner care routine needs a quick check."
+    "text": "Ask us to check your aligner care routine."
    }
   ],
   "narration": "Do your aligners start smelling off by evening? Rinse them each time you take them out, then put them away clean. Use a soft brush with cool water, and skip toothpaste. Brush gently so buildup doesn’t hang around. Cool water helps the tray keep its shape. If you want, ask us to check your routine.",
@@ -284,7 +284,7 @@
   "status": "published",
   "language": "en",
   "country": "US",
-  "source": "fu/r/out-en-brush/brushing-the-spots-most-people-miss",
+  "source": "fu/r/out-en-brush/brushing-the-spots-most-people-miss (re-rendered 2026-12-09, docs/PREVIEW_RERENDER.md thirteenth pass: existing narration)",
   "scenes": [
    {
     "kind": "hook",
@@ -295,8 +295,8 @@
     "text": "Start at the gumline, not the center of the tooth."
    },
    {
-    "kind": "footage",
-    "caption": "Angle the brush toward the gumline."
+    "kind": "statement",
+    "text": "Angle the brush toward the gumline."
    },
    {
     "kind": "compare",
@@ -335,19 +335,19 @@
   "status": "published",
   "language": "en",
   "country": "US",
-  "source": "r4/out-en-wh3/does-whitening-thin-your-enamel",
+  "source": "r4/out-en-wh3/does-whitening-thin-your-enamel (re-rendered 2026-12-09, docs/PREVIEW_RERENDER.md thirteenth pass: narration re-voiced with the new hook)",
   "scenes": [
    {
     "kind": "hook",
-    "text": "Whitening your teeth? Not as harsh as you think."
+    "text": "Does whitening thin enamel?"
    },
    {
     "kind": "statement",
     "text": "Whitening done as directed usually doesn't thin enamel."
    },
    {
-    "kind": "footage",
-    "caption": "It lifts stains, not enamel."
+    "kind": "statement",
+    "text": "It works on stains, not enamel."
    },
    {
     "kind": "compare",
@@ -377,7 +377,7 @@
     "text": "Ask your dentist which whitening plan fits your teeth."
    }
   ],
-  "narration": "Thinking about whitening because it might wear down enamel? Usually, when you use it the way your dentist tells you, it doesn’t thin enamel. It works on stains, not tooth structure. What you’re more likely to notice is some short-term sensitivity, and that usually fades. Afterward, skip dark drinks and follow your dentist’s advice to find the right plan for your teeth.",
+  "narration": "Worried whitening might wear down enamel? Usually, when you use it the way your dentist tells you, it doesn’t thin enamel. It works on stains, not tooth structure. What you’re more likely to notice is some short-term sensitivity, and that usually fades. Afterward, skip dark drinks and follow your dentist’s advice to find the right plan for your teeth.",
   "known": []
  },
  {

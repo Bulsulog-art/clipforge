@@ -16,6 +16,7 @@ import { resetEmail } from "./reset-email";
 import { retentionEmail } from "./retention-email";
 import { codeEmail } from "./verify-email-message";
 import { videoRows } from "./ready-notice";
+import { nudgeVideoRows } from "./nudge-videos";
 import { samplePostTexts } from "./posting-samples";
 import { asLocale } from "./locale";
 
@@ -110,7 +111,8 @@ export function sampleEmailFor(kind: SampleKind, language: string, opts: { brand
       // The week is queued and on its way (the usual case); email.test.ts covers the "alerted, on it" wording too.
       return delayEmail({ kind: kind === "week-late" ? "late" : "first-late", queued: true, clinicName, language, brand });
     case "not-posted":
-      return notPostedEmail({ ...nudge, url: `${BASE}/app`, approved: 3, pending: 2 });
+      // Thursday: three approved, two waiting, none posted; each with its one-tap link (nudge-videos.ts).
+      return notPostedEmail({ ...nudge, url: `${BASE}/app`, approved: 3, pending: 2, videos: sampleNudgeVideos(language) });
     case "monthly":
       return monthlyEmail({ ...nudge, url: `${BASE}/app`, year: 2026, month: 10, stats: { made: 20, approved: 17, shared: 6 } });
     case "payment-failed":
@@ -155,6 +157,20 @@ export function sampleEmailFor(kind: SampleKind, language: string, opts: { brand
 function sampleTitles(language: string, count: number): string[] {
   const pool = pickPreviews(["Implants", "Teeth whitening", "Cleanings", "Orthodontics", "Kids", "Gum disease", "Crowns"], language, 10).map((e) => e.title);
   return Array.from({ length: count }, (_, i) => pool[i % Math.max(1, pool.length)] ?? "Video");
+}
+
+/** The week's videos as the Thursday reminder lists them: three approved, two waiting for the dentist's OK, none posted. */
+function sampleNudgeVideos(language: string) {
+  const items = sampleTitles(language, 5).map((title, n) => ({
+    id: `00000000-0000-4000-8000-${String(n + 1).padStart(12, "0")}`,
+    title,
+    week_of: "2026-11-09",
+    thumb_path: `sample/${n}.jpg`,
+    status: "ready",
+    approval: n < 3 ? "approved" : "pending",
+    posted_at: null,
+  }));
+  return nudgeVideoRows(items, { week: "2026-11-09", language, base: BASE, clinicId: CLINIC, secret: "sample-secret", thumbUrl: () => IMG, now: new Date("2026-11-12T10:00:00Z") });
 }
 
 /** The week's videos as the ready email lists them: all ready (approve & share) but the fourth, flagged for a look (seven on Practice). */

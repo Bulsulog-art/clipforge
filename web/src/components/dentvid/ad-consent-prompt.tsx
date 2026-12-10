@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchDvGeo } from "@/lib/dentvid/geo-client";
 import { clickFrom, declineAdClick, declinedInTab, readAdClick, storeAdClick, type ClickType } from "@/lib/dentvid/ad-click";
-import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
+import { isInternalClient } from "@/lib/dentvid/internal-flag";
 import { CONSENT_BUTTON, consentBarClass, useConsentLayout } from "./consent-layout";
 
 /**
@@ -72,7 +72,7 @@ export function AdConsent() {
       const click = clickFrom(window.location.search);
       if (!click) return;
       // Internal traffic (owner, QA, e2e; lib/dentvid/internal-flag): never keep an ad click — QA used test gclids.
-      if (isInternalBrowser()) return;
+      if (isInternalClient()) return;
       // Already stored (a reload of the ad's URL) or declined in this tab: do not ask again.
       if (readAdClick()?.id === click.id || declinedInTab()) return;
       const at = Date.now();

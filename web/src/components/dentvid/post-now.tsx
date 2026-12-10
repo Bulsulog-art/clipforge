@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, CalendarClock, CircleCheck, Download, Loader2, Share2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, CircleCheck, Download, Loader2, Share2 } from "lucide-react";
 import { dirOf, type Locale } from "@/content/dentvideo-locales";
 import { postingText } from "@/content/dentvideo-posting";
 import { PANEL_NOTES } from "@/content/dentvideo-panel-notes";
 import { appText, fmt } from "@/content/dentvideo-app";
 import type { PostView } from "@/lib/dentvid/post-link";
 import { deviceKind } from "@/lib/dentvid/events-client";
-import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
+import { isInternalClient } from "@/lib/dentvid/internal-flag";
 import { CaptionTabs, OpenInBrowser, useSaveAndCopy, type ShareOutcome } from "./share-kit";
 import { PostingNotes } from "./posting-notes";
 import { SubtitlesFileButton } from "./clinic-requests";
@@ -55,6 +55,16 @@ export type PostState = { approval: "pending" | "approved"; posted: boolean; ask
 export function postControls(s: PostState): { ask: boolean; tick: boolean; done: boolean } {
   const ask = s.asked && !s.marked && s.approval === "approved" && !s.posted;
   return { ask, tick: s.approval === "approved" && !ask, done: s.marked && s.posted };
+}
+
+/**
+ * "Post the next one": the week's next video still to post, on its own page
+ * under the same signed link. Only once this video is ticked as posted, so
+ * the page never pulls the dentist away from a video that has not gone out.
+ * A query-only address: it stays on whichever host and path this page has.
+ */
+export function nextPostHref(view: { next?: { id: string } }, token: string, posted: boolean): string | null {
+  return posted && view.next && token ? `?t=${encodeURIComponent(token)}&v=${encodeURIComponent(view.next.id)}` : null;
 }
 
 export type PostCall = (action: "approve" | "posted" | "shared", extra?: Record<string, unknown>) => Promise<boolean>;
@@ -160,7 +170,7 @@ function Ready({ view, token, appUrl, endpoint }: { view: Extract<PostView, { st
     run: share.run,
     call: postCaller(endpoint, token, item.id),
     device: () => deviceKind(),
-    internal: () => isInternalBrowser(),
+    internal: () => isInternalClient(),
     failed: p.page.approveFailed,
   });
 
@@ -171,6 +181,7 @@ function Ready({ view, token, appUrl, endpoint }: { view: Extract<PostView, { st
 
   const controls = postControls(state);
   const ask = controls.ask;
+  const nextHref = nextPostHref(view, token, posted);
 
   const label = share.busy ? t.preparing : share.again ? t.tapAgain : approval === "pending" ? p.approveSaveCopy : share.method === "download" ? p.downloadAndCopy : p.saveAndCopy;
 
@@ -242,6 +253,15 @@ function Ready({ view, token, appUrl, endpoint }: { view: Extract<PostView, { st
           <CircleCheck className={`h-5 w-5 ${posted ? "fill-dv-teal text-white" : "text-dv-muted"}`} aria-hidden="true" />
           {posted ? t.post.posted : t.post.markPosted}
         </button>
+      )}
+      {nextHref && view.next && (
+        <a href={nextHref} data-next-post className="dv-btn dv-btn-primary mt-3 w-full flex-col gap-0.5 !rounded-2xl px-5 py-3">
+          <span className="flex items-center gap-2">
+            {t.post.postNext}
+            <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+          </span>
+          <span dir="auto" className="max-w-full truncate text-xs font-normal opacity-90">{view.next.title}</span>
+        </a>
       )}
       <p className="mt-4 text-xs text-dv-muted">{p.page.approvedNote}</p>
       <a href={appUrl} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-dv-teal underline-offset-4 hover:underline">

@@ -9,13 +9,13 @@ export const DV_OPEN_GRAPH = {
   siteName: "DentVideo",
   type: "website",
   title: "DentVideo: patient-education videos for dental clinics",
-  description: "Five patient-education videos every Monday, software-checked before you see them. You approve. You post.",
+  description: "Five narrated, captioned patient-education videos for dental clinics every Monday, with your logo. Software-checked. You approve. You post.",
 } as const satisfies NonNullable<Metadata["openGraph"]>;
 
 export const DV_TWITTER = {
   card: "summary_large_image",
   title: "DentVideo: patient-education videos for dental clinics",
-  description: "Your dentist's own voice, cut into captioned short videos. Software-checked before you see them. Approved by you.",
+  description: "Five narrated, captioned patient-education videos for dental clinics every Monday, with your logo. Software-checked. You approve. You post.",
 } as const satisfies NonNullable<Metadata["twitter"]>;
 
 /** The in-app path of the English landing's card (app/dentvideo/opengraph-image.tsx): no parameters, so it always exists. */

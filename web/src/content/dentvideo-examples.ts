@@ -429,9 +429,9 @@ export const EXAMPLES: ExampleVideo[] = [
     summary:
       "A myth-and-fact video for patients considering whitening. It explains that whitening done as directed usually doesn't thin enamel because it works on stains, not tooth structure, that short-lived sensitivity is the common side effect and usually fades, and suggests skipping dark drinks afterwards. It closes by suggesting the viewer ask their dentist which whitening plan fits their teeth.",
     onScreen: [
-      "Whitening your teeth? Not as harsh as you think.",
+      "Does whitening thin enamel?",
       "Whitening done as directed usually doesn't thin enamel.",
-      "It lifts stains, not enamel.",
+      "It works on stains, not enamel.",
       "Common: short-lived sensitivity. Not typical: enamel thinning.",
       "Sensitivity usually fades after whitening.",
       "After whitening: skip dark drinks; follow your dentist's advice.",
@@ -454,7 +454,7 @@ export const EXAMPLES: ExampleVideo[] = [
       "Brush: soft brush, cool water. Skip: toothpaste.",
       "Brush them gently so buildup doesn't linger.",
       "Use cool water so the tray keeps its shape.",
-      "Ask if your aligner care routine needs a quick check.",
+      "Ask us to check your aligner care routine.",
     ],
   },
   {

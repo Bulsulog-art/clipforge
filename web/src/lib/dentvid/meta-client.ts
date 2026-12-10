@@ -5,6 +5,8 @@ import {
   fbcOf,
   fbclidFrom,
   metaAllowedUrl,
+  metaCleanSearch,
+  metaMayRun,
   metaPixelId,
   metaWithdrawalPending,
   readMetaClick,
@@ -16,7 +18,7 @@ import {
 } from "./meta-ads";
 import { metaOptedOut, metaPaidVisit, metaPrivacySignal, metaPromptRequired, readMetaNoPrompt, writeMetaNoPrompt, writeMetaOptOut } from "./meta-basis";
 import { fetchDvGeo, type DvGeo } from "./geo-client";
-import { isInternalBrowser } from "./internal-flag";
+import { isInternalClient } from "./internal-flag";
 
 /**
  * The browser side of Meta measurement. Nothing here loads or sends anything
@@ -56,14 +58,39 @@ type MetaWindow = Window & { fbq?: Fbq; _fbq?: Fbq };
 export const META_SCRIPT_SRC = "https://connect.facebook.net/en_US/fbevents.js";
 
 /**
+ * Take the keys this site does not know out of the page address, so the pixel
+ * (which sends the address with every event) never carries them: an ad link
+ * with another tool's parameter no longer switches measurement off, and that
+ * parameter still does not reach Meta. Allowed keys (fbclid, utm_*, the
+ * funnel's own) stay; a private key is never touched (the pixel stays off).
+ * True when the address is clean afterwards. The history entry's state is
+ * kept, so Next's router is not disturbed. Never throws.
+ */
+export function cleanMetaAddress(w: Window = window): boolean {
+  try {
+    const loc = w.location;
+    const clean = metaCleanSearch(loc.search ?? "");
+    if (clean === null) return false;
+    if (clean !== (loc.search ?? "")) w.history.replaceState(w.history.state, "", `${loc.pathname}${clean}${loc.hash ?? ""}`);
+    // Read back: a browser that refused the rewrite keeps the pixel off.
+    return metaAllowedUrl({ pathname: w.location.pathname, search: w.location.search ?? "" });
+  } catch {
+    return false;
+  }
+}
+
+/**
  * May anything be sent to Meta from this page right now? The pixel sends the
- * page address and the referrer with every event, so both must pass
- * metaAllowedUrl (no app page, no demo token: security round 2026-12-02 M1).
+ * page address and the referrer with every event, so both must pass the URL
+ * rules (no app page, no demo token: security round 2026-12-02 M1). Keys this
+ * site does not know are taken out of the address first (cleanMetaAddress),
+ * and only once everything else allows the pixel.
  */
 export function metaActive(w: Window = window, pixel = metaPixelId()): boolean {
   try {
     const referrer = typeof document === "undefined" ? "" : String(document.referrer ?? "");
-    return !!pixel && metaBasis() !== null && !isInternalBrowser() && metaAllowedUrl(w.location, referrer, w.location.hostname);
+    if (!pixel || metaBasis() === null || isInternalClient() || !metaMayRun(w.location, referrer, w.location.hostname)) return false;
+    return cleanMetaAddress(w);
   } catch {
     return false;
   }
@@ -122,7 +149,7 @@ export async function startMeta(geo: () => Promise<DvGeo | null> = fetchDvGeo): 
   try {
     noPrompt = false;
     const pixel = metaPixelId();
-    if (!pixel || isInternalBrowser() || metaPrivacySignal() || metaOptedOut()) return "off";
+    if (!pixel || isInternalClient() || metaPrivacySignal() || metaOptedOut()) return "off";
     const fbclid = fbclidFrom(window.location.search);
     const consent = readMetaConsent();
     if (consent?.v === "granted") {
@@ -130,7 +157,7 @@ export async function startMeta(geo: () => Promise<DvGeo | null> = fetchDvGeo): 
       return loadMetaPixel(pixel) ? "loaded" : "off";
     }
     if (consent?.v === "denied" || (!fbclid && !readMetaNoPrompt())) return "off";
-    if (!metaAllowedUrl(window.location, String(document.referrer ?? ""), window.location.hostname)) return "off";
+    if (!metaMayRun(window.location, String(document.referrer ?? ""), window.location.hostname)) return "off";
     const g = await geo().catch(() => null);
     if (g?.country && !metaPromptRequired(g.country)) {
       // Asked again: the visitor may have opted out while the country was looked up.
@@ -204,7 +231,7 @@ export function metaSignal(eventId = newEventId()): MetaSignal | null {
 }
 
 /**
- * Lead: a logo preview was made. Once per tab. The browser event, plus its
+ * Lead: the preview was started (a logo chosen or a clinic name typed). Once per tab. The browser event, plus its
  * server copy (same id) only after Accept: a visit measured without a prompt
  * sends nothing through our server.
  */

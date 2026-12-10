@@ -380,7 +380,7 @@ const FREE_VIDEOS: Guide = {
     {
       heading: "When does making or buying videos make more sense?",
       paragraphs: [
-        "When you want to post regularly in your own feed, under your own name, on the treatments you offer. The honest options are filming short answers yourself, licensing a chairside video library, hiring an agency or using software; [the four ways to get patient education videos](guide:best-way-to-get-patient-education-videos) compares them, and [dental videos without being on camera](guide:dental-videos-without-being-on-camera) covers the no-filming routes. For a side-by-side look at the tools, see [DentVideo, an agency, Canva or ChatGPT](video:dentvideo-vs-agency-canva-chatgpt).",
+        "When you want to post regularly in your own feed, under your own name, on the treatments you offer. The honest options are filming short answers yourself, licensing a chairside video library, or [hiring an agency or using software](guide:dental-video-marketing-agency-or-software); [the five ways to get patient education videos](video:ways-to-make-dental-patient-education-videos) compares them, and [dental videos without being on camera](guide:dental-videos-without-being-on-camera) covers the no-filming routes.",
         "[DentVideo](landing:) is one of those options: every Monday it makes five narrated, captioned vertical videos in your clinic's colors, only on treatments you offer, each software-checked for clinical accuracy and advertising rules. The videos are yours to post once you approve them. It is a paid plan, not a free library; you can [see a live preview with your logo](start:) before choosing one.",
       ],
     },

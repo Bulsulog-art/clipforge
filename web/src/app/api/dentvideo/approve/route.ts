@@ -18,7 +18,8 @@ export const dynamic = "force-dynamic";
 const HEADERS = { "cache-control": "no-store", "x-robots-tag": "noindex", "content-type": "text/html; charset=utf-8", "referrer-policy": "no-referrer" };
 
 async function respond(req: Request, method: "GET" | "POST") {
-  const appUrl = `${lifecycleConfig().base}/app`;
+  const base = lifecycleConfig().base;
+  const appUrl = `${base}/app`;
   const language = requestLocale(req.headers.get("cookie"), req.headers.get("accept-language"));
   // Same budget as the unsubscribe page: a person taps this a few times at most.
   const limit = await limitChecks([{ key: `rl:approve:ip:${clientIp(req.headers)}`, rule: LIMITS.unsubscribeIp }]);
@@ -34,6 +35,8 @@ async function respond(req: Request, method: "GET" | "POST") {
       store: () => supabaseApproveStore(dvAdmin()),
       secret: unsubscribeSecret(),
       appUrl,
+      // After approving, each approved video links to its own no-login post page (lib/dentvid/post-link.ts).
+      postUrl: `${base}/post`,
       onApproved: (clinicId, n) => {
         for (let i = 0; i < n; i++) void recordEvent("video_approved", { clinicId });
       },

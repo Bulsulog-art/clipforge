@@ -119,3 +119,43 @@ describe("code_verified: the account's first touch and the device", () => {
     expect(b.props).toEqual({ geo: "US" });
   });
 });
+
+describe("code_verified: which screen the code was entered on (funnel QA 2026-12-09)", () => {
+  /** Send a code and confirm it with this extra body; the code_verified row and the answer. */
+  async function confirmWith(extra: Record<string, unknown>) {
+    user = { id: A, email: "dr@a.example", app_metadata: { product: "dentvideo" } };
+    await call({ action: "send" });
+    const res = await call({ action: "confirm", code: lastCode(), ...extra });
+    await vi.waitFor(() => expect(rows.filter((r) => r.name === "code_verified").length).toBeGreaterThan(0));
+    return { res, row: rows.pop()! };
+  }
+
+  it("the card right after sign-up is counted as where: signup, the plan step's gate as where: plan, beside the tab's tags", async () => {
+    const early = await confirmWith({ where: "signup", attribution: { utm_source: "meta", utm_medium: "paid_social", utm_campaign: "us-meta-dentists-01", device: "mobile" } });
+    expect(early.res).toMatchObject({ status: 200, body: { verified: true } });
+    expect(early.row.props).toEqual({ utm_source: "meta", utm_medium: "paid_social", utm_campaign: "us-meta-dentists-01", device: "mobile", where: "signup", geo: "US" });
+    const gate = await confirmWith({ where: "plan" });
+    expect(gate.row.props).toEqual({ where: "plan", geo: "US" });
+  });
+
+  it("an older page that sends no screen, or a made-up one, still confirms; the event simply has no where", async () => {
+    const none = await confirmWith({});
+    expect(none.res).toMatchObject({ status: 200, body: { verified: true } });
+    expect(none.row.props).toEqual({ geo: "US" });
+    const odd = await confirmWith({ where: "<script>" });
+    expect(odd.res).toMatchObject({ status: 200, body: { verified: true } });
+    expect(odd.row.props).toEqual({ geo: "US" });
+    // The attribution cannot smuggle a where of its own past the body's enum either.
+    const smuggled = await confirmWith({ attribution: { where: "admin" } });
+    expect(smuggled.row.props).toEqual({ geo: "US" });
+  });
+
+  it("a wrong code on the early card is refused as anywhere else, and nothing is counted", async () => {
+    user = { id: A, email: "dr@a.example", app_metadata: { product: "dentvideo" } };
+    await call({ action: "send" });
+    const res = await call({ action: "confirm", code: lastCode() === "000000" ? "111111" : "000000", where: "signup" });
+    expect(res).toMatchObject({ status: 400, body: { reason: "wrong" } });
+    expect(rows.filter((r) => r.name === "code_verified")).toEqual([]);
+    expect(user.app_metadata).not.toHaveProperty("email_verified_at");
+  });
+});
