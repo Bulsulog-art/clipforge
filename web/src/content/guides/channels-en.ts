@@ -476,7 +476,7 @@ const NO_CAMERA: Guide = {
       paragraphs: [
         "Pick a format, batch the work, and keep a rhythm you can sustain. Two to five videos a week is realistic for most practices; see [how often a dental practice should post](guide:how-often-should-a-dental-practice-post). Our [dental social media content calendar](guide:dental-social-media-content-calendar) gives you 52 weeks of topics.",
         "[DentVideo](landing:) was built for practices that do not want to film every week. Every Monday it delivers five narrated, captioned vertical patient-education videos in your practice's colors and logo, with no avatar faces and no fake patients: the narration is a synthetic voice and the site says so. Every script is software-checked for clinical accuracy and advertising rules, and nothing is published until the dentist approves it. On the Practice plan, a dentist who is ready can also record a few minutes and get captioned clips of their own voice. You can [see a free preview of your own videos](start:) before choosing a plan.",
-        "To weigh this against filming yourself, a stock video library or an agency, see [four ways to get patient education videos](guide:best-way-to-get-patient-education-videos).",
+        "To weigh this against filming yourself, a stock video library or an agency, see [the five ways to get patient education videos](video:ways-to-make-dental-patient-education-videos).",
       ],
     },
   ],

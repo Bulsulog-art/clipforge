@@ -5,12 +5,12 @@ export const de: LandingContent = {
   meta: {
     title: "DentVideo: jeden Montag Aufklärungsvideos für Zahnarztpraxen",
     description:
-      "Jeden Montag fünf fertige Aufklärungsvideos mit Ihrem Logo, mit Blick auf das Werberecht geschrieben und softwaregestützt geprüft. Sie geben frei.",
+      "Jeden Montag fünf fertige Aufklärungsvideos für Ihre Zahnarztpraxis, mit Ihrem Logo, softwaregestützt mit Blick auf das Werberecht geprüft. Sie geben frei.",
     ogDescription: "Aufklärung statt Werbung. Jeden Montag fertig.",
   },
   hero: {
     eyebrow: "Für Zahnarztpraxen · Aufklärung statt Werbung",
-    h1: "Fünf Aufklärungsvideos für Ihre Praxis, jeden Montag.",
+    h1: "Fünf Aufklärungsvideos für Ihre Zahnarztpraxis, jeden Montag.",
     lead: "Fertig vertont, untertitelt, mit Ihrem Logo und in Ihren Praxisfarben. Jedes Skript wird mit Blick auf das Werberecht Ihres Landes geschrieben und vorab softwaregestützt auf fachliche Richtigkeit geprüft. Sie geben frei und teilen über Ihr eigenes Konto.",
     cta: "Mit Ihrem Praxisnamen ansehen",
     ctaHint: "Vorschau mit Ihrem Praxisnamen, ohne Anmeldung sichtbar",

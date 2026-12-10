@@ -111,7 +111,7 @@ describe("mobile site pass 2026-12-03", () => {
 
   it("Polish: no one-letter word ends a line (bound to the next word), anywhere in the landing copy or the hero definition", () => {
     // "Państwa gabinetu, w / każdy poniedziałek." was the hero headline at 360 px.
-    expect(LANDING.pl.hero.h1).toContain(`w${NBSP}każdy`);
+    expect(LANDING.pl.hero.h1).toContain(`co${NBSP}poniedziałek`);
     for (const s of strings(LANDING.pl)) expect(s, s).not.toMatch(/(^|[\s(„"«])[aiouwzAIOUWZ] /);
     const page = renderToStaticMarkup(createElement(DentVideoLanding, { locale: "pl" }));
     const at = page.indexOf("data-definition");

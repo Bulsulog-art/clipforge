@@ -42,7 +42,7 @@ export const SOLUTIONS_EN: SolutionPage[] = [
         heading: "Why not a general AI video generator?",
         paragraphs: [
           "General AI video tools are good at producing something quickly: an avatar reading a script, stock clips, a template. For a dental clinic that is where the work starts, not where it ends. Someone still has to choose topics that match your treatments, write a script that is clinically sound, and keep out the words health-advertising rules restrict: “painless”, guarantees, prices, discounts, before-and-after promises, testimonials.",
-          "DentVideo was built around that second part. There are no avatar faces, fake doctors or stock patients: background images (stock photos and AI-generated images) show objects and empty rooms, never people, and every video carries your own logo and colors. The scripts are written for your country's patients and software-checked twice before they reach you. If you want to compare the options side by side, read [DentVideo vs an agency, Canva and ChatGPT](video:dentvideo-vs-agency-canva-chatgpt).",
+          "DentVideo was built around that second part. There are no avatar faces, fake doctors or stock patients: background images (stock photos and AI-generated images) show objects and empty rooms, never people, and every video carries your own logo and colors. The scripts are written for your country's patients and software-checked twice before they reach you. If you want to compare the options side by side, read [the five ways to make patient-education videos, compared](video:ways-to-make-dental-patient-education-videos).",
         ],
       },
       {
@@ -114,100 +114,6 @@ export const SOLUTIONS_EN: SolutionPage[] = [
       },
     ],
     guides: ["patient-education-videos", "instagram-videos-for-dentists", "dental-social-media-post-ideas", "dental-social-media-advertising-rules", "dental-social-media-content-calendar"],
-    published: "2026-11-09",
-    reviewed: "2026-11-10",
-  },
-  {
-    locale: "en",
-    slug: "dentvideo-vs-agency-canva-chatgpt",
-    kind: "compare",
-    nav: "DentVideo vs agency, Canva, ChatGPT",
-    anchor: "how DentVideo compares with an agency, Canva and ChatGPT",
-    blurb: "A fair side-by-side: what each option gives a dental clinic, how much of your time it takes, and who checks the advertising rules.",
-    queries: [
-      "dental social media marketing agency",
-      "dental marketing agency",
-      "dental social media manager",
-      "canva dental templates",
-      "chatgpt for dentists",
-      "dental video marketing",
-    ],
-    seoTitle: "DentVideo vs Agency vs Canva vs ChatGPT",
-    seoDescription:
-      "An honest comparison for dental clinics: what an agency, Canva, ChatGPT and DentVideo each give you, the time they take and who checks the ad rules.",
-    h1: "DentVideo, an agency, Canva or ChatGPT: which fits your clinic's videos?",
-    intro:
-      "All four can help a dental clinic post videos, but they do different jobs. An agency does the work for you and charges for its time; Canva gives you templates to design yourself; ChatGPT drafts text and ideas; DentVideo makes five software-checked patient-education videos a week for you to approve. The right choice depends on your budget, your time and who checks the health-advertising rules.",
-    table: {
-      caption: "Videos for a dental clinic: four ways to get them",
-      columns: ["DentVideo", "Social media agency", "Canva", "ChatGPT"],
-      rows: [
-        { label: "What you get", values: ["Five finished, narrated and captioned videos a week", "Whatever the contract covers: often posts, filming, ads, comments", "Templates and an editor. You make the video", "Text: ideas, scripts, captions"] },
-        { label: "Your time each week", values: ["A few minutes to watch and approve", "Briefings, feedback rounds, sign-offs", "Hours to write, design, record and edit", "Prompting, checking, then making the video elsewhere"] },
-        { label: "Who picks topics", values: ["From your treatments and what patients search", "The agency's calendar, agreed with you", "You", "You, with suggestions"] },
-        { label: "Health-advertising check", values: ["Every script and caption, software-checked before you see it", "Depends on the agency, so ask", "Up to you", "Up to you"] },
-        { label: "Clinical accuracy check", values: ["Software set up to think like a general dentist. You decide", "Depends on the agency", "Up to you", "Up to you. It can be wrong"] },
-        { label: "Your own face on screen", values: ["Record a few minutes. Clips cut for you", "Usually, with on-site filming", "If you film and edit it", "No"] },
-        { label: "Commitment", values: ["Monthly, no minimum term", "Often a retainer with a minimum term", "Subscription design tool", "General AI subscription"] },
-      ],
-      note: "Agencies differ a lot. The middle columns describe typical set-ups, not any one provider.",
-    },
-    sections: [
-      {
-        heading: "When an agency is the better choice",
-        paragraphs: [
-          "If you want someone to run everything (filming in the clinic, paid ads, answering comments, a website), a good dental marketing agency does more than any tool. You pay for people's time, so it usually costs considerably more, and you take part in briefings and approvals. Before signing, ask who checks the content against your country's health-advertising rules. Our guide on [choosing an agency or software](guide:dental-video-marketing-agency-or-software) lists the questions.",
-        ],
-      },
-      {
-        heading: "When Canva is enough",
-        paragraphs: [
-          "Canva is a general design tool with dental templates for posters, flyers and posts. It is a sensible choice if someone on your team enjoys designing and has a few hours a week. It does not know what you may say: the script, the claims and the clinical accuracy are your responsibility, and so is turning a template into a narrated video.",
-        ],
-      },
-      {
-        heading: "Where ChatGPT helps, and where it stops",
-        paragraphs: [
-          "ChatGPT and similar assistants are quick at ideas, first drafts and captions. They do not know your treatment list or brand unless you tell them each time, they can state things confidently that are wrong, and they have no built-in check for dental advertising rules in your country. Their output is text to check, not a finished video in your colors.",
-        ],
-      },
-      {
-        heading: "When DentVideo fits",
-        paragraphs: [
-          "DentVideo fits a clinic that wants to post regularly, does not have hours each week, and wants the risky words kept out before anything reaches the dentist. You get [five finished AI dental videos a week](video:ai-dental-video-maker), software-checked for advertising rules and clinical accuracy, and you approve each one. It does not run ads, film in your clinic or post for you. If you need that too, an agency can post DentVideo's videos alongside its own work. [See a live preview with your own logo](start:) before deciding.",
-        ],
-      },
-      {
-        heading: "Questions to ask whichever you choose",
-        paragraphs: [],
-        list: [
-          "Who checks each post against our country's health-advertising rules, and before or after it goes out?",
-          "Who checks that clinical statements are correct?",
-          "How much of my time does a normal week take?",
-          "Is there a minimum term, and what happens to the content if we stop?",
-          "Does it use patient photos, testimonials or before-and-after images, and with what consent? See [patient consent for dental social media](guide:patient-consent-dental-social-media).",
-        ],
-      },
-    ],
-    faq: [
-      {
-        q: "Is DentVideo cheaper than a dental marketing agency?",
-        a: "Usually, because it is software rather than people's time. See the plans on the [DentVideo homepage](landing:). An agency can do more (filming, ads, comments), so compare what you actually need, not only the price.",
-      },
-      {
-        q: "Can I use DentVideo together with Canva or ChatGPT?",
-        a: "Yes. You can keep Canva for posters and flyers and an assistant for newsletters, and let DentVideo supply the weekly videos.",
-      },
-      {
-        q: "Can my agency post DentVideo's videos?",
-        a: "Yes. You approve the videos in DentVideo and download them. Whoever runs your accounts can post them.",
-      },
-      {
-        q: "Does DentVideo guarantee the videos comply with the rules?",
-        a: "No one can honestly guarantee that. DentVideo filters commonly restricted claims and flags anything worth a second look. You approve every video and stay responsible for what you publish.",
-      },
-    ],
-    guides: ["dental-video-marketing-agency-or-software", "dental-social-media-advertising-rules", "patient-consent-dental-social-media", "dental-social-media-post-ideas"],
     published: "2026-11-09",
     reviewed: "2026-11-10",
   },

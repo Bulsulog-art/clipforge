@@ -5,7 +5,7 @@ export const en: LandingContent = {
   meta: {
     title: "DentVideo: patient-education videos for dental clinics",
     description:
-      "Five finished, narrated patient-education videos every Monday, with your logo and colors, software-checked for advertising rules and accuracy. You approve.",
+      "Five narrated, captioned patient-education videos for your dental clinic every Monday, with your logo, software-checked for ad rules. You approve and post.",
     ogDescription: "Five finished patient-education videos every Monday. You approve. You post.",
   },
   hero: {
@@ -13,7 +13,7 @@ export const en: LandingContent = {
     // The outcome in one line. "patient-education", never "patient videos" (US readers hear testimonials), and
     // "You approve. You post." (the clinic posts from its own accounts; "You just approve." was not true).
     // No-break spaces keep "You approve." and "You post." whole on a phone (no "You" left at a line end).
-    h1: "A week of patient-education videos, every Monday. You\u00a0approve. You\u00a0post.",
+    h1: "Dental patient-education videos, every Monday. You\u00a0approve. You\u00a0post.",
     lead: "Five finished videos a week, narrated and captioned, with your logo and colors. Every script is software-checked for health-advertising rules and clinical accuracy before you see it.",
     cta: "See it with your clinic's name",
     ctaHint: "Preview with your clinic's name, no sign-up needed to see it",

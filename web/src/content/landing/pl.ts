@@ -5,12 +5,12 @@ export const pl: LandingContent = {
   meta: {
     title: "DentVideo: filmy edukacyjne dla gabinetów stomatologicznych",
     description:
-      "W każdy poniedziałek pięć gotowych filmów edukacyjnych z logo i w kolorach gabinetu, sprawdzonych przez oprogramowanie. Państwo zatwierdzają.",
+      "W\u00a0każdy poniedziałek pięć gotowych filmów edukacyjnych dla gabinetu stomatologicznego, z logo i\u00a0w\u00a0jego kolorach, sprawdzonych przez oprogramowanie.",
     ogDescription: "Pięć gotowych filmów dla pacjentów w każdy poniedziałek. Państwo zatwierdzają.",
   },
   hero: {
     eyebrow: "Dla gabinetów stomatologicznych · Edukacja, nie reklama",
-    h1: "Pięć filmów edukacyjnych dla Państwa gabinetu, w każdy poniedziałek.",
+    h1: "Pięć filmów edukacyjnych dla gabinetu stomatologicznego co\u00a0poniedziałek.",
     lead: "Gotowe, z lektorem i napisami, z logo i w kolorach gabinetu. Każdy scenariusz jest sprawdzany przez oprogramowanie pod kątem zasad reklamy usług medycznych i poprawności klinicznej, zanim go Państwo zobaczą. Państwo zatwierdzają i udostępniają z własnego konta.",
     cta: "Zobaczyć z nazwą gabinetu",
     ctaHint: "Podgląd z nazwą gabinetu, bez rejestracji",

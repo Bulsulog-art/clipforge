@@ -31,7 +31,7 @@ import { StartForm } from "@/components/dentvid/start-form";
 import { PlanPanel } from "@/components/dentvid/plan-panel";
 import { dvAvailablePlans } from "@/lib/dentvid/billing";
 import { legalPagesOn } from "@/lib/dentvid/legal";
-import { legalJsonLd, legalMetadata, organizationNode } from "@/lib/dentvid/seo-guides";
+import { NOINDEX_LEGAL_KINDS, legalJsonLd, legalMetadata, organizationNode } from "@/lib/dentvid/seo-guides";
 import { sitemapUrls, sitemapXml } from "@/lib/dentvid/sitemap";
 import { llmsFullTxt, llmsTxt } from "@/lib/dentvid/llms";
 import { dentvideoHref } from "@/lib/dentvid/host";
@@ -302,12 +302,17 @@ describe("legal pages: routes, links, sitemap, metadata", () => {
     nav.path = "/dentvideo";
   });
 
-  it("the sitemap lists every legal page with its translations", () => {
+  it("the sitemap lists the imprint with its translations, and not the noindex documents (2026-12-10)", () => {
     const urls = sitemapUrls();
-    for (const [l, k] of LEGAL_PAGES) expect(urls, `${l} ${k}`).toContain(`https://dentvideo.com${l === "en" ? "" : `/${l}`}/${k}`);
+    for (const [l, k] of LEGAL_PAGES) {
+      const url = `https://dentvideo.com${l === "en" ? "" : `/${l}`}/${k}`;
+      if (NOINDEX_LEGAL_KINDS.includes(k)) expect(urls, `${l} ${k}`).not.toContain(url);
+      else expect(urls, `${l} ${k}`).toContain(url);
+    }
     const xml = sitemapXml();
     expect(xml).toContain('hreflang="de" href="https://dentvideo.com/de/imprint"');
-    expect(xml).toContain('hreflang="x-default" href="https://dentvideo.com/terms"');
+    expect(xml).toContain('hreflang="x-default" href="https://dentvideo.com/imprint"');
+    expect(xml).not.toContain("https://dentvideo.com/terms");
   });
 
   it("llms.txt links the legal pages and names the operator", () => {
@@ -319,10 +324,11 @@ describe("legal pages: routes, links, sitemap, metadata", () => {
     expect(t).toContain("03784410");
   });
 
-  it("metadata: canonical, hreflang for all eight languages, indexable", () => {
+  it("metadata: canonical, hreflang for all eight languages; the imprint indexable, the other documents noindex, follow", () => {
     for (const [l, k] of LEGAL_PAGES) {
       const m = legalMetadata(k, l);
-      expect(m.robots, `${l} ${k}`).toBeUndefined();
+      if (NOINDEX_LEGAL_KINDS.includes(k)) expect(m.robots, `${l} ${k}`).toEqual({ index: false, follow: true });
+      else expect(m.robots, `${l} ${k}`).toBeUndefined();
       const langs = (m.alternates?.languages ?? {}) as Record<string, string>;
       expect(Object.keys(langs).length).toBe(LOCALES.length + 1);
       expect(String(m.alternates?.canonical)).toMatch(new RegExp(`/${k}$`));

@@ -32,6 +32,7 @@ import {
   jsonLdHtml,
   legalJsonLd,
   legalMetadata,
+  NOINDEX_LEGAL_KINDS,
   solutionJsonLd,
   solutionMetadata,
 } from "./seo-guides";
@@ -50,7 +51,7 @@ const PAGES: { path: string; meta: Metadata; ld: unknown }[] = [
   ...EXAMPLES.map((e) => ({ path: examplePath(e), meta: exampleMetadata(e), ld: exampleJsonLd(e) })),
   ...GUIDES.map((g) => ({ path: guidePath(g), meta: guideMetadata(g), ld: guideJsonLd(g) })),
   ...SOLUTIONS.map((p) => ({ path: solutionPath(p), meta: solutionMetadata(p), ld: solutionJsonLd(p) })),
-  ...LEGAL_KINDS.flatMap((k) => LOCALES.map((l) => ({ path: legalPath(k, l), meta: legalMetadata(k, l), ld: legalJsonLd(k, l) }))),
+  ...LEGAL_KINDS.filter((k) => !NOINDEX_LEGAL_KINDS.includes(k)).flatMap((k) => LOCALES.map((l) => ({ path: legalPath(k, l), meta: legalMetadata(k, l), ld: legalJsonLd(k, l) }))),
 ];
 
 const languagesOf = (m: Metadata) => (m.alternates?.languages ?? {}) as Record<string, string>;

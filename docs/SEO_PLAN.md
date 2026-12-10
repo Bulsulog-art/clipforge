@@ -237,9 +237,17 @@ video embeds (a DentVideo sample answering the guide's question) with VideoObjec
    ChatGPT search and Copilot, so this matters for GEO.
 4. **IndexNow** — after each deploy that adds or changes pages: `node scripts/indexnow.mjs` (from the repo root,
    network access to dentvideo.com and api.indexnow.org; no account). Expect HTTP 200 or 202.
-5. **Yandex Webmaster** (optional, useful for Türkiye) — IndexNow already pings Yandex; verification gives query data.
-6. **Google Business Profile** — not applicable (no physical customer location); skip.
-7. Have a **native professional skim the rules guides** once (a Turkish diş hekimi or health lawyer, a German
+5. **http → https should be permanent** (measured 2026-12-10: `http://dentvideo.com/` answers **307**, no Server
+   header, same from two networks). The app never sees that request: Coolify's Traefik answers it with the
+   `redirect-to-https` redirectScheme middleware, which is temporary unless told otherwise. Owner step, in Coolify
+   (not in this repo): web application `y11bhiffmpb3u2hdekwhjhdq` → Configuration → General → **Container Labels** →
+   add the line `traefik.http.middlewares.redirect-to-https.redirectscheme.permanent=true` → Save → Redeploy.
+   Check: `curl -sI http://dentvideo.com/` answers 308 (or 301) with `location: https://dentvideo.com/`. If Coolify
+   names the middleware differently in that label list, use the name it shows on the `traefik.http.routers.http-…`
+   line. www and `/de/` already answer 308.
+6. **Yandex Webmaster** (optional, useful for Türkiye) — IndexNow already pings Yandex; verification gives query data.
+7. **Google Business Profile** — not applicable (no physical customer location); skip.
+8. Have a **native professional skim the rules guides** once (a Turkish diş hekimi or health lawyer, a German
    Medizinrecht contact, a Spanish colegio contact, a French Ordre-aware contact, a UK/US compliance person). The
    guides are hedged and sourced, but a named reviewer is worth adding to the page (E-E-A-T) once one exists —
    do not invent one.
