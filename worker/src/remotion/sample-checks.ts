@@ -264,3 +264,48 @@ export function sceneStarts(scenes: readonly { seconds: number }[], fps = 30): n
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
 const round2 = (x: number) => Math.round(x * 100) / 100;
+
+// ------------------------------------------------------------------ KM-198, KM-199
+
+/**
+ * KM-198: the clinical look is light (white and pale-grey panels, untinted
+ * photos). A video whose average frame luma is under LIGHT.minMean has gone
+ * back to dark, tinted frames, whatever caused it.
+ * KM-199: a website sample or poster compressed below what the 2K render
+ * holds: a sample under 1.5 Mbps (web encode: CRF 18-20, about 3-6 Mbps) or a
+ * poster narrower than 1080 px reads soft on the page.
+ */
+export const LIGHT = { minMean: 140 } as const;
+export const SAMPLE_FILE = { minBitsPerSecond: 1_500_000, minPosterWidth: 1080 } as const;
+
+/** The average of the sampled frame lumas, and whether it is under LIGHT.minMean. */
+export function averageLuma(luma: readonly number[], min: number = LIGHT.minMean): { mean: number; dark: boolean } {
+  if (!luma.length) return { mean: 0, dark: true };
+  const mean = luma.reduce((a, b) => a + b, 0) / luma.length;
+  return { mean: Math.round(mean * 10) / 10, dark: mean < min };
+}
+
+/** What is wrong with a sample file's encode (empty when nothing). */
+export function sampleFileProblems(f: { bitsPerSecond?: number; posterWidth?: number }): string[] {
+  const out: string[] = [];
+  if (f.bitsPerSecond !== undefined && f.bitsPerSecond < SAMPLE_FILE.minBitsPerSecond)
+    out.push(`video at ${(f.bitsPerSecond / 1e6).toFixed(2)} Mbps, under ${SAMPLE_FILE.minBitsPerSecond / 1e6} Mbps`);
+  if (f.posterWidth !== undefined && f.posterWidth < SAMPLE_FILE.minPosterWidth) out.push(`poster ${f.posterWidth} px wide, under ${SAMPLE_FILE.minPosterWidth}`);
+  return out;
+}
+
+/** Overall bit rate (bits per second) and width of a local media file, by ffprobe. */
+export function probeFile(file: string): Promise<{ bitsPerSecond?: number; width?: number }> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      "ffprobe",
+      ["-v", "error", "-select_streams", "v:0", "-show_entries", "format=bit_rate:stream=width", "-of", "json", file],
+      (err, stdout) => {
+        if (err) return reject(err);
+        const j = JSON.parse(stdout) as { format?: { bit_rate?: string }; streams?: { width?: number }[] };
+        const br = Number(j.format?.bit_rate);
+        resolve({ bitsPerSecond: Number.isFinite(br) && br > 0 ? br : undefined, width: j.streams?.[0]?.width });
+      },
+    );
+  });
+}

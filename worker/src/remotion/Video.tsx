@@ -14,6 +14,7 @@ import { VIDEO_CORNER_LOGO, logoStyleSchema, type LogoStyle } from "./logo-style
 import type { Theme } from "./theme.js";
 import { BackgroundLayer, PhotoBackdrop } from "./background-layer.js";
 import { photoTheme } from "./photo-overlay.js";
+import { ClinicalVideo } from "./clinical/ClinicalVideo.js";
 
 /**
  * Props the renderer is handed. The plan travels as data alongside the two
@@ -47,6 +48,19 @@ export const videoPropsSchema = z.object({
    * own name (first-customer audit, 2026-12-05).
    */
   clinicNameScale: z.number().min(1).max(2).optional(),
+  /**
+   * The narration's word timings ({w, s, e} in seconds), when known: the clinical
+   * look starts each scene's keyword highlight on the word's spoken start. Absent:
+   * a fixed delay (never a failure).
+   */
+  wordTimings: z.array(z.object({ w: z.string(), s: z.number(), e: z.number() })).max(2000).optional(),
+  /**
+   * Draw code diagrams a dentist has not signed off yet (clinical/topic.ts DIAGRAMS).
+   * Only sample-review renders set it; a clinic's week never does.
+   */
+  allowUnsignedDiagrams: z.boolean().optional(),
+  /** The clinical look's story-style progress bar (optional, to be A/B judged). */
+  progressBar: z.boolean().optional(),
 });
 
 export type VideoProps = z.infer<typeof videoPropsSchema>;
@@ -90,7 +104,10 @@ export function shownPhotos(plan: Pick<ScenePlan, "backgrounds">, backgroundSrcs
  * Scenes cross-fade rather than hard-cut. A hard cut between two full-bleed
  * type frames reads as a glitch; eight frames of overlap reads as an edit.
  */
-export const ClipForgeVideo: React.FC<VideoProps> = ({
+export const ClipForgeVideo: React.FC<VideoProps> = (props) =>
+  props.plan.theme === "clinical" ? <ClinicalVideo {...props} asStatic={asStatic} /> : <ThemedVideo {...props} />;
+
+const ThemedVideo: React.FC<VideoProps> = ({
   plan,
   footage,
   voiceoverSrc,

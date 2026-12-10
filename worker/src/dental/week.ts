@@ -122,14 +122,17 @@ export type WeekDeps = {
 export const VIDEO_ATTEMPTS = 2;
 
 /**
- * The one look every DentVideo video is made in: the cream, serif
- * "editorial" theme most published samples use. The planner used to choose
- * per video, so what a clinic received did not reliably look like the
- * samples it signed up for. A clinic's brand colour still repaints it
- * (remotion/theme.ts brandTheme); change this one line to change the
- * house look.
+ * The one look every DentVideo video is made in: the "clinical" theme (video
+ * quality v2, remotion/clinical/): white and pale-grey opaque panels with ink
+ * text over neutral, untinted 2K photos, the clinic's colour on one keyword,
+ * the brand bar and the badges. It replaced the cream, serif "editorial" look,
+ * whose text sat on tinted photos. The planner used to choose per video, so
+ * what a clinic received did not reliably look like the samples it signed up
+ * for. A clinic's brand colour repaints it through clinical/roles.ts (darkened
+ * where it would fall under 4.5:1); change this one line to change the house
+ * look. A changed video keeps the look it was first made in (keptLook).
  */
-export const HOUSE_THEME: ScenePlan["theme"] = "editorial";
+export const HOUSE_THEME: ScenePlan["theme"] = "clinical";
 
 /**
  * How a week keeps its videos from looking and closing alike (produceWeek →

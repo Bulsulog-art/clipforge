@@ -9,6 +9,7 @@ import { LIMITS, dimensions, sceneOffsets, stockQueries, totalSeconds } from "./
 import type { ScenePlan } from "./scene-plan.js";
 import { footageChoice, noteFootage, resolveStockClips, withoutFootageFields, type ShownClip } from "./stock.js";
 import { stageBackgrounds } from "./backgrounds.js";
+import { clinicalBackgrounds } from "./clinical/layout.js";
 import { CTA_LOGO, LOGO_MAX_UPSCALE, VIDEO_CORNER_LOGO, logoBox, type LogoStyle } from "./logo-style.js";
 import { ENCODE, fullFrameUpscale, imageSize, logoPixelsForScale, outputSize, type SourceSize } from "./resolution.js";
 import { renderTuning, type RenderTuning } from "./capacity.js";
@@ -118,6 +119,12 @@ export type RenderPlanArgs = {
   encode?: Partial<typeof ENCODE>;
   onProgress?: (fraction: number) => void;
   onWarn?: (message: string) => void;
+  /** Clinical look: the narration's word timings, for the keyword highlight (Video.tsx wordTimings). */
+  wordTimings?: { w: string; s: number; e: number }[];
+  /** Clinical look: draw diagrams no dentist has signed off yet. Sample review renders only; jobs never pass it. */
+  allowUnsignedDiagrams?: boolean;
+  /** Clinical look: the story-style progress bar. */
+  progressBar?: boolean;
   entryPoint?: string;
   /** Injected in tests: the stock search and download. */
   fetchImpl?: typeof fetch;
@@ -376,7 +383,9 @@ async function renderStaged(
   // Library photos behind the text (plan.backgrounds), staged like everything
   // else. If none could be had, the plan goes out without them: a plain
   // theme background beats a render that waits on an image that 404s.
-  const backgroundSrcs = await stageBackgrounds(plan.backgrounds, {
+  // The clinical look draws only the 2K stock photos, chosen for the video's topic (clinical/layout.ts).
+  const photoPaths = plan.theme === "clinical" ? clinicalBackgrounds(plan) : plan.backgrounds;
+  const backgroundSrcs = await stageBackgrounds(photoPaths, {
     assetDir,
     renderId,
     onWarn,
@@ -402,7 +411,7 @@ async function renderStaged(
   // The footage fields only chose the clips; the composition draws nothing from them.
   const shown = withoutFootageFields(filled.plan);
   const inputProps = {
-    plan: plan.backgrounds && !backgroundSrcs.length ? { ...shown, backgrounds: undefined } : shown,
+    plan: plan.theme === "clinical" ? { ...shown, backgrounds: backgroundSrcs.length ? (photoPaths as [string, ...string[]]) : undefined } : plan.backgrounds && !backgroundSrcs.length ? { ...shown, backgrounds: undefined } : shown,
     ...(backgroundSrcs.length ? { backgroundSrcs } : {}),
     footage: filled.footage,
     voiceoverSrc: stagedVoiceover,
@@ -410,6 +419,18 @@ async function renderStaged(
     watermark,
     logoSrc: stagedLogo,
     ...(stagedLogo && drawnLogoStyle ? { logoStyle: drawnLogoStyle } : {}),
+    ...(args.wordTimings?.length ? { wordTimings: args.wordTimings } : {}),
+    ...(args.allowUnsignedDiagrams ? { allowUnsignedDiagrams: true } : {}),
+    ...(args.progressBar ? { progressBar: true } : {}),
+  };
+  // The clinical look reports what its layout could not avoid as "DV-QA ..." browser warnings.
+  const qa = new Set<string>();
+  const onBrowserLog = (log: { text: string }) => {
+    const m = /DV-QA (.*)/.exec(log.text);
+    if (m && !qa.has(m[1])) {
+      qa.add(m[1]);
+      onWarn?.(`layout: ${m[1]}`);
+    }
   };
 
   // Use a specific browser binary when one is configured (a dev box with a
@@ -449,6 +470,7 @@ async function renderStaged(
     browserExecutable,
     ...(chromeMode ? { chromeMode } : {}),
     onProgress: onProgress ? ({ progress }) => onProgress(progress) : undefined,
+    onBrowserLog,
   });
 
   // The file that gets posted is the one measured: -14 LUFS / -1 dBTP whatever

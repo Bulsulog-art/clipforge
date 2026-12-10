@@ -47,7 +47,7 @@ describe("sample compression settings (KM-57)", () => {
 
   it("encodes to the sample budget, or copies the video when only the audio is redone", () => {
     const enc = sampleArgs({ audioSource: "a.mp4", videoSource: "a.mp4", output: "o.mp4", video: "encode", gainDb: 0, marginDb: 1 });
-    expect(enc.join(" ")).toContain("-c:v libx264 -b:v 240k -maxrate 300k -bufsize 600k");
+    expect(enc.join(" ")).toContain("-c:v libx264 -preset slow -profile:v high -pix_fmt yuv420p -crf 19 -maxrate 6000k -bufsize 12000k");
     expect(enc.join(" ")).toContain(`-c:a aac -b:a ${SAMPLE_AUDIO_KBPS}k`);
     expect(enc.join(" ")).toContain("-movflags +faststart");
     expect(enc[enc.indexOf("-af") + 1]).toContain("alimiter");

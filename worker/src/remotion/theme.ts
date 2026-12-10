@@ -54,6 +54,7 @@ const SANS = '"Inter", "Helvetica Neue", Helvetica, Arial, sans-serif';
 // Liberation/DejaVu). Noto Serif Display — a high-contrast display serif from
 // fonts-noto-core, with full Latin Extended (ą ę ł ń ś ź ż, ğ ş İ, ő ű) — is
 // what renders now; Playfair stays second for browsers that have it.
+const DISPLAY_SANS = '"Inter Display", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif';
 const SERIF = '"Noto Serif Display", "Playfair Display", Georgia, "Times New Roman", serif';
 
 /**
@@ -64,6 +65,7 @@ const SERIF = '"Noto Serif Display", "Playfair Display", Georgia, "Times New Rom
  */
 export const RENDER_FONTS = [
   "Inter", // fonts-inter
+  "Inter Display", // fonts-inter (4.0: InterDisplay-*.otf; the clinical look's headlines)
   "Noto Serif Display", // fonts-noto-core
   "Noto Sans CJK JP", // fonts-noto-cjk
   "Noto Sans CJK SC",
@@ -153,6 +155,25 @@ export const THEME_LIST: Theme[] = [
     displayFont: SERIF,
     bodyFont: SANS,
     radius: 4,
+    uppercaseDisplay: false,
+  },
+  {
+    // The DentVideo house look since v2 (clinical/ClinicalVideo.tsx draws it; these
+    // values are its fallback palette and what the shared helpers read). Ink on white,
+    // the clinic's brand split into roles by clinical/roles.ts.
+    id: "clinical",
+    name: "Clinical",
+    background: ["#FFFFFF", "#F5F7F6"],
+    backgroundAngle: 180,
+    foreground: "#0E1A1A",
+    muted: "#3E4B4B",
+    accent: "#0F766E",
+    onAccent: "#FFFFFF",
+    surface: "rgba(14,26,26,0.05)",
+    border: "rgba(14,26,26,0.12)",
+    displayFont: DISPLAY_SANS,
+    bodyFont: SANS,
+    radius: 40,
     uppercaseDisplay: false,
   },
 ];
