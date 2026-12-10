@@ -107,7 +107,7 @@ export const SOLUTIONS_DE: SolutionPage[] = [
     anchor: "DentVideo im Vergleich mit Agentur, Canva und ChatGPT",
     blurb: "Ein fairer Vergleich: was jede Option einer Zahnarztpraxis bringt, wie viel Zeit sie kostet und wer das Werberecht prüft.",
     queries: ["zahnarzt marketing agentur", "social media agentur zahnarzt", "social media manager zahnarztpraxis", "online marketing zahnarzt", "ki für zahnarztpraxis"],
-    seoTitle: "DentVideo, Agentur, Canva oder ChatGPT?",
+    seoTitle: "DentVideo, Agentur, Canva oder ChatGPT für Praxisvideos?",
     seoDescription:
       "Ehrlicher Vergleich für Zahnarztpraxen: was Agentur, Canva, ChatGPT und DentVideo leisten, wie viel Zeit sie kosten und wer das Werberecht prüft.",
     h1: "DentVideo, Agentur, Canva oder ChatGPT: was passt zu den Videos Ihrer Praxis?",

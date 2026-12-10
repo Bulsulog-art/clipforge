@@ -133,7 +133,7 @@ const SMALL_PRACTICES: Guide = {
       heading: "Should you do it yourself, hire help or use software?",
       paragraphs: [
         "Do it yourself if someone on the team enjoys filming and has protected time for it. Hire an agency if you also want ads, comment replies and on-site filming handled. Use software if the job is a steady supply of educational videos and time is what you lack. Our comparisons of [the five ways to get patient education videos](video:ways-to-make-dental-patient-education-videos) and of [agency or software, with the cost and effort of each](guide:dental-video-marketing-agency-or-software) go through each in detail.",
-        "[DentVideo](landing:) is built for small practices in that last group. Every Monday it delivers five finished, narrated and captioned videos in your colors and logo, on treatments you offer, with every script software-checked for clinical accuracy and advertising rules. The dentist approves each one and posts it. The sample above is a real DentVideo video for a demo clinic, and you can [see a free preview of your own videos](start:) before choosing a plan.",
+        "[DentVideo](landing:) is built for small practices in that last group. Every Monday it delivers five finished, narrated and captioned videos in your colors and logo, on treatments you offer, with every script software-checked for clinical accuracy and advertising rules. The dentist approves each one and posts it. The sample above is a real DentVideo video for a demo clinic, and you can [see a live preview of your own videos](start:) before choosing a plan.",
       ],
     },
   ],
@@ -254,7 +254,7 @@ const UK_PRACTICES: Guide = {
       heading: "How does DentVideo handle the UK rules?",
       paragraphs: [
         "[DentVideo](landing:) writes each week's five patient education videos with the GDC guidance and the CAP Code in mind, then software-checks every script and caption for commonly restricted claims and for clinical accuracy before you see it. It uses no patients and needs no patient data. The dentist approves every video and posts it, so adding a GDC number or a practice-specific line stays in your hands.",
-        "For how this compares with filming yourself, a library or an agency, see [the five ways to get patient education videos](video:ways-to-make-dental-patient-education-videos). You can [see a free preview of your own videos](start:) before choosing a plan. More UK and US guides are on the [guides page](guides:).",
+        "For how this compares with filming yourself, a library or an agency, see [the five ways to get patient education videos](video:ways-to-make-dental-patient-education-videos). You can [see a live preview of your own videos](start:) before choosing a plan. More UK and US guides are on the [guides page](guides:).",
       ],
     },
   ],
@@ -379,7 +379,7 @@ const US_PRACTICES: Guide = {
       heading: "How does DentVideo fit the US rules?",
       paragraphs: [
         "[DentVideo](landing:) never asks for patient information, so the videos it makes contain no protected health information. Each week's five patient education videos are written with the ADA Code and FTC rules in mind, and every script and caption is software-checked for commonly restricted claims and clinical accuracy before you see it. The dentist approves every video and posts it, and the site says plainly that scripts are written by software and narrated by a synthetic voice, which keeps authorship honest.",
-        "For how this compares with filming yourself, a library or an agency, see [the five ways to get patient education videos](video:ways-to-make-dental-patient-education-videos) and [dental video marketing for small practices](guide:dental-video-marketing-for-small-practices). You can [see a free preview of your own videos](start:) before choosing a plan.",
+        "For how this compares with filming yourself, a library or an agency, see [the five ways to get patient education videos](video:ways-to-make-dental-patient-education-videos) and [dental video marketing for small practices](guide:dental-video-marketing-for-small-practices). You can [see a live preview of your own videos](start:) before choosing a plan.",
       ],
     },
   ],

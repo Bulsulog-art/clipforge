@@ -114,7 +114,7 @@ export const ANSWERS_TR: SolutionPage[] = [
       "diş kliniği sosyal medya yönetimi ücreti",
       "ajans yerine sosyal medya programı",
     ],
-    seoTitle: "DentVideo mu, Diş Hekimliği Ajansı mı?",
+    seoTitle: "DentVideo mu, Diş Hekimliği Pazarlama Ajansı mı?",
     seoDescription:
       "Diş hekimliği pazarlama ajansının yazılımdan farklı olarak neler yaptığı, ajansların yayımladığı aylık fiyatlar ve DentVideo'nun ne zaman yettiği.",
     h1: "DentVideo mu, pazarlama ajansı mı: kliniğinizin neye ihtiyacı var?",

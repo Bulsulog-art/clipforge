@@ -419,6 +419,7 @@ export const FR: LegalText = {
 
     imprint: {
       title: "Mentions légales",
+      seoTitle: "Mentions légales DentVideo : éditeur, registre, contact",
       description: "Mentions légales de dentvideo.com : registre, identifiant fiscal, gérant et contact de BLS AI Automation DOO, Podgorica, Monténégro.",
       intro: ["Informations sur l'éditeur de dentvideo.com (au titre du § 5 de la loi allemande sur les services numériques, DDG, et de l'article 5 de la directive européenne sur le commerce électronique)."],
       sections: [

@@ -434,7 +434,8 @@ export const EN: LegalText = {
 
     imprint: {
       title: "Imprint",
-      description: "Legal notice for dentvideo.com: register, tax ID, managing director and contact of BLS AI Automation DOO, Podgorica, Montenegro.",
+      seoTitle: "Imprint: DentVideo operator, register and contact",
+      description: "Legal notice for dentvideo.com: commercial register, tax ID, managing director and contact details of BLS AI Automation DOO, Podgorica, Montenegro.",
       intro: ["Information about the provider of dentvideo.com (under § 5 of the German Digital Services Act, DDG, and Article 5 of the EU E-Commerce Directive)."],
       sections: [
         {
