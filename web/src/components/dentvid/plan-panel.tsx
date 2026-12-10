@@ -285,6 +285,7 @@ export function PlanPanel({
             <VerifyCard
               locale={locale}
               email={verifyFor}
+              where="app"
               onVerified={() => {
                 setVerifyFor(null);
                 setError(null);

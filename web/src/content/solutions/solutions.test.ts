@@ -34,12 +34,15 @@ describe("commercial pages: inventory", () => {
     }
   });
 
-  it("every language has one product page; the four largest markets also have a comparison", () => {
+  it("every language has one product page; DE, ES and TR also have a comparison (the English one was merged into the options page, 2026-12-10)", () => {
     for (const l of LOCALES) {
       expect(SOLUTIONS.filter((p) => p.locale === l && p.kind === "product"), l).toHaveLength(1);
       expect(SOLUTIONS.filter((p) => p.locale === l && p.kind === "compare").length, l).toBeLessThanOrEqual(1);
     }
-    for (const l of ["en", "de", "es", "tr"] as const) expect(solutionOf(l, "compare"), l).toBeDefined();
+    for (const l of ["de", "es", "tr"] as const) expect(solutionOf(l, "compare"), l).toBeDefined();
+    expect(solutionOf("en", "compare")).toBeUndefined();
+    expect(solutionOf("en", "vs-agency")).toBeUndefined();
+    expect(solutionOf("en", "options")).toBeDefined();
   });
 
   it("each page answers real searches, is dated and has substance (no thin pages)", () => {
@@ -159,7 +162,7 @@ describe("commercial pages: links", () => {
       const c = commercialPageForGuide(g);
       expect(c, g.slug).toBeDefined();
       expect(c!.locale, g.slug).toBe(g.locale);
-      if (g.category === "tools" && solutionOf(g.locale, "compare")) expect(c!.kind, g.slug).toBe("compare");
+      if (g.category === "tools") expect(c!.kind, g.slug).toBe(solutionOf(g.locale, "compare") ? "compare" : solutionOf(g.locale, "options") ? "options" : "product");
     }
   });
 
@@ -188,7 +191,9 @@ describe("commercial pages: hreflang, sitemap, structured data, answer engines",
         expect(alt[o.locale], `${p.slug} → ${o.slug}`).toBe(solutionPath(o));
         expect(solutionAltPaths(o), `${o.slug} ↔ ${p.slug}`).toEqual(alt);
       }
-      expect(alt["x-default"]).toBe(solutionPath(solutionOf("en", p.kind)!));
+      // x-default is the English page where one exists, else the group's first page (language order).
+      const en = solutionOf("en", p.kind);
+      expect(alt["x-default"]).toBe(solutionPath(en ?? solutionTranslations(p)[0]));
       // Never a page of the other kind.
       for (const o of SOLUTIONS.filter((x) => x.kind !== p.kind)) expect(Object.values(alt)).not.toContain(solutionPath(o));
     }

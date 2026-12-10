@@ -23,6 +23,8 @@ export const ANSWERS_EN: SolutionPage[] = [
       "how to make patient education videos for dental practice",
       "dental patient education videos",
       "dental social media videos",
+      "canva dental templates",
+      "chatgpt for dentists",
     ],
     seoTitle: "5 Ways to Make Dental Patient-Education Videos",
     seoDescription:
@@ -85,6 +87,36 @@ export const ANSWERS_EN: SolutionPage[] = [
         ],
       },
       {
+        heading: "Before you license a library: three checks",
+        paragraphs: ["A library's videos are the same for every practice that buys them, and their license decides where you may show them. Check three things before you buy:"],
+        list: [
+          "License: can you post the videos on Instagram, TikTok or YouTube, or only show them in the practice and on your website? What happens to them if you cancel?",
+          "Language and market: are they in your patients' language, and does their wording fit your country's advertising rules?",
+          "Treatments: do they match what you actually offer, or will patients ask about treatments you do not provide?",
+        ],
+      },
+      {
+        heading: "Where does ChatGPT fit?",
+        paragraphs: [
+          "ChatGPT and similar assistants are not a sixth way to get videos: they produce text. They are quick at ideas, first drafts and captions, but they do not know your treatment list or brand unless you tell them each time, they can state wrong things confidently, and they have no built-in check for dental advertising rules in your country. Their output is a draft to check, then to turn into a video with one of the five options above. If you use one, never paste patient details into it: see [ChatGPT for dental social media and HIPAA](guide:chatgpt-for-dental-social-media-hipaa).",
+        ],
+      },
+      {
+        heading: "How do you choose? Five questions",
+        paragraphs: [],
+        ordered: true,
+        list: [
+          "Where will patients watch: in the chair and on your website, or on social media every week?",
+          "Is anyone on your team happy to be on camera regularly?",
+          "Who will check every script for advertising rules and clinical accuracy before it goes out?",
+          "Is your scarcer resource money or the dentist's time?",
+          "Do you need more than videos, such as ads or replies to comments?",
+        ],
+        after: [
+          "If the answers are “social media”, “not really”, “we have no one”, “time” and “no”, a weekly tool usually fits. If they are “in the chair”, a library does that job. If someone loves filming, start there and fill the gaps with one of the others. Many clinics combine them: a weekly tool for social media, a library chairside, and the dentist on camera once a month, with one person responsible for approval. For the agency question in depth (what each fee pays for, hidden costs, questions before signing), read [agency or software](guide:dental-video-marketing-agency-or-software).",
+        ],
+      },
+      {
         heading: "When does DentVideo fit?",
         paragraphs: [
           "DentVideo fits a clinic that wants to post regularly but has no time to film, design or check wording. Every week it writes, narrates and captions five short videos about treatments you offer, in your colors and logo, in one of ten languages, with a female or male narrator you choose and, if you like, your own closing line under the captions. Software checks every script for health-advertising rules and clinical accuracy. Nothing goes out until you approve it, and you post it yourself.",
@@ -99,94 +131,7 @@ export const ANSWERS_EN: SolutionPage[] = [
       { q: "Who is responsible if a video breaks advertising rules?", a: "The clinic that publishes it, whoever made it. Approve every video yourself, and read the [dental advertising rules](guide:dental-social-media-advertising-rules) for your country." },
     ],
     guides: ["patient-education-videos", "instagram-videos-for-dentists", "dental-video-marketing-agency-or-software", "dental-social-media-advertising-rules"],
-    published: "2026-11-16", updated: "2026-12-05",
-    reviewed: "2026-11-16",
-  },
-  {
-    locale: "en",
-    slug: "dentvideo-vs-dental-marketing-agency",
-    kind: "vs-agency",
-    nav: "DentVideo or an agency",
-    anchor: "DentVideo or a dental marketing agency: what each does and costs",
-    blurb: "What an agency does that software does not, what agencies publish as prices, and when DentVideo is enough.",
-    queries: [
-      "alternative to a dental marketing agency for instagram videos",
-      "dental marketing agency vs software",
-      "dental social media agency cost",
-      "is a dental marketing agency worth it",
-    ],
-    seoTitle: "DentVideo or a Dental Marketing Agency?",
-    seoDescription:
-      "What a dental marketing agency does that software does not, what US agencies publish as monthly prices, and when DentVideo alone is enough.",
-    h1: "DentVideo or a dental marketing agency: which does your clinic need?",
-    intro:
-      "A dental marketing agency is a team you pay to plan, film, design, post, run ads and answer comments for you. DentVideo is software that makes five patient-education videos a week, checks every script for advertising rules and clinical accuracy, and leaves approval and posting to you. If you need the whole service, an agency does more. If you need a steady flow of educational videos, DentVideo costs less of your money and your time.",
-    sections: [
-      {
-        heading: "What each one does",
-        paragraphs: [],
-        table: {
-          caption: "DentVideo and a dental marketing agency, task by task",
-          columns: ["Task", "DentVideo", "Typical agency"],
-          rows: [
-            ["Plan topics", "From your treatments and what patients ask", "An editorial calendar agreed with you"],
-            ["Make educational videos", "Five a week, narrated and captioned in your colors", "As many as the contract covers"],
-            ["Film you or the team in the clinic", "No. On Practice you record yourself and get captioned clips", "Often, on site"],
-            ["Check health-advertising rules", "Every script and caption, by software, before you see it", "Depends on the agency"],
-            ["Post to Instagram, TikTok, Facebook", "No: you post the approved videos", "Usually"],
-            ["Answer comments and messages", "No", "Often included"],
-            ["Run paid ads", "No", "Often, with ad spend on top"],
-            ["Commitment", "Monthly, no minimum term", "Often a retainer, sometimes with a minimum term"],
-          ],
-          note: "Agencies differ a lot. The right column describes common set-ups, not a particular agency.",
-        },
-      },
-      {
-        heading: "What do dental marketing agencies charge?",
-        paragraphs: ["Agencies quote by scope, but some publish prices. Two US examples, quoted from their own pages:"],
-        list: [`${c("webfx-agency-range")}.`],
-        after: [
-          "Paid ad budgets usually come on top. DentVideo's monthly plans are on the [homepage pricing section](landing:); compare them with what you actually need an agency to do, not only with the headline price.",
-        ],
-      },
-      {
-        heading: "When is an agency the better choice?",
-        paragraphs: [
-          "When you want one partner for everything: a strategy, a photographer or videographer in the clinic, paid campaigns, a website, someone answering messages in the evening. Software does none of that. A good agency that knows health-advertising rules is worth its fee for a clinic that wants to hand marketing off completely. Before signing, use the questions in [agency or software](guide:dental-video-marketing-agency-or-software).",
-        ],
-      },
-      {
-        heading: "When is DentVideo enough?",
-        paragraphs: [
-          "When the gap is content, not management: you want to post educational videos every week, your team can press “post”, and you do not want to brief anyone. You approve each video in a few minutes. The narrator voice (female or male) and an optional closing line under the captions are your settings. Ideas for what else to post are in [dental social media post ideas](guide:dental-social-media-post-ideas).",
-        ],
-      },
-      {
-        heading: "Can you use both?",
-        paragraphs: [
-          "Yes. Some clinics keep an agency for ads and community management and use DentVideo for the weekly education videos: you approve and download them, and whoever runs your accounts posts them. The responsibility for what is published stays with the clinic either way. See [dental advertising rules](guide:dental-social-media-advertising-rules).",
-        ],
-      },
-      {
-        heading: "How to decide in one week",
-        ordered: true,
-        paragraphs: [],
-        list: [
-          "Write down the jobs you want off your desk: content, posting, comments, ads, filming.",
-          "If it is mostly content, [open a live preview of DentVideo with your logo](start:) and watch the week it plans.",
-          "If it is everything, ask two agencies for a written scope and who checks each post against your rules.",
-          "Compare the cost of the scope you need, and how many minutes of the dentist's week each option takes.",
-        ],
-      },
-    ],
-    faq: [
-      { q: "Is DentVideo an alternative to a dental marketing agency?", a: "For the educational videos, yes: it makes and checks five a week. It does not post, run ads, answer comments or film in your clinic, which an agency usually does." },
-      { q: "How much does a dental social media agency cost?", a: "It depends on scope. Some US agencies publish monthly plans in the hundreds to a few thousand dollars, with ad spend on top. The figures and their sources are above." },
-      { q: "Can my agency use DentVideo's videos?", a: "Yes. You approve and download the videos, and your agency can post them alongside its own work." },
-      { q: "Does an agency check dental advertising rules?", a: "Some do and some do not. Ask in writing who checks each post, before or after it goes out, and keep the final approval with a dentist." },
-    ],
-    guides: ["dental-video-marketing-agency-or-software", "dental-social-media-advertising-rules", "dental-social-media-post-ideas", "patient-consent-dental-social-media"],
-    published: "2026-11-16",
+    published: "2026-11-16", updated: "2026-12-10",
     reviewed: "2026-11-16",
   },
   {
@@ -398,7 +343,7 @@ export const ANSWERS_EN: SolutionPage[] = [
       { q: "Are library videos available in my patients' language?", a: "It depends on the library: several offer English with Spanish voiceovers or subtitles. DentVideo narrates and captions in ten languages." },
       { q: "Is DentVideo a video library?", a: "No. It makes new videos for your clinic each week, in your colors and logo, and the dentist approves each one before it is posted." },
     ],
-    guides: ["patient-education-videos", "free-dental-patient-education-videos", "dental-waiting-room-tv-videos", "best-way-to-get-patient-education-videos"],
+    guides: ["patient-education-videos", "free-dental-patient-education-videos", "dental-waiting-room-tv-videos", "dental-video-marketing-agency-or-software"],
     published: "2026-12-05",
     reviewed: "2026-12-05",
   },

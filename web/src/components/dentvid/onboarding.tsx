@@ -99,6 +99,9 @@ export function Onboarding({ locale, step: initialStep, initial, logoUrl, canKee
     demoToken: demo?.token,
   });
   const [step, setStep] = useState(initialStep);
+  // The address is confirmed once, wherever the code is entered: on the clinic step right after sign-up
+  // (the code was emailed then) or at the plan step's gate. Checkout still refuses an unconfirmed address.
+  const [emailVerified, setEmailVerified] = useState(account?.verified ?? true);
 
   useEffect(() => rememberStep(initialStep), [initialStep]);
   // Funnel (once per tab): the wizard's first live preview, and the preview step itself.
@@ -155,6 +158,7 @@ export function Onboarding({ locale, step: initialStep, initial, logoUrl, canKee
       <div className="mx-auto max-w-6xl px-4 pb-24 pt-8 sm:px-6 sm:pt-12">
         <Stepper locale={locale} current={step} />
         {account && <FunnelAccount locale={locale} email={account.email} />}
+        {step === "clinic" && account && <EarlyVerify locale={locale} email={account.email} verified={emailVerified} wasVerified={account.verified} autoSend={autoSendCode} onVerified={() => setEmailVerified(true)} />}
         {step === "clinic" && <ClinicStep locale={locale} draft={draft} onDone={() => go("preview")} />}
         {step === "preview" && <PreviewStep locale={locale} draft={draft} voiceNote={voiceNote} onBack={() => go("clinic")} onDone={() => go("plan")} />}
         {step === "plan" && (
@@ -166,7 +170,7 @@ export function Onboarding({ locale, step: initialStep, initial, logoUrl, canKee
             cancelled={!!checkoutCancelled}
             declined={!!paymentFailed}
             onEdit={() => go("preview")}
-            account={account}
+            account={account ? { ...account, verified: emailVerified } : undefined}
             autoSendCode={autoSendCode}
           />
         )}
@@ -209,6 +213,56 @@ export function FunnelAccount({ locale, email }: { locale: Locale; email: string
         </button>
       </span>
     </p>
+  );
+}
+
+/** Kept for the tab: "Later" was pressed, so the early code card stays away on a reload or after "Edit details". */
+export const VERIFY_LATER_KEY = "dv-verify-later";
+
+/**
+ * The email code, asked for right after sign-up: the code is in the inbox at that moment, and a clinic that
+ * enters it here meets no gate at the plan step. It can wait ("I'll do this later"): the clinic and preview
+ * steps never needed a confirmed address, and the plan step still asks before checkout
+ * (api/dentvideo/checkout refuses an unconfirmed one).
+ */
+export function EarlyVerify({ locale, email, verified, wasVerified, autoSend, onVerified }: { locale: Locale; email: string; verified: boolean; wasVerified: boolean; autoSend: boolean; onVerified: () => void }) {
+  // Drawn with the page (the server renders it, so the form below never jumps down after loading); only a
+  // tab that already pressed "Later" takes it away again, after mount.
+  const [later, setLater] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(VERIFY_LATER_KEY) === "1") setLater(true);
+    } catch {
+      // storage blocked: the card stays
+    }
+  }, []);
+  if (wasVerified) return null;
+  if (verified) {
+    return (
+      <div className="mt-6" data-early-verify="done">
+        <VerifiedNote locale={locale} early />
+      </div>
+    );
+  }
+  if (later) return null;
+  return (
+    <div className="mt-6" data-early-verify="card">
+      <VerifyCard
+        locale={locale}
+        email={email}
+        autoSend={autoSend}
+        where="signup"
+        onVerified={onVerified}
+        onLater={() => {
+          setLater(true);
+          try {
+            sessionStorage.setItem(VERIFY_LATER_KEY, "1");
+          } catch {
+            // storage blocked: away for this page view
+          }
+        }}
+      />
+    </div>
   );
 }
 

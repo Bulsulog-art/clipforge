@@ -7,7 +7,7 @@ import type { Locale } from "@/content/dentvideo";
 import { captureAttribution } from "@/lib/dentvid/attribution";
 import { trackDv } from "@/lib/dentvid/events-client";
 import { rememberDemo } from "@/lib/dentvid/demo-cookie";
-import { isInternalBrowser } from "@/lib/dentvid/internal-flag";
+import { isInternalClient } from "@/lib/dentvid/internal-flag";
 import type { PreviewProfile } from "./live-preview";
 
 /**
@@ -52,7 +52,7 @@ export function DemoView({ token, campaign, locale }: { token: string; campaign:
           method: "POST",
           headers: { "content-type": "application/json" },
           // A browser flagged as ours (owner, QA): the server leaves it out of the views and alerts.
-          body: JSON.stringify({ token, locale, ...(isInternalBrowser() ? { internal: true } : {}) }),
+          body: JSON.stringify({ token, locale, ...(isInternalClient() ? { internal: true } : {}) }),
           keepalive: true,
           credentials: "same-origin",
         }).catch(() => {});

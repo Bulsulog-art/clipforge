@@ -43,6 +43,7 @@ export const DV_EVENTS = [
   "preview_failed",
   "sample_played",
   "samples_clicked",
+  "landing_engaged",
 ] as const;
 /** Not funnel steps: recorded by the server only, with their own props only. */
 export const DV_SERVER_EVENTS = ["video_declined"] as const;
@@ -77,6 +78,7 @@ export const DV_CLIENT_EVENTS: readonly DvEventName[] = [
   "preview_failed",
   "sample_played",
   "samples_clicked",
+  "landing_engaged",
 ];
 
 /** Browser events that belong to a signed-in clinic: the route looks the clinic up from the session. */
@@ -86,6 +88,10 @@ export const DV_CLINIC_CLIENT_EVENTS: readonly DvEventName[] = ["preview_step_vi
 export const DV_CTA_WHERE = ["hero", "teaser", "pricing", "faq", "header", "guide", "solution", "final"] as const;
 export type DvCtaWhere = (typeof DV_CTA_WHERE)[number];
 
+/** landing_engaged buckets: seconds the landing was in view, and the share of it scrolled (%). */
+export const DV_ENGAGED_SECONDS = [10, 30, 60] as const;
+export const DV_ENGAGED_SCROLL = [50, 90] as const;
+
 export type DvProps = Record<string, string | number | boolean>;
 
 type Rule =
@@ -93,6 +99,8 @@ type Rule =
   | { kind: "slug" }
   | { kind: "host" }
   | { kind: "int"; max: number }
+  /** One of a few fixed numbers (a coarse bucket), nothing in between. */
+  | { kind: "pick"; values: readonly number[] }
   | { kind: "bool" }
   | { kind: "country" }
   /** A demo link's token (lib/dentvid/demos): base62, case kept. */
@@ -111,13 +119,15 @@ const CONSENT_LAYOUT: Rule = { kind: "enum", values: ["full", "top", "compact"] 
 export const DV_EVENT_PROPS: Record<DvEventName, Record<string, Rule>> = {
   landing_view: { utm_source: { kind: "slug" }, utm_medium: { kind: "slug" }, utm_campaign: { kind: "slug" }, ref: { kind: "host" } },
   // "See your preview" (hero, header, last section): down to the no-account preview (#try), not into the sign-up.
-  try_clicked: { where: { kind: "enum", values: ["hero", "header", "final"] } },
+  // hero_name: the clinic-name field on the first screen of a paid social visit (lib/dentvid/paid-landing).
+  try_clicked: { where: { kind: "enum", values: ["hero", "header", "final", "hero_name"] } },
   cta_clicked: { where: { kind: "enum", values: DV_CTA_WHERE } },
   preview_seen: { where: { kind: "enum", values: ["landing"] } },
   preview_started: { where: PREVIEW_WHERE },
   signup_started: {},
   signup_completed: {},
-  code_verified: {},
+  // where: the screen the code was entered on. "signup" is the card right after sign-up (the clinic step), "plan" the gate before checkout.
+  code_verified: { where: { kind: "enum", values: ["signup", "plan", "app"] } },
   clinic_saved: { country: { kind: "country" }, language: LANGUAGE, demo: DEMO },
   preview_step_viewed: {},
   preview_played: { where: PREVIEW_WHERE },
@@ -161,6 +171,9 @@ export const DV_EVENT_PROPS: Record<DvEventName, Record<string, Rule>> = {
   sample_played: { where: { kind: "enum", values: ["landing"] }, video: { kind: "slug" } },
   // The hero's "Watch three sample videos" link.
   samples_clicked: { where: { kind: "enum", values: ["hero"] } },
+  // Did a landing visitor stay or read on? Coarse buckets only, each at most once per tab and landing
+  // (components/dentvid/engagement): seconds of the page in view (10, 30, 60), or how far down it was scrolled (50, 90 %).
+  landing_engaged: { seconds: { kind: "pick", values: DV_ENGAGED_SECONDS }, scroll: { kind: "pick", values: DV_ENGAGED_SCROLL } },
   // The reason tag (app-ui DECLINE_REASONS), never the note.
   video_declined: { reason: { kind: "enum", values: ["wrong", "notUs", "look", "other"] } },
 };
@@ -193,6 +206,8 @@ function clean(rule: Rule, raw: unknown): string | number | boolean | undefined 
   switch (rule.kind) {
     case "bool":
       return typeof raw === "boolean" ? raw : undefined;
+    case "pick":
+      return typeof raw === "number" && rule.values.includes(raw) ? raw : undefined;
     case "int":
       return typeof raw === "number" && Number.isInteger(raw) && raw >= 0 && raw <= rule.max ? raw : undefined;
     case "enum":

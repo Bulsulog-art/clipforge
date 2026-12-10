@@ -111,7 +111,7 @@ describe("mobile site pass 2026-12-03", () => {
 
   it("Polish: no one-letter word ends a line (bound to the next word), anywhere in the landing copy or the hero definition", () => {
     // "Państwa gabinetu, w / każdy poniedziałek." was the hero headline at 360 px.
-    expect(LANDING.pl.hero.h1).toContain(`w${NBSP}każdy`);
+    expect(LANDING.pl.hero.h1).toContain(`co${NBSP}poniedziałek`);
     for (const s of strings(LANDING.pl)) expect(s, s).not.toMatch(/(^|[\s(„"«])[aiouwzAIOUWZ] /);
     const page = renderToStaticMarkup(createElement(DentVideoLanding, { locale: "pl" }));
     const at = page.indexOf("data-definition");
@@ -152,8 +152,8 @@ describe("mobile site pass 2026-12-03", () => {
     // Was pt-8 / mt-4 / mt-5 + 17px lead / mt-8 on phones; sm and up unchanged.
     expect(hero).toMatch(/px-4 pb-16 pt-4 [^"]*sm:pt-14/);
     expect(hero).toMatch(/dv-h1 mt-3 [^"]*sm:mt-4/);
-    expect(hero).toMatch(/className="mt-3 max-w-\[36rem\] text-base [^"]*sm:mt-5 sm:text-lg"/);
-    expect(hero).toMatch(/className="mt-6 flex flex-col gap-4 sm:mt-8 /);
+    expect(hero).toMatch(/className="(?:dv-hero-lead )?mt-3 max-w-\[36rem\] text-base [^"]*sm:mt-5 sm:text-lg"/);
+    expect(hero).toMatch(/className="(?:dv-organic-only )?mt-6 flex flex-col gap-4 sm:mt-8 /);
   });
 
   it("phones: the pricing lead reads from one edge (a ten-line centred paragraph before); centred from sm up", () => {

@@ -61,7 +61,8 @@ describe("English guides: direct answer and key takeaways", () => {
 
 describe("buyer-intent pages (2026-11-23)", () => {
   it("are English, in the library, and state no price", () => {
-    expect(NEW).toHaveLength(5);
+    // Five on 2026-11-23; two were merged into other pages on 2026-12-10 (lib/dentvid/merged-pages).
+    expect(NEW).toHaveLength(3);
     for (const g of BUYERS_EN) {
       expect(g.locale, g.slug).toBe("en");
       expect(GUIDES, g.slug).toContain(g);
@@ -107,13 +108,12 @@ describe("buyer-intent pages (2026-11-23)", () => {
 
   it("are linked from the most relevant existing English guides", () => {
     const from: Record<string, string[]> = {
-      "dental-video-marketing-agency-or-software": ["dental-marketing-agency-vs-patient-education-video-software", "best-way-to-get-patient-education-videos"],
-      "patient-education-videos": ["best-way-to-get-patient-education-videos", "dental-video-marketing-for-small-practices"],
+      "dental-video-marketing-agency-or-software": ["dental-social-media-advertising-rules", "dental-video-marketing-for-small-practices"],
+      "patient-education-videos": ["dental-video-marketing-for-small-practices"],
       "dental-advertising-rules-uk-gdc-asa": ["patient-education-videos-uk-dental-practices"],
       "dental-advertising-rules-us": ["patient-education-videos-us-dental-practices"],
       "dental-social-media-advertising-rules": ["patient-education-videos-uk-dental-practices", "patient-education-videos-us-dental-practices"],
       "how-often-should-a-dental-practice-post": ["dental-video-marketing-for-small-practices"],
-      "dental-videos-without-being-on-camera": ["best-way-to-get-patient-education-videos"],
     };
     for (const [slug, targets] of Object.entries(from)) {
       const g = GUIDES.find((x) => x.slug === slug)!;
@@ -125,11 +125,14 @@ describe("buyer-intent pages (2026-11-23)", () => {
     const txt = llmsTxt();
     const line = (start: string) => txt.split("\n").find((x) => x.startsWith(start));
     const easiest = line("- What is the easiest way for a dentist to post patient-education videos every week?");
-    expect(easiest).toContain("https://dentvideo.com/guides/best-way-to-get-patient-education-videos");
+    // The four-ways guide was merged into the five-ways page (2026-12-10): one count, one URL.
+    expect(easiest).toContain("https://dentvideo.com/videos/ways-to-make-dental-patient-education-videos");
+    expect(easiest).toContain("five ways");
+    expect(easiest).not.toMatch(/\bfour\b/i);
     const cost = line("- How much does patient education video software cost?")!;
     for (const t of DV_SELF_SERVE_TIERS) for (const c of DV_CURRENCIES) expect(cost).toContain(dvTierPrice("en", t, c));
     expect(cost).toContain("no discounts");
-    expect(cost).toContain("dental-marketing-agency-vs-patient-education-video-software");
+    expect(cost).toContain("https://dentvideo.com/guides/dental-video-marketing-agency-or-software");
     expect(line("- Is video marketing worth it for a small dental practice")).toContain("dental-video-marketing-for-small-practices");
     expect(line("- What rules apply to patient education videos in the UK?")).toContain("not legal advice");
     expect(line("- What rules apply to patient education videos in the US?")).toContain("patient-education-videos-us-dental-practices");

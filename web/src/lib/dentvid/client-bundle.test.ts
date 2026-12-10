@@ -175,7 +175,15 @@ describe("DentVideo public pages: browser bundle", () => {
       // and counts a logo it cannot read (~2 KB), and five new browser events in the shared allow-list
       // (consent shown and answered, preview failed, sample played, samples link; ~1.3 KB); 182.75 with all.
       // 184: the same, merged with #314's device kind on every event (lib/dentvid/device.ts); 183.15 with all.
-      expect(kb(g.client)).toBeLessThan(184);
+      // 190 (2026-12-09, funnel QA before the first ads): the pixel guard tells a private address from a harmless
+      // unknown parameter and cleans the address instead of switching off (meta-ads.ts, meta-client.ts, ~3 KB), the
+      // hero opens with the sample the clicked ad showed (hero-ad-sample.ts and AdHeroVideo in phone.tsx, ~2 KB),
+      // the teaser's phone wording and the Lead on a typed name (~0.6 KB), isInternalClient (~0.3 KB). 189.01 with all.
+      // 202 (2026-12-10, paid social landing): landing_engaged (time in view and scroll depth, components/dentvid/engagement.tsx,
+      // ~3 KB), the first screen's clinic-name field for a paid social visit (hero-name.tsx, ~2.5 KB) and the preview
+      // taking that name (~0.8 KB), the event's buckets in the shared allow-list (~0.6 KB), and the plate over the hero video
+      // showing the typed name in place of the demo clinic's (~1.4 KB). 200.6 with all.
+      expect(kb(g.client)).toBeLessThan(202);
     });
   }
 
@@ -217,7 +225,8 @@ describe("DentVideo public pages: browser bundle", () => {
     // 415 (2026-12-08, panel readiness): the plan's fine print says, in eight languages, that the exact total with
     // tax is shown at checkout, and the decline form says the video is not replaced this week (both in
     // dentvideo-app.ts, which this page carries; ~1.4 KB). 413.55 with it.
-    expect(kb(g.client)).toBeLessThan(415);
+    // 418 (2026-12-09, funnel QA): the same pixel guard and isInternalClient as the landing (~3 KB). 416.58 with it.
+    expect(kb(g.client)).toBeLessThan(418);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {
@@ -331,12 +340,18 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // the line's place in the form. 1210.04 with all.
     // 1228: both together (the caption edit merged with the change choices), plus textHash in caption-limits.ts
     // for the editor's "changed since you opened it" check (second review of the caption edit). 1226.14 with all.
+    // 1234 (2026-12-09, funnel QA): the email code is asked on the clinic step right after sign-up (EarlyVerify in
+    // onboarding.tsx, three more lines of copy in eight languages in dentvideo-auth.ts, `where` on the confirm
+    // call; ~3.5 KB), plus the pixel guard above. 1232.96 with all.
+    // 1236: the same, merged with #354 (post-now.tsx posts the week from the email, ~1.1 KB of source) and the
+    // Lead docstring in meta-client.ts. 1234.04 with all.
     // 1248 (2026-12-09, retention features): ~19.6 KB of source, code only. The calendar link in the week's
     // checklist and the "still worth posting" list (library.tsx, backlog.tsx, ~5 KB), a posted video's own
     // numbers (post-results.tsx, ~5.5 KB), the services hint (~1.5 KB), the second-recipient card in Settings
     // (extra-recipient.tsx, ~4.5 KB) and the two small helpers (retention-text.tsx, lib/dentvid/fill-text.ts).
     // Their words in eight languages (dentvideo-retention.ts ~23 KB, dentvideo-recipient.ts ~37 KB) stay on the
     // server: the page hands over one language (RetentionTextProvider, the card's `text`). 1245.73 with all.
-    expect(kb(g.client)).toBeLessThan(1248);
+    // 1256: the retention features merged with main's funnel QA (#354, 1236 above). 1253.74 with all.
+    expect(kb(g.client)).toBeLessThan(1256);
   });
 });

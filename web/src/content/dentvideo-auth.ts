@@ -305,6 +305,12 @@ export type VerifyCopy = {
   title: string;
   /** {email} */
   lead: string;
+  /** {email}. Right after sign-up (the clinic step), where the code can wait: "now, or later, before you choose a plan". */
+  leadEarly: string;
+  /** The button that puts the early card away. */
+  later: string;
+  /** Confirmed on the clinic step (no plans on that screen to point at). */
+  doneEarly: string;
   codeLabel: string;
   codeHint: string;
   submit: string;
@@ -347,6 +353,9 @@ const VERIFY: Record<Locale, VerifyCopy> = {
   en: {
     title: "Confirm your email",
     lead: "We sent a 6-digit code to {email}. Enter it to choose your plan.",
+    leadEarly: "We sent a 6-digit code to {email}. Enter it now, or later, before you choose a plan.",
+    later: "I'll do this later",
+    doneEarly: "Email confirmed.",
     codeLabel: "6-digit code",
     codeHint: "Can't find it? Check your spam folder. The code works for 15 minutes.",
     submit: "Confirm",
@@ -381,6 +390,9 @@ const VERIFY: Record<Locale, VerifyCopy> = {
   de: {
     title: "E-Mail-Adresse bestätigen",
     lead: "Wir haben einen 6-stelligen Code an {email} gesendet. Geben Sie ihn ein, um Ihren Tarif zu wählen.",
+    leadEarly: "Wir haben einen 6-stelligen Code an {email} gesendet. Geben Sie ihn jetzt ein oder später, bevor Sie Ihren Tarif wählen.",
+    later: "Später",
+    doneEarly: "E-Mail-Adresse bestätigt.",
     codeLabel: "6-stelliger Code",
     codeHint: "Nicht gefunden? Bitte prüfen Sie den Spam-Ordner. Der Code gilt 15 Minuten.",
     submit: "Bestätigen",
@@ -415,6 +427,9 @@ const VERIFY: Record<Locale, VerifyCopy> = {
   es: {
     title: "Confirma tu correo",
     lead: "Hemos enviado un código de 6 dígitos a {email}. Escríbelo para elegir tu plan.",
+    leadEarly: "Hemos enviado un código de 6 dígitos a {email}. Escríbelo ahora o más tarde, antes de elegir tu plan.",
+    later: "Más tarde",
+    doneEarly: "Correo confirmado.",
     codeLabel: "Código de 6 dígitos",
     codeHint: "¿No lo encuentras? Revisa la carpeta de spam. El código es válido durante 15 minutos.",
     submit: "Confirmar",
@@ -449,6 +464,9 @@ const VERIFY: Record<Locale, VerifyCopy> = {
   tr: {
     title: "E-postanızı doğrulayın",
     lead: "{email} adresine 6 haneli bir kod gönderdik. Planınızı seçmek için kodu girin.",
+    leadEarly: "{email} adresine 6 haneli bir kod gönderdik. Kodu şimdi ya da daha sonra, plan seçmeden önce girebilirsiniz.",
+    later: "Daha sonra",
+    doneEarly: "E-posta doğrulandı.",
     codeLabel: "6 haneli kod",
     codeHint: "Bulamadınız mı? Spam klasörünüze bakın. Kod 15 dakika geçerlidir.",
     submit: "Doğrula",
@@ -483,6 +501,9 @@ const VERIFY: Record<Locale, VerifyCopy> = {
   fr: {
     title: "Confirmez votre e-mail",
     lead: "Nous avons envoyé un code à 6 chiffres à {email}. Saisissez-le pour choisir votre formule.",
+    leadEarly: "Nous avons envoyé un code à 6 chiffres à {email}. Saisissez-le maintenant ou plus tard, avant de choisir votre formule.",
+    later: "Plus tard",
+    doneEarly: "E-mail confirmé.",
     codeLabel: "Code à 6 chiffres",
     codeHint: "Introuvable ? Vérifiez vos spams. Le code est valable 15 minutes.",
     submit: "Confirmer",
@@ -517,6 +538,9 @@ const VERIFY: Record<Locale, VerifyCopy> = {
   ja: {
     title: "メールアドレスの確認",
     lead: "{email} に6桁の確認コードをお送りしました。コードを入力すると、プランを選べます。",
+    leadEarly: "{email} に6桁の確認コードをお送りしました。今すぐ、またはプランを選ぶ前にご入力ください。",
+    later: "あとで",
+    doneEarly: "メールアドレスを確認しました。",
     codeLabel: "6桁の確認コード",
     codeHint: "見つからない場合は迷惑メールフォルダをご確認ください。コードの有効期限は15分です。",
     submit: "確認する",
@@ -551,6 +575,9 @@ const VERIFY: Record<Locale, VerifyCopy> = {
   ar: {
     title: "أكّدوا بريدكم الإلكتروني",
     lead: "أرسلنا رمزاً من 6 أرقام إلى {email}. أدخلوه لاختيار باقتكم.",
+    leadEarly: "أرسلنا رمزاً من 6 أرقام إلى {email}. أدخلوه الآن أو لاحقاً قبل اختيار باقتكم.",
+    later: "لاحقاً",
+    doneEarly: "تم تأكيد البريد الإلكتروني.",
     codeLabel: "الرمز المكوّن من 6 أرقام",
     codeHint: "لم تجدوه؟ تحقّقوا من مجلد الرسائل غير المرغوب فيها. الرمز صالح لمدة 15 دقيقة.",
     submit: "تأكيد",
@@ -585,6 +612,9 @@ const VERIFY: Record<Locale, VerifyCopy> = {
   pl: {
     title: "Potwierdzenie adresu e-mail",
     lead: "Wysłaliśmy 6-cyfrowy kod na adres {email}. Prosimy go wpisać, aby wybrać plan.",
+    leadEarly: "Wysłaliśmy 6-cyfrowy kod na adres {email}. Można go wpisać teraz lub później, przed wyborem planu.",
+    later: "Później",
+    doneEarly: "Adres e-mail potwierdzony.",
     codeLabel: "6-cyfrowy kod",
     codeHint: "Nie ma go w skrzynce? Prosimy sprawdzić folder spam. Kod jest ważny przez 15 minut.",
     submit: "Potwierdź",

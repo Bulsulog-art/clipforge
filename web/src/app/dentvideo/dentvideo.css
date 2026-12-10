@@ -811,3 +811,88 @@ html[data-dv-hint="ar"] .dv-lang-hint[data-l="ar"],
 html[data-dv-hint="pl"] .dv-lang-hint[data-l="pl"] {
   display: block;
 }
+
+/* Paid social first screen (lib/dentvid/paid-landing, components/dentvid/landing Hero): a visit from one of
+   our paid social ads gets html[data-dv-paid] from the <head> script, before the first paint, so nothing
+   moves. Everyone else gets the page as it was: the name field is hidden and the two links stay.
+   Phones and tablets: headline, the playing sample (a smaller phone), the clinic-name field, then the lead,
+   the price line and the facts. From lg: the same columns as before, the name field in place of the links. */
+.dv-paid-only {
+  display: none;
+}
+html[data-dv-paid] .dv-paid-only {
+  display: block;
+}
+html[data-dv-paid] .dv-organic-only {
+  display: none;
+}
+@media (max-width: 1023.98px) {
+  html[data-dv-paid] .dv-hero-grid {
+    grid-template-areas: "head" "phone" "actions" "lead" "hint" "facts";
+  }
+  html[data-dv-paid] .dv-hero-text {
+    display: contents;
+  }
+  html[data-dv-paid] .dv-hero-head {
+    grid-area: head;
+  }
+  html[data-dv-paid] .dv-hero-lead {
+    grid-area: lead;
+    margin-top: 0.5rem;
+  }
+  html[data-dv-paid] .dv-hero-actions {
+    grid-area: actions;
+  }
+  html[data-dv-paid] .dv-hero-actions .dv-paid-only {
+    margin-top: 0;
+  }
+  html[data-dv-paid] .dv-hero-hint {
+    grid-area: hint;
+    margin-top: 0;
+  }
+  html[data-dv-paid] .dv-hero-grid {
+    row-gap: 0.625rem;
+  }
+  /* About a third of a 390 px screen wide: the whole phone, playing, fits above the field even in
+     Instagram's and Facebook's in-app browsers (390 x 664 under their bars). A slimmer bezel and island at this size. */
+  html[data-dv-paid] .dv-hero-phone {
+    max-width: 8.25rem;
+  }
+  html[data-dv-paid] .dv-hero-phone .dv-pf-outer {
+    border-radius: 1.6rem;
+  }
+  html[data-dv-paid] .dv-hero-phone .dv-pf-mid {
+    border-radius: 1.5rem;
+    padding: 4px;
+  }
+  html[data-dv-paid] .dv-hero-phone .dv-pf-screen {
+    border-radius: 1.25rem;
+  }
+  html[data-dv-paid] .dv-hero-phone .dv-pf-island {
+    top: 0.375rem;
+    height: 10px;
+  }
+  /* The placeholder ("Your clinic") and the button say what the field is; the label stays for screen readers. */
+  html[data-dv-paid] .dv-hero-name-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  html[data-dv-paid] .dv-hero-note {
+    display: none;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  html[data-dv-paid] .dv-hero-phone {
+    max-width: 13rem;
+  }
+}
+/* From lg: the phone beside the copy, a little higher, so the whole playing phone is on a 1280 x 800 screen. */
+@media (min-width: 1024px) {
+  html[data-dv-paid] .dv-hero-grid {
+    padding-top: 3rem;
+  }
+}
