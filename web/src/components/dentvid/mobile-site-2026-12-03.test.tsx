@@ -34,7 +34,6 @@ import { CONSENT_LAYOUTS, consentBarClass, nextConsentLayout } from "./consent-l
 import { AD_CONSENT_COPY } from "./ad-consent-prompt";
 import { META_CONSENT_COPY } from "./meta-consent-prompt";
 import { revealBy, revealPreview } from "./teaser";
-import { SamplesLink } from "./track";
 
 // Under vitest the components compile with the classic JSX runtime (tsconfig keeps "preserve" for Next).
 (globalThis as { React?: typeof React }).React = React;
@@ -358,21 +357,15 @@ describe("Meta ad visitors on a phone: consent bar, preview, funnel events", () 
     }
   });
 
-  it("a sample counts its first play (once per video and tab); the hero's sample link counts its tap", () => {
+  it("a sample counts its first play (once per video and tab); the hero has no sample link", () => {
     expect(read("sample-video.tsx")).toMatch(/onPlay=\{\(\) => \{[\s\S]*?trackDv\("sample_played", \{ locale, props: \{ where: "landing", video: slug \}, once: `sample:\$\{locale\}:\$\{slug\}` \}\)/);
     expect(read("landing.tsx")).toMatch(/<SampleVideo [^>]*locale=\{locale\} slug=\{slug\} \/>/);
     const landing = read("landing.tsx");
     const hero = landing.slice(landing.indexOf("function Hero("), landing.indexOf("function Samples("));
     // Since the home redesign (2026-12-10) the hero has one action (the clinic's name) and no samples link: the samples
-    // are the very next section. The link component stays counted wherever it is used.
+    // are the very next section (the SamplesLink component was removed with it).
     expect(hero).not.toContain("<SamplesLink");
     expect(hero).not.toContain('<a href="#samples"');
-    // A plain anchor (works before the page's JavaScript runs); the tap is counted, the jump is the browser's.
-    const link = SamplesLink({ locale: "de", className: "x", children: "Beispiele" }) as React.ReactElement<{ href: string; onClick: () => void }>;
-    expect(link.type).toBe("a");
-    expect(link.props.href).toBe("#samples");
-    link.props.onClick();
-    expect(trackDv).toHaveBeenCalledWith("samples_clicked", { locale: "de", props: { where: "hero" } });
   });
 
   it("a preview that cannot be shown is counted: plan or fonts not loaded, the player's error, an unreadable logo", () => {

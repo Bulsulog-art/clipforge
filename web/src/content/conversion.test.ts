@@ -42,13 +42,13 @@ const words = (s: string) => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w
 function sellingCopy(l: Locale): string[] {
   const c = LANDING[l];
   return [
-    c.hero.eyebrow,
     c.hero.h1,
     c.hero.lead,
     c.hero.cta,
     c.hero.ctaHint,
     c.hero.priceNote,
-    ...c.hero.facts,
+    ...c.samples.specs,
+    c.how.trust,
     c.teaser.heading,
     c.teaser.text,
     c.teaser.cta,
@@ -107,7 +107,7 @@ const WITHIN_HOUR: Record<string, RegExp> = {
 describe("landing copy, every language", () => {
   it.each(LOCALES)("%s: every section is there, with the brief's counts", (l) => {
     const c = LANDING[l];
-    expect(c.hero.facts).toHaveLength(3);
+    expect(c.samples.specs).toHaveLength(4);
     expect(c.monday.items).toHaveLength(7);
     expect(c.value.items).toHaveLength(4);
     expect(c.how.steps).toHaveLength(3);
@@ -123,13 +123,13 @@ describe("landing copy, every language", () => {
     if (l === "ja") {
       expect(h.h1.length).toBeLessThanOrEqual(30);
       expect(h.lead.length).toBeLessThanOrEqual(110);
-      for (const p of h.facts) expect(p.length, p).toBeLessThanOrEqual(26);
     } else {
       // 72 in English: "A week of patient-education videos, every Monday. You approve. You post."
       expect(h.h1.length, h.h1).toBeLessThanOrEqual(74);
       expect(words(h.lead), h.lead).toBeLessThanOrEqual(45);
-      for (const p of h.facts) expect(p.length, p).toBeLessThanOrEqual(72);
     }
+    // The four spec pills under the samples stay pills: one short line each.
+    for (const p of LANDING[l].samples.specs) expect(p.length, p).toBeLessThanOrEqual(48);
   });
 
   it.each(LOCALES)("%s: no banned words, no refund, guarantee or discount offer in the selling copy", (l) => {
@@ -141,12 +141,12 @@ describe("landing copy, every language", () => {
     expect(JSON.stringify(LANDING[l])).not.toMatch(OFFER);
   });
 
-  it.each(LOCALES)("%s: the facts are the true ones — approval, no fake people, the first week usually within an hour (the plan step's promise)", (l) => {
+  it.each(LOCALES)("%s: the first week usually within an hour (the plan step's promise), on the home page's step 2", (l) => {
     const c = LANDING[l];
-    // No figures in the facts but the promise itself (Japanese writes 1週間分 and 1時間以内); never the old
-    // "about 15 minutes", and no Practice ceiling the worker does not bound (review #334: "longer on Practice").
-    for (const m of c.hero.facts.join(" ").match(/\d+/g) ?? []) expect(m).toBe("1");
-    expect(c.hero.facts.join(" ")).toMatch(WITHIN_HOUR[l]);
+    // Since the home redesign (2026-12-10) the hero has no fact list; How it works, step 2, carries the promise.
+    // Never the old "about 15 minutes", and no Practice ceiling the worker does not bound (review #334).
+    expect(c.how.steps[1].text).toMatch(WITHIN_HOUR[l]);
+    expect(c.how.steps[1].text).not.toMatch(/15/);
     expect(APP_TEXT[l].onboarding.planLead).toMatch(WITHIN_HOUR[l]);
     expect(APP_TEXT[l].onboarding.planLead).not.toMatch(/15/);
     expect(c.hero.priceNote).toMatch(CANCEL[l]);

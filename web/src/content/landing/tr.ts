@@ -9,14 +9,11 @@ export const tr: LandingContent = {
     ogDescription: "Her pazartesi beş hazır bilgilendirme videosu. Onay sizde.",
   },
   hero: {
-    eyebrow: "Diş klinikleri için · Tanıtım değil, bilgilendirme",
     h1: "Diş kliniğiniz için her pazartesi beş hasta bilgilendirme videosu.",
     lead: "Seslendirilmiş, altyazılı videolar logonuz ve renklerinizle hazır gelir. Senaryolar Türkiye'deki sağlık tanıtım kuralları gözetilerek yazılır, size gelmeden önce klinik doğruluk açısından da kontrol edilir. Siz yalnızca onaylar ve kendi hesabınızdan paylaşırsınız.",
     cta: "Klinik adınızla görün",
     ctaHint: "Klinik adınızla önizleme, görmek için kayıt gerekmez",
-    samplesLink: "Üç örnek videoyu izleyin",
     priceNote: "aylık ödeme, istediğiniz zaman iptal",
-    facts: ["Onayınız olmadan hiçbir şey yayımlanmaz", "Avatar, sahte hekim ya da hasta görüntüsü yok", "İlk hafta genellikle bir saat içinde hazır (Practice'te biraz daha uzun)"],
   },
   mock: { ready: "Onayınıza hazır", copied: "Açıklama metni kopyalandı" },
   video: { play: "Oynat", pause: "Duraklat" },
@@ -53,7 +50,7 @@ export const tr: LandingContent = {
     heading: "Üç örnek video",
     text: "DentVideo'nun bir demo klinik için hazırladığı videolar. Seslendirildi, altyazı eklendi, yazılımla kontrol edildi. Bu üçünü örnek olarak biz seçtik, arka plan fotoğraflarını da biz belirledik.",
     badge: "Demo klinik",
-    specs: ["Reels, TikTok ve WhatsApp için 1080 × 1920", "Videoya gömülü altyazı", "Sizin dilinizde seslendirme", "On video dili"],
+    specs: ["Reels, TikTok ve WhatsApp için 1080 × 1920", "Videoya işlenmiş altyazı", "Kendi dilinizde seslendirme", "10 dilde video"],
   },
   value: {
     heading: "Kliniğinizde ne değişir?",
@@ -74,7 +71,7 @@ export const tr: LandingContent = {
       { title: "İzleyin, onaylayın, paylaşın.", text: "Haftanın tamamını tek dokunuşla ya da videoları tek tek onaylarsınız. Telefonda onayladığınız videonun açıklama metni kopyalanır ve paylaşım menüsü açılır." },
     ],
     shots: ["DentVideo uygulamasında klinik ayarları ekranı", "DentVideo uygulamasında onay bekleyen bir haftalık videolar", "DentVideo uygulamasında bir videoyu inceleme: onayla ya da reddet"],
-    trust: "Onayınız olmadan hiçbir şey paylaşılmaz. Her senaryo size gelmeden önce yazılımla iki kez kontrol edilir: bir kez tanıtım kuralları, bir kez klinik doğruluk için. Bu otomatik bir kontroldür, hukuki tavsiye değildir.",
+    trust: "Onayınız olmadan hiçbir şey paylaşılmaz. Her senaryo size gelmeden önce yazılımla iki kez kontrol edilir: önce sağlık tanıtım kurallarına, sonra klinik doğruluğa göre. Bu otomatik bir kontroldür, hukuki danışmanlığın yerini tutmaz.",
   },
   control: {
     heading: "Siz onaylamadan hiçbir şey yayımlanmaz",
@@ -239,8 +236,6 @@ export const tr: LandingContent = {
   ],
   final: {
     heading: "Kliniğinizin ilk videosunu görün.",
-    text: "Logonuzu ekleyin, birkaç saniye içinde gerçek bir videoda görün. Hesap da kart da gerekmez.",
-    textPhone: "Kliniğinizin adını yazın, birkaç saniye içinde gerçek bir videoda görün. Hesap da kart da gerekmez.",
     cta: "Klinik adınızla görün",
     small: "Başlangıç fiyatı aylık {price} · istediğiniz zaman iptal · her şeyi siz onaylarsınız",
   },

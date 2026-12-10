@@ -53,7 +53,6 @@ export type LandingContent = {
   meta: { title: string; description: string; ogDescription: string };
   /** §1 The first screen: what arrives, for whom, and that the clinic stays in control. */
   hero: {
-    eyebrow: string;
     h1: string;
     lead: string;
     /**
@@ -64,12 +63,8 @@ export type LandingContent = {
     cta: string;
     /** Under the button: the preview needs no sign-up (the account is the next step, /start). Never "free". */
     ctaHint: string;
-    /** The one text link beside the button: down to the sample videos. */
-    samplesLink: string;
     /** After "From {price}/month": monthly, cancel anytime. */
     priceNote: string;
-    /** Three true facts, no figures except the "within an hour" the plan step promises. */
-    facts: [string, string, string];
   };
   /** Two small cards beside the hero phone, in the app's own words. */
   mock: { ready: string; copied: string };
@@ -187,7 +182,6 @@ export type LandingContent = {
   faqHeading: string;
   faq: [Faq, Faq, Faq, Faq, Faq, Faq, Faq, Faq, Faq, Faq];
   /** §15 One last action. `small` holds a {price} slot (Starter's list price). */
-  /** `textPhone`: the text on phones, led by the clinic's name (the button is hero.cta). */
-  final: { heading: string; text: string; textPhone: string; cta: string; small: string };
+  final: { heading: string; cta: string; small: string };
   guidesHeading: string;
 };

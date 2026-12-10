@@ -9,7 +9,6 @@ export const en: LandingContent = {
     ogDescription: "Five finished patient-education videos every Monday. You approve. You post.",
   },
   hero: {
-    eyebrow: "For dental clinics · Patient education, not advertising",
     // The outcome in one line (home redesign 2026-12-10: one sentence, as every other language's). "patient-education",
     // never "patient videos" (US readers hear testimonials). "You approve, then post" moved to the lead (the clinic
     // posts from its own accounts; "You just approve." was not true).
@@ -17,9 +16,7 @@ export const en: LandingContent = {
     lead: "Five finished videos a week, narrated and captioned, with your logo and colors. Every script is software-checked for health-advertising rules and clinical accuracy before you see it. You approve, then post from your own accounts.",
     cta: "See it with your clinic's name",
     ctaHint: "Preview with your clinic's name, no sign-up needed to see it",
-    samplesLink: "Watch three sample videos",
     priceNote: "monthly, cancel anytime",
-    facts: ["Nothing is posted without your approval", "No avatars, fake doctors or patients on screen", "First week usually ready within an hour (longer on Practice)"],
   },
   mock: { ready: "Ready for your review", copied: "Caption copied" },
   video: { play: "Play", pause: "Pause" },
@@ -56,7 +53,7 @@ export const en: LandingContent = {
     heading: "Three videos made by DentVideo",
     text: "Made by DentVideo for a demo clinic: narrated, captioned and software-checked. We chose these three as examples and picked their background photos ourselves. Yours are made in your language, colors and tone, about your treatments.",
     badge: "Demo clinic",
-    specs: ["1080 × 1920 for Reels, TikTok and WhatsApp", "Captions burned in", "Narrated in your language", "Ten video languages"],
+    specs: ["1080 × 1920 for Reels, TikTok and WhatsApp", "Captions burned in", "Narrated in your language", "Videos in ten languages"],
   },
   value: {
     heading: "What changes for your clinic",
@@ -236,8 +233,6 @@ export const en: LandingContent = {
   ],
   final: {
     heading: "See your clinic's first video.",
-    text: "Add your logo and see it on a real video in seconds. No account or payment details needed.",
-    textPhone: "Type your clinic's name and see it on a real video in seconds. No account or payment details needed.",
     cta: "See it with your clinic's name",
     small: "From {price}/month · monthly, cancel anytime · you approve everything",
   },

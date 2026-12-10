@@ -9,14 +9,11 @@ export const es: LandingContent = {
     ogDescription: "Cinco vídeos terminados para pacientes cada lunes. Tú apruebas.",
   },
   hero: {
-    eyebrow: "Para clínicas dentales · Información, no publicidad",
     h1: "Cinco vídeos educativos para tu clínica dental, cada lunes.",
     lead: "Terminados, con voz y subtítulos, con tu logo y tus colores. Un software revisa cada guion según las normas de publicidad sanitaria y la exactitud clínica antes de que lo veas. Tú apruebas y lo compartes desde tu propia cuenta.",
     cta: "Verlo con el nombre de tu clínica",
     ctaHint: "Vista previa con el nombre de tu clínica, sin registrarte para verla",
-    samplesLink: "Ver tres vídeos de ejemplo",
     priceNote: "mensual, cancela cuando quieras",
-    facts: ["No se publica nada sin tu aprobación", "Sin avatares, médicos inventados ni pacientes en pantalla", "Primera semana en menos de una hora (Practice: algo más)"],
   },
   mock: { ready: "Listo para tu revisión", copied: "Texto copiado" },
   video: { play: "Reproducir", pause: "Pausar" },
@@ -53,7 +50,7 @@ export const es: LandingContent = {
     heading: "Tres vídeos hechos por DentVideo",
     text: "Hechos por DentVideo para una clínica de demostración: con voz, subtítulos y revisión por software. Elegimos estos tres como ejemplos y escogimos nosotros sus fotos de fondo. Los tuyos se hacen en tu idioma, con tus colores y tu tono, sobre tus tratamientos.",
     badge: "Clínica de demostración",
-    specs: ["1080 × 1920 para Reels, TikTok y WhatsApp", "Subtítulos integrados en el vídeo", "Con voz en tu idioma", "Diez idiomas de vídeo"],
+    specs: ["1080 × 1920 para Reels, TikTok y WhatsApp", "Subtítulos integrados", "Voz en tu idioma", "Vídeos en diez idiomas"],
   },
   value: {
     heading: "Qué cambia para tu clínica",
@@ -74,7 +71,7 @@ export const es: LandingContent = {
       { title: "Revisa, aprueba, comparte.", text: "Aprueba la semana entera con un toque, o vídeo a vídeo. En el móvil, un vídeo aprobado abre el menú de compartir con el texto ya copiado." },
     ],
     shots: ["La pantalla de configuración de la clínica en la app de DentVideo", "Una semana de vídeos en la app de DentVideo, lista para revisar", "Revisar un vídeo en la app de DentVideo: aprobar o rechazar"],
-    trust: "No se publica nada sin tu aprobación. Un software revisa cada guion dos veces antes de que lo veas: una por las normas de publicidad sanitaria y otra por la exactitud clínica. Es una revisión automática, no asesoramiento legal.",
+    trust: "No se publica nada sin tu aprobación. Un software revisa cada guion dos veces antes de que lo veas: una según las normas de publicidad sanitaria y otra por la exactitud clínica. Es una revisión automática, no asesoramiento jurídico.",
   },
   control: {
     heading: "No sale nada sin ti",
@@ -233,8 +230,6 @@ export const es: LandingContent = {
   ],
   final: {
     heading: "Mira el primer vídeo de tu clínica.",
-    text: "Añade tu logo y míralo en un vídeo real en segundos. Sin cuenta y sin datos de pago.",
-    textPhone: "Escribe el nombre de tu clínica y míralo en un vídeo real en segundos. Sin cuenta y sin datos de pago.",
     cta: "Verlo con el nombre de tu clínica",
     small: "Desde {price}/mes · mensual, cancela cuando quieras · tú lo apruebas todo",
   },
