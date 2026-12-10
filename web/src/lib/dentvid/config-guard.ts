@@ -52,6 +52,7 @@ export const NON_SECRET: readonly string[] = [
   "DENTVID_OWNER_ALERTS",
   "DENTVIDEO_DEV_PREVIEW",
   "DENTVID_ASSISTANT",
+  "DENTVID_INSPECT",
 ];
 
 const has = (env: Env, name: string): boolean => !!env[name]?.trim();
@@ -184,6 +185,16 @@ export const RULES: readonly Rule[] = [
       !has(env, "LLM_PROVIDER") || mode(env, "LLM_PROVIDER") === "anthropic"
         ? null
         : { vars: ["LLM_PROVIDER"], message: `LLM_PROVIDER must be unset or “anthropic” in production (it is ${shown(env, "LLM_PROVIDER")}): OpenAI is the test suite's seam only` },
+  },
+  {
+    // worker inspect/config.ts reads exactly these; anything else is treated as "shadow", so a
+    // typo meant as "on" would look switched on and hold nothing.
+    id: "video-inspector",
+    apps: ["worker"],
+    check: (env) =>
+      env.DENTVID_INSPECT === undefined || ["shadow", "on", "enforce", "off"].includes(mode(env, "DENTVID_INSPECT"))
+        ? null
+        : { vars: ["DENTVID_INSPECT"], message: `DENTVID_INSPECT must be “shadow”, “on” or “off” (it is ${shown(env, "DENTVID_INSPECT")}): any other value is read as “shadow”, which reports and holds nothing` },
   },
   {
     id: "assistant-key",

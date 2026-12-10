@@ -9,3 +9,8 @@
 delete process.env.ANTHROPIC_API_KEY;
 delete process.env.ELEVENLABS_API_KEY;
 process.env.LLM_PROVIDER = "openai";
+
+// The video inspector (src/dentvid/inspect) holds every render it could not
+// check, and no test of the job pipeline renders a real file: it is off here
+// and switched on by its own tests (__setInspectorForTests, inspectConfig(env)).
+process.env.DENTVID_INSPECT = "off";

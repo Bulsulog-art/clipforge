@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type OpenAI from "openai";
 import { logger } from "../logger.js";
+import { assertModelAllowed } from "./model-policy.js";
 
 /**
  * The Claude API behind the chat-completions shape the rest of the worker
@@ -196,7 +197,8 @@ function textOf(content: unknown): string {
 
 /** The Messages API request for one chat-completions body. Exported for tests. */
 export function toClaudeRequest(body: ChatBody): Anthropic.MessageCreateParamsNonStreaming {
-  const model = claudeModelFor(body.model);
+  // Never a model the owner ruled out (lib/model-policy.ts), whatever an env override asked for.
+  const model = assertModelAllowed(claudeModelFor(body.model));
   const json = body.response_format?.type === "json_object" || body.response_format?.type === "json_schema";
   const systemParts: string[] = [];
   const messages: Anthropic.MessageParam[] = [];

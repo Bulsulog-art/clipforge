@@ -1,6 +1,9 @@
 import { supabase } from "../supabase.js";
 import { logger } from "../logger.js";
 import { sendPush } from "../push.js";
+import { opsStore } from "../dentvid/ops.js";
+import { inspectSpendSince } from "../dentvid/inspect/spend.js";
+import { inspectEstimate } from "../dentvid/inspect/cost.js";
 
 /**
  * Rough per-operation cost estimates. Keep these in sync with the
@@ -30,6 +33,20 @@ const COST: Record<string, number> = {
 };
 
 /**
+ * DentVideo's video inspector (worker/src/dentvid/inspect, docs/VIDEO_INSPECTOR.md)
+ * is not estimated per operation: it meters what each inspection, re-voice and
+ * rewrite actually cost (token usage at the published price) and this monitor
+ * adds the last 24 hours of that. For planning, on claude-sonnet-5-5 at
+ * $2 / $10 per million tokens (https://platform.claude.com/docs/en/about-claude/pricing):
+ * about $0.08 an inspection with its ElevenLabs Scribe transcript, $0.08 a
+ * clean video, at most $0.90 a video (the cap, DENTVID_INSPECT_USD_CAP), about
+ * $0.45 a clinic-week of five clean videos (every week in shadow mode) and
+ * about $4.03 if all five needed two repair rounds. The transcript's cost is
+ * inside each metered inspection, so it is in this monitor's total.
+ */
+export const INSPECTOR_ESTIMATE = inspectEstimate();
+
+/**
  * Aggregates spend over the last 24h and fires an admin push if
  * we're over the configured threshold. Wired as a daily BullMQ job
  * + on-startup safety net so the team always has visibility.
@@ -49,25 +66,29 @@ export async function runCostMonitor(): Promise<void> {
     avatarClipCountSince(since),
   ]);
 
+  // What the DentVideo inspector spent (metered per call; zero when the ops store is not there).
+  const inspector = await inspectSpendSince(opsStore(), Date.now() - 24 * 60 * 60 * 1000).catch(() => ({ usd: 0, inspections: 0, revoices: 0, rewrites: 0 }));
+
   const dollars =
     jobs * (COST.job_render + COST.job_score + COST.job_transcribe) +
     
     (derivatives.translation ?? 0) * COST.derivative_translation +
-    avatarClips * COST.avatar_render;
+    avatarClips * COST.avatar_render +
+    inspector.usd;
 
   const threshold = Number(process.env.COST_ALERT_THRESHOLD ?? 5);
   const adminUser = process.env.COST_ALERT_USER_ID;
   const webhook = process.env.COST_ALERT_WEBHOOK;
 
   logger.info(
-    { dollars: dollars.toFixed(2), jobs, derivatives, avatarClips, threshold },
+    { dollars: dollars.toFixed(2), jobs, derivatives, avatarClips, inspector, threshold },
     "cost monitor snapshot",
   );
 
   // Always POST to the webhook if configured — gives a daily heartbeat
   // even on quiet days so the team knows the monitor itself is healthy.
   if (webhook) {
-    void postWebhook(webhook, { dollars, jobs, derivatives, avatarClips, threshold });
+    void postWebhook(webhook, { dollars, jobs, derivatives, avatarClips, inspector, threshold });
   }
 
   // Push only when we cross the threshold, not on every tick — otherwise

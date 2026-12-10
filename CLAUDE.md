@@ -18,8 +18,11 @@ This repo also contains ClipForge (the older mobile app). DentVideo code lives m
 - **Money.** Do not spend paid API credit (Anthropic, ElevenLabs, Firecrawl, Apify, ads) unless
   the owner approved that specific spend. Tests run with `OPENAI_API_KEY=x` (harmless; nothing reads
   it), no `ANTHROPIC_API_KEY` or `ELEVENLABS_API_KEY`, and mocked HTTP.
-- **AI providers.** No OpenAI (owner decision 2026-12-01: no OpenAI spend). All text (scripts,
-  reviews, captions, ClipForge scoring and translation) runs on the Claude API. Narration (TTS) runs
+- **AI providers.** No OpenAI (owner decision 2026-12-01: no OpenAI spend). All text and review
+  (scripts, reviews, captions, the post-render video inspector, ClipForge scoring and translation)
+  runs on the Claude API, on Sonnet and Haiku only. **Never a Fable model through the API** (owner
+  decision 2026-12-09): `worker/src/lib/model-policy.ts` refuses one and its test fails if any worker
+  code or config names one. Narration (TTS) runs
   on ElevenLabs only: a failure is retried once, then the video fails (no fallback provider).
   Transcription runs on the local faster-whisper service, else ElevenLabs Speech-to-Text. The worker
   needs `ANTHROPIC_API_KEY` and `ELEVENLABS_API_KEY`, no `OPENAI_API_KEY`; `LLM_PROVIDER=openai` is
@@ -52,6 +55,7 @@ of record). Products: Starter `pdt_0NrVahwZsINvy3TNz2H35`, Practice `pdt_0NrVai0
 
 1. Work in your own git worktree on a `claude/...` branch, never on `main`.
 2. Before pushing: `node scripts/sync-hard-rules.mjs --check`, `node scripts/sync-remotion.mjs --check`,
+   `node scripts/sync-inspect-register.mjs --check` (run it without `--check` after a new KNOWN_MISTAKES row),
    web `npx tsc --noEmit && npx vitest run`, worker `npx tsc --noEmit && OPENAI_API_KEY=x npx vitest run`.
    **Required, before pushing and again right before every deploy:**
    `COOLIFY_TOKEN=… node scripts/coolify-env-check.mjs` (token from the credential store, never
@@ -90,6 +94,9 @@ of record). Products: Starter `pdt_0NrVahwZsINvy3TNz2H35`, Practice `pdt_0NrVai0
   A new mistake gets a row and a check before the next release. Configuration mistakes too (C-01:
   the worker without `DODO_ENVIRONMENT`). A new env var whose meaning depends on another one gets a
   rule in `worker/src/dentvid/config-guard.ts` (copied to `web/src/lib/dentvid/`) in the same change.
+- `docs/VIDEO_INSPECTOR.md`: the post-render inspection and repair of every customer video, what a
+  held video means for the week, its cost and its switches. It reports only (shadow mode) until the
+  owner sets `DENTVID_INSPECT=on`.
 - `docs/QUALITY.md`, `docs/PREVIEW_RERENDER.md`: how samples are rendered and judged.
 - `docs/SECURITY.md`: threat model, findings by round, owner checklist.
 - `docs/SITE_RESEARCH.md`: design system and the research behind it.

@@ -43,7 +43,7 @@ export async function transcribe(filePath: string, language = "en"): Promise<Tra
 // The service speaks an OpenAI-compatible multipart form, so we just rebuild
 // a FormData with the same field names and POST it. The JSON shape that comes
 // back matches our `Transcript` type (see worker/whisper-service/server.py).
-async function transcribeLocal(
+export async function transcribeLocal(
   baseUrl: string,
   filePath: string,
   language: string,

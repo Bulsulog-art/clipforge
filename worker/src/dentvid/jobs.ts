@@ -8,7 +8,7 @@ import { textClient } from "../lib/text-llm.js";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { logger } from "../logger.js";
 import { clinicProfileSchema, type ClinicProfile } from "../dental/profile.js";
-import { produceVideo, produceWeek, type ChangeGuidance, type VideoPackage } from "../dental/week.js";
+import { produceVideo, produceWeek, type ChangeGuidance, type VideoPackage, type WeekDeps } from "../dental/week.js";
 import { narratorOfLabel, otherNarrator, parsePresets, rewriteAsked } from "../dental/change-presets.js";
 import { backgroundId, backgroundSrc, otherBackgrounds, photoHistory, shownPhotos } from "./backgrounds/suggest.js";
 import { historyFromRows, type PastItemRow, type PastTopic } from "../dental/memory.js";
@@ -29,6 +29,12 @@ import { shouldRun, validWeek, voiceSeedKey, weekOf } from "./schedule.js";
 import { clinicTimeZone } from "./timezone.js";
 import { classifyFailure, isLastAttempt, providerRefused, TransientWeekError } from "./retry.js";
 import { clinicRef, noteRenderFailure, opsStore, ownerAlert, ownerAlertOnce, setWeekDelay } from "./ops.js";
+import { VideoGate, type CheckArgs } from "./inspect/gate.js";
+import { inspectConfig } from "./inspect/config.js";
+import { recordInspectSpend } from "./inspect/spend.js";
+import type { Rendered, Voice } from "./inspect/loop.js";
+import { anthropicApi } from "../lib/claude-chat.js";
+import { ttsCostUsd } from "../dental/elevenlabs.js";
 import { alerts, cleanError } from "./ops-alert.js";
 import { clearProviderDown, noteProviderRefused, preflight, providerOfError, weekProviders, type Preflight } from "./provider-health.js";
 import { patientSearches } from "../dental/questions.js";
@@ -768,15 +774,54 @@ const voiceFallbackLog =
 type NarrationTally = VoiceTally & { failed: number };
 
 /**
+ * The video inspector for one job run (inspect/gate.ts, docs/VIDEO_INSPECTOR.md):
+ * every render is inspected before it is stored, repaired where it can be, and
+ * held with an owner alert when it is not clean. Claude only; a render the
+ * inspector could not look at is held, never delivered unchecked.
+ */
+let inspectEnv: () => Record<string, string | undefined> = () => process.env;
+let inspectDeps: Partial<Pick<ConstructorParameters<typeof VideoGate>[0], "evidence" | "inspect" | "api">> = {};
+/** Tests: the inspector's environment and its evidence / model call. */
+export function __setInspectorForTests(env?: Record<string, string | undefined>, deps: typeof inspectDeps = {}): void {
+  inspectEnv = env ? () => env : () => process.env;
+  inspectDeps = deps;
+}
+async function videoGate(db: SupabaseClient, clinicId: string, profile: ClinicProfile, o: { week?: string; hasLogo: boolean }): Promise<VideoGate> {
+  const cfg = inspectConfig(inspectEnv(), (m) => logger.warn({ clinicId }, `dentvid: inspector ${m}`));
+  return new VideoGate({
+    cfg,
+    api: () => anthropicApi(),
+    clinic: cfg.mode === "off" ? { id: clinicId } : await clinicRef(db, clinicId),
+    week: o.week,
+    ctx: { clinicName: profile.name, country: profile.country, language: profile.language, hasLogo: o.hasLogo, ...(profile.brandColor ? { brandColor: profile.brandColor } : {}) },
+    record: (usd, info) => recordInspectSpend(opsStore(), { usd, clinic: clinicId, ...info }),
+    alert: (onceKey, a) => ownerAlertOnce(onceKey, 7 * 86_400, a),
+    digest: (a) => ownerAlert(a),
+    log: (msg, extra) => logger.info({ clinicId, ...extra }, `dentvid: ${msg}`),
+    ...inspectDeps,
+  });
+}
+const renderedOf = (res: { outputPath: string; footageIds: number[]; loudness?: { after: { I: number; TP: number } } }): Rendered => ({
+  videoPath: res.outputPath,
+  shownClips: res.footageIds,
+  ...(res.loudness ? { loudness: { I: res.loudness.after.I, TP: res.loudness.after.TP } } : {}),
+});
+/** A render function for the inspector's repairs: each try writes its own file in `dir`. */
+function rerenderIn(dir: string, base: Omit<Parameters<typeof renderPlan>[0], "plan" | "voiceoverSrc" | "workDir" | "outputPath">): CheckArgs["render"] {
+  let n = 0;
+  return async (plan: ScenePlan, voice: Voice) => renderedOf(await renderPlan({ ...base, plan, voiceoverSrc: voice.voiceoverPath, workDir: dir, outputPath: path.join(dir, `video-fix${++n}.mp4`) }));
+}
+
+/**
  * The narration for one week video; throws NarrationFailedError instead of returning a silent one.
  * A failed call to the voice provider is tried NARRATION_TRIES times in place (ttsCallFailed).
  */
-async function narrateWeekVideo(plan: ScenePlan, dir: string, profile: ClinicProfile, topic: Topic, clinicId: string, tally: NarrationTally, week: string): Promise<Narration> {
+async function narrateWeekVideo(plan: ScenePlan, dir: string, profile: ClinicProfile, topic: Topic, clinicId: string, tally: NarrationTally, week: string, /** A re-voice after the inspector: another sampling seed, or the same take would come back. */ reseed?: string): Promise<Narration> {
   let last: Error | undefined;
   for (let n = 1; n <= NARRATION_TRIES; n++) {
     try {
       const voice = await prepareNarration(plan, dir, profile.language, {
-        ...clinicVoice(profile, process.env, voiceFallbackLog(clinicId), voiceSeedKey(clinicId, week)),
+        ...clinicVoice(profile, process.env, voiceFallbackLog(clinicId), `${voiceSeedKey(clinicId, week)}${reseed ? `|${reseed}` : ""}`),
         // This loop is the retry (NARRATION_TRIES); one ElevenLabs call per pass.
         tries: 1,
         onMasterError: (e) => logger.warn({ err: e.message, topic: topic.title }, "dentvid: narration mastering failed, used the plain voice"),
@@ -1099,9 +1144,9 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
     // which rows.ts names only in the owner's error): removed again when no row will point to them.
     const uploaded: string[] = [];
 
-    const produce = (count: number, avoidTitles: string[], history: PastTopic[], withRequests = false) =>
-      produceWeek(
-        {
+    // The video inspector (inspect/gate.ts): every render is checked before it is stored.
+    const gate = await videoGate(db, job.clinicId, profile, { week, hasLogo: !!logoPath });
+    const weekDeps: WeekDeps = {
           client: gatedClient(countPaid(textClient(), run), voiceIsDown),
           log: (msg, extra) => logger.info({ clinicId: job.clinicId, ...extra }, `dentvid: ${msg}`),
           searches: (p) => patientSearches(p.services, p.language, p.country),
@@ -1114,21 +1159,36 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
             // No voice, no render: a silent video is never made (NarrationFailedError).
             const voice = await narrateWeekVideo(plan, dir, profile, topic, job.clinicId, narration, week);
             run.paid++;
-            const res = await renderPlan({
+            const how = { pexelsApiKey: process.env.PEXELS_API_KEY, concurrency: renderConcurrency(), logoSrc: logoPath, logoStyle };
+            const res = await renderPlan({ ...how, plan: voice.plan, voiceoverSrc: voice.voiceoverPath, workDir: dir, outputPath: path.join(dir, "video.mp4") });
+            // Inspected, and repaired where it can be. A video that is not clean is still returned here
+            // (throwing would pay for the topic's script and voice again); gate.settle holds it.
+            const seen = await gate.check({
+              topic,
               plan: voice.plan,
-              voiceoverSrc: voice.voiceoverPath,
+              voice,
+              rendered: renderedOf(res),
               workDir: dir,
-              outputPath: path.join(dir, "video.mp4"),
-              pexelsApiKey: process.env.PEXELS_API_KEY,
-              concurrency: renderConcurrency(),
-              logoSrc: logoPath,
-              logoStyle,
+              originalSeconds: plan.scenes.map((sc) => sc.seconds),
+              render: rerenderIn(dir, how),
+              // The one paid repair: the narration made again with another seed (metered like any narration).
+              revoice: async (p) => {
+                const v = await narrateWeekVideo(p, await fs.mkdtemp(path.join(dir, "rv-")), profile, topic, job.clinicId, narration, week, "rv1");
+                run.paid++;
+                await recordInspectSpend(opsStore(), { usd: ttsCostUsd(v.ttsChars ?? 0), clinic: job.clinicId, topic: topic.title, kind: "revoice" });
+                return { voice: v, plan: v.plan, usd: ttsCostUsd(v.ttsChars ?? 0) };
+              },
+              otherPhotos: (p) => otherPhotos(p, topic, `${job.clinicId}:${week}:${topic.title}:inspect`, voice.voiceSeconds ?? 30),
             });
-            const subs = narrationSubtitles(voice, profile.language);
-            if (subs) subtitlesByFile.set(res.outputPath, subs);
-            return res.outputPath;
+            const subs = narrationSubtitles({ ...voice, ...seen.voice, plan: seen.plan }, profile.language);
+            if (subs) subtitlesByFile.set(seen.rendered.videoPath, subs);
+            return seen.rendered.videoPath;
           },
-        },
+    };
+    const produce = async (count: number, avoidTitles: string[], history: PastTopic[], withRequests = false) =>
+      gate.settle(
+        await produceWeek(
+        weekDeps,
         profile,
         {
           count,
@@ -1138,6 +1198,14 @@ async function makeWeek(job: WeekJob, ctx: WeekCtx, week: string, run: RunSpend 
           ...(topicPrefs.avoid.length ? { avoidTopics: topicPrefs.avoid } : {}),
           ...(withRequests && requests.length ? { requests: requests.map((r) => r.text), onRefused: (r: RequestRefusal[]) => (refused = r) } : {}),
         },
+        ),
+        // A text finding: the writer and both reviewers again, with the inspector's note, on the version it saw.
+        (pkg, note) =>
+          produceVideo(weekDeps, profile, pkg.topic, new Set(), undefined, {
+            note,
+            presets: [],
+            base: { scenes: pkg.plan.scenes, voiceover: pkg.plan.voiceover, ...(pkg.plan.backgrounds !== undefined ? { backgrounds: pkg.plan.backgrounds } : {}), ...(pkg.plan.theme !== undefined ? { theme: pkg.plan.theme } : {}) },
+          }),
       );
 
     // Each made video's place in the week (videos already in the library first), so
@@ -1491,18 +1559,13 @@ async function makeTranslations(a: {
             if (down()) throw new VoiceDownError();
             const dir = await fs.mkdtemp(path.join(a.renderWith.workDir, "t-"));
             const voice = await narrateWeekVideo(p, dir, voiced, t, clinicId, tally, week);
-            const res = await renderPlan({
-              plan: voice.plan,
-              voiceoverSrc: voice.voiceoverPath,
-              workDir: dir,
-              outputPath: path.join(dir, "video.mp4"),
-              pexelsApiKey: process.env.PEXELS_API_KEY,
-              concurrency: renderConcurrency(),
-              logoSrc: a.renderWith.logoPath,
-              logoStyle: a.renderWith.logoStyle,
-            });
-            subs = narrationSubtitles(voice, language);
-            return res.outputPath;
+            const how = { pexelsApiKey: process.env.PEXELS_API_KEY, concurrency: renderConcurrency(), logoSrc: a.renderWith.logoPath, logoStyle: a.renderWith.logoStyle };
+            const res = await renderPlan({ ...how, plan: voice.plan, voiceoverSrc: voice.voiceoverPath, workDir: dir, outputPath: path.join(dir, "video.mp4") });
+            // Inspected in its own language; not clean means this version is not made (the owner is told).
+            const gate = await videoGate(db, clinicId, voiced, { week, hasLogo: !!a.renderWith.logoPath });
+            const seen = await gate.mustBeClean({ topic: t, plan: voice.plan, voice, rendered: renderedOf(res), workDir: dir, render: rerenderIn(dir, how) }, `${language} version`);
+            subs = narrationSubtitles({ ...voice, plan: seen.plan }, language);
+            return seen.rendered.videoPath;
           },
         },
         profile,
@@ -1710,17 +1773,14 @@ export async function runDentvidRestyle(job: RestyleJob): Promise<{ ok: boolean 
       return { plan, voiceoverPath: undefined };
     });
     await meterNarration(voice, clinicId, { itemId: item.id });
-    const res = await renderPlan({
-      plan: voice.plan,
-      voiceoverSrc: voice.voiceoverPath,
-      workDir,
-      outputPath: path.join(workDir, "video.mp4"),
-      pexelsApiKey: process.env.PEXELS_API_KEY,
-      concurrency: renderConcurrency(),
-      logoSrc: logoPath,
-      logoStyle,
-      onWarn: (m) => logger.warn({ itemId: item.id }, `dentvid: restyle ${m}`),
-    });
+    const how = { pexelsApiKey: process.env.PEXELS_API_KEY, concurrency: renderConcurrency(), logoSrc: logoPath, logoStyle, onWarn: (m: string) => logger.warn({ itemId: item.id }, `dentvid: restyle ${m}`) };
+    const first = await renderPlan({ ...how, plan: voice.plan, voiceoverSrc: voice.voiceoverPath, workDir, outputPath: path.join(workDir, "video.mp4") });
+    // Inspected like a new video; not clean throws, so the video the clinic has stays.
+    const seen = await (await videoGate(db, clinicId, profile, { week: (item.week_of as string | null) ?? undefined, hasLogo: !!logoPath })).mustBeClean(
+      { topic: { title: `video ${String(item.id)}` }, plan: voice.plan, voice, rendered: renderedOf(first), workDir, render: rerenderIn(workDir, how) },
+      "restyle",
+    );
+    const res = { outputPath: seen.rendered.videoPath };
     const files = await storeVideo(db, item.owner_id as string, res.outputPath);
     // The new narration has its own pauses: its subtitles are timed again (none before 0025: dropped by updateItem).
     const subs = narrationSubtitles(voice, profile.language);
@@ -1918,18 +1978,15 @@ async function makeChange(job: ChangeJob, ran: { clinicId?: string }): Promise<C
             onMasterError: (e) => logger.warn({ err: e.message, requestId: req.id }, "dentvid: change narration mastering failed, used the plain voice"),
           });
           await meterNarration(voice, req.clinic_id, { requestId: req.id, topic: t.title });
-          const res = await renderPlan({
-            plan: voice.plan,
-            voiceoverSrc: voice.voiceoverPath,
-            workDir: dir,
-            outputPath: path.join(dir, "video.mp4"),
-            pexelsApiKey: process.env.PEXELS_API_KEY,
-            concurrency: renderConcurrency(),
-            logoSrc: logoPath,
-            logoStyle,
-          });
-          subtitles = narrationSubtitles(voice, profile.language);
-          return res.outputPath;
+          const how = { pexelsApiKey: process.env.PEXELS_API_KEY, concurrency: renderConcurrency(), logoSrc: logoPath, logoStyle };
+          const res = await renderPlan({ ...how, plan: voice.plan, voiceoverSrc: voice.voiceoverPath, workDir: dir, outputPath: path.join(dir, "video.mp4") });
+          // Inspected like a new video; not clean throws: the change fails and the clinic keeps the video it has.
+          const seen = await (await videoGate(db, req.clinic_id, profile, { week: item.week_of ?? undefined, hasLogo: !!logoPath })).mustBeClean(
+            { topic: t, plan: voice.plan, voice, rendered: renderedOf(res), workDir: dir, render: rerenderIn(dir, how) },
+            "change request",
+          );
+          subtitles = narrationSubtitles({ ...voice, plan: seen.plan }, profile.language);
+          return seen.rendered.videoPath;
         },
       },
       profile,
@@ -2115,17 +2172,14 @@ async function revoiceChange(
   });
   if (plan.voiceover?.text?.trim() && !voice.voiceoverPath) throw new Error("the changed narration was not made; the old video was kept");
   await meterNarration(voice, req.clinic_id, { requestId: req.id, topic: "change (voice/photos)" });
-  const res = await renderPlan({
-    plan: voice.plan,
-    voiceoverSrc: voice.voiceoverPath,
-    workDir: c.workDir,
-    outputPath: path.join(c.workDir, "video.mp4"),
-    pexelsApiKey: process.env.PEXELS_API_KEY,
-    concurrency: renderConcurrency(),
-    logoSrc: c.logoPath,
-    logoStyle: c.logoStyle,
-    onWarn: (m) => logger.warn({ requestId: req.id }, `dentvid: change ${m}`),
-  });
+  const how = { pexelsApiKey: process.env.PEXELS_API_KEY, concurrency: renderConcurrency(), logoSrc: c.logoPath, logoStyle: c.logoStyle, onWarn: (m: string) => logger.warn({ requestId: req.id }, `dentvid: change ${m}`) };
+  const first = await renderPlan({ ...how, plan: voice.plan, voiceoverSrc: voice.voiceoverPath, workDir: c.workDir, outputPath: path.join(c.workDir, "video.mp4") });
+  // Inspected like a new video; not clean throws: the change fails and the clinic keeps the video it has.
+  const seen = await (await videoGate(db, req.clinic_id, profile, { week: item.week_of ?? undefined, hasLogo: !!c.logoPath })).mustBeClean(
+    { topic: { title: `video ${item.id}` }, plan: voice.plan, voice, rendered: renderedOf(first), workDir: c.workDir, render: rerenderIn(c.workDir, how) },
+    "change request (voice/photos)",
+  );
+  const res = { outputPath: seen.rendered.videoPath };
   const files = await storeVideo(db, c.ownerId, res.outputPath);
   const subs = narrationSubtitles(voice, profile.language);
   // The stored plan keeps everything it had (clip ids, look); only the photos and the voice label change.
