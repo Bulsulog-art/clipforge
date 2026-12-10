@@ -265,6 +265,10 @@ export type FunnelStepDef = { key: string; event: DvEventName; label: string; wh
  */
 export const FUNNEL: FunnelStepDef[] = [
   { key: "visit", event: "landing_view", label: "Landing views" },
+  // Stayed or read on (landing_engaged, coarse buckets, once per tab): tells a 2-second bounce from a reader.
+  { key: "stay10", event: "landing_engaged", label: "Stayed 10 s on the landing", where: { seconds: 10 } },
+  { key: "stay30", event: "landing_engaged", label: "Stayed 30 s on the landing", where: { seconds: 30 } },
+  { key: "scroll50", event: "landing_engaged", label: "Scrolled half the landing", where: { scroll: 50 } },
   // The preview section came into view (scrolled to, or the hero button): visit, reached, started.
   { key: "seen", event: "preview_seen", label: "Reached the landing preview", where: { where: "landing" } },
   { key: "try", event: "try_clicked", label: "Clicked “See your preview” (no account)" },
