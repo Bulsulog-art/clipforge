@@ -129,21 +129,23 @@ describe("competitor claims: on the pages", () => {
 describe("answer pages: languages, links and discovery", () => {
   it("each answer kind exists in English, German and Turkish, one page per language", () => {
     for (const k of ANSWER_KINDS) {
-      const required = EN_ONLY_ANSWER_KINDS.includes(k) ? (["en"] as const) : (["en", "de", "tr"] as const);
+      // "vs-agency" lost its English page on 2026-12-10: merged into the agency-or-software guide (lib/dentvid/merged-pages).
+      const required = EN_ONLY_ANSWER_KINDS.includes(k) ? (["en"] as const) : k === "vs-agency" ? (["de", "tr"] as const) : (["en", "de", "tr"] as const);
       for (const l of required) expect(SOLUTIONS.filter((p) => p.kind === k && p.locale === l), `${k} ${l}`).toHaveLength(1);
       if (EN_ONLY_ANSWER_KINDS.includes(k)) expect(SOLUTIONS.filter((p) => p.kind === k).map((p) => p.locale), k).toEqual(["en"]);
       for (const l of LOCALES) expect(SOLUTIONS.filter((p) => p.kind === k && p.locale === l).length, `${k} ${l}`).toBeLessThanOrEqual(1);
     }
   });
 
-  it("hreflang is reciprocal within each answer kind, with an English x-default", () => {
+  it("hreflang is reciprocal within each answer kind, with an English x-default (the first language's page where there is no English one)", () => {
     for (const p of ANSWERS) {
       if (EN_ONLY_ANSWER_KINDS.includes(p.kind)) {
         expect(solutionAltPaths(p), `${p.slug}: a single-language page has no hreflang`).toBeUndefined();
         continue;
       }
       const alt = solutionAltPaths(p)!;
-      expect(alt["x-default"], p.slug).toBe(solutionPath(SOLUTIONS.find((o) => o.kind === p.kind && o.locale === "en")!));
+      const group = solutionTranslations(p);
+      expect(alt["x-default"], p.slug).toBe(solutionPath(group.find((o) => o.locale === "en") ?? group[0]));
       for (const o of solutionTranslations(p)) expect(solutionAltPaths(o), `${p.slug} ↔ ${o.slug}`).toEqual(alt);
     }
   });

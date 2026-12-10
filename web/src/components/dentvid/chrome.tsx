@@ -182,8 +182,9 @@ export function SiteHeader({ t, locale, ready, quiet, signedIn }: { t: ChromeWor
             {links.map((l) => (
               <Link key={l.href} href={l.href} data-account-link={l.account} className={l.at ? navLink.replace("md:inline-block", l.at) : navLink}>{l.label}</Link>
             ))}
+            {/* Phones: the button's words (hero.cta, the page's one label for this step) may take two lines, so the menu keeps its place. */}
             {start ? (
-              <Start to={start} locale={locale} className={`${BUTTON} px-3 text-[0.8125rem] max-[359px]:!hidden sm:text-sm ${open ? "invisible" : ""}`} />
+              <Start to={start} locale={locale} className={`${BUTTON} px-3 text-[0.8125rem] max-[359px]:!hidden max-sm:max-w-[10.75rem] max-sm:whitespace-normal max-sm:py-1.5 max-sm:text-center max-sm:leading-[1.15] max-sm:text-balance sm:text-sm ${open ? "invisible" : ""}`} />
             ) : (
               <Link href={dvHref(account.href)} data-account-link className={`${BUTTON} px-4 text-sm`}>
                 {account.label}

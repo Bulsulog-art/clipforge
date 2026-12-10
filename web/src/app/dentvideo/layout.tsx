@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   openGraph: { ...DV_OPEN_GRAPH },
   title: { absolute: "DentVideo: patient-education videos for dental clinics", template: "%s · DentVideo" },
   description:
-    "DentVideo turns a dentist's five-minute phone recording into a week of captioned short videos, software-checked against advertising rules. It also writes and narrates educational videos when there is no time to film.",
+    "Five narrated, captioned patient-education videos for your dental clinic every Monday, with your logo. Every script is software-checked; you approve and post.",
   applicationName: "DentVideo",
   // Optional search-console verification by meta tag (DNS TXT records are the preferred route; see docs/SEO_PLAN.md).
   ...(process.env.DENTVIDEO_GOOGLE_SITE_VERIFICATION || process.env.DENTVIDEO_BING_SITE_VERIFICATION

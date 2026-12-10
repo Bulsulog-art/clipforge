@@ -4,6 +4,7 @@ import { allowedOrigins, isBadOrigin } from "@/lib/origin-guard";
 import { isDentvideoHost, routeForHost } from "@/lib/dentvid/host";
 import { aliasFor } from "@/lib/dentvid/host-alias";
 import { movedAsset } from "@/lib/dentvid/moved-assets";
+import { MERGED_STATUS, mergedPageFor } from "@/lib/dentvid/merged-pages";
 import { isUnknownOgPath } from "@/lib/dentvid/og-guard";
 import { publicCacheControl } from "@/lib/dentvid/cache-policy";
 import { TOO_MANY, requestLocale } from "@/lib/dentvid/request-locale";
@@ -38,6 +39,9 @@ export async function middleware(req: NextRequest) {
   if (isDentvideoHost(host) && !host?.toLowerCase().startsWith("www.")) {
     const alias = aliasFor(req.nextUrl.pathname, req.nextUrl.search);
     if (alias) return NextResponse.redirect(`https://dentvideo.com${alias}`, 308);
+    // English pages merged into one (lib/dentvid/merged-pages): permanently to the page that holds their content now.
+    const merged = mergedPageFor(req.nextUrl.pathname, req.nextUrl.search);
+    if (merged) return NextResponse.redirect(`https://dentvideo.com${merged}`, MERGED_STATUS);
     // Sample files Google saw at an older address (lib/dentvid/moved-assets).
     const moved = movedAsset(req.nextUrl.pathname);
     if (moved?.kind === "moved") return NextResponse.redirect(`https://dentvideo.com${moved.location}`, 308);

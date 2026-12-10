@@ -17,7 +17,7 @@ export type SampleVideo = {
   name: string;
   seconds: number;
   /**
-   * The first entry only: how the hero phone loops it, muted — from the hook
+   * The first entry, and any sample an ad can ask for as the hero: how the hero phone loops it, muted — from the hook
    * (the poster's frame), over the dark gradient scene (measured: mean luma
    * of the frame well under the video's own), back before the closing fade
    * (lib/dentvid/hero-loop.ts).
@@ -41,8 +41,10 @@ export const SAMPLE_VIDEOS: Partial<Record<Locale, SampleWeek>> = {
   // Demo Dental Studio (US)
   en: [
     { slug: "whitening-myths-debunked", name: "Does whitening thin enamel?", seconds: 25, hero: { start: 0.9, skip: [] }, topic: "Whitening and enamel" },
-    { slug: "caring-for-clear-aligners", name: "Aligners smelling off by evening?", seconds: 22, topic: "Caring for clear aligners" },
-    { slug: "proper-brushing-technique", name: "Your toothbrush skips one spot every morning.", seconds: 27, topic: "Brushing technique" },
+    // These two can be the hero too, for a visitor from the ad that showed them (lib/dentvid/hero-ad-sample). The
+    // 2026-12-09 renders have no dark scene (worker/src/remotion/fixtures/en-samples-2026-12-09/luma-5fps.json).
+    { slug: "caring-for-clear-aligners", name: "Aligners smelling off by evening?", seconds: 22, hero: { start: 0.9, skip: [] }, topic: "Caring for clear aligners" },
+    { slug: "proper-brushing-technique", name: "Your toothbrush skips one spot every morning.", seconds: 27, hero: { start: 0.9, skip: [] }, topic: "Brushing technique" },
   ],
   // Demo Zahnarztpraxis (DE), Sie
   de: [

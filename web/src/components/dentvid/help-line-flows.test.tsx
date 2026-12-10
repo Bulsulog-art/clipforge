@@ -60,7 +60,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("./chrome", () => ({ announceLocale: () => {} }));
 vi.mock("@/lib/dentvid/attribution", () => ({ captureFromLocation: () => {}, readAttribution: () => null }));
 vi.mock("@/lib/dentvid/events-client", () => ({ trackDv: () => {} }));
-vi.mock("@/lib/dentvid/internal-flag", () => ({ isInternalBrowser: () => false }));
+vi.mock("@/lib/dentvid/internal-flag", () => ({ isInternalBrowser: () => false, isInternalClient: () => false }));
 vi.mock("@/lib/dentvid/ad-click", () => ({ readAdClick: () => null }));
 // Signing in runs in the browser through Supabase: here every password is wrong, unless a test makes the call itself fail.
 const sb = vi.hoisted(() => ({ signIn: null as null | (() => Promise<unknown>) }));

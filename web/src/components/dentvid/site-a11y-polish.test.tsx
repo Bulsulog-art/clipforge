@@ -60,7 +60,7 @@ describe("the site title and description every DentVideo page inherits (tab, sea
     expect(siteMetadata.openGraph?.title).toBe(LANDING.en.meta.title);
     expect(siteMetadata.twitter?.title).toBe(LANDING.en.meta.title);
     expect(siteMetadata.description).toBe(
-      "DentVideo turns a dentist's five-minute phone recording into a week of captioned short videos, software-checked against advertising rules. It also writes and narrates educational videos when there is no time to film.",
+      "Five narrated, captioned patient-education videos for your dental clinic every Monday, with your logo. Every script is software-checked; you approve and post.",
     );
   });
 
