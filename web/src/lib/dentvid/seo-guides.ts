@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { dvUrl as absoluteUrl } from "@/lib/dentvid/host";
+import { withShareCard } from "./site-share";
 import { GUIDES, GUIDE_HUB_LOCALES, HREFLANG, LANDING_PATH, LOCALES, guidePath, guidesFor, type Guide, type Locale } from "@/content/dentvideo";
 import { ALTERNATE_NAMES, ENTITY, OPERATOR, PUBLISHER_NAME, PUBLISHER_URL, SAME_AS, VIDEO_LANGUAGES } from "@/content/guides/entity";
 import { SOLUTIONS, solutionPath, solutionTranslations, type SolutionPage } from "@/content/solutions";
@@ -284,6 +285,15 @@ export function guideOgImagePath(g: Guide): string {
 export const SEO_TITLE_MAX = 60;
 /** Longest meta description Google shows untruncated, in characters. */
 export const SEO_DESCRIPTION_MAX = 155;
+/**
+ * Shortest title and meta description a sitemap page may have (Bing Webmaster Tools, 2026-12-10:
+ * "page titles are too short", "meta descriptions are too short"). Widths count a Japanese or
+ * full-width character as two Latin ones, as Google's pixel cut-off roughly does.
+ */
+export const SEO_TITLE_MIN = 45;
+export const SEO_DESCRIPTION_MIN = 130;
+/** Japanese: about 60 full-width characters (Google shows about 90 before it cuts). */
+export const SEO_DESCRIPTION_MIN_JA_WIDTH = 120;
 const BRAND_SUFFIX = " · DentVideo";
 
 /**
@@ -307,7 +317,7 @@ export function guideMetadata(g: Guide): Metadata {
   const title = guideSeoTitle(g);
   const shareTitle = g.seoTitle ?? g.title;
   const description = guideSeoDescription(g);
-  return {
+  return withShareCard({
     title: { absolute: title },
     description,
     alternates: { canonical: url, ...(languages ? { languages } : {}) },
@@ -321,9 +331,9 @@ export function guideMetadata(g: Guide): Metadata {
       ...(g.published ? { publishedTime: g.published } : {}),
       ...(g.updated ? { modifiedTime: g.updated } : {}),
     },
-    // The layout's generic X card text would otherwise apply; the image comes from opengraph-image.tsx.
+    // The layout's generic X card text would otherwise apply; the image is set by withShareCard.
     twitter: { card: "summary_large_image", title: shareTitle, description },
-  };
+  }, guidePath(g));
 }
 
 export function guideJsonLd(g: Guide) {
@@ -404,13 +414,13 @@ export function guidesIndexAlternates(): Record<string, string> {
 export function guidesIndexMetadata(locale: Locale): Metadata {
   const ui = GUIDE_UI[locale];
   const url = absoluteUrl(GUIDES_INDEX_PATH[locale]);
-  return {
+  return withShareCard({
     title: { absolute: ui.index.title },
     description: ui.index.description,
     alternates: { canonical: url, languages: guidesIndexAlternates(), types: { "application/atom+xml": absoluteUrl("/dentvideo/feed.xml") } },
     openGraph: { title: ui.index.h1, description: ui.index.description, url, type: "website", siteName: "DentVideo", locale: OG_LOCALE[locale] },
     twitter: { card: "summary_large_image", title: ui.index.h1, description: ui.index.description },
-  };
+  }, GUIDES_INDEX_PATH[locale]);
 }
 
 export function guidesIndexJsonLd(locale: Locale) {
@@ -452,13 +462,13 @@ export function aboutAlternates(): Record<string, string> {
 export function aboutMetadata(locale: Locale): Metadata {
   const e = ENTITY[locale];
   const url = absoluteUrl(ABOUT_PATH[locale]);
-  return {
+  return withShareCard({
     title: { absolute: e.meta.title },
     description: e.meta.description,
     alternates: { canonical: url, languages: aboutAlternates() },
     openGraph: { title: e.meta.title, description: e.meta.description, url, type: "website", siteName: "DentVideo", locale: OG_LOCALE[locale] },
     twitter: { card: "summary_large_image", title: e.meta.title, description: e.meta.description },
-  };
+  }, ABOUT_PATH[locale]);
 }
 
 export function aboutJsonLd(locale: Locale) {
@@ -513,15 +523,15 @@ export const NOINDEX_LEGAL_KINDS: readonly LegalKind[] = ["terms", "privacy", "r
 export function legalMetadata(kind: LegalKind, locale: Locale): Metadata {
   const doc = LEGAL[locale].docs[kind];
   const url = absoluteUrl(legalPath(kind, locale));
-  const title = `${doc.title}${BRAND_SUFFIX}`;
-  return {
+  const title = doc.seoTitle ?? `${doc.title}${BRAND_SUFFIX}`;
+  return withShareCard({
     title: { absolute: title },
     ...(NOINDEX_LEGAL_KINDS.includes(kind) ? { robots: { index: false, follow: true } } : {}),
     description: doc.description,
     alternates: { canonical: url, languages: legalAlternates(kind) },
     openGraph: { title, description: doc.description, url, type: "website", siteName: "DentVideo", locale: OG_LOCALE[locale] },
     twitter: { card: "summary_large_image", title, description: doc.description },
-  };
+  }, legalPath(kind, locale));
 }
 
 export function legalJsonLd(kind: LegalKind, locale: Locale) {
@@ -567,7 +577,7 @@ export function checkerMetadata(locale: Locale): Metadata {
   const c = CHECKER[locale];
   const url = absoluteUrl(CHECKER_PATH[locale]);
   const title = checkerSeoTitle(locale);
-  return {
+  return withShareCard({
     title: { absolute: title },
     description: c.seoDescription,
     alternates: { canonical: url, languages: checkerAlternates() },
@@ -581,7 +591,7 @@ export function checkerMetadata(locale: Locale): Metadata {
       ...(OG_ALTERNATE_LOCALES[locale] ? { alternateLocale: OG_ALTERNATE_LOCALES[locale] } : {}),
     },
     twitter: { card: "summary_large_image", title: c.h1, description: c.seoDescription },
-  };
+  }, CHECKER_PATH[locale]);
 }
 
 /**
@@ -647,7 +657,7 @@ export function helpAlternates(): Record<string, string> {
 export function helpMetadata(locale: Locale): Metadata {
   const h = HELP[locale];
   const url = absoluteUrl(HELP_PATH[locale]);
-  return {
+  return withShareCard({
     title: { absolute: h.meta.title },
     description: h.meta.description,
     alternates: { canonical: url, languages: helpAlternates() },
@@ -660,9 +670,9 @@ export function helpMetadata(locale: Locale): Metadata {
       locale: OG_LOCALE[locale],
       ...(OG_ALTERNATE_LOCALES[locale] ? { alternateLocale: OG_ALTERNATE_LOCALES[locale] } : {}),
     },
-    // The share image is the page's own opengraph-image.tsx card.
+    // The share image is the page's own opengraph-image.tsx card, at its public address (withShareCard).
     twitter: { card: "summary_large_image", title: h.h1, description: h.meta.description },
-  };
+  }, HELP_PATH[locale]);
 }
 
 /** One help answer as the page shows it, in plain text: its numbered steps, then its paragraphs. */
@@ -765,7 +775,7 @@ export function solutionMetadata(p: SolutionPage): Metadata {
   const url = absoluteUrl(solutionPath(p));
   const alt = solutionAltPaths(p);
   const title = solutionSeoTitle(p);
-  return {
+  return withShareCard({
     title: { absolute: title },
     description: p.seoDescription,
     alternates: { canonical: url, ...(alt ? { languages: absolute(alt) } : {}) },
@@ -779,7 +789,7 @@ export function solutionMetadata(p: SolutionPage): Metadata {
       ...(OG_ALTERNATE_LOCALES[p.locale] ? { alternateLocale: OG_ALTERNATE_LOCALES[p.locale] } : {}),
     },
     twitter: { card: "summary_large_image", title, description: p.seoDescription },
-  };
+  }, solutionPath(p));
 }
 
 export function solutionJsonLd(p: SolutionPage) {
@@ -868,7 +878,7 @@ export function examplesHubMetadata(locale: Locale): Metadata {
   const ui = EXAMPLES_UI[locale];
   const url = absoluteUrl(EXAMPLES_PATH[locale]);
   const title = examplesHubSeoTitle(locale);
-  return {
+  return withShareCard({
     title: { absolute: title },
     description: ui.seoDescription,
     alternates: { canonical: url, languages: examplesHubAlternates() },
@@ -881,9 +891,9 @@ export function examplesHubMetadata(locale: Locale): Metadata {
       locale: OG_LOCALE[locale],
       ...(OG_ALTERNATE_LOCALES[locale] ? { alternateLocale: OG_ALTERNATE_LOCALES[locale] } : {}),
     },
-    // The share image is the page's own opengraph-image.tsx card.
+    // The share image is the page's own opengraph-image.tsx card, at its public address (withShareCard).
     twitter: { card: "summary_large_image", title: ui.h1, description: ui.seoDescription },
-  };
+  }, EXAMPLES_PATH[locale]);
 }
 
 /** One example as a VideoObject (thumbnail, file, upload date, length, language). */
@@ -961,7 +971,7 @@ export function exampleMetadata(e: ExampleVideo): Metadata {
   const url = absoluteUrl(examplePath(e));
   const alt = exampleAltPaths(e);
   const title = exampleSeoTitle(e);
-  return {
+  return withShareCard({
     title: { absolute: title },
     description: e.seoDescription,
     alternates: { canonical: url, ...(alt ? { languages: absolute(alt) } : {}) },
@@ -973,9 +983,9 @@ export function exampleMetadata(e: ExampleVideo): Metadata {
       siteName: "DentVideo",
       locale: OG_LOCALE[e.locale],
     },
-    // The share image is the page's own opengraph-image.tsx card.
+    // The share image is the page's own opengraph-image.tsx card, at its public address (withShareCard).
     twitter: { card: "summary_large_image", title: e.h1, description: e.seoDescription },
-  };
+  }, examplePath(e));
 }
 
 export function exampleJsonLd(e: ExampleVideo) {

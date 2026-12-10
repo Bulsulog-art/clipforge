@@ -341,7 +341,7 @@ const BASE: Record<Locale, EntityFacts> = {
   },
   ar: {
     meta: {
-      title: "ما هو DentVideo؟ تطبيق فيديو لعيادات الأسنان",
+      title: "ما هو DentVideo؟ تطبيق فيديو توعوي لعيادات الأسنان",
       description:
         "DentVideo من Bulsu Labs يُعدّ لعيادات الأسنان فيديوهات توعوية قصيرة بتعليق صوتي في عشر لغات، ويراجعها للدقة السريرية وضوابط الإعلان الصحي.",
     },

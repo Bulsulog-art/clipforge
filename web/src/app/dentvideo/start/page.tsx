@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { dvHref } from "@/lib/dentvid/host";
+import { shareImage } from "@/lib/dentvid/site-share";
 import { StartForm } from "@/components/dentvid/start-form";
 import { LazyOnboarding as Onboarding } from "@/components/dentvid/onboarding-lazy";
 import { RememberLocale } from "@/components/dentvid/chrome";
@@ -46,7 +47,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   // (Setting openGraph here replaces the inherited one, so the share image is named too.)
   const description = t.start.metaDescription;
   const title = `${t.start.metaTitle} · DentVideo`;
-  const image = `${LANDING_PATH[locale]}/opengraph-image`;
+  // The landing's card at its public address (lib/dentvid/site-share), not the in-app /dentvideo/… one.
+  const image = shareImage(LANDING_PATH[locale]).url;
   return {
     title: t.start.metaTitle,
     description,

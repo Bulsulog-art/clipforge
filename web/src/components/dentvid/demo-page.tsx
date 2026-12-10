@@ -6,6 +6,7 @@ import { DEMO_COPY, demoFromPrice, demoLogoCopy, fillDemo } from "@/content/dent
 import { OPERATOR } from "@/content/guides/operator";
 import { demoBrandInk, demoLogoSrc, demoStartPath, type PublicDemo } from "@/lib/dentvid/demos";
 import { dvHref } from "@/lib/dentvid/host";
+import { shareImage } from "@/lib/dentvid/site-share";
 import { exampleServices } from "@/lib/dentvid/service-hints";
 import { DemoActions, DemoPreview, DemoView } from "./demo-client";
 
@@ -27,7 +28,8 @@ export function demoMetadata(locale: Locale, demo: PublicDemo | null): Metadata 
   const t = DEMO_COPY[locale];
   const title = fillDemo(t.metaTitle, { name: demo.clinicName });
   const description = fillDemo(demoLogoCopy(t, demo.hasLogo).lead, { name: demo.clinicName });
-  const image = `${LANDING_PATH[locale]}/opengraph-image`;
+  // The landing's card at its public address (lib/dentvid/site-share), not the in-app /dentvideo/… one.
+  const image = shareImage(LANDING_PATH[locale]).url;
   return {
     title,
     description,

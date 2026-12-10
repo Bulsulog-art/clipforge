@@ -183,8 +183,8 @@ export const GUIDE_UI: Record<Locale, GuideUi> = {
     guides: "ガイド",
     about: "DentVideoについて",
     index: {
-      title: "歯科医院のSNSと医療広告のガイド · DentVideo",
-      description: "歯科医院向けの実践ガイド：InstagramやTikTokで何を投稿するか、院内の承認手順、医療広告ガイドラインで気をつけたいこと。",
+      title: "歯科医院のSNS発信と医療広告の実践ガイド · DentVideo",
+      description: "歯科医院向けの実践ガイド：InstagramやTikTokで何を投稿するか、院内の承認手順、医療広告ガイドラインで気をつけたいことを、公式の出典つきで解説します。",
       h1: "歯科医院のためのガイド",
       lead: "実践的で、慎重に、出典とともに。何を投稿するか、院内でどう確認するか、公開前に確認したい広告のルールをまとめています。",
     },
