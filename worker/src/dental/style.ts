@@ -403,11 +403,49 @@ const DEFER = w("dentist\\p{L}*|hekim\\p{L}*|doktor\\p{L}*|zahnarzt\\p{L}*|zahn�
 /** Made-up statistics: a percentage that is not a guideline (100% and "20% off" are compliance hits, caught by the hard rules). */
 const PERCENT = /(?<![\d.,])(?!100\s?[%％])\d{1,2}([.,]\d)?\s?[%％](?!\s*(off|rabatt|indirim|descuento|de descuento|günstiger|sconto|réduction|de réduction|desconto|zniżk))/iu;
 
+/**
+ * A sentence that tells the viewer to take or use a medicine, or recommends
+ * one ("a painkiller can help"), in any of the clinic languages. A sentence
+ * that only names one ("Ağrı kesici sadece sinyali kısar": a painkiller only
+ * quiets the signal) gives no advice and needs no deferral (eval run 6, the
+ * Turkish false positive in docs/AUTONOMOUS_PLAN.md "Text on Claude").
+ * Advice NOT to overuse one ("…fazla kullanmayın") is safety advice and is
+ * not flagged either; a positive instruction or recommendation is.
+ * Turkish forms are listed whole: a bare "al" prefix would hit "alır", "alan".
+ */
+const TAKE_MEDICINE = w(
+  [
+    // en
+    "take|taking|use|using|try|reach for|pop|helps?|can help|works",
+    // tr (positive forms only)
+    "alın|alınız|alabilirsiniz|alınabilir|almanız|almalısınız|kullanın|kullanınız|kullanabilirsiniz|kullanılabilir|kullanmanız|kullanmalısınız|içebilirsiniz|yutun|işe yarar|yardımcı olur|yardımcı olabilir|rahatlatır|rahatlatabilir",
+    // de
+    "nehmen|nimm|einnehmen|eingenommen|einzunehmen|anwenden|verwenden|hilft|helfen|greifen sie",
+    // es / pt / it
+    "toma|tome|tomar|tómate|tómese|usa|use|usar|ayuda|ayudan|puede ayudar|prend[ai]|assum[ai]|aiuta|ajuda",
+    // fr
+    "prenez|prends|prendre|utilisez|aide|peut aider|soulage",
+    // pl
+    "weź|weźcie|bierz\\p{L}*|brać|przyjm\\p{L}*|zażyj\\p{L}*|zażyw\\p{L}*|stosuj\\p{L}*|sięgn\\p{L}*|pomaga|pomoże",
+    // ar
+    "تناول\\p{L}*|خذ|خذوا|خذي|استخدم\\p{L}*|استعمل\\p{L}*|يساعد|تساعد",
+    // ja (no word boundaries in Japanese: matched as substrings below)
+  ].join("|"),
+);
+const TAKE_MEDICINE_JA = /飲ん|飲み|飲む|服用|使っ|使い|使用|効き/u;
+/** Japanese has no spaces, so the word-bounded MEDICATION never matched "痛み止めを…": matched as substrings. */
+const MEDICATION_JA = /痛み止め|鎮痛剤|抗生/u;
+
+export function medicationAdvice(sentence: string): boolean {
+  if (MEDICATION_JA.test(sentence) && TAKE_MEDICINE_JA.test(sentence)) return true;
+  return MEDICATION.test(sentence) && TAKE_MEDICINE.test(sentence);
+}
+
 export function clinicalFlags(text: string): string[] {
   const out: string[] = [];
   if (SALT.test(text) && ROOT_CANAL.test(text) && !EXTRACTION.test(text)) out.push("salt-water rinse in a root-canal script (extraction/implant aftercare)");
-  for (const sentence of text.split(/(?<=[.!?。？！])\s+|\n/)) {
-    if (MEDICATION.test(sentence) && !DEFER.test(sentence)) out.push(`medication advice without "as your dentist advises": ${sentence.trim().slice(0, 80)}`);
+  for (const sentence of text.split(/(?<=[.!?])\s+|(?<=[。？！])\s*|\n/u)) {
+    if (medicationAdvice(sentence) && !DEFER.test(sentence)) out.push(`medication advice without "as your dentist advises": ${sentence.trim().slice(0, 80)}`);
   }
   const p = text.match(PERCENT);
   if (p) out.push(`a percentage statistic ("${p[0]}") — invented numbers are not allowed`);

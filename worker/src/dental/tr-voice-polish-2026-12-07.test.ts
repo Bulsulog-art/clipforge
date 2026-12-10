@@ -442,7 +442,8 @@ describe("KM-179: a reviewer's written wording (a semicolon, two qualifiers) in 
     const fake = fakeClaude(adapter.requestText);
     await week.produceVideo({ client: adapter.claudeChatClient(fake.api) }, { ...TR_CLINIC, country: "US", language: "en" }, CROWN, new Set(), { openers: [], closings: [] }).catch(() => undefined);
     const system = fake.sent.find((s: Sent) => s.agent === "compliance")!.system;
-    expect(system).toMatch(/one short spoken sentence in everyday words, changing only the words that are the problem, with at most one qualifier .* and no semicolon/);
+    // 2026-12-10 (script guidance): "one short sentence" chopped speech; a fix is now about as long as the sentence it replaces.
+    expect(system).toMatch(/a spoken sentence in everyday words, about as long as the one it replaces.*changing only the words that are the problem, with at most one qualifier .* and no semicolon/);
     expect(system.length).toBeLessThanOrEqual(3700);
     // The list of what to flag is untouched: the new line is about the form of a fix.
     expect(system).toMatch(/Only flag what a regulator would actually object to\./);

@@ -23,7 +23,7 @@ import { planWeek, sharpenHooks, type RequestRefusal, type Topic } from "./strat
 import { AFTERCARE_GUIDE, reviewAccuracy, type AccuracyResult } from "./accuracy.js";
 import { shootCardFromScript, type ShootCard } from "./shoot-card.js";
 import { inspectVideo, type QaReport } from "../steps/qa.js";
-import { exampleBlock, exampleFor } from "./examples.js";
+import { examplesBlock, examplesFor, referenceClash } from "./examples.js";
 import {
   BLOCKING_CTA,
   BLOCKING_HOOK,
@@ -400,7 +400,8 @@ export function scriptBriefParts(
   change?: ChangeGuidance,
   closing?: { seed: string; index?: number },
 ): { clinic: string; video: string } {
-  const example = exampleFor(profile, topic);
+  // Two references in the clinic's language (examples.ts examplesFor): stable for the clinic, so they sit in the cached part.
+  const examples = examplesFor(profile);
   // Each video of the week closes with a different move (style.ts closingMoves).
   // A change request keeps the closing the dentist already saw unless the note asks otherwise.
   // Without an index (a single video: eval, cli), the closings this week already has count.
@@ -408,6 +409,8 @@ export function scriptBriefParts(
   const move = rewriteAsked(change) ? undefined : closingMove(profile.country, profile.language, closing?.seed ?? profile.name, nth);
   const clinic = [
     `An educational ${profile.language} video for the dental clinic "${profile.name}".`,
+    // 2026-12-10: the rules below are many; this says which win when they pull apart.
+    `Priorities, in this order: (1) clinically accurate and inside this market's advertising rules; (2) one takeaway, which the scene after the hook starts answering; (3) it sounds like this clinic's dentist talking to one patient, in the references' rhythm; (4) the detailed rules below. When two rules seem to conflict, the higher one wins.`,
     // KM-72: a cold-sensitivity topic came back as a hot-tea video; KM-73: the question's "my tooth" reached a card that says "your dentist".
     `Stay on the title's own situation and trigger: a topic about cold stays about cold in the hook, the cards and the narration, never swapped for heat or a hot drink (and the reverse). The patient question is in the patient's own words; the video never speaks as the patient ("my tooth", "my pain") — every card and sentence speaks to the viewer, in one form of address.`,
     `Include narration exactly in this shape: "voiceover": { "text": "<the full narration, every sentence>", "voice": "nova" } (voice may be "nova" or "onyx"). The text is natural spoken ${profile.language}, same form of address, covering the same points as the screen. It should sound like a friendly dentist talking to one patient: varied sentences, contractions where the language uses them, every sentence adding something new, no word or idea repeated, never list items read out. About ${speechRate(profile.language).perSecond} ${speechRate(profile.language).unit === "characters" ? "Japanese characters" : "words"} per second of video.`,
@@ -446,6 +449,7 @@ export function scriptBriefParts(
     `Include exactly ONE footage scene with stock footage — { "kind": "footage", "source": { "type": "stock", "query": "..." }, "caption": "<one short line of the answer>", "seconds": 3-4 } — placed right after the hook or in the middle, so the video is not only text. The query: 2-4 English words naming a DENTAL object you can film for THIS topic (e.g. "teeth whitening tray", "dental floss close up", "clear aligner case", "tooth model close up", "toothbrush and toothpaste") — never food, drinks, a sink or a room on its own, never a "dentist office", sign or logo, no people, no clinic or treatment scenes.`,
     `End with a cta scene. ${ctaGuide(profile.country, profile.address)}` +
       (profile.handle ? ` Put "@${profile.handle.replace(/^@/, "")}" only in the cta scene's "handle" field, never inside any text.` : ""),
+    examplesBlock(examples),
   ];
   const video = [
     `Topic: ${topic.title}. It answers the patient question: "${topic.question}".`,
@@ -453,9 +457,9 @@ export function scriptBriefParts(
       ? `The ONE takeaway, which every scene serves and the viewer should be able to repeat: "${topic.takeaway}". Anything that does not serve it (a second tip list, general check-up advice) stays out.`
       : `Build the video on ONE takeaway the viewer could repeat to a friend; anything that does not serve it stays out.`,
     `The hook scene's text must be this line, word for word or tightened but never made more generic: "${topic.hook}".`,
+    referenceClash(examples, topic),
     move ? `Close this video with this move: ${move}` : "",
     weekVoiceBrief(week),
-    example ? exampleBlock(example) : "",
     isUnspaced(profile.language)
       ? `On-screen length limits (Japanese characters are twice as wide as Latin letters): hook at most 20 characters, every list item at most 18, the cta at most 24, other lines at most 50. Use Japanese punctuation (、。「」) and no spaces between words. When a reviewer's fix is longer, shorten it to fit — keep its meaning, not its length.`
       : `On-screen length limits: hook and every list item and the cta at most 80 characters; other lines at most ${SCREEN_LINE_MAX - 20} — a viewer has 3-4 seconds to read each. When a reviewer's fix is longer, shorten it to fit — keep its meaning, not its length.`,
@@ -1139,7 +1143,12 @@ export async function produceVideo(
       const first = text;
       text = await lessHedged(first, (fix) => say(deduped, [...asked, fix], first), profile.language);
       const hedged = text;
-      text = await smootherVoice(hedged, (fix) => say(deduped, [...asked, fix], hedged), profile, screenLines(deduped.scenes as unknown as RubricScene[]));
+      text = await smootherVoice(
+        hedged,
+        (fix) => say(deduped, [...asked, fix], hedged),
+        profile,
+        screenLines(deduped.scenes as unknown as RubricScene[]),
+      );
       // Last, so the length that is checked is the length that ships (KM-152); what repeats goes in the same edit (KM-153).
       const voiced = text;
       text = await fitNarration(
