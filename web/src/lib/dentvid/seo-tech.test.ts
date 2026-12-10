@@ -13,7 +13,10 @@ import { landingJsonLd, landingMetadata } from "./seo";
 import {
   SAMPLE_UPLOAD_DATE,
   SEO_DESCRIPTION_MAX,
+  SEO_DESCRIPTION_MIN,
+  SEO_DESCRIPTION_MIN_JA_WIDTH,
   SEO_TITLE_MAX,
+  SEO_TITLE_MIN,
   aboutJsonLd,
   aboutMetadata,
   checkerJsonLd,
@@ -101,9 +104,10 @@ describe("canonical and hreflang on every public page", () => {
       expect(p.meta.description, p.path).toBeTruthy();
       expect(og?.title && og?.description && og?.url && og?.locale, p.path).toBeTruthy();
       expect(tw?.card, p.path).toBe("summary_large_image");
-      // The share image is the page's own opengraph-image.tsx card, not a landing's set here.
-      expect(og?.images, p.path).toBeUndefined();
-      expect(tw?.images, p.path).toBeUndefined();
+      // The share image is the page's own opengraph-image.tsx card (not a landing's), named at its public address (share-card-url.test.ts).
+      const card = dvUrl(`${p.path}/opengraph-image`);
+      expect((og?.images as { url: string }[] | undefined)?.map((i) => i.url), p.path).toEqual([card]);
+      expect((tw?.images as { url: string }[] | undefined)?.map((i) => i.url), p.path).toEqual([card]);
     }
   });
 
@@ -139,6 +143,28 @@ describe("canonical and hreflang on every public page", () => {
     // Japanese snippets show about 90 full-width characters (a Latin letter counts half) before Google cuts them.
     const JA_DESCRIPTION_MAX = 90;
     expect(over((m) => String(m.description ?? ""), (v) => (width(v) > [...v].length ? width(v) > 2 * JA_DESCRIPTION_MAX : v.length > SEO_DESCRIPTION_MAX))).toEqual([]);
+  });
+
+  it("gives every sitemap page a title and description long enough to say what it is, in every language", () => {
+    // Bing Webmaster Tools (2026-12-10) flagged short titles and meta descriptions. Same width rule as above:
+    // a Japanese character counts as two Latin ones; Arabic letters count one, like Latin.
+    const width = (s: string) => [...s].reduce((n, c) => n + (/[\u3000-\u9fff\uff00-\uffef]/.test(c) ? 2 : 1), 0);
+    const titleOf = (m: Metadata) => {
+      const t = m.title as string | { absolute?: string; default?: string } | undefined;
+      return typeof t === "string" ? t : (t?.absolute ?? t?.default ?? "");
+    };
+    const isJa = (path: string) => /^\/dentvideo\/ja(\/|$)/.test(path) || /[\u3040-\u30ff]/.test(titleOf(PAGES.find((p) => p.path === path)!.meta));
+    const short = PAGES.flatMap((p) => {
+      const t = titleOf(p.meta);
+      const d = String(p.meta.description ?? "");
+      const out: string[] = [];
+      if (width(t) < SEO_TITLE_MIN) out.push(`${p.path} title (${width(t)}): ${t}`);
+      const dMin = isJa(p.path) ? SEO_DESCRIPTION_MIN_JA_WIDTH : SEO_DESCRIPTION_MIN;
+      if (width(d) < dMin) out.push(`${p.path} description (${width(d)}): ${d}`);
+      return out;
+    });
+    expect(short).toEqual([]);
+    expect(PAGES.length).toBeGreaterThan(190);
   });
 });
 

@@ -32,7 +32,7 @@ export const de: LandingContent = {
     logoPhone: "Logo (optional)",
     color: "Praxisfarbe",
     cta: "Weiter: Ihre Vorschau speichern",
-    note: "Nächster Schritt: ein kostenloses Konto und eine Live-Vorschau Ihrer eigenen Videos mit Logo und Farben. Sie zahlen nur, wenn Sie einen Tarif wählen. Monatlich, jederzeit kündbar.",
+    note: "Nächster Schritt: ein Konto anlegen und eine Live-Vorschau Ihrer eigenen Videos mit Logo und Farben sehen. Sie zahlen nur, wenn Sie einen Tarif wählen. Monatlich, jederzeit kündbar.",
   },
   monday: {
     heading: "Was jeden Montag ankommt",
@@ -193,7 +193,7 @@ export const de: LandingContent = {
   before: {
     heading: "Bevor Sie sich entscheiden",
     items: [
-      { title: "Erst ansehen.", text: "Ihr Logo in einem echten Video, kostenlos und ohne Konto. Danach eine Live-Vorschau Ihrer eigenen Videos, bevor Sie einen Tarif wählen." },
+      { title: "Erst ansehen.", text: "Ihr Logo in einem echten Video, ohne Anmeldung sichtbar. Danach eine Live-Vorschau Ihrer eigenen Videos, bevor Sie einen Tarif wählen." },
       { title: "Kein Dreh nötig.", text: "Im Tarif Starter müssen Sie nichts filmen. Nur wenn Sie selbst zu sehen sein möchten, macht Practice Clips aus Ihren eigenen Smartphone-Aufnahmen." },
       { title: "Geprüft, dann von Ihnen freigegeben.", text: "Jedes Skript wird softwaregestützt auf fachliche Richtigkeit und das Werberecht Ihres Landes geprüft. Ohne Ihre Freigabe wird nichts veröffentlicht, und Sie posten selbst." },
       { title: "Gefällt eins nicht? Ablehnen.", text: "Lehnen Sie ein Video mit einer kurzen Notiz ab. Es wird nirgends veröffentlicht, und die Notiz geht mit dem Video an unser Team." },

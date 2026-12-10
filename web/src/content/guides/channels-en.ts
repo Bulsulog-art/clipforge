@@ -106,7 +106,7 @@ const YOUTUBE_SHORTS: Guide = {
       heading: "How often should a practice post Shorts?",
       paragraphs: [
         "There is no frequency YouTube requires. A rhythm you can keep up, such as two to five a week posted alongside Reels and TikToks, matters more than a burst followed by silence. Our guide on [how often a dental practice should post](guide:how-often-should-a-dental-practice-post) covers timing per platform, and [TikTok for dentists](guide:tiktok-for-dentists) covers what differs on TikTok.",
-        "If making the videos is the bottleneck, [DentVideo](landing:) delivers five finished, narrated and captioned vertical patient-education videos every Monday in your practice's colors and logo, with every script software-checked for clinical accuracy and advertising rules. You approve each one and upload it to YouTube, Instagram or TikTok yourself. You can [see a free preview of your own videos](start:) before choosing a plan.",
+        "If making the videos is the bottleneck, [DentVideo](landing:) delivers five finished, narrated and captioned vertical patient-education videos every Monday in your practice's colors and logo, with every script software-checked for clinical accuracy and advertising rules. You approve each one and upload it to YouTube, Instagram or TikTok yourself. You can [see a live preview of your own videos](start:) before choosing a plan.",
       ],
     },
   ],
@@ -197,7 +197,7 @@ const WAITING_ROOM: Guide = {
       heading: "How do you keep a waiting room loop fresh?",
       paragraphs: [
         "A loop that never changes becomes wallpaper. Regular patients notice the same five videos within a couple of visits. Add new videos every week or two, retire seasonal ones (holiday sweets, back-to-school check-ups) when the season ends, and match topics to what you see in the diary: more children's content in school holidays, more aftercare on surgery days.",
-        "The same videos can go on your website and social media, which keeps the work in one place. Our [52-week content calendar](guide:dental-social-media-content-calendar) gives a year of topics. [DentVideo](landing:) delivers five new narrated, captioned patient-education videos every Monday in your practice's colors and logo, checked for clinical accuracy and advertising rules before you approve them, as MP4 files you can download for the waiting room screen and post online. You can [see a free preview of your own videos](start:) before choosing a plan.",
+        "The same videos can go on your website and social media, which keeps the work in one place. Our [52-week content calendar](guide:dental-social-media-content-calendar) gives a year of topics. [DentVideo](landing:) delivers five new narrated, captioned patient-education videos every Monday in your practice's colors and logo, checked for clinical accuracy and advertising rules before you approve them, as MP4 files you can download for the waiting room screen and post online. You can [see a live preview of your own videos](start:) before choosing a plan.",
       ],
     },
   ],
@@ -290,7 +290,7 @@ const GOOGLE_PROFILE: Guide = {
       heading: "Are Business Profile posts advertising?",
       paragraphs: [
         "In most markets, yes. What a practice publishes about itself to attract patients is treated as advertising, whatever the channel. The same rules apply as on Instagram: no misleading claims, no guarantees of results, careful use of testimonials, and in the UK the GDC's standards and the CAP Code. See [dental advertising rules in the US](guide:dental-advertising-rules-us) and [in the UK](guide:dental-advertising-rules-uk-gdc-asa). You can paste a post into our free [“Is my post allowed?” ad checker](checker:) to catch common restricted wording before you publish; it is a careful filter, not legal advice.",
-        "If you want a steady supply of short videos for your profile and social media, [DentVideo](landing:) delivers five narrated, captioned patient-education videos every Monday in your practice's colors and logo, each checked for clinical accuracy and advertising rules before you approve it. You download them and post them yourself. You can [see a free preview of your own videos](start:) before choosing a plan.",
+        "If you want a steady supply of short videos for your profile and social media, [DentVideo](landing:) delivers five narrated, captioned patient-education videos every Monday in your practice's colors and logo, each checked for clinical accuracy and advertising rules before you approve it. You download them and post them yourself. You can [see a live preview of your own videos](start:) before choosing a plan.",
       ],
     },
   ],
@@ -393,7 +393,7 @@ const CAPTIONS: Guide = {
       heading: "How can you write captions faster every week?",
       paragraphs: [
         "Batch them. Write a week's captions in one sitting from a list of topics, using the templates above, and have the dentist read them once before they are scheduled. Keep a short list of phrases your practice never uses, and a list of calm closing lines you rotate.",
-        "[DentVideo](landing:) does this part with the videos: every Monday it delivers five narrated, captioned patient-education videos in your practice's colors and logo, each with a ready-to-post caption and hashtags, all software-checked for clinical accuracy and advertising rules. You approve and post them yourself. You can [see a free preview of your own videos](start:) before choosing a plan. For topics, see our [dental social media post ideas](guide:dental-social-media-post-ideas).",
+        "[DentVideo](landing:) does this part with the videos: every Monday it delivers five narrated, captioned patient-education videos in your practice's colors and logo, each with a ready-to-post caption and hashtags, all software-checked for clinical accuracy and advertising rules. You approve and post them yourself. You can [see a live preview of your own videos](start:) before choosing a plan. For topics, see our [dental social media post ideas](guide:dental-social-media-post-ideas).",
       ],
     },
   ],
@@ -475,7 +475,7 @@ const NO_CAMERA: Guide = {
       heading: "How can a practice post weekly without filming?",
       paragraphs: [
         "Pick a format, batch the work, and keep a rhythm you can sustain. Two to five videos a week is realistic for most practices; see [how often a dental practice should post](guide:how-often-should-a-dental-practice-post). Our [dental social media content calendar](guide:dental-social-media-content-calendar) gives you 52 weeks of topics.",
-        "[DentVideo](landing:) was built for practices that do not want to film every week. Every Monday it delivers five narrated, captioned vertical patient-education videos in your practice's colors and logo, with no avatar faces and no fake patients: the narration is a synthetic voice and the site says so. Every script is software-checked for clinical accuracy and advertising rules, and nothing is published until the dentist approves it. On the Practice plan, a dentist who is ready can also record a few minutes and get captioned clips of their own voice. You can [see a free preview of your own videos](start:) before choosing a plan.",
+        "[DentVideo](landing:) was built for practices that do not want to film every week. Every Monday it delivers five narrated, captioned vertical patient-education videos in your practice's colors and logo, with no avatar faces and no fake patients: the narration is a synthetic voice and the site says so. Every script is software-checked for clinical accuracy and advertising rules, and nothing is published until the dentist approves it. On the Practice plan, a dentist who is ready can also record a few minutes and get captioned clips of their own voice. You can [see a live preview of your own videos](start:) before choosing a plan.",
         "To weigh this against filming yourself, a stock video library or an agency, see [the five ways to get patient education videos](video:ways-to-make-dental-patient-education-videos).",
       ],
     },

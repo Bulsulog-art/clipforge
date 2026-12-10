@@ -48,6 +48,8 @@ export type LegalSection = { heading: string; blocks: LegalBlock[] };
 export type LegalDoc = {
   /** H1 and <title>. */
   title: string;
+  /** <title> instead, where the H1 is too short. */
+  seoTitle?: string;
   /** Meta description. */
   description: string;
   intro: string[];

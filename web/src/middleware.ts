@@ -5,7 +5,7 @@ import { isDentvideoHost, routeForHost } from "@/lib/dentvid/host";
 import { aliasFor } from "@/lib/dentvid/host-alias";
 import { movedAsset } from "@/lib/dentvid/moved-assets";
 import { MERGED_STATUS, mergedPageFor } from "@/lib/dentvid/merged-pages";
-import { isUnknownOgPath } from "@/lib/dentvid/og-guard";
+import { OG_ROBOTS, isKnownOgPath, isUnknownOgPath } from "@/lib/dentvid/og-guard";
 import { publicCacheControl } from "@/lib/dentvid/cache-policy";
 import { TOO_MANY, requestLocale } from "@/lib/dentvid/request-locale";
 import { shouldRefreshDvSession, withFreshDvSession } from "@/lib/dentvid/session-refresh";
@@ -68,6 +68,8 @@ export async function middleware(req: NextRequest) {
       return withFreshDvSession(req, () => NextResponse.rewrite(url, { request: { headers: req.headers } }));
     }
     const res = NextResponse.rewrite(url);
+    // A share card is for link previews, not a search result (lib/dentvid/og-guard).
+    if (isKnownOgPath(route.path)) res.headers.set("X-Robots-Tag", OG_ROBOTS);
     // The marketing pages are the same for everyone: a CDN may keep them (lib/dentvid/cache-policy).
     const cache = publicCacheControl(route.path, req.method);
     if (cache) res.headers.set("Cache-Control", cache);
@@ -85,6 +87,13 @@ export async function middleware(req: NextRequest) {
     })
   ) {
     return NextResponse.json({ error: "Bad Origin" }, { status: 403 });
+  }
+
+  // A share card at its in-app address: an image for link previews, no session work, not for the index (lib/dentvid/og-guard).
+  if (isKnownOgPath(req.nextUrl.pathname)) {
+    const card = NextResponse.next({ request: req });
+    card.headers.set("X-Robots-Tag", OG_ROBOTS);
+    return card;
   }
 
   // DentVideo's marketing pages on this host (before dentvideo.com is canonical):
