@@ -7,7 +7,7 @@ import { chromeText } from "@/lib/dentvid/chrome-text";
 import { AdCapture } from "@/components/dentvid/ad-consent";
 import { MetaPixel } from "@/components/dentvid/meta-pixel";
 import { metaPixelId } from "@/lib/dentvid/meta-ads";
-import { DV_OPEN_GRAPH, DV_TWITTER } from "@/lib/dentvid/site-share";
+import { DV_OPEN_GRAPH, DV_TWITTER, shareImage } from "@/lib/dentvid/site-share";
 import { SAME_AS } from "@/content/guides/entity";
 import "./dentvideo.css";
 
@@ -21,14 +21,16 @@ export const metadata: Metadata = {
   // Share images and other relative URLs resolve on dentvideo.com, not the ClipForge host.
   ...(process.env.NEXT_PUBLIC_DENTVIDEO_URL ? { metadataBase: new URL(process.env.NEXT_PUBLIC_DENTVIDEO_URL) } : {}),
   // Without this, DentVideo pages inherited ClipForge's Twitter/X card text.
-  twitter: { ...DV_TWITTER },
+  // The English landing's card at its public address, for pages that name none (the app, sign-in, reset):
+  // the file-based card would be announced at its in-app /dentvideo/opengraph-image address (lib/dentvid/site-share).
+  twitter: { ...DV_TWITTER, images: [shareImage("/dentvideo")] },
   // The root layout's ClipForge canonical and share card must not leak onto
   // DentVideo pages that set none of their own (sign-up, app, 404): pages
   // with a canonical set it themselves.
   alternates: {},
   // ClipForge's keywords ("AI video clipping", "OpusClip alternative" …) are not DentVideo's.
   keywords: null,
-  openGraph: { ...DV_OPEN_GRAPH },
+  openGraph: { ...DV_OPEN_GRAPH, images: [shareImage("/dentvideo")] },
   title: { absolute: "DentVideo: patient-education videos for dental clinics", template: "%s · DentVideo" },
   description:
     "Five narrated, captioned patient-education videos for your dental clinic every Monday, with your logo. Every script is software-checked; you approve and post.",

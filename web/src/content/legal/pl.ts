@@ -419,6 +419,7 @@ export const PL: LegalText = {
 
     imprint: {
       title: "Nota prawna",
+      seoTitle: "Nota prawna DentVideo: operator, rejestr i kontakt",
       description: "Nota prawna dentvideo.com: rejestr, numer podatkowy, dyrektor zarządzający i kontakt spółki BLS AI Automation DOO, Podgorica, Czarnogóra.",
       intro: ["Informacje o usługodawcy dentvideo.com (zgodnie z § 5 niemieckiej ustawy o usługach cyfrowych, DDG, i art. 5 unijnej dyrektywy o handlu elektronicznym)."],
       sections: [

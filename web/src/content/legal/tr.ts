@@ -419,7 +419,8 @@ export const TR: LegalText = {
 
     imprint: {
       title: "Künye",
-      description: "dentvideo.com künyesi: BLS AI Automation DOO'nun (Podgorica, Karadağ) sicil, vergi numarası, müdür ve iletişim bilgileri.",
+      seoTitle: "Künye: DentVideo'nun işletmecisi, sicil ve iletişim",
+      description: "dentvideo.com künyesi: BLS AI Automation DOO'nun (Podgorica, Karadağ) ticaret sicili, vergi numarası, müdürü ve iletişim bilgileri.",
       intro: ["dentvideo.com'un sağlayıcısına ilişkin bilgiler (Alman Dijital Hizmetler Kanunu (DDG) § 5 ve AB Elektronik Ticaret Direktifi 5. madde kapsamında)."],
       sections: [
         { heading: "Sağlayıcı", blocks: [{ operator: true }] },

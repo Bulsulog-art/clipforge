@@ -32,7 +32,7 @@ export const tr: LandingContent = {
     logoPhone: "Logo (isteğe bağlı)",
     color: "Klinik rengi",
     cta: "Devam: önizlemenizi kaydedin",
-    note: "Sonraki adımda ücretsiz bir hesap açar, kendi videolarınızın logonuz ve renklerinizle canlı önizlemesini görürsünüz. Plan seçmediğiniz sürece ödeme yapmazsınız. Ödeme aylıktır, istediğiniz zaman iptal edersiniz.",
+    note: "Sonraki adımda bir hesap açar, kendi videolarınızın logonuz ve renklerinizle canlı önizlemesini görürsünüz. Plan seçmediğiniz sürece ödeme yapmazsınız. Ödeme aylıktır, istediğiniz zaman iptal edersiniz.",
   },
   monday: {
     heading: "Her pazartesi ne gelir?",
@@ -197,7 +197,7 @@ export const tr: LandingContent = {
   before: {
     heading: "Karar vermeden önce",
     items: [
-      { title: "Önce görün.", text: "Logonuzu gerçek bir videoda ücretsiz ve hesap açmadan görürsünüz. Plan seçmeden önce de kendi videolarınızın canlı önizlemesini izlersiniz." },
+      { title: "Önce görün.", text: "Logonuzu gerçek bir videoda görürsünüz; görmek için kayıt gerekmez. Plan seçmeden önce de kendi videolarınızın canlı önizlemesini izlersiniz." },
       { title: "Çekim gerekmez.", text: "Starter planında hiç çekim yapmazsınız. Ekranda kendiniz görünmek isterseniz Practice, telefonla kaydettiklerinizden klipler hazırlar." },
       { title: "Önce kontrol, sonra sizin onayınız.", text: "Her senaryoyu yazılım klinik doğruluk ve ülkenizdeki sağlık tanıtım kuralları açısından kontrol eder. Onayınız olmadan hiçbir şey yayımlanmaz, paylaşımı siz yaparsınız." },
       { title: "Beğenmediniz mi? Reddedin.", text: "Neyin yanlış olduğunu yazıp reddedersiniz. Video hiçbir yerde yayımlanmaz, notunuz videoyla birlikte ekibimize ulaşır." },

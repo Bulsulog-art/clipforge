@@ -31,3 +31,17 @@ export function isUnknownOgPath(pathname: string): boolean {
   const d = decoded(pathname);
   return !(d && KNOWN.has(d));
 }
+
+/**
+ * A real share card (an in-app path in KNOWN_OG_PATHS). The middleware answers these with
+ * `X-Robots-Tag: noindex`: a card is for link previews, not a search result of its own. Search
+ * Console listed them as "crawled, not indexed" (2026-12-10). Link-preview scrapers (Facebook,
+ * LinkedIn, X, Slack) fetch the card for og:image and do not read X-Robots-Tag, so previews
+ * keep working; robots.txt is not used for this, since X's scraper honours robots.txt.
+ */
+export function isKnownOgPath(pathname: string): boolean {
+  return OG_SEGMENT.test(pathname) && !isUnknownOgPath(pathname);
+}
+
+/** The X-Robots-Tag value sent with every share card. */
+export const OG_ROBOTS = "noindex";

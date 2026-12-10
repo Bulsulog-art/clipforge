@@ -99,7 +99,7 @@ export const SOLUTIONS_TR: SolutionPage[] = [
     anchor: "DentVideo'nun ajans, Canva ve ChatGPT ile karşılaştırması",
     blurb: "Adil bir karşılaştırma: her seçenek bir diş kliniğine ne verir, ne kadar zamanınızı alır ve tanıtım kurallarını kim denetler.",
     queries: ["diş kliniği reklam ajansı", "diş kliniği sosyal medya yönetimi", "diş kliniği dijital pazarlama", "diş hekimi yapay zeka"],
-    seoTitle: "DentVideo, Ajans, Canva ve ChatGPT",
+    seoTitle: "DentVideo, Ajans, Canva ve ChatGPT: Diş Kliniği Videoları",
     seoDescription:
       "Diş klinikleri için dürüst karşılaştırma: ajans, Canva, ChatGPT ve DentVideo ne sunar, ne kadar zaman alır, tanıtım kurallarını kim denetler.",
     h1: "DentVideo, ajans, Canva mı ChatGPT mi: kliniğinizin videolarına hangisi uyar?",
