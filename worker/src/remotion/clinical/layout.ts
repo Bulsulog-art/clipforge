@@ -370,7 +370,7 @@ function sameWord(a: string, b: string): boolean {
  * the last one cannot land and hold MOTION.hold frames before the text leaves.
  */
 /** The latest frame the first list item / compare side may arrive. */
-export const FIRST_ITEM_MAX = 12;
+export const FIRST_ITEM_MAX = 4;
 
 export function itemTimes(parts: string[], from: number, frames: number, words: TimedWord[]): number[] {
   const first = 8;
@@ -411,6 +411,24 @@ export function photoChangesOnlyOnCuts(cp: ClinicalPlan, frameSrc: (frame: numbe
     prev = cur;
   }
   return true;
+}
+
+/**
+ * KM-205. A compare card only gets a cross on the left and a check on the right when its labels
+ * say so: the left label names something to avoid and the right one the better choice. The planner
+ * also writes "Common / Not typical", "Brush / Skip", "Before / After" and "Placement / Then": a
+ * cross and a check by position put a check next to "Enamel thinning" and a cross next to "Soft
+ * brush, cool water" (render review 2026-12-10). Anything not recognised is drawn neutral.
+ */
+const AVOID_LABEL =
+  /^(too\b|avoid|don'?t\b|do not\b|skip\b|wrong|myth|never\b|instead of\b|not\b|yanlış|kaçının|yapmayın|efsane|zu\b|vermeiden|nicht\b|falsch|mythos|evita|evitar|no\b|mito|incorrect|à éviter|évite|mythe|faux|trop\b|unikaj|źle|nie\b)/iu;
+const BETTER_LABEL =
+  /^(better|do\b|try\b|instead\b|fact\b|right\b|doğru|daha iyi|bunun yerine|gerçek|besser|richtig|stattdessen|fakt|mejor|correcto|en su lugar|mieux|plutôt|vrai|lepiej|zamiast|prawda)/iu;
+
+export function compareJudged(left: { label: string }, right: { label: string }): boolean {
+  const l = left.label.trim();
+  const r = right.label.trim();
+  return AVOID_LABEL.test(l) && !AVOID_LABEL.test(r) && BETTER_LABEL.test(r);
 }
 
 export { sceneText };

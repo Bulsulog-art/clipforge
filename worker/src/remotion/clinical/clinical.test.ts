@@ -13,6 +13,7 @@ import { EXCLUDED, frameIn, maxZoom, MAX_UPSCALE, metaOf, OUTPUT_SCALE, PHOTO_ME
 import { DIAGRAMS, diagramAllowed } from "./topic.js";
 import {
   clinicalBackgrounds,
+  compareJudged,
   estimateMeasure,
   FIRST_ITEM_MAX,
   FIT_FLOOR,
@@ -247,5 +248,31 @@ describe("the clinical theme stays DentVideo's", () => {
   it("the clinical template carries no scrim, text over photo or tinted photo", () => {
     const src = fs.readFileSync(path.join(here, "ClinicalVideo.tsx"), "utf8");
     expect(src).not.toMatch(/scrimBox|TextScrim|PHOTO_TINT/);
+  });
+});
+
+describe("KM-205 compare marks follow the labels, not the position", () => {
+  const c = (l: string, r: string) => compareJudged({ label: l }, { label: r });
+  it("draws no cross or check on the cards seen in the 2026-12-10 render review", () => {
+    expect(c("Common", "Not typical")).toBe(false); // check beside "Enamel thinning"
+    expect(c("Brush", "Skip")).toBe(false); // cross beside "Soft brush, cool water"
+    expect(c("Yerleştirme", "Sonra")).toBe(false); // cross beside implant placement
+    expect(c("Before", "After")).toBe(false);
+    expect(c("Suyla çalkalamak", "Sadece tükürmek")).toBe(false);
+  });
+  it("keeps them when the labels say avoid / better", () => {
+    expect(c("Too hard", "Better")).toBe(true);
+    expect(c("Myth", "Fact")).toBe(true);
+    expect(c("Avoid", "Instead")).toBe(true);
+    expect(c("Yanlış", "Doğru")).toBe(true);
+    expect(c("Falsch", "Richtig")).toBe(true);
+  });
+  it("never puts a check on a right side that is itself a thing to avoid", () => {
+    expect(c("Too hard", "Not better")).toBe(false);
+    expect(c("Better", "Too hard")).toBe(false);
+  });
+  it("the renderer asks compareJudged before drawing a mark", () => {
+    const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "ClinicalVideo.tsx"), "utf8");
+    expect(src).toMatch(/judged \? <Mark/);
   });
 });

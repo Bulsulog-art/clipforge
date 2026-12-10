@@ -14,6 +14,7 @@ import {
   SAFE,
   T,
   blockHeight,
+  compareJudged,
   fitLines,
   inkBox,
   lineIn,
@@ -410,13 +411,15 @@ const Rows: React.FC<{ rows: RowSet; x: number; y: number; r: Roles; at: number[
         const textH = blockHeight(f.lines.length, f.size, T.item.lh);
         if (compare) {
           const side = i === 0 ? compare.left : compare.right;
+          // KM-205: a cross and a check only when the labels themselves say avoid / better.
+          const judged = compareJudged(compare.left, compare.right);
           const good = i === 1;
           const label = side.label.toLocaleUpperCase((language ?? "en").slice(0, 2));
           return (
             <div key={i} style={{ position: "absolute", left: x, top: top + a.y, width: rows.width, opacity: a.opacity }}>
               <div style={{ display: "flex", alignItems: "center", gap: 14, height: T.eyebrow.size * T.eyebrow.lh }}>
-                <Mark good={good} r={r} />
-                <span style={{ fontFamily: BODY_FONT, fontWeight: 700, fontSize: T.eyebrow.size, letterSpacing: `${T.eyebrow.tracking}em`, color: good ? r.brandInk : INK_MUTED }}>{label}</span>
+                {judged ? <Mark good={good} r={r} /> : null}
+                <span style={{ fontFamily: BODY_FONT, fontWeight: 700, fontSize: T.eyebrow.size, letterSpacing: `${T.eyebrow.tracking}em`, color: !judged || good ? r.brandInk : INK_MUTED }}>{label}</span>
               </div>
               <div style={{ marginTop: 10, position: "relative", height: textH }}>
                 <Lines fit={f} role={T.item} x={0} y={0} width={rows.width} color={INK} from={-99} still r={r} />
