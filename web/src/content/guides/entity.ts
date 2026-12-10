@@ -55,7 +55,11 @@ export const ALTERNATE_NAMES = ["Dent Video", "DentVideo.com", "DentVideo app"] 
  * YouTube (@dentvideoapp) and TikTok (@dentvideo) are reserved but not yet
  * confirmed live: add them here only once they are.
  */
-export const SAME_AS: readonly string[] = ["https://www.instagram.com/dentvideo/"];
+export const SAME_AS: readonly string[] = [
+  "https://www.instagram.com/dentvideo/",
+  // LinkedIn: add "https://www.linkedin.com/company/<page>/" here once the owner has created the company page.
+  // Crunchbase: add "https://www.crunchbase.com/organization/<slug>" here once the owner has created the profile.
+];
 
 /*
  * sameAs TODO (docs/BRAND_SEARCH_PLAN.md). None of these exists yet, so none

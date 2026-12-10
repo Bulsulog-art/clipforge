@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, Mail, Minus, Plus } from "lucide-react";
 import { LANDING, LANDING_PATH, LANGUAGE_NAME, LOCALES, dirOf, guidePath, guidesFor, type Locale } from "@/content/dentvideo";
-import { landingSamples, sampleSrc } from "@/content/dentvideo-samples";
+import { landingSamples, sampleSrc, type SampleVideo as SampleClip } from "@/content/dentvideo-samples";
 import { EXAMPLES_PATH, EXAMPLES_UI, examplePath } from "@/content/dentvideo-examples";
 import { appText } from "@/content/dentvideo-app";
 import { GROUP_CONTACT, groupMailto } from "@/content/dentvideo-group";
@@ -16,11 +16,13 @@ import { LEGAL_KINDS } from "@/content/legal/types";
 import { landingJsonLd } from "@/lib/dentvid/seo";
 import { dvHref } from "@/lib/dentvid/host";
 import { typeset } from "@/lib/dentvid/typeset";
-import { HeroVideo, PhoneFrame } from "./phone";
+import { AdHeroVideo, PhoneFrame, type HeroPick } from "./phone";
 import { CurrencyNote, FromPrice, PriceRegion, TaxSuffix, TierPrice } from "./price";
 import { SampleVideo } from "./sample-video";
 import { Teaser } from "./teaser";
 import { LandingView, SamplesLink, TrackedLink, TryLink } from "./track";
+import { LandingEngagement } from "./engagement";
+import { ClinicBadgeOverlay, HeroNameForm } from "./hero-name";
 import { HtmlLang } from "./guide-parts";
 import { LanguageHint } from "./lang-hint";
 
@@ -136,6 +138,11 @@ function Screen({ locale, name, alt, className = "" }: { locale: Locale; name: (
 /* §1 Hero                                                               */
 /* ------------------------------------------------------------------ */
 
+/** A sample as the hero phone plays it. One without a measured loop starts on the hook all the same. */
+function heroPick(locale: Locale, v: SampleClip): HeroPick {
+  return { slug: v.slug, src: sampleSrc(locale, v.slug, "mp4"), poster: sampleSrc(locale, v.slug, "jpg"), title: v.name, loop: v.hero ?? { start: 0.9, skip: [] } };
+}
+
 function Hero({ locale }: { locale: Locale }) {
   const c = LANDING[locale];
   const hero = landingSamples(locale)[0];
@@ -148,23 +155,34 @@ function Hero({ locale }: { locale: Locale }) {
         Facebook's in-app browsers, under their own bars, Meta's consent bar at the bottom covered the button
         in every language at 393 × 672 (mobile pass 2026-12-03).
       */}
-      <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-4 pb-16 pt-4 [grid-template-areas:'text'_'phone'_'facts'] sm:px-6 sm:pt-14 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:grid-rows-[auto_1fr] lg:pb-28 lg:pt-20 lg:[grid-template-areas:'text_phone'_'facts_phone']">
-        <div className="dv-rise min-w-0 [grid-area:text]">
-          <Eyebrow>{c.hero.eyebrow}</Eyebrow>
-          <h1 className="dv-display dv-h1 mt-3 text-balance text-dv-ink sm:mt-4">{c.hero.h1}</h1>
-          <p className="mt-3 max-w-[36rem] text-base leading-relaxed text-dv-body sm:mt-5 sm:text-lg">{c.hero.lead}</p>
-          <div className="mt-6 flex flex-col gap-4 sm:mt-8 sm:flex-row sm:items-center sm:gap-6">
-            {/* Down to the no-account logo preview right below the hero; the sign-up is the next step from there. */}
-            <TryLink locale={locale} className="dv-btn dv-btn-primary text-balance px-7 py-4 text-base">
-              {c.hero.cta}
-              <ArrowRight className="dv-nudge h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
-            </TryLink>
-            <SamplesLink locale={locale} className="dv-link inline-flex min-h-11 items-center justify-center gap-1.5 font-semibold sm:justify-start">
-              {c.hero.samplesLink}
-              <span aria-hidden="true">↓</span>
-            </SamplesLink>
+      {/*
+        A visit from one of our paid social ads (html[data-dv-paid], set before the first paint by lib/dentvid/paid-landing):
+        on phones and tablets the headline, then the playing sample, then the clinic-name field, all on the first screen;
+        the lead and the rest follow. The name field replaces the two links on every width. dentvideo.css "Paid social first screen".
+      */}
+      <div className="dv-hero-grid mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-4 pb-16 pt-4 [grid-template-areas:'text'_'phone'_'facts'] sm:px-6 sm:pt-14 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:grid-rows-[auto_1fr] lg:pb-28 lg:pt-20 lg:[grid-template-areas:'text_phone'_'facts_phone']">
+        <div className="dv-rise dv-hero-text min-w-0 [grid-area:text]">
+          <div className="dv-hero-head min-w-0">
+            <Eyebrow>{c.hero.eyebrow}</Eyebrow>
+            <h1 className="dv-display dv-h1 mt-3 text-balance text-dv-ink sm:mt-4">{c.hero.h1}</h1>
           </div>
-          <p className="mt-4 text-[0.9375rem] leading-relaxed text-dv-muted">
+          <p className="dv-hero-lead mt-3 max-w-[36rem] text-base leading-relaxed text-dv-body sm:mt-5 sm:text-lg">{c.hero.lead}</p>
+          <div className="dv-hero-actions min-w-0">
+            <div className="dv-organic-only mt-6 flex flex-col gap-4 sm:mt-8 sm:flex-row sm:items-center sm:gap-6">
+              {/* Down to the no-account logo preview right below the hero; the sign-up is the next step from there. */}
+              <TryLink locale={locale} className="dv-btn dv-btn-primary text-balance px-7 py-4 text-base">
+                {/* The clinic's name leads on every width (a logo file is rarely at hand in an in-app browser). */}
+                {c.hero.cta}
+                <ArrowRight className="dv-nudge h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+              </TryLink>
+              <SamplesLink locale={locale} className="dv-link inline-flex min-h-11 items-center justify-center gap-1.5 font-semibold sm:justify-start">
+                {c.hero.samplesLink}
+                <span aria-hidden="true">↓</span>
+              </SamplesLink>
+            </div>
+            <HeroNameForm locale={locale} label={c.teaser.name} placeholder={c.teaser.namePlaceholder} cta={c.hero.cta} className="dv-paid-only mt-8 max-w-[36rem]" />
+          </div>
+          <p className="dv-hero-hint mt-4 text-[0.9375rem] leading-relaxed text-dv-muted">
             <span className="font-medium text-dv-ink">{c.hero.ctaHint}</span>
             <span aria-hidden="true"> · </span>
             <a href="#pricing" className="underline decoration-dv-line underline-offset-4 hover:decoration-dv-teal">
@@ -194,7 +212,7 @@ function Hero({ locale }: { locale: Locale }) {
           </p>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[15.5rem] [grid-area:phone] sm:max-w-[17rem] lg:max-w-[19.5rem] lg:self-center">
+        <div className="dv-hero-phone relative mx-auto w-full max-w-[15.5rem] [grid-area:phone] sm:max-w-[17rem] lg:max-w-[19.5rem] lg:self-center">
           {/* A soft halo and two hairline lens rings behind the phone (CSS only, no image). */}
           <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -z-10 aspect-square w-[150%] -translate-x-1/2 -translate-y-1/2">
             <div className="dv-halo absolute inset-0 rounded-full" />
@@ -202,17 +220,19 @@ function Hero({ locale }: { locale: Locale }) {
           </div>
           <PhoneFrame>
             {hero ? (
-              <HeroVideo src={sampleSrc(locale, hero.slug, "mp4")} poster={sampleSrc(locale, hero.slug, "jpg")} title={hero.name} labels={c.video} loop={hero.hero} />
+              <AdHeroVideo locale={locale} first={heroPick(locale, hero)} others={landingSamples(locale).slice(1).map((v) => heroPick(locale, v))} labels={c.video} />
             ) : null}
+            {/* A paid social visit: the visitor's clinic on the plate, not the demo clinic's (hero-name.tsx). */}
+            {hero ? <ClinicBadgeOverlay placeholder={c.teaser.namePlaceholder} className="dv-paid-only" /> : null}
           </PhoneFrame>
           {/* The app's own words, beside the phone (from md up; on a phone the video speaks for itself). */}
-          <p aria-hidden="true" className="dv-glass-note absolute -start-32 top-[20%] hidden items-center gap-2.5 py-2 pe-4 ps-2 text-[0.8125rem] font-semibold text-dv-ink md:flex">
+          <p aria-hidden="true" className="dv-glass-note dv-hero-note absolute -start-32 top-[20%] hidden items-center gap-2.5 py-2 pe-4 ps-2 text-[0.8125rem] font-semibold text-dv-ink md:flex">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-dv-teal-50 ring-1 ring-inset ring-dv-teal/20">
               <span className="h-2 w-2 rounded-full bg-dv-teal" />
             </span>
             {c.mock.ready}
           </p>
-          <p aria-hidden="true" className="dv-glass-note absolute -end-20 bottom-[18%] hidden items-center gap-2.5 py-2 pe-4 ps-2 text-[0.8125rem] font-semibold text-dv-ink md:flex">
+          <p aria-hidden="true" className="dv-glass-note dv-hero-note absolute -end-20 bottom-[18%] hidden items-center gap-2.5 py-2 pe-4 ps-2 text-[0.8125rem] font-semibold text-dv-ink md:flex">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-dv-teal text-white">
               <Check className="h-3.5 w-3.5" strokeWidth={3} />
             </span>
@@ -937,7 +957,8 @@ function Final({ locale }: { locale: Locale }) {
       <div className="dv-on-dark dv-grain relative mx-auto max-w-6xl overflow-hidden rounded-[1.75rem] bg-dv-teal-900 px-6 py-14 text-center sm:px-10 sm:py-20">
         <div aria-hidden="true" className="pointer-events-none absolute -top-48 left-1/2 -z-10 h-96 w-[48rem] -translate-x-1/2 rounded-full bg-[#167269]/60 blur-3xl" />
         <H2 id="final-heading" className="mx-auto max-w-2xl !text-white">{f.heading}</H2>
-        <p className="mx-auto mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-[#d5e6e2]">{f.text}</p>
+        <p className="mx-auto mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-[#d5e6e2] md:hidden">{f.textPhone}</p>
+        <p className="mx-auto mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-[#d5e6e2] max-md:hidden">{f.text}</p>
         <TryLink locale={locale} where="final" className="dv-btn dv-btn-light mt-9 text-balance px-7 py-4 text-base">
           {f.cta}
           <ArrowRight className="dv-nudge h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
@@ -987,6 +1008,7 @@ export function DentVideoLanding({ locale }: { locale: Locale }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(landingJsonLd(locale)) }} />
       <HtmlLang locale={locale} />
       <LandingView locale={locale} />
+      <LandingEngagement locale={locale} />
       {/* English only: "this page is also in <your language>", picked before the first paint (lib/dentvid/lang-hint). */}
       {locale === "en" && <LanguageHint />}
       <Hero locale={locale} />

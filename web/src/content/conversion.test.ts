@@ -196,7 +196,7 @@ describe("landing page structure", () => {
     const teaser = page.indexOf('data-cta="teaser"');
     const teaserLink = page.slice(page.lastIndexOf("<a ", teaser), page.indexOf(">", teaser));
     expect(teaserLink).toMatch(new RegExp(`href="[^"]*/start\\?lang=${l}"`));
-    expect(page).toContain(LANDING[l].hero.ctaHint);
+    expect(page.replace(/&#x27;/g, "'")).toContain(LANDING[l].hero.ctaHint);
     expect((page.match(/data-cta="pricing"/g) ?? []).length).toBe(2);
     // The hero's "from" line: the template around Starter's server-rendered USD price.
     const [before] = LANDING[l].pricing.from.split("{price}");

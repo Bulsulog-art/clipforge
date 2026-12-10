@@ -1,0 +1,58 @@
+{
+ "title": "Keeping clear aligners fresh",
+ "aspect": "9:16",
+ "theme": "editorial",
+ "music": "none",
+ "language": "en",
+ "brandColor": "#0F766E",
+ "clinic": "Demo Dental Studio",
+ "backgrounds": [
+  "/dentvideo/backgrounds/aligners-02.jpg",
+  "/dentvideo/backgrounds/aligners-03.jpg",
+  "/dentvideo/backgrounds/hygiene-17.jpg"
+ ],
+ "scenes": [
+  {
+   "kind": "hook",
+   "text": "Aligners smelling off by evening?",
+   "seconds": 3.5
+  },
+  {
+   "kind": "statement",
+   "text": "Rinse them every time you take them out.",
+   "seconds": 1.9667
+  },
+  {
+   "kind": "statement",
+   "text": "Rinse, then store them clean.",
+   "seconds": 1.4333
+  },
+  {
+   "kind": "compare",
+   "left": {
+    "label": "Brush",
+    "text": "Soft brush, cool water"
+   },
+   "right": {
+    "label": "Skip",
+    "text": "Toothpaste"
+   },
+   "seconds": 3.9333
+  },
+  {
+   "kind": "statement",
+   "text": "Brush them gently so buildup doesn't linger.",
+   "seconds": 3.0667
+  },
+  {
+   "kind": "statement",
+   "text": "Use cool water so the tray keeps its shape.",
+   "seconds": 2.8
+  },
+  {
+   "kind": "cta",
+   "text": "Ask us to check your aligner care routine.",
+   "seconds": 5.3
+  }
+ ]
+}

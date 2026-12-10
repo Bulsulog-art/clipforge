@@ -5,7 +5,7 @@ export const en: LandingContent = {
   meta: {
     title: "DentVideo: patient-education videos for dental clinics",
     description:
-      "Five finished, narrated patient-education videos every Monday, with your logo and colors, software-checked for advertising rules and accuracy. You approve.",
+      "Five narrated, captioned patient-education videos for your dental clinic every Monday, with your logo, software-checked for ad rules. You approve and post.",
     ogDescription: "Five finished patient-education videos every Monday. You approve. You post.",
   },
   hero: {
@@ -13,10 +13,10 @@ export const en: LandingContent = {
     // The outcome in one line. "patient-education", never "patient videos" (US readers hear testimonials), and
     // "You approve. You post." (the clinic posts from its own accounts; "You just approve." was not true).
     // No-break spaces keep "You approve." and "You post." whole on a phone (no "You" left at a line end).
-    h1: "A week of patient-education videos, every Monday. You\u00a0approve. You\u00a0post.",
+    h1: "Dental patient-education videos, every Monday. You\u00a0approve. You\u00a0post.",
     lead: "Five finished videos a week, narrated and captioned, with your logo and colors. Every script is software-checked for health-advertising rules and clinical accuracy before you see it.",
-    cta: "See it with your logo",
-    ctaHint: "Free logo preview · no account",
+    cta: "See it with your clinic's name",
+    ctaHint: "Preview with your clinic's name, no sign-up needed to see it",
     samplesLink: "Watch three sample videos",
     priceNote: "monthly, cancel anytime",
     facts: ["Nothing is posted without your approval", "No avatars, fake doctors or patients on screen", "First week usually ready within an hour (longer on Practice)"],
@@ -27,9 +27,12 @@ export const en: LandingContent = {
     eyebrow: "Your clinic, on a real video",
     heading: "See it with your logo before anything else.",
     text: "Type your clinic's name, add your logo and pick your color. The preview changes as you go, on a real DentVideo video. Nothing leaves your browser until you create an account.",
+    headingPhone: "Type your clinic's name and see it on a real video.",
+    textPhone: "The preview changes as you type, on a real DentVideo video. A logo and your color are optional: add them now or later. Nothing leaves your browser until you create an account.",
     name: "Clinic name",
     namePlaceholder: "Your clinic",
     logo: "Add your logo",
+    logoPhone: "Logo (optional)",
     color: "Brand color",
     cta: "Continue: save your preview",
     note: "Next step: a free account and a live preview of your own videos, with your logo and colors. You pay only if you choose a plan.",
@@ -232,7 +235,8 @@ export const en: LandingContent = {
   final: {
     heading: "See your clinic's first video.",
     text: "Add your logo and see it on a real video in seconds. No account or payment details needed.",
-    cta: "See it with your logo",
+    textPhone: "Type your clinic's name and see it on a real video in seconds. No account or payment details needed.",
+    cta: "See it with your clinic's name",
     small: "From {price}/month · monthly, cancel anytime · you approve everything",
   },
   guidesHeading: "Guides",

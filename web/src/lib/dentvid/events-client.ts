@@ -1,6 +1,6 @@
 import type { DvEventName } from "./events";
 import { readAttribution } from "./attribution";
-import { isInternalBrowser } from "./internal-flag";
+import { isInternalClient } from "./internal-flag";
 
 export { deviceKind } from "./device";
 
@@ -23,9 +23,8 @@ export function trackDv(name: DvEventName, opts: { locale?: string; props?: Reco
       }
     }
     // The tab's first-touch source and the device kind ride along on every event (lib/dentvid/attribution).
-    // Internal browser (owner, QA, e2e) or automation: tagged.
-    const bot = typeof navigator !== "undefined" && navigator.webdriver === true;
-    const body = JSON.stringify({ name, locale: opts.locale, props: { ...readAttribution(), ...(opts.props ?? {}), ...(isInternalBrowser() || bot ? { internal: true } : {}) } });
+    // Internal browser (owner, QA, e2e) or automation: tagged (internal-flag isInternalClient, as the sign-up).
+    const body = JSON.stringify({ name, locale: opts.locale, props: { ...readAttribution(), ...(opts.props ?? {}), ...(isInternalClient() ? { internal: true } : {}) } });
     void fetch("/api/dentvideo/event", {
       method: "POST",
       headers: { "content-type": "application/json" },

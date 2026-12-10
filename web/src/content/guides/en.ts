@@ -164,7 +164,7 @@ export const GUIDES_EN: Guide[] = [
     seoTitle: "Dental patient education videos: topics and uses",
     seoDescription: "Why short patient education videos help dental clinics, which topics to start with, a script template, where to use them and how to keep them accurate.",
     description: "Why short patient-education videos help dental clinics, which topics to cover first, a script template, where to use them and how to keep them accurate.",
-    h1: "Patient-education videos for dental clinics",
+    h1: "Dental patient education videos: topics, uses and accuracy",
     intro:
       "Dental patient-education videos are short films, usually 30 to 90 seconds, that explain what a treatment is, how it is done and what to do afterwards. Clinics use them to calm nerves before an appointment, reinforce aftercare at home and give every patient the same accurate explanation. They support the consent conversation with the dentist. They do not replace it.",
     takeaways: [
@@ -243,7 +243,7 @@ export const GUIDES_EN: Guide[] = [
         paragraphs: [
           "Patients trust the person who will treat them, so videos of the dentist explaining things are the most effective. Filming every week is rarely realistic, though. A good balance: explain the most common topics yourself and cover the rest with narrated education videos. For filming tips, see [Instagram videos for dentists](guide:instagram-videos-for-dentists).",
           "[DentVideo](landing:) plans a week of topics from the services you offer, writes and narrates the videos in your language, checks each one for clinical accuracy and advertising rules, and leaves the final approval to you. You download approved videos with their caption for social media, the waiting room or your website.",
-          "Not sure who should make them? [Four ways to get patient education videos](guide:best-way-to-get-patient-education-videos) compares filming yourself, a stock library, an agency and a weekly tool, and [dental video marketing for small practices](guide:dental-video-marketing-for-small-practices) sets out a simple weekly routine. If you are looking for free videos to share, [free dental patient education videos](guide:free-dental-patient-education-videos) explains which public sources you may link, embed or reuse.",
+          "Not sure who should make them? [The five ways to get patient education videos](video:ways-to-make-dental-patient-education-videos) compares filming yourself, an agency, a design app, a ready-made library and a weekly tool, and [dental video marketing for small practices](guide:dental-video-marketing-for-small-practices) sets out a simple weekly routine. If you are looking for free videos to share, [free dental patient education videos](guide:free-dental-patient-education-videos) explains which public sources you may link, embed or reuse.",
         ],
       },
     ],
@@ -389,7 +389,7 @@ export const GUIDES_EN: Guide[] = [
     seoTitle: "Dental social media post ideas for a whole year",
     seoDescription: "A year of dental social media post ideas: patient questions, treatments explained, aftercare, team, seasonal topics, captions and what to avoid.",
     description: "Dental social media post ideas: patient questions, treatments explained, aftercare, team and practice, seasonal topics, a sample month, captions and hashtags, and what to avoid.",
-    h1: "Dental social media post ideas",
+    h1: "Dental social media post ideas: a year of safe topics",
     intro:
       "The safest and most-watched dental social media posts are short videos that answer common patient questions, explain treatments step by step, give aftercare tips and introduce the team. Discount promotions, giveaways, testimonials and before-and-after promises do not belong on the list: health-advertising rules restrict them in many countries, and they do little to build trust.",
     takeaways: [
@@ -823,41 +823,93 @@ export const GUIDES_EN: Guide[] = [
     topic: "agency-or-tool",
     category: "tools",
     published: "2026-11-08",
-    updated: "2026-11-23",
-    reviewed: "2026-11-08",
-    title: "Dental video marketing: agency, freelancer, in-house or software?",
+    updated: "2026-12-10",
+    reviewed: "2026-12-10",
+    title: "Dental video marketing: agency, freelancer, in-house or software? Cost, effort and who checks the rules",
     seoTitle: "Dental video marketing: agency or software?",
-    seoDescription: "Dental video marketing compared: agency, freelancer, in-house team or software, questions to ask before signing, a weekly workflow and who is responsible.",
-    description: "How to run a dental practice's social media video: agency, freelancer, in-house team or software compared, questions to ask before signing, a weekly workflow and who is responsible.",
+    seoDescription: "Dental marketing agency, freelancer, in-house team or software: what each fee pays for, the dentist's time, hidden costs and the questions to ask.",
+    description: "Who should make a dental practice's videos: an agency, a freelancer, the team or software. What each fee pays for, who does each weekly task, the hidden costs and the questions to ask before signing.",
     h1: "Dental video marketing: agency, freelancer, in-house or software?",
     intro:
-      "A dental practice has four ways to produce social media video: a dental marketing agency, a freelance content creator, someone on the team, or software that makes the content. Whichever you choose, the deciding question is the same: does the content follow health-advertising rules, and does a dentist approve every post before it goes live?",
+      "A dental practice can hand its videos to an agency, a freelancer, someone on the team, or software. An agency sells people's time, so it usually costs more and does more. Software sells a finished output, so it usually costs less and covers one job. Either way, the content must follow health-advertising rules and a dentist approves every post.",
     takeaways: [
-      "A practice has four ways to produce video: an agency, a freelancer, someone on the team or software.",
-      "Whichever you choose, the content must follow health-advertising rules and a dentist must approve every post.",
-      "Before signing, ask who checks the rules, whether every post goes to a dentist first, and who owns the accounts and footage.",
-      "Many practices settle on a mix: regular videos from a tool or provider, plus the dentist on camera now and then.",
+      "An agency fee pays for people's hours; a software subscription pays for a fixed weekly output. Compare what arrives ready to post, not the size of the package.",
+      "The cost every option hides is the dentist's approval time. Ask who checks advertising wording and clinical accuracy before the dentist sees a post.",
+      "Software covers the weekly educational videos only. Ads, comment replies and filming in the practice still need a person, in-house or at an agency.",
+      "In the US, avoid any marketing deal paid as a share of patient fees: the ADA Code treats it as fee splitting.",
     ],
     sections: [
       {
         heading: "First, decide what you need",
         paragraphs: [
-          "“Doing social media” covers very different jobs: planning topics, writing, filming and editing, design, posting, replying to messages and reporting. For most practices the hard part is producing accurate, compliant content consistently. Knowing which part you want to hand off is the first step to choosing well.",
+          "“Doing social media” covers very different jobs: planning topics, writing, filming and editing, design, posting, replying to messages, paid ads and reporting. For most practices the hard part is producing accurate, compliant content consistently. Knowing which part you want to hand off is the first step to choosing well.",
         ],
       },
       {
-        heading: "Four options, pros and cons",
+        heading: "Agency, freelancer, in-house or software: pros and cons",
         paragraphs: [],
         list: [
-          "Agency: handles planning, design and posting, and saves time. Often expensive, and not every agency knows health-advertising rules: promotions, giveaways and before-and-after carousels are standard elsewhere and risky for a dental practice.",
+          "Agency: handles planning, design, posting and often ads, and saves time. Usually the most expensive, and not every agency knows health-advertising rules: promotions, giveaways and before-and-after carousels are standard elsewhere and risky for a dental practice.",
           "Freelance creator: more flexible and often more affordable, strong on filming and editing. Continuity depends on one person, and knowledge of the rules varies.",
           "In-house: nobody knows the practice and patients better, and the content sounds authentic. But time is short and patients always come first.",
           "Software: produces regular content quickly and predictably. General tools do not know health-advertising rules. Even with a specialized tool, the final check belongs to the dentist.",
         ],
       },
       {
+        heading: "What are you actually paying for?",
+        paragraphs: [
+          "An agency invoice pays for people: an account manager, a strategist, a writer or editor, sometimes a videographer and an ads specialist. Their hours are the product, which is why agencies can take on almost any job and why their fees sit at the top of the range. A retainer usually buys a set number of hours or deliverables a month, plus meetings and reports.",
+          "Software pays for an output: a fixed number of finished videos on a fixed schedule, and little else. It is cheaper because no one is billing hours, and narrower for the same reason. Neither price on its own tells you much. What matters is the cost of each video you actually post, once you add the time your own team spends briefing, reviewing, correcting and posting.",
+        ],
+        table: {
+          caption: "Dental marketing agency vs patient education video software at a glance",
+          columns: ["Question", "Dental marketing agency", "Patient education video software"],
+          rows: [
+            ["How you pay", "A monthly retainer or a project fee for people's time", "A monthly subscription for a set output"],
+            ["What the fee covers", "Whatever the contract lists: strategy, content, filming, ads, posting, replies, reports", "A fixed number of finished videos a week, with captions"],
+            ["Your time each week", "Briefings, feedback rounds and sign-off", "Watching and approving finished videos, then posting them"],
+            ["Who checks ad wording and clinical accuracy", "Depends on the agency: ask before you sign", "Depends on the tool: some check every script, many do not"],
+            ["What it does not do", "Rarely anything, if you pay for it", "Ads, comment replies, filming in the practice, campaign planning"],
+            ["Contract", "Often a minimum term and a notice period: read both", "Often monthly; check the terms"],
+          ],
+          note: "Typical set-ups, not any one provider. Agencies and tools differ, and their offers change. Published agency prices, quoted from the agencies' own pages with the date we read them, are on [the five ways to make patient-education videos](video:ways-to-make-dental-patient-education-videos).",
+        },
+      },
+      {
+        heading: "Who does each weekly task?",
+        paragraphs: [
+          "“Doing video” is really eight or nine separate jobs. Listing them shows where your own team's time goes under each option, which is usually the part a proposal leaves out.",
+        ],
+        table: {
+          caption: "Who does each weekly video task, by option",
+          columns: ["Task", "With an agency", "With patient education video software"],
+          rows: [
+            ["Choosing topics", "The agency proposes, you agree", "The software plans them, ideally only from treatments you offer"],
+            ["Writing scripts", "The agency", "The software"],
+            ["Filming", "The agency, on site, or you on your phone", "Not needed for narrated videos; some tools also cut your own recordings"],
+            ["Editing, captions and branding", "The agency", "The software"],
+            ["Checking advertising wording and clinical accuracy", "Ask who, and how", "Ask whether the tool checks every script, and against which rules"],
+            ["Final approval", "The dentist", "The dentist"],
+            ["Posting", "Often the agency", "You"],
+            ["Replies to comments and messages", "The agency, if contracted", "You"],
+            ["Paid ads and reports", "The agency, if contracted", "Not included"],
+          ],
+        },
+        after: [
+          "Two rows never move: the dentist approves, and the practice answers for what is published.",
+        ],
+      },
+      {
+        heading: "What are the hidden costs?",
+        paragraphs: [
+          "With an agency, the hidden cost is rarely on the invoice. It is the meetings, the feedback rounds, and the drafts that come back with wording a dental regulator would object to: a discount, a giveaway, a carousel of reviews. Each rewrite is the dentist's time. Templates shared across many clients can also make your practice sound like every other one, and if the agency owns the social accounts or the raw footage, leaving gets expensive.",
+          "With software, the hidden cost is everything it does not do. Someone still posts, answers comments and decides what to say in a message. A general video app that checks nothing moves the whole compliance job back to you, so a cheap tool can cost more in dentist time than a dearer one that checks every script before you see it.",
+          "In the United States there is one more trap. The ADA Code of Ethics, in its advisory opinion on split fees in advertising and marketing services, says that paying a marketing vendor a specific amount or percentage of the fees collected from patients is fee splitting, and the Code prohibits it. It names social media coupons and influencers as examples. Prefer flat fees, and check your state board's rules too.",
+        ],
+      },
+      {
         heading: "Questions to ask before you sign",
-        paragraphs: ["Ask any agency or freelancer:"],
+        paragraphs: ["Ask any agency, freelancer or software provider:"],
         list: [
           "How do you make sure content follows the GDC and CAP Code (UK) or FTC and state board rules (US)?",
           "Do you suggest promotions, giveaways, testimonials or before-and-after posts? (If yes, be careful.)",
@@ -869,36 +921,30 @@ export const GUIDES_EN: Guide[] = [
         ],
       },
       {
+        heading: "How do you compare quotes fairly?",
+        paragraphs: ["Packages include different things and are hard to compare line by line. Put every option through the same steps instead:"],
+        ordered: true,
+        list: [
+          "Write down what you need each week: how many educational videos, on which channels, and whether you also want ads or comment replies.",
+          "Ask each provider how many finished, ready-to-post videos arrive per month, not how many “pieces of content” or “touchpoints”.",
+          "Ask who checks each script against your market's advertising rules and for clinical accuracy, before the dentist sees it.",
+          "Test the option for a few weeks and time the dentist's approval. If every video needs rewriting, the cheap option is the expensive one.",
+          "Read the contract for minimum term, notice period and who owns the accounts, footage and finished videos if you leave.",
+          "Divide the monthly fee plus your team's time by the number of videos you actually posted. That is the number to compare.",
+        ],
+      },
+      {
         heading: "Responsibility stays with the practice",
         paragraphs: [
           "Whoever makes it, the content goes out in the practice's name. If an agency's discount promotion triggers a complaint, the practice and the dentist answer for it. Put in writing that nothing is published without approval. The checklist in [dental social media advertising rules](guide:dental-social-media-advertising-rules) is a good basis for that sign-off.",
         ],
       },
       {
-        heading: "How to compare proposals",
-        paragraphs: ["Packages include different things and are hard to compare directly. Judge them on the same criteria instead:"],
-        list: [
-          "How many posts a week actually arrive ready to publish?",
-          "How long does approval take the dentist: a quick watch, or a rewrite every time?",
-          "Who checks clinical accuracy and advertising rules before approval?",
-          "Does it sound like your practice, or like a template many practices receive?",
-          "What happens to accounts and content if you switch provider?",
+        heading: "When is an agency worth the extra cost, and when is software enough?",
+        paragraphs: [
+          "An agency earns its fee when you want one partner for several jobs at once: a launch or rebrand, paid ads, filming the team on site, replies to comments, a multi-location brand or detailed reporting. It also suits a practice where no one has the time or interest to approve content weekly and the agency can be trusted to know the rules.",
+          "Software is enough when the job is a steady flow of educational videos and you already have someone who can post and answer messages. That describes many single-site and small practices: they want to show up every week, answer the questions patients ask, and keep the wording safe, without a marketing department. A weekly routine for them is in [dental video marketing for small practices](guide:dental-video-marketing-for-small-practices).",
         ],
-        after: [
-          "A trial period answers these fastest. Watch whether approval time goes down. If every post needs rewriting, even a cheap option is expensive.",
-        ],
-      },
-      {
-        heading: "A weekly workflow that works",
-        paragraphs: [],
-        list: [
-          "Monday: choose the week's topics (patient questions, season, the practice's treatments).",
-          "Tuesday: videos and captions are prepared. If planned, the dentist records five minutes.",
-          "Wednesday: the dentist watches each post and approves it or asks for changes.",
-          "Thursday and Friday: approved posts go out. The team answers messages.",
-          "Month end: what was watched, what questions came in. That feeds next month's plan.",
-        ],
-        ordered: true,
       },
       {
         heading: "If the team runs it in-house",
@@ -908,21 +954,22 @@ export const GUIDES_EN: Guide[] = [
         ],
       },
       {
-        heading: "The mixed model most practices settle on",
+        heading: "The mixed model many practices settle on",
         paragraphs: [
-          "For many practices, what lasts is a mix: regular education videos come from a tool or an outside provider, the dentist adds a short recording of their own once or twice a month, and the team posts and replies. The account stays active, sounds like the practice and nobody is under weekly pressure. Topics in [dental social media post ideas](guide:dental-social-media-post-ideas). Filming tips in [Instagram videos for dentists](guide:instagram-videos-for-dentists).",
-          "[DentVideo](landing:) is software for the content part: it makes five short education videos a week, checks every script for clinical accuracy and advertising rules, and cuts your own recordings into captioned clips. Posting and replies stay with you or your agency. DentVideo does not publish anything itself. [See a live preview with your logo before you pay](start:). For a side-by-side table, see [how DentVideo compares with an agency, Canva and ChatGPT](video:dentvideo-vs-agency-canva-chatgpt).",
-          "For the fees, the weekly tasks and the hidden costs side by side, see [dental marketing agency vs patient education video software](guide:dental-marketing-agency-vs-patient-education-video-software). For all four ways to get videos, including a stock library, see [the ways to get patient education videos](guide:best-way-to-get-patient-education-videos).",
+          "For many practices, what lasts is a mix: regular education videos come from a tool or an outside provider, the dentist adds a short recording of their own once or twice a month, and the team or an agency posts and replies. The account stays active, sounds like the practice and nobody is under weekly pressure. Topics in [dental social media post ideas](guide:dental-social-media-post-ideas). Filming tips in [Instagram videos for dentists](guide:instagram-videos-for-dentists).",
+          "[DentVideo](landing:) is software for the content part: every Monday it delivers five narrated, captioned patient-education videos in your clinic's colors and logo, about treatments you offer, and checks every script for clinical accuracy and advertising rules before you see it. The dentist approves each video and the practice posts it from its own accounts; DentVideo does not post, run ads or answer comments, so an agency can post its videos alongside its own work. [See a live preview with your logo before you pay](start:). For filming yourself, design apps such as Canva, ChatGPT and ready-made video libraries too, see [the five ways to make patient-education videos](video:ways-to-make-dental-patient-education-videos).",
         ],
       },
     ],
     faq: [
-      { q: "Is a dental marketing agency worth it?", a: "It saves time, but it can be risky if it does not know health-advertising rules. What matters most is that a dentist approves every post before it goes live." },
+      { q: "Is a dental marketing agency worth it?", a: "It is when you want one partner for strategy, filming, ads and replies. It can be risky if it does not know health-advertising rules. Whatever you choose, a dentist approves every post before it goes live." },
+      { q: "Is patient education video software cheaper than a dental marketing agency?", a: "Usually, because you pay for a fixed output rather than people's hours. Compare the cost of each video you actually post, including the time your team spends briefing, reviewing and posting." },
+      { q: "Can software replace a dental marketing agency?", a: "For the weekly educational videos, often yes. It does not run ads, film in your practice, answer comments or plan campaigns. Many practices keep a person for those jobs and use software for the steady content." },
       { q: "Who is responsible for an agency's mistakes?", a: "In front of regulators and boards, usually the practice and the dentist. Put the approval process and responsibilities in the contract." },
-      { q: "Is software enough to run dental social media?", a: "It can be enough to produce content consistently. Replying to messages and the final check still sit with the practice." },
+      { q: "Can a US agency be paid a share of new patients' fees?", a: "The ADA Code of Ethics treats paying a marketing vendor a specific amount or percentage of fees collected from patients as fee splitting, which it prohibits. State rules may also apply. Prefer a flat fee." },
       { q: "Who should own the social media accounts?", a: "Always the practice. Give access through roles rather than shared personal passwords, so you never lose the account when you change provider." },
-      { q: "How much of the dentist's time does it take?", a: "A fixed quarter of an hour a week is often enough for approval when content arrives already checked. Add about five minutes if you record yourself." },
+      { q: "How much of the dentist's time does it take?", a: "With an agency: briefings, feedback rounds and sign-off. With software that delivers finished, checked videos: watching and approving them, often a fixed quarter of an hour a week. Time it for a few weeks to know for your practice." },
     ],
-    sources: [GDC, CAP, FTC_ADS, HHS],
+    sources: [GDC, CAP, FTC_ADS, HHS, ADA_2025],
   },
 ];
