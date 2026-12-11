@@ -29,6 +29,7 @@ export const DV_EVENTS = [
   "plan_clicked",
   "checkout_opened",
   "payment_succeeded",
+  "payment_failed",
   "week_ready",
   "video_approved",
   "video_shared",
@@ -110,6 +111,7 @@ type Rule =
 
 const TIER: Rule = { kind: "enum", values: ["starter", "practice", "group"] };
 const INTERVAL: Rule = { kind: "enum", values: ["month", "year"] };
+const CURRENCY: Rule = { kind: "enum", values: ["USD", "EUR", "TRY"] };
 const LANGUAGE: Rule = { kind: "enum", values: ["en", "de", "es", "fr", "it", "pt", "tr", "ja", "ar", "pl"] };
 const PREVIEW_WHERE: Rule = { kind: "enum", values: ["landing", "wizard"] };
 const DEMO: Rule = { kind: "token" };
@@ -134,7 +136,7 @@ export const DV_EVENT_PROPS: Record<DvEventName, Record<string, Rule>> = {
   preview_completed: { where: PREVIEW_WHERE },
   plan_viewed: {},
   plan_clicked: { tier: TIER, interval: INTERVAL, where: { kind: "enum", values: ["onboarding", "app"] } },
-  checkout_opened: { tier: TIER, interval: INTERVAL, founding: { kind: "bool" }, via: { kind: "enum", values: ["api", "link"] } },
+  checkout_opened: { tier: TIER, interval: INTERVAL, founding: { kind: "bool" }, via: { kind: "enum", values: ["api", "link"] }, currency: CURRENCY },
   payment_succeeded: {
     tier: TIER,
     interval: INTERVAL,
@@ -144,7 +146,10 @@ export const DV_EVENT_PROPS: Record<DvEventName, Record<string, Rule>> = {
     event: { kind: "enum", values: ["subscription.active", "subscription.renewed", "subscription.unpaused", "subscription.plan_changed"] },
     // Which channel paid: dodo (web) or apple (the iPhone app).
     source: { kind: "enum", values: ["dodo", "apple"] },
+    country: { kind: "country" },
   },
+  // First checkout's card declined (billing-webhook atRiskOnly).
+  payment_failed: { first: { kind: "bool" }, country: { kind: "country" } },
   week_ready: { kind: { kind: "enum", values: ["week", "recording"] }, ready: { kind: "int", max: 100 }, flagged: { kind: "int", max: 100 } },
   video_approved: {},
   video_shared: { method: { kind: "enum", values: ["share", "download"] } },

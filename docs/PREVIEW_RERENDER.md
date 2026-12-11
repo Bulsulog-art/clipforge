@@ -117,6 +117,12 @@ samples' size: `ffmpeg -i video.mp4 -c:v libx264 -b:v 240k -maxrate 300k -bufsiz
 poster `-ss 0.9 -frames:v 1 -vf scale=540:960`. **Since 29.11.2026 use the script instead**, which
 does the same with a true-peak limiter and refuses a file that peaks over -1 dBTP (KM-57):
 `cd worker && npx tsx ../scripts/compress-dentvideo-sample.mts video.mp4 ../web/public/dentvideo/samples/<lang>/<slug>.mp4 --poster ../web/public/dentvideo/samples/<lang>/<slug>.jpg`.
+**Since video quality v2 (10.12.2026) the recipe is no longer 240 kbps / 540x960:** the script
+encodes H.264 CRF 19 (`-preset slow -profile:v high -pix_fmt yuv420p`, capped at 6 Mbps, so about
+3-6 Mbps) at the render's own 1440x2560, and the poster is 1440x2560, JPEG `-q:v 3` (about quality
+85). Check the result with `npx tsx ../scripts/check-dentvideo-sample.mts <sample.mp4> --poster
+<sample.jpg> --light` (KM-198 brightness, KM-199 at least 1.5 Mbps and a poster at least 1080 wide).
+Players on the site should be 22-24rem wide for the extra detail to show.
 
 ## Fourth pass (15.11.2026): the known flaws, the EN hero, the Turkish preview, ES and FR
 

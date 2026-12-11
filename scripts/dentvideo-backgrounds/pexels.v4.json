@@ -1,0 +1,168 @@
+{
+ "version": 4,
+ "date": "2026-12-10",
+ "source": "pexels",
+ "licence": "Pexels License",
+ "licenceUrl": "https://www.pexels.com/license/",
+ "licenceNote": "Free for commercial use, no attribution required (checked 2026-12-10). Not allowed: identifiable people in a bad light or offensively, implying that a person on the image endorses a product, selling unaltered copies, redistributing on stock sites, using in a trademark. Hence: a photo with an identifiable person (person: true) is never shown behind the clinic's name and logo (end card), and never with a result, testimonial or recommendation line.",
+ "download": "https://images.pexels.com/photos/<pexelsId>/pexels-photo-<pexelsId>.jpeg (the original, public CDN, no API key)",
+ "purpose": "The clinical house look's topic photos (video quality v3): aligner, whitening, implant and brushing photos with a 2K file. They have no 1080 file and are not in the planner's library (manifest.json): only the clinical look draws them, chosen by topic (worker/src/remotion/clinical/photos.ts).",
+ "crop": "The 9:16 window of the full height around xCentre, resized to 1620x2880 (build-2k.py). Every original is at least 2880 px high.",
+ "review": "Chosen and framed by eye from 9:16 crops on 2026-12-10. No photo shows toothpaste where a card says to skip it (KM-207). Rejected after a render on 2026-12-10: Pexels 3845985 (a clear aligner held up against white): the aligner vanishes into the background at phone size.",
+ "photos": [
+  {
+   "id": "hygiene-47",
+   "pexelsId": 9324383,
+   "category": "brushing",
+   "xCentre": 0.5,
+   "person": true,
+   "subject": "a man looking into the camera while brushing with a bamboo toothbrush, plain green wall",
+   "photographer": "Lara Jameson",
+   "url": "https://www.pexels.com/photo/man-in-white-crew-neck-shirt-9324383/",
+   "note": "Hook photo for brushing: a clear subject facing the viewer. No toothpaste visible."
+  },
+  {
+   "id": "hygiene-48",
+   "pexelsId": 7220888,
+   "category": "brushing",
+   "xCentre": 0.72,
+   "person": true,
+   "subject": "a smiling bearded man brushing his teeth, light wall behind",
+   "photographer": "Pavel Danilyuk",
+   "url": "https://www.pexels.com/photo/man-in-white-shirt-brushing-teeth-7220888/",
+   "note": "Landscape original; the 9:16 window is cut around his face."
+  },
+  {
+   "id": "hygiene-49",
+   "pexelsId": 6763078,
+   "category": "brushing",
+   "xCentre": 0.5,
+   "person": true,
+   "subject": "a man in a white vest brushing his teeth against a grey plaster wall",
+   "photographer": "Tima Miroshnichenko",
+   "url": "https://www.pexels.com/photo/a-man-brushing-his-teeth-6763078/",
+   "note": ""
+  },
+  {
+   "id": "aligners-40",
+   "pexelsId": 28470229,
+   "category": "aligners",
+   "xCentre": 0.5,
+   "person": true,
+   "subject": "a hand holding a clear aligner in sharp focus, the woman behind it soft",
+   "photographer": "Roberto Júnior",
+   "url": "https://www.pexels.com/photo/person-holding-clear-orthodontic-aligner-28470229/",
+   "note": "Hook photo for aligners. Face out of focus."
+  },
+  {
+   "id": "aligners-41",
+   "pexelsId": 35000852,
+   "category": "aligners",
+   "xCentre": 0.5,
+   "person": true,
+   "subject": "a smiling young woman holding a clear aligner and its case, white studio background",
+   "photographer": "tuan dang quoc",
+   "url": "https://www.pexels.com/photo/smiling-woman-holding-invisible-aligners-35000852/",
+   "note": ""
+  },
+  {
+   "id": "aligners-42",
+   "pexelsId": 28407748,
+   "category": "aligners",
+   "xCentre": 0.62,
+   "person": false,
+   "subject": "two clear aligners resting in open palms",
+   "photographer": "Laura Beauty Designer",
+   "url": "https://www.pexels.com/photo/invisalign-28407748/",
+   "note": "No brand mark visible in the photo (the page title names a brand; we never repeat it)."
+  },
+  {
+   "id": "whitening-40",
+   "pexelsId": 7298633,
+   "category": "whitening",
+   "xCentre": 0.55,
+   "person": true,
+   "subject": "close-up of a natural smile, lips and teeth",
+   "photographer": "Kindel Media",
+   "url": "https://www.pexels.com/photo/close-up-photo-of-person-s-smile-7298633/",
+   "note": "Hook photo for whitening. 5184x2920: the 9:16 window is 1642x2920, just above 1620x2880."
+  },
+  {
+   "id": "whitening-41",
+   "pexelsId": 6627570,
+   "category": "whitening",
+   "xCentre": 0.6,
+   "person": true,
+   "subject": "a dentist holding a tooth shade guide against a patient's teeth",
+   "photographer": "kaboompics",
+   "url": "https://www.pexels.com/photo/a-dentist-holding-a-dental-shade-guide-in-front-of-a-patient-6627570/",
+   "note": ""
+  },
+  {
+   "id": "whitening-42",
+   "pexelsId": 5355899,
+   "category": "whitening",
+   "xCentre": 0.5,
+   "person": false,
+   "subject": "a tooth shade guide held in blue-gloved hands",
+   "photographer": "Tima Miroshnichenko",
+   "url": "https://www.pexels.com/photo/close-up-photo-of-a-tooth-shade-guide-5355899/",
+   "note": "End-card photo for whitening: no person."
+  },
+  {
+   "id": "whitening-43",
+   "pexelsId": 6627574,
+   "category": "whitening",
+   "xCentre": 0.62,
+   "person": true,
+   "subject": "a smiling woman reclining in a dental chair",
+   "photographer": "kaboompics",
+   "url": "https://www.pexels.com/photo/smiling-woman-in-dentist-chair-looking-in-mirror-6627574/",
+   "note": "Body scenes only: never shown as a result or a testimonial."
+  },
+  {
+   "id": "implants-40",
+   "pexelsId": 6502306,
+   "category": "implants",
+   "xCentre": 0.5,
+   "person": false,
+   "subject": "a dental implant teaching model: an implant post with a crown between natural teeth, in cut-away gum and bone",
+   "photographer": "cottonbro studio",
+   "url": "https://www.pexels.com/photo/close-up-shot-of-dental-implant-model-6502306/",
+   "note": "Hook photo for implants."
+  },
+  {
+   "id": "implants-41",
+   "pexelsId": 6502343,
+   "category": "implants",
+   "xCentre": 0.53,
+   "person": false,
+   "subject": "the same kind of implant model close up, the implant post without its crown",
+   "photographer": "cottonbro studio",
+   "url": "https://www.pexels.com/photo/close-up-shot-of-dental-implant-model-6502343/",
+   "note": "End-card photo for implants: no person."
+  },
+  {
+   "id": "implants-42",
+   "pexelsId": 6529219,
+   "category": "implants",
+   "xCentre": 0.55,
+   "person": true,
+   "subject": "a dentist in gloves pointing at a panoramic dental X-ray held up for a patient",
+   "photographer": "cottonbro studio",
+   "url": "https://www.pexels.com/photo/dentist-showing-an-x-ray-image-on-a-patient-6529219/",
+   "note": ""
+  },
+  {
+   "id": "implants-43",
+   "pexelsId": 5355730,
+   "category": "implants",
+   "xCentre": 0.55,
+   "person": true,
+   "subject": "a dentist explaining an X-ray on a tablet to a seated patient",
+   "photographer": "Tima Miroshnichenko",
+   "url": "https://www.pexels.com/photo/a-dentist-showing-a-patient-a-dental-x-ray-result-5355730/",
+   "note": "Body scenes only."
+  }
+ ]
+}

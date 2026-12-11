@@ -153,7 +153,7 @@ export const ANSWERS_EN: SolutionPage[] = [
       "canva for dentists",
       "canva alternative for dentists",
     ],
-    seoTitle: "DentVideo or Canva for Dental Clinic Videos?",
+    seoTitle: "DentVideo or Canva for Dental Patient Education Videos?",
     seoDescription:
       "Canva gives you dental templates, an AI voice and captions to make videos yourself; DentVideo makes and checks five a week for you. Which fits?",
     h1: "DentVideo or Canva: which fits a dental clinic's videos?",

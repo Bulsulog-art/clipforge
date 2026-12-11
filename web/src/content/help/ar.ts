@@ -2,7 +2,7 @@ import type { HelpContent } from "./types";
 
 export const ar: HelpContent = {
   meta: {
-    title: "مركز مساعدة DentVideo: إجابات للعيادات",
+    title: "مركز مساعدة DentVideo: إجابات لعيادات الأسنان",
     description: "إجابات خطوة بخطوة للعيادات التي تستخدم DentVideo: أول الفيديوهات، الاعتماد، النشر، الإعدادات، التسجيل، الفوترة، الفواتير، الخصوصية والحساب.",
   },
   nav: "المساعدة",

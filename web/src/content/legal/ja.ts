@@ -417,7 +417,8 @@ export const JA: LegalText = {
 
     imprint: {
       title: "運営者情報",
-      description: "dentvideo.comの運営者情報：BLS AI Automation DOO（モンテネグロ・ポドゴリツァ）の登記、税務番号、代表者、連絡先。",
+      seoTitle: "運営者情報：DentVideoの運営会社、登記番号、連絡先",
+      description: "dentvideo.comの運営者情報：運営会社BLS AI Automation DOO（モンテネグロ・ポドゴリツァ）の商業登記、税務番号、代表者、連絡先を掲載しています。",
       intro: ["dentvideo.comの提供者に関する情報（ドイツ・デジタルサービス法（DDG）第5条およびEU電子商取引指令第5条に基づく）。"],
       sections: [
         { heading: "提供者", blocks: [{ operator: true }] },

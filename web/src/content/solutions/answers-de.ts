@@ -115,7 +115,7 @@ export const ANSWERS_DE: SolutionPage[] = [
       "Alternative zur Marketing Agentur Zahnarzt",
       "Zahnarztpraxis Videos erstellen lassen",
     ],
-    seoTitle: "DentVideo oder Zahnarzt-Marketing-Agentur?",
+    seoTitle: "DentVideo oder Zahnarzt-Marketing-Agentur für Videos?",
     seoDescription:
       "Was eine Zahnarzt-Marketing-Agentur leistet, das Software nicht leistet, welche Monatspreise Agenturen veröffentlichen und wann DentVideo genügt.",
     h1: "DentVideo oder eine Marketing-Agentur: was braucht Ihre Praxis?",
@@ -202,7 +202,7 @@ export const ANSWERS_DE: SolutionPage[] = [
       "Canva Alternative Zahnarzt",
       "Zahnarztpraxis Instagram Videos erstellen",
     ],
-    seoTitle: "DentVideo oder Canva für Praxisvideos?",
+    seoTitle: "DentVideo oder Canva für Videos in der Zahnarztpraxis?",
     seoDescription:
       "Canva bietet Zahnarzt-Vorlagen, KI-Stimme und Untertitel zum Selbermachen; DentVideo erstellt und prüft fünf Videos pro Woche. Was passt?",
     h1: "DentVideo oder Canva: was passt zu den Videos Ihrer Praxis?",

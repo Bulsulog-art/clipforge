@@ -9,7 +9,10 @@ import { repeatedSentences, repetitionFix } from "./repetition.js";
 import { AGENT_MODEL } from "./llm.js";
 import { guardFootage } from "./footage.js";
 import { clipIds, shownClipIds, takeFootage, withShownClips, withoutClipIds, type FootageFields } from "../remotion/stock.js";
+import { dentvidFrame } from "../remotion/resolution.js";
+import { takeSources } from "../remotion/sources.js";
 import { backgroundId, backgroundSrc, otherBackgrounds, startingBackgrounds, suggestBackgrounds } from "../dentvid/backgrounds/suggest.js";
+import type { LibraryImage } from "../dentvid/backgrounds/library.js";
 import { PRESET_BRIEF, PRESET_NARRATION, rewriteAsked, textPresets, type ChangePreset } from "./change-presets.js";
 import { BACKGROUND_PATH, MAX_BACKGROUNDS, THEMES, totalSeconds, type ScenePlan } from "../remotion/scene-plan.js";
 import { deliveryWeek, validWeek } from "../dentvid/schedule.js";
@@ -106,20 +109,30 @@ export type WeekDeps = {
   searches?: (profile: ClinicProfile) => Promise<string[]>;
   /** Told about every technical failure of one video (counted for the owner's error-spike alert). */
   onVideoError?: (e: Error, topic: Topic) => void | Promise<void>;
+  /**
+   * The library photos are chosen from. A 2K render draws only photos that
+   * have a 2K file (remotion/backgrounds.ts PHOTOS_2K) and skips the rest, so
+   * the worker passes that subset: a photo picked here is a photo shown.
+   * Omit for the whole library.
+   */
+  photoLibrary?: LibraryImage[];
 };
 
 /** A video that fails for a technical reason is tried this many times before its topic is given up. */
 export const VIDEO_ATTEMPTS = 2;
 
 /**
- * The one look every DentVideo video is made in: the cream, serif
- * "editorial" theme most published samples use. The planner used to choose
- * per video, so what a clinic received did not reliably look like the
- * samples it signed up for. A clinic's brand colour still repaints it
- * (remotion/theme.ts brandTheme); change this one line to change the
- * house look.
+ * The one look every DentVideo video is made in: the "clinical" theme (video
+ * quality v2, remotion/clinical/): white and pale-grey opaque panels with ink
+ * text over neutral, untinted 2K photos, the clinic's colour on one keyword,
+ * the brand bar and the badges. It replaced the cream, serif "editorial" look,
+ * whose text sat on tinted photos. The planner used to choose per video, so
+ * what a clinic received did not reliably look like the samples it signed up
+ * for. A clinic's brand colour repaints it through clinical/roles.ts (darkened
+ * where it would fall under 4.5:1); change this one line to change the house
+ * look. A changed video keeps the look it was first made in (keptLook).
  */
-export const HOUSE_THEME: ScenePlan["theme"] = "editorial";
+export const HOUSE_THEME: ScenePlan["theme"] = "clinical";
 
 /**
  * How a week keeps its videos from looking and closing alike (produceWeek →
@@ -1224,12 +1237,12 @@ export async function produceVideo(
   const kept = keptPhotos(change);
   // "Different photos": none of the ones it shows now or showed before, picked by code from the same rules (otherBackgrounds).
   // Should the library have nothing else that fits, the video keeps its photos rather than show none.
-  const other = change?.presets?.includes("photos") ? otherBackgrounds(bgInput, kept.map((p) => backgroundId(p)!), totalSeconds(guarded), change.photoSeed, undefined, change.shownPhotos).map(backgroundSrc) : [];
+  const other = change?.presets?.includes("photos") ? otherBackgrounds(bgInput, kept.map((p) => backgroundId(p)!), totalSeconds(guarded), change.photoSeed, deps.photoLibrary, change.shownPhotos).map(backgroundSrc) : [];
   const chosen = other.length
     ? other
     : kept.length
       ? kept
-      : startingBackgrounds(bgInput, totalSeconds(guarded), undefined, visual ? { avoid: visual.avoid, seed: visual.seed } : undefined).map(backgroundSrc);
+      : startingBackgrounds(bgInput, totalSeconds(guarded), deps.photoLibrary, visual ? { avoid: visual.avoid, seed: visual.seed } : undefined).map(backgroundSrc);
   // The renderer needs the language for fonts, line breaking and direction (RTL for Arabic).
   // A market's required on-screen warning (Türkiye, RG 33075 md. 7/1-k) is
   // set by code alone: whatever the planner put there is dropped.
@@ -1280,8 +1293,9 @@ export async function produceVideo(
   const stored = withShownClips(safe, takeFootage(videoPath));
   // Measure the render before anyone sees it (silent narration, wrong size,
   // black frames…). A failing video is still delivered, marked with why.
+  // At least 2K, and no picture drawn larger than its pixels (remotion/resolution.ts, KM-195).
   const qa = videoPath
-    ? await inspectVideo(videoPath, { width: 1080, height: 1920, minSec: 8, maxSec: 90, expectAudio: true }).catch(() => undefined)
+    ? await inspectVideo(videoPath, { ...dentvidFrame(toRender), minSec: 8, maxSec: 90, expectAudio: true, sharp: { sources: takeSources(videoPath) } }).catch(() => undefined)
     : undefined;
   return {
     status: "ready",

@@ -419,6 +419,7 @@ export const ES: LegalText = {
 
     imprint: {
       title: "Aviso legal",
+      seoTitle: "Aviso legal de DentVideo: titular, registro y contacto",
       description: "Aviso legal de dentvideo.com: registro, identificación fiscal, administrador y contacto de BLS AI Automation DOO, Podgorica, Montenegro.",
       intro: ["Información sobre el titular de dentvideo.com (conforme al § 5 de la ley alemana de servicios digitales, DDG, y al artículo 5 de la Directiva europea sobre comercio electrónico)."],
       sections: [

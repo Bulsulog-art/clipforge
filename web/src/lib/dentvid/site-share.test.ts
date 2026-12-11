@@ -51,8 +51,9 @@ describe("the 404's share card", () => {
     const notFound = fs.readFileSync(path.join(APP, "not-found.tsx"), "utf8");
     expect(notFound).toMatch(/\.\.\.notFoundShareMetadata\(\)/);
     const layout = fs.readFileSync(path.join(APP, "layout.tsx"), "utf8");
-    expect(layout).toMatch(/openGraph: \{ \.\.\.DV_OPEN_GRAPH \}/);
-    expect(layout).toMatch(/twitter: \{ \.\.\.DV_TWITTER \}/);
+    // …and names the English landing's card at its public address (lib/dentvid/site-share shareImage).
+    expect(layout).toMatch(/openGraph: \{ \.\.\.DV_OPEN_GRAPH, images: \[shareImage\("\/dentvideo"\)\] \}/);
+    expect(layout).toMatch(/twitter: \{ \.\.\.DV_TWITTER, images: \[shareImage\("\/dentvideo"\)\] \}/);
   });
 
   it("its visitor-facing address is served by the dentvideo.com rewrite, like every card's", () => {

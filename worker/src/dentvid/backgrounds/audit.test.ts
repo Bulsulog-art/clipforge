@@ -184,6 +184,12 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
     const rec = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/dentvideo-backgrounds/sample-photos.json"), "utf8")) as {
       threshold: number; samples: Record<string, { mp4: string; jpg: string | null; photos: string[]; posterIsFrame: boolean; poster: string | null }>;
     };
+    // The clinical look's 2K topic photos (video quality v3) are not in the 2026-12-02 audit: each was chosen
+    // and framed by eye on 2026-12-10, its licence and subject are on record in pexels.v4.json
+    // (backgrounds-2k.test.ts checks that record), so a sample showing one counts as showing an approved photo.
+    const v4 = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/dentvideo-backgrounds/pexels.v4.json"), "utf8")) as { photos: { id: string }[] };
+    const v4ids = new Set(v4.photos.map((p) => p.id));
+    const verdictOf = (id: string): Verdict | undefined => audit[id]?.verdict ?? (v4ids.has(id) ? "approved" : undefined);
     const SAMPLES_DIR = path.join(REPO, "web/public/dentvideo/samples");
     const files = fs.readdirSync(SAMPLES_DIR).flatMap((l) =>
       fs.statSync(path.join(SAMPLES_DIR, l)).isDirectory() ? fs.readdirSync(path.join(SAMPLES_DIR, l)).filter((f) => f.endsWith(".mp4")).map((f) => `${l}/${f.slice(0, -4)}`) : [],
@@ -194,7 +200,7 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
       expect(sha(path.join(SAMPLES_DIR, `${name}.mp4`)), `${name}.mp4 changed: run sample-photos.py again`).toBe(s.mp4);
       expect(sha(path.join(SAMPLES_DIR, `${name}.jpg`)), `${name}.jpg changed: run sample-photos.py again`).toBe(s.jpg);
       expect(s.photos.length, name).toBeGreaterThan(0);
-      for (const id of [...s.photos, s.poster ?? ""].filter(Boolean)) expect(audit[id]?.verdict, `${name}: ${id}`).toBeDefined();
+      for (const id of [...s.photos, s.poster ?? ""].filter(Boolean)) expect(verdictOf(id), `${name}: ${id}`).toBeDefined();
     }
     // The harness's choice (web/src/app/dentvideo/dev/app/demo-samples.ts), read as the page uses it.
     const src = fs.readFileSync(path.join(REPO, "web/src/app/dentvideo/dev/app/demo-samples.ts"), "utf8");
@@ -209,7 +215,7 @@ describe.runIf(fs.existsSync(AUDIT) && fs.existsSync(PHOTOS_DIR))("background au
       // Its poster is its own frame at 0.9 s, inside the opening photo's slot: it shows photos[0].
       expect(s.posterIsFrame, `${name}.jpg`).toBe(true);
       expect(s.poster, name).toBe(s.photos[0]);
-      for (const id of [...s.photos, s.poster ?? ""].filter(Boolean)) if (audit[id]?.verdict !== "approved") hits.push(`${name}: ${id} (${audit[id]?.verdict})`);
+      for (const id of [...s.photos, s.poster ?? ""].filter(Boolean)) if (verdictOf(id) !== "approved") hits.push(`${name}: ${id} (${verdictOf(id)})`);
     }
     expect(hits).toEqual([]);
     // The check can fail: the samples it replaced show mood photos (a sink, a glass of water, ice cream) or an ambiguous one.
