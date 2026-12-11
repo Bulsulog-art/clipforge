@@ -18,7 +18,9 @@ const CLINIC = "0b8a3c6e-1d2f-4a5b-9c8d-7e6f5a4b3c2d";
 describe("event allow-list", () => {
   it("knows exactly the funnel events", () => {
     // 30: the Meta consent prompt (shown, answered), preview failures, sample plays and the hero's samples link (2026-12-03).
-    expect(DV_EVENTS).toHaveLength(31);
+    // 32: payment_failed, a card declined at the first checkout (2026-12-11).
+    expect(DV_EVENTS).toHaveLength(32);
+    expect(isDvEvent("payment_failed")).toBe(true);
     expect(isDvEvent("landing_view")).toBe(true);
     expect(isDvEvent("payment_succeeded")).toBe(true);
     for (const bad of ["pageview", "", "LANDING_VIEW", "landing_view ", null, 3, {}]) expect(isDvEvent(bad)).toBe(false);
@@ -36,6 +38,7 @@ describe("event allow-list", () => {
     }
     expect(parseClientEvent(JSON.stringify({ name: "payment_succeeded", props: { tier: "group" } }))).toBeNull();
     expect(parseClientEvent(JSON.stringify({ name: "signup_completed" }))).toBeNull();
+    expect(parseClientEvent(JSON.stringify({ name: "payment_failed", props: { first: true } }))).toBeNull();
   });
 
   it("never takes a clinic id from the browser", () => {
@@ -68,6 +71,12 @@ describe("payload sanitising (no personal data)", () => {
     expect(sanitizeProps("week_ready", { kind: "week", ready: 5.5, flagged: -1 })).toEqual({ kind: "week" });
     expect(sanitizeProps("week_ready", { kind: "week", ready: 5, flagged: 1 })).toEqual({ kind: "week", ready: 5, flagged: 1 });
     expect(sanitizeProps("checkout_opened", { founding: "yes" })).toEqual({});
+    // Currency: one of the three the checkout charges in, exact case; anything else is dropped.
+    for (const currency of ["USD", "EUR", "TRY"]) expect(sanitizeProps("checkout_opened", { via: "api", currency })).toEqual({ via: "api", currency });
+    for (const currency of ["GBP", "AUD", "usd", "US$", "", 49, null]) expect(sanitizeProps("checkout_opened", { via: "api", currency })).toEqual({ via: "api" });
+    expect(sanitizeProps("payment_failed", { first: true, country: "gb", reason: "card_declined", email: "dr@clinic.co.uk" })).toEqual({ first: true, country: "GB" });
+    expect(sanitizeProps("payment_failed", { first: "yes", country: "Ireland" })).toEqual({});
+    expect(sanitizeProps("payment_succeeded", { first: true, country: "AU" })).toEqual({ first: true, country: "AU" });
     expect(sanitizeProps("clinic_saved", { country: "de", language: "xx" })).toEqual({ country: "DE" });
     expect(sanitizeProps("clinic_saved", { country: "Germany" })).toEqual({});
   });

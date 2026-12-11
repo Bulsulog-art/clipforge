@@ -96,7 +96,8 @@ export async function POST(req: Request) {
     void recordEvent("checkout_opened", {
       locale: language,
       clinicId: clinic.id as string,
-      props: { ...(parsed.data.attribution ?? {}), tier: parsed.data.plan, interval: parsed.data.interval, via },
+      // currency: what this checkout charges in (from the clinic's country), so each ad market's funnel shows it.
+      props: { ...(parsed.data.attribution ?? {}), tier: parsed.data.plan, interval: parsed.data.interval, via, currency: built.currency },
       geo: requestCountry(req.headers),
       internal: isInternalUser(user),
       firstTouch: firstTouchOf(user),
