@@ -5,6 +5,7 @@ import { Pause, Play } from "lucide-react";
 import { heroSeek, heroSrc, type HeroLoop } from "@/lib/dentvid/hero-loop";
 import { adContentOfVisit, adHeroSlug } from "@/lib/dentvid/hero-ad-sample";
 import type { Locale } from "@/content/dentvideo-locales";
+import { ClinicBadgeOverlay, type BadgePlate } from "./hero-name";
 
 /**
  * A device frame around real DentVideo output. Pure CSS, no image assets:
@@ -169,7 +170,7 @@ export function HeroVideo({
   );
 }
 
-export type HeroPick = { slug: string; src: string; poster: string; title: string; loop?: HeroLoop };
+export type HeroPick = { slug: string; src: string; poster: string; title: string; loop?: HeroLoop; plate?: BadgePlate };
 
 /**
  * The hero video, matched to the ad that brought the visitor: the landing is
@@ -179,7 +180,20 @@ export type HeroPick = { slug: string; src: string; poster: string; title: strin
  * same size either way, so nothing moves. Without a tag, or with one nobody
  * knows, the page is exactly as it was served.
  */
-export function AdHeroVideo({ locale, first, others, labels }: { locale: Locale; first: HeroPick; others: readonly HeroPick[]; labels: { play: string; pause: string } }) {
+export function AdHeroVideo({
+  locale,
+  first,
+  others,
+  labels,
+  badge,
+}: {
+  locale: Locale;
+  first: HeroPick;
+  others: readonly HeroPick[];
+  labels: { play: string; pause: string };
+  /** The paid visit's "Your clinic" plate (hero-name.tsx). */
+  badge?: string;
+}) {
   const [pick, setPick] = useState(first);
   useLayoutEffect(() => {
     try {
@@ -198,7 +212,12 @@ export function AdHeroVideo({ locale, first, others, labels }: { locale: Locale;
     // once, on arrival
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <HeroVideo key={pick.slug} src={pick.src} poster={pick.poster} title={pick.title} labels={labels} loop={pick.loop} />;
+  return (
+    <>
+      <HeroVideo key={pick.slug} src={pick.src} poster={pick.poster} title={pick.title} labels={labels} loop={pick.loop} />
+      {badge !== undefined ? <ClinicBadgeOverlay placeholder={badge} plate={pick.plate} className="dv-paid-only" /> : null}
+    </>
+  );
 }
 
 /**

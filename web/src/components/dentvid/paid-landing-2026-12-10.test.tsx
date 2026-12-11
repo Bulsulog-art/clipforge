@@ -356,6 +356,29 @@ describe("audit follow-up 2026-12-10: the ad's promise on the first screen, one 
     expect(form).toMatch(/window\.addEventListener\(HERO_TYPING_EVENT, on\)/);
   });
 
+  it("the 'Your clinic' plate takes the shape of the hero sample's own clinic plate (pill on the clinical look, square on the older one)", async () => {
+    const { DentVideoLanding } = await import("./landing");
+    const { landingSamples } = await import("@/content/dentvideo-samples");
+    for (const l of LOCALES) {
+      const html = renderToStaticMarkup(<DentVideoLanding locale={l} />);
+      const hero = html.slice(0, html.indexOf('id="try"'));
+      const first = landingSamples(l)[0];
+      expect(hero, l).toContain(`data-clinic-badge="${first?.plate?.kind ?? "square"}"`);
+      if (first?.plate) {
+        // wider than the demo clinic's pill (left 7.6 %), so none of the demo name shows beside it
+        const m = hero.match(/data-clinic-badge="pill"[\s\S]*?min-width:([\d.]+)%/);
+        expect(Number(m?.[1]), l).toBeGreaterThan(first.plate.right - 7.6);
+        expect(hero, l).toContain("left-[7%] top-[12.8%]");
+      } else {
+        expect(hero, l).toContain("right-[6.1%] top-[13.1%]");
+      }
+    }
+    // The clinical-look samples (#363) are EN's week and TR's implant hero: each carries its pill.
+    for (const [l, slug] of [["en", "whitening-myths-debunked"], ["en", "caring-for-clear-aligners"], ["en", "proper-brushing-technique"], ["tr", "implant-asamalari"]] as const) {
+      expect(landingSamples(l).find((v) => v.slug === slug)?.plate?.kind, `${l}/${slug}`).toBe("pill");
+    }
+  });
+
   it("one label for the step into the preview: hero, closing section and header; name-led in every language", async () => {
     const { chromeWords } = await import("@/lib/dentvid/chrome-text");
     for (const l of LOCALES) {

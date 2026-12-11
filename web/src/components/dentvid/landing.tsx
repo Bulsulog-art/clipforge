@@ -19,7 +19,7 @@ import { SampleVideo } from "./sample-video";
 import { Teaser } from "./teaser";
 import { LandingView, TrackedLink, TryLink } from "./track";
 import { LandingEngagement } from "./engagement";
-import { ClinicBadgeOverlay, HeroNameForm } from "./hero-name";
+import { HeroNameForm } from "./hero-name";
 import { HtmlLang } from "./guide-parts";
 import { LanguageHint } from "./lang-hint";
 import { H2, Section, Tick } from "./landing-parts";
@@ -79,7 +79,7 @@ function StepShot({ locale, name, alt, className = "" }: { locale: Locale; name:
 
 /** A sample as the hero phone plays it. One without a measured loop starts on the hook all the same. */
 function heroPick(locale: Locale, v: SampleClip): HeroPick {
-  return { slug: v.slug, src: sampleSrc(locale, v.slug, "mp4"), poster: sampleSrc(locale, v.slug, "jpg"), title: v.name, loop: v.hero ?? { start: 0.9, skip: [] } };
+  return { slug: v.slug, src: sampleSrc(locale, v.slug, "mp4"), poster: sampleSrc(locale, v.slug, "jpg"), title: v.name, loop: v.hero ?? { start: 0.9, skip: [] }, plate: v.plate };
 }
 
 /* ------------------------------------------------------------------ */
@@ -142,10 +142,8 @@ function Hero({ locale }: { locale: Locale }) {
           </div>
           <PhoneFrame>
             {hero ? (
-              <AdHeroVideo locale={locale} first={heroPick(locale, hero)} others={landingSamples(locale).slice(1).map((v) => heroPick(locale, v))} labels={c.video} />
+              <AdHeroVideo locale={locale} first={heroPick(locale, hero)} others={landingSamples(locale).slice(1).map((v) => heroPick(locale, v))} labels={c.video} badge={c.teaser.namePlaceholder} />
             ) : null}
-            {/* A paid social visit: the visitor's clinic on the plate, not the demo clinic's (hero-name.tsx). */}
-            {hero ? <ClinicBadgeOverlay placeholder={c.teaser.namePlaceholder} className="dv-paid-only" /> : null}
           </PhoneFrame>
           {/* The app's own words, beside the phone (from md up; on a phone the video speaks for itself). */}
           <p aria-hidden="true" className="dv-glass-note dv-hero-note absolute -start-32 top-[20%] hidden items-center gap-2.5 py-2 pe-4 ps-2 text-[0.8125rem] font-semibold text-dv-ink md:flex">
