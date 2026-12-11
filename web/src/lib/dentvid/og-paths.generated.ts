@@ -81,6 +81,8 @@ export const KNOWN_OG_PATHS: readonly string[] = [
   "/dentvideo/guides/dawabit-ilan-iyadat-al-asnan-al-khaleej/opengraph-image",
   "/dentvideo/guides/dental-advertising-rules-australia-ahpra/opengraph-image",
   "/dentvideo/guides/dental-advertising-rules-canada/opengraph-image",
+  "/dentvideo/guides/dental-advertising-rules-ireland/opengraph-image",
+  "/dentvideo/guides/dental-advertising-rules-new-zealand/opengraph-image",
   "/dentvideo/guides/dental-advertising-rules-uk-gdc-asa/opengraph-image",
   "/dentvideo/guides/dental-advertising-rules-us/opengraph-image",
   "/dentvideo/guides/dental-implant-patient-education-videos/opengraph-image",

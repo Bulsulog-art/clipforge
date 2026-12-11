@@ -1,8 +1,10 @@
 import type { Guide } from "../dentvideo";
 
-// Two English rules guides for markets where DentVideo's English ads run but
+// Four English rules guides for markets where DentVideo's English ads run but
 // no guide existed yet (2026-12-11): Australia (Ahpra and the National Law)
-// and Canada (provincial regulators, with Ontario's RCDSO in detail).
+// and Canada (provincial regulators, with Ontario's RCDSO in detail), then
+// New Zealand (Dental Council, Fair Trading Act, ASA) and Ireland (Dental
+// Council, CCPC, ASA).
 //
 // Every rule below was read on the official text on 2026-12-11:
 // - ahpra.gov.au: Guidelines for advertising a regulated health service
@@ -19,6 +21,27 @@ import type { Guide } from "../dentvideo";
 //   and "Advice on the Use of Patient Images" (RCDSO Connect, Winter 2024);
 //   ontario.ca for the regulation itself; cdraf.org for the list of
 //   provincial regulators.
+// New Zealand and Ireland were added the same day (2026-12-11), each read on
+// the official text that day:
+// - dcnz.org.nz: Advertising practice standard (1 September 2020), all six
+//   standards with guidance; the Standards framework page (new framework in
+//   effect 14 December 2026, which keeps Advertising as a practice standard).
+// - asa.co.nz: Therapeutic and Health Advertising Code (effective 1 April 2026
+//   for new ads, 1 July 2026 for all ads), Principles 1 and 2, rules 1(b),
+//   1(c), 2(a), 2(d), 2(e), 2(f); Guidance Note on Advertising Health Services
+//   (titles, testimonials, Medicines Act s 58(1)(c)(ii) and (iii)).
+// - comcom.govt.nz: Making accurate claims and the Fair Trading Act fact
+//   sheet "Unsubstantiated representations" (July 2018). legislation.govt.nz
+//   refused automated requests, so the Acts are cited through these pages.
+// - dentalcouncil.ie: Code of Practice relating to Professional Behaviour and
+//   Ethical Conduct (March 2022), paragraphs 6.1, 10.1, 15.4 to 15.6, 16.2,
+//   16.3, 16.6 and 16.16; Code of Practice relating to the Display of Private
+//   Fees (April 2011); the Dental Specialists page (oral surgery and
+//   orthodontics).
+// - adstandards.ie: the ASA Code, 7th edition (revision 2021), 3.31, 4.1, 4.3,
+//   4.9, 4.10, 4.15 to 4.17 and Section 11 (11.4 to 11.10, 11.16).
+// - ccpc.ie: Advertising standards for businesses (reviews, prices, social
+//   media, enforcement).
 // The TGA's site did not answer this session, so the guide says only what the
 // Ahpra cosmetic guideline says about TGA requirements and links the TGA's own
 // FAQ for the detail. No penalty amounts (the guides state no money figures),
@@ -355,5 +378,336 @@ const CANADA: Guide = {
   sources: [RCDSO_GUIDELINES, RCDSO_ADVISORY, ONT_853, RCDSO_INTEGRITY, RCDSO_POST, RCDSO_IMAGES, CDRAF_MEMBERS],
 };
 
-/** In hub order: Australia, then Canada. */
-export const MARKETS_EN: Guide[] = [AUSTRALIA, CANADA];
+const DCNZ_STANDARD = {
+  label: "Dental Council of New Zealand: Advertising practice standard (1 September 2020, PDF)",
+  url: "https://dcnz.org.nz/assets/Uploads/Practice-standards/Advertising-practice-standard.pdf",
+};
+const DCNZ_FRAMEWORK = {
+  label: "Dental Council of New Zealand: Standards framework for oral health practitioners (updated framework in effect 14 December 2026)",
+  url: "https://dcnz.org.nz/i-practise-in-new-zealand/standards-framework",
+};
+const ASA_NZ_THAC = {
+  label: "Advertising Standards Authority (New Zealand): Therapeutic and Health Advertising Code (effective 1 April 2026 for new ads, 1 July 2026 for all ads)",
+  url: "https://asa.co.nz/codes/codes/therapeutic-and-health-advertising-code-new/",
+};
+const ASA_NZ_HEALTH_SERVICES = {
+  label: "Advertising Standards Authority (New Zealand): Guidance Note on Advertising Health Services",
+  url: "https://asa.co.nz/codes/guidance-notes/guidance-note-on-advertising-health-services/",
+};
+const COMCOM_CLAIMS = {
+  label: "Commerce Commission: Making accurate claims (Fair Trading Act 1986)",
+  url: "https://www.comcom.govt.nz/business/dealing-with-typical-situations/making-accurate-claims/",
+};
+const COMCOM_UNSUBSTANTIATED = {
+  label: "Commerce Commission: Fair Trading Act fact sheet, Unsubstantiated representations (July 2018, PDF)",
+  url: "https://www.comcom.govt.nz/assets/pdf_file/0030/89850/Unsubstantiated-representations-Fact-sheet-July-2018.pdf",
+};
+
+const DCI_CODE_2022 = {
+  label: "Dental Council of Ireland: Code of Practice relating to Professional Behaviour and Ethical Conduct (March 2022, PDF), paragraphs 6.1, 10.1, 15.4 to 15.6 and 16",
+  url: "https://www.dentalcouncil.ie/wp-content/uploads/2023/06/Code-of-Practice-Professional-Behaviour-and-Ethical-Conduct-20220301.pdf",
+};
+const DCI_FEES = {
+  label: "Dental Council of Ireland: Code of Practice relating to the Display of Private Fees in Dental Practices (April 2011, PDF)",
+  url: "https://www.dentalcouncil.ie/wp-content/uploads/2022/08/Display-of-Private-Fees-Code-of-Practice-Feb-2011-20110330.pdf",
+};
+const DCI_SPECIALISTS = {
+  label: "Dental Council of Ireland: Register of Dental Specialists (recognised specialties: oral surgery and orthodontics)",
+  url: "https://www.dentalcouncil.ie/registration/dental-specialists",
+};
+const ASA_IE_CODE = {
+  label: "Advertising Standards Authority (Ireland): Code of Standards for Advertising and Marketing Communications, 7th edition (revision 2021, PDF), Sections 3, 4 and 11",
+  url: "https://adstandards.ie/wp-content/uploads/2024/03/ASAI-CODE_7th-Edition_Revision_2021.pdf",
+};
+const CCPC_ADVERTISING = {
+  label: "Competition and Consumer Protection Commission: Advertising standards for businesses in Ireland",
+  url: "https://www.ccpc.ie/information-for-businesses/selling-goods-and-services/advertising",
+};
+
+const NEW_ZEALAND: Guide = {
+  locale: "en",
+  slug: "dental-advertising-rules-new-zealand",
+  category: "rules",
+  published: DATE,
+  updated: DATE,
+  reviewed: DATE,
+  title: "Dental advertising rules in New Zealand: the Dental Council standard, Fair Trading Act and ASA code",
+  seoTitle: "Dental advertising rules in New Zealand",
+  seoDescription: "What NZ dental practices may post on social media under the Dental Council advertising standard, the Fair Trading Act and the ASA health code.",
+  description:
+    "What a New Zealand dental practice may post on social media under the Dental Council's advertising standard, the Fair Trading Act and the ASA health code: claims, testimonials, photos, titles.",
+  h1: "Dental advertising rules in New Zealand for social media",
+  intro:
+    "In New Zealand, a dental practice's social media posts are advertising, and three sets of rules apply together: the Dental Council's Advertising practice standard, binding on every registered practitioner; the Fair Trading Act 1986, which outlaws claims without reasonable grounds; and the ASA's Therapeutic and Health Advertising Code. None bans advertising; all rule out claims that mislead.",
+  takeaways: [
+    "The Dental Council's Advertising practice standard has six standards every registered oral health practitioner must meet, and the practitioner answers for what an agency or tool publishes.",
+    "Every claim needs evidence before the post goes up: the Fair Trading Act outlaws unsubstantiated claims, and the standard asks for “the best available evidence” on treatment outcomes.",
+    "The ASA health code rules out implying a treatment is safe, works in every case or is guaranteed; testimonials in health service ads must not make therapeutic purpose claims.",
+    "Only a practitioner registered in a specialist scope may suggest being a specialist; the Dental Council says to avoid “specialist in” for implantology or cosmetic dentistry, neither a specialist scope.",
+  ],
+  sections: [
+    {
+      heading: "Is a dental practice's Instagram post advertising in New Zealand?",
+      paragraphs: [
+        "Yes, when it promotes the practice. The Dental Council's Advertising practice standard takes its definition from the Fair Trading Act: any form of communication made to the public, or a section of the public, to promote the supply of goods or services. The ASA's definition is wider still: any message whose content the advertiser controls, in any medium, meant to influence the choice, opinion or behavior of the people it reaches. The ASA's guidance on health services lists websites, landing pages and social media content among its examples.",
+        "The Council's guidance adds a point that matters on social media: make it clear to the public that they are engaging with an advertisement, whatever form it takes and wherever it appears. A patient education video on the practice's own account is promotion of the practice, so the cautious reading is to write it to advertising standards.",
+        "The standard is mandatory. The Council's updated standards framework, in effect from 14 December 2026, keeps Advertising as a practice standard every practitioner must comply with, and its guidance says any health claims or images in communications with the public, including social media, must be accurate, factual and not misleading.",
+      ],
+    },
+    {
+      heading: "What does the Dental Council's advertising standard require?",
+      paragraphs: [
+        "The Advertising practice standard of 1 September 2020 sets six standards. Its stated purpose is to protect the public from advertising that is false, deceptive or misleading. The middle column is the standard's own wording; the right-hand column is our reading for a dental post, based on the Council's guidance under each standard.",
+      ],
+      table: {
+        caption: "The Dental Council's six advertising standards and what they mean for a dental post (read 2026-12-11)",
+        columns: ["Standard", "What it says", "What it means for a dental post"],
+        rows: [
+          ["1", "You must not advertise in a way that will or is likely to mislead, deceive, or confuse the public", "Communicate honestly, factually and without exaggeration; avoid emotive language and unnecessary jargon; do not glamorise or show unrealistic outcomes"],
+          ["2", "You must ensure the accuracy of your messaging when advertising and not withhold important information", "You answer for every post, even one an agency or a tool wrote; the guidance says this responsibility cannot be delegated"],
+          ["3", "Claims, implied or explicit, must be supported by “the best available evidence”, particularly those regarding outcomes of treatment", "Hold the evidence before posting, including for claims copied from a supplier's or manufacturer's material"],
+          ["4", "You must not advertise in a way which directly or by implication criticises other practitioners and the services they offer", "No digs at other practices; any comparison must be like for like, factual and fair"],
+          ["5", "You must be competent to provide the services you advertise", "Only promote treatments you have the knowledge, skills and experience to provide, especially newly learned ones"],
+          ["6", "You must not give the impression you are a kind of practitioner you are not registered as, or that you offer services outside your registered scope", "A general dentist describes themselves as a “dentist” or “general dentist”, not as a specialist"],
+        ],
+        note: "Summarized from the Dental Council's Advertising practice standard (PDF). The guidance under each standard is not mandatory, but a practitioner who does not follow it must be able to show the Council that they meet the standard. Not legal advice.",
+      },
+      after: [
+        "The standard also reminds practitioners that a decision made in response to an advertisement is not informed consent to the advertised treatment. Consent is still obtained in the surgery, before care begins.",
+      ],
+    },
+    {
+      heading: "Can a New Zealand dental practice use patient testimonials or reviews?",
+      paragraphs: [
+        "Only in a narrow form, and the rules come from more than one place. The Dental Council's guidance under standard 2 says that a testimonial needs written permission and must be verifiable as genuine, current and representative of the typical, not the exceptional, result. The ASA code's rule 2(f) asks the same of patient testimonials, adds that any payment or exchange of value must be acknowledged, and says testimonials in health service advertisements must not make a therapeutic purpose claim or suggest that the service has beneficially affected a person's health.",
+        "The ASA's guidance note on health services links that to the Medicines Act 1981, section 58(1)(c)(ii) and (iii), and gives examples of comments that can be used because they do not concern a treatment outcome or the person's condition: professional, kind, efficient; a calm, clean and friendly environment. In practice, “The team made me feel at ease” is about the service; “My new crown fixed my toothache” is a claim about a treatment outcome.",
+      ],
+      table: {
+        caption: "Testimonials and reviews in New Zealand dental advertising, as the Dental Council and the ASA set them out",
+        columns: ["Situation", "What the texts say", "What to do"],
+        rows: [
+          ["A patient's comment about the treatment result, used in a post or ad", "The ASA code: testimonials in health service ads must not make a therapeutic purpose claim", "Do not use it in advertising"],
+          ["A patient's comment about the service, such as friendliness or cleanliness", "Allowed by the ASA's guidance where the professional body permits it; the Dental Council asks for written permission and a genuine, current, typical comment", "Get written permission and keep it on file"],
+          ["Comments under the practice's own posts, and reviews on platforms it controls", "The ASA code says the advertiser is primarily responsible for user-generated content included in its advertising, and names comments on platforms the advertiser controls", "Moderate them; do not reply with an emoji or badge that endorses a health claim"],
+          ["A patient's post that tags the practice and appears on its profile", "The ASA code says tagged content on a brand's profile is subject to the code", "Untag the practice or remove the content if it does not comply"],
+        ],
+        note: "From the ASA Therapeutic and Health Advertising Code, rule 2(f), the ASA Guidance Note on Advertising Health Services and the Dental Council's Advertising practice standard, standard 2 (read 2026-12-11).",
+      },
+      after: [
+        "Replies to reviews raise privacy questions as well; [how to respond to a negative dental review](guide:how-to-respond-to-negative-dental-reviews-hipaa) covers what a reply should never confirm.",
+      ],
+    },
+    {
+      heading: "Are before-and-after photos allowed in New Zealand?",
+      paragraphs: [
+        "They are not banned. The Dental Council's guidance under standard 1 says that if you use before and after images, they must represent the treatment outcome honestly, be representative of the typical rather than the exceptional result, and be used only with the patient's written consent for advertising. The ASA code's rule 1(c) adds that advertisements must not portray unrealistic outcomes or promote an unrealistic sense of body image.",
+        "Edited lighting, whitened “after” shots or an exceptional result shown as the norm are hard to square with the typical-not-exceptional test. For what written consent should cover, see [patient consent on dental social media](guide:patient-consent-dental-social-media).",
+      ],
+    },
+    {
+      heading: "Which words and claims are risky?",
+      paragraphs: [
+        "The ASA code lists claims that health advertising must not make, and the Dental Council's guidance adds points about titles and endorsements. The left column gives examples of the kind of wording each rule covers; the right column is a calmer way to give the same information.",
+      ],
+      table: {
+        caption: "Wording the New Zealand texts rule out, and a safer alternative",
+        columns: ["Risky wording or practice", "Why, according to the texts", "Safer wording"],
+        rows: [
+          ["“Completely safe”, “no side effects”, “risk-free”", "ASA rule 1(b): no claim that a service is safe, cannot cause harm or has no side effects or risks", "“Your dentist will explain the possible side effects and how they are managed.”"],
+          ["“Works for everyone”, “guaranteed results”, “a permanent fix”", "ASA rule 1(b): no claim that a service is effective in all cases, infallible or a guaranteed cure", "“Results vary. We'll check first whether this suits you.”"],
+          ["“Book now before it's too late”, “Don't lose your teeth”", "ASA rules 1(b), 1(c) and 2(a): no inappropriate urgency, no implying harm if the service is not used, no playing on fear without justifiable reason", "“If your gums bleed when you brush, mention it at your next check-up.”"],
+          ["“Specialist in implants” or “cosmetic dentistry specialist” for a general dentist", "Dental Council standard 6: avoid “specialist”, “specialist in” or “specialising in” where there is no recognized specialist scope, such as implantology or cosmetic dentistry", "“General dentist with a special interest in implants”, if accurate"],
+          ["A dentist recommending a named medicine or medical device to the public", "Dental Council standard 1: the Medicines Act does not permit registered health practitioners to endorse a medicine or medical device in advertisements to consumers; ASA rule 2(e) also rules out implied endorsement by health professionals", "Explain how to use a type of product, without naming or recommending a brand"],
+          ["“Better results than other clinics”", "Dental Council standard 4 and ASA rule 2(d): comparisons must be factual, like for like and must not denigrate competitors", "Describe what your practice does, without ranking it"],
+        ],
+        note: "Examples adapted from the ASA Therapeutic and Health Advertising Code (rules 1(b), 1(c), 2(a), 2(d), 2(e)) and the Dental Council's Advertising practice standard (standards 1, 4 and 6). A word is not unlawful on its own; what matters is the impression the whole post gives.",
+      },
+      after: [
+        "Titles need care too. The ASA's guidance on health services says only New Zealand-registered medical doctors may use the title “Doctor” on its own, and other practitioners must qualify it, as in its example “Dr [Name], Chiropractor”. For a dentist that points to “Dr [Name], Dentist” or the registered specialty.",
+      ],
+    },
+    {
+      heading: "What does the Fair Trading Act add?",
+      paragraphs: [
+        "The Fair Trading Act 1986 applies to every business, and the Commerce Commission enforces it. Its fact sheet on unsubstantiated representations says it is illegal to make a claim about a good or service without reasonable grounds, that this covers implied as well as express claims, and that the grounds must exist at the time the claim is made: substantiating a claim afterwards may not get a business off the hook. The Commission expects a claim that something can cure a disease to be backed by credible and reliable scientific and medical evidence.",
+        "The ASA's guidance on health services follows the same line. It says claims must be substantiated before advertising, that testimonials and personal stories are not acceptable evidence, and that registered health practitioners may advertise the services covered by their scope of practice. Describing a treatment you are registered to provide is therefore on firm ground; promising what it will do for a particular person is not.",
+      ],
+    },
+    {
+      heading: "What can a New Zealand practice post with confidence?",
+      paragraphs: [
+        "Plain education sits comfortably with all three texts: how a treatment is done, how to care for teeth and gums, what happens at a check-up, aftercare, and who the team are. For a year of topics in that spirit, see [dental social media post ideas](guide:dental-social-media-post-ideas); for how often to post, see [how often a dental practice should post](guide:how-often-should-a-dental-practice-post).",
+      ],
+      list: [
+        "Is it clear that the post comes from the practice and promotes it?",
+        "Could you produce the evidence for every claim today, including claims taken from a supplier?",
+        "Does anything say or imply that a treatment is safe, works for everyone or is guaranteed?",
+        "Is there any patient comment about a treatment result, in the post, a screenshot or a pinned comment?",
+        "Does any title or wording suggest a specialist scope the practitioner is not registered in?",
+        "Are before-and-after images typical, unedited and used with written consent?",
+        "Does the post name or recommend a medicine or medical device?",
+      ],
+    },
+    {
+      heading: "How DentVideo helps",
+      paragraphs: [
+        "[DentVideo](landing:) delivers five short patient education videos every Monday, written in New Zealand English, narrated and captioned in the practice's colors and logo, on treatments the practice offers. Every script is software-checked before the dentist sees it for the claims these rules target: guarantees, “painless” and risk-free wording, superlatives, prices and discounts, before-and-after promises and testimonials. It makes no testimonial, price or before-and-after posts, and nothing is published until the dentist approves it.",
+        "It does not check titles or specialist wording against the Dental Council register, and it does not moderate comments or tagged posts on the practice's accounts, so those stay with the practice. It is a careful filter, not legal advice. For a caption you wrote yourself, the free [“Is my post allowed?” ad checker](checker:) flags commonly restricted wording when you choose “Another country (general rules)”. Rules in Australia are in [Ahpra advertising rules](guide:dental-advertising-rules-australia-ahpra), other markets are compared in [advertising rules by country](guide:dental-social-media-advertising-rules), and you can [see a live preview with your logo](start:).",
+      ],
+    },
+  ],
+  faq: [
+    { q: "Can New Zealand dentists use patient testimonials?", a: "Only comments that do not concern a treatment outcome or the patient's condition, such as friendliness or cleanliness, with written permission. The ASA code says testimonials in health service ads must not make therapeutic purpose claims." },
+    { q: "Can a general dentist in New Zealand advertise as an implant specialist?", a: "No. The Dental Council's standard 6 says not to imply a specialist scope you are not registered in, and to avoid “specialist in” for areas with no specialist scope, such as implantology." },
+    { q: "Are before-and-after photos allowed in New Zealand dental advertising?", a: "Yes, if they show the outcome honestly, are typical rather than exceptional, and the patient has given written consent to their use in advertising." },
+    { q: "Who enforces these rules?", a: "The Dental Council sets the standard for registered practitioners, the Commerce Commission enforces the Fair Trading Act, and the ASA's Complaints Board decides complaints under its codes." },
+    { q: "Is this legal advice?", a: "No. It is a general overview of the Dental Council's Advertising practice standard, the ASA code and the Commerce Commission's guidance as read on 11 December 2026. Ask a lawyer or your professional association about a specific post." },
+  ],
+  sources: [DCNZ_STANDARD, DCNZ_FRAMEWORK, ASA_NZ_THAC, ASA_NZ_HEALTH_SERVICES, COMCOM_CLAIMS, COMCOM_UNSUBSTANTIATED],
+};
+
+const IRELAND: Guide = {
+  locale: "en",
+  slug: "dental-advertising-rules-ireland",
+  category: "rules",
+  published: DATE,
+  updated: DATE,
+  reviewed: DATE,
+  title: "Dental advertising rules in Ireland: the Dental Council code, consumer law and the ASA code on social media",
+  seoTitle: "Dental advertising rules in Ireland",
+  seoDescription: "What Irish dental practices may post on social media under the Dental Council's Code of Practice, consumer law and the ASA code: reviews, titles, fees.",
+  description:
+    "What an Irish dental practice may post on social media under the Dental Council's Code of Practice, consumer law and the ASA code: claims, reviews, photos, specialist titles and fees.",
+  h1: "Dental advertising rules in Ireland for social media",
+  intro:
+    "In Ireland, a dentist may promote the practice, including on social media. The Dental Council's Code of Practice (March 2022) says anything published must be truthful, decent, factual and accurate, must not mislead or raise unreasonable expectations, and must not suggest a status other than the one on the register. Consumer law and the ASA code add more.",
+  takeaways: [
+    "Paragraph 15.5 of the Dental Council's Code of Practice lets a dentist promote the practice, provided the information is truthful, decent, factual and accurate and raises no unreasonable expectations.",
+    "Ireland recognizes two dental specialties, oral surgery and orthodontics, and paragraph 15.6 rules out content suggesting a professional status other than the one recorded on the register.",
+    "The ASA code asks for evidence before a claim is published and signed, dated proof of any testimonial; consumer law requires reasonable steps to check promoted reviews are genuine.",
+    "Displayed fees must be accurate, transparent and inclusive of all costs; the Dental Council's fee code does not permit a minimum price alone for the treatments it lists.",
+  ],
+  sections: [
+    {
+      heading: "Who sets the rules for dental advertising in Ireland?",
+      paragraphs: [
+        "Three sets of rules apply to a dental practice's posts at the same time. They overlap, but each has its own body behind it.",
+      ],
+      table: {
+        caption: "Who sets the rules for dental advertising in Ireland (read 2026-12-11)",
+        columns: ["Body", "Text", "What happens if a post breaches it"],
+        rows: [
+          ["Dental Council", "Code of Practice (March 2022), issued under section 66 of the Dentists Act 1985; Code of Practice relating to the Display of Private Fees", "The Code says not complying may result in Fitness to Practise proceedings under the Dentists Act 1985"],
+          ["Competition and Consumer Protection Commission (CCPC)", "Consumer protection law: no false, misleading or deceptive information in advertising in any medium", "The CCPC lists prosecution, prohibition orders, compliance notices, undertakings and fixed payment notices among its actions"],
+          ["Advertising Standards Authority (ASA; its code still carries the name ASAI)", "Code of Standards for Advertising and Marketing Communications in Ireland, 7th edition, including Section 11 on health and beauty", "Where a marketing communication is found to breach the Code, the advertiser is required to withdraw or amend it"],
+        ],
+        note: "The Dental Council says its Code is written in plain English because it expects patients to read it too. Not legal advice.",
+      },
+    },
+    {
+      heading: "Is a dental practice's Instagram post advertising in Ireland?",
+      paragraphs: [
+        "Yes, when it promotes the practice. The CCPC's guidance on advertising standards names online advertisements and social media, and influencer advertising, among the forms of advertising consumer law covers. The ASA code applies to all commercial marketing communications in all channels, including digital, and its rule 3.31 says a marketing communication should be designed and presented so that it is clear it is one.",
+        "The Dental Council's Code has its own paragraph on social media. Paragraph 15.4 says a dentist's personal and professional use of social media should be appropriate, responsible and discreet and should not bring the dentist or the profession into disrepute. Because anything shared may become public, the dentist should act professionally at all times, respect different and alternative views, only share information they know or believe to be true, and make sure patient confidentiality is respected.",
+      ],
+    },
+    {
+      heading: "What does the Dental Council's Code of Practice say about promoting a practice?",
+      paragraphs: [
+        "The Code does not list banned words. It sets principles, and these are the paragraphs that bear on a practice's posts:",
+      ],
+      table: {
+        caption: "Paragraphs of the Dental Council's Code of Practice (March 2022) that apply to a practice's posts",
+        columns: ["Paragraph", "What it says", "What it means for a dental post"],
+        rows: [
+          ["15.5", "You may promote your practice. Anything you publish must be truthful, decent, factual and accurate, and must not be misleading, raise unreasonable expectations or bring the profession into disrepute", "No promised results, no exaggeration, nothing a patient could read as certainty about an outcome"],
+          ["15.6", "Think carefully about promoting treatments that may be regarded as a special branch of dentistry; no content that may reasonably suggest a professional status other than the one on the register", "A general dentist does not call themselves a specialist in implants, aesthetics or orthodontics"],
+          ["16.16", "Do not give any false impressions about your qualifications; list only the qualifications you hold and the services you are competent to offer", "Bios, captions and profile text name only qualifications actually held"],
+          ["16.2 and 16.3", "No disrespectful or insulting comments about other dental professionals; do not criticise a colleague's treatment simply because you disagree with it", "No posts that mock or knock other practices' work"],
+          ["16.6", "Do not canvass patients directly or try to persuade patients to leave another dentist or practice", "No “switch to us” campaigns aimed at another practice's patients"],
+          ["10.1", "Disclosing information about a patient's attendance or care should only happen with the patient's consent, apart from narrow exceptions", "No patient photos, stories or replies that confirm someone is a patient, without consent"],
+        ],
+        note: "Summarized from the Dental Council's Code of Practice (March 2022). Not legal advice.",
+      },
+      after: [
+        "On paragraph 15.6, the register is what decides. The Dental Council's Register of Dental Specialists recognizes two specialties: oral surgery and orthodontics. Anyone not on that register should avoid wording that suggests a specialist status, in either of those fields or in areas such as implants or cosmetic dentistry.",
+      ],
+    },
+    {
+      heading: "Can an Irish dental practice post patient reviews or testimonials?",
+      paragraphs: [
+        "Neither the Dental Council's Code nor the ASA code bans testimonials outright, but both set conditions, and consumer law adds one more. The ASA code's rules 4.15 to 4.17 say an advertiser using testimonials should hold signed and dated proof, may use a named or pictured person's testimonial only with their prior permission and only while that permission holds, should keep testimonials relevant to the service as currently offered, and cannot treat a testimonial as substantiation for a claim. The CCPC says a business cannot promote consumer reviews unless it has taken reasonable steps to ensure they are genuine, and must not present paid-for reviews as independent.",
+        "Health adds its own limits. Under the ASA code's rule 11.10, marketing should not suggest that a treatment will succeed in every case or that the outcome is anything other than dependent on the individual, and paragraph 15.5 of the Dental Council's Code rules out unreasonable expectations. A single glowing story about a result can imply both. And under paragraph 10.1, publishing or replying to a review in a way that confirms someone is a patient discloses their attendance, which needs their consent; [how to respond to a negative dental review](guide:how-to-respond-to-negative-dental-reviews-hipaa) covers what a reply should never confirm.",
+      ],
+    },
+    {
+      heading: "Are before-and-after photos allowed in Ireland?",
+      paragraphs: [
+        "None of the texts read for this guide bans them. The ASA code's rule 11.7(b) says marketing for individual treatments should take care not to minimise, trivialise or create unrealistic expectations, in particular in the use of photographs. Together with paragraph 15.5 of the Dental Council's Code, that points to images that are genuine, unedited and typical of what patients can expect, with no implied promise.",
+        "Photographs taken in the surgery are part of the patient's clinical record under the Code, and using them in a post discloses information about the patient's care, so consent comes first. For what that consent should cover, see [patient consent on dental social media](guide:patient-consent-dental-social-media).",
+      ],
+    },
+    {
+      heading: "Which words and claims are risky?",
+      paragraphs: [
+        "Section 11 of the ASA code, on health and beauty, gives most of the concrete examples. The left column shows the kind of wording each rule covers; the right column is a calmer way to give the same information.",
+      ],
+      table: {
+        caption: "Wording the Irish texts restrict, and a safer alternative",
+        columns: ["Risky wording or practice", "Why, according to the texts", "Safer wording"],
+        rows: [
+          ["“Guaranteed results”, “absolutely safe”, “no side effects”", "ASA rule 11.8(a): substantiation is needed before suggesting a treatment is guaranteed to work, absolutely safe or without side effects", "“Your dentist will explain what to expect, including possible side effects.”"],
+          ["“Works for everyone”", "ASA rule 11.10: no suggestion that a treatment succeeds in every case", "“Results depend on the person. We'll check first whether this suits you.”"],
+          ["“Cure your sensitivity for good”", "ASA rule 11.9: unqualified claims such as “cure” are not generally acceptable", "“There are several ways to reduce sensitivity. Ask us which may suit you.”"],
+          ["“Don't wait until you lose your teeth”", "ASA rule 11.6: marketing for medical services should not cause unwarranted or disproportionate anxiety", "“If your gums bleed when you brush, mention it at your next check-up.”"],
+          ["“Specialist in implants” for a general dentist", "Dental Council paragraph 15.6: no content suggesting a professional status other than the one on the register", "“General dentist with an interest in implants”, if accurate"],
+          ["An actor in scrubs giving advice", "ASA rule 11.4: no representations of individuals that give the impression of professional advice unless they are suitably qualified", "Let the dentist or hygienist speak, or say who is speaking"],
+        ],
+        note: "Examples adapted from the ASA Code, 7th edition (rules 11.4, 11.6, 11.8, 11.9, 11.10) and the Dental Council's Code of Practice (paragraph 15.6). A word is not unlawful on its own; what matters is the impression the whole post gives.",
+      },
+      after: [
+        "If a post names a medicine, for example in facial aesthetics, the ASA code's rule 11.16 adds that prescription-only medicines may not be advertised to the public, under the Medicinal Products (Control of Advertising) Regulations 2007. Check a product's status with the Health Products Regulatory Authority before naming it.",
+      ],
+    },
+    {
+      heading: "Can an Irish dental practice put prices in a post?",
+      paragraphs: [
+        "Prices are allowed, with conditions. Paragraph 6.1 of the Dental Council's Code says fees must be displayed openly and transparently and in line with the Council's Code of Practice relating to the Display of Private Fees. That code says the fees displayed must be accurate, transparent and inclusive of all costs, that dentists with websites must display fees in a format similar to its sample notice, and that where fees for the listed treatments are given as a range, both the minimum and maximum must be shown: a minimum price only is not permitted.",
+        "The CCPC adds that prices in advertisements aimed at consumers must include VAT and any other taxes, with no hidden charges. The ASA code's rule 4.3 says claims such as “from” should not exaggerate the value consumers are likely to get. A “crowns from …” post therefore sits uneasily with the fee code; give the full range, or point to the practice's fee list.",
+      ],
+    },
+    {
+      heading: "What can an Irish practice post with confidence?",
+      paragraphs: [
+        "Information that helps patients decide fits paragraph 15.5 well: how a treatment is done, what to expect at a check-up, how to look after teeth and gums, aftercare, and who the team are. For a year of topics in that spirit, see [dental social media post ideas](guide:dental-social-media-post-ideas).",
+      ],
+      list: [
+        "Is every statement truthful, factual and accurate, with evidence held for any objective claim?",
+        "Does anything promise a result, suggest it works for everyone or cause unnecessary worry?",
+        "Does any wording suggest a specialist status not on the register?",
+        "Is any testimonial backed by signed, dated permission, and free of claims about results?",
+        "Is every patient shown or mentioned there with consent?",
+        "If a fee appears, is it the full, tax-inclusive fee or range, not a minimum alone?",
+        "Does the post name a medicine?",
+      ],
+    },
+    {
+      heading: "How DentVideo helps",
+      paragraphs: [
+        "[DentVideo](landing:) delivers five short patient education videos every Monday, written with British spelling for an Irish practice, narrated and captioned in the practice's colors and logo, on treatments the practice offers. Every script is software-checked before the dentist sees it for the claims these rules target: guarantees, “painless” and risk-free wording, superlatives, prices and discounts, before-and-after promises and testimonials. It makes no testimonial, price or before-and-after posts, and nothing is published until the dentist approves it.",
+        "It does not check titles against the Dental Council's registers, and it does not prepare or check the practice's fee notice, so those stay with the practice. It is a careful filter, not legal advice. For a caption you wrote yourself, the free [“Is my post allowed?” ad checker](checker:) flags commonly restricted wording when you choose “Another country (general rules)”. Rules in the UK are in [UK dental advertising rules](guide:dental-advertising-rules-uk-gdc-asa), other markets are compared in [advertising rules by country](guide:dental-social-media-advertising-rules), and you can [see a live preview with your logo](start:).",
+      ],
+    },
+  ],
+  faq: [
+    { q: "Can Irish dentists advertise on social media?", a: "Yes. Paragraph 15.5 of the Dental Council's Code of Practice says a dentist may promote the practice, as long as the information is truthful, decent, factual and accurate and does not mislead or raise unreasonable expectations." },
+    { q: "Can a general dentist in Ireland call themselves an implant specialist?", a: "No. Ireland recognizes two dental specialties, oral surgery and orthodontics, and paragraph 15.6 of the Code rules out content suggesting a professional status other than the one on the register." },
+    { q: "Can an Irish dental practice use patient testimonials?", a: "They are not banned outright, but the ASA code asks for signed, dated proof and the person's permission, and testimonials cannot substantiate a claim. Consumer law forbids promoting reviews without reasonable steps to check they are genuine." },
+    { q: "Can I advertise “from” prices?", a: "The Dental Council's fee code says a minimum price alone is not permitted for the treatments it lists; show both ends of the range. Prices must include VAT and all costs." },
+    { q: "Is this legal advice?", a: "No. It is a general overview of the Dental Council's Codes of Practice, the ASA code and the CCPC's guidance as read on 11 December 2026. Ask your indemnity provider or a lawyer about a specific post." },
+  ],
+  sources: [DCI_CODE_2022, DCI_FEES, DCI_SPECIALISTS, ASA_IE_CODE, CCPC_ADVERTISING],
+};
+
+/** In hub order: Australia, Canada, New Zealand, Ireland. */
+export const MARKETS_EN: Guide[] = [AUSTRALIA, CANADA, NEW_ZEALAND, IRELAND];

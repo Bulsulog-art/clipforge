@@ -760,3 +760,22 @@ Search Console and Bing Webmaster Tools: request indexing for the nine /videos U
 - **Not verified at source:** tga.gov.au did not answer this session; the AU guide only repeats what the Ahpra
   cosmetic guideline says about TGA requirements and links the TGA FAQ. BC, Alberta and Quebec rules are not
   summarised, only pointed to.
+
+## 19. New Zealand and Ireland rules guides (2026-12-11, branch `claude/seo-nz-ie-guides`)
+
+- **Why:** after §18, NZ and IE were the two English ad markets with only a row in the country table.
+- **Guides** (`web/src/content/guides/markets-en.ts`, tests in `markets-en.test.ts`):
+  `dental-advertising-rules-new-zealand` (Dental Council Advertising practice standard of 1 September 2020, all six
+  standards; the updated standards framework in effect 14 December 2026, which keeps Advertising as a practice
+  standard; ASA Therapeutic and Health Advertising Code, effective 1 April / 1 July 2026, rules 1(b), 1(c), 2(a), 2(d),
+  2(e), 2(f); the ASA Guidance Note on Advertising Health Services (titles, testimonials, Medicines Act s 58(1)(c)(ii)
+  and (iii)); the Commerce Commission's Fair Trading Act substantiation guidance) and
+  `dental-advertising-rules-ireland` (Dental Council Code of Practice, March 2022, paragraphs 6.1, 10.1, 15.4 to 15.6,
+  16.2, 16.3, 16.6, 16.16; the Display of Private Fees code, April 2011; the Register of Dental Specialists: oral
+  surgery and orthodontics; ASA Code 7th edition, 3.31, 4.3, 4.15 to 4.17 and Section 11; the CCPC's advertising
+  guidance). Each says what DentVideo does not check for that market. Both are in llms.txt quick answers.
+- **Hub correction:** the NZ row used to read as if any testimonial were fine with written permission; the ASA code and
+  its guidance rule out testimonials that claim a treatment outcome. The row now says so, and both rows link the guides.
+- **Not verified at source:** legislation.govt.nz refused automated requests, so the Fair Trading Act and the Medicines
+  Act are cited through the Commerce Commission and the ASA, not the Acts themselves. The HPRA site was not read; the
+  Irish guide only repeats the ASA code's rule on prescription-only medicines.

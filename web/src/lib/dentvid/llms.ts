@@ -81,6 +81,9 @@ const SOCIAL_VIDEO_QUESTIONS: { q: string; slug: string }[] = [
   // Markets where the English ads run without a guide until 2026-12-11: Australia and Canada.
   { q: "What may an Australian dental practice post on social media under Ahpra's advertising rules?", slug: "dental-advertising-rules-australia-ahpra" },
   { q: "What are the dental advertising rules in Canada, and in Ontario in particular?", slug: "dental-advertising-rules-canada" },
+  // New Zealand and Ireland, the other two English ad markets, the same day.
+  { q: "What may a New Zealand dental practice post under the Dental Council's advertising standard and the ASA code?", slug: "dental-advertising-rules-new-zealand" },
+  { q: "What are the dental advertising rules in Ireland under the Dental Council's Code of Practice?", slug: "dental-advertising-rules-ireland" },
 ];
 
 function socialVideoAnswers(): string[] {
