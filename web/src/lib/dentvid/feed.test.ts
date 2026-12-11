@@ -93,7 +93,7 @@ describe("organic round 2026-12-05: the three new pages", () => {
       expect(JSON.stringify(findGuide(slug)), slug).toContain(`(video:${NEW_PAGES.librariesEn})`);
     }
     const llms = llmsTxt();
-    expect(llms).toContain("Toothflix, Spear, ViewMedica, Optio or DentVideo?");
+    expect(llms).toContain("Toothflix, Spear, ViewMedica, Optio, O360, Dear Doctor or DentVideo?");
     expect(llms).toContain(`https://dentvideo.com/videos/${NEW_PAGES.librariesEn}`);
     // Every library fact in the answer carries the library's own page and the date it was read.
     expect(llms).toMatch(/speareducation\.com\/patient-education, as of 2026-12-05/);

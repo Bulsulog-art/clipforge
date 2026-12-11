@@ -8,46 +8,53 @@
   "scenes": [
    {
     "kind": "hook",
-    "text": "İmplant yapıldı ama diş daha hazır değil."
+    "text": "İmplant yapıldı ama diş hemen hazır olmaz."
    },
    {
     "kind": "statement",
     "text": "İmplant önce kemiğe tutunur, sonra üst parça eklenir."
    },
    {
-    "kind": "footage"
+    "kind": "statement",
+    "text": "Yani süreç iki adımdır."
    },
    {
     "kind": "compare",
     "left": {
-     "label": "Yerleştirme",
-     "text": "İmplant kemiğe konur."
+     "label": "Önce",
+     "text": "İmplant çene kemiğine yerleştirilir."
     },
     "right": {
-     "label": "Sonra",
-     "text": "Üst yapı eklenir."
+     "label": "Ardından",
+     "text": "Üst yapı takılır."
     }
    },
    {
     "kind": "statement",
-    "text": "Bu bekleme, kemiğin implantı taşıması içindir."
+    "text": "Bu beklemenin amacı, kemiğin implantı taşımasıdır."
    },
    {
     "kind": "list",
     "heading": "Süreç genelde böyle ilerler",
     "items": [
      "Muayene ve planlama",
-     "İmplantın yerleştirilmesi",
+     "Yerleştirme",
      "İyileşme ve üst yapı"
     ]
    },
    {
     "kind": "cta",
-    "text": "İmplantınızda hangi aşamanın sizde geçerli olduğunu hekiminiz söyler."
+    "text": "Hangi aşamada olduğunuzu kontrolde hekiminiz söyler."
    }
   ],
   "narration": "İmplant yapıldı ama diş hemen hazır olmaz. İmplant önce kemiğe tutunur, sonra üst parça eklenir. Yani süreç iki adımdır. Önce implant çene kemiğine yerleştirilir. Ardından üst yapı takılır. Bu bekleme boşuna değildir. Amaç, kemiğin implantı taşımasıdır. Süreç genelde böyle ilerler: muayene ve planlama, yerleştirme, iyileşme ve üst yapı. Sizde hangi aşamanın geçerli olduğunu kontrolünüzde hekiminiz söyler.",
-  "known": ["KM-125", "KM-126", "KM-127", "KM-128", "KM-136"]
+  "known": [
+   "KM-125",
+   "KM-126",
+   "KM-127",
+   "KM-128",
+   "KM-136"
+  ]
  },
  {
   "id": "tr/beyazlatma-hassasiyet",
@@ -93,7 +100,11 @@
    }
   ],
   "narration": "Beyazlatmadan sonra dişleriniz sızladı mı? Bu hassasiyet, işlemin bilinen bir yan etkisidir. İlk günlerde kısa sürer. Soğukla sıcak daha çok hissettirir. Çoğu kişide birkaç gün içinde azalır. Uzarsa ya da artarsa hekiminize söyleyin. İlk günlerde koyu içecekleri sınırlayın. Sizin durumunuzda neyin normal olduğunu kontrolünüzde hekiminiz açıklar.",
-  "known": ["KM-125", "KM-127", "KM-136"]
+  "known": [
+   "KM-125",
+   "KM-127",
+   "KM-136"
+  ]
  },
  {
   "id": "tr/dis-tasi-temizligi",
@@ -144,7 +155,12 @@
    }
   ],
   "narration": "Fırçalarken kanama mı oluyor? Bazen sebep diş taşıdır. Fırça evde plağı alır ama taşlaşanı sökmez. O birikim diş etini tahriş eder, kanamayı artırabilir. Bu temizliği hekim yapar. Sonrasında hafif hassasiyet olabilir, sonra diş etleri sakinleşir. Bir de size verilen önerilere uyun. Diş taşı ve kanama için size neyin uygun olduğunu kontrolünüzde hekiminize sorun.",
-  "known": ["KM-125", "KM-126", "KM-127", "KM-136"]
+  "known": [
+   "KM-125",
+   "KM-126",
+   "KM-127",
+   "KM-136"
+  ]
  },
  {
   "id": "tr-preview/implant-implant-sonrasi-bakim",
@@ -242,21 +258,21 @@
   "scenes": [
    {
     "kind": "hook",
-    "text": "Aligners smelling off by evening?"
+    "text": "Do your aligners start smelling off by evening?"
    },
    {
     "kind": "statement",
-    "text": "Rinse them every time you take them out."
+    "text": "Rinse them each time you take them out."
    },
    {
     "kind": "statement",
-    "text": "Rinse, then store them clean."
+    "text": "Then put them away clean."
    },
    {
     "kind": "compare",
     "left": {
-     "label": "Brush",
-     "text": "Soft brush, cool water"
+     "label": "Use",
+     "text": "A soft brush and cool water"
     },
     "right": {
      "label": "Skip",
@@ -265,15 +281,15 @@
    },
    {
     "kind": "statement",
-    "text": "Brush them gently so buildup doesn't linger."
+    "text": "Brush gently so buildup doesn't hang around."
    },
    {
     "kind": "statement",
-    "text": "Use cool water so the tray keeps its shape."
+    "text": "Cool water helps the tray keep its shape."
    },
    {
     "kind": "cta",
-    "text": "Ask us to check your aligner care routine."
+    "text": "If you want, ask us to check your routine."
    }
   ],
   "narration": "Do your aligners start smelling off by evening? Rinse them each time you take them out, then put them away clean. Use a soft brush with cool water, and skip toothpaste. Brush gently so buildup doesn’t hang around. Cool water helps the tray keep its shape. If you want, ask us to check your routine.",
@@ -288,25 +304,25 @@
   "scenes": [
    {
     "kind": "hook",
-    "text": "Your toothbrush skips one spot every morning."
+    "text": "Ever feel your brush misses the same spot?"
    },
    {
     "kind": "statement",
-    "text": "Start at the gumline, not the center of the tooth."
+    "text": "Start where the tooth meets the gums, not the middle."
    },
    {
     "kind": "statement",
-    "text": "Angle the brush toward the gumline."
+    "text": "Tilt a soft brush toward the gumline."
    },
    {
     "kind": "compare",
     "left": {
-     "label": "Too hard",
-     "text": "Scrubbing fast"
+     "label": "Skip",
+     "text": "Fast scrubbing"
     },
     "right": {
-     "label": "Better",
-     "text": "Small gentle strokes"
+     "label": "Instead",
+     "text": "Small, gentle strokes"
     }
    },
    {
@@ -314,17 +330,17 @@
     "heading": "Common misses",
     "items": [
      "Back molars",
-     "Inside fronts",
+     "Inside front teeth",
      "Along the gums"
     ]
    },
    {
     "kind": "statement",
-    "text": "Two minutes gives each area enough attention."
+    "text": "About two minutes gives each area enough attention."
    },
    {
     "kind": "cta",
-    "text": "Ask if your brushing angle looks right at your next checkup."
+    "text": "At your next checkup, ask us to look at your brushing angle."
    }
   ],
   "narration": "Ever feel like your brush misses the same spot every morning? Start where the tooth meets the gums, not the middle. Tilt a soft brush toward that edge. Skip the fast scrubbing. Use small, gentle strokes instead. Common misses are back molars, inside front teeth, and along the gums. About two minutes gives each area enough attention. At your next checkup, ask us to look at your brushing angle.",
@@ -339,34 +355,30 @@
   "scenes": [
    {
     "kind": "hook",
-    "text": "Does whitening thin enamel?"
+    "text": "Worried whitening might wear down enamel?"
    },
    {
     "kind": "statement",
-    "text": "Whitening done as directed usually doesn't thin enamel."
+    "text": "Used the way your dentist tells you, it usually doesn't thin enamel."
    },
    {
     "kind": "statement",
-    "text": "It works on stains, not enamel."
+    "text": "It works on stains, not tooth structure."
    },
    {
     "kind": "compare",
     "left": {
-     "label": "Common",
-     "text": "Short-lived sensitivity"
+     "label": "You may notice",
+     "text": "Short-term sensitivity"
     },
     "right": {
-     "label": "Not typical",
-     "text": "Enamel thinning"
+     "label": "Usually",
+     "text": "It fades"
     }
    },
    {
-    "kind": "statement",
-    "text": "Sensitivity usually fades after whitening."
-   },
-   {
     "kind": "list",
-    "heading": "After whitening",
+    "heading": "Afterward",
     "items": [
      "Skip dark drinks",
      "Follow your dentist's advice"
@@ -374,7 +386,7 @@
    },
    {
     "kind": "cta",
-    "text": "Ask your dentist which whitening plan fits your teeth."
+    "text": "Find the right plan for your teeth with your dentist."
    }
   ],
   "narration": "Worried whitening might wear down enamel? Usually, when you use it the way your dentist tells you, it doesn’t thin enamel. It works on stains, not tooth structure. What you’re more likely to notice is some short-term sensitivity, and that usually fades. Afterward, skip dark drinks and follow your dentist’s advice to find the right plan for your teeth.",

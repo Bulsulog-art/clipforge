@@ -443,7 +443,7 @@ export function medicationAdvice(sentence: string): boolean {
 
 export function clinicalFlags(text: string): string[] {
   const out: string[] = [];
-  // KM-199 (A/B 2026-12-10, ja): "歯石が取れると歯の表面が出る" — after scaling or with receding gums it is the root surface that is bared.
+  // KM-218 (A/B 2026-12-10, ja): "歯石が取れると歯の表面が出る" — after scaling or with receding gums it is the root surface that is bared.
   const bared = text.match(JA_SURFACE_BARED);
   if (bared) out.push(`"${bared[0]}": what is bared after tartar removal or with receding gums is the root surface (歯の根もと), not the tooth's surface`);
   if (SALT.test(text) && ROOT_CANAL.test(text) && !EXTRACTION.test(text)) out.push("salt-water rinse in a root-canal script (extraction/implant aftercare)");
@@ -458,7 +458,7 @@ export function clinicalFlags(text: string): string[] {
 const JA_SURFACE_BARED = /歯の表面が(?:出|むき出し|露出|見え)/u;
 
 /**
- * KM-198 (A/B 2026-12-10, ar): "على شكل حرف سي" — a Latin letter read aloud
+ * KM-217 (A/B 2026-12-10, ar): "على شكل حرف سي" — a Latin letter read aloud
  * in Arabic (floss "in a C shape"), on a card as "C". Arabic speakers do not
  * name the shape by a Latin letter; the voice reads "سي". Japanese is left
  * alone: 「Cの字」 is how Japanese dentists say it.

@@ -814,9 +814,10 @@ html[data-dv-hint="pl"] .dv-lang-hint[data-l="pl"] {
 
 /* Paid social first screen (lib/dentvid/paid-landing, components/dentvid/landing Hero): a visit from one of
    our paid social ads gets html[data-dv-paid] from the <head> script, before the first paint, so nothing
-   moves. Everyone else gets the page as it was: the name field is hidden and the two links stay.
+   moves. Since the home redesign (2026-12-10) every visitor gets the clinic-name field as the one action;
+   a paid visit differs only in order and in the clinic plate over the video (.dv-paid-only).
    Phones and tablets: headline, the playing sample (a smaller phone), the clinic-name field, then the lead,
-   the price line and the facts. From lg: the same columns as before, the name field in place of the links. */
+   the price line and the definition. From lg: the same columns as everyone else's. */
 .dv-paid-only {
   display: none;
 }
@@ -843,7 +844,7 @@ html[data-dv-paid] .dv-organic-only {
   html[data-dv-paid] .dv-hero-actions {
     grid-area: actions;
   }
-  html[data-dv-paid] .dv-hero-actions .dv-paid-only {
+  html[data-dv-paid] .dv-hero-actions [data-hero-name] {
     margin-top: 0;
   }
   html[data-dv-paid] .dv-hero-hint {

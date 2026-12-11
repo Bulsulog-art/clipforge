@@ -111,13 +111,13 @@ function slipCounts(text: string, profile: VoiceProfile, screen: readonly string
   const out: { fix: string; excess: number }[] = [];
   // 2026-12-10 (rhythm.ts): sentences all of one length, the same opener again and again.
   for (const fix of rhythmFixes(text, lang)) out.push({ excess: 1, fix });
-  // KM-199 (A/B 2026-12-10): a plain-form sentence in a Japanese voice-over sounds like talking to oneself.
+  // KM-218 (A/B 2026-12-10): a plain-form sentence in a Japanese voice-over sounds like talking to oneself.
   const plain = japanesePlainForm(text, lang);
   if (plain.length)
-    out.push({ excess: plain.length, fix: `${plain.map((p) => `「${p}」`).join("")} ends in plain form — a dentist speaking to a patient says it with です・ます (「〜ますよね」「〜ですよ」) (known mistake KM-199)` });
-  // KM-198 (A/B 2026-12-10): "على شكل حرف سي" — the voice reads a Latin letter's name.
+    out.push({ excess: plain.length, fix: `${plain.map((p) => `「${p}」`).join("")} ends in plain form — a dentist speaking to a patient says it with です・ます (「〜ますよね」「〜ですよ」) (known mistake KM-218)` });
+  // KM-217 (A/B 2026-12-10): "على شكل حرف سي" — the voice reads a Latin letter's name.
   const letter = latinLetterInArabic(text, lang);
-  if (letter) out.push({ excess: 1, fix: `"${letter}" names a shape by a Latin letter — describe the shape in Arabic words ("لفّوه حول السن كنصف دائرة") (known mistake KM-198)` });
+  if (letter) out.push({ excess: 1, fix: `"${letter}" names a shape by a Latin letter — describe the shape in Arabic words ("لفّوه حول السن كنصف دائرة") (known mistake KM-217)` });
   const brackets = (text.match(/[(（]/gu) ?? []).length;
   if (brackets) out.push({ excess: brackets, fix: `a voice reads this: no brackets — say what is in them as part of a normal sentence, or leave it out` });
   // KM-129: "Süreç genelde böyle ilerler: muayene ve planlama, yerleştirme, iyileşme ve üst yapı."

@@ -18,7 +18,7 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LOCALES } from "@/content/dentvideo";
 import { ar } from "@/content/landing/ar";
-import { DentVideoLanding } from "./landing";
+import { AboutPage } from "./about";
 import { Breadcrumbs } from "./guide-parts";
 
 // Under vitest the components compile with the classic JSX runtime (tsconfig keeps "preserve" for Next).
@@ -70,8 +70,9 @@ describe("UI sweep 2026-11-30 (public pages)", () => {
     expect(teaser).toMatch(/<label className="dv-hit flex h-11 w-11 cursor-pointer/);
   });
 
-  it.each(LOCALES)("%s: the landing's legal links are at least 44px wide on touch (返金, Terms were 28-40px)", (l) => {
-    const page = html(createElement(DentVideoLanding, { locale: l }));
+  // The legal links sat in the landing's "Who is behind DentVideo"; since the home redesign (2026-12-10) on the About page.
+  it.each(LOCALES)("%s: the trust section's legal links are at least 44px wide on touch (返金, Terms were 28-40px)", (l) => {
+    const page = html(createElement(AboutPage, { locale: l }));
     // The one-word links (the long "Read the data processing agreement" link is wide anyway).
     const links = [...page.matchAll(/<a class="([^"]*min-h-11[^"]*lg:min-h-0[^"]*)" href="[^"]*\/(terms|privacy|refunds|dpa|imprint)"/g)];
     expect(links.length).toBeGreaterThanOrEqual(5);

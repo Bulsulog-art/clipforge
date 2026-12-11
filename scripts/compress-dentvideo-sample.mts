@@ -6,7 +6,8 @@
  *
  * --copy-video: the input is already a compressed sample; keep its video stream
  *   and redo only the audio (what fixed the KM-57 files).
- * --poster: frame 0.9 s, 540x960, as every sample's poster.
+ * --poster: frame 0.9 s at 1440x2560, JPEG -q:v 3 (about quality 85), as every sample's poster
+ *   since video quality v2 (was 540x960 before; KM-199).
  *
  * Exits non-zero, and leaves the output as it was, when the compressed file
  * would peak over -1 dBTP or miss -14 ± 1 LUFS (worker/src/remotion/sample-compress.ts).
@@ -38,6 +39,6 @@ console.log(
     ` (gain ${r.gainDb} dB, limiter ${r.marginDb} dB under the ceiling, ${r.attempts} attempt${r.attempts > 1 ? "s" : ""})`,
 );
 if (poster) {
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", "0.9", "-i", output, "-frames:v", "1", "-vf", "scale=540:960", poster]);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", "0.9", "-i", output, "-frames:v", "1", "-vf", "scale=1440:2560:flags=lanczos", "-q:v", "3", poster]);
   console.log(`${poster}: poster at 0.9 s`);
 }

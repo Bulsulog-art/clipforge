@@ -115,9 +115,9 @@ describe("homepage says 'dental' in its title, H1 and description, in every lang
     expect(c.meta.description.length, l).toBeLessThanOrEqual(155);
   });
 
-  it("English H1 keeps the clinic's two steps", () => {
-    expect(LANDING.en.hero.h1).toMatch(/^Dental patient-education videos/);
-    expect(LANDING.en.hero.h1).toMatch(/You\sapprove\.\sYou\spost\./);
+  it("English H1 says dental first; the clinic's two steps close the lead (home redesign 2026-12-10)", () => {
+    expect(LANDING.en.hero.h1).toBe("Dental patient-education videos, every Monday.");
+    expect(LANDING.en.hero.lead).toMatch(/You approve, then post/);
   });
 });
 
@@ -165,8 +165,8 @@ describe("one definition of DentVideo everywhere", () => {
     expect(org.brand.sameAs).toEqual([...SAME_AS]);
   });
 
-  it("sameAs lists only the profile that exists today (Instagram)", () => {
-    expect([...SAME_AS]).toEqual(["https://www.instagram.com/dentvideo/"]);
+  it("sameAs lists only the profiles that exist today (Instagram; LinkedIn added on the owner's instruction 2026-12-11)", () => {
+    expect([...SAME_AS]).toEqual(["https://www.instagram.com/dentvideo/", "https://www.linkedin.com/company/dentvideo"]);
   });
 });
 

@@ -53,7 +53,6 @@ export type LandingContent = {
   meta: { title: string; description: string; ogDescription: string };
   /** §1 The first screen: what arrives, for whom, and that the clinic stays in control. */
   hero: {
-    eyebrow: string;
     h1: string;
     lead: string;
     /**
@@ -64,12 +63,8 @@ export type LandingContent = {
     cta: string;
     /** Under the button: the preview needs no sign-up (the account is the next step, /start). Never "free". */
     ctaHint: string;
-    /** The one text link beside the button: down to the sample videos. */
-    samplesLink: string;
     /** After "From {price}/month": monthly, cancel anytime. */
     priceNote: string;
-    /** Three true facts, no figures except the "within an hour" the plan step promises. */
-    facts: [string, string, string];
   };
   /** Two small cards beside the hero phone, in the app's own words. */
   mock: { ready: string; copied: string };
@@ -103,11 +98,26 @@ export type LandingContent = {
     more: string;
   };
   /** §4 Real output for a demo clinic, shown as-is. */
-  samples: { heading: string; text: string; badge: string };
+  samples: {
+    heading: string;
+    text: string;
+    badge: string;
+    /** Home page, under the three samples: four short facts about every video (format, captions, voice, languages). No outcome figures. */
+    specs: [string, string, string, string];
+  };
   /** §5 What changes for the clinic: the value, no numbers. */
   value: { heading: string; items: [TitledText, TitledText, TitledText, TitledText]; roi: string; roiNote: string };
   /** §6 How it works, with the app's real screens (alt texts in `shots`). */
-  how: { heading: string; steps: [TitledText, TitledText, TitledText]; shots: [string, string, string] };
+  how: {
+    heading: string;
+    steps: [TitledText, TitledText, TitledText];
+    shots: [string, string, string];
+    /**
+     * Home page, under the three steps: the one trust line (approval, the two checks, not legal advice). It links to
+     * the full "what we check, and what we can't" on the About page, labelled with `rules.heading`.
+     */
+    trust: string;
+  };
   /** §7 Approval, decline, own-account posting. */
   control: { heading: string; lead: string; points: [TitledText, TitledText, TitledText, TitledText, TitledText, TitledText] };
   /** §8 The market's advertising rules: what the software does and does not do. */
@@ -172,7 +182,6 @@ export type LandingContent = {
   faqHeading: string;
   faq: [Faq, Faq, Faq, Faq, Faq, Faq, Faq, Faq, Faq, Faq];
   /** §15 One last action. `small` holds a {price} slot (Starter's list price). */
-  /** `textPhone`: the text on phones, led by the clinic's name (the button is hero.cta). */
-  final: { heading: string; text: string; textPhone: string; cta: string; small: string };
+  final: { heading: string; cta: string; small: string };
   guidesHeading: string;
 };

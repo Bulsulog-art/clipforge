@@ -120,6 +120,14 @@ export const sceneSchema = z.discriminatedUnion("kind", [
     kind: z.literal("cta"),
     text: z.string().min(2).max(90),
     handle: z.string().max(40).optional(),
+    /**
+     * The button label on the clinical end card. Only from the reviewed,
+     * compliance-checked script, in the clinic's language; absent: no button
+     * (a Turkish video must not push booking, RG 33075).
+     */
+    button: z.string().min(2).max(40).optional(),
+    /** The contact row on the clinical end card, built by code from fields the clinic filled in (booking URL, phone, handle). Never invented. */
+    contact: z.array(z.string().min(3).max(60)).max(3).optional(),
     seconds,
   }),
 ]);
@@ -127,7 +135,13 @@ export const sceneSchema = z.discriminatedUnion("kind", [
 export type Scene = z.infer<typeof sceneSchema>;
 export type SceneKind = Scene["kind"];
 
-export const THEMES = ["midnight", "sunrise", "mono", "candy", "editorial"] as const;
+export const THEMES = ["midnight", "sunrise", "mono", "candy", "editorial", "clinical"] as const;
+/**
+ * The themes ClipForge offers. "clinical" is DentVideo's house look: it draws
+ * from the dental photo library and dental diagrams, so a ClipForge video on
+ * any other subject must never be planned or requested in it.
+ */
+export const CLIPFORGE_THEMES = THEMES.filter((t) => t !== "clinical");
 export type ThemeId = (typeof THEMES)[number];
 
 export const ASPECTS = { "9:16": [1080, 1920], "1:1": [1080, 1080], "16:9": [1920, 1080] } as const;

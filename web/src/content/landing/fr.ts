@@ -9,14 +9,11 @@ export const fr: LandingContent = {
     ogDescription: "Cinq vidéos d'information patient prêtes chaque lundi. Vous validez, vous publiez.",
   },
   hero: {
-    eyebrow: "Pour les cabinets dentaires · Informer, pas faire de la publicité",
     h1: "Chaque lundi, 5 vidéos d'information patient pour votre cabinet dentaire.",
     lead: "Prêtes, avec voix off et sous-titres, à votre logo et à vos couleurs. Chaque script est vérifié par logiciel au regard des règles de communication en santé et de l'exactitude clinique avant de vous parvenir. Vous validez, puis partagez depuis votre propre compte.",
     cta: "Voir avec le nom de votre cabinet",
     ctaHint: "Aperçu avec le nom de votre cabinet, sans inscription pour le voir",
-    samplesLink: "Voir trois vidéos d'exemple",
     priceNote: "mensuel, résiliable à tout moment",
-    facts: ["Rien n'est publié sans votre validation", "Ni avatar, ni faux praticien, ni patient à l'écran", "Première semaine en moins d'une heure en général (plus avec Practice)"],
   },
   mock: { ready: "Prête pour votre validation", copied: "Texte copié" },
   video: { play: "Lire", pause: "Pause" },
@@ -53,6 +50,7 @@ export const fr: LandingContent = {
     heading: "Trois vidéos réalisées par DentVideo",
     text: "Réalisées par DentVideo pour un cabinet de démonstration : avec voix off et sous-titres, vérifiées par logiciel. Nous avons choisi ces trois vidéos comme exemples et sélectionné nous-mêmes leurs photos d'arrière-plan. Les vôtres sont faites dans votre langue, vos couleurs et votre ton, sur vos soins.",
     badge: "Cabinet de démonstration",
+    specs: ["1080 × 1920 pour Reels, TikTok et WhatsApp", "Sous-titres incrustés", "Voix off dans votre langue", "Vidéos en dix langues"],
   },
   value: {
     heading: "Ce qui change pour votre cabinet",
@@ -73,6 +71,7 @@ export const fr: LandingContent = {
       { title: "Regarder, valider, partager.", text: "Validez toute la semaine d'un geste, ou une vidéo après l'autre. Sur votre téléphone, une vidéo validée ouvre le menu de partage, texte déjà copié." },
     ],
     shots: ["L'écran de configuration du cabinet dans l'application DentVideo", "Une semaine de vidéos dans l'application DentVideo, prête à être vérifiée", "Vérifier une vidéo dans l'application DentVideo : valider ou refuser"],
+    trust: "Rien n'est publié sans votre validation. Chaque script est vérifié deux fois par logiciel avant de vous parvenir : une fois au regard des règles de communication en santé, une fois pour l'exactitude clinique. C'est un contrôle automatique, pas un conseil juridique.",
   },
   control: {
     heading: "Rien ne part sans vous",
@@ -231,8 +230,6 @@ export const fr: LandingContent = {
   ],
   final: {
     heading: "Voyez la première vidéo de votre cabinet.",
-    text: "Ajoutez votre logo et voyez-le sur une vraie vidéo en quelques secondes. Sans compte ni moyen de paiement.",
-    textPhone: "Saisissez le nom de votre cabinet et voyez-le sur une vraie vidéo en quelques secondes. Sans compte ni moyen de paiement.",
     cta: "Voir avec le nom de votre cabinet",
     small: "À partir de {price}/mois · mensuel, résiliable à tout moment · vous validez tout",
   },

@@ -40,6 +40,8 @@ export type ActivationDeps = {
    * campaign tags, since the webhook's request carries none. Best effort: null when it cannot be read.
    */
   ownerFirstTouch?: (db: SupabaseClient, ownerId: string) => Promise<FirstTouch | null>;
+  /** Store a funnel event (default: events-server recordEvent, which never throws). Tests pass a mock. */
+  recordEvent?: typeof recordEvent;
   now?: () => Date;
   /** How long queueing the week may take before it counts as failed (default ENQUEUE_TIMEOUT_MS). */
   enqueueTimeoutMs?: number;
@@ -92,6 +94,41 @@ async function queueWeek(db: SupabaseClient, clinicId: string): Promise<FirstWee
   return enqueueFirstWeek(db, dentvidQueue, clinicId);
 }
 
+/** The owner's internal flag and account first touch, for a payment event. Never rejects; the first touch is bounded. */
+async function ownerContext(db: SupabaseClient, deps: ActivationDeps, ownerId: string): Promise<{ internal: boolean; firstTouch: FirstTouch | null }> {
+  const [internal, firstTouch] = await Promise.all([
+    Promise.resolve()
+      .then(() => (deps.ownerInternal ?? ownerIsInternal)(db, ownerId))
+      .catch(() => false),
+    Promise.resolve()
+      .then(() => withTimeout((deps.ownerFirstTouch ?? ownerFirstTouch)(db, ownerId), FIRST_TOUCH_TIMEOUT_MS, "first touch"))
+      .catch(() => null),
+  ]);
+  return { internal, firstTouch };
+}
+
+/**
+ * payment_failed: a card declined on the clinic's first checkout (Dodo payment.failed while the clinic
+ * has never been active). The funnel step between checkout_opened and payment_succeeded, recorded the
+ * same way as payment_succeeded: the clinic id, the owner's first touch (the webhook's request carries
+ * no tags) and the internal flag. Fire-and-forget: it never rejects, and the caller does not wait for it,
+ * so the webhook answers exactly as it did without it.
+ */
+export function recordFirstPaymentFailed(db: SupabaseClient, deps: ActivationDeps, clinic: { id: string; owner_id: string }, country?: string | null): Promise<void> {
+  return (async () => {
+    const { internal, firstTouch } = await ownerContext(db, deps, clinic.owner_id);
+    await (deps.recordEvent ?? recordEvent)("payment_failed", {
+      db,
+      clinicId: clinic.id,
+      props: { first: true, ...(country ? { country } : {}) },
+      internal,
+      firstTouch,
+    });
+  })().catch((e) => {
+    console.error("[dentvideo billing] payment_failed not recorded", clinic.id, (e as Error)?.message);
+  });
+}
+
 export type PaidInput = {
   clinic: { id: string; owner_id: string };
   /** The plan before this event. */
@@ -130,10 +167,10 @@ export async function afterPaid(db: SupabaseClient, deps: ActivationDeps, a: Pai
   // Internal traffic (owner, QA, e2e): looked up only when a payment lands, never on other events.
   // Beside it, this clinic's own owner's first touch, for the payment event's campaign tags (bounded:
   // a slow lookup only means the event goes without them; the clinic's first touch still credits it).
-  const [internal, firstTouch] = await Promise.all([
-    (deps.ownerInternal ?? ownerIsInternal)(db, a.clinic.owner_id).catch(() => false),
-    withTimeout((deps.ownerFirstTouch ?? ownerFirstTouch)(db, a.clinic.owner_id), FIRST_TOUCH_TIMEOUT_MS, "first touch").catch(() => null),
-  ]);
+  const { internal, firstTouch } = await ownerContext(db, deps, a.clinic.owner_id);
+  // The clinic's own country, when the owner's alert below has read the clinic anyway (activations only:
+  // a renewal does not read the clinic, and the admin view places a clinic's events by its country already).
+  let country: string | null | undefined;
   if (activated) {
     // Every activation, not only the first: a clinic back from on hold / cancelled is owed its week
     // just the same, and the worker's watchdog only checks the clinics it is told about.
@@ -144,15 +181,16 @@ export async function afterPaid(db: SupabaseClient, deps: ActivationDeps, a: Pai
     // Meta Purchase / Subscribe, under the same rules (first web payment, never internal), and only if the
     // owner accepted the Meta prompt before signing up. A Meta error never touches the activation.
     if (a.first && !internal && a.adConversion) await (deps.metaPurchase ?? recordMetaPurchase)(db, a.clinic, a.tier).catch(() => "failed");
-    await tellOwner(db, deps, a.clinic.id, (c) =>
-      alerts.newPayingClinic({ clinic: { ...c, tier: c.tier ?? a.tier }, interval: a.interval ?? null, returning: !a.first, source: a.source }),
-    );
+    await tellOwner(db, deps, a.clinic.id, (c) => {
+      country = c.country;
+      return alerts.newPayingClinic({ clinic: { ...c, tier: c.tier ?? a.tier }, interval: a.interval ?? null, returning: !a.first, source: a.source });
+    });
   }
 
-  void recordEvent("payment_succeeded", {
+  void (deps.recordEvent ?? recordEvent)("payment_succeeded", {
     db,
     clinicId: a.clinic.id,
-    props: { tier: a.tier, interval: a.interval, first: a.first, activated, event: a.event, source: a.source, ...(a.props ?? {}) },
+    props: { tier: a.tier, interval: a.interval, first: a.first, activated, event: a.event, source: a.source, ...(country ? { country } : {}), ...(a.props ?? {}) },
     internal,
     firstTouch,
   });

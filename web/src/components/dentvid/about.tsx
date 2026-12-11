@@ -1,15 +1,21 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { LANDING_PATH, dirOf, hasGuides, type Locale } from "@/content/dentvideo";
+import { aboutFaq } from "@/content/landing/home";
 import { ENTITY } from "@/content/guides/entity";
 import { GUIDES_INDEX_PATH, GUIDE_UI } from "@/content/guides/ui";
 import { aboutJsonLd, jsonLdHtml } from "@/lib/dentvid/seo-guides";
 import { dvHref } from "@/lib/dentvid/host";
 import { Breadcrumbs, GuideCta, HtmlLang } from "./guide-parts";
 import { CommercialLinks } from "./solution-page";
+import { LandingDetails } from "./landing-details";
 import { solutionsFor } from "@/content/solutions";
 
-/** What DentVideo is, stated plainly, with the facts as a definition list. */
+/**
+ * What DentVideo is, stated plainly, with the facts as a definition list; then the detail the home page carried until
+ * its redesign (2026-12-10: what arrives, approval, what we check and what we can't, the comparison, the plans in full,
+ * who it is for, who is behind it), and the questions, the home page's other four included.
+ */
 export function AboutPage({ locale }: { locale: Locale }) {
   const e = ENTITY[locale];
   const ui = GUIDE_UI[locale];
@@ -50,11 +56,17 @@ export function AboutPage({ locale }: { locale: Locale }) {
             <CommercialLinks locale={locale} pages={solutionsFor(locale)} />
           </div>
         )}
+      </div>
 
-        <section className="mt-16">
+      <div className="mt-16 sm:mt-20">
+        <LandingDetails locale={locale} />
+      </div>
+
+      <div className="mx-auto max-w-3xl px-4 pb-24 sm:px-6">
+        <section className="mt-4 border-t border-dv-line pt-14 sm:pt-16">
           <h2 className="dv-display text-[2rem] leading-tight text-dv-ink sm:text-[2.5rem]">{ui.faq}</h2>
           <div className="mt-6 divide-y divide-dv-line border-y border-dv-line">
-            {e.faq.map((f, i) => (
+            {aboutFaq(locale).map((f, i) => (
               <details key={f.q} className="group" open={i === 0}>
                 <summary className="flex cursor-pointer items-start justify-between gap-6 text-balance py-5 text-start font-semibold leading-snug text-dv-ink">
                   {f.q}

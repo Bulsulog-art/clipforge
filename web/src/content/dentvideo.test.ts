@@ -125,11 +125,11 @@ describe("DentVideo landing content", () => {
     expect(alt["x-default"]).toBe(alt.en);
   });
 
-  it("landing JSON-LD carries the localized FAQ", () => {
+  it("landing JSON-LD carries the localized FAQ: the six the home page shows", () => {
     for (const l of LOCALES) {
       const graph = landingJsonLd(l)["@graph"] as { "@type": string; mainEntity?: unknown[] }[];
       const faq = graph.find((n) => n["@type"] === "FAQPage");
-      expect(faq?.mainEntity).toHaveLength(LANDING[l].faq.length);
+      expect(faq?.mainEntity).toHaveLength(6);
     }
   });
 });

@@ -47,7 +47,8 @@ describe("phones lead with the clinic's name; the logo is optional", () => {
       [c.teaser.headingPhone, c.teaser.heading],
       [c.teaser.textPhone, c.teaser.text],
       [c.teaser.logoPhone, c.teaser.logo],
-      [c.final.textPhone, c.final.text],
+      // The closing section's text (final.text / final.textPhone) left the home page in the redesign of 2026-12-10:
+      // heading, the one button and the price line only.
     ]) {
       expect(phone.trim().length, phone).toBeGreaterThan(3);
       expect(phone).not.toBe(wide);

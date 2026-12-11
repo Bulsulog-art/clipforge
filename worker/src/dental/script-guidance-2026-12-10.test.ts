@@ -105,7 +105,7 @@ describe("rhythm checks (rhythm.ts)", () => {
     expect(hookReadBack("anything", undefined)).toBe(false);
   });
 
-  it("no reference in the prompts reads its own hook back (KM-196); the output is not rewritten for it", () => {
+  it("no reference in the prompts reads its own hook back (KM-215); the output is not rewritten for it", () => {
     for (const e of SHOWN) expect(hookReadBack(e.narration, e.hook, e.language), e.id).toBe(false);
     // Reviewed golden references do open on their hook (tr-aligner-drinks): a repair would rewrite approved speech.
     expect(rhythmFixes("Rinsing after you brush? Not so fast. The fluoride needs time on the teeth, so spit and leave it. Water can come later.", "en")).toEqual([]);
@@ -257,11 +257,11 @@ describe("the prompts the narrator and the hook editor really send", () => {
   });
 });
 
-describe("ja and ar after the blind A/B (2026-12-10): KM-198, KM-199 (deterministic, every language)", () => {
+describe("ja and ar after the blind A/B (2026-12-10): KM-217, KM-218 (deterministic, every language)", () => {
   const ja = { language: "ja", address: "formal" as const };
   const ar = { language: "ar", address: "formal" as const };
 
-  it("KM-199: a plain-form sentence in a Japanese voice-over is a slip; polite and noun endings are not", () => {
+  it("KM-218: a plain-form sentence in a Japanese voice-over is a slip; polite and noun endings are not", () => {
     // The new arm's opener in the A/B, and the openers both references used to have.
     expect(japanesePlainForm("冷たい水がしみて、あれっと思った。クリーニングのあとは、そういうことがあります。", "ja")).toEqual(["冷たい水がしみて、あれっと思った。"]);
     // A plain-form scene that the next sentence hands to the listener is ordinary speech (the 2026-12-09 ja reference opens so).
@@ -271,20 +271,20 @@ describe("ja and ar after the blind A/B (2026-12-10): KM-198, KM-199 (determinis
     expect(japanesePlainForm("冷たい水が急にしみると、びっくりしますよね。たいてい数日でおさまりますよ。やわらかい歯ブラシで磨いてください。知覚過敏用の歯みがき粉もあります。", "ja")).toEqual([]);
     expect(japanesePlainForm("少し味が残っても大丈夫。気にしなくて大丈夫ですよ。", "ja")).toEqual([]);
     expect(japanesePlainForm("It went.", "en")).toEqual([]);
-    expect(voiceSlips("冷たい水がしみて、あれっと思った。たいてい数日でおさまりますよ。", ja).join(" ")).toMatch(/KM-199/);
+    expect(voiceSlips("冷たい水がしみて、あれっと思った。たいてい数日でおさまりますよ。", ja).join(" ")).toMatch(/KM-218/);
   });
 
-  it("KM-198: a Latin letter or its name in Arabic is caught, on the card and in the voice", () => {
+  it("KM-217: a Latin letter or its name in Arabic is caught, on the card and in the voice", () => {
     expect(latinLetterInArabic("بين السنين وحول كل سن على شكل حرف سي.", "ar")).toBe("حرف سي");
     expect(latinLetterInArabic("ثنيه حول السن على شكل C", "ar")).toBe("C");
     expect(latinLetterInArabic("لفّوه حول السن كنصف دائرة، وفيتامين د مهم.", "ar")).toBeUndefined();
     // Elsewhere a letter shape is ordinary speech ("a C shape", 「Cの字」).
     expect(latinLetterInArabic("Curve it into a C shape.", "en")).toBeUndefined();
     expect(latinLetterInArabic("Cの字に沿わせます。", "ja")).toBeUndefined();
-    expect(voiceSlips("استخدموه بلطف حول كل سن على شكل حرف سي.", ar).join(" ")).toMatch(/KM-198/);
+    expect(voiceSlips("استخدموه بلطف حول كل سن على شكل حرف سي.", ar).join(" ")).toMatch(/KM-217/);
   });
 
-  it("KM-199: the bared tooth surface in Japanese is a clinical flag; the root surface is not", () => {
+  it("KM-218: the bared tooth surface in Japanese is a clinical flag; the root surface is not", () => {
     expect(clinicalFlags("歯石が取れると歯の表面が出るので、しみやすくなります。").join(" ")).toMatch(/根もと/);
     expect(clinicalFlags("歯石を取ったあとは、歯の根もとが出て、一時的にしみることがあります。")).toEqual([]);
     expect(clinicalFlags("フッ素は、歯の表面に残っているほど働きやすくなります。")).toEqual([]);

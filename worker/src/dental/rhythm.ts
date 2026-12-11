@@ -114,7 +114,7 @@ export function rhythmFixes(narration: string, language: string | undefined): st
 }
 
 /**
- * KM-199 (A/B 2026-12-10, ja): a Japanese narration sentence in plain form
+ * KM-218 (A/B 2026-12-10, ja): a Japanese narration sentence in plain form
  * ("冷たい水がしみて、あれっと思った。", "ざらざらする。"): on a dentist's
  * voice-over it sounds like talking to oneself. Polite endings (ます, です,
  * ください, ね, よ, か…) and noun endings (体言止め) pass; what is caught is a

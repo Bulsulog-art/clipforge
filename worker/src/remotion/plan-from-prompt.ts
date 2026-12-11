@@ -1,5 +1,5 @@
 import type OpenAI from "openai";
-import { parseScenePlan, ScenePlanError, LIMITS, THEMES } from "./scene-plan.js";
+import { parseScenePlan, ScenePlanError, LIMITS, CLIPFORGE_THEMES } from "./scene-plan.js";
 import { normalisePlanShape } from "./normalise-plan.js";
 import { modelParams } from "../lib/model-params.js";
 import { clipforgeModel, textClient } from "../lib/text-llm.js";
@@ -74,7 +74,7 @@ RULES
 - Vary the kinds. Three statements in a row is a wall.
 - Write for the ear and the thumb: short sentences, concrete nouns, no throat-clearing.
 - Never invent statistics. Use a stat scene only when the user supplied the number or it is common knowledge.
-- theme: one of ${THEMES.join(", ")}. Pick for subject, not novelty — midnight for most, editorial for considered or literary subjects, mono for blunt statements, candy for playful, sunrise for warm and personal.
+- theme: one of ${CLIPFORGE_THEMES.join(", ")}. Pick for subject, not novelty — midnight for most, editorial for considered or literary subjects, mono for blunt statements, candy for playful, sunrise for warm and personal.
 - aspect: "9:16" unless the user asks otherwise.
 - voiceover is optional. Include it only if narration adds something the type does not already say.
 - music: exactly one of "none", "calm", "uplifting", "tense", "playful". Nothing else — not a description.
@@ -172,7 +172,7 @@ export async function planFromPrompt(
   const userPrefix = req.cachedPrefix && typeof req.prompt === "string" && req.prompt.startsWith(req.cachedPrefix) ? `Make a video about: ${req.cachedPrefix}` : undefined;
   const first = await complete(client, messages, model, userPrefix);
   try {
-    return { plan: parseScenePlan(first.parsed, assets), repaired: false };
+    return { plan: offeredTheme(parseScenePlan(first.parsed, assets), req.theme), repaired: false };
   } catch (firstError) {
     if (!(firstError instanceof ScenePlanError)) throw firstError;
 
@@ -188,8 +188,17 @@ export async function planFromPrompt(
 
     const second = await complete(client, messages, model, userPrefix);
     // A second failure is surfaced as-is; the caller shows userMessage.
-    return { plan: parseScenePlan(second.parsed, assets), repaired: true };
+    return { plan: offeredTheme(parseScenePlan(second.parsed, assets), req.theme), repaired: true };
   }
+}
+
+/**
+ * DentVideo's "clinical" look is used only when the caller asked for it: a plan
+ * that picked it unasked (a ClipForge video) goes back to the default theme,
+ * since that look draws from the dental photo library.
+ */
+export function offeredTheme(plan: ScenePlan, requested: ScenePlan["theme"] | undefined): ScenePlan {
+  return plan.theme === "clinical" && requested !== "clinical" ? { ...plan, theme: "midnight" } : plan;
 }
 
 async function complete(

@@ -121,7 +121,7 @@ describe("competitor claims: on the pages", () => {
 
   it("each answer page says where another option is the better fit", () => {
     // A section whose heading asks when the alternative is the right choice.
-    const fair = /right choice|better choice|better tool|richtige Wahl|bessere Wahl|passendere Werkzeug|lohnt es sich|passen Agentur|passt eine|doğru seçim|daha doğru seçim|daha uygun araç|ne zaman uygundur/i;
+    const fair = /right choice|better choice|better tool|richtige Wahl|bessere Wahl|passendere Werkzeug|lohnt es sich|passen Agentur|passt eine|doğru seçim|daha doğru seçim|daha uygun araç|ne zaman uygundur|opción adecuada|bon choix|向いている|الخيار المناسب|lepszy wybór/i;
     for (const p of ANSWERS) expect(p.sections.some((s) => fair.test(s.heading)), p.slug).toBe(true);
   });
 });
