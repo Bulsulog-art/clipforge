@@ -24,10 +24,12 @@ type Props = {
    * "now, or later" and has a button that puts it away; the plan step still asks before checkout.
    */
   onLater?: () => void;
+  /** The card's line in place of the default ("… to choose your plan"): "{email}" marks the address. */
+  lead?: string;
 };
 
-/** "signup": the clinic step, right after the account was made. "plan": the plan step's gate. "app": Settings' plans. */
-export type VerifyWhere = "signup" | "plan" | "app";
+/** "signup": the clinic step, right after the account was made. "plan": the plan step's gate. "app": Settings' plans. "fast": the one-screen start. */
+export type VerifyWhere = "signup" | "plan" | "app" | "fast";
 
 const DIGITS = 6;
 
@@ -54,7 +56,7 @@ async function post(body: Record<string, unknown>) {
  * from the message (autocomplete="one-time-code"), a resend button with a
  * 60-second cooldown and a way to correct a mistyped address.
  */
-export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCard({ locale, email: initialEmail, onVerified, autoSend = true, where = "plan", onLater }, ref) {
+export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCard({ locale, email: initialEmail, onVerified, autoSend = true, where = "plan", onLater, lead }, ref) {
   const v = verifyText(locale);
   const ids = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -187,7 +189,7 @@ export const VerifyCard = forwardRef<VerifyCardHandle, Props>(function VerifyCar
     }
   }
 
-  const leadParts = keepPrefix(onLater ? v.leadEarly : v.lead).split("{email}");
+  const leadParts = keepPrefix(lead ?? (onLater ? v.leadEarly : v.lead)).split("{email}");
   const errId = `${ids}-err`;
   const hintId = `${ids}-hint`;
 

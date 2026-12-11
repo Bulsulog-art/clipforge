@@ -28,10 +28,12 @@ import { demoLogoSrc } from "@/lib/dentvid/demos";
 import { adminOrNull, loadCheckoutReturn } from "@/lib/dentvid/billing-state";
 import { voicePreviewNote } from "@/content/dentvideo-voice-note";
 import { returnHolds } from "@/lib/dentvid/checkout-return-rule";
+import { LazyFastStart as FastStart } from "@/components/dentvid/fast-start-lazy";
+import { fastPlan, isFastFlow } from "@/lib/dentvid/fast-start";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ lang?: string; step?: string; billing?: string; payment?: string; demo?: string; mode?: string }> };
+type Props = { searchParams: Promise<{ lang?: string; step?: string; billing?: string; payment?: string; demo?: string; mode?: string; flow?: string; plan?: string }> };
 
 /**
  * The paid funnel: 1 account → 2 clinic → 3 live preview → 4 plan and pay.
@@ -66,6 +68,16 @@ export default async function StartPage({ searchParams }: Props) {
     const locale = fromLink ?? (await dvLocale());
     // Always announce the language the form is drawn in, so the header and footer
     // (which choose theirs in the browser) match it — also when it came from Accept-Language.
+    // The one-screen start (/start?flow=fast, from the landing): clinic, account and plan on one screen,
+    // then the emailed code and Dodo's checkout (components/dentvid/fast-start.tsx).
+    if (isFastFlow(sp.flow, sp.mode)) {
+      return (
+        <>
+          <LazyScriptFont locale={locale} />
+          <FastStart locale={locale} plans={dvAvailablePlans()} legal={legalPagesOn()} initialPlan={fastPlan(sp.plan)} />
+        </>
+      );
+    }
     return (
       <>
         <LazyScriptFont locale={locale} />
@@ -90,7 +102,10 @@ export default async function StartPage({ searchParams }: Props) {
   // The cookie is per browser and cleared on sign-out: a clinic that saw the plans
   // before is also recognised from its recorded plan-step events.
   const reachedPlan = clinic && needsPlanHistory(stepInput) ? await clinicReachedPlan(clinic.id as string) : false;
-  const where = resolveStep({ ...stepInput, reachedPlan });
+  const resolved = resolveStep({ ...stepInput, reachedPlan });
+  // Back on the one-screen start with an account and a clinic (a reload before the code, or a second tab): the plan
+  // step, which asks for the code and opens checkout. Never past a clinic that pays (that one goes to the app).
+  const where = sp.flow === "fast" && clinic && resolved.kind === "step" ? ({ kind: "step", step: "plan" } as const) : resolved;
   if (where.kind === "app") redirect(dvHref("/dentvideo/app"));
   // Back from checkout but the payment is not confirmed yet: the app explains that, the plan
   // picker here would invite a second payment.

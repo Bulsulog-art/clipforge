@@ -183,7 +183,9 @@ describe("DentVideo public pages: browser bundle", () => {
       // ~3 KB), the first screen's clinic-name field for a paid social visit (hero-name.tsx, ~2.5 KB) and the preview
       // taking that name (~0.8 KB), the event's buckets in the shared allow-list (~0.6 KB), and the plate over the hero video
       // showing the typed name in place of the demo clinic's (~1.4 KB). 200.6 with all.
-      expect(kb(g.client)).toBeLessThan(202);
+      // 204 (2026-12-11, fast checkout): a typed name goes on to the one-screen start (hero-name.tsx carryName and
+      // the link, lib/dentvid/fast-start-href.ts) and the two new events in the shared allow-list (~1.8 KB). 203.8 with all.
+      expect(kb(g.client)).toBeLessThan(204);
     });
   }
 
@@ -346,6 +348,8 @@ describe("DentVideo signed-in app: browser bundle", () => {
     // call; ~3.5 KB), plus the pixel guard above. 1232.96 with all.
     // 1236: the same, merged with #354 (post-now.tsx posts the week from the email, ~1.1 KB of source) and the
     // Lead docstring in meta-client.ts. 1234.04 with all.
-    expect(kb(g.client)).toBeLessThan(1236);
+    // 1237 (2026-12-11, fast checkout): the code card takes a line of its own (`lead`) and the allow-list knows the
+    // one-screen start's two events (~0.3 KB). 1236.09 with all.
+    expect(kb(g.client)).toBeLessThan(1237);
   });
 });

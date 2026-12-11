@@ -19,7 +19,8 @@ describe("event allow-list", () => {
   it("knows exactly the funnel events", () => {
     // 30: the Meta consent prompt (shown, answered), preview failures, sample plays and the hero's samples link (2026-12-03).
     // 32: payment_failed, a card declined at the first checkout (2026-12-11).
-    expect(DV_EVENTS).toHaveLength(32);
+    // 34: the one-screen start, shown and sent (fast_start_viewed, fast_start_submitted; 2026-12-11).
+    expect(DV_EVENTS).toHaveLength(34);
     expect(isDvEvent("payment_failed")).toBe(true);
     expect(isDvEvent("landing_view")).toBe(true);
     expect(isDvEvent("payment_succeeded")).toBe(true);

@@ -45,6 +45,8 @@ export const DV_EVENTS = [
   "sample_played",
   "samples_clicked",
   "landing_engaged",
+  "fast_start_viewed",
+  "fast_start_submitted",
 ] as const;
 /** Not funnel steps: recorded by the server only, with their own props only. */
 export const DV_SERVER_EVENTS = ["video_declined"] as const;
@@ -80,13 +82,15 @@ export const DV_CLIENT_EVENTS: readonly DvEventName[] = [
   "sample_played",
   "samples_clicked",
   "landing_engaged",
+  "fast_start_viewed",
+  "fast_start_submitted",
 ];
 
 /** Browser events that belong to a signed-in clinic: the route looks the clinic up from the session. */
 export const DV_CLINIC_CLIENT_EVENTS: readonly DvEventName[] = ["preview_step_viewed", "plan_viewed", "plan_clicked", "video_shared"];
 
 /** Where a call-to-action into the sign-up sits (cta_clicked). */
-export const DV_CTA_WHERE = ["hero", "teaser", "pricing", "faq", "header", "guide", "solution", "final"] as const;
+export const DV_CTA_WHERE = ["hero", "teaser", "pricing", "faq", "header", "guide", "solution", "final", "hero_name"] as const;
 export type DvCtaWhere = (typeof DV_CTA_WHERE)[number];
 
 /** landing_engaged buckets: seconds the landing was in view, and the share of it scrolled (%). */
@@ -129,13 +133,13 @@ export const DV_EVENT_PROPS: Record<DvEventName, Record<string, Rule>> = {
   signup_started: {},
   signup_completed: {},
   // where: the screen the code was entered on. "signup" is the card right after sign-up (the clinic step), "plan" the gate before checkout.
-  code_verified: { where: { kind: "enum", values: ["signup", "plan", "app"] } },
+  code_verified: { where: { kind: "enum", values: ["signup", "plan", "app", "fast"] } },
   clinic_saved: { country: { kind: "country" }, language: LANGUAGE, demo: DEMO },
   preview_step_viewed: {},
   preview_played: { where: PREVIEW_WHERE },
   preview_completed: { where: PREVIEW_WHERE },
   plan_viewed: {},
-  plan_clicked: { tier: TIER, interval: INTERVAL, where: { kind: "enum", values: ["onboarding", "app"] } },
+  plan_clicked: { tier: TIER, interval: INTERVAL, where: { kind: "enum", values: ["onboarding", "app", "fast"] } },
   checkout_opened: { tier: TIER, interval: INTERVAL, founding: { kind: "bool" }, via: { kind: "enum", values: ["api", "link"] }, currency: CURRENCY },
   payment_succeeded: {
     tier: TIER,
@@ -180,6 +184,9 @@ export const DV_EVENT_PROPS: Record<DvEventName, Record<string, Rule>> = {
   // (components/dentvid/engagement): seconds of the page in view (10, 30, 60), or how far down it was scrolled (50, 90 %).
   landing_engaged: { seconds: { kind: "pick", values: DV_ENGAGED_SECONDS }, scroll: { kind: "pick", values: DV_ENGAGED_SCROLL } },
   // The reason tag (app-ui DECLINE_REASONS), never the note.
+  // The one-screen start (fast-start.tsx): shown, and sent with the plan chosen.
+  fast_start_viewed: {},
+  fast_start_submitted: { tier: TIER },
   video_declined: { reason: { kind: "enum", values: ["wrong", "notUs", "look", "other"] } },
 };
 

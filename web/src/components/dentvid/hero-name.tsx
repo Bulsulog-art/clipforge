@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { trackDv } from "@/lib/dentvid/events-client";
+import { dvHref } from "@/lib/dentvid/host";
+import { TEASER_KEY } from "@/lib/dentvid/onboarding";
+import { fastStartHref } from "@/lib/dentvid/fast-start-href";
 
 /** Window event the landing's preview (teaser.tsx) listens for: detail is the typed clinic name. */
 export const HERO_NAME_EVENT = "dv-hero-name";
@@ -19,16 +22,18 @@ export const HERO_TYPING_EVENT = "dv-hero-typing";
  * Sized in the video's own width (cqw), so it covers the demo plate at any phone size. Decorative for screen
  * readers: the field says the same.
  */
-export function ClinicBadgeOverlay({ placeholder, plate, className = "" }: { placeholder: string; plate?: BadgePlate; className?: string }) {
-  const [name, setName] = useState("");
+export function ClinicBadgeOverlay({ placeholder, plate, className = "", name: given }: { placeholder: string; plate?: BadgePlate; className?: string; name?: string }) {
+  const [typed, setName] = useState("");
+  const name = given ?? typed;
   useEffect(() => {
+    if (given !== undefined) return;
     const on = (e: Event) => {
       const v = (e as CustomEvent<unknown>).detail;
       if (typeof v === "string") setName(v.slice(0, 80));
     };
     window.addEventListener(HERO_TYPING_EVENT, on);
     return () => window.removeEventListener(HERO_TYPING_EVENT, on);
-  }, []);
+  }, [given]);
   const shown = name.trim() || placeholder;
   // Pill: 7.6 % / 13.2 %, 4.2 % high, to `right` %, drawn 0.6 % larger. Square: right 6.1 %, top 13.1 %, 9.4 % high.
   return (
@@ -56,10 +61,11 @@ export function ClinicBadgeOverlay({ placeholder, plate, className = "" }: { pla
 export type BadgePlate = { kind: "pill"; right: number };
 
 /**
- * The clinic-name field on the first screen of a visit from a paid social ad (lib/dentvid/paid-landing;
- * hidden by CSS for everyone else). It does not show anything itself: the name goes to the landing's own
- * live preview (#try, teaser.tsx), the same one the page already has, which then plays it on a real
- * video, and the page moves there. Counted as try_clicked (where: hero_name).
+ * The clinic-name field on the hero's first screen. On a paid social visit the name rides on the sample video's
+ * plate as it is typed (ClinicBadgeOverlay). Sent with a name, it goes on to the one-screen start
+ * (/start?flow=fast, fast-start.tsx), which shows it on the sample again and carries it into the account:
+ * counted as cta_clicked (where: hero_name). Sent empty, it moves to the landing's own preview (#try) as before
+ * (try_clicked, where: hero_name).
  * Without JavaScript it is a plain link-like form to #try.
  */
 export function HeroNameForm({
@@ -83,9 +89,15 @@ export function HeroNameForm({
       data-hero-name
       onSubmit={(e) => {
         e.preventDefault();
-        trackDv("try_clicked", { locale, props: { where: "hero_name" } });
         const v = name.trim();
-        if (v) window.dispatchEvent(new CustomEvent(HERO_NAME_EVENT, { detail: v }));
+        // A name: on to the one-screen start (fast-start.tsx), which carries it.
+        if (v) {
+          trackDv("cta_clicked", { locale, props: { where: "hero_name" } });
+          carryName(v);
+          window.location.assign(dvHref(fastStartHref(locale)));
+          return;
+        }
+        trackDv("try_clicked", { locale, props: { where: "hero_name" } });
         const target = (v ? document.querySelector<HTMLElement>("[data-teaser-preview]") : null) ?? document.getElementById("try");
         if (!target) return;
         window.history.pushState(window.history.state, "", "#try");
@@ -123,4 +135,16 @@ export function HeroNameForm({
       </div>
     </form>
   );
+}
+
+/** The name for the next screen, beside what the preview left (colour, logo). */
+export function carryName(name: string): void {
+  try {
+    let seed: Record<string, unknown> = {};
+    try {
+      const prev = JSON.parse(sessionStorage.getItem(TEASER_KEY) ?? "null");
+      if (prev && typeof prev === "object" && !Array.isArray(prev)) seed = prev as Record<string, unknown>;
+    } catch {}
+    sessionStorage.setItem(TEASER_KEY, JSON.stringify({ ...seed, name: name.slice(0, 80) }));
+  } catch {}
 }

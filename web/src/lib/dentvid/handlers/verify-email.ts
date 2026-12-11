@@ -35,7 +35,7 @@ const Body = z.discriminatedUnion("action", [
     code: z.string().max(40),
     attribution: z.record(z.string().max(80)).optional(),
     /** The screen the code was entered on (components/dentvid/verify-email VerifyWhere): for the event only. An unknown value is dropped, never refused. */
-    where: z.enum(["signup", "plan", "app"]).optional().catch(undefined),
+    where: z.enum(["signup", "plan", "app", "fast"]).optional().catch(undefined),
     /** This browser holds a Meta withdrawal not yet applied to the account (lib/dentvid/meta-ads metaWithdrawalPending). */
     metaWithdrawn: z.boolean().optional(),
   }),
