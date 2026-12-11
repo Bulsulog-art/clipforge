@@ -37,14 +37,22 @@ export const DV_PRODUCT = "dentvideo";
  * removed, and change-email would be refused (membership.test.ts checks the
  * writers' keys against this list).
  */
-export const DV_APP_METADATA_KEYS = ["product", "email_verified_at", "email_verified_for", "email_verified_via", "internal", "meta_withdrawn_at", "dv_first_touch"] as const;
+export const DV_APP_METADATA_KEYS = ["product", "email_verified_at", "email_verified_for", "email_verified_via", "internal", "meta_withdrawn_at", "dv_first_touch", "dv_lang"] as const;
 
 /**
  * The app_metadata a new DentVideo sign-up gets (/api/dentvideo/signup), with the visit's first touch
- * when it had one (lib/dentvid/first-touch firstTouchFrom: utm tags only, already checked).
+ * when it had one (lib/dentvid/first-touch firstTouchFrom: utm tags only, already checked), and the
+ * language of the form.
  */
-export function signupAppMetadata(internal: boolean, firstTouch?: FirstTouch | null): Record<string, unknown> {
-  return { product: DV_PRODUCT, ...(internal ? { internal: true } : {}), ...(firstTouchPatch(null, firstTouch ?? null) ?? {}) };
+export function signupAppMetadata(internal: boolean, firstTouch?: FirstTouch | null, language?: string | null): Record<string, unknown> {
+  return {
+    product: DV_PRODUCT,
+    ...(internal ? { internal: true } : {}),
+    // The interface language the account was created in: the only language known before a clinic exists
+    // (account-nudge.ts writes its reminders in it). One of the site's locale codes, nothing else.
+    ...(language && /^[a-z]{2}$/.test(language) ? { dv_lang: language } : {}),
+    ...(firstTouchPatch(null, firstTouch ?? null) ?? {}),
+  };
 }
 
 export type AuthUserLike = {

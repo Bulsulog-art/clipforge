@@ -173,7 +173,7 @@ export async function signup(req: Request, channel: SignupChannel): Promise<Next
     email_confirm: true,
     // Server-only metadata: the account stays internal for its whole life (events, ad conversions),
     // and keeps the campaign it came from.
-    app_metadata: signupAppMetadata(internal, firstTouch),
+    app_metadata: signupAppMetadata(internal, firstTouch, locale),
   });
   if (error) {
     const exists = /already|registered|exists/i.test(error.message);

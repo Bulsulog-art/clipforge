@@ -98,6 +98,10 @@ export type AccountRecords = {
   emails: Row[];
   email_sends: Row[];
   events: Row[];
+  /** The numbers the clinic typed in for its posted videos (0043). */
+  post_results: Row[];
+  /** The second recipient of the Monday email, if the clinic chose one (0044). */
+  extra_recipient: Row[];
 };
 
 /** The service-role tables an export reads, and the columns it keeps (never another clinic's, never internal ids of others). */
@@ -107,6 +111,8 @@ const RECORD_TABLES: { key: keyof AccountRecords; table: string; columns: string
   { key: "emails", table: "dentvid_email_log", columns: "clinic_id, kind, sent_at", order: "sent_at" },
   { key: "email_sends", table: "dentvid_email_sends", columns: "clinic_id, kind, language, status, error, created_at", order: "created_at" },
   { key: "events", table: "dentvid_events", columns: "clinic_id, name, locale, props, created_at", order: "created_at" },
+  { key: "post_results", table: "dentvid_post_results", columns: "item_id, clinic_id, views, mentions, created_at, updated_at", order: "created_at" },
+  { key: "extra_recipient", table: "dentvid_extra_recipients", columns: "clinic_id, email, status, requested_at, confirmed_at", order: "requested_at" },
 ];
 
 /** A table that is not there yet (migration not applied): PostgREST / Postgres "undefined table". */
@@ -118,7 +124,7 @@ const missingRelation = (e: { code?: string; message?: string } | null) =>
  * to this one clinic id (taken from the owner's own RLS-checked clinic row).
  */
 export async function loadAccountRecords(admin: SupabaseClient, clinicId: string | null): Promise<AccountRecords> {
-  const out: AccountRecords = { subscriptions: [], payments: [], emails: [], email_sends: [], events: [] };
+  const out: AccountRecords = { subscriptions: [], payments: [], emails: [], email_sends: [], events: [], post_results: [], extra_recipient: [] };
   if (!clinicId || !UUID.test(clinicId)) return out;
   for (const t of RECORD_TABLES) {
     const { data, error } = await admin.from(t.table).select(t.columns).eq("clinic_id", clinicId).order(t.order, { ascending: true }).limit(5000);

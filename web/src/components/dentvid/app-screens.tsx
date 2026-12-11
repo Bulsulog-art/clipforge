@@ -1,3 +1,8 @@
+import { ExtraRecipientSettings } from "./extra-recipient";
+import { RetentionTextProvider } from "./retention-text";
+import { recipientText } from "@/content/dentvideo-recipient";
+import { retentionUi } from "@/content/dentvideo-retention";
+import type { RecipientView } from "@/lib/dentvid/extra-recipient";
 import Link from "next/link";
 import type { LogoQuality } from "@/remotion/logo-normalise";
 import { dvHref } from "@/lib/dentvid/host";
@@ -187,6 +192,7 @@ export function AppHomeView({
           )}
           <div className={locked ? "mt-8" : ""}>
             <PostingNotesProvider notes={postingNotes(locale)}>
+            <RetentionTextProvider text={retentionUi(locale)}>
               <Library
                 locale={locale}
                 items={items}
@@ -206,6 +212,7 @@ export function AppHomeView({
                 firstWeek={firstWeek}
                 planEndsAt={plan.endsAt ?? null}
               />
+            </RetentionTextProvider>
             </PostingNotesProvider>
           </div>
         </>
@@ -231,7 +238,10 @@ export function SettingsView({
   topics,
   topicChoice = null,
   emailIssue = null,
+  extraRecipient,
 }: {
+  /** The second recipient of the Monday email (0044); undefined: not available, the card is not shown. */
+  extraRecipient?: RecipientView | null;
   /** Our email to the account address bounced / was marked as spam / is delayed (lib/dentvid/email-issues.ts). */
   emailIssue?: { issue: EmailIssueView; email: string } | null;
   /** "Suggest a topic for next week" (0025): shown while videos are being made. */
@@ -274,7 +284,10 @@ export function SettingsView({
       <h1 className="dv-display dv-h-page text-dv-ink">{t.title}</h1>
       <p className="mt-2 text-dv-body">{t.lead}</p>
       <div className="mt-8">
-        <ClinicForm locale={locale} initial={profile} logoPath={logoPath} logoUrl={logoUrl} logoQuality={logoQuality} canKeepOriginal={canKeepOriginal} submitLabel={t.save} />
+        {/* The services hint under the form reads its words from here (settings only, not the sign-up wizard). */}
+        <RetentionTextProvider text={retentionUi(locale)}>
+          <ClinicForm locale={locale} initial={profile} logoPath={logoPath} logoUrl={logoUrl} logoQuality={logoQuality} canKeepOriginal={canKeepOriginal} submitLabel={t.save} />
+        </RetentionTextProvider>
       </div>
       {/* Practice only: every weekly video also in a second language (lib/dentvid/entitlements.ts). */}
       {profile && secondLanguageIncluded(plan?.tier) && (
@@ -285,6 +298,12 @@ export function SettingsView({
       {topics && (
         <div className="mt-14 border-t border-dv-line pt-10">
           <TopicRequests locale={locale} initial={topics} compact choice={topicChoice} />
+        </div>
+      )}
+      {/* Only while videos are being made: there is a Monday email to send a second person. */}
+      {extraRecipient !== undefined && plan?.canMake && (
+        <div className="mt-14 border-t border-dv-line pt-10">
+          <ExtraRecipientSettings text={recipientText(locale).card} initial={extraRecipient} />
         </div>
       )}
       {plan && (

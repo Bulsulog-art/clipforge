@@ -196,6 +196,15 @@ export const LIMITS = {
   photosListUser: { limit: 60, windowSec: 10 * MIN },
   // "Who chooses the topics?" and the topics to leave out: one small row per clinic.
   topicPrefsUser: { limit: 30, windowSec: HOUR },
+  // The week's posting times as a calendar file: a read of at most seven rows.
+  calendarUser: { limit: 60, windowSec: HOUR },
+  // The numbers a clinic types in for a posted video: one small row per video.
+  postResultsUser: { limit: 120, windowSec: HOUR },
+  // The second recipient of the Monday email: each change sends one confirmation email to a new address.
+  recipientUser: { limit: 6, windowSec: HOUR },
+  recipientUserDay: { limit: 12, windowSec: 24 * HOUR },
+  // The confirm / stop links in the second recipient's emails (signed, no login).
+  recipientLinkIp: { limit: 30, windowSec: 10 * MIN },
   // The clinic's own caption text: a few saves per video while wording it; the checks are code, no model.
   captionEditUser: { limit: 40, windowSec: 10 * MIN },
   // "Ask for a change" queues a paid re-make of one video: 3 a week per clinic is the

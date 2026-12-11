@@ -91,7 +91,8 @@ describe("sign-up: the account's first touch", () => {
     const res = await signup({ attribution: { ...META, device: "mobile" } });
     expect(res.status).toBe(200);
     expect(created).toHaveLength(1);
-    expect(appMetadata()).toEqual({ product: "dentvideo", dv_first_touch: META });
+    // dv_lang: the language of the form, the only one known before a clinic exists (lib/dentvid/account-nudge.ts).
+    expect(appMetadata()).toEqual({ product: "dentvideo", dv_lang: "en", dv_first_touch: META });
     // Never in user_metadata (the user can rewrite that), never anything but the five tags.
     expect(created[0]).not.toHaveProperty("user_metadata");
     await vi.waitFor(() => expect(events).toHaveLength(1));
@@ -113,7 +114,7 @@ describe("sign-up: the account's first touch", () => {
     // 41 to 80 characters pass the body's own limit but not the tag rule.
     const res = await signup({ attribution: { utm_source: "a".repeat(41), utm_medium: "paid social!", utm_campaign: "dr.weber@praxis.de", device: "iPhone 15" } });
     expect(res.status).toBe(200);
-    expect(appMetadata()).toEqual({ product: "dentvideo" });
+    expect(appMetadata()).toEqual({ product: "dentvideo", dv_lang: "en" });
     await vi.waitFor(() => expect(events).toHaveLength(1));
     expect(events[0].props).toEqual({ geo: "US" });
     // Over 80: the request is refused outright (unchanged), and no account is made.
@@ -126,7 +127,7 @@ describe("sign-up: the account's first touch", () => {
     await signup({ attribution: { ref: "google.com", device: "desktop" } });
     await signup({ attribution: { utm_content: "final", utm_term: "dental" } });
     await signup({});
-    expect(created.map((c) => c.app_metadata)).toEqual([{ product: "dentvideo" }, { product: "dentvideo" }, { product: "dentvideo" }]);
+    expect(created.map((c) => c.app_metadata)).toEqual([{ product: "dentvideo", dv_lang: "en" }, { product: "dentvideo", dv_lang: "en" }, { product: "dentvideo", dv_lang: "en" }]);
   });
 
   it("cannot be set through any other field of the request", async () => {
@@ -137,7 +138,7 @@ describe("sign-up: the account's first touch", () => {
       data: { dv_first_touch: META },
       attribution: { dv_first_touch: "meta/paid/dv_us_lpv", utm_from: "account" },
     });
-    expect(appMetadata()).toEqual({ product: "dentvideo" });
+    expect(appMetadata()).toEqual({ product: "dentvideo", dv_lang: "en" });
     expect(Object.keys(created[0]).sort()).toEqual(["app_metadata", "email", "email_confirm", "password"]);
   });
 

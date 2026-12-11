@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Languages, CalendarClock, Check, CheckCheck, ChevronDown, ChevronRight, Circle, CircleCheck, Flame, Loader2, Play, RotateCcw, Send } from "lucide-react";
+import { AlertTriangle, Languages, CalendarClock, CalendarPlus, Check, CheckCheck, ChevronDown, ChevronRight, Circle, CircleCheck, Flame, Loader2, Play, RotateCcw, Send } from "lucide-react";
 import { BackgroundPicker } from "./background-picker";
 import type { TopicChoiceView } from "@/lib/dentvid/topic-prefs";
 import { canAskChange, changesOverCode, decisionFailure, DeclineForm, postText, ReviewPlayer, SignInAgainLink, useChangeHandover, usePosted, type Decide } from "./review-player";
@@ -42,6 +42,10 @@ import type { PresetAvailability } from "@/content/dentvideo-change-presets";
 import { reviewText } from "@/content/dentvideo-review";
 import { CheckedLine, type Checked, type ScriptLine } from "./video-checks";
 import { copyText } from "@/lib/dentvid/copy-text";
+import { useRetentionText } from "./retention-text";
+import { Backlog } from "./backlog";
+import { PostResultsRow } from "./post-results";
+import type { PostResults } from "@/lib/dentvid/post-results";
 
 export type LibraryItem = {
   id: string;
@@ -70,6 +74,8 @@ export type LibraryItem = {
   postEdit?: { edited: ("instagram" | "short")[] };
   /** When the clinic ticked it as posted; null = not posted; undefined = not stored on this database (0012 not applied). */
   postedAt?: string | null;
+  /** The clinic's typed-in numbers for a posted video (0043); null = none yet; undefined = cannot be stored on this database. */
+  results?: PostResults | null;
   /** Background photos (generated videos only): library ids offered, those in use, and a pending re-render. */
   photos?: { suggested: string[]; chosen: string[]; status?: "queued" | "failed" };
   /** The latest "Ask for a change" on this video (0025), when there is one. */
@@ -380,13 +386,17 @@ export function Library({
         // The newest week is open; older weeks fold into one line each, so a phone is not a long scroll of last month.
         if (n === 0)
           return (
-            <section key={g.week} aria-labelledby={`week-${g.week}`} className="mt-10">
-              <h2 id={`week-${g.week}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="text-lg font-semibold text-dv-ink">{ago === 0 ? t.review.title : label}</span>
-                {ago === 1 && <span className="text-sm text-dv-muted">{weekLabelDate(g.week, locale, country)}</span>}
-              </h2>
-              {cards}
-            </section>
+            <Fragment key={g.week}>
+              <section aria-labelledby={`week-${g.week}`} className="mt-10">
+                <h2 id={`week-${g.week}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="text-lg font-semibold text-dv-ink">{ago === 0 ? t.review.title : label}</span>
+                  {ago === 1 && <span className="text-sm text-dv-muted">{weekLabelDate(g.week, locale, country)}</span>}
+                </h2>
+                {cards}
+              </section>
+              {/* Earlier weeks' approved videos that never went out, one tap from "Post it" (backlog.tsx). */}
+              <Backlog items={view} currentWeek={currentWeek} marks={posted.marks} locale={locale} country={country} onPost={openReview} />
+            </Fragment>
           );
         return (
           <details key={g.week} className={`group/week border-t border-dv-line ${n === 1 ? "mt-10" : ""}`}>
@@ -685,6 +695,7 @@ export function NextStep({
           progress={progress}
           streak={streak}
           synced={synced}
+          week={currentWeek}
           plan={toPost.map((i) => ({ id: i.id, title: i.title, slot: slots?.get(i.id), posted: !!marks[i.id], version: i.kind === "translation" && i.lang ? versionLabel(locale, i.lang) : undefined }))}
           onPost={onPost}
         />
@@ -741,7 +752,10 @@ function PostingChecklist({
   synced,
   plan,
   onPost,
+  week,
 }: {
+  /** The week shown (YYYY-MM-DD): the calendar file is for it. */
+  week?: string;
   t: AppText["library"]["post"];
   locale: Locale;
   progress: { total: number; posted: number };
@@ -753,6 +767,7 @@ function PostingChecklist({
 }) {
   const label = fmt(t.progress, { n: progress.posted, total: progress.total });
   const ps = postingText(locale);
+  const calendar = useRetentionText()?.calendar;
   return (
     <div className="mt-5 border-t border-dv-line pt-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -786,6 +801,20 @@ function PostingChecklist({
         ))}
       </ol>
       <p className="mt-2 text-xs text-dv-muted">{synced ? ps.syncedNote : t.deviceNote}</p>
+      {/* The same times as a calendar file (lib/dentvid/posting-ics.ts): only while something is left to post. */}
+      {calendar && week && progress.posted < progress.total && plan.some((v) => v.slot && !v.posted && !v.version) && (
+        <p className="mt-2">
+          <a
+            href={`/api/dentvideo/week/calendar?week=${week}`}
+            download={`dentvideo-${week}.ics`}
+            data-calendar
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-dv-teal underline-offset-4 hover:underline"
+          >
+            <CalendarPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {calendar.add}
+          </a>
+        </p>
+      )}
     </div>
   );
 }
@@ -1084,6 +1113,8 @@ export function ItemCard({
           </div>
         </details>
       )}
+      {/* A posted video can carry the clinic's own numbers (post-results.tsx): typed in, never read from an account. */}
+      {posted && state === "approved" && item.results !== undefined && <PostResultsRow itemId={item.id} locale={locale} initial={item.results} />}
     </li>
   );
 }

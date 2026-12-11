@@ -15,6 +15,7 @@ import { LogoPreview } from "./logo-preview";
 import { HelpLink } from "./help-link";
 import { FieldError, ValidatingForm, useClearFieldError } from "./validating-form";
 import type { PreviewProfile } from "./live-preview";
+import { ServicesHint } from "./services-hint";
 import { SERVICE_HINTS, exampleServices, hasService, joinServices, splitServices, suggestedServices, toggleService } from "@/lib/dentvid/service-hints";
 import { fetchOrSay, uploadLogo } from "@/lib/dentvid/upload-client";
 import { readAttribution } from "@/lib/dentvid/attribution";
@@ -451,6 +452,8 @@ export function ClinicDetailsFields({ draft, locale, moreLabel }: { draft: Clini
           );
         })}
       </div>
+      {/* Settings only: with one or two services the same subjects keep coming (services-hint.tsx). */}
+      {!moreLabel && <ServicesHint services={p.services} />}
       <HelpLink locale={locale} id="services" className="mt-2" />
     </div>
   );

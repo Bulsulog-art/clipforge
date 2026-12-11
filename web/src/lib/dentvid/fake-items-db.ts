@@ -10,9 +10,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * one clinic and week.
  */
 type Row = Record<string, unknown>;
-export type FakeQuery = { table: string; cols: string; eq: Record<string, unknown>; in: Record<string, unknown[]> };
+export type FakeQuery = { table: string; cols: string; eq: Record<string, unknown>; in: Record<string, unknown[]>; range?: Record<string, { gte?: unknown; lt?: unknown }> };
 
-export function fakeItemsDb(rows: Row[], opts: { noPostedAt?: boolean; fail?: boolean } = {}) {
+/**
+ * `tables` gives other tables their own rows (the first argument stays dentvid_items, and any table
+ * not named there); `missing` lists tables that answer "relation does not exist" (a migration not applied).
+ */
+export function fakeItemsDb(rows: Row[], opts: { noPostedAt?: boolean; fail?: boolean; tables?: Record<string, Row[]>; missing?: string[] } = {}) {
   const queries: FakeQuery[] = [];
   const signed: string[][] = [];
   const db = {
@@ -26,12 +30,17 @@ export function fakeItemsDb(rows: Row[], opts: { noPostedAt?: boolean; fail?: bo
         in: (k: string, vs: unknown[]) => ((rec.in[k] = vs), q),
         order: (k: string) => ((by = k), q),
         limit: (n: number) => ((max = n), q),
+        gte: (k: string, v: unknown) => (((rec.range ??= {})[k] = { ...rec.range[k], gte: v }), q),
+        lt: (k: string, v: unknown) => (((rec.range ??= {})[k] = { ...rec.range[k], lt: v }), q),
+        maybeSingle: () => new Promise((resolve) => q.then((r) => resolve({ ...(r as { error: unknown }), data: ((r as { data: Row[] | null }).data ?? [])[0] ?? null }))),
         then(resolve: (v: unknown) => void) {
           queries.push(rec);
+          if (opts.missing?.includes(table)) return resolve({ data: null, error: { code: "42P01", message: `relation "public.${table}" does not exist` } });
           if (opts.fail) return resolve({ data: null, error: { code: "57014", message: "canceling statement due to statement timeout" } });
           if (opts.noPostedAt && /\bposted_at\b/.test(rec.cols)) return resolve({ data: null, error: { code: "42703", message: "column dentvid_items.posted_at does not exist" } });
-          const keep = rows
+          const keep = (opts.tables?.[table] ?? rows)
             .filter((r) => Object.entries(rec.eq).every(([k, v]) => r[k] === v) && Object.entries(rec.in).every(([k, vs]) => vs.includes(r[k])))
+            .filter((r) => Object.entries(rec.range ?? {}).every(([k, b]) => (b.gte === undefined || String(r[k]) >= String(b.gte)) && (b.lt === undefined || String(r[k]) < String(b.lt))))
             .sort((a, b) => (by ? String(a[by]).localeCompare(String(b[by])) : 0))
             .slice(0, max)
             .map((r) => (opts.noPostedAt ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== "posted_at")) : r));

@@ -202,7 +202,7 @@ describe("POST /api/dentvideo/signup", () => {
     // A real clinic from the same ad: kept, not internal. `internal: false` from a browser changes nothing.
     await signup({ email: "dr@praxis.example", adClick, internal: false }, { "x-forwarded-for": "88.255.1.1" });
     expect(adClicks).toEqual([["new-user", adClick]]);
-    expect(created.at(-1)?.app_metadata).toEqual({ product: "dentvideo" });
+    expect(created.at(-1)?.app_metadata).toEqual({ product: "dentvideo", dv_lang: "de" });
     expect(recorded.at(-1)).toEqual(["signup_completed", { locale: "de", props: undefined, geo: "TR" }]);
     // Our scripts' markers: the x-dv-internal header, or the internal campaign tag in the tab's first touch.
     await signup({ email: "dr.two@praxis.example", adClick }, { "x-forwarded-for": "88.255.1.1", "x-dv-internal": "1" });
