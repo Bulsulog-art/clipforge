@@ -165,8 +165,8 @@ describe("one definition of DentVideo everywhere", () => {
     expect(org.brand.sameAs).toEqual([...SAME_AS]);
   });
 
-  it("sameAs lists only the profile that exists today (Instagram)", () => {
-    expect([...SAME_AS]).toEqual(["https://www.instagram.com/dentvideo/"]);
+  it("sameAs lists only the profiles that exist today (Instagram; LinkedIn added on the owner's instruction 2026-12-11)", () => {
+    expect([...SAME_AS]).toEqual(["https://www.instagram.com/dentvideo/", "https://www.linkedin.com/company/dentvideo"]);
   });
 });
 

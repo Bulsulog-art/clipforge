@@ -106,9 +106,12 @@ export function SolutionView({ p }: { p: SolutionPage }) {
       <div className="mx-auto max-w-3xl px-4 pb-8 pt-4 sm:px-6">
         {p.table && (
           <section className="mt-12">
+            {/* The visible title sits outside the scroll box: inside it, a caption is as wide as the
+                40rem table and was cut off at phone width (2026-12-11). Screen readers get the caption. */}
+            <p aria-hidden="true" className="pb-4 text-start text-[1.25rem] font-semibold text-dv-ink">{p.table.caption}</p>
             <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" tabIndex={0} role="region" aria-label={p.table.caption}>
               <table className="w-full min-w-[40rem] border-separate border-spacing-0 overflow-hidden rounded-2xl bg-white text-start text-[0.9375rem] ring-1 ring-dv-line">
-                <caption className="pb-4 text-start text-[1.25rem] font-semibold text-dv-ink">{p.table.caption}</caption>
+                <caption className="sr-only">{p.table.caption}</caption>
                 <thead>
                   <tr>
                     {/* The empty corner above the row names: a plain cell, not a header with no text. */}

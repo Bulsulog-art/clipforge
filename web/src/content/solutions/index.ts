@@ -11,6 +11,7 @@ import { SOLUTIONS_PL } from "./pl";
 import { ANSWERS_EN } from "./answers-en";
 import { ANSWERS_DE } from "./answers-de";
 import { ANSWERS_TR } from "./answers-tr";
+import { ANSWERS_AVATAR } from "./answers-avatar";
 
 // Only type imports from ../dentvideo here and in the per-language files, so
 // guides/text.ts (imported by content/dentvideo.ts' consumers) can use this
@@ -29,10 +30,12 @@ export const SOLUTIONS: SolutionPage[] = [
   ...SOLUTIONS_JA,
   ...SOLUTIONS_AR,
   ...SOLUTIONS_PL,
+  // "DentVideo or an AI avatar tool?", one page per language (2026-12-10).
+  ...ANSWERS_AVATAR,
 ];
 
 /** Order within a language: the product page, the comparison, then the answer pages. */
-const KIND_ORDER: Record<SolutionKind, number> = { product: 0, compare: 1, options: 2, "vs-agency": 3, "vs-canva": 4, "vs-library": 5 };
+const KIND_ORDER: Record<SolutionKind, number> = { product: 0, compare: 1, options: 2, "vs-agency": 3, "vs-canva": 4, "vs-library": 5, "vs-avatar": 6 };
 
 /** The in-app path; on dentvideo.com it is /videos/<slug>. */
 export function solutionPath(p: Pick<SolutionPage, "slug">): string {
