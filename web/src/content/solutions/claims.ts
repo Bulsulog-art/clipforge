@@ -193,10 +193,12 @@ export const CLAIMS: CompetitorClaim[] = [
   {
     id: "optio-subtitles",
     subject: "optio",
-    url: "https://optiopublishing.com/order",
-    checked: "2026-12-05",
+    // Re-read 2026-12-11: the order page now lists only embedding, desktop and tablet apps and the
+    // subtitles; the slides and the in-office license are on the Optio Dentistry product page.
+    url: "https://www.optiopublishing.com/dental-videos",
+    checked: "2026-12-11",
     text: {
-      en: "Optio's order page lists embed codes for a practice website, apps for tablets and computers, chairside consultation slides, English, French and Spanish subtitles and a license to use the videos anywhere in the office",
+      en: "Optio's Optio Dentistry page lists embed codes for a practice website, apps for tablets and computers, chairside consultation slides, English, French and Spanish subtitles and a license to use the videos anywhere in the office",
     },
   },
   // Read on each company's own page on 2026-12-10 (docs/SEO_PLAN.md §17 lists them with what each page says).

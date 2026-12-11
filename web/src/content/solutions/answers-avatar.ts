@@ -128,7 +128,7 @@ const DE: SolutionPage = {
   anchor: "DentVideo oder ein KI-Avatar-Tool wie HeyGen für die Videos Ihrer Zahnarztpraxis",
   blurb: "Was HeyGen und Synthesia über ihre Avatar-Tools veröffentlichen, was eine Praxis vor einem Avatar-Video prüfen sollte und wann was passt.",
   queries: ["heygen preise", "heygen avatar", "ki avatar erstellen", "synthesia kosten"],
-  seoTitle: "DentVideo oder HeyGen für Praxisvideos?",
+  seoTitle: "DentVideo oder HeyGen für Videos der Zahnarztpraxis?",
   seoDescription:
     "HeyGen und Synthesia machen aus Ihrem Skript ein KI-Avatar-Video; DentVideo schreibt, prüft und vertont fünf Praxisvideos pro Woche. Wann was passt.",
   h1: "DentVideo oder ein KI-Avatar-Tool wie HeyGen: Was passt zur Zahnarztpraxis?",
@@ -217,7 +217,7 @@ const ES: SolutionPage = {
   anchor: "DentVideo o una herramienta de avatares con IA como HeyGen para los vídeos de una clínica dental",
   blurb: "Qué publican HeyGen y Synthesia sobre sus avatares, qué revisar antes de publicar un vídeo con avatar y cuándo encaja cada opción.",
   queries: ["heygen precio", "heygen avatar", "avatar ia para videos", "avatar ia video"],
-  seoTitle: "DentVideo o HeyGen para vídeos dentales",
+  seoTitle: "DentVideo o HeyGen para los vídeos de tu clínica dental",
   seoDescription:
     "HeyGen y Synthesia convierten tu guion en un vídeo con avatar de IA; DentVideo escribe, revisa y narra cinco vídeos dentales por semana. ¿Cuál encaja?",
   h1: "DentVideo o una herramienta de avatares con IA como HeyGen: ¿qué encaja en una clínica dental?",
@@ -395,7 +395,7 @@ const TR: SolutionPage = {
   anchor: "diş kliniği videoları için DentVideo mu, HeyGen gibi bir yapay zekâ avatar aracı mı",
   blurb: "HeyGen ve Synthesia'nın avatar araçları hakkında yayımladıkları, klinik avatar videosu paylaşmadan önce neyi kontrol etmeli ve hangisi ne zaman uygun.",
   queries: ["heygen nedir", "heygen ücretli mi", "yapay zeka avatar video", "synthesia nedir"],
-  seoTitle: "DentVideo mu, HeyGen mi? Diş kliniği için",
+  seoTitle: "DentVideo mu, HeyGen mi? Diş kliniği videoları için",
   seoDescription:
     "HeyGen ve Synthesia metninizi yapay zekâ avatarlı videoya çevirir; DentVideo haftada beş diş videosunu yazar, kontrol eder ve seslendirir.",
   h1: "DentVideo mu, HeyGen gibi bir yapay zekâ avatar aracı mı: diş kliniğine hangisi uyar?",
@@ -484,7 +484,7 @@ const JA: SolutionPage = {
   anchor: "歯科医院の動画づくり：DentVideoとHeyGenなどのAIアバターツールの違い",
   blurb: "HeyGenとSynthesiaが自社ページで公開している内容、歯科医院がアバター動画を投稿する前に確認すること、それぞれが向いている場面。",
   queries: ["heygen 料金", "heygen 使い方", "aiアバター 動画作成", "歯科 患者説明 動画"],
-  seoTitle: "DentVideoとHeyGenの違い（歯科医院向け）",
+  seoTitle: "DentVideoとHeyGenの違い：歯科医院の動画はどちらが合う？",
   seoDescription:
     "HeyGenやSynthesiaは台本をAIアバター動画にするツール。DentVideoは歯科医院向けに原稿作成からチェック、ナレーションまで行い毎週5本を届けます。向き不向きを整理。",
   h1: "DentVideoとHeyGenなどのAIアバターツール：歯科医院に合うのはどちらか",
@@ -573,7 +573,7 @@ const AR: SolutionPage = {
   anchor: "DentVideo أم أداة أفاتار بالذكاء الاصطناعي مثل HeyGen لفيديوهات عيادة الأسنان",
   blurb: "ما تنشره HeyGen وSynthesia عن أدوات الأفاتار، وما تتحقق منه العيادة قبل نشر فيديو بأفاتار، ومتى يناسب كل خيار.",
   queries: ["heygen بالعربي", "فيديو ذكاء اصطناعي يتكلم", "avatar ذكاء اصطناعي", "افاتار ذكاء اصطناعي"],
-  seoTitle: "DentVideo أم HeyGen لعيادة الأسنان؟",
+  seoTitle: "DentVideo أم HeyGen لفيديوهات عيادة الأسنان التثقيفية؟",
   seoDescription:
     "تحوّل HeyGen وSynthesia نصّك إلى فيديو بأفاتار ذكاء اصطناعي، بينما يكتب DentVideo ويراجع ويعلّق صوتياً خمسة فيديوهات أسنان أسبوعياً. متى يناسب كلٌّ منهما؟",
   h1: "DentVideo أم أداة أفاتار بالذكاء الاصطناعي مثل HeyGen: أيهما يناسب عيادة الأسنان؟",
@@ -662,7 +662,7 @@ const PL: SolutionPage = {
   anchor: "DentVideo czy narzędzie z awatarami AI, takie jak HeyGen, do filmów gabinetu stomatologicznego",
   blurb: "Co HeyGen i Synthesia publikują o swoich awatarach, co gabinet powinien sprawdzić przed publikacją filmu z awatarem i kiedy które rozwiązanie pasuje.",
   queries: ["heygen cennik", "heygen opinie", "mówiący awatar ai", "awatar ai generator"],
-  seoTitle: "DentVideo czy HeyGen dla gabinetu?",
+  seoTitle: "DentVideo czy HeyGen dla gabinetu stomatologicznego?",
   seoDescription:
     "HeyGen i Synthesia zamieniają scenariusz w film z awatarem AI; DentVideo pisze, sprawdza i udźwiękawia pięć filmów stomatologicznych tygodniowo.",
   h1: "DentVideo czy narzędzie z awatarami AI, takie jak HeyGen: co pasuje do gabinetu stomatologicznego?",

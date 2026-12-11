@@ -712,7 +712,7 @@ or its URL or date differs.
 | `viewmedica-dental` | ViewMedica | https://viewmedica.com/ondemand-patient-education-videos/see-videos/dental/ | 2026-12-05 | Dental videos for website, office apps, brochures; "thousands of videos" |
 | `optio-library` | Optio Dentistry | https://www.optiopublishing.com/dental-videos | 2026-11-16 | Library for chairside and website, French and Spanish subtitles |
 | `optio-price` | Optio Dentistry | https://optiopublishing.com/order | 2026-11-16 | $49 a month |
-| `optio-subtitles` | Optio Dentistry | https://optiopublishing.com/order | 2026-12-05 | Embed codes, apps, slides, EN/FR/ES subtitles, in-office license |
+| `optio-subtitles` | Optio Dentistry | https://www.optiopublishing.com/dental-videos | 2026-12-11 | Embed codes, apps, slides, EN/FR/ES subtitles, in-office license |
 | `o360-library` | O360 | https://o360.com/products/patient-education-videos/ | 2026-12-10 | Two libraries (dental, medical) embedded in the websites it builds; not footage of your practice; medical library is a separate subscription; pricing on request |
 | `o360-social` | O360 | https://o360.com/products/patient-education-videos/ | 2026-12-10 | The library works alongside ad landing pages, social posts and email follow-ups |
 | `deardoctor-library` | Dear Doctor | https://www.dentalvideos.com/ | 2026-12-10 | Website video library subscription, over 70 videos, on-screen narrators, new videos included, installed by their team (page footer says © 2018) |
@@ -721,6 +721,19 @@ or its URL or date differs.
 | `synthesia-ads` | Synthesia | https://www.synthesia.io/legal/acceptable-use-policy | 2026-12-10 | (Last updated 19 November 2026) Stock avatar in promoted/boosted/paid social ads needs Synthesia's written consent; custom avatar needs the person's consent |
 | `synthesia-condition` | Synthesia | https://www.synthesia.io/legal/acceptable-use-policy | 2026-12-10 | Stock avatar may not imply the actor has a stated medical condition or holds stated opinions, except on enterprise plans |
 | `canva-*`, `webfx-agency-range` | Canva, WebFX | see `claims.ts` | 2026-11-16 | Quoted on the options and Canva pages (unchanged this round) |
+
+**Re-read 2026-12-11 (honesty pass before release).** Every source above was fetched again: HeyGen pricing
+($0 plan 3 watermarked videos a month up to 1 minute, Creator $29/mo and Pro $49/mo billed monthly, custom
+avatar, 175+ languages), HeyGen's dental guide, Synthesia's policy (still "Last Updated: November 19, 2026"),
+ADA Toothflix, Spear, ViewMedica, O360, Dear Doctor, Optio and WebFX all still say what the claims say. One
+fix: the Optio order page no longer lists chairside slides or the in-office license; both are on
+https://www.optiopublishing.com/dental-videos, so `optio-subtitles` now cites that page (read 2026-12-11).
+The avatar pages' other external statements were checked too: ADA Code of Ethics 5.F.1 (byline content
+without truthful disclosure of source and authorship is misleading), Meta's labeling post (disclosure
+required for photorealistic video), TikTok's integrity guidelines (label realistic AI-generated content),
+YouTube help 14328491 (disclose realistic altered or synthetic content). Not re-verified: the four Canva
+pages return 403 to automated requests, so the `canva-*` claims keep their 2026-11-16 reading date, which
+the pages show next to each claim.
 
 **Off-site candidates (owner decides; nothing was submitted).** Listings where a clinic owner or an answer
 engine looks for alternatives to the products above: AlternativeTo (as an alternative to Toothflix/HeyGen),
