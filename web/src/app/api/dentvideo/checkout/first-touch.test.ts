@@ -88,14 +88,14 @@ describe("checkout_opened: the account's first touch and the device", () => {
     expect((await checkout({ plan: "practice", interval: "month", attribution: { device: "desktop" } })).status).toBe(200);
     const [row] = await opened(1);
     expect(row.clinic_id).toBe(A.clinic);
-    expect(row.props).toEqual({ ...META, device: "desktop", tier: "practice", interval: "month", via: "api", geo: "US", utm_from: "account" });
+    expect(row.props).toEqual({ ...META, device: "desktop", tier: "practice", interval: "month", via: "api", currency: "USD", geo: "US", utm_from: "account" });
   });
 
   it("the tab's own tags win, unchanged (no fallback, no marker)", async () => {
     as(A, { dv_first_touch: META });
     await checkout({ plan: "starter", interval: "month", attribution: { utm_source: "newsletter", utm_medium: "email", device: "mobile" } });
     const [row] = await opened(1);
-    expect(row.props).toEqual({ utm_source: "newsletter", utm_medium: "email", device: "mobile", tier: "starter", interval: "month", via: "api", geo: "US" });
+    expect(row.props).toEqual({ utm_source: "newsletter", utm_medium: "email", device: "mobile", tier: "starter", interval: "month", via: "api", currency: "USD", geo: "US" });
   });
 
   it("a request from today's UI (plan and interval only) still gets the fallback", async () => {
@@ -137,7 +137,7 @@ describe("checkout_opened: the account's first touch and the device", () => {
     as(A, {}, { dv_first_touch: META });
     await checkout({ plan: "practice", interval: "month", attribution: { utm_from: "account", dv_first_touch: "meta" } });
     const [row] = await opened(1);
-    expect(row.props).toEqual({ tier: "practice", interval: "month", via: "api", geo: "US" });
+    expect(row.props).toEqual({ tier: "practice", interval: "month", via: "api", currency: "USD", geo: "US" });
   });
 
   it("cross-account: A's first touch never reaches B's checkout, and B's own stays B's", async () => {
@@ -150,7 +150,46 @@ describe("checkout_opened: the account's first touch and the device", () => {
     const [a, b, b2] = await opened(3);
     expect([a.clinic_id, b.clinic_id, b2.clinic_id]).toEqual([A.clinic, B.clinic, B.clinic]);
     expect(a.props).toMatchObject(META);
-    expect(b.props).toEqual({ tier: "practice", interval: "month", via: "api", geo: "US" });
-    expect(b2.props).toEqual({ utm_source: "google", utm_medium: "cpc", utm_from: "account", tier: "starter", interval: "month", via: "api", geo: "US" });
+    expect(b.props).toEqual({ tier: "practice", interval: "month", via: "api", currency: "USD", geo: "US" });
+    expect(b2.props).toEqual({ utm_source: "google", utm_medium: "cpc", utm_from: "account", tier: "starter", interval: "month", via: "api", currency: "USD", geo: "US" });
+  });
+});
+
+describe("checkout_opened: the currency the checkout charges in (per ad market)", () => {
+  const inCountry = (country: string) => {
+    as(A);
+    session.clinic = { ...session.clinic, profile: { language: "en", country } };
+  };
+
+  it("GB clinic: USD, IE clinic: EUR, TR clinic: TRY — on the API path, matching what Dodo is asked to bill", async () => {
+    for (const [country, currency] of [["GB", "USD"], ["IE", "EUR"], ["TR", "TRY"]] as const) {
+      inCountry(country);
+      expect((await checkout({ plan: "starter", interval: "month" })).status, country).toBe(200);
+    }
+    const got = await opened(3);
+    expect(got.map((r) => r.props.currency)).toEqual(["USD", "EUR", "TRY"]);
+    expect(got.map((r) => r.props.via)).toEqual(["api", "api", "api"]);
+    expect([0, 1, 2].map((i) => sent(i).billing_currency)).toEqual(["USD", "EUR", "TRY"]);
+  });
+
+  it("the static-link path (no API key) carries the same currency", async () => {
+    vi.stubEnv("DODO_API_KEY", "");
+    for (const country of ["GB", "IE", "TR"]) {
+      inCountry(country);
+      expect((await checkout({ plan: "practice", interval: "month" })).status, country).toBe(200);
+    }
+    const got = await opened(3);
+    expect(got.map((r) => [r.props.via, r.props.currency])).toEqual([
+      ["link", "USD"],
+      ["link", "EUR"],
+      ["link", "TRY"],
+    ]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("the browser's attribution cannot set the currency", async () => {
+    inCountry("IE");
+    await checkout({ plan: "starter", interval: "month", attribution: { currency: "TRY" } });
+    expect((await opened(1))[0].props.currency).toBe("EUR");
   });
 });

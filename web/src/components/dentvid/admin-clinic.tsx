@@ -26,6 +26,7 @@ const EVENT_LABEL: Record<string, string> = {
   plan_viewed: "Saw the plans",
   plan_clicked: "Clicked a plan",
   checkout_opened: "Opened checkout",
+  payment_failed: "Card declined at checkout",
   payment_succeeded: "Paid",
   week_ready: "Videos ready",
   video_approved: "Approved a video",
