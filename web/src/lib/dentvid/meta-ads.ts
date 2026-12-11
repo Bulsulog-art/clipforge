@@ -125,7 +125,7 @@ export function metaAllowedPath(pathname: string): boolean {
  * left out, it would be taken out of the address for measured visitors.
  */
 const QUERY_OK =
-  /^(?:fbclid|utm_[a-z_]{1,20}|gclid|gbraid|wbraid|lang|mode|step|next|plan|billing|payment|campaign_id|adset_id|ad_id|campaign_name|adset_name|ad_name|placement|site_source_name|h_ad_id|igshid|igsh|mibextid)$/;
+  /^(?:fbclid|utm_[a-z_]{1,20}|gclid|gbraid|wbraid|lang|mode|step|next|plan|flow|billing|payment|campaign_id|adset_id|ad_id|campaign_name|adset_name|ad_name|placement|site_source_name|h_ad_id|igshid|igsh|mibextid)$/;
 const QUERY_PRIVATE = /^(?:demo|dv_internal|t|v|token|token_hash|access_token|refresh_token|sig|signature|code|otp|key|secret|session|auth|invite|email|e|mail|phone|name|clinic|clinic_id|owner_id|user|user_id|uid|id)$/i;
 
 /** "ok": only allowed keys. "private": a token or personal key (the pixel stays off). "foreign": other keys, to be taken out first. */

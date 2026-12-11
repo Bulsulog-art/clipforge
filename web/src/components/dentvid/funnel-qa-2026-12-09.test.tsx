@@ -209,7 +209,8 @@ describe("the email code is asked for right after sign-up, and can wait", () => 
   });
 
   it("code_verified says which screen the code was entered on, and nothing else new", () => {
-    expect(DV_EVENT_PROPS.code_verified.where).toEqual({ kind: "enum", values: ["signup", "plan", "app"] });
+    // "fast": the one-screen start's code card (2026-12-11).
+    expect(DV_EVENT_PROPS.code_verified.where).toEqual({ kind: "enum", values: ["signup", "plan", "app", "fast"] });
     expect(sanitizeProps("code_verified", { where: "signup", utm_source: "meta" })).toMatchObject({ where: "signup", utm_source: "meta" });
     expect(sanitizeProps("code_verified", { where: "elsewhere" })).not.toHaveProperty("where");
     expect(sanitizeProps("code_verified", { where: "plan", email: "dr@clinic.example" })).not.toHaveProperty("email");

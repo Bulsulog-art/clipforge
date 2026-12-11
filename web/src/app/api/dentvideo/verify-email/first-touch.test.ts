@@ -138,6 +138,12 @@ describe("code_verified: which screen the code was entered on (funnel QA 2026-12
     expect(gate.row.props).toEqual({ where: "plan", geo: "US" });
   });
 
+  it("the one-screen start's code card is counted as where: fast (fast-start.tsx)", async () => {
+    const fast = await confirmWith({ where: "fast", attribution: { utm_source: "meta", utm_medium: "paid_social" } });
+    expect(fast.res).toMatchObject({ status: 200, body: { verified: true } });
+    expect(fast.row.props).toEqual({ utm_source: "meta", utm_medium: "paid_social", where: "fast", geo: "US" });
+  });
+
   it("an older page that sends no screen, or a made-up one, still confirms; the event simply has no where", async () => {
     const none = await confirmWith({});
     expect(none.res).toMatchObject({ status: 200, body: { verified: true } });

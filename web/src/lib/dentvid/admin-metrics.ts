@@ -275,6 +275,9 @@ export const FUNNEL: FunnelStepDef[] = [
   { key: "teaser", event: "preview_started", label: "Tried the landing preview", where: { where: "landing" } },
   { key: "cta", event: "cta_clicked", label: "Clicked a sign-up button" },
   { key: "signupStart", event: "signup_started", label: "Started the sign-up form" },
+  // The one-screen start (fast-start.tsx): seen, and sent with a plan. Its later steps share the rows below.
+  { key: "fastView", event: "fast_start_viewed", label: "Saw the one-screen start" },
+  { key: "fastSent", event: "fast_start_submitted", label: "Sent the one-screen start" },
   { key: "signup", event: "signup_completed", label: "Signed up" },
   { key: "clinic", event: "clinic_saved", label: "Clinic saved" },
   { key: "preview", event: "preview_step_viewed", label: "Saw their preview" },

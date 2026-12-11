@@ -204,7 +204,8 @@ describe("landing page structure", () => {
     expect(tryAt).toBeGreaterThan(samples);
     const teaser = page.indexOf('data-cta="teaser"');
     const teaserLink = page.slice(page.lastIndexOf("<a ", teaser), page.indexOf(">", teaser));
-    expect(teaserLink).toMatch(new RegExp(`href="[^"]*/start\\?lang=${l}"`));
+    // 2026-12-11: into the one-screen start (fast-start.tsx), which reads the preview's name, colour and logo.
+    expect(teaserLink).toMatch(new RegExp(`href="[^"]*/start\\?flow=fast&amp;lang=${l}"`));
     expect(page.replace(/&#x27;/g, "'")).toContain(LANDING[l].hero.ctaHint);
     expect((page.match(/data-cta="pricing"/g) ?? []).length).toBe(2);
     // The hero's "from" line: the template around Starter's server-rendered USD price.

@@ -12,6 +12,7 @@ import { HOW_SHOT_SIZES, type HowShot } from "@/content/landing/how-shots";
 import { homeFaq, homeTierFeatures } from "@/content/landing/home";
 import { landingJsonLd } from "@/lib/dentvid/seo";
 import { dvHref } from "@/lib/dentvid/host";
+import { fastStartHref } from "@/lib/dentvid/fast-start-href";
 import { typeset } from "@/lib/dentvid/typeset";
 import { AdHeroVideo, PhoneFrame, type HeroPick } from "./phone";
 import { CurrencyNote, FromPrice, PriceRegion, TaxSuffix, TierPrice } from "./price";
@@ -276,7 +277,6 @@ function How({ locale }: { locale: Locale }) {
 function Pricing({ locale }: { locale: Locale }) {
   const c = LANDING[locale];
   const p = c.pricing;
-  const start = dvHref(`/dentvideo/start?lang=${locale}`);
   return (
     <section id="pricing" aria-labelledby="pricing-heading" className="scroll-mt-20 border-t border-dv-line bg-gradient-to-b from-dv-paper to-[#f6f1e9]">
       {/* Shows EUR / TL instead of USD where that is what Dodo charges the visitor (the hero's "from" price too). */}
@@ -315,7 +315,7 @@ function Pricing({ locale }: { locale: Locale }) {
                   ))}
                 </ul>
                 <div className="mt-auto pt-8">
-                  <TrackedLink href={start} locale={locale} where="pricing" className={`dv-btn w-full text-balance px-5 py-3.5 text-[0.9375rem] ${featured ? "dv-btn-primary" : "dv-btn-secondary !text-dv-teal"}`}>
+                  <TrackedLink href={dvHref(fastStartHref(locale, TIER_IDS[i]))} locale={locale} where="pricing" className={`dv-btn w-full text-balance px-5 py-3.5 text-[0.9375rem] ${featured ? "dv-btn-primary" : "dv-btn-secondary !text-dv-teal"}`}>
                     {p.cta}
                     <ArrowRight className="dv-nudge h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                   </TrackedLink>
@@ -431,7 +431,7 @@ export function DentVideoLanding({ locale }: { locale: Locale }) {
       {locale === "en" && <LanguageHint />}
       <Hero locale={locale} />
       <Samples locale={locale} />
-      <Teaser locale={locale} copy={LANDING[locale].teaser} href={dvHref(`/dentvideo/start?lang=${locale}`)} />
+      <Teaser locale={locale} copy={LANDING[locale].teaser} href={dvHref(fastStartHref(locale))} />
       <How locale={locale} />
       <Pricing locale={locale} />
       <Faq locale={locale} />

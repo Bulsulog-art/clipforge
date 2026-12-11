@@ -326,13 +326,16 @@ describe("paid social first screen", () => {
     expect(block).toContain('grid-template-areas: "head" "phone" "actions" "lead" "hint" "facts"');
   });
 
-  it("the preview takes the name from the first screen as if typed there", () => {
-    const teaser = fs.readFileSync(path.join(__dirname, "teaser.tsx"), "utf8");
-    expect(teaser).toMatch(/window\.addEventListener\(HERO_NAME_EVENT, fromHero\)/);
-    expect(teaser).toMatch(/fromHero = \(e: Event\) => \{[\s\S]*?touch\(\);[\s\S]*?setName\(v\.slice\(0, 80\)\)/);
+  it("a typed name goes on to the one-screen start (fast-start.tsx), carried in the tab; an empty one to the preview", () => {
+    // 2026-12-11 (fast checkout): the name is already on the sample's plate as it is typed, so the next screen is
+    // the one-screen start, which shows it on the sample again and takes it into the account.
     const form = fs.readFileSync(path.join(__dirname, "hero-name.tsx"), "utf8");
+    expect(form).toMatch(/if \(v\) \{\s*trackDv\("cta_clicked", \{ locale, props: \{ where: "hero_name" \} \}\);\s*carryName\(v\);\s*window\.location\.assign\(dvHref\(fastStartHref\(locale\)\)\);/);
     expect(form).toMatch(/trackDv\("try_clicked", \{ locale, props: \{ where: "hero_name" \} \}\)/);
-    expect(form).toMatch(/new CustomEvent\(HERO_NAME_EVENT, \{ detail: v \}\)/);
+    // The fast screen reads the same seed the landing's preview writes (name, colour, logo).
+    const fast = fs.readFileSync(path.join(__dirname, "fast-start.tsx"), "utf8");
+    expect(form).toContain("sessionStorage.setItem(TEASER_KEY");
+    expect(fast).toContain("sessionStorage.getItem(TEASER_KEY)");
     // No claim, no number, no offer of its own: every word comes from the landing's copy.
     expect(form).not.toMatch(/>[^<{}]*[A-Za-z]{3,}[^<{}]*</);
   });
