@@ -9,14 +9,11 @@ export const pl: LandingContent = {
     ogDescription: "Pięć gotowych filmów dla pacjentów w każdy poniedziałek. Państwo zatwierdzają.",
   },
   hero: {
-    eyebrow: "Dla gabinetów stomatologicznych · Edukacja, nie reklama",
     h1: "Pięć filmów edukacyjnych dla gabinetu stomatologicznego co\u00a0poniedziałek.",
     lead: "Gotowe, z lektorem i napisami, z logo i w kolorach gabinetu. Każdy scenariusz jest sprawdzany przez oprogramowanie pod kątem zasad reklamy usług medycznych i poprawności klinicznej, zanim go Państwo zobaczą. Państwo zatwierdzają i udostępniają z własnego konta.",
     cta: "Zobaczyć z nazwą gabinetu",
     ctaHint: "Podgląd z nazwą gabinetu, bez rejestracji",
-    samplesLink: "Obejrzeć trzy przykładowe filmy",
     priceNote: "rozliczenie miesięczne, rezygnacja w dowolnym momencie",
-    facts: ["Bez Państwa akceptacji nic nie zostanie opublikowane", "Bez awatarów, fikcyjnych lekarzy i pacjentów w kadrze", "Pierwszy tydzień zwykle w ciągu godziny (Practice: nieco dłużej)"],
   },
   mock: { ready: "Gotowe do akceptacji", copied: "Opis skopiowany" },
   video: { play: "Odtwórz", pause: "Wstrzymaj" },
@@ -53,6 +50,7 @@ export const pl: LandingContent = {
     heading: "Trzy filmy przygotowane przez DentVideo",
     text: "Przygotowane przez DentVideo dla gabinetu demonstracyjnego: z lektorem, napisami i po kontroli oprogramowania. Te trzy wybraliśmy jako przykłady i sami dobraliśmy do nich zdjęcia w tle. Filmy dla Państwa gabinetu powstają w wybranym języku, kolorach i tonie, o zabiegach, które Państwo wykonują.",
     badge: "Gabinet demonstracyjny",
+    specs: ["1080 × 1920 na Reels, TikTok i WhatsApp", "Napisy wtopione w obraz", "Lektor w wybranym języku", "Filmy w dziesięciu językach"],
   },
   value: {
     heading: "Co się zmienia dla Państwa gabinetu",
@@ -73,6 +71,7 @@ export const pl: LandingContent = {
       { title: "Obejrzeć, zatwierdzić, udostępnić.", text: "Cały tydzień jednym dotknięciem albo film po filmie. Na telefonie zatwierdzony film otwiera menu udostępniania z opisem już skopiowanym." },
     ],
     shots: ["Ekran ustawień gabinetu w aplikacji DentVideo", "Tydzień filmów w aplikacji DentVideo, gotowy do przejrzenia", "Przeglądanie filmu w aplikacji DentVideo: zatwierdzić lub odrzucić"],
+    trust: "Nic nie zostaje opublikowane bez Państwa akceptacji. Każdy scenariusz jest dwukrotnie sprawdzany przez oprogramowanie, zanim go Państwo zobaczą: raz pod kątem zasad reklamy usług medycznych, raz pod kątem poprawności klinicznej. To automatyczna kontrola, a nie porada prawna.",
   },
   control: {
     heading: "Bez Państwa nic nie wychodzi",
@@ -231,8 +230,6 @@ export const pl: LandingContent = {
   ],
   final: {
     heading: "Proszę zobaczyć pierwszy film Państwa gabinetu.",
-    text: "Wystarczy dodać logo, by w kilka sekund zobaczyć je na prawdziwym filmie. Bez konta i bez danych płatniczych.",
-    textPhone: "Wystarczy wpisać nazwę gabinetu, by w kilka sekund zobaczyć ją na prawdziwym filmie. Bez konta i bez danych płatniczych.",
     cta: "Zobaczyć z nazwą gabinetu",
     small: "Od {price} miesięcznie · rezygnacja w dowolnym momencie · Państwo zatwierdzają wszystko",
   },

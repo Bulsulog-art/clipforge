@@ -9,14 +9,11 @@ export const de: LandingContent = {
     ogDescription: "Aufklärung statt Werbung. Jeden Montag fertig.",
   },
   hero: {
-    eyebrow: "Für Zahnarztpraxen · Aufklärung statt Werbung",
     h1: "Fünf Aufklärungsvideos für Ihre Zahnarztpraxis, jeden Montag.",
     lead: "Fertig vertont, untertitelt, mit Ihrem Logo und in Ihren Praxisfarben. Jedes Skript wird mit Blick auf das Werberecht Ihres Landes geschrieben und vorab softwaregestützt auf fachliche Richtigkeit geprüft. Sie geben frei und teilen über Ihr eigenes Konto.",
     cta: "Mit Ihrem Praxisnamen ansehen",
     ctaHint: "Vorschau mit Ihrem Praxisnamen, ohne Anmeldung sichtbar",
-    samplesLink: "Drei Beispielvideos ansehen",
     priceNote: "monatlich kündbar",
-    facts: ["Ohne Ihre Freigabe wird nichts veröffentlicht", "Keine Avatare, keine erfundenen Ärzte, keine Patienten im Bild", "Erste Woche meist innerhalb einer Stunde (Practice: etwas länger)"],
   },
   mock: { ready: "Bereit zur Freigabe", copied: "Beitragstext kopiert" },
   video: { play: "Abspielen", pause: "Pausieren" },
@@ -53,6 +50,7 @@ export const de: LandingContent = {
     heading: "Drei Videos von DentVideo",
     text: "Von DentVideo für eine Demo-Praxis erstellt: vertont, untertitelt und softwaregestützt geprüft. Diese drei haben wir als Beispiele ausgewählt, die Hintergrundfotos haben wir selbst ausgesucht. Ihre Videos entstehen in Ihrer Sprache, Ihren Farben und Ihrem Ton, zu Ihren Leistungen.",
     badge: "Demo-Praxis",
+    specs: ["1080 × 1920 für Reels, TikTok und WhatsApp", "Untertitel fest eingebrannt", "In Ihrer Sprache vertont", "Videos in zehn Sprachen"],
   },
   value: {
     heading: "Was sich für Ihre Praxis ändert",
@@ -73,6 +71,7 @@ export const de: LandingContent = {
       { title: "Ansehen, freigeben, teilen.", text: "Die ganze Woche mit einem Klick freigeben oder jedes Video einzeln. Auf dem Smartphone öffnet ein freigegebenes Video das Teilen-Menü, der Beitragstext ist schon kopiert." },
     ],
     shots: ["Die Praxis-Einstellungen in der DentVideo-App", "Eine Woche Videos in der DentVideo-App, bereit zur Prüfung", "Ein Video in der DentVideo-App prüfen: freigeben oder ablehnen"],
+    trust: "Ohne Ihre Freigabe wird nichts veröffentlicht. Jedes Skript wird vorab zweimal softwaregestützt geprüft: einmal mit Blick auf das Werberecht, einmal auf fachliche Richtigkeit. Das ist eine automatische Prüfung, keine Rechtsberatung.",
   },
   control: {
     heading: "Ohne Sie geht nichts hinaus",
@@ -231,8 +230,6 @@ export const de: LandingContent = {
   ],
   final: {
     heading: "Sehen Sie das erste Video Ihrer Praxis.",
-    text: "Fügen Sie Ihr Logo hinzu und sehen Sie es in Sekunden in einem echten Video. Ohne Konto, ohne Zahlungsdaten.",
-    textPhone: "Geben Sie den Namen Ihrer Praxis ein und sehen Sie ihn in Sekunden in einem echten Video. Ohne Konto, ohne Zahlungsdaten.",
     cta: "Mit Ihrem Praxisnamen ansehen",
     small: "Ab {price} im Monat · monatlich kündbar · Sie geben alles frei",
   },

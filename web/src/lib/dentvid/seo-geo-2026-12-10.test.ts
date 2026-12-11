@@ -115,9 +115,9 @@ describe("homepage says 'dental' in its title, H1 and description, in every lang
     expect(c.meta.description.length, l).toBeLessThanOrEqual(155);
   });
 
-  it("English H1 keeps the clinic's two steps", () => {
-    expect(LANDING.en.hero.h1).toMatch(/^Dental patient-education videos/);
-    expect(LANDING.en.hero.h1).toMatch(/You\sapprove\.\sYou\spost\./);
+  it("English H1 says dental first; the clinic's two steps close the lead (home redesign 2026-12-10)", () => {
+    expect(LANDING.en.hero.h1).toBe("Dental patient-education videos, every Monday.");
+    expect(LANDING.en.hero.lead).toMatch(/You approve, then post/);
   });
 });
 

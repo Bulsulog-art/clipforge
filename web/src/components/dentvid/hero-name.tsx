@@ -10,15 +10,16 @@ export const HERO_NAME_EVENT = "dv-hero-name";
 export const HERO_TYPING_EVENT = "dv-hero-typing";
 
 /**
- * Over the hero's sample video, where every DentVideo video carries the clinic's logo plate (top right; the
- * samples show their demo clinic's there): a white plate with the name the visitor types in the first screen's
- * field, "Your clinic" until then. So the first screen of a visit from our ad (which promises "with your
- * logo") shows the visitor's own clinic on the video, not a demo clinic's initials. Shown only on a paid
- * social visit (dv-paid-only); the real preview with their name and logo is the next section (#try).
- * Sized in the video's own width (cqw), so it covers the demo plate at any phone size. Decorative for
- * screen readers: the field says the same.
+ * Over the hero's sample video, where every DentVideo video carries the clinic's name or logo (the samples show
+ * their demo clinic's there): a white plate with the name the visitor types in the first screen's field, "Your
+ * clinic" until then. So the first screen of a visit from our ad (which promises "with your logo") shows the
+ * visitor's own clinic on the video, not a demo clinic's. Shown only on a paid social visit (dv-paid-only); the
+ * real preview with their name and logo is the next section (#try).
+ * Shaped like the sample's own plate (dentvideo-samples.ts `plate`).
+ * Sized in the video's own width (cqw), so it covers the demo plate at any phone size. Decorative for screen
+ * readers: the field says the same.
  */
-export function ClinicBadgeOverlay({ placeholder, className = "" }: { placeholder: string; className?: string }) {
+export function ClinicBadgeOverlay({ placeholder, plate, className = "" }: { placeholder: string; plate?: BadgePlate; className?: string }) {
   const [name, setName] = useState("");
   useEffect(() => {
     const on = (e: Event) => {
@@ -29,18 +30,30 @@ export function ClinicBadgeOverlay({ placeholder, className = "" }: { placeholde
     return () => window.removeEventListener(HERO_TYPING_EVENT, on);
   }, []);
   const shown = name.trim() || placeholder;
+  // Pill: 7.6 % / 13.2 %, 4.2 % high, to `right` %, drawn 0.6 % larger. Square: right 6.1 %, top 13.1 %, 9.4 % high.
   return (
-    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 [container-type:inline-size] ${className}`} data-clinic-badge>
-      {/* The samples' plate: 92 x 90 px at 415, 126 of a 540 x 960 frame (right 6.1 %, top 13.1 %, height 9.4 %). */}
-      <span
-        dir="auto"
-        className="absolute right-[6.1%] top-[13.1%] flex h-[9.4%] min-w-[17%] max-w-[80%] items-center justify-center truncate rounded-[2.4cqw] bg-white px-[3cqw] text-[length:max(8.5px,4.6cqw)] font-semibold leading-none text-[#0f5c5c] shadow-[0_1px_3px_rgba(0,0,0,0.18)]"
-      >
-        <span className="truncate">{shown}</span>
-      </span>
+    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 [container-type:inline-size] ${className}`} data-clinic-badge={plate?.kind ?? "square"}>
+      {plate?.kind === "pill" ? (
+        <span
+          dir="auto"
+          className="absolute left-[7%] top-[12.8%] flex h-[5%] max-w-[86%] items-center rounded-full bg-white px-[3.4cqw] text-[length:max(8px,3.8cqw)] font-bold leading-none text-[#0e1a1a] shadow-[0_1px_4px_rgba(14,26,26,0.16)]"
+          style={{ minWidth: `${Math.min(86, plate.right - 7.6 + 1.2)}%` }}
+        >
+          <span className="truncate">{shown}</span>
+        </span>
+      ) : (
+        <span
+          dir="auto"
+          className="absolute right-[6.1%] top-[13.1%] flex h-[9.4%] min-w-[17%] max-w-[80%] items-center justify-center truncate rounded-[2.4cqw] bg-white px-[3cqw] text-[length:max(8.5px,4.6cqw)] font-semibold leading-none text-[#0f5c5c] shadow-[0_1px_3px_rgba(0,0,0,0.18)]"
+        >
+          <span className="truncate">{shown}</span>
+        </span>
+      )}
     </div>
   );
 }
+
+export type BadgePlate = { kind: "pill"; right: number };
 
 /**
  * The clinic-name field on the first screen of a visit from a paid social ad (lib/dentvid/paid-landing;
