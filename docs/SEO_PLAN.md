@@ -647,7 +647,102 @@ read at source; the sandbox could not reach them tonight, so the guide was not w
   `spanish-dental-patient-education-videos`, each with a llms.txt quick answer and inbound links from the US rules,
   review-reply, waiting room and US patient-education guides.
 
-## 17. English ad markets without a guide: Australia and Canada (2026-12-11, branch `claude/seo-en-markets`)
+## 17. Comparison round: libraries and AI avatar tools (2026-12-10, branch `claude/geo-compare`)
+
+**Why.** Search Console (28 days to 2026-12-10): 11 clicks, 933 impressions, average position 37; top queries
+"dental social media", "dental patient education videos", "dental social media post ideas", "patient education
+dental implants". A free web search for "dental patient education videos for clinics" returns ADA Toothflix,
+Spear, O360, Dear Doctor (dentalvideos.com), HeyGen's own dental guide and agency blogs; dentvideo.com does not
+appear, not even for "dentvideo.com". Answer engines quote those pages, so this round answers the same
+questions with sourced, dated, fair comparisons.
+
+**Measured first (live, 2026-12-10).** Sitemap 200 with 201 URLs; the /videos pages return 200 with a
+self-canonical, one H1, reciprocal hreflang with x-default and parseable JSON-LD. On-page SEO is not the
+bottleneck; indexing and corroboration are (see `docs/BRAND_SEARCH_PLAN.md`).
+
+**Pages.**
+
+| URL | Lang | Question it answers |
+| --- | --- | --- |
+| `/videos/dentvideo-vs-heygen-ai-avatar-videos` | en | HeyGen / Synthesia or DentVideo for a clinic's videos? |
+| `/videos/dentvideo-oder-heygen-ki-avatar-zahnarztpraxis` | de | same |
+| `/videos/dentvideo-o-heygen-avatares-ia-clinica-dental` | es | same |
+| `/videos/dentvideo-ou-heygen-avatars-ia-cabinet-dentaire` | fr | same |
+| `/videos/dentvideo-mu-heygen-mi-yapay-zeka-avatar` | tr | same |
+| `/videos/dentvideo-heygen-ai-avatar-hikaku` | ja | same |
+| `/videos/dentvideo-am-heygen-afatar-iyadat-al-asnan` | ar | same |
+| `/videos/dentvideo-czy-heygen-awatary-ai-gabinet-stomatologiczny` | pl | same |
+| `/videos/dental-patient-education-video-libraries-compared` (changed) | en | Toothflix, Spear, ViewMedica, Optio, O360 or Dear Doctor? Implant videos: where from? |
+| `/videos/ways-to-make-dental-patient-education-videos` (changed) | en | adds a 40–60 word answer to "what should a dental clinic post on social media?" |
+
+**Not built, on purpose.** Separate "DentVideo vs Toothflix" and "vs Spear" pages would repeat the library
+comparison almost word for word: the same mistake that was merged away with 301s on 2026-12-10
+(`lib/dentvid/merged-pages.ts`). The library page carries those names in its title, H1 and table instead.
+Options hubs in fr/ja/ar/pl were also left out: each of those languages already has a page answering
+"how do we get videos" (fr `marketing-dentaire-agence-ou-outil`, ja/ar/pl the patient-education guide and the
+product page), and a second one would compete with it. The library comparison stays English-only
+(`EN_ONLY_ANSWER_KINDS`): those products are sold in English with Spanish or French options.
+
+**Brief vs. source.** The brief listed O360 as "2,100+ animations"; O360's own page, read today, no longer
+gives a count (it says "two established libraries, one dental, one medical, … each covering hundreds of
+procedures"), so the page states only what O360 says now.
+
+**Google Suggest (en-US, 2026-12-10), the queries each page lists:** "heygen dentist", "heygen dental",
+"synthesia dental", "dear doctor dental videos", "toothflix dental clinic", "dental implant patient education
+video". Other markets: "heygen preise", "ki avatar erstellen", "synthesia kosten" (de); "heygen precio",
+"avatar ia para videos" (es); "heygen ai en français", "avatar ia qui parle" (fr); "heygen nedir", "heygen
+ücretli mi", "yapay zeka avatar video" (tr); "heygen 料金", "heygen 使い方", "aiアバター 動画作成" (ja);
+"heygen بالعربي", "فيديو ذكاء اصطناعي يتكلم" (ar); "heygen cennik", "heygen opinie", "mówiący awatar ai" (pl).
+Dental-specific avatar queries autocomplete only in English; the other languages show the brand and
+"AI avatar" queries clinic owners type before choosing a tool.
+
+### Source list: competitor claims (each one is a `CLAIMS` entry in `web/src/content/solutions/claims.ts`)
+
+Every statement about another company on a /videos page is one of these claims, rendered with its source host
+and the date read. `geo-compare.test.ts` fails if a claim quoted on the new pages is missing from this table
+or its URL or date differs.
+
+| Claim id | Company | Source (own page) | Read | What the page says |
+| --- | --- | --- | --- | --- |
+| `toothflix-series` | ADA Toothflix | https://www.ada.org/publications/ada-store-products/toothflix | 2026-11-16 | English complete series $699 member / $1,049 retail, 2–4 minute videos, one-time purchase |
+| `toothflix-terms` | ADA Toothflix | https://www.ada.org/publications/ada-store-products/toothflix | 2026-12-05 | One-time, no subscription, one office, 34 topics, links to embed / play chairside / email, Spanish voiceovers |
+| `toothflix-en-es` | ADA Toothflix | https://www.ada.org/publications/ada-store-products/toothflix | 2026-12-10 | English and Spanish complete series, 34 topics, $849 member / $1,274 retail; live actors, animations, voiceovers |
+| `spear-library` | Spear Education | https://www.speareducation.com/patient-education | 2026-12-05 | Included in most memberships; 250+ videos; chairside, lobby, text and email, website; Spanish subtitles (re-read 2026-12-10: unchanged, URL now redirects to /practice-memberships/patient-education/) |
+| `spear-social` | Spear Education | https://www.speareducation.com/patient-education | 2026-12-05 | Suggests sharing lobby videos on social media and adding videos to procedure pages |
+| `viewmedica-dental` | ViewMedica | https://viewmedica.com/ondemand-patient-education-videos/see-videos/dental/ | 2026-12-05 | Dental videos for website, office apps, brochures; "thousands of videos" |
+| `optio-library` | Optio Dentistry | https://www.optiopublishing.com/dental-videos | 2026-11-16 | Library for chairside and website, French and Spanish subtitles |
+| `optio-price` | Optio Dentistry | https://optiopublishing.com/order | 2026-11-16 | $49 a month |
+| `optio-subtitles` | Optio Dentistry | https://www.optiopublishing.com/dental-videos | 2026-12-11 | Embed codes, apps, slides, EN/FR/ES subtitles, in-office license |
+| `o360-library` | O360 | https://o360.com/products/patient-education-videos/ | 2026-12-10 | Two libraries (dental, medical) embedded in the websites it builds; not footage of your practice; medical library is a separate subscription; pricing on request |
+| `o360-social` | O360 | https://o360.com/products/patient-education-videos/ | 2026-12-10 | The library works alongside ad landing pages, social posts and email follow-ups |
+| `deardoctor-library` | Dear Doctor | https://www.dentalvideos.com/ | 2026-12-10 | Website video library subscription, over 70 videos, on-screen narrators, new videos included, installed by their team (page footer says © 2018) |
+| `heygen-plans` | HeyGen | https://www.heygen.com/pricing | 2026-12-10 | $0 plan: 3 watermarked videos/month up to 1 minute; Creator $29/mo; Pro $49/mo; custom avatar with own voice and likeness; 175+ languages and dialects |
+| `heygen-accuracy` | HeyGen | https://www.heygen.com/blog/how-to-create-dental-patient-education-videos | 2026-12-10 | "The platform also renders whatever script you give it, so clinical accuracy stays with your team"; dentist watches a preview with sound on |
+| `synthesia-ads` | Synthesia | https://www.synthesia.io/legal/acceptable-use-policy | 2026-12-10 | (Last updated 19 November 2026) Stock avatar in promoted/boosted/paid social ads needs Synthesia's written consent; custom avatar needs the person's consent |
+| `synthesia-condition` | Synthesia | https://www.synthesia.io/legal/acceptable-use-policy | 2026-12-10 | Stock avatar may not imply the actor has a stated medical condition or holds stated opinions, except on enterprise plans |
+| `canva-*`, `webfx-agency-range` | Canva, WebFX | see `claims.ts` | 2026-11-16 | Quoted on the options and Canva pages (unchanged this round) |
+
+**Re-read 2026-12-11 (honesty pass before release).** Every source above was fetched again: HeyGen pricing
+($0 plan 3 watermarked videos a month up to 1 minute, Creator $29/mo and Pro $49/mo billed monthly, custom
+avatar, 175+ languages), HeyGen's dental guide, Synthesia's policy (still "Last Updated: November 19, 2026"),
+ADA Toothflix, Spear, ViewMedica, O360, Dear Doctor, Optio and WebFX all still say what the claims say. One
+fix: the Optio order page no longer lists chairside slides or the in-office license; both are on
+https://www.optiopublishing.com/dental-videos, so `optio-subtitles` now cites that page (read 2026-12-11).
+The avatar pages' other external statements were checked too: ADA Code of Ethics 5.F.1 (byline content
+without truthful disclosure of source and authorship is misleading), Meta's labeling post (disclosure
+required for photorealistic video), TikTok's integrity guidelines (label realistic AI-generated content),
+YouTube help 14328491 (disclose realistic altered or synthetic content). Not re-verified: the four Canva
+pages return 403 to automated requests, so the `canva-*` claims keep their 2026-11-16 reading date, which
+the pages show next to each claim.
+
+**Off-site candidates (owner decides; nothing was submitted).** Listings where a clinic owner or an answer
+engine looks for alternatives to the products above: AlternativeTo (as an alternative to Toothflix/HeyGen),
+SaaSHub, G2 and Capterra (category "patient education software"), Product Hunt, Crunchbase, a LinkedIn company
+page (then add each live URL to `SAME_AS` in `entity.ts`). Community answers in the owner's own name: r/Dentistry
+and r/DentalHygiene threads asking for patient-education video sources, Dentaltown forum, DentistryIQ comments.
+Search Console and Bing Webmaster Tools: request indexing for the nine /videos URLs above.
+
+## 18. English ad markets without a guide: Australia and Canada (2026-12-11, branch `claude/seo-en-markets`)
 
 - **Why:** the English Meta ads run in US, CA, GB, AU, IE and NZ, but the guides covered only the US and UK. A live
   audit of all 201 sitemap URLs (status, canonical, one H1, JSON-LD, noindex, duplicate titles) found no technical
