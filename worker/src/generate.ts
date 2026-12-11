@@ -9,7 +9,7 @@ import { logger } from "./logger.js";
 import { planFromPrompt } from "./remotion/plan-from-prompt.js";
 import { renderPlan } from "./remotion/render-plan.js";
 import { prepareVoiceover } from "./remotion/voiceover.js";
-import { ASPECTS, ScenePlanError, THEMES, totalSeconds } from "./remotion/scene-plan.js";
+import { ASPECTS, CLIPFORGE_THEMES, ScenePlanError, totalSeconds } from "./remotion/scene-plan.js";
 import { renderConcurrency } from "./remotion/capacity.js";
 import type { ScenePlan } from "./remotion/scene-plan.js";
 import { NARRATION_EXTRA_CREDITS, NARRATION_MAX_CHARS, applyNarrationChoice, generateCredits } from "./credit-pricing.js";
@@ -77,7 +77,7 @@ export function checkGenerateInput(p: GeneratePayload): GeneratePayload {
   }
   const settings = "This video's settings can't be used. Start a new one.";
   if (p.aspect !== undefined && p.aspect !== null && !Object.hasOwn(ASPECTS, p.aspect)) throw new GenerateInputError("aspect not offered", settings);
-  if (p.theme !== undefined && p.theme !== null && !(THEMES as readonly string[]).includes(p.theme)) throw new GenerateInputError("theme not offered", settings);
+  if (p.theme !== undefined && p.theme !== null && !(CLIPFORGE_THEMES as readonly string[]).includes(p.theme)) throw new GenerateInputError("theme not offered", settings);
   if (p.assetPaths !== undefined && (!Array.isArray(p.assetPaths) || p.assetPaths.length > GENERATE_MAX_ASSETS)) {
     throw new GenerateInputError("too many attachments", settings);
   }

@@ -24,7 +24,7 @@ import { markPaid, raiseOwnerAlert, webOpsStore } from "./ops-server";
 import { supabaseSubscriptionStore, type SubscriptionStore } from "./subscriptions";
 import type { PaymentFix, PaymentProblemKind } from "./lifecycle-email";
 import type { LifecycleStore, Sender } from "./lifecycle";
-import { ENQUEUE_TIMEOUT_MS, afterPaid, tellOwner, withTimeout, type ActivationDeps } from "./billing-activation";
+import { ENQUEUE_TIMEOUT_MS, afterPaid, recordFirstPaymentFailed, tellOwner, withTimeout, type ActivationDeps } from "./billing-activation";
 import { isAppleManaged, readClinicSource, setBillingSource, type AppleSubscriptionStore } from "./apple-store";
 import { adoptWaitingApple } from "./apple-webhook";
 import type { BillingConfirmNotice } from "./billing-confirm-email";
@@ -452,9 +452,15 @@ async function atRiskOnly(db: SupabaseClient, evt: DvWebhookEvent, deps: DvWebho
       return "failed";
     });
   }
-  await tell(db, deps, clinic.id, (c) =>
-    alerts.customerAtRisk({ clinic: { ...c, tier: c.tier ?? clinic.plan_tier ?? null }, event: evt.type, from: clinic.plan, to: clinic.plan, clinicEmailed: clinicEmail === "sent" }),
-  );
+  let country: string | null | undefined;
+  await tell(db, deps, clinic.id, (c) => {
+    country = c.country;
+    return alerts.customerAtRisk({ clinic: { ...c, tier: c.tier ?? clinic.plan_tier ?? null }, event: evt.type, from: clinic.plan, to: clinic.plan, clinicEmailed: clinicEmail === "sent" });
+  });
+  // Funnel: a card declined at the first checkout leaves no other event (renewal failures are not a funnel step).
+  // Not awaited and never rejects: the webhook's answer does not depend on it. The country is the one the
+  // owner's alert just read, so no extra query.
+  if (evt.type === "payment.failed" && firstAttempt) void recordFirstPaymentFailed(db, deps, { id: clinic.id, owner_id: clinic.owner_id }, country);
   return { status: 200, body: { ok: true, app: "dentvideo", ignored: evt.type, alerted: true, ...(clinicEmail ? { clinicEmail } : {}) } };
 }
 

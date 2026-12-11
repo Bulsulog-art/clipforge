@@ -125,12 +125,14 @@ RUN fc-match "Inter Bold" \
   && fc-list | grep -q "Noto Serif Display" \
   && fc-list | grep -q "Noto Sans CJK SC" \
   && fc-list | grep -q "Noto Sans CJK TC" \
+  && fc-list ":family=Inter Display:style=ExtraBold" family | grep -q "Inter Display" \
+  && fc-list ":family=Inter Display:style=SemiBold" family | grep -q "Inter Display" \
   && fc-list ":family=Inter:charset=0104 0105 0106 0107 0118 0119 0141 0142 0143 0144 015a 015b 0179 017a 017b 017c 011f 015f 0130 0131" family | grep -q Inter \
   && fc-list ":family=Noto Serif Display:charset=0104 0105 0106 0107 0118 0119 0141 0142 0143 0144 015a 015b 0179 017a 017b 017c 011f 015f 0130 0131" family | grep -q "Noto Serif Display" \
   && ffmpeg -h filter=ass > /dev/null \
   && yt-dlp --version \
   && node -e "require('@remotion/renderer').ensureBrowser().then(()=>console.log('chromium ok')).catch(e=>{console.error('chromium FAILED:',e.message);process.exit(1)})" \
-  && chown -R node:node /app/node_modules/.remotion 2>/dev/null || true
+  && (chown -R node:node /app/node_modules/.remotion 2>/dev/null || true)
 
 USER node
 # Liveness without starting a second node process: on the 2-core VPS under CPU

@@ -344,6 +344,13 @@ email link, used to lose the campaign's credit for those steps. Code: `web/src/l
   the browser cannot send it). A request with its own tags keeps them. Anonymous events never get any.
   `payment_succeeded` reads the paying clinic's owner (lookup bounded at 1.5 s; a failure only means the event
   goes without tags, the activation is unaffected).
+- **Where the checkout breaks (2026-12-11).** `payment_failed` (`first: true`) is a card declined on the
+  clinic's first checkout (Dodo `payment.failed` while the clinic was never active), recorded like
+  `payment_succeeded` (clinic id, the owner's first touch, internal flag), fire-and-forget: the webhook's answer
+  never waits for it. Renewal failures are not funnel events. `checkout_opened` carries `currency` (`USD`, `EUR`,
+  `TRY`: what the checkout charges in). `payment_failed` and an activating `payment_succeeded` carry the
+  clinic's `country` when the owner's alert has already read it (no extra query; renewals go without; `/admin`
+  places clinic events by the clinic's country anyway).
 - **Device kind.** Funnel events carry `device`: `mobile`, `tablet` or `desktop`, from the pointer type and
   screen size (`web/src/lib/dentvid/device.ts`). The user agent is never stored.
 - **Where it shows.** `/admin` credits an event by its own tags, else by the clinic's earliest sourced event,

@@ -226,7 +226,8 @@ describe("DentVideo public pages: browser bundle", () => {
     // tax is shown at checkout, and the decline form says the video is not replaced this week (both in
     // dentvideo-app.ts, which this page carries; ~1.4 KB). 413.55 with it.
     // 418 (2026-12-09, funnel QA): the same pixel guard and isInternalClient as the landing (~3 KB). 416.58 with it.
-    expect(kb(g.client)).toBeLessThan(418);
+    // 419 (2026-12-11, ad funnel): payment_failed and the currency / country rules in events.ts (~0.3 KB). 418.18 with it.
+    expect(kb(g.client)).toBeLessThan(419);
   });
 
   it("the middleware (run on every request) does not bundle the content modules", () => {

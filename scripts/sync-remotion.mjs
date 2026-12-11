@@ -43,6 +43,14 @@ const FILES = [
   "background-layer.tsx",
   "photo-overlay.ts",
   "script.ts",
+  // The clinical house look (video quality v2).
+  "clinical/roles.ts",
+  "clinical/photos.ts",
+  "clinical/topic.ts",
+  "clinical/layout.ts",
+  "clinical/measure.ts",
+  "clinical/diagrams.tsx",
+  "clinical/ClinicalVideo.tsx",
 ];
 
 function mirror(source, file) {

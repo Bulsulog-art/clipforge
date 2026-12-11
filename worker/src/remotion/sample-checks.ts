@@ -33,10 +33,17 @@ export const DARK = {
   floor: 32,
   /** A dark run longer than this is a finding (crossfades and photo changes dip for 0.2-0.6 s). */
   maxSeconds: 1.0,
+  /**
+   * A frame where at least this share of pixels is near white (>= 235) shows a
+   * text card, so it is not the dimmed caption-only scene, however dark its
+   * photo. Measured 2026-12-10: dimmed scenes on the live samples peak at 0.8%,
+   * the v3 brushing sample's darker photo behind its white card is 1.2-19%.
+   */
+  card: 0.05,
 } as const;
 
-/** Mean luma (0-255) of each sampled frame, at DARK.fps, from a downscaled grey decode. */
-export function measureFrameLuma(file: string, fps: number = DARK.fps): Promise<number[]> {
+/** Mean luma (0-255) and near-white pixel share (0-1) of each sampled frame, at DARK.fps, from a downscaled grey decode. */
+export function measureFrames(file: string, fps: number = DARK.fps): Promise<{ luma: number[]; white: number[] }> {
   const w = 54;
   const h = 96;
   return new Promise((resolve, reject) => {
@@ -47,16 +54,27 @@ export function measureFrameLuma(file: string, fps: number = DARK.fps): Promise<
       (err, stdout) => {
         if (err) return reject(err);
         const px = w * h;
-        const out: number[] = [];
+        const luma: number[] = [];
+        const white: number[] = [];
         for (let o = 0; o + px <= stdout.length; o += px) {
           let sum = 0;
-          for (let i = o; i < o + px; i++) sum += stdout[i];
-          out.push(sum / px);
+          let bright = 0;
+          for (let i = o; i < o + px; i++) {
+            sum += stdout[i];
+            if (stdout[i] >= 235) bright++;
+          }
+          luma.push(sum / px);
+          white.push(bright / px);
         }
-        resolve(out);
+        resolve({ luma, white });
       },
     );
   });
+}
+
+/** Mean luma (0-255) of each sampled frame, at DARK.fps. */
+export async function measureFrameLuma(file: string, fps: number = DARK.fps): Promise<number[]> {
+  return (await measureFrames(file, fps)).luma;
 }
 
 function median(xs: readonly number[]): number {
@@ -71,12 +89,19 @@ function median(xs: readonly number[]): number {
  * DARK.floor) lasting more than DARK.maxSeconds. Relative to the video, not
  * absolute: a calm, darker clinic photo throughout is a look, not a mistake.
  * An empty or unmeasurable trace is reported as one finding (fail closed).
+ * With `white` (near-white share per frame, measureFrames), a frame showing a
+ * text card (share >= DARK.card) never counts as dark.
  */
-export function darkStretches(luma: readonly number[], fps: number = DARK.fps, opts: Partial<typeof DARK> = {}): DarkStretch[] {
+export function darkStretches(
+  luma: readonly number[],
+  fps: number = DARK.fps,
+  opts: Partial<typeof DARK> = {},
+  white?: readonly number[],
+): DarkStretch[] {
   const o = { ...DARK, ...opts };
   if (!luma.length || luma.some((x) => !Number.isFinite(x))) return [{ from: 0, to: 0, seconds: 0, meanRatio: NaN }];
   const med = median(luma);
-  const dark = luma.map((x) => x < Math.max(o.floor, med * o.ratio) || x < o.floor);
+  const dark = luma.map((x, i) => (x < Math.max(o.floor, med * o.ratio) || x < o.floor) && !(white && white[i] >= o.card));
   const out: DarkStretch[] = [];
   for (let i = 0; i < dark.length; ) {
     if (!dark[i]) {
@@ -264,3 +289,48 @@ export function sceneStarts(scenes: readonly { seconds: number }[], fps = 30): n
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
 const round2 = (x: number) => Math.round(x * 100) / 100;
+
+// ------------------------------------------------------------------ KM-198, KM-199
+
+/**
+ * KM-198: the clinical look is light (white and pale-grey panels, untinted
+ * photos). A video whose average frame luma is under LIGHT.minMean has gone
+ * back to dark, tinted frames, whatever caused it.
+ * KM-199: a website sample or poster compressed below what the 2K render
+ * holds: a sample under 1.5 Mbps (web encode: CRF 18-20, about 3-6 Mbps) or a
+ * poster narrower than 1080 px reads soft on the page.
+ */
+export const LIGHT = { minMean: 140 } as const;
+export const SAMPLE_FILE = { minBitsPerSecond: 1_500_000, minPosterWidth: 1080 } as const;
+
+/** The average of the sampled frame lumas, and whether it is under LIGHT.minMean. */
+export function averageLuma(luma: readonly number[], min: number = LIGHT.minMean): { mean: number; dark: boolean } {
+  if (!luma.length) return { mean: 0, dark: true };
+  const mean = luma.reduce((a, b) => a + b, 0) / luma.length;
+  return { mean: Math.round(mean * 10) / 10, dark: mean < min };
+}
+
+/** What is wrong with a sample file's encode (empty when nothing). */
+export function sampleFileProblems(f: { bitsPerSecond?: number; posterWidth?: number }): string[] {
+  const out: string[] = [];
+  if (f.bitsPerSecond !== undefined && f.bitsPerSecond < SAMPLE_FILE.minBitsPerSecond)
+    out.push(`video at ${(f.bitsPerSecond / 1e6).toFixed(2)} Mbps, under ${SAMPLE_FILE.minBitsPerSecond / 1e6} Mbps`);
+  if (f.posterWidth !== undefined && f.posterWidth < SAMPLE_FILE.minPosterWidth) out.push(`poster ${f.posterWidth} px wide, under ${SAMPLE_FILE.minPosterWidth}`);
+  return out;
+}
+
+/** Overall bit rate (bits per second) and width of a local media file, by ffprobe. */
+export function probeFile(file: string): Promise<{ bitsPerSecond?: number; width?: number }> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      "ffprobe",
+      ["-v", "error", "-select_streams", "v:0", "-show_entries", "format=bit_rate:stream=width", "-of", "json", file],
+      (err, stdout) => {
+        if (err) return reject(err);
+        const j = JSON.parse(stdout) as { format?: { bit_rate?: string }; streams?: { width?: number }[] };
+        const br = Number(j.format?.bit_rate);
+        resolve({ bitsPerSecond: Number.isFinite(br) && br > 0 ? br : undefined, width: j.streams?.[0]?.width });
+      },
+    );
+  });
+}
