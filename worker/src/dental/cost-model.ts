@@ -57,15 +57,21 @@ export function agentOf(system: string): Agent | undefined {
  * thinking (about 0.5k at effort medium, 0.6-0.8k at high on these prompts).
  */
 export const AGENT_TOKENS: Record<Agent, { cached: number; fresh: number; out: number }> = {
-  planner: { cached: 4500, fresh: 1500, out: 1700 },
-  narrator: { cached: 2500, fresh: 900, out: 1150 },
+  // 2026-12-10 (script guidance): sized for a guided language (voice-guide.ts GUIDED_LANGUAGES:
+  // tr, pl), the dearer case; every other language sends the 2026-12-09 prompts and costs less.
+  // +600 cached on the planner (two references in the clinic's cached brief, the priorities line)
+  // and +850 on the narrator (the voice guide, the rhythm craft, two references with their hooks),
+  // measured on the rendered Turkish and Polish prompts (about +2,700-2,800 characters on the
+  // narrator); +350 fresh on the hook editor (the hook craft and the market's rule), once a week.
+  planner: { cached: 5100, fresh: 1500, out: 1700 },
+  narrator: { cached: 3350, fresh: 900, out: 1150 },
   compliance: { cached: 1500, fresh: 900, out: 1000 },
   accuracy: { cached: 1800, fresh: 900, out: 1000 },
   copywriter: { cached: 800, fresh: 900, out: 700 },
   "shoot-card-writer": { cached: 500, fresh: 300, out: 700 },
   "shoot-card-from-script": { cached: 600, fresh: 900, out: 800 },
   strategist: { cached: 0, fresh: 3000, out: 2500 },
-  "hook-editor": { cached: 0, fresh: 1500, out: 1200 },
+  "hook-editor": { cached: 0, fresh: 1850, out: 1200 },
 };
 
 export const WEEKLY_AGENTS: ReadonlySet<Agent> = new Set(["strategist", "hook-editor"]);

@@ -403,15 +403,71 @@ const DEFER = w("dentist\\p{L}*|hekim\\p{L}*|doktor\\p{L}*|zahnarzt\\p{L}*|zahn�
 /** Made-up statistics: a percentage that is not a guideline (100% and "20% off" are compliance hits, caught by the hard rules). */
 const PERCENT = /(?<![\d.,])(?!100\s?[%％])\d{1,2}([.,]\d)?\s?[%％](?!\s*(off|rabatt|indirim|descuento|de descuento|günstiger|sconto|réduction|de réduction|desconto|zniżk))/iu;
 
+/**
+ * A sentence that tells the viewer to take or use a medicine, or recommends
+ * one ("a painkiller can help"), in any of the clinic languages. A sentence
+ * that only names one ("Ağrı kesici sadece sinyali kısar": a painkiller only
+ * quiets the signal) gives no advice and needs no deferral (eval run 6, the
+ * Turkish false positive in docs/AUTONOMOUS_PLAN.md "Text on Claude").
+ * Advice NOT to overuse one ("…fazla kullanmayın") is safety advice and is
+ * not flagged either; a positive instruction or recommendation is.
+ * Turkish forms are listed whole: a bare "al" prefix would hit "alır", "alan".
+ */
+const TAKE_MEDICINE = w(
+  [
+    // en
+    "take|taking|use|using|try|reach for|pop|helps?|can help|works",
+    // tr (positive forms only)
+    "alın|alınız|alabilirsiniz|alınabilir|almanız|almalısınız|kullanın|kullanınız|kullanabilirsiniz|kullanılabilir|kullanmanız|kullanmalısınız|içebilirsiniz|yutun|işe yarar|yardımcı olur|yardımcı olabilir|rahatlatır|rahatlatabilir",
+    // de
+    "nehmen|nimm|einnehmen|eingenommen|einzunehmen|anwenden|verwenden|hilft|helfen|greifen sie",
+    // es / pt / it
+    "toma|tome|tomar|tómate|tómese|usa|use|usar|ayuda|ayudan|puede ayudar|prend[ai]|assum[ai]|aiuta|ajuda",
+    // fr
+    "prenez|prends|prendre|utilisez|aide|peut aider|soulage",
+    // pl
+    "weź|weźcie|bierz\\p{L}*|brać|przyjm\\p{L}*|zażyj\\p{L}*|zażyw\\p{L}*|stosuj\\p{L}*|sięgn\\p{L}*|pomaga|pomoże",
+    // ar
+    "تناول\\p{L}*|خذ|خذوا|خذي|استخدم\\p{L}*|استعمل\\p{L}*|يساعد|تساعد",
+    // ja (no word boundaries in Japanese: matched as substrings below)
+  ].join("|"),
+);
+const TAKE_MEDICINE_JA = /飲ん|飲み|飲む|服用|使っ|使い|使用|効き/u;
+/** Japanese has no spaces, so the word-bounded MEDICATION never matched "痛み止めを…": matched as substrings. */
+const MEDICATION_JA = /痛み止め|鎮痛剤|抗生/u;
+
+export function medicationAdvice(sentence: string): boolean {
+  if (MEDICATION_JA.test(sentence) && TAKE_MEDICINE_JA.test(sentence)) return true;
+  return MEDICATION.test(sentence) && TAKE_MEDICINE.test(sentence);
+}
+
 export function clinicalFlags(text: string): string[] {
   const out: string[] = [];
+  // KM-218 (A/B 2026-12-10, ja): "歯石が取れると歯の表面が出る" — after scaling or with receding gums it is the root surface that is bared.
+  const bared = text.match(JA_SURFACE_BARED);
+  if (bared) out.push(`"${bared[0]}": what is bared after tartar removal or with receding gums is the root surface (歯の根もと), not the tooth's surface`);
   if (SALT.test(text) && ROOT_CANAL.test(text) && !EXTRACTION.test(text)) out.push("salt-water rinse in a root-canal script (extraction/implant aftercare)");
-  for (const sentence of text.split(/(?<=[.!?。？！])\s+|\n/)) {
-    if (MEDICATION.test(sentence) && !DEFER.test(sentence)) out.push(`medication advice without "as your dentist advises": ${sentence.trim().slice(0, 80)}`);
+  for (const sentence of text.split(/(?<=[.!?])\s+|(?<=[。？！])\s*|\n/u)) {
+    if (medicationAdvice(sentence) && !DEFER.test(sentence)) out.push(`medication advice without "as your dentist advises": ${sentence.trim().slice(0, 80)}`);
   }
   const p = text.match(PERCENT);
   if (p) out.push(`a percentage statistic ("${p[0]}") — invented numbers are not allowed`);
   return out;
+}
+
+const JA_SURFACE_BARED = /歯の表面が(?:出|むき出し|露出|見え)/u;
+
+/**
+ * KM-217 (A/B 2026-12-10, ar): "على شكل حرف سي" — a Latin letter read aloud
+ * in Arabic (floss "in a C shape"), on a card as "C". Arabic speakers do not
+ * name the shape by a Latin letter; the voice reads "سي". Japanese is left
+ * alone: 「Cの字」 is how Japanese dentists say it.
+ */
+const AR_LETTER_NAME = /حرف\s+(?:سي|بي|دي|إي|اي|إف|جي|إتش|آي|جاي|كي|إل|إم|إن|أو|كيو|آر|إس|تي|يو|في|دبليو|إكس|واي|زد|زي)(?![\p{L}])/u;
+const LATIN_LETTER = /(?<![\p{L}\p{N}])[A-Za-z](?![\p{L}\p{N}])/u;
+export function latinLetterInArabic(text: string, language: string | undefined): string | undefined {
+  if ((language ?? "").toLowerCase().slice(0, 2) !== "ar") return undefined;
+  return (text.match(AR_LETTER_NAME) ?? text.match(LATIN_LETTER))?.[0];
 }
 
 /** Digits (and digit ranges) in a text, for "the narration may not add numbers". */

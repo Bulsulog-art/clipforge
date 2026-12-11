@@ -221,7 +221,7 @@ export const EXAMPLES: ScriptExample[] = [
       { kind: "cta", text: "Technikę chętnie sprawdzimy na najbliższej kontroli." },
     ],
     narration:
-      "Szczoteczka po kilku tygodniach wygląda jak rozczochrana miotła? To zwykle znak, że dociskają ją Państwo za mocno. " +
+      "Włosie rozchodzi się na boki już po kilku tygodniach? To zwykle znak, że szczoteczkę dociskają Państwo za mocno. " +
       "Wiem, wydaje się, że im mocniej, tym czyściej. Ale płytka jest miękka. " +
       "Schodzi przy lekkim ruchu, a mocny docisk niczego tu nie dodaje i z czasem może podrażniać dziąsła. " +
       "Wystarczy miękka szczoteczka, małe ruchy i nacisk jak przy pisaniu długopisem. " +
@@ -253,6 +253,35 @@ export const EXAMPLES: ScriptExample[] = [
       "うがいは少なめの水で1回、それで十分です。少し味が残っても、気にしなくて大丈夫ですよ。" +
       "どの歯みがき粉が合うかは、次の検診のときに聞いてくださいね。",
   },
+  // 2026-12-10 (script guidance, Polish): a second Polish reference, so the
+  // guided writer sees two shapes. Mainstream aftercare: tenderness for a few
+  // days after a root canal, a temporary filling that is not for hard chewing.
+  // References for en, fr, ar, de, ja and es were written too and lost or tied
+  // the blind A/B; they are in commit 89a77445 for a later round.
+  {
+    id: "pl-root-canal-after",
+    language: "pl",
+    country: "PL",
+    address: "formal",
+    service: "Leczenie kanałowe",
+    pillar: "aftercare",
+    title: "Pierwsze dni po leczeniu kanałowym",
+    question: "Czy ząb może boleć po leczeniu kanałowym?",
+    takeaway: "Do ostatecznej odbudowy nie gryźć tym zębem twardych rzeczy.",
+    hook: "Po leczeniu kanałowym ząb wciąż czuć?",
+    scenes: [
+      { kind: "hook", text: "Po leczeniu kanałowym ząb wciąż czuć?" },
+      { kind: "statement", text: "Lekka tkliwość przez kilka dni zdarza się często i zwykle mija." },
+      { kind: "list", heading: "Do ostatecznej odbudowy", items: ["Twarde rzeczy po drugiej stronie", "Bez gumy do żucia", "Obrzęk lub narastający ból? Obejrzymy"] },
+      { kind: "cta", text: "Na razie proszę gryźć po drugiej stronie." },
+    ],
+    narration:
+      "Kanał wyleczony, a ząb wciąż czuć przy gryzieniu? " +
+      "Przez kilka dni to się zdarza i zwykle z dnia na dzień jest lepiej. " +
+      "Na zębie jest teraz najczęściej wypełnienie tymczasowe, a ono nie jest zrobione do mocnego gryzienia. " +
+      "Twarde rzeczy lepiej więc jeść po drugiej stronie. Gumę do żucia też odłożyć, bo może ruszyć wypełnienie. " +
+      "Gdyby pojawił się obrzęk albo ból zaczął narastać, proszę przyjść, obejrzę to bez czekania na kontrolę.",
+  },
 ];
 
 /**
@@ -261,14 +290,14 @@ export const EXAMPLES: ScriptExample[] = [
  * editor, so a Polish or Japanese clinic gets native shapes too.
  */
 export const HOOK_BANK: Record<string, string[]> = {
-  tr: ["Fırçaladıktan sonra ağzınızı suyla çalkalıyor musunuz?", "Kanal bitti ama diş daha hazır değil.", "Soğuk bir şey içince gelen o sızı…", "Diş fırçanız sandığınızdan önce yoruluyor."],
+  tr: ["Fırçaladıktan sonra ağzınızı suyla çalkalıyor musunuz?", "Kanal bitti ama diş daha hazır değil.", "Soğuk bir şey içince gelen o sızı…", "Diş fırçanız sandığınızdan önce yoruluyor.", "Beyazlatmadan sonraki ilk kahve…", "Çocuğunuz dişini tek başına mı fırçalıyor?"],
   de: ["Zahnfleischbluten? Bloß nicht die Stelle auslassen.", "Morgens Mundgeruch, obwohl Sie gründlich putzen?", "Dieses Ziehen beim ersten Schluck Eiswasser…", "Härter putzen heißt nicht sauberer."],
   es: ["¿Zumo de naranja y directo al cepillo?", "¿Amanece con la mandíbula cansada?", "Ese pinchazo al morder un helado…", "Cepillar más fuerte no limpia más."],
   en: ["Rinsing after you brush? Not so fast.", "That zing when you sip something cold…", "Brushing harder doesn't clean better.", "Your floss isn't the problem. The angle is."],
   fr: ["Vous rincez après le brossage ? Pas si vite.", "Ce petit pincement quand vous buvez froid…", "Brosser plus fort ne nettoie pas mieux."],
   it: ["Si sciacqua la bocca dopo lo spazzolino? Aspetti un attimo.", "Quella fitta quando beve qualcosa di freddo…", "Spazzolare più forte non pulisce di più."],
   pt: ["Bochechas depois de escovar? Espera aí.", "Aquela pontada quando bebes algo gelado…", "Escovar com mais força não limpa mais."],
-  pl: ["Płuczą Państwo usta po myciu zębów? Chwileczkę.", "To ukłucie przy pierwszym łyku zimnej wody…", "Mocniejsze szczotkowanie nie znaczy czystsze."],
+  pl: ["Płuczą Państwo usta po myciu zębów? Chwileczkę.", "To ukłucie przy pierwszym łyku zimnej wody…", "Mocniejsze szczotkowanie nie znaczy czystsze.", "Pierwsza kawa po wybielaniu…", "Nakładki na zębach, kawa w ręce?"],
   ar: ["هل تشطفون أفواهكم مباشرة بعد التفريش؟ لحظة.", "تلك الوخزة عند شرب شيء بارد…", "التفريش بقوة لا يعني تنظيفاً أفضل."],
   ja: ["歯みがきの後、すぐうがいしていませんか？", "冷たい物で、歯がキーンとしませんか？", "強くみがくほど、きれいとは限りません。"],
 };
@@ -294,9 +323,47 @@ export function exampleFor(
   return [...pool].sort((a, b) => score(b) - score(a))[0];
 }
 
-/** The example as the writers see it: shape and sound, with the instruction not to copy it. */
-export function exampleBlock(e: ScriptExample): string {
-  const screen = e.scenes
+/**
+ * The two reference scripts a video's writers see (2026-12-10): same
+ * language, the clinic's market and address first, never on the video's own
+ * service. Two rather than one, so the writer sees two shapes (and cannot
+ * mistake one script's structure for the only one). The pair depends only on
+ * the clinic and on whether the topic's service clashes, so the five videos
+ * of a week mostly send the same pair and the prompt cache holds: a cached
+ * block costs 0.1x to read (CACHED_PROMPT in cost-model.ts).
+ */
+export function examplesFor(
+  profile: { language: string; country?: string; address?: "formal" | "informal" },
+  n = 2,
+): ScriptExample[] {
+  // The same pair for every video of a clinic, so it sits in the cached part of
+  // the prompt (prompt-cache.test: the clinic part never depends on the topic).
+  // A reference on the video's own service is handled by referenceClash, in the uncached part.
+  const pool = EXAMPLES.filter((e) => e.language === lang2(profile.language));
+  const score = (e: ScriptExample) => (e.country === (profile.country ?? "").toUpperCase() ? 2 : 0) + (e.address === profile.address ? 1 : 0);
+  // Stable order: by score, then by position in EXAMPLES (sort is stable).
+  return [...pool].sort((a, b) => score(b) - score(a)).slice(0, n);
+}
+
+/**
+ * When a reference is on the video's own service, the line that keeps its facts
+ * and wording out of the new script (the old exampleFor dropped such an example;
+ * the pair now stays fixed for the cache, so the note goes in the uncached part).
+ */
+export function referenceClash(examples: readonly ScriptExample[], topic: { service?: string }): string {
+  const service = (topic.service ?? "").toLowerCase().trim();
+  if (!service) return "";
+  const hit = examples
+    .map((e, i) => ({ e, i }))
+    .filter(({ e }) => e.service.toLowerCase().includes(service) || service.includes(e.service.toLowerCase()));
+  if (!hit.length) return "";
+  const which = hit.map(({ i }) => `Reference ${i + 1}`).join(" and ");
+  return `${which} ${hit.length > 1 ? "are" : "is"} on this video's own service: take only ${hit.length > 1 ? "their" : "its"} rhythm. Not one of ${hit.length > 1 ? "their" : "its"} sentences, facts or hooks goes into this script.`;
+}
+
+/** One example's screen, scene by scene, as the writers see it. */
+function screenOf(e: ScriptExample, listSep = " | "): string {
+  return e.scenes
     .map((s) => {
       switch (s.kind) {
         case "hook":
@@ -304,17 +371,44 @@ export function exampleBlock(e: ScriptExample): string {
         case "cta":
           return `  ${s.kind}: ${s.text}`;
         case "list":
-          return `  list: ${s.heading} — ${s.items.join(" / ")}`;
+          return `  list: ${s.heading}${listSep}${s.items.join(" / ")}`;
         case "compare":
           return `  compare: ${s.left.label}: ${s.left.text} | ${s.right.label}: ${s.right.text}`;
       }
     })
     .join("\n");
+}
+
+/** The example as the writers see it: shape and sound, with the instruction not to copy it. */
+export function exampleBlock(e: ScriptExample): string {
   return [
     `REFERENCE — the standard to match (a different subject: never reuse its subject, hook, sentences or closing line; copy only how it sounds and how it is built):`,
     `One takeaway: ${e.takeaway}`,
-    `Screen:\n${screen}`,
+    `Screen:\n${screenOf(e, " — ")}`,
     `Narration: ${e.narration}`,
+  ].join("\n");
+}
+
+/** Two or more references for the writer's cached brief, one block. */
+export function examplesBlock(examples: ScriptExample[]): string {
+  if (!examples.length) return "";
+  if (examples.length === 1) return exampleBlock(examples[0]);
+  return [
+    `REFERENCE — the standard to match: ${examples.length} scripts in this language. Never reuse their hooks, sentences, facts or closing lines; copy only how they sound and how they are built (notice that they are built differently).`,
+    ...examples.map((e, i) => [`Reference ${i + 1}. One takeaway: ${e.takeaway}`, `Screen:\n${screenOf(e)}`, `Narration: ${e.narration}`].join("\n")),
+  ].join("\n\n");
+}
+
+/**
+ * The references as the narrator sees them: the hook on screen and what the
+ * voice says, so it can hear how the first sentence answers the hook
+ * without reading it back, and how the middle flows instead of listing.
+ */
+export function narratorExamplesBlock(examples: ScriptExample[]): string {
+  if (!examples.length) return "";
+  return [
+    `How it should sound: ${examples.length === 1 ? "a reference" : `${examples.length} references`} in this language (never reuse their sentences, facts or hooks; listen to the rhythm: how the first sentence answers the on-screen hook without repeating it, how each sentence leads into the next, how the length varies).`,
+    ...examples.map((e, i) => `Reference ${i + 1}. On-screen hook: ${e.hook}\nNarration: ${e.narration}`),
   ].join("\n");
 }
 

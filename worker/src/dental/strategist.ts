@@ -5,6 +5,7 @@ import { PILLARS, addressRule, type ClinicProfile } from "./profile.js";
 import { scanHardRules } from "./compliance.js";
 import { CJK, hookLimit, isUnspaced, marketRules, speechUnits, variantRule } from "./locale.js";
 import { hookExamples } from "./examples.js";
+import { guided, hookCraft } from "./voice-guide.js";
 import { BLOCKING_HOOK, hookProblems, hookShape } from "./style.js";
 import { dropRepeats, memoryBrief, notUsDeclines, type PastTopic } from "./memory.js";
 import { seasonalBrief } from "./calendar.js";
@@ -402,7 +403,7 @@ A strong hook:
 - ${addressRule(profile)}
 - uses the shapes of these native hooks (never their subjects or words): ${hookExamples(profile.language).map((h) => `"${h}"`).join(" ")}
 Never: anything suggesting dentists or clinics get things wrong ("What do dentists often skip?") — the clinic itself posts this; a textbook question ("What is X?"), a "Did you know?" opener in any language ("Lo sapeva?", "Wussten Sie?", "¿Sabías que?", "Biliyor muydunuz?"), a topic label or "Topic: description" line ("Your implant: a multi-step process"), a listicle ("3 tips…"), absolutes ("never", "always", "No!"), promises, prices, "best", fear.
-Write at least two of the four as a concrete moment the patient lives through (a sensation, a sound, an object, a time of day: "That pink foam in the sink after brushing…").
+${guided(profile.language) ? `${hookCraft(profile.country)}\n` : ""}Write at least two of the four as a concrete moment the patient lives through (a sensation, a sound, an object, a time of day: "That pink foam in the sink after brushing…").
 Score every candidate 1-5 as that scrolling patient would, strictly:
 5 = a concrete moment or a belief the viewer really holds, names the subject, withholds the answer, sayable in one breath — rare;
 4 = specific and relatable, but the twist is familiar;

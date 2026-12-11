@@ -3,7 +3,9 @@ import { z } from "zod";
 import { agentJson, REVIEW_EFFORT, REVIEW_MODEL } from "./llm.js";
 import { addressRule, type ClinicProfile } from "./profile.js";
 import { AVOID_WORDS } from "./compliance.js";
-import { exampleFor } from "./examples.js";
+import { exampleFor, examplesFor, narratorExamplesBlock, referenceClash } from "./examples.js";
+import { guided, RHYTHM, voiceGuide } from "./voice-guide.js";
+import { japanesePlainForm, rhythmFixes } from "./rhythm.js";
 import { weekVoiceBrief, type WeekVoice } from "./memory.js";
 import { marketRules, variantRule } from "./locale.js";
 import type { Topic } from "./strategist.js";
@@ -14,7 +16,7 @@ import { spokenFormProblems } from "./speech-text.js";
 import { spokenSlipFix, trSpokenSlips } from "./tr-spoken.js";
 import { knownMistakeFix } from "./known-mistakes.js";
 import { scanWorkerSoftMistakes } from "./known-mistakes-worker.js";
-import { overlap } from "./style.js";
+import { latinLetterInArabic, overlap } from "./style.js";
 
 /**
  * The narrator.
@@ -107,6 +109,15 @@ export function cardsReadAloud(narration: string, screen: readonly string[]): { 
 function slipCounts(text: string, profile: VoiceProfile, screen: readonly string[] = []): { fix: string; excess: number }[] {
   const lang = (profile.language ?? "").toLowerCase().slice(0, 2);
   const out: { fix: string; excess: number }[] = [];
+  // 2026-12-10 (rhythm.ts): sentences all of one length, the same opener again and again.
+  for (const fix of rhythmFixes(text, lang)) out.push({ excess: 1, fix });
+  // KM-218 (A/B 2026-12-10): a plain-form sentence in a Japanese voice-over sounds like talking to oneself.
+  const plain = japanesePlainForm(text, lang);
+  if (plain.length)
+    out.push({ excess: plain.length, fix: `${plain.map((p) => `「${p}」`).join("")} ends in plain form — a dentist speaking to a patient says it with です・ます (「〜ますよね」「〜ですよ」) (known mistake KM-218)` });
+  // KM-217 (A/B 2026-12-10): "على شكل حرف سي" — the voice reads a Latin letter's name.
+  const letter = latinLetterInArabic(text, lang);
+  if (letter) out.push({ excess: 1, fix: `"${letter}" names a shape by a Latin letter — describe the shape in Arabic words ("لفّوه حول السن كنصف دائرة") (known mistake KM-217)` });
   const brackets = (text.match(/[(（]/gu) ?? []).length;
   if (brackets) out.push({ excess: brackets, fix: `a voice reads this: no brackets — say what is in them as part of a normal sentence, or leave it out` });
   // KM-129: "Süreç genelde böyle ilerler: muayene ve planlama, yerleştirme, iyileşme ve üst yapı."
@@ -229,6 +240,7 @@ export function narrationBrief(profile: ClinicProfile, topic: Topic, plan: Scene
     `Clinic: ${profile.name}${profile.city ? `, ${profile.city}` : ""} (never say its name in the narration).`,
     `Video: "${topic.title}" — answers the patient question "${topic.question}".` + (topic.takeaway ? ` The one thing the viewer should remember: "${topic.takeaway}"` : ""),
     `On screen, in order:\n${screenPoints(plan).map((p) => `- ${p}`).join("\n")}`,
+    guided(profile.language) ? referenceClash(examplesFor(profile), topic) : "",
     `Write about ${narrationTarget(totalSeconds(plan), profile.language)} ${unit} — never fewer than ${range.min} and never more than ${range.max}` +
       (range.unit === "words" ? `, and never more than ${range.chars} characters in all, spaces included` : "") +
       `. Count before you answer: a narration outside these limits is sent back. If the screen holds more than fits, say the points that matter most and leave the rest to the screen.`,
@@ -253,28 +265,32 @@ export async function narrate(
   previous?: string,
   week?: WeekVoice,
 ): Promise<string> {
-  const example = exampleFor(profile, topic);
+  // Guided languages (voice-guide.ts GUIDED_LANGUAGES) get the guidance and two
+  // cached references; every other language gets the 2026-12-09 prompt, byte for byte.
+  const g = guided(profile.language);
+  const examples = g ? examplesFor(profile) : [];
+  const example = g ? undefined : exampleFor(profile, topic);
   const { text } = await agentJson(client, {
     model: REVIEW_MODEL,
     effort: REVIEW_EFFORT,
     temperature: 0.7,
     system: `You are the dentist at a dental clinic (named in the brief), recording the voice-over for a short educational video. You speak native, everyday ${profile.language}.
-How it must sound:
+${g ? `What good sounds like (read this first; the rules after it are guard rails, not the goal):\n${voiceGuide(profile.language)}\n${RHYTHM}\n${narratorExamplesBlock(examples)}\n` : ""}How it must sound:
 - One person talking to one patient across the chair. Tone: ${profile.tone}. ${addressRule(profile)} Formal address can still be warm: everyday words, not brochure language.
 - ${SPOKEN_CUES[profile.language] ?? SPOKEN_CUES.en}
 - Open by saying the hook in your own spoken words, in the first sentence (it must land in the first two seconds) — as a question or a moment the viewer recognises, not as a headline. Do not repeat the on-screen hook word for word, and do not say it twice: the viewer already reads the hook, so your first sentence puts them in the moment or reacts to it ("You bite down, and there it is."). Never open with a stock filler phrase.
 - ${sentenceRule(profile.language)} — a voice reads this: long sentences lose the listener, and a row of very short ones sounds like a list read out. Vary the rhythm so it flows like speech, not a row of equally short statements: join related points with the spoken links people use ("and", "so", "because", "but" in your language). Never "firstly/secondly", and never read a list as a list, even when the screen shows one.
-- Each sentence adds something new. Do not repeat a word or idea you already said, and do not restate the takeaway at the end.
+- Each sentence adds something new. ${g ? "Do not repeat an idea you already said, and do not restate the takeaway at the end. Saying the key noun again once is natural; use a pronoun on the third mention." : "Do not repeat a word or idea you already said, and do not restate the takeaway at the end."}
 - No tag questions bolted onto statements ("…, right?", "…, değil mi?", "…, oder?") and never a bare "No." — say "not quite" / "usually not" in your language and why.
 - Never say the clinic's name; say "we" / "us" if you need to.${variantRule(profile) ? `\n- ${variantRule(profile)}` : ""}
-- Do not read the screen out: say each point differently from how it is written on screen.
+- Do not read the screen out: say each point differently from how it is written on screen.${g ? " You do not have to voice every card: the viewer reads them. Tell the cards as one thread, in their order, the way you would explain it, not card by card." : ""}
 - The middle is a conversation, not a checklist: give the one reason ("because…") behind the takeaway, and if the screen shows several signs, steps or rules, say the one that matters most and fold the rest into a single sentence. Never a run of parallel sentences ("If X… If Y… If Z…", "Do this. Do that. Avoid this.").
 - You ARE the dentist: speak as "I" or "we". Refer to "your dentist" in the third person at most once (the warning-sign line); elsewhere just say what to do ("have it checked", "get it looked at").
 - Never let the form of address take over: use the polite pronoun or title ("Państwo", "حضراتكم") where the sentence needs it, not in every sentence; verb forms and impersonal phrasing carry it the rest of the time, so it still sounds like one person talking to the one in front of them.
 - Choose the plain, common word a patient uses at home; if you are unsure a word or form is idiomatic in ${profile.language}, use a simpler one.
 - End with the closing line's idea in your own words — a light, friendly nudge, no pressure, no urgency, no exclamation mark. If the closing line is about keeping the video for later, say it the way you would across the chair: name that moment and the one thing to do then, with no reference to this video or this talk ("save this video", "watch it again", "remember this").${profile.country.toUpperCase() === "TR" ? " In Türkiye, end on the concrete tip itself (the one thing to do, keep doing or avoid), never on \"hekiminize sorun\" or \"size neyin uygun olduğunu hekiminiz söyler\": the notice under every Turkish video already says to consult the doctor. A warning sign (with its trigger: the sign itself and how long is too long for THIS subject, taken from the screen, never a timeframe from another subject) is said calmly as one sentence BEFORE the closing tip: have it looked at by their dentist, without waiting for the routine check-up, with no urgency words (never \"hemen\", \"en kısa sürede\", \"bir an önce\"). Never tell viewers to contact or book with this clinic." : ""}
 Content rules (a clinical and a compliance reviewer read this next):
-- Say ONLY what is on screen, in your own words. No new facts, numbers, products or claims.
+- ${g ? `Every fact, number, product and claim you say is on screen; say it in your own words, with no new ones. What you add is only the spoken glue: the viewer's moment from the hook, and the links between the points ("because", "so", "which is why") when the screen already gives the reason.` : "Say ONLY what is on screen, in your own words. No new facts, numbers, products or claims."}
 - A warning sign (bleeding that keeps coming back, pain or swelling that gets worse, something loose) is to be ${profile.country.toUpperCase() === "TR" ? "looked at by their dentist" : 'checked ("have it checked soon"; never "your own dentist": you are their dentist)'} soon, without waiting for the routine check-up; never "mention it at your next check-up". Say it calmly${profile.country.toUpperCase() === "TR" ? "" : ', without "right away", "immediately" or "as soon as possible" unless the screen names a real emergency'}: that is safety advice, not pressure, and never a reason to contact this clinic.
 - Voice the scenes in the order they appear on screen: never say a later card's point before an earlier one's.
 - Keep each card's strength: when a card forbids something ("No straws"), say it as firmly ("don't use a straw"), never softer ("go easy on straws").

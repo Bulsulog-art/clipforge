@@ -96,8 +96,12 @@ describe("prompt hygiene: size budget (characters)", () => {
   // The 2026-12-04 sizes plus about 15%: a prompt that grows past this is a
   // rule pile growing (design §1.3), and should be a deliberate change.
   // The narrator carries the language's spoken-style cue: Turkish's is the longest.
+  // 2026-12-10 (script guidance, deliberate): Turkish is a guided language (voice-guide.ts
+  // GUIDED_LANGUAGES), so its narrator also carries the voice guide, the rhythm note and two
+  // references (about +2,700 characters, cached: docs/AUTONOMOUS_PLAN.md "Script guidance").
+  // The budget is the new size plus about 10%. German and English are not guided: unchanged.
   const SYSTEM_BUDGET: Record<string, number> = { planner: 3000, compliance: 3700, accuracy: 5200, copywriter: 4000, "shoot-card-from-script": 3300 };
-  const NARRATOR_BUDGET: Record<string, number> = { tr: 10_600, de: 8_200, en: 6_800 };
+  const NARRATOR_BUDGET: Record<string, number> = { tr: 14_600, de: 8_200, en: 6_800 };
   const BRIEF_BUDGET = 22_000;
 
   it.each(GOLDEN_LANGUAGES)("%s: every system prompt and the planner's brief are within budget", async (language) => {
