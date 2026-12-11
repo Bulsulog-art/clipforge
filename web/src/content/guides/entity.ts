@@ -51,13 +51,14 @@ export const ALTERNATE_NAMES = ["Dent Video", "DentVideo.com", "DentVideo app"] 
  * Official profiles of DentVideo elsewhere (LinkedIn, Crunchbase, G2, Product
  * Hunt, Wikidata …), emitted as `sameAs`. Add a URL only once the profile is
  * live and says the same as this file (docs/OFFSITE_PLAN.md): an invented
- * sameAs is worse than none. Instagram confirmed live by the owner 2026-11-22.
+ * sameAs is worse than none. Instagram confirmed live by the owner 2026-11-22;
+ * the LinkedIn company page was added on the owner's instruction 2026-12-11.
  * YouTube (@dentvideoapp) and TikTok (@dentvideo) are reserved but not yet
  * confirmed live: add them here only once they are.
  */
 export const SAME_AS: readonly string[] = [
   "https://www.instagram.com/dentvideo/",
-  // LinkedIn: add "https://www.linkedin.com/company/<page>/" here once the owner has created the company page.
+  "https://www.linkedin.com/company/dentvideo",
   // Crunchbase: add "https://www.crunchbase.com/organization/<slug>" here once the owner has created the profile.
 ];
 
@@ -65,7 +66,6 @@ export const SAME_AS: readonly string[] = [
  * sameAs TODO (docs/BRAND_SEARCH_PLAN.md). None of these exists yet, so none
  * is listed above; add each URL only after the owner has created the profile
  * and it shows the same name, definition and website as this file:
- *   - LinkedIn company page "DentVideo"
  *   - Crunchbase organization or product profile
  *   - Product Hunt product page
  *   - G2 product profile, Capterra listing
