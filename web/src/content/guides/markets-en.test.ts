@@ -17,7 +17,10 @@ import { llmsFullTxt, llmsTxt } from "@/lib/dentvid/llms";
 
 const AU = "dental-advertising-rules-australia-ahpra";
 const CA = "dental-advertising-rules-canada";
+const NZ = "dental-advertising-rules-new-zealand";
+const IE = "dental-advertising-rules-ireland";
 const SLUGS = [AU, CA];
+const ALL = [AU, CA, NZ, IE];
 const bySlug = (slug: string) => GUIDES.find((g) => g.slug === slug)!;
 const linksOf = (g: (typeof GUIDES)[number]) => guideTexts(g).flatMap((t) => parseInline(t).flatMap((p) => (p.kind === "link" ? [p.target] : [])));
 const hosts = (slug: string) => (bySlug(slug).sources ?? []).map((s) => new URL(s.url).hostname);
@@ -25,8 +28,8 @@ const text = (slug: string) => guideTexts(bySlug(slug)).join(" ");
 type Node = Record<string, unknown> & { "@type": string };
 
 describe("market guides: Australia and Canada (2026-12-11)", () => {
-  it("are two English rules guides in the library, with no money figure and a title that fits", () => {
-    expect(MARKETS_EN.map((g) => g.slug)).toEqual(SLUGS);
+  it("are English rules guides in the library (with NZ and Ireland), with no money figure and a title that fits", () => {
+    expect(MARKETS_EN.map((g) => g.slug)).toEqual(ALL);
     for (const g of MARKETS_EN) {
       expect(g.locale, g.slug).toBe("en");
       expect(g.category, g.slug).toBe("rules");
@@ -103,6 +106,77 @@ describe("market guides: Australia and Canada (2026-12-11)", () => {
       const line = txt.split("\n").find((l) => l.includes(g.takeaways![0]));
       expect(line, g.slug).toContain(url);
       expect(full, g.slug).toContain(`URL: ${url}`);
+    }
+  });
+});
+
+describe("market guides: New Zealand and Ireland (2026-12-11)", () => {
+  const NZIE = [NZ, IE];
+
+  it("cite the regulators' own texts: Dental Council, ASA and the consumer regulator of each country", () => {
+    expect(hosts(NZ)).toEqual(expect.arrayContaining(["dcnz.org.nz", "asa.co.nz", "www.comcom.govt.nz"]));
+    expect(hosts(IE)).toEqual(expect.arrayContaining(["www.dentalcouncil.ie", "adstandards.ie", "www.ccpc.ie"]));
+    for (const slug of NZIE) for (const s of bySlug(slug).sources ?? []) expect(s.url, slug).toMatch(/^https:\/\/[^/]+\/.+/);
+  });
+
+  it("state the rules as the texts word them", () => {
+    const nz = text(NZ);
+    for (const n of ["1", "2", "3", "4", "5", "6"]) expect(bySlug(NZ).sections.flatMap((s) => s.table?.rows ?? []).some((r) => r[0] === n), n).toBe(true);
+    expect(nz).toContain("“the best available evidence”");
+    expect(nz).toMatch(/typical, not the exceptional/);
+    expect(nz).toMatch(/must not make a therapeutic purpose claim/);
+    expect(nz).toContain("section 58(1)(c)(ii) and (iii)");
+    expect(nz).toContain("14 December 2026");
+    expect(nz).toMatch(/implantology or cosmetic dentistry/);
+    const ie = text(IE);
+    for (const p of ["15.4", "15.5", "15.6", "16.16", "10.1", "4.15", "11.10", "11.16"]) expect(ie, p).toContain(p);
+    expect(ie).toContain("truthful, decent, factual and accurate");
+    expect(ie).toMatch(/oral surgery and orthodontics/);
+    expect(ie).toMatch(/minimum price only is not permitted/);
+  });
+
+  it("say what DentVideo does not check, link the checker, are not legal advice and make no money claim", () => {
+    expect(text(NZ)).toMatch(/does not check titles or specialist wording against the Dental Council register/);
+    expect(text(IE)).toMatch(/does not prepare or check the practice's fee notice/);
+    for (const slug of NZIE) {
+      const g = bySlug(slug);
+      expect(linksOf(g), slug).toContain("checker:");
+      expect(text(slug), slug).toContain("Another country (general rules)");
+      expect(g.faq.some((f) => /^No\. It is a general overview/.test(f.a)), slug).toBe(true);
+      expect(JSON.stringify(g), slug).not.toMatch(MONEY);
+      expect(guideSeoTitle(g).length, slug).toBeLessThanOrEqual(60);
+      expect(g.reviewed, slug).toBe("2026-12-11");
+    }
+  });
+
+  it("each links three or more guides, the landing and the preview, and the hub links back from its country row", () => {
+    const hub = bySlug("dental-social-media-advertising-rules");
+    const rows = hub.sections.flatMap((s) => s.table?.rows ?? []);
+    for (const [slug, country] of [[NZ, "New Zealand"], [IE, "Ireland"]] as const) {
+      const targets = linksOf(bySlug(slug));
+      expect(new Set(targets.filter((t) => t.startsWith("guide:"))).size, slug).toBeGreaterThanOrEqual(3);
+      expect(targets, slug).toContain("landing:");
+      expect(targets, slug).toContain("start:");
+      expect(targets, slug).toContain("guide:dental-social-media-advertising-rules");
+      expect(rows.find((r) => r[0] === country)!.join(" "), slug).toContain(`(guide:${slug})`);
+    }
+  });
+
+  it("the hub's New Zealand row no longer reads as if any testimonial were fine with written permission", () => {
+    const hub = bySlug("dental-social-media-advertising-rules");
+    const nzRow = hub.sections.flatMap((s) => s.table?.rows ?? []).find((r) => r[0] === "New Zealand")!.join(" ");
+    expect(nzRow).toMatch(/must not claim a treatment outcome/);
+    expect(nzRow).not.toMatch(/Testimonials are allowed only with written permission/);
+  });
+
+  it("are in the sitemap with a self canonical and in llms.txt quick answers", () => {
+    const entries = dentvideoSitemapEntries();
+    const txt = llmsTxt();
+    for (const slug of NZIE) {
+      const g = bySlug(slug);
+      expect(entries.find((e) => e.path === guidePath(g))?.lastmod, slug).toBe("2026-12-11");
+      expect(String(guideMetadata(g).alternates!.canonical), slug).toMatch(new RegExp(`${guidePath(g)}$`));
+      expect(txt.split("\n").some((l) => l.includes(g.takeaways![0]) && l.includes(`https://dentvideo.com/guides/${slug}`)), slug).toBe(true);
     }
   });
 });
