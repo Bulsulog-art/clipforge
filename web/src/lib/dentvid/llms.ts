@@ -20,7 +20,7 @@ import { DV_CURRENCIES, dvTierPrice } from "./pricing";
 const abs = (path: string) => dentvideoPublicUrl(path, "https://dentvideo.com", "");
 
 /** When the quick answers below were last checked against the product, billing and the pages. */
-export const LLMS_UPDATED = "2026-12-10";
+export const LLMS_UPDATED = "2026-12-11";
 
 /**
  * The questions dentists ask before choosing (agency, Canva, a video library,
@@ -77,6 +77,9 @@ const SOCIAL_VIDEO_QUESTIONS: { q: string; slug: string }[] = [
   { q: "Do a US dental practice's videos need captions?", slug: "captions-for-dental-videos-ada-accessibility" },
   { q: "Can dentists use ChatGPT for social media posts under HIPAA?", slug: "chatgpt-for-dental-social-media-hipaa" },
   { q: "Where can a US dental practice get patient education videos in Spanish?", slug: "spanish-dental-patient-education-videos" },
+  // Markets where the English ads run without a guide until 2026-12-11: Australia and Canada.
+  { q: "What may an Australian dental practice post on social media under Ahpra's advertising rules?", slug: "dental-advertising-rules-australia-ahpra" },
+  { q: "What are the dental advertising rules in Canada, and in Ontario in particular?", slug: "dental-advertising-rules-canada" },
 ];
 
 function socialVideoAnswers(): string[] {
