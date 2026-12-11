@@ -34,6 +34,10 @@ const HWG11 = { label: "Germany: Heilmittelwerbegesetz § 11 (advertising to the
 const R4127 = { label: "France: Code de la santé publique, art. R. 4127-215-1 (Légifrance)", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042743767" };
 const DHA = { label: "Dubai Health Authority: Standards for Medical Advertisement Content in Social Media (v1.1)", url: "https://www.dha.gov.ae/uploads/042022/Standards%20for%20Medical%20Advertisement%20Content%20in%20Social%20Media2022433965.pdf" };
 const MHLW = { label: "Japan, Ministry of Health, Labour and Welfare: medical advertising rules (医療広告ガイドライン)", url: "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/kokokukisei/index.html" };
+const AHPRA_ADV = { label: "Australia: Ahpra and National Boards, Guidelines for advertising a regulated health service (section 133 of the National Law)", url: "https://www.ahpra.gov.au/Publications/Advertising-resources/Legislation-guidelines/Advertising-guidelines.aspx" };
+const RCDSO_ADV = { label: "Canada (Ontario): Royal College of Dental Surgeons of Ontario, Advertising Guidelines", url: "https://rcdso.org/standards-guidelines-resources/standards-guidelines-advisories/advertising-guidelines" };
+const DCI_CODE = { label: "Ireland: Dental Council, Code of Practice on professional conduct and ethics (March 2022, PDF), paragraphs 15.4 to 15.6", url: "https://www.dentalcouncil.ie/wp-content/uploads/2023/06/Code-of-Practice-Professional-Behaviour-and-Ethical-Conduct-20220301.pdf" };
+const DCNZ_ADV = { label: "New Zealand: Dental Council, Advertising practice standard (1 September 2020, PDF)", url: "https://dcnz.org.nz/assets/Uploads/Practice-standards/Advertising-practice-standard.pdf" };
 const PL_UDL = { label: "Poland: Act on Medical Activity (ustawa o działalności leczniczej), art. 14, consolidated text Dz.U. 2026 poz. 156", url: "https://eli.gov.pl/eli/DU/2026/156" };
 
 export const GUIDES_EN: Guide[] = [
@@ -264,12 +268,12 @@ export const GUIDES_EN: Guide[] = [
     slug: "dental-social-media-advertising-rules",
     category: "rules",
     published: "2026-11-08",
-    updated: "2026-11-23",
-    reviewed: "2026-11-10",
+    updated: "2026-12-11",
+    reviewed: "2026-12-11",
     title: "Dental social media and advertising rules: what to watch for, country by country",
     seoTitle: "Dental advertising guidelines for social media",
-    seoDescription: "The claims health-advertising rules commonly restrict in dental social media posts, with pointers for the UK, US, Germany, Spain, France and Türkiye.",
-    description: "The claims health-advertising rules commonly restrict in dental social media posts, with pointers to the UK, US, Germany, Spain, France and Türkiye. Not legal advice.",
+    seoDescription: "The claims health-advertising rules commonly restrict in dental posts, with pointers for the UK, US, Canada, Australia, NZ, Ireland and Europe.",
+    description: "The claims health-advertising rules commonly restrict in dental social media posts, with pointers to the UK, US, Canada, Australia, New Zealand, Ireland, Europe and Türkiye. Not legal advice.",
     h1: "Dental social media and advertising rules: what to watch for",
     intro:
       "A dental clinic's social media posts are usually treated as advertising, and health advertising is regulated in most countries. The claims most often restricted are guarantees and “painless”, superlatives and comparisons, prices and discounts used as a lure, before-and-after promises and patient testimonials. The details differ by country, so check your national regulator. This is general information, not legal advice.",
@@ -306,11 +310,15 @@ export const GUIDES_EN: Guide[] = [
           "The table names the main texts a dental clinic's posts are judged against in each market we cover. It is a starting point, not a summary of everything that applies: always read the current text or ask your regulator or professional body.",
         ],
         table: {
-          caption: "Dental advertising rules by country (as of November 2026)",
+          caption: "Dental advertising rules by country (as of December 2026)",
           columns: ["Country", "Main texts", "What they mean for posts"],
           rows: [
             ["United Kingdom", "GDC Standards and guidance on advertising and on social media; ASA's CAP Code (Section 12 for health)", "Objective claims need evidence you hold before posting; “specialist” only for those on a GDC specialist list. No advertising of prescription-only medicines such as Botox to the public. [UK guide](guide:dental-advertising-rules-uk-gdc-asa)"],
             ["United States", "FTC Act Section 5; Endorsement Guides (16 CFR 255). Reviews and testimonials rule (16 CFR 465). State dental board rules; ADA Code for members; HIPAA", "Truthful, substantiated claims. Disclosed material connections. No fake or bought reviews. State-specific rules on guarantees, specialties and fee ads. [US guide](guide:dental-advertising-rules-us)"],
+            ["Canada", "Provincial dental regulators; in Ontario, Regulation 853/93 under the Dentistry Act and the RCDSO's practice advisory on professional advertising", "In Ontario: no testimonials, no superiority claims such as “state of the art”, no giveaways or contests, and any post about a treatment says whether the dentist is a general practitioner or a specialist. [Canada guide](guide:dental-advertising-rules-canada)"],
+            ["Australia", "Section 133 of the Health Practitioner Regulation National Law; Ahpra's advertising guidelines; since 2 September 2025, Ahpra's guidelines for advertising higher risk non-surgical cosmetic procedures, which include veneers", "No testimonials about clinical aspects, no gifts or discounts without stated terms, no unreasonable expectation of benefit, no urgency that encourages unnecessary treatment. [Australia guide](guide:dental-advertising-rules-australia-ahpra)"],
+            ["New Zealand", "Dental Council Advertising practice standard (2020); Fair Trading Act 1986; ASA Therapeutic and Health Advertising Code", "Testimonials are allowed only with written permission, and must be genuine, current and representative of the typical result. Claims must be supported by “the best available evidence”, in the standard's words. The practitioner stays responsible for what an agency publishes."],
+            ["Ireland", "Dental Council of Ireland Code of Practice (March 2022), paragraphs 15.4 to 15.6", "A dentist may promote the practice, but information must be truthful, decent, factual and accurate, must not raise unreasonable expectations, and must not suggest a professional status other than the one on the register."],
             ["Germany", "Heilmittelwerbegesetz (§§ 3, 7, 11 HWG); UWG. Dental chambers' professional codes (§ 21 MBO-Z model)", "Factual information is allowed. Boastful, misleading or comparative advertising is not. Gifts and discounts only in narrow exceptions. Before-and-after comparisons banned for non-medically necessary cosmetic procedures."],
             ["Austria / Switzerland", "§ 35 Zahnärztegesetz and the dental chamber's advertising guideline (AT); Art. 40 Medizinalberufegesetz (CH)", "Advertising must be objective, not misleading and not intrusive."],
             ["Spain", "Real Decreto 1907/1996; Ley 14/1986 General de Sanidad. Regional health-advertising rules. Dental code of ethics", "Some regions require prior authorization of health advertising. The Supreme Court has upheld a ban on using celebrities in dental clinic ads."],
@@ -364,7 +372,7 @@ export const GUIDES_EN: Guide[] = [
         heading: "How DentVideo helps",
         paragraphs: [
           "[DentVideo](landing:) checks every script and caption for these commonly restricted claims in ten languages, sends anything risky back for a rewrite, and marks your own recordings for review instead of changing your words. It is a careful filter, not legal advice: you approve every video, and you remain responsible for what your clinic publishes. For text you write yourself, paste it into the free [“Is my post allowed?” ad checker](checker:), pick the country, and see each sentence marked with the reason and a link to the official rule. For topics that are safe to post, see [dental social media post ideas](guide:dental-social-media-post-ideas).",
-          "Making patient education videos in the UK or the US? Our pages for [UK dental practices](guide:patient-education-videos-uk-dental-practices) and [US dental practices](guide:patient-education-videos-us-dental-practices) apply these rules to each video.",
+          "Practising in Australia or Canada? See [Ahpra advertising rules](guide:dental-advertising-rules-australia-ahpra) and [dental advertising rules in Canada](guide:dental-advertising-rules-canada). Making patient education videos in the UK or the US? Our pages for [UK dental practices](guide:patient-education-videos-uk-dental-practices) and [US dental practices](guide:patient-education-videos-us-dental-practices) apply these rules to each video.",
         ],
       },
     ],
@@ -375,7 +383,7 @@ export const GUIDES_EN: Guide[] = [
       { q: "Can I share patient reviews?", a: "Several countries restrict testimonials in health advertising, and privacy law applies to anything that identifies a patient. Where they are allowed, they must be genuine and not misleading." },
       { q: "Is this legal advice?", a: "No. Rules vary by country and change over time. Confirm the requirements with your national dental council, regulator or a lawyer." },
     ],
-    sources: [GDC_ADV, CAP12, FTC_255, HWG11, BOE, R4127, RG, MHLW, PL_UDL, DHA],
+    sources: [GDC_ADV, CAP12, FTC_255, RCDSO_ADV, AHPRA_ADV, DCNZ_ADV, DCI_CODE, HWG11, BOE, R4127, RG, MHLW, PL_UDL, DHA],
   },
   {
     locale: "en",

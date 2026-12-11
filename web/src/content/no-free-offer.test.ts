@@ -78,7 +78,7 @@ const ALLOWED: { why: string; re: RegExp }[] = [
   },
   {
     why: "Advertising rules quoted or explained: free offers/treatment are what the rules restrict (and the checker's bad sample texts)",
-    re: /free (offers?|treatment|product|whitening)|Free or discounted|offres gratuites|consultation gratuite|Gratisangebote|ücretsiz teklif|ücretsiz tedavi|darmowe oferty|konsultacja za darmo|العروض المجانية|初回無料|割引、キャンペーン、無料|“gratis”/i,
+    re: /free (offers?|treatment|product|whitening|services?)|risk-free|Free or discounted|offres gratuites|consultation gratuite|Gratisangebote|ücretsiz teklif|ücretsiz tedavi|darmowe oferty|konsultacja za darmo|العروض المجانية|初回無料|割引、キャンペーン、無料|“gratis”/i,
   },
   {
     why: "Third-party facts with a source: Canva's free plan and voices, TikTok's music library, PPL PRS",

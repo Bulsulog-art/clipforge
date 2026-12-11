@@ -741,3 +741,22 @@ SaaSHub, G2 and Capterra (category "patient education software"), Product Hunt, 
 page (then add each live URL to `SAME_AS` in `entity.ts`). Community answers in the owner's own name: r/Dentistry
 and r/DentalHygiene threads asking for patient-education video sources, Dentaltown forum, DentistryIQ comments.
 Search Console and Bing Webmaster Tools: request indexing for the nine /videos URLs above.
+
+## 18. English ad markets without a guide: Australia and Canada (2026-12-11, branch `claude/seo-en-markets`)
+
+- **Why:** the English Meta ads run in US, CA, GB, AU, IE and NZ, but the guides covered only the US and UK. A live
+  audit of all 201 sitemap URLs (status, canonical, one H1, JSON-LD, noindex, duplicate titles) found no technical
+  fault, so the gap is content for four of the six markets, plus indexing and corroboration (Bing: 39 URLs indexed).
+- **Guides** (`web/src/content/guides/markets-en.ts`, tests in `markets-en.test.ts`):
+  `dental-advertising-rules-australia-ahpra` (s 133 National Law, Ahpra advertising guidelines, testimonials and
+  reviews, before-and-after, risky wording, the 2 September 2025 cosmetic guidelines that name dental veneers) and
+  `dental-advertising-rules-canada` (provincial regulators from the CDRAF list; Ontario in detail: O. Reg. 853/93
+  s. 2 paras 60 and 61, the RCDSO practice advisory, patient images). Each says what DentVideo does not check for
+  that market. Both are in llms.txt quick answers.
+- **Hub:** the country table in `dental-social-media-advertising-rules` gains Canada, Australia, New Zealand (Dental
+  Council Advertising practice standard 2020: testimonials allowed with written permission) and Ireland (Dental
+  Council Code of Practice, March 2022, 15.4 to 15.6), each with its official source.
+- **Entity:** LinkedIn company page added to `SAME_AS` on the owner's instruction.
+- **Not verified at source:** tga.gov.au did not answer this session; the AU guide only repeats what the Ahpra
+  cosmetic guideline says about TGA requirements and links the TGA FAQ. BC, Alberta and Quebec rules are not
+  summarised, only pointed to.
