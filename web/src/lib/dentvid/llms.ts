@@ -84,6 +84,9 @@ const SOCIAL_VIDEO_QUESTIONS: { q: string; slug: string }[] = [
   // New Zealand and Ireland, the other two English ad markets, the same day.
   { q: "What may a New Zealand dental practice post under the Dental Council's advertising standard and the ASA code?", slug: "dental-advertising-rules-new-zealand" },
   { q: "What are the dental advertising rules in Ireland under the Dental Council's Code of Practice?", slug: "dental-advertising-rules-ireland" },
+  // Organic-only phase (2026-12-12): before-and-after photos by market, and US testimonials and reviews.
+  { q: "Can dentists post before-and-after photos on social media in the US, UK, Australia, Canada, New Zealand or Ireland?", slug: "dental-before-and-after-photos-rules" },
+  { q: "Can a US dental practice use patient testimonials, ask for Google reviews or offer a reward for a review?", slug: "dental-patient-testimonials-reviews-ftc-rules" },
 ];
 
 function socialVideoAnswers(): string[] {

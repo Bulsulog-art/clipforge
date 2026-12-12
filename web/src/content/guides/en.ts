@@ -634,8 +634,8 @@ export const GUIDES_EN: Guide[] = [
     slug: "dental-advertising-rules-us",
     category: "rules",
     published: "2026-11-08",
-    updated: "2026-11-23",
-    reviewed: "2026-11-10",
+    updated: "2026-12-12",
+    reviewed: "2026-12-12",
     title: "Dental advertising rules in the US: FTC, ADA Code, state boards and HIPAA on social media",
     seoTitle: "US dental advertising rules: FTC, ADA, HIPAA",
     seoDescription: "What US dental practices can post on social media: FTC advertising and endorsement rules, reviews, the ADA Code, state dental boards and HIPAA.",
@@ -680,14 +680,14 @@ export const GUIDES_EN: Guide[] = [
       {
         heading: "What does the ADA Code of Ethics say?",
         paragraphs: [
-          "For ADA members, Section 5 of the Code (Veracity) prohibits advertising that is false or misleading in any material respect, and its advisory opinions address specialty announcements, testimonials and before-and-after images. In 2025 the ADA added Advisory Opinion 5.F.7 on social media, which restates the duty to present factual information on social platforms and gives examples of unsubstantiated claims, and amended Advisory Opinion 4.E.1 so its rules on split-fee arrangements for marketing services also cover influencers. Members should read the current Code on ada.org. Non-members still face the same expectations from state boards and the FTC.",
+          "For ADA members, Section 5 of the Code (Veracity) prohibits advertising that is false or misleading in any material respect, and Advisory Opinion 5.F.2 gives examples, including statements likely to create an unjustified expectation about results the dentist can achieve. In 2025 the ADA added Advisory Opinion 5.F.7 on social media, which restates the duty to present factual information on social platforms and gives examples of unsubstantiated claims, and amended Advisory Opinion 4.E.1 so its rules on split-fee arrangements for marketing services also cover influencers. Members should read the current Code on ada.org. Non-members still face the same expectations from state boards and the FTC.",
         ],
       },
       {
         heading: "What does HIPAA mean for patient photos and reviews?",
         paragraphs: [
           "Patient photos, videos, radiographs, names and stories are protected health information. Using them in marketing generally requires the patient's written HIPAA authorization, separate from treatment consent, and the patient can revoke it. Simply confirming that someone is your patient can be a disclosure.",
-          "This matters most when replying to online reviews. In 2019 the HHS Office for Civil Rights settled with a Dallas dental practice that had disclosed a patient's last name, treatment plan and insurance details in a reply to a Yelp review. Besides a payment, the practice accepted a corrective action plan with two years of monitoring. A safe reply thanks the reviewer and invites them to call the office, without confirming they are a patient or mentioning treatment. Reply templates are in [how to respond to a negative dental review](guide:how-to-respond-to-negative-dental-reviews-hipaa). More on consent in [patient consent on dental social media](guide:patient-consent-dental-social-media).",
+          "This matters most when replying to online reviews. In 2019 the HHS Office for Civil Rights settled with a Dallas dental practice that had disclosed a patient's last name, treatment plan and insurance details in a reply to a Yelp review. Besides a payment, the practice accepted a corrective action plan with two years of monitoring. A safe reply thanks the reviewer and invites them to call the office, without confirming they are a patient or mentioning treatment. Reply templates are in [how to respond to a negative dental review](guide:how-to-respond-to-negative-dental-reviews-hipaa). More on consent in [patient consent on dental social media](guide:patient-consent-dental-social-media). The rules for patient testimonials and review requests are in [dental patient testimonials and reviews](guide:dental-patient-testimonials-reviews-ftc-rules), and before-and-after photos in [can dentists post before-and-after photos?](guide:dental-before-and-after-photos-rules).",
         ],
       },
       {
@@ -742,7 +742,7 @@ export const GUIDES_EN: Guide[] = [
     slug: "patient-consent-dental-social-media",
     category: "rules",
     published: "2026-11-08",
-    updated: "2026-11-23",
+    updated: "2026-12-12",
     reviewed: "2026-11-10",
     title: "Patient photos, videos and reviews on dental social media: consent, HIPAA and UK GDPR",
     seoTitle: "Dental social media consent: photos, HIPAA, GDPR",
@@ -771,7 +771,7 @@ export const GUIDES_EN: Guide[] = [
           "United States: patient images and stories are protected health information under HIPAA. Marketing use generally requires a signed authorization that states what will be used, for what, and how to revoke it.",
           "United Kingdom: health information is special category data under UK GDPR, and the duty of confidentiality applies online. Explicit, informed consent is the usual basis for publishing. The GDC's guidance on social media points the same way.",
           "European Union: Article 9 of the GDPR treats health data as a special category. National data-protection authorities enforce it.",
-          "Everywhere: advertising rules still apply on top. Consent does not make a misleading before-and-after acceptable. See [dental social media advertising rules](guide:dental-social-media-advertising-rules).",
+          "Everywhere: advertising rules still apply on top. Consent does not make a misleading before-and-after acceptable. See [dental social media advertising rules](guide:dental-social-media-advertising-rules), and [can dentists post before-and-after photos?](guide:dental-before-and-after-photos-rules) for what each English-speaking market expects of the images.",
         ],
       },
       {

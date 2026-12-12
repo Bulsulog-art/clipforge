@@ -18,7 +18,7 @@ export const REVIEW_REPLIES_EN: Guide = {
   slug: "how-to-respond-to-negative-dental-reviews-hipaa",
   category: "rules",
   published: "2026-11-17",
-  updated: "2026-11-23",
+  updated: "2026-12-12",
   reviewed: "2026-11-17",
   title: "How to respond to a negative dental review without breaking HIPAA",
   seoTitle: "How to respond to a negative dental review (HIPAA)",
@@ -95,7 +95,7 @@ export const REVIEW_REPLIES_EN: Guide = {
       heading: "Can a practice remove or prevent bad reviews?",
       paragraphs: [
         "A practice may report a review to the platform if it breaks the platform's own policy, for example spam, off-topic content or a conflict of interest. Google explains in its Business Profile help how to reply to reviews and how to report a review you believe violates its policies. Disagreeing with an honest opinion is not a policy violation.",
-        "Federal law limits what a business can do to stop reviews. The Consumer Review Fairness Act makes contract terms that penalize or restrict honest reviews void, so do not put “no negative reviews” clauses in patient forms. The FTC rule on consumer reviews and testimonials (16 CFR Part 465), in force since October 2024, also prohibits using unjustified legal threats, intimidation or false accusations to prevent or remove a review, and prohibits fake reviews and buying positive ones. Offering patients a reward only in exchange for a positive review is the kind of conduct the rule targets.",
+        "Federal law limits what a business can do to stop reviews. The Consumer Review Fairness Act makes contract terms that penalize or restrict honest reviews void, so do not put “no negative reviews” clauses in patient forms. The FTC rule on consumer reviews and testimonials (16 CFR Part 465), in force since October 2024, also prohibits using unjustified legal threats, intimidation or false accusations to prevent or remove a review, and prohibits fake reviews and buying positive ones. Offering patients a reward only in exchange for a positive review is the kind of conduct the rule targets. How to ask for reviews within these rules is in [dental patient testimonials and reviews](guide:dental-patient-testimonials-reviews-ftc-rules).",
       ],
     },
     {
