@@ -51,6 +51,8 @@ public actor APIClient {
     }
 
     public var isSignedIn: Bool { store.load() != nil }
+    /// The same, without waiting for the actor (the app delegate, on a background wake).
+    public nonisolated var hasStoredSession: Bool { store.load() != nil }
 
     // MARK: Session
 

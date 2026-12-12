@@ -21,12 +21,14 @@ final class SessionJourneyTests: DVTestCase {
         XCTAssertFalse(el("card.d1").exists)
     }
 
+    /// Another product's login gets the wrong-password sentence (the server answers both alike).
     func testSignInWithAnotherProductsLogin() {
         launch(["SignedIn": "0"])
         type(wait(el("signin.email")), "other@clinic.example")
         type(el("signin.password"), "x")
         el("signin.submit").tap()
-        XCTAssertTrue(wait(el("signin.error")).label.contains(Strings.value("signin.error.notDentVideo")))
+        XCTAssertTrue(wait(el("signin.error")).label.contains(Strings.value("signin.error.credentials")))
+        XCTAssertFalse(el("card.d1").exists)
     }
 
     func testSignInButtonNeedsAnEmailAndPassword() {
@@ -44,6 +46,18 @@ final class SessionJourneyTests: DVTestCase {
         wait(text(Strings.value("forgot.sent")))
         text(Strings.value("common.done")).tap()
         wait(el("signin.email"))
+    }
+
+    /// The server could not send the link: the sheet says so and keeps the form (never "sent"),
+    /// and the dentist can try again.
+    func testForgotPasswordWhenTheMailCannotBeSent() {
+        launch(["SignedIn": "0", "ResetMail": "down"])
+        type(wait(el("signin.email")), "hello@sample.example")
+        text(Strings.value("signin.forgot")).tap()
+        wait(el("forgot.send")).tap()
+        wait(el("forgot.error"), 10, "the failure sentence")
+        XCTAssertFalse(text(Strings.value("forgot.sent")).exists, "never says the link is on its way")
+        XCTAssertTrue(el("forgot.send").isEnabled, "can try again")
     }
 
     func testExpiredSessionIsRefreshedWithoutTheDentistNoticing() {
@@ -165,8 +179,17 @@ final class WeekJourneyTests: DVTestCase {
         openVideo("d3")
         let toggle = wait(el("video.posted"))
         scrollTo(toggle)
+        // "Hittable" is not enough: on a 6.3" iPhone with iOS 26 the row ended under the decision
+        // bar at the bottom (y 808 of 874), so the tap landed on the bar. Bring it clear of the bar.
+        let window = app.windows.firstMatch.frame
+        var swipes = 0
+        while toggle.frame.maxY > window.maxY - 140 && swipes < 3 {
+            app.swipeUp()
+            swipes += 1
+        }
         // The switch sits at the trailing end of the row.
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        let knob = toggle.switches.firstMatch
+        if knob.exists && knob.isHittable { knob.tap() } else { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
         wait(text(Strings.value("state.posted")), 6)
     }
 }
@@ -417,7 +440,10 @@ final class OfflineAndLinkJourneyTests: DVTestCase {
         let shown = el("video.state").waitForExistence(timeout: 15)
         let routing = el("debug.routing").exists ? el("debug.routing").label : "(no routing info)"
         XCTAssertTrue(shown, "the linked video did not open on a cold start; app state: \(routing)")
-        XCTAssertEqual(el("video.state").label, Strings.value("state.look"))
+        // A link cold-starts the app without launch arguments, so it runs in the simulator's own
+        // language (a Turkish Mac gives a Turkish simulator): the "needs a look" video in any of them.
+        let looks = ["en", "de", "es", "tr", "fr", "ja", "ar", "pl"].map { Strings.value("state.look", $0) }
+        XCTAssertTrue(looks.contains(el("video.state").label), "not the flagged video: \(el("video.state").label)")
     }
 
     func testLinkToTheWeek() {

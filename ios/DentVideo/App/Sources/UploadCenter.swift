@@ -64,6 +64,22 @@ final class UploadCenter {
         Task { await resume() }
     }
 
+    /// iOS woke the app for finished background uploads, possibly before the UI (and bootstrap)
+    /// ran: give the queue the API so a stored file can be handed to the server. Nothing is
+    /// restarted here; that waits for attach() on a normal launch.
+    func attachForBackgroundEvents(_ api: APIClient) {
+        if self.api == nil { self.api = api }
+    }
+
+    #if DEBUG
+    /// Tests: the API without resuming the saved queue.
+    func setAPIForTesting(_ api: APIClient) { self.api = api }
+    /// Tests: put an entry as the queue would hold it.
+    func insertForTesting(_ e: Entry) { entries.insert(e, at: 0); persist() }
+    /// Tests: re-read the saved queue, as a new launch would.
+    static func savedQueue() -> [Entry] { (try? JSONDecoder().decode([Entry].self, from: Data(contentsOf: queueFile))) ?? [] }
+    #endif
+
     var active: [Entry] { entries.filter { $0.state != .done } }
 
     /// Take a finished recording (moved into the app's folder) and start uploading it.
@@ -184,14 +200,19 @@ final class UploadCenter {
 
     // MARK: Delegate callbacks (main actor)
 
-    fileprivate func progressed(_ idString: String, _ fraction: Double) {
+    func progressed(_ idString: String, _ fraction: Double) {
         guard let id = UUID(uuidString: idString) else { return }
         update(id, save: false) { $0.progress = min(max(fraction, 0), 1) }
     }
 
-    fileprivate func completed(_ idString: String, status: Int, failed: Bool) {
-        guard let id = UUID(uuidString: idString) else { return }
+    /// The storage PUT ended. A stored file is marked "processing" (saved) at once, before the
+    /// server is asked: when iOS wakes the app in the background for this event, the session may
+    /// not be attached yet, and an entry left "uploading" would be uploaded all over again by the
+    /// next resume() (the whole take, often on mobile data). "processing" is only asked again.
+    func completed(_ idString: String, status: Int, failed: Bool) {
+        guard let id = UUID(uuidString: idString), entries.contains(where: { $0.id == id }) else { return }
         if !failed, (200..<300).contains(status) {
+            update(id) { $0.state = .processing; $0.progress = 1; $0.problem = nil }
             Task { await finish(id) }
         } else {
             update(id) { $0.state = .failed; $0.problem = failed ? .network : .server }

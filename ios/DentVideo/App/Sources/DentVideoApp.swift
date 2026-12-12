@@ -46,7 +46,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
         guard identifier == UploadCenter.sessionID else { return completionHandler() }
-        MainActor.assumeIsolated { model.uploads.backgroundCompletion = completionHandler }
+        MainActor.assumeIsolated {
+            model.uploads.backgroundCompletion = completionHandler
+            if model.api.hasStoredSession { model.uploads.attachForBackgroundEvents(model.api) }
+        }
     }
 
     // Show the banner while the app is open, too.

@@ -115,6 +115,9 @@ final class AppModel {
     }
 
     private func clearLocal() async {
+        // The session's tokens go too: a gone session (401 after a refresh) must not come back
+        // signed in on the next launch, and another clinic signing in starts clean.
+        store.save(nil)
         await billing.reset()
         snapshots.clear()
         uploads.reset()
@@ -196,17 +199,29 @@ final class AppModel {
     func approveAllReady(week: String) async -> Int {
         let ids = Set(WeekBoard.approveAllCandidates(items, week: week).map(\.id))
         guard !ids.isEmpty else { return 0 }
-        let before = items
-        for i in items.indices where ids.contains(items[i].id) { items[i].approval = .approved }
+        // What each candidate was before, by id: a pull-to-refresh can replace `items` (other
+        // length, other order) while the request is out, so nothing here may index by position.
+        var before: [String: Approval] = [:]
+        for i in items.indices where ids.contains(items[i].id) {
+            before[items[i].id] = items[i].approval
+            items[i].approval = .approved
+        }
         do {
             let done = try await api.approveWeek(week)
-            // The server is the truth: anything it did not approve goes back.
+            // The server is the truth: what it approved is approved (also in a list a refresh
+            // brought meanwhile), anything else it did not approve goes back.
             let ok = Set(done)
-            for i in items.indices where ids.contains(items[i].id) && !ok.contains(items[i].id) { items[i].approval = before[i].approval }
+            for i in items.indices {
+                if ok.contains(items[i].id) { items[i].approval = .approved }
+                else if let old = before[items[i].id] { items[i].approval = old }
+            }
+            saveSnapshot()
             await Notifications.scheduleReminders(for: items)
             return ok.count
         } catch {
-            items = before
+            for i in items.indices {
+                if let old = before[items[i].id] { items[i].approval = old }
+            }
             handle(error)
             return 0
         }

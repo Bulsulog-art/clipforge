@@ -1,6 +1,7 @@
 #!/bin/bash
 # Unit + end-to-end UI tests of the DentVideo app on one simulator.
-# Usage: ios/DentVideo/scripts/test.sh "<device name>" <iOS major>   e.g. "iPhone SE (3rd generation)" 17
+# Usage: ios/DentVideo/scripts/test.sh "<device name>" <iOS version>   e.g. "iPhone SE (3rd generation)" 18
+# (a major "26" takes the newest 26.x runtime; "26.3" takes exactly that one)
 # The simulator is created when the runner has the runtime but no such device. The UI tests run the
 # app in demo flow mode (in-process fake API; DEBUG only), see Tests/UI.
 set -euo pipefail
@@ -10,7 +11,8 @@ MAJOR=${2:?iOS major version}
 
 RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "
 import json,sys
-rts=[r for r in json.load(sys.stdin)['runtimes'] if r['platform']=='iOS' and r['isAvailable'] and r['version'].split('.')[0]=='$MAJOR']
+v='$MAJOR'
+rts=[r for r in json.load(sys.stdin)['runtimes'] if r['platform']=='iOS' and r['isAvailable'] and (r['version']==v or r['version'].startswith(v+'.'))]
 rts.sort(key=lambda r:[int(x) for x in r['version'].split('.')])
 print(rts[-1]['identifier'] if rts else '')")
 [ -n "$RUNTIME" ] || { echo "No iOS $MAJOR runtime on this runner"; xcrun simctl list runtimes; exit 1; }
@@ -43,8 +45,14 @@ xcrun simctl spawn "$UDID" defaults write com.apple.Preferences KeyboardContinuo
 xcrun simctl spawn "$UDID" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true || true
 
 mkdir -p build
+# xcodebuild refuses to overwrite a result bundle; a second local run would stop here.
+rm -rf build/Tests.xcresult
+# The UI tests read the string catalog from the checkout; a simulator cannot read one under
+# ~/Documents (macOS privacy), so the runner also gets a copy outside it (Tests/UI/Support.swift).
+STRINGS_COPY=/tmp/dv-ui-strings.xcstrings
+cp App/Resources/Localizable.xcstrings "$STRINGS_COPY"
 set +e
-xcodebuild test -project DentVideo.xcodeproj -scheme DentVideo -configuration Debug \
+TEST_RUNNER_DV_STRINGS_PATH="$STRINGS_COPY" xcodebuild test -project DentVideo.xcodeproj -scheme DentVideo -configuration Debug \
   -destination "id=$UDID" -derivedDataPath build/DerivedDataTests \
   -resultBundlePath build/Tests.xcresult \
   -parallel-testing-enabled NO -retry-tests-on-failure -test-iterations 2 \

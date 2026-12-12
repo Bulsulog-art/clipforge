@@ -115,6 +115,9 @@ class DVTestCase: XCTestCase {
         let target = self.card(id)
         if !target.isHittable { app.swipeUp() }
         target.tap()
+        // A tap that lands while the first load re-draws the list can be lost (seen once in
+        // Arabic on iOS 26.4): one more tap on the card, never a pass without the detail.
+        if !el("video.state").waitForExistence(timeout: 4), target.exists, target.isHittable { target.tap() }
         wait(el("video.state"), 8, "video detail")
     }
 
@@ -162,7 +165,11 @@ enum Strings {
     private static let catalog: [String: [String: String]] = {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("App/Resources/Localizable.xcstrings")
-        guard let data = try? Data(contentsOf: url),
+        // The runner reads the catalog from the checkout. A checkout under a privacy-protected
+        // folder (~/Documents on a Mac) is not readable from the simulator: then a copy named by
+        // DV_STRINGS_PATH (xcodebuild … TEST_RUNNER_DV_STRINGS_PATH=/tmp/…xcstrings) is used.
+        let copy = ProcessInfo.processInfo.environment["DV_STRINGS_PATH"].map { URL(fileURLWithPath: $0) }
+        guard let data = (try? Data(contentsOf: url)) ?? copy.flatMap({ try? Data(contentsOf: $0) }),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let strings = root["strings"] as? [String: [String: Any]] else { return [:] }
         var out: [String: [String: String]] = [:]

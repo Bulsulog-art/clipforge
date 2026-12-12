@@ -5943,49 +5943,49 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose later in Settings"
+            "value": "Choose later"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Später in den Einstellungen wählen"
+            "value": "Später auswählen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elegir más tarde en Ajustes"
+            "value": "Elegir más tarde"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Daha sonra Ayarlar'dan seçin"
+            "value": "Daha sonra seçin"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisir plus tard dans les Réglages"
+            "value": "Choisir plus tard"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "あとで設定から選ぶ"
+            "value": "あとで選ぶ"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اختاروا لاحقاً من الإعدادات"
+            "value": "اختاروا لاحقاً"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wybierz później w Ustawieniach"
+            "value": "Wybierz później"
           }
         }
       }

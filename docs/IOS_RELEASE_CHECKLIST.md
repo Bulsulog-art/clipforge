@@ -32,6 +32,14 @@ are the manual steps below.
 Run the CI checks: GitHub → Actions → "iOS DentVideo" → Run workflow on the release branch
 (screens `full`, tests on). All jobs green, the run link in the release note.
 
+**Local run (not a substitute for the CI run in gate 1).** `ios/DentVideo/scripts/test.sh "<device>"
+<iOS version>` runs the unit and UI suites on one simulator of a Mac (a version like `26.3` picks
+that exact runtime). Last local run, 2026-12-09, commit `c94210e5` (PR #351), Xcode 26.4.1: iPhone
+SE (3rd generation) on iOS 26.3: 62 unit + 74 UI tests, 0 failures, none retried; iPhone 17 Pro on
+iOS 26.4: 62 unit + 74 UI, 0 failures, one UI test (`testArabicIsRightToLeft`) passed only on its
+retry; its lost tap was then fixed (`ee1bf039`) and it passed 5 of 5 alone. Not run locally: iOS 18 (no iOS 18
+runtime on that Mac) and iPad.
+
 ---
 
 ## Gate 1: before TestFlight internal
@@ -41,8 +49,15 @@ Automated
 - [ ] "iOS DentVideo" run on the exact commit: `build-and-test`, all three `tests` legs and
       `screens` green. No test retried into a pass more than once (look at `test.log`; a flaky
       test is fixed, not ignored).
-- [ ] Core localisation test green (8 languages complete, purchase wording only on the paywall).
-- [ ] Release binary check green ("Release build has no demo data").
+- [x] Core localisation test green (8 languages complete, purchase wording only on the paywall).
+      *2026-12-09, agent, commit `ee1bf039` (PR #351): `swift test` in `ios/DentVideo/Core` on a Mac
+      (Xcode 26.4.1), 142 tests, 0 failures, `LocalizationTests` included. Re-check on the release
+      commit if the strings change again.*
+- [x] Release binary check green ("Release build has no demo data").
+      *2026-12-09, agent, commit `ee1bf039`: the CI step's commands run by hand on a Mac (Xcode
+      26.4.1): Release build for the simulator succeeded, none of the five demo markers in the
+      binary, `revenuecat_key.sh check` found the (dummy) key in the built app. Re-run on the
+      release commit.*
 - [ ] Screenshots of this run looked at by a person: every screen in English light and dark,
       Arabic, German and Japanese key screens, AX5, iPad. Nothing clipped, overlapping,
       untranslated or misaligned. Includes the Practice screens: `video-version` (the "Spanish

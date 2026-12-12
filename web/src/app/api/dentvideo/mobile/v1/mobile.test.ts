@@ -30,6 +30,8 @@ type Db = { dentvid_clinics: Row[]; dentvid_items: Row[]; dentvid_devices: Row[]
 let db: Db;
 let devicesTableExists = true;
 let revoked: string[];
+/** The auth admin API refuses to revoke a session (sign-in of another app's account). */
+let revokeFails = false;
 let queued: unknown[];
 let deleteCalls: { id: string }[];
 let limitedKeys: string[];
@@ -157,7 +159,10 @@ function client(owner: string | null, token?: string) {
       },
       signOut: async () => ({ error: null }),
       admin: {
-        signOut: async (jwt: string) => (revoked.push(jwt), { error: null }),
+        signOut: async (jwt: string) => {
+          if (revokeFails) throw new Error("auth admin unreachable");
+          return (revoked.push(jwt), { error: null });
+        },
         // GoTrue's admin generate_link (recovery): 404 user_not_found for an address without a login.
         generateLink: async ({ email }: { type: string; email: string }) => {
           resetLinks.push(email);
@@ -219,6 +224,7 @@ const WEEK = "2026-11-16";
 
 beforeEach(() => {
   revoked = [];
+  revokeFails = false;
   queued = [];
   deleteCalls = [];
   limitedKeys = [];
@@ -348,13 +354,26 @@ describe("POST session (sign in)", () => {
     expect(wrong.body.code).toBe("invalid_credentials");
   });
 
-  it("refuses another app's account and revokes the session it just got", async () => {
+  it("refuses another app's account with the wrong-password answer (401, F4) and revokes the session it just got", async () => {
     const { POST } = await import("./session/route");
     const r = await json(await POST(req("session", { method: "POST", body: { email: "x@other.example", password: "right-password" } })));
-    expect(r.status).toBe(403);
-    expect(r.body.code).toBe("not_dentvideo");
+    const wrong = await json(await POST(req("session", { method: "POST", body: { email: "a@clinic-a.example", password: "nope" } })));
+    expect(r.status).toBe(401);
+    expect(r.body.code).toBe("invalid_credentials");
+    // Identical to a wrong password: nothing tells the caller this other-product password was right.
+    expect(r.body).toEqual(wrong.body);
+    expect(r.headers.get("cache-control")).toBe("no-store");
+    expect(r.headers.get("set-cookie")).toBeNull();
     expect(r.body).not.toHaveProperty("accessToken");
     expect(revoked).toEqual([TOKEN_OTHER]);
+  });
+
+  it("another app's account is refused even when revoking its fresh session fails", async () => {
+    const { POST } = await import("./session/route");
+    revokeFails = true;
+    const r = await json(await POST(req("session", { method: "POST", body: { email: "x@other.example", password: "right-password" } })));
+    expect(r.status).toBe(401);
+    expect(r.body).not.toHaveProperty("accessToken");
   });
 
   it("is rate limited per address and per IP", async () => {

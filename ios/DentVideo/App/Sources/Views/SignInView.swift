@@ -186,10 +186,16 @@ struct ForgotPasswordView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .modifier(FieldStyle())
-                    if let error { Text(error).font(.subheadline).foregroundStyle(Theme.danger) }
+                    if let error {
+                        Text(error).font(.subheadline).foregroundStyle(Theme.danger)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("forgot.error")
+                    }
                     Button {
                         Task {
+                            guard !busy else { return }
                             busy = true
+                            error = nil
                             defer { busy = false }
                             do {
                                 try await model.api.requestPasswordReset(email: prefill)
@@ -203,6 +209,7 @@ struct ForgotPasswordView: View {
                     }
                     .buttonStyle(.dvPrimary)
                     .disabled(!prefill.contains("@") || busy)
+                    .accessibilityIdentifier("forgot.send")
                 } else {
                     Button(L("common.done")) { dismiss() }.buttonStyle(.dvPrimary)
                 }

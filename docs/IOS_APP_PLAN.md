@@ -54,7 +54,7 @@ the origin guard exempts exactly this prefix (`lib/origin-guard.ts`). Every resp
 
 | Method & path | Body | Answer | Checks |
 |---|---|---|---|
-| `POST session` | `{ email, password }` | `{ accessToken, refreshToken, expiresAt, user: { id, email } }` | Rate limit per IP and per address; refuses an account without DentVideo (`isDentvideoUser`) with 403 `not_dentvideo`, same wording for wrong password and unknown account. |
+| `POST session` | `{ email, password }` | `{ accessToken, refreshToken, expiresAt, user: { id, email } }` | Rate limit per IP and per address; refuses an account without DentVideo (`isDentvideoUser`) with the same 401 `invalid_credentials` as a wrong password or an unknown account (security F4, 2026-12-09; it was 403 `not_dentvideo`). |
 | `POST session/refresh` | `{ refreshToken }` | same as above | Rate limit per IP. |
 | `POST session/signout` | `{ deviceToken? }` | `{ ok }` | Revokes the session server-side, forgets the device token. |
 | `GET me` | – | `{ user, clinic: { id, profile, logoUrl? } \| null, plan: { state, tier, canMake, adminPaused, recordings }, locale, currentWeek }` | Owner's own clinic only. `tier` is a name, never a price. |
