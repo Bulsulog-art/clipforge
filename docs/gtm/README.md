@@ -15,6 +15,7 @@ Starter $49/month and Practice $79/month (€49 / €79, 1.490 TL / 2.490 TL), a
 | [05-listings-copy.md](05-listings-copy.md) | Product Hunt, G2, Capterra, AlternativeTo, SaaSHub, OMR Reviews, LinkedIn, Crunchbase copy |
 | [06-referral-program.md](06-referral-program.md) | A cheap, lawful referral and partner programme (description only) |
 | [07-targets-turkiye.md](07-targets-turkiye.md) | 50 organisations to approach in Türkiye, with URLs |
+| [10-ad-budget-30-a-day.md](10-ad-budget-30-a-day.md) | Which product and channel for US$30/day of ads (Google Search for DentVideo), with a 30-day plan and kill/keep/scale rules |
 
 This kit builds on, and does not repeat, `docs/POSITIONING.md` (pricing logic, objections, claims we must not make),
 `docs/MARKETS.md` (per-country advertising rules), `docs/OFFSITE_PLAN.md` (listings and trade-press tiers) and
