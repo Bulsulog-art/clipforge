@@ -217,7 +217,7 @@ const GOOGLE_PROFILE: Guide = {
   slug: "google-business-profile-for-dentists",
   category: "ideas",
   published: DATE,
-  updated: "2026-11-23",
+  updated: "2026-12-12",
   reviewed: DATE,
   title: "Google Business Profile for dentists: posts, photos and videos that help patients choose you",
   seoTitle: "Google Business Profile posts for dentists",
@@ -283,7 +283,7 @@ const GOOGLE_PROFILE: Guide = {
       heading: "How should a practice handle Google reviews?",
       paragraphs: [
         "Reviews are part of the profile patients read most. Reply to them, but never confirm that the reviewer is a patient or mention any treatment, visit or bill: under HIPAA in the US, and under confidentiality duties in the UK, that is protected information even when the reviewer posted it first. Our guide on [responding to negative dental reviews without breaking HIPAA](guide:how-to-respond-to-negative-dental-reviews-hipaa) has safe reply templates.",
-        "You may ask patients for reviews, but ask everyone, not only happy patients, and offer nothing in exchange. Google explains in its help pages how to reply to reviews and how to report one that breaks its policies.",
+        "You may ask patients for reviews, but ask everyone, not only happy patients, and offer nothing in exchange. The FTC and Google rules behind this are in [dental patient testimonials and reviews](guide:dental-patient-testimonials-reviews-ftc-rules). Google explains in its help pages how to reply to reviews and how to report one that breaks its policies.",
       ],
     },
     {

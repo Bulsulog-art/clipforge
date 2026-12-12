@@ -45,6 +45,7 @@ import { BUYERS_EN } from "./buyers-en";
 import { SOCIAL_VIDEO_EN } from "./social-video-en";
 import { US_PRACTICE_EN } from "./us-practice-en";
 import { MARKETS_EN } from "./markets-en";
+import { PHOTOS_REVIEWS_EN } from "./photos-reviews-en";
 
 // Only type imports from ../dentvideo here and in the per-language files, so
 // content/dentvideo.ts can import this module without a runtime cycle.
@@ -81,6 +82,7 @@ export const GUIDE_LIBRARY: Guide[] = [
   ...SOCIAL_VIDEO_EN,
   ...US_PRACTICE_EN,
   ...MARKETS_EN,
+  ...PHOTOS_REVIEWS_EN,
   ...BUYERS_EN,
   ...TREATMENTS_EN,
   ...GUIDES_JA,
